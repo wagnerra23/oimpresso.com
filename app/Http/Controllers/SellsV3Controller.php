@@ -298,6 +298,10 @@ class SellsV3Controller extends Controller
             'ufDestino' => $texto('uf_destino_transporte'),
             'codigoColeta' => $texto('codigo_coleta'),
             'dataColeta' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('data_coleta'), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '',
+            // UC-V434: ANTT e marca são da NF-e; a previsão é a coluna padrão `delivery_date`.
+            'rntc' => $texto('rntc'),
+            'marca' => $texto('marca_volumes'),
+            'previsaoEntrega' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('delivery_date'), $p) ? "{$p[3]}/{$p[2]}/{$p[1]}" : '',
         ];
     }
 

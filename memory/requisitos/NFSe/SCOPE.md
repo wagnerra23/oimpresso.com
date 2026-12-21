@@ -12,7 +12,10 @@ contains:
   - "EmitirNfseJob (fila nfse)"
   - "TransactionNfseObserver — cria rascunho a partir da venda recorrente"
   - "NotaDaVendaNfse — diz à venda se ela tem NFS-e emitida (trava de edição, US-SELL-072)"
+  - "NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob (fila nfse) — NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04, chave nfse.email_ao_tomador)"
   - "Comandos nfse:health e nfse:importar-cert"
+  - "EmitirNfseDaFaturaRecorrente — ouve InvoicePaid do RecurringBilling e emite a NFS-e da fatura recorrente paga quando a nota resolvida (NotaDaFatura) é nfse; flag por empresa fiscal.nfse_fatura_recorrente_business_ids, vazia por padrão (US-RECURRINGBILLING-004)"
+  - "Comando nfse:fatura-recorrente-pendentes — nova tentativa diária das NFS-e pendentes de fatura recorrente"
 db_tables_owned:
   - nfse_provider_configs
   - nfse_emissoes (COMPARTILHADA — o NfeBrasil também a cria (migration idempotente) e a altera em 2026-10-13 e 2026-10-20; os dois módulos têm model próprio para ela e vocabulários de status diferentes. Dono final pendente de ADR da D-NFSE-CONSOLIDA)
@@ -23,6 +26,8 @@ not_contains:
   - "Cancelamento por evento assinado (nfse_eventos_cancelamento, CancelarNfseJob) → Modules/NfeBrasil"
   - "Cockpit fiscal de leitura (/fiscal/nfse) → Modules/Fiscal"
   - "Retenção da NFS-e como baixa no título → Modules/Financeiro"
+  - "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura) → Modules/PaymentGateway"
+  - "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura) → Modules/RecurringBilling"
 trust_required: L3
 owner: wagner
 permission_prefix: nfse.*
@@ -32,6 +37,8 @@ related_adrs:
   - 0080-trust-tiers-operacional-audit-findings
 url_prefixes:
   - /nfse/*
+depends_on:
+  - RecurringBilling
 drift_alerts: []
 ---
 

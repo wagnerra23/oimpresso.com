@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 695 arquivos em 19 papéis.
+**Total mapeado:** 699 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -343,7 +343,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 37
+## Componentes / apoio de tela — 38
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -370,6 +370,7 @@ module: Jana
 - [DesfazerNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DesfazerNaConversa.tsx)
 - [DivisaDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/DivisaDoLado.tsx)
 - [FaixaIaFora.tsx](../../../resources/js/Pages/Jana/_components/unica/FaixaIaFora.tsx)
+- [FazSozinha.tsx](../../../resources/js/Pages/Jana/_components/unica/FazSozinha.tsx)
 - [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
 - [GraficoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/GraficoNaConversa.tsx)
 - [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
@@ -405,9 +406,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 229
+## Testes (Pest) — 230
 
-- 64 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 65 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
@@ -434,7 +435,7 @@ module: Jana
 - 16 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 128
+## Demais arquivos (manifestos, docs, assets e misc) — 130
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -462,6 +463,7 @@ module: Jana
 - [CaixaNaConversaTool.php](../../../Modules/Jana/Ai/Tools/Caixa/CaixaNaConversaTool.php)
 - [CompraPelaConversaTool.php](../../../Modules/Jana/Ai/Tools/Compra/CompraPelaConversaTool.php)
 - [ProdutoFiscalTool.php](../../../Modules/Jana/Ai/Tools/Fiscal/ProdutoFiscalTool.php)
+- [MensalidadesNaConversaTool.php](../../../Modules/Jana/Ai/Tools/Mensalidades/MensalidadesNaConversaTool.php)
 - [MotorPerguntarChatTool.php](../../../Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php)
 - [OrcamentoPelaConversaTool.php](../../../Modules/Jana/Ai/Tools/Orcamento/OrcamentoPelaConversaTool.php)
 - [PreencherAoLadoTool.php](../../../Modules/Jana/Ai/Tools/Rascunho/PreencherAoLadoTool.php)
@@ -555,6 +557,7 @@ module: Jana
 - [quandoFoi.ts](../../../resources/js/Pages/Jana/_components/unica/quandoFoi.ts)
 - [quandoParou.ts](../../../resources/js/Pages/Jana/_components/unica/quandoParou.ts)
 - [rascunhoAoSair.ts](../../../resources/js/Pages/Jana/_components/unica/rascunhoAoSair.ts)
+- [resumoDoQueFaz.ts](../../../resources/js/Pages/Jana/_components/unica/resumoDoQueFaz.ts)
 - [telaDoLado.ts](../../../resources/js/Pages/Jana/_components/unica/telaDoLado.ts)
 - [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
 - [tituloDoCartao.ts](../../../resources/js/Pages/Jana/_components/unica/tituloDoCartao.ts)

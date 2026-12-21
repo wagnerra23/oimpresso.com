@@ -69,6 +69,23 @@ class TransactionUtil extends Util
                 $out[$campo] = round(min(max((float) $input[$campo], 0), 99999.999), 3);
             }
         }
+        // Previsão de entrega (UC-V434): a coluna padrão `delivery_date`, a mesma que o app de
+        // pedidos lê como prazo. Data inválida ou vazia grava null.
+        if (array_key_exists('previsao_entrega', $input)) {
+            $out['delivery_date'] = self::dataDaColeta((string) $input['previsao_entrega']);
+        }
+        // ANTT/RNTRC e marca dos volumes (UC-V434): são da NF-e; vazio grava null. Antes da
+        // migration rodar, as chaves são ignoradas, como no complementar logo abaixo.
+        static $temRntc = null;
+        $temRntc ??= \Illuminate\Support\Facades\Schema::hasColumn('transactions', 'marca_volumes');
+        if ($temRntc) {
+            if (array_key_exists('rntc', $input)) {
+                $out['rntc'] = mb_substr(trim((string) $input['rntc']), 0, 20) ?: null;
+            }
+            if (array_key_exists('marca_volumes', $input)) {
+                $out['marca_volumes'] = mb_substr(trim((string) $input['marca_volumes']), 0, 60) ?: null;
+            }
+        }
         // Transporte complementar (UC-V430): não é da NF-e; vazio grava null. Antes da migration
         // rodar, as chaves são ignoradas em vez de derrubar a gravação da venda.
         static $temComplementar = null;

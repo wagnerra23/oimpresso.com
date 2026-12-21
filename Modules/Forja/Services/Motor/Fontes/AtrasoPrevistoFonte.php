@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\ConferenciaDeCobrancas;
@@ -157,6 +158,10 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
             })
                 ->whereNull('b.estorno_de_id')
                 ->whereNull('e.id');
+        }
+        if (Schema::hasColumn('fin_titulo_baixas', 'meio_pagamento')) {
+            // A perda não é "o cliente pagou": não rende.
+            TituloBaixa::semPerda($q, 'b.meio_pagamento');
         }
         $baixas = $q->orderBy('b.id')->get(['b.titulo_id', 'b.valor_baixa', 'b.data_baixa']);
 
