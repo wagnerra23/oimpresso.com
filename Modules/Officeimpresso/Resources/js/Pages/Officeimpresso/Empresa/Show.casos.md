@@ -119,8 +119,13 @@ Status: 🧪
 
 **Dado** a empresa com duas máquinas liberadas e uma bloqueada **Quando** a assinatura carrega **Então**
 `em_uso` sobe 2 **E** `bloqueadas` sobe 1 (a máquina bloqueada não ocupa licença) **E** o cartão mostra
-livres = limite − em uso, "Ilimitado" com limite 0 e "Sem assinatura ativa" sem assinatura.
-Origem: pedido [W] 2026-12-21 (consultar licenças livres de uma empresa).
+livres = contratadas − em uso **E** "contratadas" vem da assinatura viva do RecurringBilling na empresa
+das mensalidades, ligada pelo CNPJ só com dígitos (soma quando há mais de uma) **E** assinatura sem o
+número mostra "Não informado", sem assinatura viva mostra "Sem assinatura no RB", e assinatura cancelada
+ou de outra empresa não conta.
+Origem: pedido [W] 2026-12-21 (consultar licenças livres de uma empresa) + decisão [W] 2026-12-21 (o
+número mora na assinatura do RB; o pacote do superadmin deixou de ser lido).
+Testes: `ComputadoresEmpresaShowContratoTest`, `LicencasContratadasTest`, `officeimpresso-empresa-licencas.test.tsx`.
 
 Status: 🧪
 

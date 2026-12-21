@@ -177,6 +177,7 @@ jobs:
             Modules/Officeimpresso/Tests/Feature/ImportadorFirebirdFailClosedTest.php \
             Modules/Officeimpresso/Tests/Feature/LicencaShowSemCredenciaisTest.php \
             Modules/Officeimpresso/Tests/Feature/LicencasAcessoPermissionTest.php \
+            Modules/Officeimpresso/Tests/Feature/LicencasContratadasTest.php \
             Modules/Officeimpresso/Tests/Feature/LicencasIndexContratoTest.php \
             Modules/Officeimpresso/Tests/Feature/LogDelphiAliasDependenciaTest.php \
             Modules/Officeimpresso/Tests/Feature/LogPassportSoDelphiTest.php \

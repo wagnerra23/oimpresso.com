@@ -149,7 +149,7 @@ it('UC-EMP-25 · o cartão de licenças conta as liberadas em uso e as bloqueada
 
     expect($depois['em_uso'] - $antes['em_uso'])->toBe(2);
     expect($depois['bloqueadas'] - $antes['bloqueadas'])->toBe(1);
-    expect(array_keys($depois))->toEqual(['limite_maquinas', 'fim', 'dias_restantes', 'em_uso', 'bloqueadas']);
+    expect(array_keys($depois))->toEqual(['licencas_contratadas', 'assinatura_rb', 'fim', 'dias_restantes', 'em_uso', 'bloqueadas']);
 });
 
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
