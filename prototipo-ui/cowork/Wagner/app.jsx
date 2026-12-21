@@ -362,6 +362,24 @@ function PageHeaderNav({ route }) {
   const onColor = "var(--accent)",onBorder = "var(--accent)";
   // FINANÇAS — abas por assunto ([W] 2026-12-10): Banco tem as dele, o Caixa não tem barra,
   // o resto do Financeiro mostra FIN_SUBNAV + "Configurar" (FinNavOverflow).
+  // Cobrança Recorrente também é um assunto só: as abas são as telas dela, como em produção
+  // (Assinaturas · Planos · Faturas · Configurações). Os outros módulos de Finanças ficam na sidebar.
+  if (group.group === "FINANÇAS" && hubItem?.id === "recurring") {
+    const abas = [{ id: "recurring", icon: "refresh", label: "Assinaturas" }, ...ghosts];
+    return (
+      <nav className="ph-nav ph-nav--fin" aria-label="Cobrança recorrente">
+        {abas.map((t) => {
+          const Icon = I[t.icon];
+          const isActive = route === t.id;
+          return (
+            <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
+            aria-current={isActive ? "page" : undefined} onClick={() => go(t.id)}
+            style={isActive ? { borderBottomColor: onBorder, color: onColor } : null}>
+              {Icon && <Icon size={12} />}<span>{t.label}</span>
+            </button>);
+        })}
+      </nav>);
+  }
   if (group.group === "FINANÇAS" && (MOCK.FIN_SUBNAV || []).length && hubItem?.id !== "recurring") {
     if (hubItem?.id === "venda-caixa") return null;
     const banco = hubItem?.id === "fin-extrato";
