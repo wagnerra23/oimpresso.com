@@ -251,7 +251,7 @@ Capacidade Eliana: 2-4h/dia → estimativa em **dias úteis efetivos** (não cal
 > owner: eliana · sprint: D · priority: p2 · estimate: 8h · status: todo
 > blocked_by: US-NFSE-013
 
-**Implementado em:** _pendente_ — tela `/nfse/config` não construída (sem rota nem Page); config hoje só via seeder/DB
+**Implementado em:** _parcial_ · `Modules/NFSe/Http/Controllers/NfseConfiguracaoController.php` — a configuração por empresa fica no card NFS-e de Fiscal › Configuração (rota nfse.configuracao.update), não numa tela própria; falta o rollout
 
 - [ ] Tela de configuração `/nfse/config` (provider + cert + dados fiscais por business)
 - [ ] Permission gating (só superadmin oimpresso libera)
