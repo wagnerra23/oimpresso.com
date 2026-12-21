@@ -293,10 +293,10 @@ last_run: "2026-12-21"
 
 ## UC-CXU-28 · O cabeçalho mostra o cliente, ou deixa vincular à mão
 - **Persona:** atendente que quer saber, sem abrir o Contexto, com qual cliente está falando.
-- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) e o telefone real no lugar do LID; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
-- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 2 casos `UC-CXU-28 · …`; `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
-- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato.
-- **Status: 🧪** — vitest local 2026-12-21: 2 passed; CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
+- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, cortada com reticências e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
+- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 3 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
+- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21.
+- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
 
 ## UC-CXU-29 · As conversas antigas se ligam por um comando, rodado à mão
 - **Persona:** [W], depois do merge, ligando as conversas que já existiam.

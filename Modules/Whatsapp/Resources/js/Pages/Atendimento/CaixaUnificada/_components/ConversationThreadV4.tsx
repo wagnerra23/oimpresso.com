@@ -140,7 +140,7 @@ export default function ConversationThreadV4({
       role="region"
     >
       {/* Header */}
-      <header className="flex items-center gap-3 bg-card border-b px-4 py-2.5" data-contract="atend-thread-cabecalho">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-card border-b px-4 py-2.5" data-contract="atend-thread-cabecalho">
         <div className="relative w-8 h-8 flex-shrink-0">
           <div
             className="w-8 h-8 rounded-full grid place-items-center text-white text-[10.5px] font-bold"
@@ -159,14 +159,14 @@ export default function ConversationThreadV4({
             </span>
           )}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[12rem] flex-1" data-testid="caixa-unif-thread-identidade">
           <b
             className="block text-[13.5px] font-semibold truncate"
             data-testid="caixa-unif-thread-name"
           >
             {thread.contact_name || thread.customer_external_id}
           </b>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
             {channel && (
               // Cowork .om-chip — padding 1px 7px, font-weight 500, border-radius 99px (§438)
               // Luminosidade derivada dos tokens (--color-foreground/--color-border) pra
@@ -185,9 +185,23 @@ export default function ConversationThreadV4({
             )}
             <span className="text-border">·</span>
             <span className="font-mono">{telefoneOuId}</span>
-            <span className="text-border">·</span>
+            {thread.channel_handle && (
+              <>
+                <span className="text-border">·</span>
+                <span className="font-mono text-[10.5px]">{thread.channel_handle}</span>
+              </>
+            )}
+          </div>
+          {/* Cliente em linha própria: na linha de cima ele disputava espaço com chip, telefone e
+              handle e encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em
+              produção 2026-12-21. O protótipo (inbox-page.jsx · om-thread-h) não posiciona o cliente. */}
+          <div className="mt-0.5 flex min-w-0 text-[11px]">
             {thread.cliente ? (
-              <span className="truncate text-foreground" data-testid="caixa-unif-thread-cliente" title="Cliente ligado a esta conversa">
+              <span
+                className="block min-w-0 truncate text-foreground"
+                data-testid="caixa-unif-thread-cliente"
+                title={`Cliente: ${rotuloDoCliente(thread.cliente)}`}
+              >
                 Cliente: {rotuloDoCliente(thread.cliente)}
               </span>
             ) : (
@@ -202,12 +216,6 @@ export default function ConversationThreadV4({
                 <LinkIcon size={11} aria-hidden className="mr-0.5 inline align-[-1px]" />
                 Vincular cliente
               </button>
-            )}
-            {thread.channel_handle && (
-              <>
-                <span className="text-border">·</span>
-                <span className="font-mono text-[10.5px]">{thread.channel_handle}</span>
-              </>
             )}
           </div>
         </div>
