@@ -887,6 +887,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-18 · Orçamento abre na Venda V3 pela gaveta `[must]`
+- **Desde 2026-12-21 (UC-V442 de `CreateV3.casos.md`):** o rascunho também tem "Abrir na V3".
 - **Aceite:** Dado um orçamento gravado e quem pode alterar venda · Quando abro a venda na gaveta · Então aparece "Abrir na V3", que reabre o orçamento na V3 com as medidas de cada item (UC-V419) · E numa venda final o botão não aparece · E sem permissão de alterar venda também não.
 - **Teste:** `SellsEditV3MedidasContratoTest.php` — `UC-SH-18 …` (cobre orçamento × venda final; a permissão de alterar segue `direct_sell.update`/`so.update`, sem teste próprio).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

@@ -73,6 +73,8 @@ export type LinhaLancavel = {
   qtd: string;
   preco: string;
   desc: string;
+  /** UC-V441: % ou R$ por unidade; ausente = percentual. */
+  descTipo?: 'percentual' | 'fixo';
   acr: string;
 };
 
@@ -95,6 +97,7 @@ export function linhaParaSomar(itens: LinhaLancavel[], novo: LinhaLancavel, soma
       !l.medidas &&
       parseBR(l.preco) === parseBR(novo.preco) &&
       parseBR(l.desc) === parseBR(novo.desc) &&
+      (l.descTipo ?? 'percentual') === (novo.descTipo ?? 'percentual') &&
       parseBR(l.acr) === parseBR(novo.acr),
   );
 }
