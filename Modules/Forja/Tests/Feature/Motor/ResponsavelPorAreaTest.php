@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
+use Carbon\CarbonImmutable;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
+use Modules\Forja\Services\Motor\Celular\AvisoAoResponsavel;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -46,6 +50,8 @@ function rspMigrations(): array
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
         require $dir.'2026_12_12_400000_motor_fase4_conferencia.php',
+        require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
+        require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
         require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
         require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
         require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
@@ -72,6 +78,7 @@ function rspMontar(): void
     Schema::create('business', function ($t) {
         $t->increments('id');
         $t->string('name');
+        $t->string('time_zone')->nullable();
     });
     Schema::create('users', function ($t) {
         $t->increments('id');
@@ -512,4 +519,51 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
     // Sem o Pro, tudo é do dono.
     rspPlano([99]);
     expect($servico->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+});
+
+it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
+    Carbon::setTestNow('2026-12-21 13:00:00'); // 10h em Brasília
+    $canal = new class implements AvisaUsuarioWhatsapp
+    {
+        /** @var list<array{business_id: int, user_id: int, texto: string}> */
+        public array $chamadas = [];
+
+        public function avisarUsuario(int $businessId, int $userId, string $texto, string $gravado): array
+        {
+            $this->chamadas[] = ['business_id' => $businessId, 'user_id' => $userId, 'texto' => $texto];
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    };
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    config(['app.url' => 'https://oimpresso.test']);
+    Politica::query()->updateOrCreate(['business_id' => 98], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '07:00']);
+    rspEscolher('financeiro', 8, rspDono());
+    rspCobranca();
+    rspAtraso();
+    rspCobranca(99);
+    $aviso = app(AvisoAoResponsavel::class);
+    $agora = CarbonImmutable::now();
+
+    // A pessoa 8 recebe a cobrança da área dela; produção (com o dono) e a empresa 99 não entram.
+    expect($aviso->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 1])
+        ->and($canal->chamadas)->toBe([['business_id' => 98, 'user_id' => 8, 'texto' => 'Bom dia, Financeiro! 1 decisão de financeiro espera você na Jana: https://oimpresso.test/ia']]);
+
+    // Uma vez por dia.
+    $aviso->rodada(98, $agora->addMinutes(15));
+    expect($canal->chamadas)->toHaveCount(1);
+
+    // No dia seguinte a cobrança já voltou ao dono: nada vai à pessoa.
+    $aviso->rodada(98, $agora->addDay());
+    expect($canal->chamadas)->toHaveCount(1)
+        // Antes da hora do resumo, nada; e sem o aviso ligado na empresa, nada.
+        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00')))->toBe(['status' => 'fora_do_horario'])
+        ->and($aviso->rodada(99, $agora))->toBe(['status' => 'desligado_empresa']);
+
+    // Sem o Pro, ninguém responde por área: não avisa.
+    DB::table('forja_motor_avisos_dono')->delete();
+    rspPlano([99]);
+    expect($aviso->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
+        ->and($canal->chamadas)->toHaveCount(1);
+    Carbon::setTestNow();
 });
