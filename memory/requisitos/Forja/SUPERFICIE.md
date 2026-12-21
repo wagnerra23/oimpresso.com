@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 642 arquivos em 16 papéis.
+**Total mapeado:** 643 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -73,7 +73,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 196
+## Services — 197
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -135,6 +135,7 @@ module: Forja
 - [ChanceComPrior.php](../../../Modules/Forja/Services/Motor/ChanceComPrior.php)
 - [CicloDoMotor.php](../../../Modules/Forja/Services/Motor/CicloDoMotor.php)
 - [ClassificadorIaDeResposta.php](../../../Modules/Forja/Services/Motor/ClassificadorIaDeResposta.php)
+- [ClientesSemCobrancaDoDono.php](../../../Modules/Forja/Services/Motor/ClientesSemCobrancaDoDono.php)
 - [CobrancaPedidaPeloDono.php](../../../Modules/Forja/Services/Motor/CobrancaPedidaPeloDono.php)
 - [FaturamentoColetor.php](../../../Modules/Forja/Services/Motor/Coletores/FaturamentoColetor.php)
 - [FuroDeCaixaColetor.php](../../../Modules/Forja/Services/Motor/Coletores/FuroDeCaixaColetor.php)

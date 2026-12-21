@@ -763,6 +763,48 @@ e o título de A tem uma tarefa só (com o Crm ligado), não uma por canal.
 
 Status: 🧪
 
+## UC-CRREG-17 · Régua de atraso por etapas: D-3, D+1, D+7, D+15 ligar, D+30 caso do dono · `must`
+
+Fonte: pedido [W] 2026-12-21 (régua de atraso de mensalidade) sobre US-FIN-071/US-FIN-033.
+> Prova: `Modules/Financeiro/Tests/Feature/ReguaAtrasoEtapasContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada com etapas declaradas em `common_settings.financeiro_regua_etapas` (D-3 WhatsApp+e-mail,
+D+1 só WhatsApp, D+7 os dois com o texto que oferece conversar com o financeiro, D+15 `tarefa_ligar` para uma pessoa,
+D+30 `caso_dono`) e um título em aberto **Quando** o job roda duas vezes por dia, de D-10 a D+35 **Então** saem 3
+WhatsApp e 2 e-mails, só nos dias das etapas; em D+15 nasce uma tarefa para a pessoa escolhida e em D+30 uma tarefa
+"Decidir: …" para o dono, nenhuma mensagem ao cliente nelas; nada se repete. Sem etapas declaradas, a régua é a de sempre.
+
+Status: 🧪
+
+## UC-CRREG-18 · Pagou no meio da régua: as etapas seguintes não acontecem · `must`
+
+**Dado** a régua por etapas e o título quitado em D+5 **Quando** o job segue rodando **Então** só ficam D-3 e D+1;
+D+7, D+15 e D+30 não mandam nada nem criam tarefa.
+
+Status: 🧪
+
+## UC-CRREG-19 · Cliente com a regra do dono "não cobrar" fica fora da régua · `must`
+
+**Dado** a régua por etapas e um cliente com a regra do dono "não cobrar" (Forja, contrato `ClientesSemCobranca`)
+**Quando** o job roda **Então** nenhuma mensagem sai, nenhuma tarefa nasce, e cada etapa deixa uma linha `regra_dono`
+`nao_enviado` com motivo `nao_cobrar`, uma vez só.
+
+Status: 🧪
+
+## UC-CRREG-20 · Régua por etapas de uma empresa não toca a outra · `must` Tier 0
+
+**Dado** a mesma régua e o mesmo vencimento na 98 e na 99 **Quando** o job roda só para uma delas **Então** os títulos
+da outra ficam sem nenhuma linha e o WhatsApp só é chamado com a empresa que rodou.
+
+Status: 🧪
+
+## UC-CRREG-21 · `financeiro:regua-medir` mostra quanto segue em aberto em D+10 e D+30 · `must`
+
+**Dado** títulos a receber com vencimento na janela, pagos em dias conhecidos (um estornado, um cancelado, um de outra
+empresa) **Quando** roda `financeiro:regua-medir {business}` **Então** a saída dá, para D+10 e D+30, o número de títulos
+e o % ainda não pagos até aquele dia (baixa estornada ou por perda não conta como pago), sem gravar nada e sem valor.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
