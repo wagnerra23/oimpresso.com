@@ -20,6 +20,8 @@ use Modules\NfeBrasil\Models\NfeCertificado;
  * ambiente, municipio_codigo_ibge, prestador_cnpj, prestador_im, serie_default, cnae.
  * `lc116_codigo_default` e `aliquota_iss` ficam fora: são padrão de VALOR do imposto e
  * pedem o regime de cálculo de valor (proibicoes.md §CÁLCULO DE VALOR).
+ * `aliquota_simples_nacional` entrou por decisão [W] 2026-12-21 ("Aprovo a opção (a)"): não muda
+ * cálculo nenhum, é o percentual que o ME/EPP declara na DPS (pTotTribSN), vindo do contador.
  *
  * Empresa = a da sessão. Nenhum business_id do request é lido (ADR 0093).
  *
@@ -58,10 +60,14 @@ class NfseConfiguracaoController extends Controller
             // Série da DPS é numérica (TSSerieDPS); fora disso a emissão manda '1'.
             'serie_default'         => 'nullable|digits_between:1,5',
             'cnae'                  => 'nullable|string|max:10',
+            // pTotTribSN da DPS do ME/EPP (TSDec2V2): percentual com até 2 casas, menor que 100.
+            'aliquota_simples_nacional' => ['nullable', 'numeric', 'min:0', 'max:99.99', 'decimal:0,2'],
         ], [
             'municipio_codigo_ibge.digits' => 'O código IBGE do município tem 7 dígitos.',
             'prestador_cnpj.digits'        => 'O CNPJ do prestador tem 14 dígitos.',
             'serie_default.digits_between' => 'A série da DPS é numérica (até 5 dígitos).',
+            'aliquota_simples_nacional.max' => 'A alíquota do Simples é um percentual abaixo de 100.',
+            'aliquota_simples_nacional.decimal' => 'A alíquota do Simples tem no máximo 2 casas decimais.',
         ]);
 
         // SUPERADMIN: business_id explícito da sessão; o escopo global não acrescenta nada
@@ -109,6 +115,7 @@ class NfseConfiguracaoController extends Controller
             'prestador_im'          => $dados['prestador_im'] ?? null,
             'serie_default'         => $dados['serie_default'] ?? '1',
             'cnae'                  => $dados['cnae'] ?? null,
+            'aliquota_simples_nacional' => $dados['aliquota_simples_nacional'] ?? null,
         ]);
 
         // A emissão usa o certificado do `cert_id` (o mesmo A1 da NF-e). Config criada por
