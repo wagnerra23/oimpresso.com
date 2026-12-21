@@ -41,11 +41,11 @@
   color: var(--fx-text);
   font-size: 13.5px;
   line-height: 1.45;
-  padding: 0; /* 2026-12-11: sem margem; cabeçalho e abas na largura toda como na Fabricação (era 22px 26px 44px) */
+  padding: 22px 26px 44px; /* = .fx-page do protótipo (fiscal-page.css:2); [W] 2026-12-21 volta a margem que o #12298 tirou */
   min-height: calc(100vh - 64px);
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 18px;
 }
 
 .fx-page kbd {
@@ -64,18 +64,18 @@
 }
 
 /* ─── HERO ─────────────────────────────────────────────────────── */
-.fx-hero { /* = .os-page-h da Fabricação (cowork-manufacturing-bundle.css) */
+.fx-hero {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 20px; min-height: 44px; flex-shrink: 0; /* sem o shrink 0 o min-height deixa o cabeçalho encolher a 44px e as abas cobrem o subtítulo (2026-12-15) */
-  border-bottom: 1px solid var(--fx-border);
+  gap: 14px;
+  padding-bottom: 2px; flex-shrink: 0; /* sem min-height; o shrink 0 fica para o cabeçalho não encolher sob as abas (2026-12-15) */
+  border-bottom: 0;
   justify-content: space-between;
   flex-wrap: wrap;
 }
 .fx-hero-l { flex: 0 1 auto; min-width: 0; }
-.fx-hero-l h1 { margin: 0; font-size: var(--fs-7); font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
-.fx-hero-crumb { display: block; font-size: 13px; color: var(--fx-text-dim); margin: 4px 0 0; }
+.fx-hero-l h1 { margin: 0; font-size: var(--fs-7); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; } /* = .fx-h h1 do protótipo (medido 2026-11-23) */
+.fx-hero-crumb { display: block; font-size: var(--fs-3); color: var(--fx-text-dim); margin: 3px 0 0; }
 .fx-hero-r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .fx-env {
@@ -166,8 +166,8 @@
   flex-wrap: nowrap;
   gap: 0;
   margin: 0;
-  padding: 0 20px; /* = .mfg-tabs */
-  background: transparent;
+  padding: 0;
+  background: var(--cw-bg);
   border-radius: 0;
   flex: none;
   align-items: center;
@@ -179,7 +179,7 @@
    régua da barra. Os chips próprios (`.fx-subnav-chip`) saíram em 2026-12-10. */
 
 /* ─── BODY ─────────────────────────────────────────────────────── */
-.fx-body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 18px 20px 24px; }
+.fx-body { flex: 1; display: flex; flex-direction: column; gap: 18px; }
 
 
 /* ─── FILTROS (search + chips) ────────────────────────────────── */
@@ -346,7 +346,7 @@
   position: sticky;
   bottom: 0;
   margin-top: 20px;
-  padding: 8px 20px;
+  padding: 8px 0;
   background: rgba(255,255,255,.92);
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--fx-border);
