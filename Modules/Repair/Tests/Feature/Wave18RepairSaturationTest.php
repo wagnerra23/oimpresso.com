@@ -56,6 +56,18 @@ describe('Wave 18 Repair — D2 Code Quality FormRequests', function () {
         expect(class_exists('Modules\\Repair\\Http\\Requests\\UpdateJobSheetRequest'))->toBeTrue();
     });
 
+    // T19 do E2E de usabilidade: com `array`, toda OS com defeito digitado voltava com
+    // "defects deve ser um conjunto". A coluna é `text` e as duas telas (Blade com tags e
+    // React com textarea) mandam texto; a regra tem de aceitar texto e recusar lista.
+    it('os defeitos relatados da OS são texto ao abrir e ao editar', function () {
+        foreach (['StoreJobSheetRequest', 'UpdateJobSheetRequest'] as $nome) {
+            $class = 'Modules\\Repair\\Http\\Requests\\'.$nome;
+            $regra = (new $class())->rules()['defects'];
+            expect($regra)->toContain('string')
+                ->and($regra)->not->toContain('array');
+        }
+    });
+
 });
 
 describe('Wave 18 Repair — D7 retention canonica', function () {
