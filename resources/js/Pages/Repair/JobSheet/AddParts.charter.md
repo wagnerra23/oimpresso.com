@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-05-15"
 parent_module: Repair
 related_adrs: [104, 93]
+related_us: [US-REPA-007]
 tier: A
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/os-page.jsx"
