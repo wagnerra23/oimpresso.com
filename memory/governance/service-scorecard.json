@@ -15,7 +15,7 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-20"
+      "generated_at": "2026-12-21"
     }
   },
   "stats": {
@@ -81,7 +81,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 0,
@@ -382,7 +382,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 88
+          "idade_max_dias": 89
         },
         "graph": {
           "depends_on": 1,
@@ -484,7 +484,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 88
+          "idade_max_dias": 89
         },
         "graph": {
           "depends_on": 3,
@@ -586,7 +586,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 14
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 12,
@@ -688,7 +688,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 4,
@@ -886,13 +886,13 @@
           "via": "direto",
           "telas": 8,
           "com_scorecard": 7,
-          "nota_media": 78,
+          "nota_media": 79,
           "nota_min": 72,
           "pior_tela": "Cliente/Map",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 0,
@@ -994,7 +994,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 8
+          "idade_max_dias": 9
         },
         "graph": {
           "depends_on": 3,
@@ -1198,7 +1198,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 4,
@@ -1300,11 +1300,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 39
+          "idade_max_dias": 40
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 2,
+          "dependents": 3,
           "provides_api": 1,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -1504,7 +1504,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 14
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 5,
@@ -1606,7 +1606,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 3,
@@ -2014,7 +2014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 8
+          "idade_max_dias": 9
         },
         "graph": {
           "depends_on": 0,
@@ -2116,7 +2116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 4,
@@ -2132,7 +2132,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-10-28",
+          "last_commit": "2026-12-20",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2218,7 +2218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 6,
@@ -2234,7 +2234,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-18",
+          "last_commit": "2026-12-21",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2320,7 +2320,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 8
+          "idade_max_dias": 9
         },
         "graph": {
           "depends_on": 12,
@@ -2810,7 +2810,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 7,
@@ -2912,7 +2912,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 5,
@@ -3014,7 +3014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 8,
@@ -3116,7 +3116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 8
+          "idade_max_dias": 9
         },
         "graph": {
           "depends_on": 3,
@@ -3218,7 +3218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 7,
@@ -3422,7 +3422,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 4,
@@ -3728,7 +3728,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 8,
@@ -3830,7 +3830,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 6,
@@ -3932,7 +3932,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 8
+          "idade_max_dias": 9
         },
         "graph": {
           "depends_on": 2,
@@ -4233,7 +4233,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 88
+          "idade_max_dias": 89
         },
         "graph": {
           "depends_on": 6,
@@ -4249,7 +4249,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-19",
+          "last_commit": "2026-12-21",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4335,7 +4335,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 170
+          "idade_max_dias": 171
         },
         "graph": {
           "depends_on": 3,
@@ -4437,7 +4437,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 170
+          "idade_max_dias": 171
         },
         "graph": {
           "depends_on": 7,
@@ -4539,7 +4539,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 14
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 4,
@@ -4633,7 +4633,7 @@
           "matched": true,
           "ns": "Producao",
           "via": "direto",
-          "telas": 7,
+          "telas": 8,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -4644,14 +4644,14 @@
           "idade_max_dias": null
         },
         "graph": {
-          "depends_on": 1,
+          "depends_on": 2,
           "dependents": 3,
           "provides_api": 4,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 39,
+          "components": 40,
           "dangling_edges": 0,
           "connected": true
         },
@@ -4743,7 +4743,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 38
+          "idade_max_dias": 39
         },
         "graph": {
           "depends_on": 0,
@@ -4845,7 +4845,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 0,
@@ -5140,16 +5140,16 @@
           "via": "direto",
           "telas": 6,
           "com_scorecard": 6,
-          "nota_media": 87,
+          "nota_media": 88,
           "nota_min": 86,
           "pior_tela": "RecurringBilling/Configuracoes/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
-          "depends_on": 6,
+          "depends_on": 7,
           "dependents": 6,
           "provides_api": 6,
           "owns_tables": 0,
@@ -5248,7 +5248,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 3,
@@ -5452,7 +5452,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 0,
@@ -5952,11 +5952,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 88
+          "idade_max_dias": 89
         },
         "graph": {
           "depends_on": 7,
-          "dependents": 4,
+          "dependents": 5,
           "provides_api": 6,
           "owns_tables": 4,
           "owns_legacy_views": 0,
@@ -6156,7 +6156,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 3,
@@ -6360,7 +6360,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 8,
@@ -6376,7 +6376,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-11",
+          "last_commit": "2026-12-21",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
