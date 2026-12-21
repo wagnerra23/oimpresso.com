@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-us R-NFSE-005 — a DPS da NFS-e vai em XML assinado, válido nos XSDs oficiais v1.01, gzip+base64 em POST /nfse.
+// @covers-us R-NFSE-005 — a DPS da NFS-e vai em XML assinado, válido no XSD oficial da versão do ambiente (1.01 produção · 1.02 homologação), gzip+base64 em POST /nfse.
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -55,19 +55,21 @@ function dpsxAssinada(array $extra = []): string
 /** Valida contra os XSDs versionados; a única mudança é tirar o ^/$ literal do TSSerieDPS (README). */
 function dpsxErrosXsd(string $xml): array
 {
-    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v1.01');
+    // Valida no pacote da versão que o próprio XML declara (1.01 produção · 1.02 homologação).
+    $v = preg_match('/versao="(1\.0[12])"/', $xml, $mv) ? $mv[1] : '1.01';
+    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v'.$v);
     $dir = sys_get_temp_dir() . '/dps-xsd-' . uniqid();
     mkdir($dir);
     foreach (glob($origem . '/*.xsd') as $f) {
         copy($f, $dir . '/' . basename($f));
     }
-    $simples = $dir . '/tiposSimples_v1.01.xsd';
+    $simples = $dir . '/tiposSimples_v'.$v.'.xsd';
     file_put_contents($simples, str_replace('value="^0{0,4}\d{1,5}$"', 'value="0{0,4}\d{1,5}"', (string) file_get_contents($simples)));
 
     $doc = new DOMDocument();
     $doc->loadXML($xml);
     libxml_use_internal_errors(true);
-    $doc->schemaValidate($dir . '/DPS_v1.01.xsd');
+    $doc->schemaValidate($dir . '/DPS_v'.$v.'.xsd');
     $erros = array_map(fn ($e) => trim($e->message), libxml_get_errors());
     libxml_clear_errors();
     array_map('unlink', glob($dir . '/*.xsd'));
@@ -76,18 +78,44 @@ function dpsxErrosXsd(string $xml): array
     return $erros;
 }
 
-it('R-NFSE-005 a DPS assinada é válida nos XSDs oficiais v1.01 e a assinatura confere', function (array $extra) {
-    $xml = dpsxAssinada($extra);
+it('R-NFSE-005 a DPS assinada é válida no XSD oficial da versão do ambiente (produção 1.01 · homologação 1.02) e a assinatura confere', function (array $extra, string $ambiente, string $versao) {
+    $xml = dpsxAssinada([...$extra, 'ambiente' => $ambiente]);
 
     expect(dpsxErrosXsd($xml))->toBe([]);
     expect(Signer::isSigned($xml, 'infDPS'))->toBeTrue();
-    expect($xml)->toContain('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">');
+    expect($xml)->toContain('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="'.$versao.'">');
 })->with([
     'presumido, tomador CNPJ' => [[]],
     'retenção federal (R-NFSE-003)' => [['retencaoFederalSujeito' => true, 'retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500]],
     'Simples, tomador CPF, ISS retido' => [['regimePrestador' => 'simples', 'tomadorCnpj' => null, 'tomadorCpf' => '123.456.789-09', 'issRetido' => true, 'prestadorIm' => null]], // pii-allowlist (CPF sintético de teste)
     'tomador sem documento' => [['tomadorCnpj' => null, 'tomadorCpf' => null, 'tomadorEmail' => null]],
+    'perfil da empresa de cobrança: Simples, licenciamento 1.05, tomador CNPJ sem e-mail' => [['regimePrestador' => 'simples', 'lc116Codigo' => '1.05', 'cTribNac' => '010501', 'tomadorEmail' => null, 'prestadorIm' => null, 'valorServicos' => 1.0]],
+])->with([
+    'produção (1.01)' => ['producao', '1.01'],
+    'homologação (1.02)' => ['homologacao', '1.02'],
 ]);
+
+it('R-NFSE-005 leiaute 1.02: finNFSe e indDest no infDPS e xDescServ por último no cServ; a 1.01 segue sem eles', function () {
+    $hom = (new SnNfseAdapter())->buildDps(dpsxPayload(['cNbs' => '123019200']));
+    $prod = (new SnNfseAdapter())->buildDps(dpsxPayload(['cNbs' => '123019200', 'ambiente' => 'producao']));
+
+    expect($hom['@versao'])->toBe('1.02')
+        ->and($hom['infDPS']['finNFSe'])->toBe('0')
+        ->and($hom['infDPS']['indDest'])->toBe('0')
+        ->and(array_keys($hom['infDPS']['serv']['cServ']))->toBe(['cTribNac', 'cNBS', 'xDescServ']);
+    expect($prod['@versao'])->toBe('1.01')
+        ->and($prod['infDPS']['finNFSe'])->toBeNull()
+        ->and($prod['infDPS']['indDest'])->toBeNull()
+        ->and(array_keys($prod['infDPS']['serv']['cServ']))->toBe(['cTribNac', 'xDescServ', 'cNBS']);
+});
+
+it('R-NFSE-005 controle negativo cruzado: a DPS 1.02 não valida no XSD 1.01 nem a 1.01 no 1.02', function () {
+    $hom = dpsxAssinada();
+    $prod = dpsxAssinada(['ambiente' => 'producao']);
+
+    expect(dpsxErrosXsd(str_replace('versao="1.02"', 'versao="1.01"', $hom)))->not->toBe([])
+        ->and(dpsxErrosXsd(str_replace('versao="1.01"', 'versao="1.02"', $prod)))->not->toBe([]);
+});
 
 it('R-NFSE-005 controle negativo: o validador reprova uma DPS quebrada', function () {
     $ruim = str_replace('<cTribNac>071002</cTribNac>', '<cTribNac>07100</cTribNac>', dpsxAssinada());
@@ -146,6 +174,8 @@ it('R-NFSE-005 emitir() envia dpsXmlGZipB64 assinado ao /nfse do ambiente do ten
         $xml = DpsXml::desempacotar((string) $request['dpsXmlGZipB64']);
 
         return $request->url() === "{$host}/SefinNacional/nfse"
+            // E1229: a Sefin recusa XML sem a declaração de codificação UTF-8.
+            && str_starts_with($xml, '<?xml version="1.0" encoding="UTF-8"?>')
             && str_contains($xml, "<tpAmb>{$tpAmb}</tpAmb>")
             && Signer::isSigned($xml, 'infDPS');
     });
@@ -166,6 +196,21 @@ it('R-NFSE-005 erro da Sefin no formato erros[{Codigo, Descricao}] vira NfseExce
     }
 });
 
+it('R-NFSE-005 a rejeição mostra o Complemento da Sefin e os códigos dos demais erros (E1235 sem detalhe não dá para corrigir)', function () {
+    Http::fake(['*' => Http::response(['erros' => [
+        ['Codigo' => 'E1235', 'Descricao' => 'Falha no esquema XML do DF-e.', 'Complemento' => "O elemento 'cLocEmi' tem valor inválido"],
+        ['Codigo' => 'E0042', 'Descricao' => 'Outro erro'],
+    ]], 400)]);
+
+    try {
+        (new SnNfseAdapter())->emitir(dpsxPayload());
+        $this->fail('esperava NfseException');
+    } catch (NfseException $e) {
+        expect($e->codigo)->toBe('E1235');
+        expect($e->getMessage())->toBe("Falha no esquema XML do DF-e. — O elemento 'cLocEmi' tem valor inválido (também: E0042)");
+    }
+});
+
 // --- Leiaute RTC (reforma tributária): cNBS e grupo IBSCBS -------------------------------------
 
 /** Fisioterapia classificada pelo preset do NFSe (PresetsServico::FISIOTERAPIA). */
@@ -177,8 +222,8 @@ function dpsxFisio(array $extra = []): array
     ], $extra);
 }
 
-it('R-NFSE-RTC regime normal com classificação: a DPS leva cNBS e o grupo IBSCBS, válida no XSD v1.01', function () {
-    $xml = dpsxAssinada(dpsxFisio());
+it('R-NFSE-RTC regime normal com classificação (produção, 1.01): a DPS leva cNBS e o grupo IBSCBS, válida no XSD v1.01', function () {
+    $xml = dpsxAssinada(dpsxFisio(['ambiente' => 'producao']));
     expect(dpsxErrosXsd($xml))->toBe([]);
 
     $doc = new DOMDocument();
@@ -191,6 +236,24 @@ it('R-NFSE-RTC regime normal com classificação: a DPS leva cNBS e o grupo IBSC
         ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:indDest)'))->toBe('0')
         ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:CST)'))->toBe('200')
         ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:cClassTrib)'))->toBe('200029');
+});
+
+it('R-NFSE-RTC regime normal com classificação (homologação, 1.02): IBSCBS sem finNFSe/indDest, que vão no infDPS; válida no XSD v1.02', function () {
+    $xml = dpsxAssinada(dpsxFisio());
+    expect(dpsxErrosXsd($xml))->toBe([]);
+
+    $doc = new DOMDocument();
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
+    expect($x->evaluate('string(//n:infDPS/n:finNFSe)'))->toBe('0')
+        ->and($x->evaluate('string(//n:infDPS/n:indDest)'))->toBe('0')
+        ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:finNFSe)'))->toEqual(0)
+        ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:indDest)'))->toEqual(0)
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:cIndOp)'))->toBe('030101')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:CST)'))->toBe('200')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:cClassTrib)'))->toBe('200029')
+        ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS)'))->toEqual(0);
 });
 
 it('R-NFSE-RTC optante do Simples Nacional: o grupo IBSCBS não vai em 2026 (mesma postura da NF-e, ADR 0442)', function () {
@@ -213,4 +276,12 @@ it('R-NFSE-RTC classificação pela metade é erro antes da Sefin, nunca um grup
         ->toThrow(NfseException::class, 'Classificação IBS/CBS incompleta');
     expect(fn () => (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['ibsCbsClassTrib' => '2000']))))
         ->toThrow(NfseException::class, 'cClassTrib deve ter 6 dígitos');
+});
+
+it('R-NFSE-005 empacotar põe a declaração UTF-8 uma vez só (E1229 da Sefin)', function () {
+    $sem = '<DPS xmlns="http://www.sped.fazenda.gov.br/nfse"><infDPS Id="x"/></DPS>';
+    $com = DpsXml::DECLARACAO . $sem;
+
+    expect(DpsXml::desempacotar(DpsXml::empacotar($sem)))->toBe($com)
+        ->and(DpsXml::desempacotar(DpsXml::empacotar($com)))->toBe($com);
 });

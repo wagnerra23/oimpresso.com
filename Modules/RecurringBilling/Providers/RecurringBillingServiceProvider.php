@@ -171,6 +171,9 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 \Modules\RecurringBilling\Console\Commands\BackfillGatewayCommand::class,
                 // US-RB-021 — cobrança automática por Pix Automático BCB (default desligado).
                 \Modules\RecurringBilling\Console\Commands\CobrarPixAutomaticoCommand::class,
+                // Empresa de cobrança com o mesmo CNPJ da origem ([W] 2026-12-20).
+                \Modules\RecurringBilling\Console\Commands\CriarEmpresaDeCobrancaCommand::class,
+                \Modules\RecurringBilling\Console\Commands\ConfigurarNfseCobrancaCommand::class,
             ]);
         }
     }
