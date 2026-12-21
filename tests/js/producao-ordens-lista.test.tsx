@@ -5,7 +5,7 @@
 // com uma fonte só, o filtro de tipo não aparece. O que NÃO prova: o servidor (Pest ProducaoOrdensContratoTest,
 // UC-PCOS-01..05) nem a tela com o `<Deferred>` (smoke pós-deploy).
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
@@ -14,6 +14,35 @@ vi.mock('@inertiajs/react', () => ({
   Link: ({ children, href, ...resto }: { children?: ReactNode; href: string }) => <a href={href} {...resto}>{children}</a>,
   Deferred: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
+
+// O Select do DS (Radix) não abre no jsdom: aqui ele vira um <select> nativo com o MESMO contrato
+// (value + onValueChange, rótulo do trigger, itens do conteúdo). O que se mede é a lista, não o Radix.
+vi.mock('@/Components/ui/select', () => {
+  type P = { children?: ReactNode; value?: string; 'aria-label'?: string; onValueChange?: (v: string) => void };
+  const SelectTrigger = (_: P) => null;
+  const SelectContent = (_: P) => null;
+  const SelectItem = (_: P) => null;
+  const SelectValue = () => null;
+  const varre = (n: ReactNode, achou: (e: ReactElement<P>) => void) => Children.forEach(n, (c) => {
+    if (!isValidElement<P>(c)) return;
+    achou(c);
+    varre(c.props.children, achou);
+  });
+  const Select = ({ value, onValueChange, children }: P) => {
+    let rotulo: string | undefined;
+    const itens: { v: string; t: ReactNode }[] = [];
+    varre(children, (e) => {
+      if (e.type === SelectTrigger) rotulo = e.props['aria-label'];
+      if (e.type === SelectItem) itens.push({ v: e.props.value ?? '', t: e.props.children });
+    });
+    return (
+      <select aria-label={rotulo} value={value} onChange={(e) => onValueChange?.(e.target.value)}>
+        {itens.map((i) => <option key={i.v} value={i.v}>{i.t}</option>)}
+      </select>
+    );
+  };
+  return { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };
+});
 
 import { Lista, Stepper, type Ordem } from '../../Modules/Producao/Resources/js/Pages/Producao/Ordens/Index';
 

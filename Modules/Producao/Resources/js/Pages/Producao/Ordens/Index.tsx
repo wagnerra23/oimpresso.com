@@ -20,6 +20,7 @@ import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 
 export interface Ordem {
@@ -116,15 +117,21 @@ export function Lista({ ordens, tipos, podeVerValor }: { ordens: Ordem[]; tipos:
             <input aria-label="Buscar" placeholder="Buscar por cliente, descrição, OS..." value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
           {tipos.length > 1 && (
-            <select className="os-select" aria-label="Tipo de OS" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-              <option value="todos">Todos os tipos</option>
-              {tipos.map((t) => <option key={t.chave} value={t.chave}>{t.rotulo}</option>)}
-            </select>
+            <Select value={tipo} onValueChange={setTipo}>
+              <SelectTrigger className="os-select" aria-label="Tipo de OS"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os tipos</SelectItem>
+                {tipos.map((t) => <SelectItem key={t.chave} value={t.chave}>{t.rotulo}</SelectItem>)}
+              </SelectContent>
+            </Select>
           )}
-          <select className="os-select" aria-label="Responsável" value={responsavel} onChange={(e) => setResponsavel(e.target.value)}>
-            <option value="todos">Todos os responsáveis</option>
-            {responsaveis.map(([id, nome]) => <option key={id} value={String(id)}>{nome}</option>)}
-          </select>
+          <Select value={responsavel} onValueChange={setResponsavel}>
+            <SelectTrigger className="os-select" aria-label="Responsável"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os responsáveis</SelectItem>
+              {responsaveis.map(([id, nome]) => <SelectItem key={id} value={String(id)}>{nome}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div className="os-toolbar-r">
           <span className="os-toolbar-total mono">
