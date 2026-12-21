@@ -1987,7 +1987,7 @@ class SellPosController extends Controller
             ];
         }
 
-        if (!$is_direct_sale && !($da_tela_v3 ?? false)) {
+        if (!$is_direct_sale && !$da_tela_v3) {
             return $output;
         } else {
             if ($input['status'] == 'draft') {
