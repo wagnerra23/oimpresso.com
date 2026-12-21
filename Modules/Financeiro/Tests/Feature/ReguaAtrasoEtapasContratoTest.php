@@ -126,7 +126,7 @@ function reguaEtLinhas(int $tituloId): array
     foreach (DB::table('fin_titulo_lembretes')->where('titulo_id', $tituloId)->get() as $l) {
         $out["{$l->fase}:{$l->etapa_dias}:{$l->canal}"] = $l;
     }
-    ksort($out);
+    ksort($out, SORT_NATURAL);
 
     return $out;
 }
@@ -142,8 +142,8 @@ it('UC-CRREG-17 · a régua alvo, dia a dia: D-3 WhatsApp+e-mail, D+1 WhatsApp, 
     });
 
     $l = reguaEtLinhas($titulo);
-    expect(array_keys($l))->toBe(['antes:3:email', 'antes:3:whatsapp', 'apos:1:whatsapp', 'apos:15:tarefa',
-        'apos:30:tarefa', 'apos:7:email', 'apos:7:whatsapp']);
+    expect(array_keys($l))->toBe(['antes:3:email', 'antes:3:whatsapp', 'apos:1:whatsapp', 'apos:7:email',
+        'apos:7:whatsapp', 'apos:15:tarefa', 'apos:30:tarefa']);
     foreach (['antes:3:email', 'antes:3:whatsapp', 'apos:1:whatsapp', 'apos:7:email', 'apos:7:whatsapp'] as $k) {
         expect($l[$k]->status)->toBe('enviado');
         expect($l[$k]->tarefa_id)->toBeNull();
@@ -206,7 +206,7 @@ it('UC-CRREG-19 · cliente com a regra do dono "não cobrar": nada sai, nenhuma 
     reguaEtAndar($this->bizA);
 
     $l = reguaEtLinhas($titulo);
-    expect(array_keys($l))->toBe(['antes:3:regra_dono', 'apos:15:regra_dono', 'apos:1:regra_dono', 'apos:30:regra_dono', 'apos:7:regra_dono']);
+    expect(array_keys($l))->toBe(['antes:3:regra_dono', 'apos:1:regra_dono', 'apos:7:regra_dono', 'apos:15:regra_dono', 'apos:30:regra_dono']);
     foreach ($l as $linha) {
         expect($linha->status)->toBe('nao_enviado');
         expect($linha->motivo)->toBe('nao_cobrar');
@@ -254,7 +254,7 @@ it('UC-CRREG-21 · financeiro:regua-medir dá o % exato ainda em aberto em D+10 
     Artisan::call('financeiro:regua-medir', ['business' => $this->bizA, '--hoje' => '2031-06-30', '--json' => true]);
     $r = json_decode(trim(Artisan::output()), true);
 
-    expect($r)->toBe([
+    expect($r)->toEqual([ // JSON devolve 80.0 como 80
         ['dias' => 10, 'titulos' => 5, 'em_aberto' => 4, 'percentual_em_aberto' => 80.0],
         ['dias' => 30, 'titulos' => 4, 'em_aberto' => 2, 'percentual_em_aberto' => 50.0],
     ]);
