@@ -13,7 +13,7 @@
 screen: Jana/TelaUnica
 path: resources/js/Pages/Jana/TelaUnica.tsx
 archetype: chat
-golden: Atendimento/CaixaUnificada/Index   # irmão de arquétipo chat com nota Leader (92)
+golden: Jana/TelaUnica   # é a própria referência do arquétipo chat desde 2026-12-21 (decisão [W], GOLDEN-REFERENCE.md §7); antes Atendimento/CaixaUnificada/Index (92)
 persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui, e agora quem responde por uma área também
 nota: 88   # 87,8 arredondado; a soma caiu de 1408 para 1405, e o motivo de cada ponto perdido está medido abaixo
 nivel: "Leader"   # faixa 85-94 do SCREEN-GRADE-METODO.md §2

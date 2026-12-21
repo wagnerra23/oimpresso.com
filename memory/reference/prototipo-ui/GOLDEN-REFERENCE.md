@@ -97,3 +97,16 @@ Este doc resolve *"não sei instruir o Claude Design"* (Modo A) + *"não sei jul
 - **(c)** template few-shot pronto (certo + errado + diff) pro próximo prompt.
 
 > Quando uma tela nova marcar 10/10 nas regras §2 **e** for melhor que a Sells/Create num eixo, ela vira a nova golden (promotion). A tela-ouro evolui — não é eterna.
+
+---
+
+## 7. Goldens por arquétipo (fora o form)
+
+A `Sells/Create` é a tela-ouro do form. Os outros arquétipos têm a própria referência, que é o teto da
+calibração T3 do [SCREEN-GRADE-METODO](../../requisitos/_DesignSystem/SCREEN-GRADE-METODO.md): uma tela não
+passa a Champion acima da nota real da referência do seu tipo.
+
+| Arquétipo | Referência | Desde | Fonte |
+|---|---|---|---|
+| form | `Sells/Create` | 2026-05-30 | §1 |
+| chat | `Jana/TelaUnica` | 2026-12-21 | decisão [W] 2026-12-21, textual: *"Jana vira referência"*. Substitui `Atendimento/CaixaUnificada/Index` (Leader 92), que era só o irmão de arquétipo usado no scorecard. A Jana é a tela onde o trabalho todo acontece na conversa; outras telas de conversa passam a ser comparadas com ela. |
