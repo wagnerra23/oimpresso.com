@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1238 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1239 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -16,7 +16,7 @@
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
-| [`RecurringBilling`](#recurringbilling) | 36 | 0 | 0 | 0 | 36 |
+| [`RecurringBilling`](#recurringbilling) | 37 | 0 | 0 | 0 | 37 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
@@ -655,6 +655,7 @@
 - **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
 - **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
 - **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RB-066** — Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga _(`p1`)_
 - **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
 - **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
 - **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
