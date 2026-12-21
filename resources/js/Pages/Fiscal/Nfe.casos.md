@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-21"
 ---
+
+> **Revalidação `last_run` 2026-12-21 — "Jana sugere" cobre 709, 716 e 781 (UC-FNFE-95):** no smoke de
+> produção, 7 das 8 notas recusadas não tinham sugestão. Entram os três códigos delas, e "Retransmitir"
+> deixa de aparecer na nota sem venda ligada, que o servidor sempre recusou.
 
 > **Revalidação `last_run` 2026-12-18 — "Jana sugere" pela tabela oficial da SEFAZ (UC-FNFE-95):** o
 > quadro da gaveta perdeu o mapa escrito à mão (220, 691 e 778 contradiziam o selo logo acima) e os botões
@@ -1044,14 +1048,18 @@ fora; aparece "Filtrando por cliente: <nome>" com o × que volta à lista inteir
 não tem o que clicar. O filtro vai na URL (`?cliente=`), então F5 e link mantêm.
 ## UC-FNFE-95 · "Jana sugere" diz o que fazer com a nota recusada, pela tabela oficial · `must` `[T0]`
 
-Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-95 · …`, 1 caso; `fiscal-nfe-jana-sugere.test.tsx`, 10 casos)
+Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-95 · …`, 1 caso; `fiscal-nfe-jana-sugere.test.tsx`, 14 casos)
 
 Até 2026-12-18 o quadro tinha um mapa escrito à mão que contradizia o selo da nota em 3 de 5 códigos
 (o 220, "prazo de cancelamento", mandava inutilizar e retransmitir; o 691, chave divergente do EPEC, falava
 em NCM; o 778, NCM inexistente, falava em CST/CFOP), e todos os botões ficavam desligados. **Dado** uma nota
 que a SEFAZ não aceitou (rejeitada, denegada ou erro de envio) **Quando** o operador abre a gaveta **Então**
 o quadro explica o código pela tabela oficial da SEFAZ e só mostra botão que faz alguma coisa: 778 abre o
-produto do item apontado (`[nItem:N]`) e retransmite; 539 retransmite; 691 manda falar com o suporte. Na
+produto do item apontado (`[nItem:N]`) e retransmite; 539 retransmite; 691 manda falar com o suporte; 709 (formato do
+DANFE) e 716 (consumidor final) são campos que o sistema preenche, então só retransmite; 781 na NFC-e diz que
+falta a habilitação da empresa, manda pedir ao contador e abre a venda para emitir NF-e no lugar, e na NF-e
+(que não depende dela) manda retransmitir uma vez e, se repetir, falar com o suporte. Nota sem venda ligada
+não mostra "Retransmitir", nem no quadro nem no rodapé: o servidor recusa. Na
 denegada, diz de quem é a pendência: 301 é da empresa (fale com o contador, sem botão); 302 e 303 são do
 cliente, com "Avisar por WhatsApp" e "Avisar por e-mail" abrindo a mensagem pronta para o operador conferir
 e enviar, e "Abrir cadastro do cliente"; e sempre lembra que o número fica usado e que é preciso emitir nota
