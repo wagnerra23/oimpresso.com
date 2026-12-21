@@ -563,7 +563,8 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     // Sem o Pro, ninguém responde por área: não avisa.
     DB::table('forja_motor_avisos_dono')->delete();
     rspPlano([99]);
-    expect($aviso->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
+    // O aviso recebe o serviço (e o plano) no construtor: relê do container depois da troca.
+    expect(app(AvisoAoResponsavel::class)->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
         ->and($canal->chamadas)->toHaveCount(1);
     Carbon::setTestNow();
 });
