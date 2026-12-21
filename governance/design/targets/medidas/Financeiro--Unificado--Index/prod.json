@@ -1,0 +1,495 @@
+{
+  "url": "https://staging.oimpresso.com/financeiro/unificado",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 1018,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "auto",
+    "cockpit": "interno",
+    "cockpitDataTheme": "light",
+    "tituloCor": "oklch(0.22 0.01 80)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.985 0.003 90)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.985 0.003 90)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(1 0 0)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "auto",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CI C Financeiro · Visão unificada Dezembro 2026 · CI Biz · caixa unificado Caixa A receber A pagar Novo título Saldo previsto · Dezembro 2026 projeção negativa -R$ 700,00 R$ 0,00 realizado · -R$ 700,00 pendente Recebido R$ 0,00 0 entradas confirmadas A receber R$ 300,00 4 títulos Pago R$ 0,00 0 saídas liquidadas A pagar R$ 1.000,00 vencida há 6 d · Test contraparte Onda 22 Filtrar por Vencimento Emissão Pagamento Competência dezembro 2026 14 lanç. Dia Semana Mês Ano Tudo Personalizado A receber 4 Recebidas 0 A pagar 10 Pagas 0 Só atrasados 10 Arquivados ⏳ Pendente 4 ✓ Aprovado 2 Sem workflow 8 Todas as contas ▾ Todo o plano de contas ◰ ▦ Vencimento ⇅ Lançamento ⇅ Contraparte ⇅ Categoria Forma Conta Baixa Status ⇅ Valor ⇅ ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ⏳ Aprov? − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ✓ Aprov. − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ⏳ Aprov? − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ✓ Aprov. − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ⏳ Aprov? − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado − 100,00 ✓ Paguei ↗ 15/12 em atraso Test contraparte Onda 22 Test contraparte Onda 22 Sem categoria — — — Atrasado ⏳ Aprov? − 100,00 ✓ Paguei ↘ 23/12 vencendo GUARD test GUARD test Sem categoria — — — Vencendo + 50,00 ✓ Recebi ↘ 23/12 vencendo GUARD test GUARD test Sem categoria — — — Vencendo + 50,00 ✓ Recebi ↘ 23/12 vencendo Teste Onda 24 Teste Onda 24 Sem categoria — — — Vencendo + 100,00 ✓ Recebi ↘ 23/12 vencendo Teste Onda 24 Teste Onda 24 Sem categoria — — — Vencendo + 100,00 ✓ Recebi Command Palette Search for a command to run... 14 lançamento s · Total entrada: R$ 300,00 · Total saída: R$ 1.000,00 palette buscar / navegar marcar pago/recebido favoritar linha ? Resolver 4 Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 44,
+    "paddingDir": 44,
+    "maxWidth": null,
+    "respiroEsq": 44,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 5,
+      "tag": "BUTTON",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "Saldo previsto",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.22 0.01 80)",
+          "smallAlign": "start",
+          "valueFontPx": 28
+        },
+        {
+          "label": "RecebidoR$ 0,0",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.22 0.01 80)",
+          "smallAlign": "start",
+          "valueFontPx": 22
+        },
+        {
+          "label": "A receberR$ 30",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.22 0.01 80)",
+          "smallAlign": "start",
+          "valueFontPx": 22
+        },
+        {
+          "label": "PagoR$ 0,000 s",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.22 0.01 80)",
+          "smallAlign": "start",
+          "valueFontPx": 22
+        },
+        {
+          "label": "A pagarR$ 1.00",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.22 0.01 80)",
+          "smallAlign": "start",
+          "valueFontPx": 22
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.22 0.01 80)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "header-acoes",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "kpis",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "periodbar-personalizado",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "filter-pills-toolbar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "tabela-linhas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "BUTTON",
+        "align": "left",
+        "larguraPct": 3,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": null,
+        "align": "left",
+        "larguraPct": 2.9,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 14,
+        "weight": "700",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Vencimento⇅",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.3,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Lançamento⇅",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 15.4,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "500",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Contraparte⇅",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 14.6,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 5,
+        "cabecalho": "Categoria",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.5,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Forma",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 5.1,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 7,
+        "cabecalho": "Conta",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 4.8,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 8,
+        "cabecalho": "Baixa",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 4.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 9,
+        "cabecalho": "Status⇅",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 14.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "3.35544e+07px",
+          "borda": true,
+          "bg": "oklch(0.955 0.055 25)",
+          "dot": true
+        }
+      },
+      {
+        "col": 10,
+        "cabecalho": "Valor⇅",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 1
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 6.7,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "500",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 11,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "BUTTON",
+        "align": "right",
+        "larguraPct": 9.3,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 11.5,
+        "weight": "500",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 14,
+      "linhasComEstado": 14
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}
