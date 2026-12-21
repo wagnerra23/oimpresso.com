@@ -89,6 +89,7 @@ it('R-NFSE-005 a DPS assinada é válida no XSD oficial da versão do ambiente (
     'retenção federal (R-NFSE-003)' => [['retencaoFederalSujeito' => true, 'retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500]],
     'Simples, tomador CPF, ISS retido' => [['regimePrestador' => 'simples', 'tomadorCnpj' => null, 'tomadorCpf' => '123.456.789-09', 'issRetido' => true, 'prestadorIm' => null]], // pii-allowlist (CPF sintético de teste)
     'tomador sem documento' => [['tomadorCnpj' => null, 'tomadorCpf' => null, 'tomadorEmail' => null]],
+    'perfil da empresa de cobrança: Simples, licenciamento 1.05, tomador CNPJ sem e-mail' => [['regimePrestador' => 'simples', 'lc116Codigo' => '1.05', 'cTribNac' => '010501', 'tomadorEmail' => null, 'prestadorIm' => null, 'valorServicos' => 1.0]],
 ])->with([
     'produção (1.01)' => ['producao', '1.01'],
     'homologação (1.02)' => ['homologacao', '1.02'],
