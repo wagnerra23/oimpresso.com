@@ -20,9 +20,10 @@ charter_version: 1
 
 # Page Charter — /producao/ordens (DRAFT · Ordens de Serviço de todas as verticais)
 
-> Decisão [W] 2026-12-21: "Produção: siga o protótipo, Ordens de Serviço e Entregas" — tela geral,
-> não aba da Comunicação Visual. Padrão de Tela PT-01 Lista. Forma = `os-page.jsx` (ADR UI-0029).
-> Casos: [`Index.casos.md`](Index.casos.md). Mapa de colunas: `Modules/Producao/Services/OrdensDeServico.php`.
+> Decisão [W] 2026-12-21: uma lista só de Ordens de Serviço para qualquer ramo (gráfica, oficina,
+> assistência), lendo TODAS as fontes de OS; a diferença entre ramos mora no fluxo que a empresa escolheu
+> (ADR 0435), não em tela por vertical. Padrão de Tela PT-01 Lista. Forma = `os-page.jsx` (ADR UI-0029).
+> Casos: [`Index.casos.md`](Index.casos.md). Leitura: `Modules/Producao/Services/OrdensDeServico.php`.
 
 ## Mission
 
@@ -31,22 +32,30 @@ quando vence, para saber o que está atrasado sem abrir módulo por módulo.
 
 ## Goals — Features (faz)
 
-- Lista as OS por item da Produção (`pcp_ordens`, ADR 0436) e as OS da Comunicação Visual (`comvis_os`) — o mesmo recorte do Quadro.
-- Cada linha: número, cliente e contato, produto, etapa (stepper do protótipo + rótulo da fonte), responsável, prazo e valor.
-- Abas Abertas · Atrasadas · Todas · por passo; filtro por responsável; busca por cliente, produto ou número.
-- Clicar na linha abre a ficha que já existe (`/producao/ordens/{id}` ou `/comunicacao-visual/ordens/{id}`).
+- Lê as 4 fontes de OS, sem mover dado: Oficina (`service_orders`), Assistência técnica (`repair_job_sheets`),
+  Comunicação Visual (`comvis_os`) e OS por item da Produção (`pcp_ordens`, ADR 0436).
+- Cada fonte só entra para quem passa no gate do módulo dono (pacote + permissão); no Repair, quem só vê as
+  fichas atribuídas vê só as suas.
+- A etapa vem do processo de cada documento: FSM da OS quando ela anda no fluxo; roteiro do PCP na OS por item
+  (situação FSM como subtítulo); senão o estado próprio da fonte. Nunca passos fixos na tela.
+- Filtro de tipo de OS só quando a pessoa vê mais de uma fonte.
+- Cada linha: número, cliente e contato, descrição (veículo, aparelho ou produto), etapa, responsável, prazo e valor.
+- Abas Abertas · Atrasadas · Todas; filtro por responsável; busca por cliente, descrição ou número.
+- Clicar na linha abre a ficha que já existe no módulo dono.
 - PT-BR em todo label/placeholder/mensagem.
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Não lista OS da Oficina nem folhas do Repair: cada uma segue na tela do próprio item do menu (ADR 0436 item 1).
+- ❌ Não substitui o Quadro da Oficina nem as abas da CV e do Repair: elas seguem até a tela geral ser ligada.
+- ❌ Não lê `cv_ordens_producao`: não tem tela nem ação, e não tem linha em produção (medido 2026-12-21).
 - ❌ Não muda etapa nem cria OS nesta onda: as ações vivem nas fichas e no motor FSM.
 - ❌ Não mostra valor para quem não vê venda (`sell.view`).
 
 ## Automation Anti-hooks
 
-- ⛔ Nunca ler OS, contato, produto ou usuário de outra empresa: todo join leva `business_id`.
-- ⛔ Não criar tabela de OS paralela: a lista é derivada das duas fontes.
+- ⛔ Nunca ler OS, contato, produto, veículo ou usuário de outra empresa: todo join leva `business_id`.
+- ⛔ Não criar tabela de OS paralela nem migrar OS de uma fonte para outra: a lista é derivada.
+- ⛔ Não fixar etapas por ramo na tela.
 
 ## UX Targets
 
@@ -55,4 +64,4 @@ quando vence, para saber o que está atrasado sem abrir módulo por módulo.
 
 ## Refs
 
-- Padrão de Tela: PT-01 Lista · Constituição UI v2: UI-0013 · ADR 0436 (OS por item) · ADR 0093.
+- Padrão de Tela: PT-01 Lista · Constituição UI v2: UI-0013 · ADR 0435 (fluxos) · ADR 0436 (OS por item) · ADR 0093.
