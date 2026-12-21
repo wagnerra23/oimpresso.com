@@ -555,7 +555,7 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
 
     // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
     $hora = (string) $pegada->com_o_dono_em;
-    Carbon::setTestNow('2026-12-21 14:00:00');
+    Carbon::setTestNow('2026-12-21 12:00:00'); // uma hora depois, ainda na janela do resumo
     $pegar($cobranca, rspDono());
     $pegar($daOutra, rspDono());
     expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
