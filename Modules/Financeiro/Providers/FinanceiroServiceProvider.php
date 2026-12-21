@@ -184,6 +184,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
+                // UC-FJV-06 — baixa os pagamentos de venda/compra a receber que ficaram sem baixa (simula por padrão).
+                \Modules\Financeiro\Console\Commands\BaixarPagamentosSemBaixaCommand::class,
                 // Wave 17 D9.c — Health check do módulo (governance v3 saturação 66→81).
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
                 // Backfill plano_conta_id em titulos NULL — DRE depende disso.

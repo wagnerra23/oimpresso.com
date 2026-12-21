@@ -173,7 +173,7 @@ class DataController extends Controller
                             'style'    => config('app.env') == 'demo' ? 'background-color: #8CAFD4;' : '',
                             'active'   => request()->segment(1) == 'crm' || request()->get('type') == 'life_stage' || request()->get('type') == 'source',
                             'group'    => 'crm',
-                            'shortcut' => 'G C',
+                            'shortcut' => 'G R', // R do protótipo (sidebar.jsx). Era G C, repetido com o Caixa: o atalho repetido não liga em nenhum dos dois
                             'primary'  => [
                                 'label'    => 'Novo lead',
                                 'href'     => '/crm/leads/create',

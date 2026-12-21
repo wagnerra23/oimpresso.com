@@ -1948,12 +1948,8 @@
 /* ────────────────── Sidebar single-pane (UI-0011) ────────────────── */
 /* Tarefas + Chat — hover/active arredondado (canon Cowork 2026-04-27).
    Wagner 2026-05-05: "seleção arredondada dos itens quando hover". */
-.cockpit .sb-shortcuts {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px;
-}
+/* Sem padding nem gap, como no protótipo (x=8, 233 px, a cada 34 px) — 2026-12-21, sidebar-v3-unificado-gap.md */
+.cockpit .sb-shortcuts { display: flex; flex-direction: column; }
 .cockpit .sb-shortcut {
   display: flex;
   align-items: center;
@@ -1997,6 +1993,8 @@
    Tipografia canon: font-size 10px, weight 600, letter-spacing .08em, padding 12 10 6 */
 .cockpit .sb-menu-grouped { display: flex; flex-direction: column; padding: 8px; gap: 0; }
 .cockpit .sb-group { position: relative; }
+/* = `margin: 6px 0 2px` do protótipo, que é bloco e junta margens; aqui é flex e não junta */
+.cockpit .sb-group:not(.sb-group-noheader) { margin-top: 6px; } .cockpit .sb-group:not(.sb-group-noheader):last-child { margin-bottom: 2px; }
 .cockpit .sb-group-noheader { padding: 0; }
 /* Faltava no accordion (só existia pro flyout) — o span herdava o sans 600 do
    `.sb-group-l`. 9.5px literal: o ramp começa em 10.5px e os irmãos da faixa
@@ -2026,6 +2024,7 @@
   color: var(--sb-text); /* protótipo .sb-group-h (era --sb-text-dim) — sidebar/08 */
   text-transform: uppercase;
   text-align: left;
+  line-height: normal; /* <button>: o reset do Tailwind herdava 1.5 do corpo (27,75 px); protótipo = 26 px */
   transition: background 120ms, color 120ms;
 }
 .cockpit .sb-group-h:hover {
@@ -2043,12 +2042,8 @@
 
 /* Inline accordion body — items renderizam direto abaixo do header
    quando grupo está expandido (Wagner 2026-05-05: voltou inline). */
-.cockpit .sb-group-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 4px 6px;
-}
+/* Sem padding nem gap, como no protótipo; o vão entre grupos é a margem do `.sb-group` (2026-12-21) */
+.cockpit .sb-group-body { display: flex; flex-direction: column; }
 @keyframes sbGroupPopoverIn {
   from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }

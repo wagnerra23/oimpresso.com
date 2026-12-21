@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Fiscal\Http\Controllers\AcoesController;
 use Modules\Fiscal\Http\Controllers\CockpitController;
 use Modules\Fiscal\Http\Controllers\ConfigController;
+use Modules\Fiscal\Http\Controllers\ContabilidadeController;
 use Modules\Fiscal\Http\Controllers\DasController;
 use Modules\Fiscal\Http\Controllers\DfeController;
 use Modules\Fiscal\Http\Controllers\EventosController;
@@ -64,6 +65,15 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('/eventos/export', [EventosController::class, 'exportarCsv'])
             ->middleware('throttle:6,1')
             ->name('eventos.export');
+
+        // Enviar p/ contabilidade (UC-FNFE-94): o pacote mensal de XML ao contador
+        // (PacoteXmlContadorService, US-NFE-073) pela tela. Permissões no controller.
+        Route::get('/contabilidade/resumo', [ContabilidadeController::class, 'resumo'])
+            ->name('contabilidade.resumo');
+        Route::get('/contabilidade/pacote', [ContabilidadeController::class, 'pacote'])
+            ->middleware('throttle:6,1')->name('contabilidade.pacote');
+        Route::post('/contabilidade/enviar', [ContabilidadeController::class, 'enviar'])
+            ->middleware('throttle:3,1')->name('contabilidade.enviar');
 
         // Manifesto DF-e (sub-página 4 — PR #3 Wave final).
         Route::get('/dfe', [DfeController::class, 'index'])->name('dfe.index');

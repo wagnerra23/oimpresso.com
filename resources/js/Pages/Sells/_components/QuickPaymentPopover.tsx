@@ -33,6 +33,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { hojeLocal } from './visaoSalva';
 
 // Mesma fonte canônica de SaleSheet + QuickPaymentDialog (UltimatePOS
 // armazena chaves curtas custom_pay_1=PIX/custom_pay_2=Boleto — labels PT-BR
@@ -46,8 +47,6 @@ const PAYMENT_METHODS_OPTIONS = [
   { value: 'cheque', label: 'Cheque' },
   { value: 'other', label: 'Outros' },
 ];
-
-const todayISO = () => new Date().toISOString().slice(0, 10);
 
 function getCsrfToken(): string {
   const meta = document.querySelector('meta[name="csrf-token"]');
@@ -83,7 +82,7 @@ export default function QuickPaymentPopover({
   const [draft, setDraft] = useState({
     amount: dueAmount > 0 ? dueAmount.toFixed(2) : '',
     method: 'custom_pay_1',
-    paid_on: todayISO(),
+    paid_on: hojeLocal(),
     note: '',
   });
 
@@ -94,7 +93,7 @@ export default function QuickPaymentPopover({
       setDraft({
         amount: dueAmount > 0 ? dueAmount.toFixed(2) : '',
         method: 'custom_pay_1',
-        paid_on: todayISO(),
+        paid_on: hojeLocal(),
         note: '',
       });
       setPaymentError(null);

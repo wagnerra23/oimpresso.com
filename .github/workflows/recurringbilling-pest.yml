@@ -171,6 +171,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/LicencasContratadasContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php \
             Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \

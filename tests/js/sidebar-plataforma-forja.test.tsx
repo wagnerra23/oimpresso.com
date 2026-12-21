@@ -107,6 +107,17 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
     ).not.toBe('');
   });
 
+  it('ícone do cabeçalho de grupo tem o traço 1.6 do protótipo, não o 2 do Lucide', () => {
+    render(<SidebarMenu items={MENU} />);
+
+    // Era o único ícone do menu sem strokeWidth (2026-12-21): o Lucide desenhava 2.
+    for (const grupo of ['CADASTRO', 'PLATAFORMA']) {
+      const icone = cabecalho(grupo)!.querySelector<SVGElement>('.sb-group-ic');
+      expect(icone, grupo).not.toBeNull();
+      expect(icone!.getAttribute('stroke-width'), grupo).toBe('1.6');
+    }
+  });
+
   it('PLATAFORMA é o ÚLTIMO grupo e vem depois de SISTEMA', () => {
     render(<SidebarMenu items={MENU} />);
 

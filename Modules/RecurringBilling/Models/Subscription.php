@@ -23,6 +23,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *   paused    — pausado pelo cliente/admin (sem nova fatura)
  *   past_due  — fatura vencida sem pagamento (régua dunning ativa)
  *   canceled  — encerrado, fim do contrato
+ *
+ * @property int|null $licencas_contratadas licenças do Office Impresso contratadas (decisão [W] 2026-12-21); null = não informado
  */
 class Subscription extends Model
 {
@@ -46,6 +48,7 @@ class Subscription extends Model
             ->logOnly([
                 'status', 'plan_id', 'contact_id', 'next_due_date',
                 'canceled_at', 'paused_at', 'payment_method', 'churn_reason',
+                'licencas_contratadas',
                 // Valor/ciclo/forma negociados vivem em metadata (store + AssinaturaCobrancaService).
                 // Só as chaves de cobrança: o resto da metadata (mandato Pix, refs de gateway) fica
                 // fora da trilha. Auditoria RB d4, 2026-11-19.
@@ -65,6 +68,8 @@ class Subscription extends Model
         'payment_method', 'last_jobsheet_id',
         'total_paid_cached', 'failed_count_cached', 'total_revenue_cached',
         'paused_until', 'churn_reason', 'contact_phone_cached',
+        // Licenças do Office Impresso contratadas (decisão [W] 2026-12-21). null = não informado.
+        'licencas_contratadas',
     ];
 
     protected $casts = [
@@ -76,6 +81,7 @@ class Subscription extends Model
         'metadata'             => 'array',
         // v9,75
         'paused_until'         => 'date',
+        'licencas_contratadas' => 'integer',
         'total_revenue_cached' => 'decimal:2',
     ];
 
