@@ -250,7 +250,9 @@ it('R-NFSE-RTC regime normal com classificação (homologação, 1.02): IBSCBS s
         ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:finNFSe)'))->toEqual(0)
         ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:indDest)'))->toEqual(0)
         ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:cIndOp)'))->toBe('030101')
-        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:cClassTrib)'))->toBe('200029');
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:CST)'))->toBe('200')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:cClassTrib)'))->toBe('200029')
+        ->and($x->evaluate('count(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS)'))->toEqual(0);
 });
 
 it('R-NFSE-RTC optante do Simples Nacional: o grupo IBSCBS não vai em 2026 (mesma postura da NF-e, ADR 0442)', function () {

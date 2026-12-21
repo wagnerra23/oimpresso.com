@@ -94,7 +94,7 @@ it('UC-NFSEM-07 · a DPS do atendimento domiciliar leva cIndOp 030102 e é váli
     $x = new DOMXPath($doc);
     $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
     expect($x->evaluate('string(//n:infDPS/n:IBSCBS/n:cIndOp)'))->toBe('030102')
-        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:cClassTrib)'))->toBe('200029');
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:cClassTrib)'))->toBe('200029');
 });
 
 it('UC-NFSEM-07 · o pedido de emissão aceita o flag de atendimento domiciliar só como booleano', function () {

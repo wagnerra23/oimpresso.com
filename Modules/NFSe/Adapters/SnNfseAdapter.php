@@ -460,13 +460,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             'indFinal' => '0',
             'cIndOp' => $payload->ibsCbsIndOp,
             'indDest' => $v102 ? null : '0',
+            // 1.02 (TCRTCInfoTribIBSCBS): CST e cClassTrib vão direto em trib; na 1.01 ficam em gIBSCBS.
             'valores' => [
-                'trib' => [
-                    'gIBSCBS' => [
-                        'CST' => $payload->ibsCbsCst,
-                        'cClassTrib' => $payload->ibsCbsClassTrib,
-                    ],
-                ],
+                'trib' => $v102
+                    ? ['CST' => $payload->ibsCbsCst, 'cClassTrib' => $payload->ibsCbsClassTrib]
+                    : ['gIBSCBS' => ['CST' => $payload->ibsCbsCst, 'cClassTrib' => $payload->ibsCbsClassTrib]],
             ],
         ];
     }
