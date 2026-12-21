@@ -38,7 +38,12 @@ beforeEach(function () {
     $this->b98 = $this->seededTenant();
 });
 
-/** URLs que o DataController do Fiscal publica para este usuário. */
+/**
+ * Abas (ghosts) da entrada "Fiscal" que o DataController publica para este usuário.
+ * Desde [W] 2026-12-21 o Fiscal é UMA entrada → /fiscal com as sub-telas como abas; o item
+ * solto deu lugar à aba, e a regra de não mostrar link que dá 403 vale para cada aba.
+ * Também confere que não sobra item solto: toda URL fiscal publicada é a entrada /fiscal.
+ */
 function fiscalMenuUrls(\App\User $user, int $businessId): array
 {
     test()->actingAs($user);
@@ -48,43 +53,56 @@ function fiscalMenuUrls(\App\User $user, int $businessId): array
     Menu::create('admin-sidebar-menu', fn () => null);
     (new DataController())->modifyAdminMenu();
 
-    return collect(Menu::instance('admin-sidebar-menu')->getItems())
-        ->map(fn ($item) => parse_url($item->getUrl(), PHP_URL_PATH))
-        ->filter(fn ($path) => str_starts_with((string) $path, '/fiscal') || str_starts_with((string) $path, '/nfe-brasil'))
+    $itens = collect(Menu::instance('admin-sidebar-menu')->getItems())
+        ->filter(fn ($item) => str_starts_with((string) parse_url($item->getUrl(), PHP_URL_PATH), '/fiscal')
+            || str_starts_with((string) parse_url($item->getUrl(), PHP_URL_PATH), '/nfe-brasil'))
+        ->values();
+
+    if ($itens->isEmpty()) {
+        return [];
+    }
+
+    expect($itens)->toHaveCount(1)
+        ->and(parse_url($itens[0]->getUrl(), PHP_URL_PATH))->toBe('/fiscal');
+
+    return collect(data_get($itens[0]->getProperties(), 'attributes.ghosts', []))
+        ->pluck('href')
         ->values()
         ->all();
 }
 
-it('cada permissão de tela mostra só o item da sua rota', function (string $permissao, string $rota) {
+it('cada permissão de tela mostra só a aba da sua rota', function (string $permissao, array $rotas) {
     $u = $this->usuarioComPermissoes(['fiscal.access', $permissao], $this->b98);
 
-    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe([$rota]);
+    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe($rotas);
 })->with([
-    'Notas Fiscais' => ['fiscal.nfe.view', '/fiscal/nfe'],
-    // Onda E (UC-FNFSE-18): a lista de NFS-e ganhou item no menu, com o gate da rota.
-    'Notas de serviço' => ['fiscal.nfse.view', '/fiscal/nfse'],
-    'Manifestação' => ['fiscal.dfe.manage', '/fiscal/dfe'],
-    'Certificado' => ['fiscal.config.edit', '/fiscal/config'],
-    'Tributação' => ['nfe.tributacao.manage', '/nfe-brasil/tributacao'],
+    // fiscal.nfe.view abre as notas e os eventos (EventosController usa a mesma permissão).
+    'NF-e · NFC-e e Eventos' => ['fiscal.nfe.view', ['/fiscal/nfe', '/fiscal/eventos']],
+    // Onda E (UC-FNFSE-18): a lista de NFS-e ganhou entrada no menu, com o gate da rota.
+    'NFS-e' => ['fiscal.nfse.view', ['/fiscal/nfse']],
+    'Manifesto DF-e' => ['fiscal.dfe.manage', ['/fiscal/dfe']],
+    'Certificado' => ['fiscal.config.edit', ['/fiscal/config']],
+    'Tributação' => ['nfe.tributacao.manage', ['/nfe-brasil/tributacao']],
+    'SPED e livros' => ['fiscal.sped.export', ['/fiscal/sped']],
 ]);
 
-it('só fiscal.access, sem permissão de tela nenhuma, não ganha item que daria 403', function () {
+it('só fiscal.access, sem permissão de tela nenhuma, não ganha entrada nem aba que daria 403', function () {
     $u = $this->usuarioComPermissoes(['fiscal.access'], $this->b98);
 
     expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe([]);
 });
 
-it('controle: com as quatro permissões de tela aparecem os quatro itens', function () {
+it('controle: com todas as permissões de tela aparecem todas as abas, na ordem do protótipo', function () {
     $u = $this->usuarioComPermissoes(
-        ['fiscal.access', 'fiscal.nfe.view', 'fiscal.dfe.manage', 'fiscal.config.edit', 'nfe.tributacao.manage'],
+        ['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfse.view', 'fiscal.dfe.manage', 'fiscal.config.edit', 'nfe.tributacao.manage', 'fiscal.sped.export'],
         $this->b98
     );
 
     expect(fiscalMenuUrls($u, (int) $this->b98->id))
-        ->toBe(['/fiscal/nfe', '/fiscal/dfe', '/fiscal/config', '/nfe-brasil/tributacao']);
+        ->toBe(['/fiscal/nfe', '/fiscal/nfse', '/fiscal/eventos', '/fiscal/dfe', '/fiscal/config', '/nfe-brasil/tributacao', '/fiscal/sped']);
 });
 
-it('DAS: com a flag da empresa ligada, fiscal.access basta para ver o item; desligada, some (a rota dá 404)', function () {
+it('DAS: com a flag da empresa ligada, fiscal.access basta para ver a aba; desligada, some (a rota dá 404)', function () {
     $u = $this->usuarioComPermissoes(['fiscal.access'], $this->b98);
 
     config(['feature-flags.forced_on' => 'useV2FiscalDas']);

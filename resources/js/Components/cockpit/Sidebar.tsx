@@ -369,7 +369,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // (cockpit dashboard order 93) foi desligada em Modules/Fiscal/Http/
     // Controllers/DataController pra eliminar duplicação visual com "Notas
     // Fiscais" logo abaixo. Rota /fiscal continua ativa via URL direta.
-    items: ['Notas Fiscais', 'Manifestação', 'Certificado',
+    // [W] 2026-12-21: volta a ser UMA entrada "Fiscal" com as sub-telas como abas (ghosts),
+    // como no protótipo. O DataController declara `group => 'fiscal'`; os rótulos antigos ficam
+    // na lista pelo cache de menu.
+    items: ['Fiscal', 'Notas Fiscais', 'Manifestação', 'Certificado',
             'Notas fiscais', 'NFSe', 'NF-e Brasil', 'NF-e', 'NFC-e',
             'Certificado Digital'],
   },
