@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-17"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -375,8 +375,10 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 
 - **Dado** a gravação ligada e um item na venda,
 - **Quando** o operador abre **Impostos** ou o detalhe do item,
-- **Então** o painel diz que o detalhe ainda não está disponível na nova venda: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e produção, fluxo, anexos e observações do item ainda não são gravados. NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
+- **Então** o painel diz que, na nova venda, o detalhe mostra só o que é gravado: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e fluxo, preço e anexos do item ainda não são gravados. Não há aba Tributação; NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
+
+_Desde 2026-12-18 (UC-V433) o detalhe gravando tem as abas Geral, Produção e Observação; até então era só o aviso._
 
 Até 2026-11-23 o detalhe abria, para qualquer produto, com NCM, CFOP, CST e alíquota fixos da demonstração, e o fluxo e os anexos traziam pessoas e arquivos de demonstração.
 
@@ -481,7 +483,7 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **E** com "9 — Sem ocorrência de transporte" o grupo de transporte vai zerado; o endereço de entrega continua.
 - Total e estoque não mudam por causa do transporte: o frete segue em `shipping_charges` (UC-V380).
 - Gravando, item sem peso cadastrado entra como zero no peso somado (sem a massa presumida por unidade da cena).
-- Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão de entrega não têm coluna na venda e não aparecem gravando; a tela diz quais são.
+- Renavam, modalidade, UF de destino e coleta passaram a ser gravados no UC-V430; ANTT, marca dos volumes e previsão de entrega, no UC-V434. Gravando, a gaveta não esconde mais nenhum campo.
 
 - **[BACKLOG]** A NF-e (`Modules/NfeBrasil`) ainda monta o transporte com `modFrete = 9` e sem transportadora (medido em 2026-11-24, `NfeService.php`): ler os dados gravados aqui é trabalho fiscal à parte.
 - O "F2" de "Consultar cadastro… F2" do passo 1 continua só no rótulo: nenhum atalho de teclado abre a consulta de cliente.
@@ -1377,7 +1379,7 @@ Fonte: `resources/views/sell/create.blade.php`.
 
 - **[BACKLOG]** Cliente com **adiantamento** (`advance_balance`) usa o saldo como pagamento, até o que falta receber e nunca mais que o saldo. `[V0]`
 - **[BACKLOG]** **Despesas da venda** (`additional_expense_key/value_1..4`): até 4, somadas no total depois do imposto. Conferido no protótipo: 1.115,40 + 25,00 = 1.140,40. `[V0]`
-- **[BACKLOG]** **Entregador** (`delivery_person`) na entrega.
+- **Entregador** (`delivery_person`) na entrega: feito, UC-V435.
 - **[BACKLOG]** **Documentos da venda** (`sell_document`) anexados ficam com a venda e não saem no documento.
 
 ### Edição (#10210)
@@ -1553,7 +1555,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **Então** a V3 abre com cliente, local, itens, medidas, funcionário, local da aplicação, tipo de impressão, notas, desconto e frete da venda.
 - **E** ao salvar, a tela manda `PUT /pos/{id}` com `origem_tela`, o id de cada linha gravada e números em texto pt-BR; o update regrava as medidas (muda a linha alterada, apaga a da linha removida, cria a da linha nova).
 - **E** a rota abre sem flag nenhuma ligada; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
-- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto fixo na linha), vai para o editor atual (`SellController@edit`).
+- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto com valor e sem tipo gravado), vai para o editor atual (`SellController@edit`). Desconto da linha em R$ abre na V3 desde o UC-V441.
 
 ## UC-V420 · Transformar o orçamento reaberto em venda mantém as medidas em cada linha
 
@@ -1562,7 +1564,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **Dado** o orçamento reaberto na V3 e o usuário com permissão de vender,
 - **Quando** clica "Transformar em venda",
 - **Então** o mesmo `PUT /pos/{id}` muda o status para `final`, pede número de venda novo (`invoice_no` vazio), baixa o estoque pelo caminho de sempre e as medidas ficam em cada linha.
-- **E** a conversão é venda a prazo, sem pagamento: com pagamento preenchido na tela, a conversão recusa com motivo em vez de sumir com ele; salvar o orçamento não recusa.
+- **E** sem pagamento na tela a conversão é venda a prazo. Com pagamento, a conversão o lança desde o UC-V440 (antes recusava com motivo); salvar o orçamento não lança pagamento.
 - **E** sem a marca da V3, o update (Edit, Blade) não mexe nas medidas gravadas.
 
 ## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
@@ -1656,3 +1658,170 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **E** sem gravar, o prazo segue só como texto do cadastro.
 
 Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pelo mesmo campo da tela de venda atual.
+
+## UC-V428 · O detalhe do destinatário mostra os dados fiscais do cadastro
+
+**Status:** 🧪 — `tests/js/sells-v3-cliente-dados.test.tsx` (tela, verde local em 2026-12-17) e `tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "dados de leitura do cliente: pode seguir". Grade de "Detalhes do destinatário" da `VendaV3Create` de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (inscrição municipal, marcadores fiscais, "Abrir cadastro completo").
+
+- **Dado** a venda gravando, com o cliente padrão ou um cliente escolhido na consulta,
+- **Quando** o cliente da venda é definido,
+- **Então** a tela lê `GET /sells/create-v3/clientes/{id}/dados` (só leitura, só do business da sessão) e "Detalhes do destinatário" mostra CNPJ/CPF, inscrição estadual, inscrição municipal, situação de ICMS, e-mail, e-mail da NF-e e o marcador do ISS ("ISS retido" / "ISS não retido").
+- **E** "Abrir cadastro completo" abre o cadastro do cliente numa aba nova.
+- **E** campo vazio no cadastro, ou leitura que falha, fica com travessão; cliente de outra empresa, ou contato que é só fornecedor, é 404 (Tier 0).
+- **E** sem gravar, nada é buscado.
+
+Valor: nenhum. Só leitura do cadastro.
+
+## UC-V429 · Salvar o orçamento reaberto mantém o transporte
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com o conserto do transporte na edição". O defeito: a V3 gravava frete por conta, placa, UF, volumes, espécie e pesos ao criar a venda, mas ao salvar o orçamento reaberto o `PUT /pos/{id}` não gravava essas colunas, e a gaveta reabria no padrão.
+
+- **Dado** um orçamento da V3 gravado com transporte (frete por conta, transportadora, placa, UF, volumes, espécie, numeração, pesos, status da remessa, rastreio, endereço e recebedor),
+- **Quando** ele é reaberto em `/sells/{id}/edit-v3`,
+- **Então** a gaveta "Entrega e frete" abre com o que foi gravado, não com o padrão.
+- **E** salvar o orçamento grava o transporte que mudou na tela.
+- **E** quem salva sem mandar o transporte (a tela atual, a API, o WooCommerce) não apaga o que estava gravado.
+- **E** venda sem transporte reabre como "sem ocorrência de transporte".
+
+Valor: nenhum. O frete (dinheiro) segue em `shipping_charges`, pela cadeia de sempre.
+
+## UC-V430 · Renavam, modalidade, UF de destino e coleta são gravados na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "mantém as colunas Renavam, modalidade, UF de destino, código e data da coleta. Não é padrão da NF-e, mas algumas empresas podem precisar dessas informações." Campos da gaveta "Entrega e frete" da âncora `sells-entrega.jsx`, que com a gravação ligada ficavam escondidos por não terem onde gravar.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador preenche Renavam, modalidade, UF de destino, código e data da coleta,
+- **Então** os cinco campos são gravados na venda (colunas próprias em `transactions`, criadas pela migration `2026_12_18_000001`) ao criar e ao salvar o orçamento reaberto, e voltam à gaveta ao reabrir.
+- **E** o Renavam guarda só os dígitos (até 11); a UF de destino é opcional ("Não informada").
+- **E** data da coleta que não existe (ex.: 31/02) não é gravada, e a gaveta avisa "Data da coleta inválida".
+- **E** com "sem ocorrência de transporte" os cinco campos vão vazios.
+
+Valor: nenhum. Não são campos da NF-e e não entram em total nem em estoque.
+
+## UC-V431 · A gaveta de entrega oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa a lista de UF com os 27 estados". A lista vinha da âncora com 9 UFs (SC, PR, RS, SP, RJ, MG, BA, GO, DF), e uma venda para outro estado não tinha como escolher a UF.
+
+- **Dado** a gaveta "Entrega e frete",
+- **Quando** o operador abre a UF do veículo, a UF de destino do transporte ou a UF do endereço de entrega,
+- **Então** as três listas trazem as 27 UFs, em ordem alfabética.
+- **E** venda nova continua sugerindo SC no veículo e no endereço, como antes.
+- **E** orçamento gravado com UF fora das 9 antigas (ex.: AM, TO) reabre com ela.
+
+Valor: nenhum.
+
+## UC-V432 · A UF de destino do DIFAL oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/item-tributacao.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa também a lista de UF do DIFAL". A lista vinha da âncora com 9 UFs (PR, SP, RJ, MG, RS, BA, PE, GO, DF), e um item vendido para outro estado não tinha como escolher a UF de destino.
+
+- **Dado** o detalhe do item, aba Tributação, com o ICMS aberto,
+- **Quando** o operador liga o DIFAL e abre "UF de destino",
+- **Então** a lista traz as 27 UFs, em ordem alfabética.
+- **E** ao ligar o DIFAL, a UF sugerida continua sendo PR, como antes.
+
+Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as alíquotas) e não é gravada na venda.
+
+## UC-V433 · Gravando, o detalhe do item tem as abas cujo dado a venda grava
+
+**Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, 6 testes, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com as abas do Detalhes do item", sobre a recomendação de liberar as abas cujo dado grava e esconder as outras. Abas do drawer `sells-item-detail.jsx` em `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um item na venda,
+- **Quando** o operador abre o detalhe do item (pela lupa ou por "Impostos"),
+- **Então** as abas são **Geral**, **Produção** e **Observação**, com o aviso do UC-V407; "Impostos" abre em Geral.
+- **E** Geral mostra código, descrição, unidade, as medidas do lançamento (peças, altura, largura, área) e os valores da linha, só para leitura. Espessura, tipo de preço e a comissão por item não aparecem: não têm onde gravar.
+- **E** em Produção o operador escolhe o tipo de impressão e o local de aplicação ("Não informado" limpa), e a escolha vai para a linha e daí para `producao_linhas` (UC-V417). O funcionário vinculado aparece só para leitura: ele vem do lançamento. Os demais campos de produção não aparecem, e a aba diz que ainda não são gravados.
+- **E** em Observação, a observação do item (a que sai no documento do cliente) vai em `products[].sell_line_note`, sem espaços nas pontas; vazia, a chave não vai. A observação interna não aparece.
+- **E** reaberto o orçamento (UC-V419), a observação volta na linha (`nota`); salvo sem ela, o `sell_line_note` fica vazio.
+- **E** sem a gravação, o detalhe segue com as 7 abas da cena.
+
+Valor: nenhum. Medidas, quantidade e preço ficam só para leitura no detalhe, e o teste confere que quantidade e preço enviados não mudam; o total do orçamento reaberto segue 130,00 no Pest.
+
+Gravando, o lançamento não oferece local nem impressão (UC-V408), então o detalhe do item é onde o operador os informa.
+
+## UC-V434 · ANTT, marca dos volumes e previsão de entrega são gravados na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-nfe.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "segue com os campos de entrega", sobre a proposta de gravar ANTT/RNTRC e marca (do grupo de transporte da NF-e) e a previsão de entrega (coluna padrão `delivery_date`). Campos da gaveta "Entrega e frete" da âncora `sells-entrega.jsx`, que com a gravação ligada ficavam escondidos, com o aviso "ainda não são gravados pela nova venda".
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador preenche ANTT/RNTRC, marca dos volumes e previsão de entrega,
+- **Então** a venda grava `rntc` (até 20 caracteres) e `marca_volumes` (até 60), colunas criadas pela migration `2026_12_18_000002`, e a previsão em `delivery_date`, ao criar e ao salvar o orçamento reaberto; os três voltam à gaveta ao reabrir.
+- **E** o cadastro de transportadoras não tem ANTT, então ele se digita na venda; transportadora que traga ANTT preenche o campo.
+- **E** previsão de entrega que não existe (ex.: 31/02) não é gravada, e a gaveta avisa "Previsão de entrega inválida".
+- **E** com "sem ocorrência de transporte" os três vão vazios.
+- **E** edição que não manda as chaves novas (ex.: a tela antiga) não apaga o que estava gravado.
+- O aviso de campos não gravados saiu da gaveta.
+
+Valor: nenhum. Não entram em total nem em estoque.
+
+## UC-V435 · O entregador escolhido na gaveta de entrega é gravado na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entregador.test.tsx` (gaveta) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "Entregador", da fila de ligações da V3. Campo "Entregador" da gaveta "Entrega e frete" em `prototipo-ui/cowork/Wagner/venda-v3.jsx`, e `delivery_person` de `resources/views/sell/edit.blade.php`.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador escolhe o entregador, entre "Status da remessa" e "Previsão de entrega",
+- **Então** a lista traz os usuários da empresa (a mesma da tela de Remessas) e a venda grava o escolhido em `delivery_person`, ao criar e ao salvar o orçamento reaberto; ele volta à gaveta ao reabrir, e "—" limpa.
+- **E** `[T0]` o servidor só aceita usuário da própria empresa; de outra, grava vazio.
+- **E** entregador excluído do cadastro continua aparecendo com o nome no orçamento reaberto, e salvar não o apaga.
+- **E** trocar para "sem ocorrência de transporte" tira o entregador; venda que já veio assim mantém o que outra tela gravou.
+- **E** edição que não manda a chave nova (ex.: a tela antiga) não mexe no gravado.
+
+Valor: nenhum. Não entra em total, comissão nem estoque.
+
+## UC-V440 · Transformar o rascunho em venda lança o pagamento da tela `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/medidas-linha-dominio.test.ts` (3 testes `UC-V440 …`, lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: reclamação da ROTA LIVRE no suporte (21/12/2026) — *"não consigo editar o desconto no condicional e finalizar a venda e colocar o pagamento"*. A loja usa o rascunho como venda condicional (P-076, `Drafts.casos.md`): reabre, ajusta o desconto e finaliza pagando. Desde 17/12 o rascunho abria na edição React sem bloco de pagamento. O editor Blade (`sell/edit.blade.php`, "Adicionar pagamento") fazia isso num gesto só, pelo mesmo `PUT /pos/{id}`. Pedido do [W] (21/12/2026): *"Fazer os dois na V3"*.
+
+- **Dado** um rascunho reaberto na V3, com pagamento lançado na tela (Dinheiro, Cartão ou Adiantamento do cliente),
+- **Quando** clica "Transformar em venda",
+- **Então** o `PUT /pos/{id}` leva os pagamentos no formato do store (`payment[]`, valores de 2 casas) e sem `is_credit_sale`; a venda fica `final`, com as linhas de `transaction_payments` e `payment_status` pela soma (pago, parcial).
+- **E** as regras são as da criação: forma que o store não grava (PIX, boleto) recusa com o nome dela; Adiantamento acima do crédito do cliente recusa.
+- **E** sem pagamento na tela, a conversão segue a prazo, como antes (`is_credit_sale = 1`); "Salvar rascunho" não lança pagamento (rascunho não guarda pagamento: `createOrUpdatePaymentLines` sai antes).
+- **E** rascunho feito no PDV (`is_direct_sale = 0`) reaberto na V3 recebe o redirect da venda direta em vez do JSON do PDV, que a tela Inertia não lê. O resto do caminho do PDV segue: exige caixa aberto e lança os pagamentos no caixa (`updateSellPayments`).
+
+Valor (REGRA MESTRE), conta à mão: Camisa 3 × 50,00 com desconto de 5,00 por unidade (em reais) = 135,00 · Calça 2 × 80,00 com 10% = 144,00 · subtotal 279,00 − desconto da venda 9,00 = 270,00; pago 270,00 em dinheiro → `paid`. Pago 100,00 + 70,00 → `partial`.
+
+## UC-V441 · Desconto da linha em R$ por unidade `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/desconto-linha-reais-dominio.test.ts` (lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a mesma reclamação do UC-V440, e o editor Blade, que deixa escolher desconto fixo ou % em cada linha (`products[][line_discount_type]`). A V3 só gravava %, e a linha com desconto em R$ mandava o rascunho para o editor sem pagamento.
+
+- **Dado** a venda gravando (nova ou reaberta),
+- **Quando** o operador clica no botão "%" da célula de desconto da linha,
+- **Então** ele vira "R$" e o desconto passa a ser em reais por unidade, como o PDV e o servidor (`TransactionUtil`: `unit_price` = preço antes do desconto − valor); a linha mostra quantidade × (preço − desconto).
+- **E** trocar entre % e R$ zera o desconto da linha (o mesmo número não quer dizer o mesmo nas duas unidades).
+- **E** a gravação manda `line_discount_type = fixed` e o valor por unidade; reaberta, a linha volta em R$ com 2 casas.
+- **E** desconto maior que o preço (R$) ou que 100% recusa com o nome do item; igual ao preço passa (brinde).
+- **E** a linha em % segue igual: o payload da fixture do UC-V380 não muda.
+- **E** somar na mesma linha (`item_addition_method`) só soma quando o tipo do desconto também é o mesmo.
+
+Valor: a conta do UC-V440. A camisa com 5% em vez de 5,00 em reais daria 142,50 na linha (277,50 na venda): o tipo muda o número, e o teste confere os dois.
+
+## UC-V442 · O rascunho abre na V3 `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` e `SellsEditV3MedidasContratoTest.php` (`UC-SH-18 …`), lane `Pest (Sells · MySQL)`. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um rascunho (não orçamento) e quem pode alterar venda,
+- **Quando** clica "Continuar venda" na lista de Rascunhos, ou "Abrir na V3" na gaveta da venda,
+- **Então** abre `/sells/{id}/edit-v3`, com o título "Rascunho {número}" e o botão "Salvar rascunho"; o orçamento continua com "Orçamento {número}" e "Salvar orçamento".
+- **E** o que a V3 ainda não edita (combo, subunidade, modificador) a própria rota manda para o editor atual, como no UC-V419.
+
+Valor: nenhum além do UC-V440 e do UC-V441.

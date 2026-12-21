@@ -58,13 +58,19 @@ on:
       # `sefazPill` vive aqui: e ele que decide o rotulo da pilula quando o cStat nao
       # esta na tabela. Sem este path, mexer no fallback nao acorda quem o defende.
       - 'resources/js/Pages/Fiscal/_lib/fiscal-helpers.ts'
+      - 'resources/js/Pages/Fiscal/_lib/jana-sugere.ts'
+      - 'resources/js/Pages/Fiscal/_lib/nota-detalhe.ts'
+      - 'resources/js/Lib/whatsapp.ts'
       - 'resources/css/fiscal-cockpit.css'
       - 'tests/js/fiscal-nfe-teclado.test.tsx'
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
+      - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
+      - 'tests/js/fiscal-nfe-jana-sugere.test.tsx'
+      - 'tests/js/fiscal-nfe-visoes.test.tsx'
       - 'tests/js/fiscal-cockpit-teclado.test.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/fiscal-teclado-gate.yml'
@@ -87,13 +93,19 @@ on:
       # `sefazPill` vive aqui: e ele que decide o rotulo da pilula quando o cStat nao
       # esta na tabela. Sem este path, mexer no fallback nao acorda quem o defende.
       - 'resources/js/Pages/Fiscal/_lib/fiscal-helpers.ts'
+      - 'resources/js/Pages/Fiscal/_lib/jana-sugere.ts'
+      - 'resources/js/Pages/Fiscal/_lib/nota-detalhe.ts'
+      - 'resources/js/Lib/whatsapp.ts'
       - 'resources/css/fiscal-cockpit.css'
       - 'tests/js/fiscal-nfe-teclado.test.tsx'
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
+      - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
+      - 'tests/js/fiscal-nfe-jana-sugere.test.tsx'
+      - 'tests/js/fiscal-nfe-visoes.test.tsx'
       - 'tests/js/fiscal-cockpit-teclado.test.tsx'
       - 'tests/js/setup.ts'
       # o workflow entra no gatilho de push porque é o run de `main` que o publisher
@@ -134,8 +146,11 @@ jobs:
             tests/js/fiscal-nfe-sefaz-pilula.test.tsx \
             tests/js/fiscal-nfe-cancelar-escopo.test.tsx \
             tests/js/fiscal-nfe-drawer-status.test.tsx \
+            tests/js/fiscal-nfe-cliente.test.tsx \
             tests/js/fiscal-nfe-paginacao.test.tsx \
             tests/js/fiscal-nfe-drawer-detalhe.test.tsx \
+            tests/js/fiscal-nfe-jana-sugere.test.tsx \
+            tests/js/fiscal-nfe-visoes.test.tsx \
             tests/js/fiscal-cockpit-teclado.test.tsx \
             --reporter=default \
             --reporter=junit \

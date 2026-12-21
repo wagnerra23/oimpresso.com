@@ -2,7 +2,7 @@
 id: requisitos-whatsapp-briefing
 module: Whatsapp
 status: producao
-updated_at: "2026-12-11"
+updated_at: "2026-12-21"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -19,6 +19,8 @@ Módulo de atendimento multicanal (inbox omnichannel) com WhatsApp como canal pr
 - Testes de saturação da Wave 26 (`Wave26WhatsappSaturationTest` e irmãs — o D3 dessa suíte exige a menção "Wave 26" nesta porta), idempotência de webhook e isolamento Tier 0; rota admin sob `can:whatsapp.access`.
 - Feedback do cliente em dois canais: `canal=whatsapp` (capturado no inbox) e `canal=web_form` (link público assinado, `php artisan feedback:link {biz}`, validade de 30 dias; a rota não tem auth — o global scope é no-op sem auth — então o `business_id` vem do HMAC da URL, nunca do input). Decisão de 2026-07-17 (`RUNBOOK-feedback-publico.md`): o canal público grava em `clients_feedbacks`, sem tabela nova; a ADR 0334 classificou a atrofia do órgão sensor (US-INFRA-002) e a entidade dedicada saiu depois em `Modules/VozDoCliente` (`voz_sinais`, 2026-07-28).
 
+- Conversa ligada ao cliente pelo telefone (US-WA-332, 2026-12-21): mensagem nova e abertura da conversa casam DDD + 8 últimos dígitos com o contato da empresa (no WhatsMeow a conversa vem pelo LID e o telefone fica em `phone_e164`), gravam o vínculo e o código do Delphi na memória do cliente, e o cabeçalho mostra o cliente ou "Vincular cliente". As conversas antigas ficam para `whatsapp:auto-link-contacts --pelo-telefone`, rodado à mão com o sim do [W] (estimativa no business 1: 39 de 418).
+
 - Transcrição de áudio por canal de atendimento (US-WA-330, 2026-12-11): o canal liga e desliga em Configuração, nasce desligado e cada áudio transcrito grava uso (empresa, canal, segundos) para cobrança. Substitui a trava por empresa de saúde, que tirou a transcrição da WR2 por ela ter o Fisio para teste.
 
 ## Gaps
@@ -30,7 +32,7 @@ Módulo de atendimento multicanal (inbox omnichannel) com WhatsApp como canal pr
 - Aviso de venda do núcleo pela API: pronto atrás de `WHATSAPP_AVISO_AUTOMATICO_ENABLED` (US-WA-320); DANFE da NF-e autorizada por WhatsApp atrás de `WHATSAPP_AVISO_DANFE_ENABLED` (US-WA-321). Os dois desligados; ligar é decisão [W]. Anexos automáticos (boleto/NFe/Pix) nas conversas: o envio já tem dono — `NotificadorClienteWhatsapp` (US-WA-319) manda texto (anexos como link) pela API, pelo canal omnichannel da caixa, com LGPD e canal por evento. Os avisos de OS pronta e de instalação, que resolviam número por `whatsapp_business_phones` (0 linhas em produção, medido 2026-10-26) e nunca saíam, passam pelo notificador (US-WA-325); falta quem chame com boleto/Pix (régua do Financeiro). US-WA-038 · US-RB-044 v2.
 
 ## Última mudança
-Última mudança de capacidade: transcrição de áudio por canal, com uso para cobrança (US-WA-330, 2026-12-11). Antes: notificador reutilizável de aviso automático ao cliente por WhatsApp (US-WA-319, 2026-10-26). Antes: `dias_ativos_30d` nunca era calculado (PR #6293, 2026-08-26); depois só higiene cross-cutting (copy "Copiloto" #6344, fonte de design #6459, a11y #6465). Antes: trio charter/casos/teste da CaixaUnificada (#6190, 2026-08-24) e o canal público de feedback (#4413, 2026-07-17), que reusa dedup/relevância/status/dashboard.
+Última mudança de capacidade: conversa ligada ao cliente pelo telefone, com o cliente no cabeçalho (US-WA-332, 2026-12-21). Antes: transcrição de áudio por canal, com uso para cobrança (US-WA-330, 2026-12-11). Antes: notificador reutilizável de aviso automático ao cliente por WhatsApp (US-WA-319, 2026-10-26). Antes: `dias_ativos_30d` nunca era calculado (PR #6293, 2026-08-26); depois só higiene cross-cutting (copy "Copiloto" #6344, fonte de design #6459, a11y #6465). Antes: trio charter/casos/teste da CaixaUnificada (#6190, 2026-08-24) e o canal público de feedback (#4413, 2026-07-17), que reusa dedup/relevância/status/dashboard.
 
 ## Proveniência (destilado de)
 

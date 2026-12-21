@@ -121,10 +121,14 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.getByText('Rastreio / conhecimento')).toBeTruthy();
     expect(screen.getByText('Endereço de entrega')).toBeTruthy();
     expect(screen.queryByText('A venda grava só o valor do frete')).toBeNull();
-    // O que a venda ainda não grava não aparece, e a tela diz qual é.
-    expect(screen.queryByText('Renavam')).toBeNull();
-    expect(screen.queryByText('Data da coleta')).toBeNull();
-    expect(screen.getByText(/Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão/)).toBeTruthy();
+    // UC-V430 ([L] 18/12/2026): Renavam, modalidade, UF de destino e coleta passaram a ser gravados.
+    expect(screen.getByText('Renavam')).toBeTruthy();
+    expect(screen.getByText('Data da coleta')).toBeTruthy();
+    // UC-V434: ANTT, marca e previsão de entrega também passaram a ser gravados; o aviso saiu.
+    expect(screen.getByText('ANTT / RNTRC')).toBeTruthy();
+    expect(screen.getByText('Marca')).toBeTruthy();
+    expect(screen.getByText('Previsão de entrega')).toBeTruthy();
+    expect(screen.queryByText(/ainda não são gravados pela nova venda/)).toBeNull();
   });
 
   it('UC-V405 · controle: sem a gravação, o preview segue com transportadora, veículo e endereço', () => {
@@ -191,10 +195,12 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: /Impostos/ }));
 
-    expect(screen.getByText('O detalhe do item ainda não está disponível na nova venda')).toBeTruthy();
-    // Sem a barra de abas não há caminho até a Tributação. É este assert que separa os dois
-    // modos: o NCM ausente sozinho passaria também numa aba que não fosse a Tributação.
-    expect(screen.queryByRole('tablist', { name: 'Detalhe do item' })).toBeNull();
+    expect(screen.getByText('Na nova venda, o detalhe mostra só o que é gravado')).toBeTruthy();
+    // Sem a aba Tributação não há caminho até ela. É este assert que separa os dois modos: o NCM
+    // ausente sozinho passaria também numa aba que não fosse a Tributação. Desde o UC-V433 o
+    // detalhe gravando tem Geral, Produção e Observação.
+    const abas = screen.getByRole('tablist', { name: 'Detalhe do item' });
+    expect(within(abas).queryByRole('tab', { name: /Tributação/ })).toBeNull();
     expect(screen.queryByDisplayValue('39199090')).toBeNull();
     expect(screen.queryByDisplayValue('5102')).toBeNull();
     expect(screen.queryByText('Confirmar item')).toBeNull();
@@ -210,7 +216,7 @@ describe('Venda V3 gravando · sem dados de cena', () => {
 
     expect(screen.getByDisplayValue('39199090')).toBeTruthy();
     expect(screen.getByText('Confirmar item')).toBeTruthy();
-    expect(screen.queryByText('O detalhe do item ainda não está disponível na nova venda')).toBeNull();
+    expect(screen.queryByText('Na nova venda, o detalhe mostra só o que é gravado')).toBeNull();
   });
   /* UC-V408 — comissão: o seletor "Base" abre pelo teclado (o Radix monta as opções só aberto). */
   function abrirBaseDaComissao() {

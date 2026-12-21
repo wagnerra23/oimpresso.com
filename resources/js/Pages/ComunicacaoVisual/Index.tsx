@@ -44,7 +44,7 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
-import { linkWhatsApp, numeroWhatsApp } from './_components/whatsapp';
+import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 // Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
 // o grupo de preço que ele expõe é ignorado (a CV não reprecifica por cliente).
 import CustomerSearchAutocomplete, {

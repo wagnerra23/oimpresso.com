@@ -23,6 +23,9 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
+use App\Services\Jana\RascunhosAoLado;
 
 /**
  * Controller principal — Page Cobrança Recorrente (Inertia React).
@@ -68,6 +71,11 @@ class RecurringBillingController extends Controller
             // Onda 21 v9,75 — abre drawer "Nova assinatura" via ?new=1 (atalho N
             // ou primary do sidebar /recurring-billing/create → redirect).
             'openCreate' => $request->boolean('new'),
+            // UC-JUNICA-83: a mensalidade que a Jana preencheu (`?rascunho={id}`), nos nomes do store, para o drawer
+            // "Nova assinatura" abrir preenchido. Só o rascunho aberto desta pessoa nesta empresa; senão null.
+            'rascunhoAssinatura' => $request->integer('rascunho') > 0
+                ? app(AssinaturaNovaDaJana::class)->paraTela($businessId, (int) $request->user()?->getAuthIdentifier(), $request->integer('rascunho'))
+                : null,
 
             'kpis' => Inertia::defer(function () use ($businessId) {
                 return SubscriptionIndexPresenter::computeKpis(
@@ -77,10 +85,24 @@ class RecurringBillingController extends Controller
 
             'subscriptions' => Inertia::defer(function () use ($businessId, $filters) {
                 $paginator = $this->subscriptions->paginatedForIndex($businessId, $filters, 50);
+                $itens = collect($paginator->items());
+
+                // UC-RBSUB-17: faturas reais dos últimos 12 meses, uma consulta para a página.
+                // Fica DENTRO deste defer (e não numa prop deferida à parte) porque o Inertia
+                // busca o grupo default numa requisição só: prop separada não chegaria antes e
+                // obrigaria a refazer a consulta paginada para saber os ids.
+                $hoje = Carbon::now();
+                $faturas = $this->subscriptions->faturasDosUltimos12Meses(
+                    $businessId,
+                    $itens->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                    $hoje,
+                );
 
                 return [
-                    'data' => collect($paginator->items())
-                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub))
+                    'data' => $itens
+                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                            'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
+                        ])
                         ->values()
                         ->toArray(),
                     'meta' => [
@@ -145,14 +167,22 @@ class RecurringBillingController extends Controller
             'next_due_date'       => $data['data_proxima_cobranca'],
             'billing_anchor_date' => $data['data_proxima_cobranca'],
             'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
-            'metadata'            => [
+            // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
+            'metadata'            => NotaDaAssinatura::aplicar([
                 'valor'       => $data['valor'],
                 'ciclo'       => $data['ciclo'],
                 'gateway'     => $data['gateway'] ?? 'inter',
                 'descricao'   => $data['descricao'] ?? null,
                 'created_via' => 'recurring-billing.store',
-            ],
+            ], $data['nota'] ?? null),
         ]);
+
+        // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+        if ((int) ($data['rascunho_id'] ?? 0) > 0) {
+            app(RascunhosAoLado::class)->fechar(
+                $businessId, (int) $request->user()?->getAuthIdentifier(), (int) $data['rascunho_id'], 'salvo', AssinaturaNovaDaJana::TIPO, 0,
+            );
+        }
 
         return redirect()
             ->route('recurring-billing.index')
@@ -419,10 +449,37 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('update', $sub);
 
+        $dados = $request->validated();
+        $mexeNaNota = $request->exists('nota');
+        // Licenças contratadas (decisão [W] 2026-12-21): coluna própria, fora da cobrança — como a nota.
+        $mexeNasLicencas = array_key_exists('licencas_contratadas', $dados);
+        $licencas = $mexeNasLicencas ? $dados['licencas_contratadas'] : null;
+        unset($dados['nota'], $dados['licencas_contratadas']);
+
+        // Só a nota e/ou as licenças mudaram: não passa pelo serviço de cobrança (ele exige valor,
+        // ciclo ou forma e reflete no gateway). Nenhuma das duas mexe em valor.
+        if (($mexeNaNota || $mexeNasLicencas) && $dados === []) {
+            if (! in_array($sub->status, ['active', 'trialing', 'past_due', 'paused'], true)) {
+                return $this->respondError($request, 'Assinatura cancelada nao pode ser atualizada. Crie uma nova.', 422);
+            }
+            if ($mexeNaNota) {
+                $this->gravarNota($sub, $request->input('nota'));
+            }
+            if ($mexeNasLicencas) {
+                $sub->update(['licencas_contratadas' => $licencas]);
+            }
+
+            return $this->respondOk(
+                $request,
+                sprintf('Assinatura #%d atualizada.', $sub->id),
+                ['subscription' => $sub->fresh()],
+            );
+        }
+
         $result = $service->atualizarCobrancaAssinatura(
             (int) session('user.business_id'),
             $sub->id,
-            $request->validated(),
+            $dados,
         );
 
         if (! ($result['ok'] ?? false)) {
@@ -433,6 +490,15 @@ class RecurringBillingController extends Controller
             );
         }
 
+        if ($mexeNaNota) {
+            // Depois do serviço, que regrava o metadata: lê o atual para não desfazer o que ele gravou.
+            $this->gravarNota($sub->fresh(), $request->input('nota'));
+        }
+
+        if ($mexeNasLicencas) {
+            $sub->fresh()->update(['licencas_contratadas' => $licencas]);
+        }
+
         return $this->respondOk(
             $request,
             sprintf('Assinatura #%d atualizada.', $sub->id),
@@ -441,6 +507,16 @@ class RecurringBillingController extends Controller
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Grava metadata.nota (ou tira a chave, quando volta a herdar do plano).
+     *
+     * @param  array<string, mixed>|null  $nota
+     */
+    private function gravarNota(Subscription $sub, ?array $nota): void
+    {
+        $sub->update(['metadata' => NotaDaAssinatura::aplicar($sub->metadata ?? [], $nota)]);
+    }
 
     /**
      * Carrega Subscription scopada por business_id + 404 se não pertence.

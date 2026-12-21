@@ -446,6 +446,9 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // Quem responde por cada área (ADR 0506): só o dono escolhe; a pessoa passa a decidir as tarefas da área.
+        Route::post('/responsaveis', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'responsaveis'])
+            ->name('forja.motor.responsaveis');
         // Cartão do motor dentro do título a receber da Visão Unificada do financeiro (só leitura).
         Route::get('/titulo/{titulo}/cartao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartaoDoTitulo'])
             ->whereNumber('titulo')->name('forja.motor.titulo.cartao');
@@ -471,6 +474,9 @@ Route::group(
         // Recado com mais de uma pessoa possível: o dono escolhe no cartão para quem vai, antes de aprovar.
         Route::post('/{tarefa}/destinatario', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'escolherDestinatario'])
             ->whereNumber('tarefa')->name('forja.motor.destinatario');
+        // Recado aprovado que não saiu: volta à fila para outra pessoa das opções (UC-JUNICA-79).
+        Route::post('/{tarefa}/outro-contato', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'outroContato'])
+            ->whereNumber('tarefa')->name('forja.motor.outro-contato');
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');
@@ -502,7 +508,7 @@ Route::group(
         // "Você deixou para depois" (tela única da Jana, UC-JUNICA-43): o cartão parqueado volta agora.
         Route::post('/{tarefa}/trazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'trazerDeVolta'])
             ->whereNumber('tarefa')->name('forja.motor.trazer');
-        // "Agora não" numa sugestão da Jana (tela única, UC-JUNICA-52): some por uma semana.
+        // "Agora não" numa sugestão da Jana (tela única, UC-JUNICA-72): some por uma semana.
         Route::post('/sugestoes/{chave}/agora-nao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'agoraNaoSugestao'])
             ->where('chave', '[a-z_]{1,40}')->name('forja.motor.sugestao.agora-nao');
         // Onda B: degrau de confiança por tipo de tarefa. Só o dono muda; o motor só sugere.

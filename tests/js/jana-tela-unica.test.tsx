@@ -225,25 +225,78 @@ describe('tela única da Jana', () => {
         mensagem: { status: 'pronto', texto: 'Oi, João', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'João Souza', celular: null }, na_lista: true, envio_ligado: true, para: 'parceiro', candidatos, ...p },
       });
 
-      it('troca a pessoa pela rota da escolha, sem aprovar nem mandar nada', () => {
-        com([recado()]);
-        clicar('Usar outro contato');
-        // Escolhendo, o sim espera: a mensagem não sai para quem ainda está no cartão.
-        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(true);
-        fireEvent.click(screen.getByRole('radio', { name: /João Lima/ }));
-        clicar('Mandar para esta pessoa');
+      it('troca em "Quem recebe", como no protótipo, pela rota da escolha, sem aprovar nem mandar nada', () => {
+        com([recado({ escolhido: 'parceiro:32' })]);
+        const quem = screen.getByRole('combobox', { name: 'Quem recebe' });
+        expect(quem.textContent).toContain('João Souza, parceiro');
+        fireEvent.keyDown(quem, { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Lima, funcionário' }));
         expect(router.post).toHaveBeenCalledTimes(1);
         expect(router.post).toHaveBeenCalledWith('/forja/motor/1/destinatario', { tipo: 'funcionario', pessoa_id: 50 }, expect.anything());
-        clicar('Manter João Souza');
+        // Enquanto o motor remonta o texto, o sim espera: a mensagem não sai para quem ainda está no cartão.
+        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(true);
+        act(() => { vi.mocked(router.post).mock.calls[0]![2]!.onFinish!({} as never); });
         expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(false);
+      });
+
+      it('escolher a mesma pessoa não pede nada ao motor', () => {
+        com([recado({ escolhido: 'parceiro:32' })]);
+        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Quem recebe' }), { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Souza, parceiro' }));
+        expect(router.post).not.toHaveBeenCalled();
       });
 
       it('com uma pessoa só, ou na cobrança do cliente, não oferece troca', () => {
         com([recado({ candidatos: [candidatos[0]] })]);
-        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.queryByRole('combobox', { name: 'Quem recebe' })).toBeNull();
         cleanup();
         com([cartao(1)]);
+        expect(screen.queryByRole('combobox', { name: 'Quem recebe' })).toBeNull();
+      });
+    });
+
+    describe('UC-JUNICA-79: o envio que não saiu volta à conversa', () => {
+      const agora = new Date().toISOString();
+      const decidida = (p: object = {}) => cartao(7, {
+        titulo: 'Mensagem ao parceiro João Souza', acao: 'mensagem_a_pessoa', status: 'aprovada', decidida_em: agora,
+        falha_envio: { motivo: 'a pessoa não tem celular no cadastro', fazer: 'Escolha outro contato.', outro_contato: true, reaberta: false },
+        ...p,
+      });
+
+      it('diz o que aconteceu e "Usar outro contato" devolve à fila pela rota do motor, sem mandar nada', () => {
+        com([], { decididas: [decidida()] });
+        const alerta = screen.getByRole('alert');
+        expect(alerta.textContent).toContain('Mensagem ao parceiro João Souza: não saiu, a pessoa não tem celular no cadastro.');
+        clicar('Usar outro contato');
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenCalledWith('/forja/motor/7/outro-contato', {}, expect.anything());
+      });
+
+      it('o recado que voltou à fila abre na hora, com a pessoa nova', () => {
+        const { rerender } = com([], { decididas: [decidida()] });
+        clicar('Usar outro contato');
+        act(() => { vi.mocked(router.post).mock.calls[0]![2]!.onSuccess!({} as never); });
+        const nova = cartao(8, {
+          titulo: 'Mensagem ao funcionário João Lima', acao: 'mensagem_a_pessoa', aviso: 'lista', reabre: 7,
+          mensagem: { status: 'pronto', texto: 'Oi, João', hash: 'h2', canal: 'WhatsApp', destinatario: { nome: 'João Lima', celular: null }, na_lista: true, envio_ligado: true, para: 'funcionario' },
+        });
+        rerender(<TelaUnica {...(base as never)} {...({ ...dono, envioLigado: true, propostas: [nova], decididas: [decidida({ falha_envio: { motivo: 'a pessoa não tem celular no cadastro', fazer: 'Voltou para a sua fila com outro contato.', outro_contato: false, reaberta: true } })] } as never)} />);
+        expect(screen.getByTestId('jana-decisao-8')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.getByText('Voltou para a sua fila com outro contato.')).toBeTruthy();
+      });
+
+      it('sem outro contato, diz o que fazer; falha de ontem e envio que saiu não aparecem', () => {
+        const ontem = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+        com([], { decididas: [
+          decidida({ falha_envio: { motivo: 'a empresa não tem número de WhatsApp de saída ligado', fazer: 'Faça o contato como sempre.', outro_contato: false, reaberta: false } }),
+          decidida({ id: 9, titulo: 'Cobrar de ontem', decidida_em: ontem }),
+          decidida({ id: 10, titulo: 'Saiu', falha_envio: null }),
+        ] });
+        expect(screen.getByText('Faça o contato como sempre.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.queryByText(/Cobrar de ontem/)).toBeNull();
+        expect(screen.queryByText(/^Saiu/)).toBeNull();
       });
     });
 
@@ -327,8 +380,8 @@ describe('tela única da Jana', () => {
         expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
         expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
         expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
-        // as abas estão na barra de cima: tocar na aba à vista volta ao painel de antes
-        fireEvent.click(screen.getByRole('tab', { selected: true }));
+        // as abas estão na barra de cima: "Esconder o painel" volta ao painel de antes ([W] 2026-12-18)
+        fireEvent.click(screen.getByRole('button', { name: 'Esconder o painel' }));
         expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       });
 
@@ -385,7 +438,7 @@ describe('tela única da Jana', () => {
         expect(await screen.findByRole('complementary', { name: 'Ficha 3' })).toBeTruthy();
       });
 
-      it('fechar a aba à vista mostra a vizinha; tocar na aba à vista esconde o painel', async () => {
+      it('fechar a aba à vista mostra a vizinha; tocar nela leva ao painel e "Esconder o painel" esconde', async () => {
         fichas();
         render(tela(1));
         tocar(1);
@@ -393,9 +446,14 @@ describe('tela única da Jana', () => {
         fireEvent.click(document.querySelector('[data-fechar-aba="titulo-2"]')!);
         expect(abas()).toEqual(['Título 1*']);
         expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        // [W] 2026-12-18: a aba à vista não esconde mais; o foco vai ao conteúdo do painel.
         fireEvent.click(screen.getByRole('tab', { name: /Título 1/ }));
+        expect(screen.getByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        expect(document.activeElement?.id).toBe('jana-lado-conteudo');
+        fireEvent.click(screen.getByRole('button', { name: 'Esconder o painel' }));
         expect(screen.queryByRole('complementary')).toBeNull();
         expect(abas()).toEqual(['Título 1']);
+        expect(screen.queryByRole('button', { name: 'Esconder o painel' })).toBeNull();
       });
 
       it('largo, abrir leva o foco à aba à vista (o título é só do leitor de tela) e Esc nela fecha o painel', async () => {
@@ -839,6 +897,15 @@ describe('tela única da Jana', () => {
     });
   });
 
+  it('UC-JUNICA-69: "Nova conversa" fica dentro do histórico, não na barra', () => {
+    montar();
+    const barra = document.querySelector('[data-contract="unica-topo"]')!;
+    expect(barra.querySelector('[aria-label="Nova conversa"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    const historico = document.querySelector('[data-contract="unica-historico"]')!;
+    expect(historico.querySelector('[aria-label="Nova conversa"]')?.getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
+  });
+
   describe('UC-JUNICA-21: procurar conversas', () => {
     const conv = (id: string, titulo: string, preview: string | null = null) => ({ id, titulo, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview, ultima_em: null });
     const conversas = { fixadas: [], rotinas: [], recentes: [conv('1', 'Conversa de hoje', 'Faltam dois títulos.'), conv('2', 'Cobrança da Escola'), conv('3', 'Pedido de lona')] };
@@ -1274,7 +1341,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
   });
 
-  it('UC-JUNICA-68: o topo do assunto mostra a última conversa, com quando, o trecho e o link que rola até ela', () => {
+  it('UC-JUNICA-75: o topo do assunto mostra a última conversa, com quando, o trecho e o link que rola até ela', () => {
     const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [] };
     const ultima = { mensagem_id: 41, quando: 'ontem', pergunta: 'O cliente 7 pagou?', resposta: 'Ainda não.' };
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: ultima });
@@ -1449,6 +1516,51 @@ describe('UC-JUNICA-54: Artefatos', () => {
     });
   });
 
+  describe('UC-JUNICA-61: o pedido de mudança que acaba destrava o arquivo', () => {
+    const mudanca = (estado: string) => ({
+      id: 31, tipo: 'mudar_artefato', origem: 'conversa', titulo: 'Mudar o arquivo: OS atrasadas e por quê', pedido: 'Ponha o total no topo.',
+      estado, motivo: estado === 'parado' ? 'Não consegui fazer essa mudança só com o que está no arquivo. Ficou como estava.' : null,
+      resultado: null, proxima_acao: 'Mudar o arquivo', passos: [], pode_marcar_feito: false, pode_parar: estado !== 'feito', pode_retomar: false,
+      trabalho_longo: null, artefato_id: estado === 'feito' ? 9 : null, criado_em: null, atualizado_em: new Date().toISOString(),
+    });
+    const mudando = artefatos.map((a) => (a.id === 9 ? { ...a, pedir_mudanca: true, mudando: 'Ponha o total no topo.' } : a));
+
+    it.each(['parado', 'feito'])('UC-JUNICA-61: a mudança %s relê só Artefatos, para o painel largar o "está mudando"', async (fim) => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca(fim)] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, artefatosLigados: true, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        expect(router.reload).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalledWith('/ia/unica/trabalhos', expect.anything());
+        expect(router.reload).toHaveBeenCalledTimes(1);
+        expect(router.reload).toHaveBeenCalledWith({ only: ['artefatos'] });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('UC-JUNICA-61: enquanto a Jana ainda muda, ou sem Artefatos para a pessoa, não relê nada', async () => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca('trabalhando')] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, artefatosLigados: true, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalled();
+        expect(router.reload).not.toHaveBeenCalled();
+        cleanup();
+        fetch.mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca('parado')] }) });
+        montar({ ...dono, artefatosLigados: false, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(router.reload).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('UC-JUNICA-62: o arquivo aberto vira aba, como no protótipo', () => {
     const abas = () => screen.queryAllByRole('tab').map((t) => t.textContent + (t.getAttribute('aria-selected') === 'true' ? '*' : ''));
 
@@ -1504,5 +1616,29 @@ describe('UC-JUNICA-54: Artefatos', () => {
       expect(abas()).toEqual(['Compras por fornecedor*']);
       expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('3 fornecedores.');
     });
+  });
+});
+
+describe('UC-JUNICA-85 · quem responde por uma área decide na própria conversa', () => {
+  afterEach(cleanup);
+  const parte = {
+    areas: ['Financeiro'], motivosRecusa: [], envioLigado: true, emPausa: false,
+    propostas: [{
+      id: 41, titulo: 'Cobrar cliente 41', objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+      rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+      detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
+      mensagem: { status: 'pronto', texto: 'Olá', hash: 'h41', canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+    }],
+  };
+
+  it('UC-JUNICA-85 · o cartão da área dela aparece na conversa; sem a parte, nada de decisão', () => {
+    montar({ ehDono: false, responsavel: parte });
+    const chat = screen.getByTestId('chat-da-jana');
+    expect(within(chat).getByText('Você responde por financeiro. O resto fica com o dono da empresa.')).toBeTruthy();
+    expect(within(chat).getByText('Cobrar cliente 41')).toBeTruthy();
+    cleanup();
+    montar({ ehDono: false, responsavel: null });
+    expect(screen.queryByText('Cobrar cliente 41')).toBeNull();
+    expect(screen.queryByText(/Você responde por/)).toBeNull();
   });
 });

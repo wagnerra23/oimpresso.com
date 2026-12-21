@@ -102,6 +102,18 @@ return [
         explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
     ))),
 
+    /**
+     * US-RECURRINGBILLING-004 · NFS-e da fatura recorrente paga (listener do Modules/NFSe
+     * EmitirNfseDaFaturaRecorrente): empresas em que a fatura paga emite NFS-e conforme a nota da
+     * assinatura ou do plano (NotaDaFatura). Lista VAZIA = desligada em TODAS (ao contrário das
+     * listas acima, aqui vazio não liga ninguém). Ligar é decisão [W]: emite nota fiscal de verdade
+     * no ambiente configurado da empresa. Mora aqui porque o Larastan proíbe env() no config do módulo.
+     */
+    'nfse_fatura_recorrente_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFSE_FATURA_RECORRENTE_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)
@@ -187,6 +199,13 @@ return [
     |
     */
     'cert_health_check_alert_days' => env('FISCAL_CERT_HEALTH_ALERT_DAYS', 30),
+
+    /*
+    | Aviso por e-mail ao dono da empresa quando o certificado A1 entra numa faixa de
+    | vencimento (30, 15, 7, 1 dia e vencido) — uma vez por faixa. Nasce DESLIGADO: é
+    | e-mail saindo do sistema; ligar é decisão [W].
+    */
+    'cert_aviso_email' => (bool) env('FISCAL_CERT_AVISO_EMAIL', false),
 
     /*
     |---------------------------------------------------------------------------

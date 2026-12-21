@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 78 |
+| US no SPEC | 79 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 389 |
-| UC com teste que os cita | 382 |
+| UC declarados | 401 |
+| UC com teste que os cita | 394 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -105,6 +105,7 @@ authority: generated
 | US-SELL-069 | `desconhecido` | Orçamento abaixo da margem mínima só vira venda com aprovação (UC-FLX-35) |
 | US-SELL-072 | `desconhecido` | Venda com nota ou pagamento trava itens e valores — **P1** |
 | US-SELL-074 | `todo` | Cliente aprova o orçamento pelo link público, e a aprovação vira pedido |
+| US-SELL-085 | `desconhecido` | Fila de remessas: status de envio, entregador e romaneio (`/shipments`) |
 
 ## UC por status
 
@@ -204,6 +205,7 @@ authority: generated
 | UC-REM-05 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-06 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-07 | Shipments/Index | 🧪 aguarda veredito da lane |
+| UC-REM-08 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REQMIN-01 | Index | 🧪 aguarda veredito da lane |
 | UC-S01 | Create | 🧪 aguarda veredito da lane |
 | UC-S02 | Create | 🧪 aguarda veredito da lane |
@@ -297,7 +299,7 @@ authority: generated
 | UC-SH-15 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-16 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-17 | Index | 🧪 aguarda veredito da lane |
-| UC-SH-18 | Index | 🧪 aguarda veredito da lane |
+| UC-SH-18 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SH-19 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SH-20 | Index | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | Index | 🧪 aguarda veredito da lane |
@@ -437,6 +439,17 @@ authority: generated
 | UC-V424 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V425 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V427 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V428 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V429 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V430 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V431 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V432 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V433 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V434 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V435 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V440 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V441 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V442 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-02 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-03 | Show | 🧪 aguarda veredito da lane |

@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-17**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-20**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -39,13 +39,13 @@ lente: [construir]
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-03 |
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-14 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-10-28 |
-| Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-17 |
+| Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-18 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-03 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-09-15 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-03 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-17 |
 | Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-08 |
-| KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-07-29 |
+| KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-18 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
 | Marketplaces | [BRIEFING](../requisitos/Marketplaces/BRIEFING.md) | 2026-10-27 |
@@ -61,7 +61,7 @@ lente: [construir]
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-11-16 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
 | Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-08 |
-| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-11-24 |
+| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-19 |
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-14 |
 | Restaurante | [BRIEFING](../requisitos/Restaurante/BRIEFING.md) | 2026-12-17 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
@@ -77,8 +77,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **27** — ⚠️ **4** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, LeitorDeProvaAgent, SugestaoMatrizAgent.
-  - por módulo: Jana 15 · Crm 3 · Forja 3 · Fisio 2 · Juridico 2 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **29** — ⚠️ **4** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, LeitorDeProvaAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 16 · Crm 3 · Forja 3 · Fisio 2 · Juridico 2 · Captacao 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **50** — Jana 45 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator
@@ -165,8 +165,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **507** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 429 · proposto: 36 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **509** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 430 · proposto: 37 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -447,14 +447,14 @@ lente: [construir]
 
 ## Rastro
 
-- **644** handoffs · **849** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **645** handoffs · **853** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-18-rb-nfse-retencoes`
+  - `2026-12-18-arte-catalogo-editais-captacao`
+  - `2026-12-17-triagem-backlog`
+  - `2026-12-17-telas-duplicadas`
   - `2026-12-15-arte-registro-ao-lado-da-conversa`
   - `2026-12-14-agendador-minutos-pulados`
-  - `2026-12-11-auditoria-usabilidade-vendas-suporte`
-  - `2026-12-11-auditoria-usabilidade-recorrente-suporte`
-  - `2026-12-11-auditoria-usabilidade-produto-estoque-suporte`
-  - `2026-12-11-auditoria-usabilidade-ponto-suporte`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-17 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-20 · deriva das fontes canônicas, não as substitui._

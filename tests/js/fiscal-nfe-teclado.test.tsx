@@ -238,7 +238,8 @@ describe('UC-FNFE-12 · a lista não promete o que não tem', () => {
   // Forma do protótipo desde 2026-11-23 (FxNotasTable): o destinatário vai em <b> na célula
   // "Cliente / chave", e a sub-linha junta documento e UF. O contrato é o mesmo de antes:
   // nenhum separador entre dois vazios.
-  const nomeDe = (i: number) => linhas()[i]?.querySelector('td.cli > b')?.textContent ?? '';
+  // O nome fica dentro do botão que filtra pelo cliente (UC-FNFE-93), ou solto quando é "—".
+  const nomeDe = (i: number) => linhas()[i]?.querySelector('td.cli b')?.textContent ?? '';
   const infoDe = (i: number) => linhas()[i]?.querySelector('td.cli > div')?.textContent ?? '';
 
   it('sem destinatário e sem documento, a célula não vira "— · —"', () => {

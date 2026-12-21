@@ -170,6 +170,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/CentrifugoTokenIssuerTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelDisplayIdentifierIndexTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \

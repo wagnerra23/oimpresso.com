@@ -15,38 +15,38 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93.7,
+      "value": 93.6,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93.7,
+        "coverage_pct": 93.6,
         "specs_total": 72,
-        "us_total": 1551,
-        "anchor_coverage_pct": 93.7,
+        "us_total": 1556,
+        "anchor_coverage_pct": 93.6,
         "by_state": {
           "sem_campo": 86,
-          "placeholder": 10,
+          "placeholder": 12,
           "pendente": 600,
-          "parcial": 164,
-          "anchored_ok": 689,
+          "parcial": 163,
+          "anchored_ok": 693,
           "anchored_dead": 2,
           "anchored_zombie": 0
         },
-        "fields_total": 1472,
-        "fields_placeholder": 10,
-        "fields_grammar_ok": 1043,
+        "fields_total": 1477,
+        "fields_placeholder": 12,
+        "fields_grammar_ok": 1042,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
-        "req_sem_aceite_total": 204,
-        "req_sem_covering_test_total": 330,
+        "req_sem_aceite_total": 203,
+        "req_sem_covering_test_total": 329,
         "req_teste_vermelho_total": 0,
         "req_sem_lane_total": 18,
         "behavior_known": false,
-        "servido_total": 39,
-        "nao_servido_total": 141,
+        "servido_total": 37,
+        "nao_servido_total": 144,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -141,8 +141,8 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 340,
-        "effectively_guarded": 340
+        "with_manual_ddl": 343,
+        "effectively_guarded": 343
       },
       "stream": "FV"
     },
@@ -182,22 +182,22 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 45.8,
+      "value": 48,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 24,
-        "weeks_valid": 11,
+        "weeks_expected": 25,
+        "weeks_valid": 12,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-12-13",
+        "last_week": "2026-12-20",
         "latest": {
-          "gate_status": "skipped",
-          "n_evaluated": 0,
-          "faithfulness_avg": null,
-          "relevancy_avg": null,
-          "context_recall_avg": null
+          "gate_status": "pass",
+          "n_evaluated": 51,
+          "faithfulness_avg": 0.8833,
+          "relevancy_avg": 0.9392,
+          "context_recall_avg": 0.5068
         }
       },
       "stream": "MEM"

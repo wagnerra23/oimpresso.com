@@ -327,6 +327,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/AcoesErroTecnicoTest.php \
             Modules/Fiscal/Tests/Feature/AcoesEscritaEntreEmpresasTest.php \
             Modules/Fiscal/Tests/Feature/BuscaEventosPermissaoTest.php \
+            Modules/Fiscal/Tests/Feature/CertHealthCheckAvisoEmailTest.php \
             Modules/Fiscal/Tests/Feature/CertHealthCheckCommandTest.php \
             Modules/Fiscal/Tests/Feature/CockpitAcoesDaLinhaTest.php \
             Modules/Fiscal/Tests/Feature/CockpitAtalhoNaturezasTest.php \
@@ -343,6 +344,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/HabilitarBusinessCommandTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessDryRunTest.php \
             Modules/Fiscal/Tests/Feature/MenuPermissaoTest.php \
+            Modules/Fiscal/Tests/Feature/NfeBuscaClienteTest.php \
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfePaginacaoTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \

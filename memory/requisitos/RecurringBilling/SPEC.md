@@ -784,7 +784,9 @@ Então NÃO cria revenue_event (sem take rate)
 > owner: wagner · priority: p0 · estimate: 8h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/RecurringBilling/Services/CobrancaNoGateway.php` · `Modules/RecurringBilling/Tests/Feature/CancelarCobrancaAsaasJobTest.php` · verificado@8e16a88 (2026-11-24) — falta: `SendBoletoEmailJob` (inexistente) + fluxo `ChargeRequested` (inexistente) + botão "Imprimir boleto" em Faturas/Index.tsx (inexistente); entregue só o driver-side (AsaasDriver gera boleto e retorna `pdfUrl`/bankSlipUrl); duplicata do range US-RB-ESC2 Em 2026-11-24 a pilha de boleto do RB (o BoletoService e os drivers Asaas, C6 e Inter da pasta Boleto, com seus testes) foi removida por não ter chamador de produção; os paths acima passaram a ser os do PaymentGateway, dono dos drivers (ADR 0456, decisão b1).
+**Implementado em:** `Modules/RecurringBilling/Services/BoletoDaFatura.php` · `Modules/RecurringBilling/Http/Controllers/InvoiceController.php` (método boleto, rota POST /financeiro/rb-invoices/{invoice}/boleto) · `resources/js/Pages/RecurringBilling/Faturas/Index.tsx` ("Gerar boleto", "Imprimir boleto", "Copiar linha") · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · 2026-12-18. A fatura emite pelo `PaymentGatewayContract::emitirBoleto` (qualquer banco da conta de boleto, não só Asaas), e o PDF e a linha ficam em `cobrancas` (`origem_type = invoice`), não em `pg_charge_attempts`. O e-mail ao gerar não é um `SendBoletoEmailJob`: é o `EnviarCobrancaEmitidaAoCliente` da US-RB-060, que escuta toda emissão (opção por empresa). Chave `recurringbilling.boleto_da_fatura`, desligada por padrão: ligar é decisão [W]. O `ChargeRequested` automático (gerar sem clique) é da US-RECURRINGBILLING-002.
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php` (UC-RBFAT-14..17)
 
 - No `ChargeRequested` com forma=boleto: Asaas adapter gera boleto + retorna `boleto_pdf_url` + `boleto_barcode`
 - Persiste em `pg_charge_attempts.boleto_pdf_url`
@@ -798,7 +800,7 @@ Então NÃO cria revenue_event (sem take rate)
 > owner: wagner · priority: p1 · estimate: 24h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/NFSe/Adapters/SnNfseAdapter.php` · `Modules/NFSe/Jobs/EmitirNfseJob.php` · `Modules/NFSe/Models/NfseEmissao.php` · `Modules/NFSe/Database/Migrations/2026_05_01_000003_create_nfse_emissoes_table.php` · verificado@176f9bc (2026-07-01) — existe módulo NFSe com emissão assíncrona por job + provider config (tabelas `nfse_emissoes`/`nfse_provider_configs`, adapter SnNfse); falta: o wire específico desta US — listener de `InvoicePaid` do RecurringBilling disparando `NFSeEmissionRequested` (nenhum listener de InvoicePaid em Modules/NFSe) e adapter Focus/PlugNotas
+**Implementado em:** _parcial_ · `Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php` · `Modules/RecurringBilling/Services/NotaDaFatura.php` · `Modules/NFSe/Console/Commands/FaturaRecorrentePendentesCommand.php` · `Modules/NFSe/Tests/Feature/NfseDaFaturaRecorrenteContratoTest.php` · `Modules/NFSe/Jobs/EmitirNfseJob.php` · verificado@575b050 (2026-12-18) — fatura recorrente paga emite NFS-e pelo Modules/NFSe para qualquer empresa (antes só a VivaFibro): o resolvedor único `NotaDaFatura` lê `rb_subscriptions.metadata.nota` e herda do plano (`fiscal_type`/`fiscal_servico`/`descricao_curta`); sem plano e sem nota = sem nota, e a NF-e ao receber usa o mesmo resolvedor (honorário negociado sem nota não sai mais como NF-e 55). Uma nota por fatura (lock + `nfse_despachada_em`/`nfse_idempotency`), pendentes voltam pelo `nfse:fatura-recorrente-pendentes`, assinatura de origem vivafibro fica com o listener próprio. Flag por empresa `NFSE_FATURA_RECORRENTE_BIZ`, vazia por padrão — ligar é decisão [W]. Falta: adapter Focus/PlugNotas, tela de status da NF por fatura com reemitir
 
 - Sub-módulo NFSe scaffold isolado (tabelas `nfse_documents`, `nfse_credentials`)
 - Adapter Focus NFe (plugável, configurável por tenant): emitir NFSe + consultar status + cancelar
@@ -1205,11 +1207,11 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 ### US-RB-058 · Fatura recorrente da empresa cliente vira título a receber no Financeiro
 
 > owner: — · priority: p1 · estimate: 3h · type: story
-> blocked_by: decisão [W] de ligar `RB_TITULO_NO_FINANCEIRO`
-
 > **Estado 2026-11-30 — parcial (flag desligada):** o código está pronto, mas `RB_TITULO_NO_FINANCEIRO` nasce `false` (`Modules/RecurringBilling/Config/config.php`). Ligar em produção é do [W] — ver "Depende do [W]".
 
-**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) — falta: ligar `RB_TITULO_NO_FINANCEIRO` (do [W])
+> **Estado 2026-12-20 — ligada por [W]** ("Ligar sim", no E2E da empresa de cobrança): o padrão da flag passou a `true` no `Config/config.php`. Impacto medido antes do flip: só a empresa 1 tinha assinaturas (dona do SaaS, excluída no código) e nenhuma assinatura ativa fora dela, então o flip não lançou título nenhum; vale para faturas geradas daí em diante. A régua de lembretes da empresa de cobrança segue desligada (`financeiro_regua_cobranca` sem `ativo`). Falta o caminho do recebido fora do banco: US-RB-066.
+
+**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) · flag ligada por [W] em 2026-12-20
 
 **Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php`
 
@@ -1225,7 +1227,35 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [x] Baixa do título quando a fatura é paga (`InvoicePaid`, 2026-12-17): principal até o aberto, excedente como juros, em centavos; mesma fatura nunca baixa duas vezes; conta da fatura ou, sem ela, a conta onde a cobrança paga caiu; sem conta o título fica aberto e marcado; título cancelado ou quitado não é tocado; Tier 0 98 × 99.
 - [x] Cancelamento do título quando a fatura é cancelada (evento `FaturaCancelada`, 2026-12-17): só o status muda; título com baixa ativa não se cancela (decisão [W] 2026-12-10) e fica marcado; Tier 0 98 × 99.
 
-**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO`. A baixa ao pagar e o cancelamento já existem (2026-12-17).
+**Depende do [W]:** ~~ligar `RB_TITULO_NO_FINANCEIRO`~~ — ligada em 2026-12-20. A baixa ao pagar e o cancelamento já existem (2026-12-17).
+
+### US-RB-066 · Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php` · evento público do Financeiro `Modules/Financeiro/Events/TituloQuitacaoMudou.php`, que sai do `updated` de `Modules/Financeiro/Models/Titulo.php` (todo caminho de baixa e estorno que salva o model) · registro em `Modules/RecurringBilling/Providers/RecurringBillingServiceProvider.php` (2026-12-20)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BaixaManualMarcaFaturaPagaContratoTest.php` (baixa e estorno pela rota real do app; mutações do observer, da trava de valor e da trava de laço derrubam os casos)
+
+**Origem:** E2E da usuária da empresa de cobrança, 2026-12-20. Achado lendo o código do `main`:
+- O caminho de volta só existe a partir do banco: `CobrancaPaga` → `MarcarFaturaPagaDaCobranca` (US-RB-057, flag própria) → `InvoicePaid` → baixa do título (`BaixarTituloDaFaturaRecorrente`) e NFS-e da fatura.
+- A baixa manual do título `recurring:{fatura}` no Financeiro fecha o contas a receber, mas **não** marca a `rb_invoices` como paga: a fatura segue aberta em Faturas, depois vencida, e o `InvoicePaid` não sai, então a NFS-e automática ao receber não é emitida.
+- A tela Faturas não tem ação "marcar como paga".
+
+Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho registrado para fechar a fatura.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): marca dinheiro como recebido e dispara a nota.
+
+**Aceite:**
+- [x] A baixa manual do título `recurring:{fatura}` que quita o aberto marca a fatura paga (`pago_em` = data da baixa) e dispara `InvoicePaid` uma vez só; baixa parcial não marca.
+- [x] A baixa que já veio de `InvoicePaid` (`BaixarTituloDaFaturaRecorrente`) não volta a marcar a fatura nem dispara outro `InvoicePaid` (sem laço).
+- [x] Estornar a baixa manual volta a fatura para aberta; a NFS-e já emitida não é cancelada sozinha (cancelar nota é decisão da pessoa).
+- [x] Tier 0: título e fatura lidos no `business_id` do título; o vizinho (99) não é tocado.
+- [x] Valor provado por dois caminhos (título quitado × fatura paga), em centavos.
+
+> **Fica de fora (achados de 2026-12-20, cada um é trabalho à parte):** (1) a baixa parcial pelo app num título com origem devolve 500 — o "restante" copia o `origem_chave` e bate no índice único `uk_fin_titulos_origem_chave`; (2) por isso a mensalidade paga em duas vezes não chega a marcar a fatura; (3) a tela web do Financeiro não tem estorno de baixa — só o app tem.
+
+**Alternativa a decidir na implementação:** ação "Marcar como paga" na tela Faturas, que lança a baixa do título pelo Financeiro. O dono da baixa continua sendo o Financeiro; o RB só reage.
 
 ## 10. Envio da cobrança ao cliente — WhatsApp e e-mail (2026-12-11)
 

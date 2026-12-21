@@ -81,6 +81,56 @@ class SellsV3Controller extends Controller
     }
 
     /**
+     * Dados fiscais do cliente da venda — detalhe do destinatário da V3 (UC-V428).
+     *
+     * A busca de clientes (`/contacts/customers`, a mesma da tela viva) não traz CPF/CNPJ, IE,
+     * inscrição municipal, situação de ICMS, e-mails nem ISS retido, e a tela mostrava travessão
+     * mesmo com o cadastro preenchido. Esta rota só LÊ esses campos de um cliente do business da
+     * sessão; cliente de outra empresa, ou que não é cliente, é 404. Nada é gravado.
+     */
+    public function dadosDoCliente(int $id)
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $contato = Contact::where('business_id', $businessId)
+            ->whereIn('type', ['customer', 'both'])
+            ->where('id', $id)
+            ->first();
+        abort_if($contato === null, 404);
+
+        return response()->json(self::dadosFiscaisDoContato($contato->toArray()));
+    }
+
+    /**
+     * Campos fiscais do cadastro para a grade "Detalhes do destinatário". Vazio vira `—`, nunca
+     * inventado. `indicador_ie` segue a NF-e: 1 contribuinte, 2 isento, 9 (ou vazio) não contribuinte.
+     *
+     * @return array{doc:string, ie:string, im:string, contrib:string, email:string, emailNfe:string, issRetido:bool|null}
+     */
+    public static function dadosFiscaisDoContato(array $contato): array
+    {
+        $texto = fn ($v): string => $v === null || trim((string) $v) === '' ? '—' : trim((string) $v);
+        $indicador = (int) ($contato['indicador_ie'] ?? 0);
+        $contrib = $indicador === 1 ? 'sim' : ($indicador === 2 ? 'isento' : 'nao');
+        $iss = $contato['iss_retido'] ?? null;
+
+        return [
+            // O primeiro preenchido: `cpf_cnpj` (campo BR) ou `tax_number` (padrão do UltimatePOS).
+            'doc' => $texto(trim((string) ($contato['cpf_cnpj'] ?? '')) !== '' ? $contato['cpf_cnpj'] : ($contato['tax_number'] ?? null)),
+            'ie' => $texto($contato['inscricao_estadual'] ?? null),
+            'im' => $texto($contato['inscricao_municipal'] ?? null),
+            'contrib' => $contrib,
+            'email' => $texto($contato['email'] ?? null),
+            'emailNfe' => $texto($contato['email_nfe'] ?? null),
+            'issRetido' => $iss === null || $iss === '' ? null : ((int) $iss) === 1,
+        ];
+    }
+
+    /**
      * Reabre na V3 o orçamento gravado por ela, com as medidas de cada linha (US-SELL-081 · UC-V419).
      *
      * Só leitura, como `create`: a tela grava pelo PUT /pos/{id} (SellPosController@update, o mesmo
@@ -90,7 +140,7 @@ class SellsV3Controller extends Controller
      * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
      * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
      * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
-     * subunidade, combo, modificador e desconto fixo na linha (a V3 só grava desconto em %).
+     * subunidade, combo e modificador. Desconto da linha em R$ já abre aqui (UC-V441).
      */
     public function editar(int $id)
     {
@@ -163,9 +213,74 @@ class SellsV3Controller extends Controller
                     'notaVenda' => (string) ($venda->additional_notes ?? ''),
                     'notaInterna' => (string) ($venda->staff_note ?? ''),
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
+                    // O transporte gravado volta para a gaveta (UC-V429). Sem isto ela abria no
+                    // padrão, e salvar o orçamento trocava o que estava gravado pelo padrão.
+                    'transporte' => self::transporteGravado($venda->getAttributes())
+                        + self::entregadorForaDaLista($businessId, (int) $venda->delivery_person, $nomes),
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Transporte da venda como a gaveta de entrega o usa (UC-V429). Pesos em número, a NF-e grava 3
+     * casas. Venda que nunca teve transporte (colunas no default) volta "sem ocorrência" (9).
+     *
+     * @param  array<string, mixed>  $v  atributos crus de `transactions`
+     * @return array<string, mixed>
+     */
+    public static function transporteGravado(array $v): array
+    {
+        $texto = fn (string $k): string => trim((string) ($v[$k] ?? ''));
+        $mod = isset($v['mod_frete']) && $v['mod_frete'] !== '' ? (int) $v['mod_frete'] : 9;
+
+        return [
+            'modFrete' => in_array($mod, [0, 1, 2, 3, 4, 9], true) ? $mod : 9,
+            'transportadoraId' => ! empty($v['transportadora_id']) ? (int) $v['transportadora_id'] : null,
+            'placa' => $texto('placa'),
+            'uf' => $texto('uf'),
+            'qtdVolumes' => (int) ($v['qtd_volumes'] ?? 0),
+            'numeracao' => $texto('numeracao_volumes'),
+            'especie' => $texto('especie'),
+            'pesoBruto' => round((float) ($v['peso_bruto'] ?? 0), 3),
+            'pesoLiquido' => round((float) ($v['peso_liquido'] ?? 0), 3),
+            'statusRemessa' => $texto('shipping_status'),
+            'rastreio' => $texto('shipping_details'),
+            'enderecoEntrega' => $texto('shipping_address'),
+            'recebedor' => $texto('delivered_to'),
+            // Complementar (UC-V430): não é da NF-e. A data volta como a tela mostra, dd/mm/aaaa.
+            'renavam' => $texto('renavam'),
+            'modalidade' => $texto('modalidade_transporte'),
+            'ufDestino' => $texto('uf_destino_transporte'),
+            'codigoColeta' => $texto('codigo_coleta'),
+            'dataColeta' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('data_coleta'), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '',
+            // UC-V434: ANTT e marca são da NF-e; a previsão é a coluna padrão `delivery_date`.
+            'rntc' => $texto('rntc'),
+            'marca' => $texto('marca_volumes'),
+            'previsaoEntrega' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('delivery_date'), $p) ? "{$p[3]}/{$p[2]}/{$p[1]}" : '',
+            // UC-V435: o usuário da empresa que leva a remessa; texto, como os ids de `funcionarios`.
+            'entregadorId' => ! empty($v['delivery_person']) ? (string) (int) $v['delivery_person'] : '',
+        ];
+    }
+
+    /**
+     * Nome do entregador gravado que não está mais na lista de usuários (excluído, por exemplo), para
+     * a gaveta mostrá-lo em vez de trocar por "—" (UC-V435). Só usuário desta empresa (ADR 0093).
+     *
+     * @param  array<int|string, string>  $nomes  id => nome da lista que a tela já recebe
+     * @return array{entregadorNome?: string}
+     */
+    private static function entregadorForaDaLista(int $businessId, int $id, array $nomes): array
+    {
+        if ($id <= 0 || isset($nomes[$id])) {
+            return [];
+        }
+        $usuario = User::withTrashed()->where('business_id', $businessId)->whereKey($id)
+            ->first(['id', 'surname', 'first_name', 'last_name']);
+
+        return $usuario === null ? [] : [
+            'entregadorNome' => implode(' ', array_filter([$usuario->surname, $usuario->first_name, $usuario->last_name])),
+        ];
     }
 
     /**
@@ -224,14 +339,32 @@ class SellsV3Controller extends Controller
         return ['produtos' => $produtos, 'variacoes' => $variacoes];
     }
 
-    /** Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em %. */
+    /**
+     * Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em % ou em
+     * R$ por unidade (UC-V441). Desconto sem tipo gravado é ambíguo e segue para o editor atual.
+     */
     private static function linhaSimples(TransactionSellLine $l, ?object $produto, ?object $variacao): bool
     {
-        $descontoFixo = $l->line_discount_type !== 'percentage' && (float) $l->line_discount_amount != 0.0;
-
         return $produto !== null && $variacao !== null
             && in_array($produto->type, ['single', 'variable'], true)
-            && empty($l->sub_unit_id) && ! $descontoFixo;
+            && empty($l->sub_unit_id) && self::tipoDoDescontoDaLinha($l) !== null;
+    }
+
+    /**
+     * Tipo do desconto da linha na tela: 'percentual', 'fixo' (R$ por unidade, como o
+     * TransactionUtil grava: unit_price = antes − desconto) ou null quando o tipo não está gravado
+     * e há desconto — aí não dá para saber o que o número quer dizer.
+     */
+    private static function tipoDoDescontoDaLinha(TransactionSellLine $l): ?string
+    {
+        if ($l->line_discount_type === 'fixed') {
+            return 'fixo';
+        }
+        if ($l->line_discount_type === 'percentage' || (float) $l->line_discount_amount == 0.0) {
+            return 'percentual';
+        }
+
+        return null;
     }
 
     /**
@@ -268,7 +401,9 @@ class SellsV3Controller extends Controller
             'medidas' => $resumo,
             'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
-            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), 0),
+            // UC-V441: em R$ o desconto é dinheiro (2 casas, como o preço); em %, como antes.
+            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), self::tipoDoDescontoDaLinha($l) === 'fixo' ? 2 : 0),
+            'descTipo' => self::tipoDoDescontoDaLinha($l) ?? 'percentual',
             'acr' => '0',
             'estoque' => null,
             'ids' => [
@@ -285,6 +420,8 @@ class SellsV3Controller extends Controller
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
+            'nota' => (string) ($l->sell_line_note ?? ''),
         ];
     }
 

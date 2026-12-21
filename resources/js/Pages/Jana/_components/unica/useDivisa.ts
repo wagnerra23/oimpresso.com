@@ -1,4 +1,4 @@
-// Larguras e eventos da divisa entre a conversa e o painel (protótipo jana-tela-unica.html, linhas 732-744).
+// Larguras e eventos da divisa entre a conversa e o painel (protótipo jana-unica-page.jsx, linhas 746-758).
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { GUARDA } from './lado';

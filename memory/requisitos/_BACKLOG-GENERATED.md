@@ -2,21 +2,21 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1238 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1241 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 85 | 2 | 0 | 0 | 83 |
-| [`Whatsapp`](#whatsapp) | 80 | 0 | 0 | 0 | 80 |
-| [`Sells`](#sells) | 78 | 6 | 0 | 0 | 72 |
+| [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
+| [`Sells`](#sells) | 79 | 6 | 0 | 0 | 73 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
-| [`RecurringBilling`](#recurringbilling) | 36 | 0 | 0 | 0 | 36 |
+| [`RecurringBilling`](#recurringbilling) | 37 | 0 | 0 | 0 | 37 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
@@ -262,6 +262,7 @@
 - **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
 - **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
 - **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
+- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
 
 ## Sells
 
@@ -349,6 +350,7 @@
 - **US-SELL-082** — Venda V3 da gráfica aprovada vira uma OS da produção por item
 - **US-SELL-083** — Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
 - **US-SELL-084** — Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
+- **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
 
 ## Financeiro
 
@@ -655,6 +657,7 @@
 - **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
 - **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
 - **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RB-066** — Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga _(`p1`)_
 - **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
 - **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
 - **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_

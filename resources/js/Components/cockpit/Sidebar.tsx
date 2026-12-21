@@ -110,6 +110,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   conector: Plug,
   'office impresso': Plug,
   officeimpresso: Plug,
+  'transferências de estoque': ArrowRightLeft,
   'transferências de ações': ArrowRightLeft,
   'ajuste de estoque': PackageCheck,
   'gestão de ativos': Box,
@@ -353,9 +354,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
     // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
     // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
-    // ADR 0494: a entrada virou "Caixa do PDV"; 'Caixa' fica pelo mesmo motivo (cache antigo).
-    items: ['Caixa do PDV', 'Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
-    ordem: ['Caixa do PDV', 'Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
+    // [W] 2026-12-21: a entrada volta a ser "Caixa" (revê o "Caixa do PDV" da ADR 0494, que fica
+    // na lista pelo mesmo motivo: empresa com cache de menu antigo).
+    items: ['Caixa', 'Caixa do PDV', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa', 'Caixa do PDV', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',
@@ -367,7 +369,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // (cockpit dashboard order 93) foi desligada em Modules/Fiscal/Http/
     // Controllers/DataController pra eliminar duplicação visual com "Notas
     // Fiscais" logo abaixo. Rota /fiscal continua ativa via URL direta.
-    items: ['Notas Fiscais', 'Manifestação', 'Certificado',
+    // [W] 2026-12-21: volta a ser UMA entrada "Fiscal" com as sub-telas como abas (ghosts),
+    // como no protótipo. O DataController declara `group => 'fiscal'`; os rótulos antigos ficam
+    // na lista pelo cache de menu.
+    items: ['Fiscal', 'Notas Fiscais', 'Manifestação', 'Certificado',
             'Notas fiscais', 'NFSe', 'NF-e Brasil', 'NF-e', 'NFC-e',
             'Certificado Digital'],
   },
@@ -390,9 +395,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'ESTOQUE',
     // Wagner 2026-05-22: Reservas/Cocina/Pedidos/ComVisual/OficinaAuto/Reparar
     // SAEM do ESTOQUE → vão pro grupo PRODUÇÃO novo.
-    items: ['Compras', 'Compra', 'Transferências de ações', 'Transferência',
+    // "Transferências de ações" era tradução errada de stock transfers; fica pelo cache antigo.
+    items: ['Compras', 'Compra', 'Transferências de estoque', 'Transferências de ações', 'Transferência',
             'Ajuste de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
-    ordem: ['Compras', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
+    ordem: ['Compras', 'Transferências de estoque', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
   },
   {
     key: 'pessoas',
@@ -990,6 +996,9 @@ function SidebarShortcuts({
   // mesmo menu, que a Constituição UI v2 (ADR UI-0013) proíbe.
   const showIa = shortcuts?.ia ?? true;
   const showAtendimento = shortcuts?.atendimento ?? true;
+  // Só a tela única (/ia/unica, a conversa da Jana): as outras telas /ia/... já marcam o próprio
+  // item no grupo da Jana, e a página tem um aria-current só.
+  const janaAtiva = rotaAtiva('/ia/unica') && !landing.some((l) => l.active);
 
   return (
     <div className="sb-shortcuts">
@@ -997,7 +1006,13 @@ function SidebarShortcuts({
         // Wagner 2026-05-25: sidebar IA aponta /ia/dashboard (Dashboard =
         // primeira aba canon da Jana + destino pós-login). Chat acessível
         // via aba "Copiloto" do PageHeader + FAB.
-        <a href="/ia/dashboard" className="sb-shortcut">
+        // Na tela única da Jana o atalho é o item atual, como no protótipo (`sidebar.jsx`
+        // marca o chat com aria-current). Medido em 2026-12-18: /ia/unica não marcava nada.
+        <a
+          href="/ia/dashboard"
+          className={`sb-shortcut${janaAtiva ? ' active' : ''}`}
+          aria-current={janaAtiva ? 'page' : undefined}
+        >
           <Bot size={16} strokeWidth={1.6} />
           <span className="label">Jana</span>
           {!!janaCount && (
@@ -1553,6 +1568,118 @@ function usePresencaGuardada(): string | undefined {
   }
 }
 
+type UsoDoPlano = { pro: boolean; uso?: { respostas: number; franquia: number } | null };
+
+/** `jana.pro`/`jana.uso` do servidor. Fora do Inertia (specs do rodapé) volta vazio, como a presença. */
+function usePlanoDaJana(): UsoDoPlano | null {
+  try {
+    const jana = (usePage().props as { jana?: { pro?: boolean; uso?: UsoDoPlano['uso'] } }).jana;
+    return jana ? { pro: !!jana.pro, uso: jana.uso } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Anel de uso da Jana Pro no rodapé (UC-SB-24): enche com as respostas da IA do mês contra a
+ * franquia. Laranja a partir de 90%, vermelho cheio quando a franquia acaba. Leva ao Plano.
+ */
+const COR_DO_ANEL = { ok: 'var(--accent)', alto: 'var(--color-warning)', esgotado: 'var(--color-destructive)' } as const;
+
+/** A franquia é do mês: reinicia no dia 1 do mês seguinte ("1 jan"). */
+function reiniciaEm(hoje = new Date()): string {
+  return new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1)
+    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+    .replace(' de ', ' ')
+    .replace('.', '');
+}
+
+export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia: number }) {
+  // [W] 2026-12-18 ("pode copiar", print do rodapé do Claude): passar o mouse ou focar o anel abre o
+  // cartão de uso acima do rodapé, como no protótipo (`sidebar.jsx`, AnelDeUso). Substitui o title.
+  const [aberto, setAberto] = useState(false);
+  const fecha = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (fecha.current) clearTimeout(fecha.current); }, []);
+  const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
+  const nivel = parte >= 1 ? 'esgotado' : parte >= 0.9 ? 'alto' : 'ok';
+  const volta = 2 * Math.PI * 14;
+  const fmt = (n: number) => n.toLocaleString('pt-BR');
+  const pct = Math.round(parte * 100);
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  const mostra = () => {
+    if (fecha.current) clearTimeout(fecha.current);
+    setAberto(true);
+  };
+  const esconde = () => {
+    fecha.current = setTimeout(() => setAberto(false), 120);
+  };
+  return (
+    <>
+    <a
+      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
+      data-nivel={nivel}
+      href="/ia/unica?lado=ajustes"
+      aria-label={texto}
+      aria-describedby={aberto ? 'sb-uso' : undefined}
+      onMouseEnter={mostra}
+      onMouseLeave={esconde}
+      onFocus={mostra}
+      onBlur={esconde}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setAberto(false);
+      }}
+    >
+      <svg viewBox="0 0 36 36" width="18" height="18" className="block" fill="none" strokeWidth="5" aria-hidden="true">
+        <circle cx="18" cy="18" r="14" className="sb-anel-trilho" style={{ stroke: 'var(--sb-border)' }} />
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          className="sb-anel-uso"
+          style={{ stroke: COR_DO_ANEL[nivel] }}
+          strokeLinecap="round"
+          strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`}
+          transform="rotate(-90 18 18)"
+        />
+      </svg>
+    </a>
+    {aberto && (
+      <div
+        id="sb-uso"
+        role="tooltip"
+        data-contract="sb-uso"
+        onMouseEnter={mostra}
+        onMouseLeave={esconde}
+        className="[.sb--rail_&]:hidden"
+        style={{
+          position: 'absolute', left: 8, right: 8, bottom: 'calc(100% + 6px)', zIndex: 40, background: 'var(--sb-bg)',
+          border: '1px solid var(--sb-border)', borderRadius: 10, boxShadow: '0 8px 24px rgb(0 0 0 / .35)', color: 'var(--sb-text)', fontSize: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px' }}>
+          <span>Uso da Jana · Pro</span>
+          <a href="/ia/unica?lado=ajustes" style={{ color: 'var(--sb-text-hi)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+            Ver tudo →
+          </a>
+        </div>
+        <div style={{ borderTop: '1px solid var(--sb-border)', padding: '10px 12px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <b style={{ color: 'var(--sb-text-hi)', fontWeight: 600, whiteSpace: 'nowrap' }}>Mensal · respostas da IA</b>
+            <span style={{ whiteSpace: 'nowrap' }}>{pct}%</span>
+          </div>
+          <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: 'var(--sb-border)', overflow: 'hidden' }}>
+            <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: COR_DO_ANEL[nivel] }} />
+          </div>
+          <div style={{ marginTop: 6 }}>
+            {fmt(respostas)} de {fmt(franquia)} · reinicia {reiniciaEm()}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
+  );
+}
+
 function SidebarUserMenu({
   open,
   onClose,
@@ -2061,6 +2188,8 @@ export function SidebarFooter({
   onVibe?: (v: Vibe) => void;
 }) {
   const [openUser, setOpenUser] = useState(false);
+  // Plano no lugar do cargo (o cargo segue no menu da conta) e o anel de uso (UC-SB-24).
+  const plano = usePlanoDaJana();
 
   // Sprint 0 (2026-04-27): items superadmin migraram pro user dropdown
   // (logo abaixo de "Meu perfil") — antes ficavam separados num accordion
@@ -2085,6 +2214,9 @@ export function SidebarFooter({
         <button
           className="sb-user-btn"
           type="button"
+          // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
+          // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
+          style={plano?.pro && plano.uso ? { paddingRight: 40 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
@@ -2100,11 +2232,21 @@ export function SidebarFooter({
             {/* nome por extenso — o protótipo mostra "Wagner Rocha" (2026-09-11).
                 `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
                 na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
-            <b>{nome}</b>
-            <small>{cargo}</small>
+            {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
+                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
+                como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
+            <b style={plano ? { display: 'block' } : undefined}>{nome}</b>
+            {plano ? (
+              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
+                {plano.pro ? 'Jana Pro' : 'Jana'}
+              </span>
+            ) : (
+              <small>{cargo}</small>
+            )}
           </div>
           <ChevronUp size={12} />
         </button>
+        {plano?.pro && plano.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} />}
       </div>
     </div>
   );

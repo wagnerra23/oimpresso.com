@@ -40,7 +40,16 @@ export type ClienteConsulta = {
   prazo: string;
   /** `null` = sem tabela no cadastro → vale o padrão do balcão. */
   tabela: string | null;
+  /** Inscrição municipal do cadastro (UC-V428); ausente = ainda não lida. */
+  im?: string;
+  /** ISS retido do cadastro (UC-V428); `null` = o cadastro não diz. */
+  issRetido?: boolean | null;
 };
+
+/** Marcador fiscal do ISS para o detalhe do destinatário (UC-V428). */
+export function marcadorIss(issRetido: boolean | null | undefined): string {
+  return issRetido === true ? 'ISS retido' : issRetido === false ? 'ISS não retido' : '—';
+}
 
 /**
  * Grupos de preço do cadastro mínimo.

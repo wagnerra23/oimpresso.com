@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
  * D8.c Security Wave S — FormRequest baseline pra RecurringBillingController::store.
@@ -47,7 +48,9 @@ class StoreAssinaturaRequest extends FormRequest
             'gateway' => ['required', 'string', Rule::in(['asaas', 'inter'])],
             'forma_pagamento' => ['required', 'string', Rule::in(['boleto', 'pix', 'cartao'])],
             'ativa' => ['nullable', 'boolean'],
-        ];
+            // UC-JUNICA-83: a mensalidade veio preenchida pela Jana; o store só fecha o rascunho desta pessoa.
+            'rascunho_id' => ['nullable', 'integer', 'min:1'],
+        ] + NotaDaAssinatura::regras();
     }
 
     public function messages(): array
@@ -58,6 +61,6 @@ class StoreAssinaturaRequest extends FormRequest
             'gateway.in' => 'Gateway suportado: asaas ou inter.',
             'forma_pagamento.in' => 'Forma de pagamento suportada: boleto, pix ou cartao.',
             'data_proxima_cobranca.after_or_equal' => 'A próxima cobrança não pode ser no passado.',
-        ];
+        ] + NotaDaAssinatura::mensagens();
     }
 }

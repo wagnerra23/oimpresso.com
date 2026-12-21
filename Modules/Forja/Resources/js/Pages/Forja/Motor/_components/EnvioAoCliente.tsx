@@ -110,6 +110,8 @@ function RegraDeEnvio({ envio, regras }: { envio: Envio; regras: RegraEnvio[] })
             <Button
               key={a.acao}
               size="sm"
+              // Rótulo longo quebra a linha: no painel ao lado da Jana (~320 px) ele empurrava a largura.
+              className="h-auto min-h-8 whitespace-normal text-left"
               variant={acao === a.acao ? 'default' : 'outline'}
               aria-pressed={acao === a.acao}
               onClick={() => escolher(a.acao)}

@@ -1,4 +1,4 @@
-// "Avisos da Jana" em Tarefas (UC-JUNICA-45; protótipo jana-tela-unica.html, `mais('avi', …)`). Os avisos são
+// "Avisos da Jana" em Tarefas (UC-JUNICA-45; protótipo jana-unica-page.jsx, `mais('avi', …)`). Os avisos são
 // os desvios de meta que passaram do corte, na conta de /ia/alertas: a tela só escreve a frase. "Perguntar"
 // leva o aviso para a conversa.
 

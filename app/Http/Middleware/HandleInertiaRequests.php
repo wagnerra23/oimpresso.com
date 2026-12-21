@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -205,6 +206,11 @@ class HandleInertiaRequests extends Middleware
             // `JanaModuleChaveCanonicaTest` existe pra impedir no caso do `jana_module`.
             'jana' => [
                 'pro' => fn () => $user && $businessId ? $this->janaPlanoPro((int) $businessId) : false,
+                // Anel do rodapé do menu (UC-SB-24): respostas da IA no mês contra a franquia do Pro.
+                // Sem o Pro não há franquia a mostrar, e a conta nem roda.
+                'uso' => fn () => $user && $businessId && $this->janaPlanoPro((int) $businessId)
+                    ? $this->janaUsoNoMes((int) $businessId)
+                    : null,
             ],
             // US-SELL-015 — props de UI específicas do módulo Sells, lazy
             // (só computa quando a Page solicita `sells.*`). ADR 0136:
@@ -674,65 +680,33 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Tier do módulo Jana pra este business — `jana_pro_module` na assinatura ativa.
-     *
-     * ⚠️ LÊ A ASSINATURA DIRETO, e NÃO via `ModuleUtil::hasThePermissionInSubscription()`.
-     * Aquele método começa com `if (auth()->user()->can('superadmin')) return true` —
-     * correto pro que ele responde (*este usuário pode ver o módulo?*), e ERRADO pra
-     * pergunta do selo (*qual o plano deste business?*). Medido em produção 2026-08-28,
-     * com controle negativo: como superadmin ele devolveu `true` para `jana_pro_module`
-     * com a chave AUSENTE do `package_details`, e devolveu `true` até para uma chave
-     * inventada (`zzz_inexistente_module`); como usuário comum, `false`. O efeito no ar
-     * foi o header anunciar "plano Pro" para os 3 superadmins em QUALQUER business —
-     * exatamente o "afirmar um estado que o sistema não sabe" que a `PARIDADE` §8.1
-     * dava como razão do bloqueio.
-     *
-     * O plano é do BUSINESS. Não muda com quem está olhando.
-     *
-     * EIXO DIFERENTE de `sidebarShortcuts()['ia']`, que lê `jana_module` e ali o bypass
-     * de superadmin é DESEJADO — superadmin vê o módulo de todo mundo. Por isso aquele
-     * segue com `hasThePermissionInSubscription` e este não.
-     *
-     * Fail-safe é `false`: sem assinatura ativa, sem o módulo Superadmin instalado ou
-     * com erro de leitura, o header diz "plano Grátis" — o estado de quem não comprou.
-     * Afirmar Pro a quem não é promete recurso pago; o inverso apenas omite.
-     *
-     * Billing real (Asaas, trial→pago) segue Sprint JANA-B — ADR 0140, US-COPI-211/212.
+     * Tier do módulo Jana para este business. A regra mora em {@see \App\Support\Plataforma\PlanoDaJana}
+     * (lê a assinatura direto, sem o bypass de superadmin; fail-safe `false`). Este método fica para
+     * os chamadores daqui e para o teste que o invoca por reflexão (UC-JPAIN-17).
      */
     private function janaPlanoPro(int $businessId): bool
     {
+        return app(\App\Support\Plataforma\PlanoDaJana::class)->ehPro($businessId);
+    }
+
+    /**
+     * Respostas da IA no mês e a franquia do Pro, pro anel do rodapé (UC-SB-24).
+     *
+     * O menu sai em TODA página: sem cache, cada clique contaria as mensagens do mês. Guarda 5 min,
+     * e a chave leva a empresa (Tier 0): uma empresa nunca lê a conta guardada de outra.
+     * Sem a Jana instalada, ou com erro na conta, o rodapé fica sem anel.
+     *
+     * @return array{respostas: int, franquia: int}|null
+     */
+    protected function janaUsoNoMes(int $businessId): ?array
+    {
         try {
-            if (! class_exists(\Modules\Superadmin\Entities\Subscription::class)) {
-                return false;
-            }
-
-            // O `@var` remenda um docblock ERRADO do dono, e não uma inferência ruim
-            // daqui: `Subscription::active_subscription()` declara `@return Response`
-            // (`Modules/Superadmin/Entities/Subscription.php`), classe que não existe
-            // naquele namespace — o PHPStan resolvia `package_details` numa classe
-            // fantasma e ainda concluía que o retorno nunca é nulo, apagando o meu
-            // guard. O método devolve `->first()`, que é `self|null`. Consertar o
-            // docblock na origem é o certo, mas é arquivo de outro módulo com N
-            // consumidores: vai como achado do PR, não carona neste fix.
-            /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-            $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
-
-            // `instanceof` e não `empty()`: com o tipo corrigido acima, o `empty()` de
-            // um objeto é sempre falso e o PHPStan reprova a checagem como morta.
-            if (! $assinatura instanceof \Modules\Superadmin\Entities\Subscription) {
-                return false;
-            }
-
-            // Sem `is_array()`: o model declara cast `array` pra `package_details`, então
-            // o PHPStan (Larastan lê o cast) reprova a checagem como sempre-verdadeira. Em
-            // runtime a coluna é nullable, e é o `empty()` que cobre isso — ele suprime o
-            // acesso a índice de null em vez de emitir warning, que é exatamente o
-            // comportamento documentado dele.
-            $detalhes = $assinatura->package_details;
-
-            return ! empty($detalhes['jana_pro_module']);
+            return Cache::remember("jana:uso:biz:{$businessId}", 300, fn () => [
+                'respostas' => \Modules\Jana\Http\Controllers\TelaUnicaController::respostasNoMes($businessId),
+                'franquia'  => (int) config('copiloto.pro_franquia.respostas', 1000),
+            ]);
         } catch (\Throwable $e) {
-            return false;
+            return null;
         }
     }
 

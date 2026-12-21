@@ -7,6 +7,8 @@ namespace Modules\Fiscal\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Modules\Fiscal\Mail\CertificadoVencendoMail;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Models\NfeCertificado;
 
@@ -75,6 +77,7 @@ class CertHealthCheckCommand extends Command
             'vencendo'          => 0, // dias <= limiar (inclui vencidos)
             'alertas_criados'   => 0,
             'alertas_atualizados' => 0,
+            'emails_enviados'   => 0,
             'dry_run'           => $dryRun,
         ];
 
@@ -105,6 +108,10 @@ class CertHealthCheckCommand extends Command
                 $stats['alertas_criados']++;
             } else {
                 $stats['alertas_atualizados']++;
+            }
+
+            if ((bool) config('fiscal.cert_aviso_email', false) && $this->avisarDono($cert, $dias)) {
+                $stats['emails_enviados']++;
             }
         }
 
@@ -154,6 +161,14 @@ class CertHealthCheckCommand extends Command
             ->first();
 
         if ($existente !== null) {
+            // A faixa já avisada por e-mail sobrevive à atualização do payload.
+            $anterior = json_decode((string) $existente->metadata, true);
+            if (is_array($anterior) && isset($anterior['faixa_avisada'])) {
+                $novo = json_decode($metadata, true);
+                $novo['faixa_avisada'] = $anterior['faixa_avisada'];
+                $metadata = json_encode($novo, JSON_UNESCAPED_UNICODE);
+            }
+
             // Atualiza payload (dias/severidade mudam ao longo do tempo) sem
             // reabrir/mexer no status — respeita ack do usuário.
             DB::table('mcp_alertas_eventos')
@@ -185,6 +200,77 @@ class CertHealthCheckCommand extends Command
         ]);
 
         return 'inserido';
+    }
+
+    /**
+     * Faixa de aviso por e-mail: o dono recebe um e-mail ao entrar em cada faixa, não todo dia.
+     * Null = fora das faixas (ex.: 45 dias com limiar 60).
+     */
+    public static function faixaDeAviso(int $dias): ?string
+    {
+        return match (true) {
+            $dias < 0   => 'vencido',
+            $dias <= 1  => '1',
+            $dias <= 7  => '7',
+            $dias <= 15 => '15',
+            $dias <= 30 => '30',
+            default     => null,
+        };
+    }
+
+    /**
+     * Manda o e-mail ao dono da empresa do certificado quando o certificado entrou numa faixa
+     * nova; grava a faixa no próprio evento de alerta (dedup). Tier 0: o destinatário é o
+     * dono do business do certificado, lido pelo business_id do certificado.
+     */
+    private function avisarDono(NfeCertificado $cert, int $dias): bool
+    {
+        $faixa = self::faixaDeAviso($dias);
+        if ($faixa === null) {
+            return false;
+        }
+
+        $businessId = (int) $cert->business_id;
+        $certRef = $cert->uuid ?: ('id' . $cert->getKey());
+        $chave = "cert_a1_vencimento:{$businessId}:{$certRef}";
+        $evento = DB::table('mcp_alertas_eventos')->where('chave_idempotencia', $chave)->first();
+        if ($evento === null) {
+            return false;
+        }
+        $metadata = json_decode((string) $evento->metadata, true) ?: [];
+        if (($metadata['faixa_avisada'] ?? null) === $faixa) {
+            return false;
+        }
+
+        $empresa = DB::table('business')->where('id', $businessId)->first(['name', 'owner_id']);
+        $email = $empresa?->owner_id
+            ? DB::table('users')->where('id', $empresa->owner_id)->where('business_id', $businessId)->value('email')
+            : null;
+        if (! is_string($email) || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Log::info('fiscal:cert-health-check.sem_email_do_dono', ['business_id' => $businessId]);
+
+            return false;
+        }
+
+        try {
+            Mail::to($email)->send(new CertificadoVencendoMail(
+                empresa: (string) $empresa->name,
+                certUuid: (string) $certRef,
+                validoAte: $cert->valido_ate?->format('d/m/Y') ?? '—',
+                dias: $dias,
+                linkConfig: url('/fiscal/config'),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('fiscal:cert-health-check.email_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return false;
+        }
+
+        $metadata['faixa_avisada'] = $faixa;
+        DB::table('mcp_alertas_eventos')->where('id', $evento->id)
+            ->update(['metadata' => json_encode($metadata, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+
+        return true;
     }
 
     /**

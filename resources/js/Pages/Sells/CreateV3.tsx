@@ -59,12 +59,14 @@ import EntregaFrete from './_components/v3/EntregaFrete';
 import ComissaoDrawer from './_components/v3/ComissaoDrawer';
 import ColunasModal from './_components/v3/ColunasModal';
 import ItemDetalhe from './_components/v3/ItemDetalhe';
+import { precoComDescontoDaLinha, type TipoDescontoLinha } from './_components/v3/calculo-item';
 import ParcelasDrawer from './_components/v3/ParcelasDrawer';
 import ResumoParcelas from './_components/v3/ResumoParcelas';
 import ResumoComissao from './_components/v3/ResumoComissao';
 import ConsultaCliente from './_components/v3/ConsultaCliente';
 import ConsultaProduto from './_components/v3/ConsultaProduto';
 import {
+  marcadorIss,
   rotuloIcmsLongo,
   type ClienteConsulta,
 } from './_components/v3/cliente-consulta-dominio';
@@ -130,6 +132,8 @@ type Item = {
   qtd: string;
   preco: string;
   desc: string;
+  /* UC-V441: desconto da linha em % (padrão) ou em R$ por unidade, como o PDV Blade. */
+  descTipo?: TipoDescontoLinha;
   acr: string;
   estoque: number | null;
   /* Só com a gravação ligada (UC-V380): ids do cadastro, vindos de /products/list. */
@@ -141,6 +145,8 @@ type Item = {
   /* Medidas em número e funcionário (id), para gravar e reabrir (UC-V417/V419). */
   dimensoes?: Dimensoes | null;
   executanteId?: string | null;
+  /* Observação do item que sai no documento do cliente (UC-V433): grava em `sell_line_note`. */
+  nota?: string;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
   sellLineId?: number;
 };
@@ -212,6 +218,8 @@ type Props = {
       notaVenda: string;
       notaInterna: string;
       comissionadoId: number | null;
+      /* O transporte gravado (UC-V429). Opcional: servidor antigo não manda e a gaveta abre no padrão. */
+      transporte?: TransporteDaVenda;
     };
   };
   cena: {
@@ -281,18 +289,24 @@ function paraGravar(l: Item) {
     qtd: l.qtd,
     preco: l.preco,
     desc: l.desc,
+    descTipo: l.descTipo ?? 'percentual',
     acr: l.acr,
     enableStock: l.ids?.enableStock ?? true,
     tipoProduto: l.ids?.tipoProduto ?? 'single',
     precoVenda: l.ids?.precoVenda ?? null,
     estoque: l.estoque,
     producao: producaoDaTela(l),
+    nota: l.nota ?? '',
     sellLineId: l.sellLineId ?? null,
   };
 }
 
 /** Total da linha — mesma fórmula do handoff, com o parse pt-BR em cada fator. */
 function linhaTotal(l: Item): number {
+  if (l.descTipo === 'fixo') {
+    // UC-V441: R$ por unidade, a conta do servidor e do gravacao-dominio.
+    return submitSafe(parseBR(l.qtd) * precoComDescontoDaLinha(parseBR(l.preco), parseBR(l.desc), 'fixo') * (1 + parseBR(l.acr || '0') / 100));
+  }
   return submitSafe(
     parseBR(l.qtd) * parseBR(l.preco) * (1 - parseBR(l.desc) / 100) * (1 + parseBR(l.acr || '0') / 100),
   );
@@ -310,6 +324,41 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [consultaProdAberta, setConsultaProdAberta] = useState(false);
   /* Gravando, o cliente escolhido na consulta (UC-V393); null = o cliente padrão da empresa. */
   const [cliGravacao, setCliGravacao] = useState<ClienteDaGravacao | null>(null);
+  /* Dados fiscais do cliente da venda (UC-V428). A busca de clientes não traz CPF/CNPJ, IE,
+     inscrição municipal, ICMS, e-mails nem ISS retido; uma rota só de leitura da V3 traz, do
+     business da sessão. Gravando, vale para o cliente padrão e para o escolhido na consulta. */
+  const contatoDaVenda = gravacao ? (cliGravacao?.id ?? gravacao.contactId) : null;
+  useEffect(() => {
+    if (!contatoDaVenda) return;
+    const ctrl = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch(`/sells/create-v3/clientes/${contatoDaVenda}/dados`, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+          signal: ctrl.signal,
+        });
+        if (!res.ok) return;
+        const d = (await res.json()) as Partial<Pick<ClienteConsulta, 'doc' | 'ie' | 'im' | 'contrib' | 'email' | 'emailNfe' | 'issRetido'>> | null;
+        // Resposta fora do formato (ou de outra rota) não troca nada: melhor travessão que vazio.
+        if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.doc !== 'string') return;
+        const contrib = d.contrib === 'sim' || d.contrib === 'isento' ? d.contrib : 'nao';
+        setCli((c) => ({
+          ...c,
+          doc: d.doc ?? c.doc,
+          ie: d.ie ?? c.ie,
+          im: d.im ?? c.im,
+          contrib,
+          email: d.email ?? c.email,
+          emailNfe: d.emailNfe ?? c.emailNfe,
+          issRetido: d.issRetido ?? null,
+        }));
+      } catch {
+        /* rede fora ou troca de cliente no meio: fica o que já estava */
+      }
+    })();
+    return () => ctrl.abort();
+  }, [contatoDaVenda]);
   /* Prazo desta venda (UC-V427). Começa no do cliente (ou no da venda reaberta) e o vendedor pode
      trocar só para esta venda, como na tela de venda atual (`Create.tsx`, pay_term_number/type).
      null = segue o do cliente; trocar de cliente volta a seguir o do cliente novo. */
@@ -698,7 +747,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const ajustarCasas = (k: number, campo: 'qtd' | 'preco' | 'desc' | 'acr', v: string) => {
     if (campo === 'qtd') setLinha(k, campo, fmtQtd(parseBR(v), casas.quantidade));
     if (campo === 'preco') setLinha(k, campo, fmtUnit(parseBR(v), casas.unitario));
+    /* UC-V441: desconto em R$ é dinheiro, sai com 2 casas como o valor unitário do PDV. */
+    if (campo === 'desc' && itens.find((l) => l.k === k)?.descTipo === 'fixo') setLinha(k, campo, fmtBR(parseBR(v)));
   };
+  /* UC-V441: trocar entre % e R$ zera o desconto da linha — o mesmo número não quer dizer o
+     mesmo nas duas unidades, e converter arredondaria um valor que o operador não digitou. */
+  const trocarTipoDescontoDaLinha = (k: number) =>
+    setItens((s) => s.map((l) => (l.k === k
+      ? { ...l, descTipo: l.descTipo === 'fixo' ? 'percentual' : 'fixo', desc: l.descTipo === 'fixo' ? '0' : '0,00' }
+      : l)));
 
   const removerItem = (l: Item) => {
     const pos = itens.indexOf(l);
@@ -855,6 +912,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             {[
               ['CNPJ / CPF', cli.doc],
               ['Inscrição estadual', cli.ie],
+              ['Inscrição municipal', cli.im ?? '—'],
               ['Regime tributário', cli.regime],
               ['Situação de ICMS', rotuloIcmsLongo(cli.contrib)],
               ['Telefone', cli.fone],
@@ -865,6 +923,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               ['Cidade / UF', `${cli.cidade}/${cli.uf}`],
               ['Grupo de preço', cli.grupo],
               ['Prazo de pagamento', cli.prazo],
+              ['Marcadores fiscais', marcadorIss(cli.issRetido)],
             ].map(([rotulo, valor]) => (
               <div key={rotulo}>
                 <Lbl>{rotulo}</Lbl>
@@ -873,6 +932,20 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 </span>
               </div>
             ))}
+            {/* "Abrir cadastro completo" da âncora: o cadastro do cliente numa aba nova, para a
+                venda montada não se perder (a V3 não guarda rascunho). */}
+            {contatoDaVenda && (
+              <div className="self-end">
+                <a
+                  href={`/contacts/${contatoDaVenda}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11.5px] font-semibold text-primary underline-offset-2 hover:underline"
+                >
+                  Abrir cadastro completo
+                </a>
+              </div>
+            )}
           </Grid>
         )}
 
@@ -1015,8 +1088,23 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                       }
                       if (ehEditavel(c.k)) {
                         const campo = c.k as 'qtd' | 'preco' | 'desc' | 'acr';
+                        const bloqueada = travada || cancelada || linhaSemPermissao(campo);
                         return (
                           <td key={c.k} className="border-b border-border/60 px-2 py-1">
+                            <Inline gap={1} align="center">
+                            {/* UC-V441: gravando, o desconto da linha escolhe % ou R$ por unidade. */}
+                            {campo === 'desc' && gravacao && (
+                              <button
+                                type="button"
+                                disabled={bloqueada}
+                                onClick={() => trocarTipoDescontoDaLinha(l.k)}
+                                aria-label={`Desconto de ${l.nome} em ${l.descTipo === 'fixo' ? 'reais' : 'percentual'} — trocar`}
+                                title={l.descTipo === 'fixo' ? 'Desconto em R$ por unidade — clique para %' : 'Desconto em % — clique para R$ por unidade'}
+                                className="inline-flex h-[34px] shrink-0 cursor-pointer items-center rounded-md border border-input bg-card px-1.5 font-mono text-[11.5px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-60"
+                              >
+                                {l.descTipo === 'fixo' ? 'R$' : '%'}
+                              </button>
+                            )}
                             <input
                               value={l[campo] ?? '0'}
                               readOnly={travada || cancelada || linhaSemPermissao(campo)}
@@ -1031,10 +1119,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                                 // a célula editável da tabela é `cellNum`, que também usa `.dsfa`
                                 // — a tabela NÃO tem campo menor; o que a compacta é o padding do
                                 // `<td>` (`4px 8px` lá, `px-2 py-1` aqui — já idênticos).
-                                'w-full rounded-md border border-input bg-background px-[10px] py-[7px] text-right font-mono text-[13px] leading-[1.4] tabular-nums outline-none focus:border-primary',
+                                'w-full min-w-0 rounded-md border border-input bg-background px-[10px] py-[7px] text-right font-mono text-[13px] leading-[1.4] tabular-nums outline-none focus:border-primary',
                                 (travada || cancelada || linhaSemPermissao(campo)) && 'cursor-default bg-muted',
                               )}
                             />
+                            </Inline>
                           </td>
                         );
                       }
@@ -1075,7 +1164,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                         </button>
                         <button
                           type="button"
-                          title="Detalhes do item — produção, tributação, anexos, observação"
+                          title={gravacao ? 'Detalhes do item — medidas, produção, observação' : 'Detalhes do item — produção, tributação, anexos, observação'}
                           onClick={() => abrirItem(l, abaDaAcao('detalhe'))}
                           className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-primary hover:bg-accent"
                         >
@@ -1145,8 +1234,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           frete={frete}
           onFreteChange={setFrete}
           transportadoras={cena.transportadoras ?? []}
+          entregadores={gravacao ? (gravacao.funcionarios ?? []) : executantes.filter((x) => x.papel === 'funcionario')}
           gravando={!!gravacao}
           onTransporteChange={setTransporte}
+          inicial={edicao?.inicio.transporte}
         />
       </Sec>
 
@@ -1585,7 +1676,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando}
               onClick={executarAcao}
             >
-              {gravacao ? (edicao ? 'Salvar orçamento' : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
+              {gravacao ? (edicao ? (edicao.status === 'draft' ? 'Salvar rascunho' : 'Salvar orçamento') : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
             </Button>
 
             {gravacao && temSelectDeComissionado(gravacao.config) && (
@@ -1668,10 +1759,18 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         (`venda-v3`, que é esta Page em /sells/create-v3) o protótipo não passa `onVoltar`. */}
     <div data-contract="header">
       {edicao ? (
-        <PageHeader
-          title={`Orçamento ${edicao.numero}`}
-          subtitle="Reaberto com as medidas de cada item. Salve o orçamento ou transforme em venda."
-        />
+        edicao.status === 'draft' ? (
+          /* UC-V442: o rascunho (a condicional da ROTA LIVRE) reabre aqui, com desconto e pagamento. */
+          <PageHeader
+            title={`Rascunho ${edicao.numero}`}
+            subtitle="Ajuste itens e desconto, lance o pagamento e transforme em venda — ou salve o rascunho."
+          />
+        ) : (
+          <PageHeader
+            title={`Orçamento ${edicao.numero}`}
+            subtitle="Reaberto com as medidas de cada item. Salve o orçamento ou transforme em venda."
+          />
+        )
       ) : (
         <PageHeader title="Nova venda" subtitle="Cliente, itens, pagamento. O resto tem valor padrão." />
       )}
@@ -1745,6 +1844,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         }
         abaInicial={abaDoItem}
         gravando={!!gravacao}
+        onAlterar={(alteracao) =>
+          setItens((s) => s.map((l, i) => (i === itemAberto ? { ...l, ...alteracao } : l)))
+        }
       />
 
       <ParcelasDrawer

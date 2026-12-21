@@ -2,7 +2,7 @@
   "ledger": [
     {
       "screen": "Captacao",
-      "note": "10 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "52 arquivo(s)",
+      "note": "70 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -90,7 +90,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "43 arquivo(s)",
+      "note": "47 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -211,7 +211,7 @@
     },
     {
       "screen": "Documentacao",
-      "note": "9 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "39 arquivo(s)",
+      "note": "40 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -464,7 +464,7 @@
     },
     {
       "screen": "Producao",
-      "note": "30 arquivo(s)",
+      "note": "31 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -530,7 +530,7 @@
     },
     {
       "screen": "RecurringBilling",
-      "note": "21 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -563,7 +563,7 @@
     },
     {
       "screen": "Restaurante",
-      "note": "5 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -596,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "109 arquivo(s)",
+      "note": "111 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -728,7 +728,7 @@
     },
     {
       "screen": "kb",
-      "note": "27 arquivo(s)",
+      "note": "26 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -805,7 +805,7 @@
     },
     {
       "screen": "Purchase",
-      "note": "13 arquivo(s)",
+      "note": "14 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c2220323b6",
-  "generatedAt": "2026-12-16T19:36:13.818Z",
+  "measuredAgainstSha": "64b9b12af7",
+  "generatedAt": "2026-12-20T15:25:41.340Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

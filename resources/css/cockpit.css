@@ -473,8 +473,8 @@
 .cockpit .sb-item .ic { width: 16px; height: 16px; flex: 0 0 auto; opacity: .85; }.cockpit .sb-item .label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.cockpit .sb-item .badge {
   font-size: 10.5px;
   font-weight: 600;
-  background: var(--accent);
-  color: #fff;
+  background: var(--sb-accent); /* [W] 2026-12-18: branco no --accent do escuro dava 2,61:1; no roxo da barra (fixo), 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -553,8 +553,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  color: var(--sb-text-dim);
-  opacity: .36;
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* 65%: o tom mais discreto que passa no AA (4,71:1 sobre o menu, medido 2026-12-18). 36% de opacidade dava 1,51:1; 80% (6,45:1) pesava demais — [W] "perdeu o modo premium" */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -666,7 +665,7 @@
 }
 .cockpit .sb-user-btn .who small {
   display: inline;
-  color: var(--sb-text-dim);
+  color: var(--sb-text); /* protótipo: o plano ao lado do nome com contraste de texto */
   font-size: var(--fs-2);
   font-family: var(--font-sans);
 }
@@ -1736,7 +1735,7 @@
   right: 10px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--text-mute);
+  color: var(--text-dim); /* --text-mute dava 4,30:1 no claro (WCAG 1.4.3) */
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--bg-2);
@@ -1779,7 +1778,7 @@
 .cockpit .copiloto-chat-convs .cs-tab.active {
   background: color-mix(in oklch, var(--accent) 12%, transparent);
   border-color: color-mix(in oklch, var(--accent) 45%, transparent);
-  color: var(--accent);
+  color: color-mix(in oklch, var(--accent) 80%, var(--text)); /* accent puro: 4,40/4,02:1 (WCAG 1.4.3) */
 }
 
 /* `.cs-empty` (empty state "Em breve" das 3 abas decorativas) foi removido em
@@ -1986,8 +1985,8 @@
   justify-content: center;
   min-width: 22px; height: 18px;
   padding: 0 6px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--sb-accent); /* mesmo par do .sb-item .badge: branco sobre o roxo da barra, 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 9px;
   font-size: 10.5px;
   font-weight: 600;
@@ -2007,7 +2006,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: var(--sb-text-dim);
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* mesmo tom do contador de telas (.sb-ghost-count): 4,71:1 */
 }
 .cockpit .sb-group-h {
   display: flex;

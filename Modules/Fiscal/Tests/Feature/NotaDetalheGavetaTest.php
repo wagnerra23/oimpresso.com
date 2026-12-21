@@ -126,3 +126,58 @@ it('UC-FNFE-88 · nota da vizinha dá 404 e, sem fiscal.nfe.view, a rota recusa'
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access'], $tenant));
     $this->getJson('/fiscal/nfe/' . $minha->id . '/detalhe')->assertForbidden();
 });
+
+it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; canal recusado não sai; autorizada não traz cliente', function () {
+    ndgExigeBanco($this);
+
+    $tenant = $this->seededTenant();
+    $biz = (int) $tenant->id;
+    $local = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    $uid = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    $produto = DB::table('products')->where('business_id', $biz)->first(['id']);
+    $variacao = $produto ? DB::table('variations')->where('product_id', $produto->id)->value('id') : null;
+    if (! $local || ! $uid || ! $variacao) {
+        $this->markTestSkipped('Empresa de teste sem local, usuário ou produto com variação no seed.');
+    }
+
+    $contato = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente ' . NDG_TAG,
+        'mobile' => '(48) 99999-0000', 'email' => 'cliente@exemplo.test', 'email_consent' => false,
+        'created_by' => $uid, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $local, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'due', 'contact_id' => $contato, 'transaction_date' => now(),
+        'final_total' => 10.00, 'invoice_no' => 'NDG-' . uniqid(), 'created_by' => $uid,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $venda, 'product_id' => $produto->id, 'variation_id' => $variacao,
+        'quantity' => 1, 'unit_price' => 10.00, 'unit_price_inc_tax' => 10.00, 'unit_price_before_discount' => 10.00,
+        'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    try {
+        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+        session(['business.id' => $biz, 'user.business_id' => $biz]);
+
+        $denegada = ndgNota($biz, 9481004, ['transaction_id' => $venda]);
+        $denegada->update(['status' => 'denegada', 'cstat' => 302]);
+        $resposta = $this->getJson('/fiscal/nfe/' . $denegada->id . '/detalhe')->assertOk();
+
+        expect($resposta->json('cliente'))->toBe([
+            'id' => $contato, 'nome' => 'Cliente ' . NDG_TAG, 'telefone' => '(48) 99999-0000', 'email' => null,
+        ])
+            ->and($resposta->json('itensOrigem'))->toBe('venda')
+            ->and($resposta->json('itens.0.produtoId'))->toBe((int) $produto->id);
+
+        // controle: a mesma venda numa nota autorizada não carrega contato
+        $autorizada = ndgNota($biz, 9481005, ['transaction_id' => $venda]);
+        $autorizada->update(['status' => 'autorizada', 'cstat' => 100]);
+        $this->getJson('/fiscal/nfe/' . $autorizada->id . '/detalhe')->assertOk()->assertJsonPath('cliente', null);
+    } finally {
+        DB::table('transaction_sell_lines')->where('transaction_id', $venda)->delete();
+        DB::table('transactions')->where('business_id', $biz)->where('id', $venda)->delete();
+        DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->delete();
+    }
+});

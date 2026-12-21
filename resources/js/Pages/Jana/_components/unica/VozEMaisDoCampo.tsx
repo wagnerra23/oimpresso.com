@@ -1,4 +1,4 @@
-// Voz e menu "+" do campo da tela única (UC-JUNICA-51; âncora `jana-tela-unica.html`, `FAZ` e `ouvir`).
+// Voz e menu "+" do campo da tela única (UC-JUNICA-51; âncora `jana-unica-page.jsx`, `FAZ` e `ouvir`).
 // Voz: o ditado do navegador (Web Speech API, sem dependência). A pessoa fala, a pausa envia, e a Jana lê a
 // resposta em voz alta; o texto fica sempre na tela. Sem ditado no navegador, o microfone não aparece.
 // "+": só as ações que a Jana atende de verdade; cada uma põe o começo do pedido no campo.
@@ -6,7 +6,7 @@
 import { useComposerRuntime } from '@assistant-ui/react';
 import { Mic, Plus, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
 import { LINHAS_DA_VOZ, reconhecedorDoNavegador, type Reconhecedor } from './voz';
 
@@ -131,25 +131,31 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
         </button>
       </Inline>
       {aberto && (
-        <Stack
+        // Como o protótipo (`jana-unica-page.jsx`, `.faz`): da largura do campo, duas colunas, ícone de 20px na
+        // cor de destaque numa coluna de 34px, 4px acima do campo.
+        <Grid
           ref={grupo}
-          gap={1}
+          cols={2}
+          gap={0}
           role="group"
           aria-label="O que você quer fazer?"
-          className="absolute bottom-full left-0 z-10 mb-2 w-full max-w-sm rounded-lg border border-border bg-card p-1.5 shadow-md"
+          className="absolute inset-x-0 bottom-full z-10 mb-1 gap-0.5 rounded-lg border border-border bg-card p-2 shadow-[0_14px_34px_-14px_rgb(0_0_0/0.45)]"
         >
           {acoes.map((a) => (
-            <Inline key={a.rotulo} asChild gap={3} className="rounded-md px-2.5 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none">
+            <Grid
+              key={a.rotulo}
+              asChild
+              gap={0}
+              className="grid-cols-[34px_minmax(0,1fr)] items-center rounded-md px-2.5 py-[9px] text-left leading-[1.35] hover:bg-muted focus:bg-muted focus:outline-none"
+            >
               <button type="button" onClick={() => escolher(a)}>
-                <a.Icone className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <Stack gap={0}>
-                  <strong className="text-sm font-medium">{a.rotulo}</strong>
-                  <small className="text-xs text-muted-foreground">{a.detalhe}</small>
-                </Stack>
+                <a.Icone className="row-span-2 h-5 w-5 text-primary" aria-hidden />
+                <strong className="text-[length:var(--fs-4)] font-medium">{a.rotulo}</strong>
+                <small className="text-[length:var(--fs-3)] text-muted-foreground">{a.detalhe}</small>
               </button>
-            </Inline>
+            </Grid>
           ))}
-        </Stack>
+        </Grid>
       )}
     </>
   );

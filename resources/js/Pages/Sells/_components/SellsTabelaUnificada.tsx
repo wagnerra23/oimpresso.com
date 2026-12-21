@@ -24,6 +24,7 @@ import {
   avatarPaletteFor,
 } from '../Index';
 import QuickPaymentPopover from './QuickPaymentPopover';
+import { temPrazoAMostrar } from './prazoPagamento';
 import VdSource, { type VdSourceKind } from './VdSource';
 import MercosulPlate from '@/Components/shared/MercosulPlate';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -163,7 +164,10 @@ const PILL_STYLE: Record<PillKey, { bg: string; fg: string; label: string }> = {
   // (cockpit.css: --pos/--warn/--neg + -soft), espelham gabarito-vendas c-pill.
   paga: { bg: 'var(--pos-soft)', fg: 'var(--pos)', label: 'Paga' },
   pendente: { bg: 'var(--warn-soft)', fg: 'var(--warn)', label: 'Pendente' },
-  faturada: { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Faturada' },
+  // Faturada = tom INFO (azul), como no protótipo (data-vendas.jsx: hue 240) e no Badge `info`
+  // do DS. Era --accent sobre --accent-soft: roxo sobre roxo (~4,4:1 no dark) e da mesma cor do
+  // botão primário, então a pílula se confundia com ação.
+  faturada: { bg: 'var(--color-info-soft)', fg: 'var(--color-info-fg)', label: 'Faturada' },
   cancelada: { bg: 'var(--neg-soft)', fg: 'var(--neg)', label: 'Cancelada' },
   rascunho: { bg: 'var(--vd-neutral-soft)', fg: 'var(--vd-neutral)', label: 'Rascunho' },
 };
@@ -422,10 +426,19 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return (
         <td key={id} className="vd-pay">
           <div className="vd-pay-top">
-            <span>{v.payment_method_label ?? '—'}</span>
+            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). */}
+            {v.payment_method_label ? (
+              <span>{v.payment_method_label}</span>
+            ) : v.total_paid > 0 ? (
+              <span>—</span>
+            ) : (
+              <span className="vd-pay-none">Sem pagamento</span>
+            )}
             {v.installments > 1 && <span className="vd-inst">{v.installments}×</span>}
           </div>
-          <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          {temPrazoAMostrar(v) && (
+            <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          )}
         </td>
       );
     case 'location':
@@ -601,11 +614,18 @@ export function AcoesDaVenda({
             Adicionar pagamento
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href={`/sells/${row.id}/print`} target="_blank" rel="noopener noreferrer">
-            <Printer size={14} className="mr-2" />
-            Imprimir nota
-          </a>
+        {/* /sells/{id}/print só responde a AJAX: o link com target="_blank" abria aba em branco
+            (queixa ROTA LIVRE 2026-12-18). Mesmo caminho do ícone da linha (BotaoImprimirRecibo). */}
+        <DropdownMenuItem
+          onClick={() => {
+            printSaleReceipt({ printUrl: `/sells/${row.id}/print`, invoiceNo: row.invoice_no }).catch((err) => {
+              console.error('Falha ao imprimir venda', err);
+              window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+            });
+          }}
+        >
+          <Printer size={14} className="mr-2" />
+          Imprimir nota
         </DropdownMenuItem>
         {/* P-031/P-035 — copia para um rascunho que guarda a origem (SellController::duplicateSell). */}
         <DropdownMenuItem asChild>

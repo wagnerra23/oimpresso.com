@@ -31,7 +31,7 @@ use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Services\RegistroDoDono;
 
 /**
- * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+ * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
  *
  * Conversa no centro (a mesma de /ia/conversa); Tarefas, Metas e Ajustes ao lado. Nada novo é
  * gravado aqui: cada peça usa a rota que já tinha. A parte do dono só vai ao navegador do dono,
@@ -74,7 +74,7 @@ class TelaUnicaController extends ChatController
                 // Assuntos (UC-JUNICA-55): a lista vem depois; o da conversa aberta vai junto.
                 'assuntosLigados'    => $comAssuntos = AssuntosDaJana::ligada($businessId),
                 'assunto'            => $comAssuntos ? app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id) : null,
-                // A última conversa do assunto aberto (UC-JUNICA-68): consulta às mensagens, vem depois.
+                // A última conversa do assunto aberto (UC-JUNICA-75): consulta às mensagens, vem depois.
                 'ultimaDoAssunto'    => Inertia::defer(fn () => $comAssuntos ? app(AssuntosDaJana::class)->ultimaConversa($businessId, (int) $userId, (int) $conversa->id) : null, 'assunto'),
                 'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
@@ -330,20 +330,25 @@ class TelaUnicaController extends ChatController
     public static function usoDaIaNoMes(int $businessId): array
     {
         $inicio = now()->startOfMonth();
-        $respostas = Mensagem::query()
-            ->where('role', 'assistant')
-            ->where('created_at', '>=', $inicio)
-            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
-            ->count();
 
         return [
-            'respostas'       => $respostas,
+            'respostas'       => self::respostasNoMes($businessId),
             'trabalhosLongos' => app(TrabalhosLongosDoMes::class)->quantos($businessId, $inicio),
             'franquia'        => [
                 'respostas'       => (int) config('copiloto.pro_franquia.respostas', 1000),
                 'trabalhosLongos' => (int) config('copiloto.pro_franquia.trabalhos_longos', 100),
             ],
         ];
+    }
+
+    /** Respostas da Jana na empresa desde o dia 1º. O anel do rodapé do menu usa só esta conta (UC-SB-24). */
+    public static function respostasNoMes(int $businessId): int
+    {
+        return Mensagem::query()
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->count();
     }
 
     public static function ligada(int $businessId): bool
@@ -384,7 +389,8 @@ class TelaUnicaController extends ChatController
     }
 
     /**
-     * Cartões, tarefas e regras do dono. Quem não é dono recebe só `ehDono: false`.
+     * Cartões, tarefas e regras do dono. Quem não é dono recebe `ehDono: false` e, depois da primeira
+     * pintura, `responsavel`: os cartões das áreas que o dono passou para ele, ou `null` (ADR 0506, UC-JUNICA-85).
      *
      * Vêm depois da primeira pintura, numa consulta só. Logo depois de uma ação (a resposta traz
      * `status` ou erro) vêm junto, para a lista não piscar a cada aprovação.
@@ -395,7 +401,7 @@ class TelaUnicaController extends ChatController
     {
         $tela = app(TelaDoDono::class);
         if (! $tela->disponivelPara($request)) {
-            return ['ehDono' => false];
+            return ['ehDono' => false, 'responsavel' => Inertia::defer(fn () => $tela->doResponsavel($request), 'dono')];
         }
 
         $dados = null;

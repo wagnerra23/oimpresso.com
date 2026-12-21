@@ -1,4 +1,4 @@
-// O "ao vivo" do detalhe da tarefa (protótipo jana-tela-unica.html, vista `tarefa|N`): uma janela
+// O "ao vivo" do detalhe da tarefa (protótipo jana-unica-page.jsx, vista `tarefa|N`): uma janela
 // com o que a Jana está lendo agora. Vem da última leitura que o trabalho longo gravou; a linha de
 // baixo fica destacada só enquanto ela trabalha. Tarefa sem leitura de dados não mostra nada. A
 // lista de tarefas é perguntada de novo a cada 30 s enquanto alguma trabalha (useTrabalhosVivos).

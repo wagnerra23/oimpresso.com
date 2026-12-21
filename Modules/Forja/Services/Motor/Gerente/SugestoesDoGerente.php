@@ -12,7 +12,7 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\CaixaDeFerramentas;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
 /**
- * "Sugestões da Jana" em Tarefas (UC-JUNICA-52): levantamentos que a Jana sugere porque os dados da
+ * "Sugestões da Jana" em Tarefas (UC-JUNICA-72): levantamentos que a Jana sugere porque os dados da
  * empresa mostram que há o que olhar. Cada sugestão é um pedido que a conversa já entende como
  * tarefa: "Pode fazer" manda o pedido para a conversa, e a tarefa nasce por lá, como qualquer outra.
  *

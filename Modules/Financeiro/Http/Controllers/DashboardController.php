@@ -112,15 +112,16 @@ class DashboardController extends Controller
             ->where('tipo', 'pagar')
             ->whereIn('status', ['aberto', 'parcial']);
 
-        $recebidoMes = TituloBaixa::where('business_id', $businessId)
+        // A perda quita sem o cliente pagar: fora do recebido/pago (a compensação segue como antes).
+        $recebidoMes = TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber'))
-            ->whereNull('estorno_de_id');
+            ->whereNull('estorno_de_id'));
 
-        $pagoMes = TituloBaixa::where('business_id', $businessId)
+        $pagoMes = TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar'))
-            ->whereNull('estorno_de_id');
+            ->whereNull('estorno_de_id'));
 
         return [
             'receber_aberto' => [

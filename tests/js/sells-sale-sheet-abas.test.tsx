@@ -1,6 +1,7 @@
 // Consulta de vendas — a gaveta da venda segue o protótipo: cabeçalho, painel Etapa e abas.
 //
-// Cobre UC-SIDX-17 (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
+// Cobre UC-SIDX-17 e o lugar de faturar e receber na gaveta, UC-SH-10 e UC-SH-15
+// (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
 // prototipo-ui/cowork/Wagner/vendas-page.jsx + `OiEtapaPainel` em fsm-etapa.jsx.
 //
 // Lane: Vitest do `Frontend / Vite build` (.github/workflows/ci.yml).
@@ -71,6 +72,27 @@ const LINHA = {
   ],
 };
 
+// GET /sells/{id}/faturar-receber com a flag da venda V3 ligada (US-SELL-084).
+const FATURAR = {
+  data: {
+    ligado: true,
+    venda: { id: 42, numero: 'V-7834', valor: 1520, status: 'final' },
+    prontidao: {
+      pronto: false,
+      faltam: 1,
+      itens: [
+        { chave: 'finalizada', ok: true, informativo: false, texto: 'Venda finalizada.', onde: null, link: null },
+        { chave: 'certificado', ok: false, informativo: false, texto: 'Sem certificado A1.', onde: 'Fiscal › Certificado', link: '/nfe-brasil/certificados' },
+      ],
+    },
+    recebivel: {
+      situacao: 'a_receber', texto: 'A receber.', valor_total: 1520, valor_recebido: 0, valor_aberto: 1520,
+      vencimento: '2026-12-30', recebido_em: null, titulo_id: 9, conta_bancaria: true,
+    },
+    pode: { receber: false },
+  },
+};
+
 const resposta = (corpo: unknown) => ({ ok: true, status: 200, json: async () => corpo });
 
 afterEach(() => {
@@ -87,6 +109,7 @@ function montar() {
       if (String(url).includes('/sheet-data')) return resposta(VENDA);
       if (String(url).includes('fsm-actions')) return resposta(FSM);
       if (String(url).includes('timeline-unified')) return resposta(LINHA);
+      if (String(url).includes('/faturar-receber')) return resposta(FATURAR);
       return resposta({});
     }),
   );
@@ -136,5 +159,115 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
       .getAllByText(/Venda registrada|Pagamento recebido/)
       .map((el) => el.textContent);
     expect(titulos).toEqual(['Venda registrada', 'Pagamento recebido']);
+  });
+});
+
+describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa e as abas', () => {
+  it('UC-SH-10 o "Pronto para faturar" só aparece ao abrir a aba Fiscal', async () => {
+    montar();
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    // Aberta em Itens: nada do checklist na gaveta (antes ele vinha acima das abas e as empurrava).
+    expect(screen.queryByText('Pronto para faturar')).toBeNull();
+    expect(screen.queryByText('Sem certificado A1.')).toBeNull();
+
+    fireEvent.click(within(abas).getByRole('tab', { name: 'Fiscal' }));
+    const painel = screen.getByRole('tabpanel');
+    expect(await within(painel).findByText('Pronto para faturar')).toBeTruthy();
+    expect(within(painel).getByText('Falta 1 item para emitir a nota.')).toBeTruthy();
+    expect(within(painel).getByText('Sem certificado A1.')).toBeTruthy();
+    // O a receber não vem junto para a aba Fiscal.
+    expect(within(painel).queryByText('Recebimento')).toBeNull();
+  });
+});
+
+describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento, no cartão do resumo', () => {
+  it('UC-SH-15 o título do Financeiro aparece só na aba Pagamento, dentro do cartão do resumo, sem repetir os valores', async () => {
+    montar();
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    expect(document.querySelector('[data-contract="sale-receber"]')).toBeNull();
+
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const painel = screen.getByRole('tabpanel');
+    expect(await within(painel).findByText('Vencimento')).toBeTruthy();
+    const receber = painel.querySelector('[data-contract="sale-receber"]') as HTMLElement;
+    // Um cartão só: o título do Financeiro continua o resumo Total/Pago/Saldo, logo abaixo dele, na mesma borda.
+    const resumo = receber.previousElementSibling as HTMLElement;
+    expect(resumo.tagName).toBe('DL');
+    expect(within(resumo).getByText('Total')).toBeTruthy();
+    expect(within(resumo).getByText('Saldo')).toBeTruthy();
+    expect((receber.parentElement as HTMLElement).className).toMatch(/\bborder\b/);
+    expect(within(receber).getByText('A receber')).toBeTruthy();
+    // Com o Financeiro de acordo com a venda, não repete o que o resumo já mostra.
+    expect(within(painel).queryByText('Em aberto')).toBeNull();
+    expect(within(painel).queryByText(/No Financeiro o título está com/)).toBeNull();
+    expect(within(painel).queryByText('Recebimento')).toBeNull();
+    // O checklist da nota não vem junto para a aba Pagamento.
+    expect(within(painel).queryByText('Pronto para faturar')).toBeNull();
+  });
+
+  it('UC-SH-15 quando o Financeiro discorda da venda, o cartão avisa o recebido e o em aberto de lá', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = FATURAR.data.recebivel;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/sheet-data')) return resposta(VENDA);
+        if (u.includes('fsm-actions')) return resposta(FSM);
+        if (u.includes('timeline-unified')) return resposta(LINHA);
+        if (u.includes('/faturar-receber')) {
+          return resposta({ data: { ...FATURAR.data, recebivel: { ...r, texto: 'A receber (recebido em parte).', valor_recebido: 500, valor_aberto: 1020 } } });
+        }
+        return resposta({});
+      }),
+    );
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const painel = screen.getByRole('tabpanel');
+    const aviso = await within(painel).findByText(/No Financeiro o título está com/);
+    expect(aviso.textContent).toMatch(/500,00 recebido e .*1\.020,00 em aberto/);
+    expect(within(painel).getByText('A receber (recebido em parte).')).toBeTruthy();
+  });
+
+  it('UC-SH-15 recebeu pelo "Receber": a gaveta relê a venda para o resumo mostrar o pago', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.head.insertAdjacentHTML('beforeend', '<meta name="csrf-token" content="t">');
+    let recebido = false;
+    const pedidos: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        pedidos.push(`${init?.method ?? 'GET'} ${u}`);
+        if (u.includes('/sheet-data')) return resposta(VENDA);
+        if (u.includes('fsm-actions')) return resposta(FSM);
+        if (u.includes('timeline-unified')) return resposta(LINHA);
+        if (u.includes('/baixar')) {
+          recebido = true;
+          return { ok: false, status: 0, json: async () => ({}) };
+        }
+        if (u.includes('/faturar-receber')) {
+          const r = FATURAR.data.recebivel;
+          return resposta({
+            data: {
+              ...FATURAR.data,
+              pode: { receber: true },
+              recebivel: recebido ? { ...r, situacao: 'recebido', valor_recebido: 1520, valor_aberto: 0, recebido_em: '2026-12-18' } : r,
+            },
+          });
+        }
+        return resposta({});
+      }),
+    );
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const botao = await within(screen.getByRole('tabpanel')).findByRole('button', { name: 'Receber' });
+    const leiturasAntes = pedidos.filter((p) => p.includes('/sheet-data')).length;
+
+    fireEvent.click(botao);
+    expect(await screen.findByText('Recebimento registrado. A venda está recebida.')).toBeTruthy();
+    expect(pedidos.filter((p) => p.includes('/sheet-data')).length).toBe(leiturasAntes + 1);
   });
 });

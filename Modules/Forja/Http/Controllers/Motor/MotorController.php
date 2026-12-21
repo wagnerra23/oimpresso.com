@@ -29,9 +29,11 @@ use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
+use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
@@ -203,6 +205,8 @@ class MotorController extends Controller
             // Decisão [W] 2026-12-14: valores de título que o financeiro mudou, à espera do dono.
             'valoresParaConfirmar' => $abertoPeloDono ? app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)->abertas($businessId) : [],
             'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
+            // ADR 0506: quem responde por cada área, só para o dono (o responsável não configura).
+            'responsaveis'  => $abertoPeloDono ? app(ResponsaveisDoMotor::class)->paraTela($businessId, (int) $user->id) : null,
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
             'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
@@ -260,11 +264,15 @@ class MotorController extends Controller
      */
     public function cartaoDoTitulo(Request $request, int $titulo, CartaoDoTitulo $servico): JsonResponse
     {
-        $businessId = $this->empresaDoDono($request);
+        // O dono, ou quem responde pelo financeiro (ADR 0506): é o cartão de cobrança do título.
+        $businessId = $this->empresaDaArea($request, 'financeiro');
         $achado = $servico->procurar($businessId, $titulo, CarbonImmutable::now('America/Sao_Paulo')->startOfDay());
         abort_if($achado === null, 404, 'Título não encontrado.');
 
         $t = $achado['tarefa'];
+        if ($t !== null && ! app(ResponsaveisDoMotor::class)->podeDecidir($businessId, $request->user(), $t)) {
+            $t = null; // tarefa de outra área: o cartão não vai para quem não decide
+        }
         $cartao = $t !== null ? $this->cartaoParaFora($businessId, $t) : null;
 
         return response()->json([
@@ -296,7 +304,8 @@ class MotorController extends Controller
      */
     public function cartoesDoTrabalho(Request $request): JsonResponse
     {
-        $businessId = $this->empresaDoDono($request);
+        $businessId = $this->empresaDeQuemDecide($request);
+        $responsaveis = app(ResponsaveisDoMotor::class);
         $dados = $request->validate([
             'ids'   => ['required', 'array', 'min:1', 'max:'.self::LIMITE_CARTOES_DO_TRABALHO],
             'ids.*' => ['required', 'integer', 'min:1'],
@@ -310,6 +319,8 @@ class MotorController extends Controller
             ->whereIn('id', $ids)
             ->get()
             ->filter(static fn (Tarefa $t): bool => (int) $t->business_id === $businessId)
+            // O responsável só recebe os cartões da área dele (ADR 0506); os outros não voltam.
+            ->filter(fn (Tarefa $t): bool => $responsaveis->podeDecidir($businessId, $request->user(), $t))
             ->keyBy(static fn (Tarefa $t): int => (int) $t->id);
 
         $cartoes = [];
@@ -346,6 +357,58 @@ class MotorController extends Controller
         $estados = app(EstadoDoCartao::class)->estados($businessId, [$t]);
 
         return $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null);
+    }
+
+    /**
+     * O que a Jana mostra a quem responde por uma área (ADR 0506, UC-JUNICA-85): só os cartões
+     * para decidir das áreas dele, com o mesmo cartão e a mesma mensagem exata que o dono veria.
+     * O dono e quem não responde por nada recebem `null`; sem o Jana Pro ninguém responde.
+     * Empresa da sessão (Tier 0): nenhum cartão de outra empresa entra.
+     *
+     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
+     */
+    public function dadosDoResponsavel(Request $request): ?array
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        $user = $request->user();
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        if ($businessId <= 0 || $user === null || $responsaveis->ehDono($businessId, $user)) {
+            return null;
+        }
+        $areas = $responsaveis->areasDe($businessId, (int) $user->getAuthIdentifier());
+        if ($areas === []) {
+            return null;
+        }
+
+        $envioLigado = app(ChaveDeEnvio::class)->ligado($businessId);
+        $estadoDoCartao = app(EstadoDoCartao::class);
+        $propostas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('acao_tipo', ResponsaveisDoMotor::acoesDas($areas))
+            ->orderByDesc('pontuacao')
+            ->orderBy('id')
+            ->limit(50)
+            ->get()
+            // A mesma trava das rotas de decidir: o que não passa nela não aparece.
+            ->filter(fn (Tarefa $t): bool => $responsaveis->podeDecidir($businessId, $user, $t))
+            ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado): array {
+                $mensagem = $this->mensagemDoCartao($businessId, $t);
+
+                return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado))
+                    + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem)];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'areas'          => array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas),
+            'propostas'      => $propostas,
+            'motivosRecusa'  => self::motivosDeRecusa(),
+            'envioLigado'    => $envioLigado,
+            'emPausa'        => Politica::emPausa($businessId),
+        ];
     }
 
     /** @return list<array{chave: string, rotulo: string}> */
@@ -395,7 +458,8 @@ class MotorController extends Controller
 
     public function decidir(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
     {
-        $businessId = $this->empresaDoDono($request);
+        $businessId = $this->empresaDeQuemDecide($request);
+        $aprovador = $this->aprovadorDaTarefa($request, $businessId, $tarefa);
         $dados = $request->validate([
             'decisao'        => ['required', 'in:aprovar,parquear,recusar'],
             'motivo'         => ['nullable', 'string', 'max:500'],
@@ -414,6 +478,7 @@ class MotorController extends Controller
                 $dados['preparado_hash'] ?? null,
                 $dados['mensagem'] ?? null,
                 $dados['motivo_tipo'] ?? null,
+                aprovador: $aprovador,
             );
         } catch (\InvalidArgumentException|\DomainException $e) {
             return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
@@ -474,7 +539,8 @@ class MotorController extends Controller
     /** Desfaz uma aprovação ainda na janela (onda B). Fora da janela: recusado, com o motivo. */
     public function desfazer(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
     {
-        $businessId = $this->empresaDoDono($request);
+        $businessId = $this->empresaDeQuemDecide($request);
+        $this->aprovadorDaTarefa($request, $businessId, $tarefa);
         try {
             $decisao->desfazer($businessId, $tarefa, (int) $request->user()->id);
         } catch (\InvalidArgumentException|\DomainException $e) {
@@ -497,7 +563,7 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
     }
 
-    /** "Agora não" numa sugestão da Jana (UC-JUNICA-52): some para esta pessoa por uma semana. */
+    /** "Agora não" numa sugestão da Jana (UC-JUNICA-72): some para esta pessoa por uma semana. */
     public function agoraNaoSugestao(Request $request, string $chave, \Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente $sugestoes): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);
@@ -707,6 +773,24 @@ class MotorController extends Controller
     }
 
     /**
+     * O recado aprovado não saiu: "Usar outro contato" no registro da conversa devolve à fila um cartão
+     * novo para outra pessoa das opções (UC-JUNICA-79). Nada é aprovado nem enviado aqui.
+     */
+    public function outroContato(Request $request, int $tarefa, RecadoPedidoPeloDono $recados): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $t = $recados->outroContato($businessId, $tarefa, \Carbon\CarbonImmutable::now());
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+        Log::info('forja.motor.recado.outro_contato', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'tarefa_id' => $tarefa, 'nova_id' => (int) $t->id]);
+        $nome = (string) (((array) $t->explicacao)['destinatario']['nome'] ?? '');
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Voltou para a sua fila: a mensagem vai para '.$nome.'. Confira o texto e aprove.']);
+    }
+
+    /**
      * "Avisos no meu WhatsApp" (US-FORJA-014): liga ou desliga, na política da empresa
      * (`resumo_whatsapp`, false por padrão), e guarda a hora do resumo da manhã (`hora_resumo`).
      * Ligar já separa o celular do dono dos números de cliente (fora da caixa e do robô) e diz na
@@ -906,6 +990,65 @@ class MotorController extends Controller
         }
     }
 
+    /**
+     * Quem responde por cada área (ADR 0506). Só o dono vê e muda; `user_id` vazio devolve a área ao dono.
+     */
+    public function responsaveis(Request $request, ResponsaveisDoMotor $responsaveis): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'area'    => ['required', 'string', 'in:'.implode(',', array_keys(ResponsaveisDoMotor::ROTULOS))],
+            'user_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        try {
+            $responsaveis->definir($businessId, $dados['area'], isset($dados['user_id']) ? (int) $dados['user_id'] : null, (int) $request->user()->id);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['responsavel' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => isset($dados['user_id'])
+            ? ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área vão para a pessoa escolhida. Você continua vendo tudo.'
+            : ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área voltam para você.']);
+    }
+
+    /** Empresa da sessão, para o dono ou para quem responde por alguma área (ADR 0506). */
+    private function empresaDeQuemDecide(Request $request): int
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(app(ResponsaveisDoMotor::class)->veCartoes($businessId, $request->user()), 403, 'Só o dono da empresa, ou quem ele escolheu para a área, decide as tarefas do motor.');
+
+        return $businessId;
+    }
+
+    /** Empresa da sessão, para o dono ou para quem responde por esta área. */
+    private function empresaDaArea(Request $request, string $area): int
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        $user = $request->user();
+        $pode = $responsaveis->ehDono($businessId, $user)
+            || ($user !== null && in_array($area, $responsaveis->areasDe($businessId, (int) $user->getAuthIdentifier()), true));
+        abort_unless($pode, 403, 'Só o dono da empresa, ou quem ele escolheu para a área, decide as tarefas do motor.');
+
+        return $businessId;
+    }
+
+    /**
+     * Confere que quem pede decide esta tarefa e diz em que papel: o dono, ou o responsável da área.
+     * Tarefa que não existe nesta empresa segue para o serviço, que responde como sempre.
+     */
+    private function aprovadorDaTarefa(Request $request, int $businessId, int $tarefaId): string
+    {
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        if ($responsaveis->ehDono($businessId, $request->user())) {
+            return DecisaoDoDono::APROVADOR_DONO;
+        }
+        $t = Tarefa::query()->where('business_id', $businessId)->find($tarefaId);
+        abort_if($t !== null && ! $responsaveis->podeDecidir($businessId, $request->user(), $t), 403, 'Esta tarefa é de outra área.');
+
+        return DecisaoDoDono::APROVADOR_RESPONSAVEL;
+    }
+
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
     private function empresaDoDono(Request $request): int
     {
@@ -957,6 +1100,10 @@ class MotorController extends Controller
             'conta'       => $e['conta'] ?? null,
             'mensagem'    => $mensagem,
             'estado'      => $estado,
+            // Envio aprovado que não saiu, para a conversa da Jana (UC-JUNICA-79). Null quando saiu ou não foi.
+            'falha_envio' => app(\Modules\Forja\Services\Motor\FalhaDoEnvio::class)->para((int) $t->business_id, $t),
+            // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
+            'reabre'      => isset($e['reabre_tarefa']) ? (int) $e['reabre_tarefa'] : null,
             // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (null = sem tela).
             'tela'        => \Modules\Forja\Services\Motor\TelaDoCartao::para((string) $t->acao_tipo, $e),
             'ligadas'     => \Modules\Forja\Services\Motor\TelaDoCartao::ligadas($e),
@@ -1073,7 +1220,8 @@ class MotorController extends Controller
         $papel = (string) ($p['destinatario']['papel'] ?? '');
         // Recado que já teve mais de uma pessoa possível: as opções seguem no cartão, para o dono trocar
         // o contato antes de aprovar (UC-MOTOR-464). Só as que continuam no cadastro desta empresa.
-        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) (((array) $t->explicacao)['candidatos'] ?? []));
+        $exp = (array) $t->explicacao;
+        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) ($exp['candidatos'] ?? []));
 
         return [
             'status'       => 'pronto',
@@ -1093,6 +1241,8 @@ class MotorController extends Controller
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
             'jeito'        => (array) ($p['jeito'] ?? []),
             'candidatos'   => count($candidatos) > 1 ? $candidatos : [],
+            // Quem está no cartão agora, para a escolha "Quem recebe" marcar a pessoa certa (UC-JUNICA-46).
+            'escolhido'    => isset($exp['destinatario']['tipo'], $exp['destinatario']['id']) ? $exp['destinatario']['tipo'].':'.(int) $exp['destinatario']['id'] : null,
         ];
     }
 
@@ -1202,7 +1352,11 @@ class MotorController extends Controller
             if ($tipo === '' && ! $acao instanceof MensagemAPessoaAcao) {
                 // Recado da onda D ainda não preparado: o destinatário sai do preparar de agora.
                 try {
-                    $tipo = (string) ($acao->preparar($businessId, $t)['destinatario']['tipo'] ?? '');
+                    $prep = $acao->preparar($businessId, $t);
+                    if (($prep['canal'] ?? null) === RetransmitirNfeAcao::CANAL) {
+                        return 'Aprovada. '.RetransmitirNfeAcao::NO_SIM; // etapa 5: o sim retransmite a nota
+                    }
+                    $tipo = (string) ($prep['destinatario']['tipo'] ?? '');
                 } catch (\Throwable) {
                     $tipo = '';
                 }

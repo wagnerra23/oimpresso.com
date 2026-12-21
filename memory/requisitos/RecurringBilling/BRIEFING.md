@@ -2,7 +2,7 @@
 id: requisitos-recurring-billing-briefing
 module: RecurringBilling
 status: producao
-updated_at: "2026-12-17"
+updated_at: "2026-12-18"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -18,6 +18,7 @@ Assinaturas e faturas recorrentes com múltiplos gateways, em produção (uso me
 - Cobrança pelos drivers do `Modules/PaymentGateway` (Inter, Asaas, C6), dono dos drivers e das credenciais (ADR 0456, [#11347](https://github.com/wagnerra23/oimpresso.com/pull/11347), proposta mergeada em 2026-11-23; decisão b1). Cancelar e estornar passam pelo `CobrancaNoGateway` desde 2026-11-24, com a credencial copiada para `payment_gateway_credentials` ([#11356](https://github.com/wagnerra23/oimpresso.com/pull/11356); [#11358](https://github.com/wagnerra23/oimpresso.com/pull/11358), [#11359](https://github.com/wagnerra23/oimpresso.com/pull/11359)). A pilha própria do RB (`BoletoService` + drivers Asaas, C6 e Inter) saiu em [#11409](https://github.com/wagnerra23/oimpresso.com/pull/11409), sem chamador de produção. Ainda leem `rb_boleto_credentials`: o `BoletoCredentialResolver` (usado pelo Financeiro), Configurações e o wizard.
 - Assinatura sem plano: fatura pelo valor negociado (`metadata.valor`/`metadata.ciclo`) desde 2026-10-19 (#9606); `plan_id` é nulável (migration `2026_10_26_130000`).
 - Geração de faturas: `rb:generate-invoices`.
+- Nota da fatura paga (US-RECURRINGBILLING-004, 2026-12-18): o resolvedor único `NotaDaFatura` decide a nota — `rb_subscriptions.metadata.nota` sobrepõe o plano; sem plano e sem nota, nenhuma. `nfse` emite NFS-e pelo `Modules/NFSe` para qualquer empresa (listener `EmitirNfseDaFaturaRecorrente`, uma nota por fatura, pendentes pelo `nfse:fatura-recorrente-pendentes`), atrás da flag por empresa `NFSE_FATURA_RECORRENTE_BIZ`, vazia por padrão: ligar é decisão [W]. `nfe` segue na NF-e ao receber, que passou a usar o mesmo resolvedor — fatura de valor negociado sem nota marcada não emite mais NF-e 55. A mensalidade VivaFibro continua no listener próprio.
 - Pix Automático (US-RB-020/021, #9870): mandato na **Jornada 2** do BCB (ADR 0455, mesmo PR), cobrado por `rb:cobrar-pix-automatico`, driver e credencial no PaymentGateway. Atrás de `RB_COBRAR_PIX_AUTOMATICO` (padrão `false`).
 - Cartão salvo (US-RB-011, #9951): o token do cartão pago na página do Asaas fica ligado à assinatura; número de cartão nunca é gravado. Atrás de `RB_SALVAR_CARTAO` (padrão `false`). Cartão na tela (b5): bloco "Cartão recorrente" no drawer da assinatura, mergeado em 2026-11-23 ([#11355](https://github.com/wagnerra23/oimpresso.com/pull/11355)), atrás da mesma flag; não conferido em produção porque a flag está desligada. Cobrar com o token: sem PR.
 - Cobrança paga no PaymentGateway → fatura paga (US-RB-057, #9844). Atrás de `RB_MARCAR_FATURA_PAGA_POR_COBRANCA` (padrão `false`).

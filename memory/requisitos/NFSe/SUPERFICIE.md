@@ -14,7 +14,7 @@ module: NFSe
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NFSe/**` + `resources/js/Pages/Nfse/**` (namespace Inertia `Nfse`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `NFSe` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 73 arquivos em 17 papéis.
+**Total mapeado:** 82 arquivos em 19 papéis.
 
 ## Controllers — 4
 
@@ -42,16 +42,23 @@ module: NFSe
 - [NfseEmissao.php](../../../Modules/NFSe/Models/NfseEmissao.php)
 - [NfseProviderConfig.php](../../../Modules/NFSe/Models/NfseProviderConfig.php)
 
-## Observers — 1
+## Observers — 2
 
+- [NfseEmissaoEnvioObserver.php](../../../Modules/NFSe/Observers/NfseEmissaoEnvioObserver.php)
 - [TransactionNfseObserver.php](../../../Modules/NFSe/Observers/TransactionNfseObserver.php)
 
-## Jobs — 1
+## Jobs — 2
 
 - [EmitirNfseJob.php](../../../Modules/NFSe/Jobs/EmitirNfseJob.php)
+- [EnviarNfseAoTomadorJob.php](../../../Modules/NFSe/Jobs/EnviarNfseAoTomadorJob.php)
 
-## Console / Commands — 2
+## Events / Listeners — 1
 
+- [EmitirNfseDaFaturaRecorrente.php](../../../Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php)
+
+## Console / Commands — 3
+
+- [FaturaRecorrentePendentesCommand.php](../../../Modules/NFSe/Console/Commands/FaturaRecorrentePendentesCommand.php)
 - [ImportarCertificadoCommand.php](../../../Modules/NFSe/Console/Commands/ImportarCertificadoCommand.php)
 - [NfseHealthCommand.php](../../../Modules/NFSe/Console/Commands/NfseHealthCommand.php)
 
@@ -65,7 +72,7 @@ module: NFSe
 - [api.php](../../../Modules/NFSe/Routes/api.php)
 - [web.php](../../../Modules/NFSe/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema) — 7
 
 - [2026_05_01_000001_create_nfe_certificados_table.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000001_create_nfe_certificados_table.php)
 - [2026_05_01_000002_create_nfse_provider_configs_table.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000002_create_nfse_provider_configs_table.php)
@@ -73,6 +80,7 @@ module: NFSe
 - [2026_05_01_000004_add_prestador_cnpj_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000004_add_prestador_cnpj_to_nfse_provider_configs.php)
 - [2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php)
 - [2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php)
+- [2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php)
 
 ## Seeders — 1
 
@@ -89,6 +97,10 @@ module: NFSe
 - [Index.tsx](../../../resources/js/Pages/Nfse/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Nfse/Show.tsx)
 
+## Componentes / apoio de tela — 1
+
+- [NfseMoldura.tsx](../../../resources/js/Pages/Nfse/_components/NfseMoldura.tsx)
+
 ## Charters (lei da tela) — 3
 
 - [Emitir.charter.md](../../../resources/js/Pages/Nfse/Emitir.charter.md)
@@ -101,12 +113,12 @@ module: NFSe
 - [Index.casos.md](../../../resources/js/Pages/Nfse/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Nfse/Show.casos.md)
 
-## Testes (Pest) — 14
+## Testes (Pest) — 16
 
-- 14 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
+- 16 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 19
+## Demais arquivos (manifestos, docs, assets e misc) — 20
 
 - [SnNfseAdapter.php](../../../Modules/NFSe/Adapters/SnNfseAdapter.php)
 - [NfseCancelaComCertificado.php](../../../Modules/NFSe/Contracts/NfseCancelaComCertificado.php)
@@ -122,6 +134,7 @@ module: NFSe
 - [ProviderTimeoutException.php](../../../Modules/NFSe/Exceptions/ProviderTimeoutException.php)
 - [RpsDuplicadoException.php](../../../Modules/NFSe/Exceptions/RpsDuplicadoException.php)
 - [TomadorInvalidoException.php](../../../Modules/NFSe/Exceptions/TomadorInvalidoException.php)
+- [NfseAutorizadaMail.php](../../../Modules/NFSe/Mail/NfseAutorizadaMail.php)
 - [topnav.php](../../../Modules/NFSe/Resources/menus/topnav.php)
 - [permissions.php](../../../Modules/NFSe/Resources/permissions.php)
 - [composer.json](../../../Modules/NFSe/composer.json)

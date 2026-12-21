@@ -25,7 +25,7 @@ interface TelaDoDono
         'resumo', 'semana', 'relatorio', 'objetivos', 'propostas', 'decididas', 'motivosRecusa',
         'desfazer', 'valoresParaConfirmar', 'trabalhos', 'rotinas', 'emPausa', 'envioLigado', 'envio',
         'envioPessoas', 'regrasCliente', 'regrasEnvio', 'degraus', 'avisoCelular', 'emailEAgenda',
-        'memoria', 'jeito', 'agenda', 'sugestoes', 'artefatos',
+        'memoria', 'jeito', 'agenda', 'sugestoes', 'artefatos', 'responsaveis',
     ];
 
     public function disponivelPara(Request $request): bool;
@@ -35,6 +35,14 @@ interface TelaDoDono
 
     /** @return array<string, mixed> */
     public function dados(Request $request): array;
+
+    /**
+     * Para quem o dono escolheu responder por uma área (ADR 0506): só os cartões das áreas dela.
+     * O dono e quem não responde por nada recebem `null`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function doResponsavel(Request $request): ?array;
 
     /**
      * Só as tarefas da Jana, para a tela perguntar de tempos em tempos se alguma terminou sem

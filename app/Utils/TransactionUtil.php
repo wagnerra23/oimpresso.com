@@ -23,6 +23,7 @@ use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
 use App\Transportadora;
+use App\User;
 use App\Variation;
 use App\VariationLocationDetails;
 use Illuminate\Support\Facades\DB;
@@ -69,8 +70,70 @@ class TransactionUtil extends Util
                 $out[$campo] = round(min(max((float) $input[$campo], 0), 99999.999), 3);
             }
         }
+        // Previsão de entrega (UC-V434): a coluna padrão `delivery_date`, a mesma que o app de
+        // pedidos lê como prazo. Data inválida ou vazia grava null.
+        if (array_key_exists('previsao_entrega', $input)) {
+            $out['delivery_date'] = self::dataDaColeta((string) $input['previsao_entrega']);
+        }
+        // Entregador (UC-V435): a coluna padrão `delivery_person`, a mesma da tela de Remessas. Só
+        // entra usuário desta empresa (ADR 0093); de outra, inexistente ou vazio, vira null. O
+        // excluído conta: salvar um orçamento antigo não pode apagar quem fez a entrega.
+        if (array_key_exists('entregador_id', $input)) {
+            $id = (int) $input['entregador_id'];
+            $out['delivery_person'] = $id > 0
+                && User::withTrashed()->where('business_id', $business_id)->whereKey($id)->exists() ? $id : null;
+        }
+        // ANTT/RNTRC e marca dos volumes (UC-V434): são da NF-e; vazio grava null. Antes da
+        // migration rodar, as chaves são ignoradas, como no complementar logo abaixo.
+        static $temRntc = null;
+        $temRntc ??= \Illuminate\Support\Facades\Schema::hasColumn('transactions', 'marca_volumes');
+        if ($temRntc) {
+            if (array_key_exists('rntc', $input)) {
+                $out['rntc'] = mb_substr(trim((string) $input['rntc']), 0, 20) ?: null;
+            }
+            if (array_key_exists('marca_volumes', $input)) {
+                $out['marca_volumes'] = mb_substr(trim((string) $input['marca_volumes']), 0, 60) ?: null;
+            }
+        }
+        // Transporte complementar (UC-V430): não é da NF-e; vazio grava null. Antes da migration
+        // rodar, as chaves são ignoradas em vez de derrubar a gravação da venda.
+        static $temComplementar = null;
+        $temComplementar ??= \Illuminate\Support\Facades\Schema::hasColumn('transactions', 'data_coleta');
+        if (! $temComplementar) {
+            return $out;
+        }
+        if (array_key_exists('renavam', $input)) {
+            $out['renavam'] = substr((string) preg_replace('/\D/', '', (string) $input['renavam']), 0, 11) ?: null;
+        }
+        foreach (['modalidade_transporte', 'codigo_coleta'] as $campo) {
+            if (array_key_exists($campo, $input)) {
+                $out[$campo] = mb_substr(trim((string) $input[$campo]), 0, 30) ?: null;
+            }
+        }
+        if (array_key_exists('uf_destino_transporte', $input)) {
+            $uf = strtoupper(trim((string) $input['uf_destino_transporte']));
+            $out['uf_destino_transporte'] = preg_match('/^[A-Z]{2}$/', $uf) ? $uf : null;
+        }
+        if (array_key_exists('data_coleta', $input)) {
+            $out['data_coleta'] = self::dataDaColeta((string) $input['data_coleta']);
+        }
 
         return $out;
+    }
+
+    /** `aaaa-mm-dd` ou `dd/mm/aaaa` válidos viram `aaaa-mm-dd`; o resto, null (UC-V430). */
+    public static function dataDaColeta(string $texto): ?string
+    {
+        $texto = trim($texto);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $texto, $m)) {
+            [$a, $mes, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $texto, $m)) {
+            [$d, $mes, $a] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($mes, $d, $a) ? sprintf('%04d-%02d-%02d', $a, $mes, $d) : null;
     }
 
     /**
@@ -289,6 +352,10 @@ class TransactionUtil extends Util
             // ADR 0251 — veículo na venda direta de oficina (nullable; só vem quando
             // OficinaAuto habilitado + vendedor selecionou/cadastrou veículo).
             'vehicle_id' => ! empty($input['vehicle_id']) ? $input['vehicle_id'] : null,
+            // Transporte da NF-e na edição (UC-V429): as mesmas chaves da criação, só as que vierem.
+            // A Nova venda V3 manda ao salvar o orçamento reaberto; o Blade, o Sells/Edit, a API e o
+            // WooCommerce não mandam, e a venda deles fica com o transporte que já tinha.
+            ...$this->transporteDaVenda((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,

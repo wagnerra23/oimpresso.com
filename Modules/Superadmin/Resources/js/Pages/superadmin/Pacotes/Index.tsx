@@ -29,6 +29,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import { plural } from '../_components/assinatura';
 import { PacoteForm, PacoteFormEsqueleto, PacoteNaoEncontrado, type FormPacote } from './_components/PacoteForm';
@@ -136,7 +137,7 @@ function PacotesIndex({ pacotes, editando, formPacote }: Props) {
 
   return (
     <div className="pb-8">
-      <PageHeader
+      <PageHeader below={<SuperadminTabs />}
         title="Pacotes de assinatura"
         subtitle="A grade comercial da plataforma"
         actions={

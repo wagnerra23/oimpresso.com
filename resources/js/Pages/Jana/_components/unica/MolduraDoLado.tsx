@@ -98,9 +98,11 @@ export function MolduraDoLado({
         )}
         <div
           id="jana-lado-conteudo"
+          // Tocar na aba à vista traz o foco para cá (TelaUnica); o painel não some.
+          tabIndex={-1}
           role={abas || semCabecalho ? 'tabpanel' : undefined}
           aria-labelledby={abas || semCabecalho ? 'jana-aba-ativa' : undefined}
-          className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-3 outline-none [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent]"
         >
           {children}
         </div>

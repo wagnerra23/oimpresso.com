@@ -2,8 +2,8 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.8"
-last_updated: "2026-12-03"
+version: "1.9"
+last_updated: "2026-12-18"
 lifecycle: em-construcao
 related_adrs:
   - "0452-captacao-projetos-de-captacao-de-recursos"
@@ -178,6 +178,26 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 
 **DoD:** "Anexar" na exigência abre o painel do canvas CaptAnexar: as exigências do edital à esquerda com a situação (troca sem fechar), à direita a escolhida (obrigatória ou desejável), "Gerar pelo modelo" ou "Enviar arquivo pronto" na declaração do art. 39, envio do arquivo nas demais e "Marcar como atendida"/"Reabrir". Usa as rotas que já existiam (documento, art39, atender); o anexo vai só para a exigência escolhida e a 99 recebe 404. Sem migration.
 
+### US-CAPT-012 · Robô de editais: a Jana lê as páginas oficiais todo dia — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-18 · type: story · ADR 0504 (onda 2)
+
+**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_18_000001_create_captacao_editais_tables.php` · `Modules/Captacao/Entities/PaginaDeEditais.php` · `Modules/Captacao/Entities/EditalDoCatalogo.php` · `Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php` · `Modules/Captacao/Services/LeitorDeEditais.php` · `Modules/Captacao/Console/LerEditaisCommand.php`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoRoboEditaisContratoTest.php`
+
+**DoD:** `captacao:editais-ler` roda todo dia às 06:40 e lê as páginas ativas; a Jana só é chamada quando o texto da página mudou; edital novo entra pendente; releitura não desfaz publicado nem recusado e não duplica; erro da página fica gravado nela. Catálogo e páginas sem `business_id` (exceção da ADR 0093 no contrato global). Escolha de [W] em 2026-12-18 ("Robô com a Jana").
+
+### US-CAPT-013 · Catálogo de editais: tela da plataforma para conferir e publicar — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-18 · type: story · ADR 0504 (onda 3)
+
+**Implementado em:** `Modules/Captacao/Http/Controllers/CatalogoDeEditaisController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Editais.tsx` · `Modules/Captacao/Http/Controllers/DataController.php` (aba só para superadmin)
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoCatalogoEditaisContratoTest.php` (UC-EDITAI-00..05)
+
+**DoD:** `/captacao/editais` só para superadmin (`can:superadmin`; o dono da empresa toma 403); fila "Para conferir" com prazo, valor, página de origem e link do edital oficial; conferir corrige os campos e publica, recusa ou devolve à fila, guardando quem revisou e quando; edital digitado pela equipe entra publicado; painel das páginas que o robô lê, com cadastro (sem repetir endereço), pausa e o último erro. Empresas veem o publicado na onda 4.
+
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -189,6 +209,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 - 2026-12-02 · v1.6 — US-CAPT-009 entregue (ADR 0470): chamamento público MROSC no projeto, etapas e exigências do edital com documento, progresso e próximo prazo, e a declaração do art. 39 gerada em PDF.
 - 2026-12-03 · v1.8 — US-CAPT-011: painel próprio de anexar documento à exigência (canvas CaptAnexar).
 - 2026-12-03 · v1.7 — US-CAPT-010 entregue (PR E1 · ADR 0478): rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF.
+- 2026-12-18 · v1.9 — ADR 0504: US-CAPT-012 (robô de editais com a Jana) e US-CAPT-013 (tela da plataforma para conferir e publicar o catálogo comum).
 
 ## Referências
 

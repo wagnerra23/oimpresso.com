@@ -45,7 +45,7 @@ class AssuntosDaJana
 
     /**
      * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
-     * (`jana-tela-unica.html`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
+     * (`jana-unica-page.jsx`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
      * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
      */
     public const PERGUNTAS = [
@@ -163,7 +163,7 @@ class AssuntosDaJana
     }
 
     /**
-     * A última conversa do assunto (UC-JUNICA-68): a pergunta mais recente que a pessoa fez ali num dia
+     * A última conversa do assunto (UC-JUNICA-75): a pergunta mais recente que a pessoa fez ali num dia
      * anterior a hoje, com o começo da resposta da Jana. A de hoje já está na conversa logo abaixo.
      * Só da conversa de um assunto desta pessoa nesta empresa; fora disso, `null`.
      *

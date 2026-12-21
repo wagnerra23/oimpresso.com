@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp;
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Contracts\Fiscal\RetransmissaoDeNota;
 use App\Services\FeatureFlagService;
 use App\Tenancy\ContextoEmpresa;
 use Illuminate\Support\Carbon;
@@ -12,9 +13,11 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Jobs\Motor\RetransmitirNfeJob;
 use Modules\Forja\Services\Motor\Acoes\AcaoAoCliente;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\DegrausDeConfianca;
 
@@ -31,6 +34,14 @@ uses(Tests\TestCase::class);
  * O lembrete de orçamento parado (`lembrar_orcamento`, chave `janaSimLembrarOrcamento`) segue as mesmas
  * travas (UC-MOTOR-480 a 484) e ainda relê o orçamento na hora de mandar: respondido = nada sai.
  * Número, valor e validade saem do banco; a ação não calcula nada.
+ *
+ * A recompra (`reativar_cliente`, chave `janaSimReativarCliente`) segue as mesmas travas
+ * (UC-MOTOR-485 a 489) e relê as vendas na hora de mandar: o cliente que voltou a comprar não recebe nada.
+ *
+ * A nota rejeitada (`corrigir_nfe_rejeitada`, chave `janaSimCorrigirNfe`) é ação interna: ligada, o sim
+ * do dono retransmite a nota pelo NfeBrasil quando a causa já pode ter sido resolvida (erro no envio,
+ * ou o cadastro mudou depois da rejeição); senão segue o recado ao contador (UC-MOTOR-490 a 494).
+ * A SEFAZ é dublê (contrato `RetransmissaoDeNota`): nada sai.
  *
  * Canal de WhatsApp e GrowthBook são dublês: nada sai, nenhum número real. Empresas fictícias 98 e
  * 99 (ADR 0358; nunca a 1 nem a 4). Era-sqlite: tabelas sintéticas, só na lane sqlite.
@@ -54,7 +65,7 @@ function simAtrasoMigrations(): array
 
 function simAtrasoOrigem(): array
 {
-    return ['comvis_orcamentos', 'fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes', 'users', 'products', 'purchase_lines'];
+    return ['comvis_orcamentos', 'fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes', 'users', 'products', 'purchase_lines', 'nfe_emissoes', 'transaction_sell_lines'];
 }
 
 function simAtrasoDerrubar(): void
@@ -216,6 +227,24 @@ function simOrcTarefa(int $biz, int $orcamento, int $contato, string $status = '
         'chave'      => 'orcamento:'.$orcamento,
         'titulo'     => 'Orçamento parado '.$orcamento,
         'explicacao' => ['origem' => 'grafica', 'orcamento_id' => $orcamento],
+    ]);
+}
+
+/** Cliente que parou de comprar (última venda em 02/11/2025) e a tarefa do motor que propõe o contato. */
+function simRecompraTarefa(int $biz, int $cliente): Tarefa
+{
+    DB::table('transactions')->insert([
+        'business_id' => $biz, 'contact_id' => $cliente, 'type' => 'sell', 'status' => 'final',
+        'final_total' => 0, 'transaction_date' => '2025-11-02 15:00:00',
+    ]);
+
+    return simAtrasoTarefa($biz, $cliente, 0, [
+        'objetivo'   => 'vendas',
+        'acao_tipo'  => 'reativar_cliente',
+        'acao_chave' => 'reativar_cliente:365+',
+        'chave'      => 'cliente:'.$cliente,
+        'titulo'     => 'Cliente parado '.$cliente,
+        'explicacao' => ['cliente_id' => $cliente, 'ultima_compra' => '2025-11-02'],
     ]);
 }
 
@@ -441,4 +470,280 @@ it('UC-MOTOR-484 · o "faz e me avisa" nunca manda o lembrete de orçamento, mes
     expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
         ->and($r['motivo'])->toBe(AcaoAoCliente::FORA_DA_LISTA)
         ->and($this->canal->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-485 · sem a chave da empresa a recompra aprovada não sai, e o cartão diz isso', function () {
+    simAtrasoLigarEnvio(98);
+    $t = simRecompraTarefa(98, 30);
+    $cartao = simAtrasoCartao(98, $t);
+    expect($cartao['status'])->toBe('pronto')
+        ->and($cartao['mensagem'])->toContain('Ana')->toContain('02/11/2025')->not->toContain('R$');
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    $r = simAtrasoRodar(98, $t);
+
+    expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($r['motivo'])->toBe(AcaoAoCliente::FORA_DA_LISTA)
+        ->and($this->canal->chamadas)->toBe([])
+        ->and(app(ChaveDeEnvio::class)->acaoNaListaDaEmpresa('reativar_cliente', 98))->toBeFalse();
+});
+
+it('UC-MOTOR-486 · com a chave ligada só na 98, o sim do dono manda exatamente o texto que ele viu, ao cliente dela', function () {
+    simAtrasoChave([98], 'janaSimReativarCliente');
+    simAtrasoLigarEnvio(98);
+    $t = simRecompraTarefa(98, 30);
+    $cartao = simAtrasoCartao(98, $t);
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    $r = simAtrasoRodar(98, $t);
+
+    expect($r['status'])->toBe('enviada')
+        ->and($this->canal->chamadas)->toHaveCount(1)
+        ->and($this->canal->chamadas[0]['business_id'])->toBe(98)
+        ->and($this->canal->chamadas[0]['contact_id'])->toBe(30)
+        ->and($this->canal->chamadas[0]['texto'])->toBe($cartao['mensagem']);
+
+    // Rodar de novo não manda outra vez.
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('ja_executada')
+        ->and($this->canal->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-487 · a chave da recompra de uma empresa não vale para a outra', function () {
+    simAtrasoChave([98], 'janaSimReativarCliente');
+    simAtrasoLigarEnvio(99);
+    $t = simRecompraTarefa(99, 40);
+    $t = simAtrasoAprovar(99, $t, simAtrasoCartao(99, $t)['hash']);
+
+    expect(simAtrasoRodar(99, $t)['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($this->canal->chamadas)->toBe([])
+        ->and(app(ChaveDeEnvio::class)->acaoNaListaDaEmpresa('reativar_cliente', 99))->toBeFalse();
+});
+
+it('UC-MOTOR-488 · o cliente que voltou a comprar depois do sim não recebe a recompra', function () {
+    simAtrasoChave([98], 'janaSimReativarCliente');
+    simAtrasoLigarEnvio(98);
+    $t = simRecompraTarefa(98, 30);
+    $t = simAtrasoAprovar(98, $t, simAtrasoCartao(98, $t)['hash']);
+
+    DB::table('transactions')->insert([
+        'business_id' => 98, 'contact_id' => 30, 'type' => 'sell', 'status' => 'final',
+        'final_total' => 0, 'transaction_date' => '2026-12-14 09:00:00',
+    ]);
+
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('dispensada')
+        ->and($this->canal->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-489 · o "faz e me avisa" nunca manda a recompra, mesmo com a chave ligada', function () {
+    simAtrasoChave([98], 'janaSimReativarCliente');
+    simAtrasoLigarEnvio(98);
+
+    expect(app(ChaveDeEnvio::class)->acaoNaLista('reativar_cliente'))->toBeFalse();
+
+    // Recibo gravado por um degrau (não pelo dono): o executor lê só a lista fixa.
+    $t = simRecompraTarefa(98, 30);
+    $cartao = simAtrasoCartao(98, $t);
+    $degrau = DB::table('forja_motor_degraus')->insertGetId(['business_id' => 98, 'acao' => 'reativar_cliente', 'degrau' => Degrau::AVISA, 'created_at' => now(), 'updated_at' => now()]);
+    $id = DB::table('jana_acao_aprovacoes')->insertGetId([
+        'business_id' => 98, 'user_id' => 7, 'acao_key' => 'forja_motor.reativar_cliente', 'status' => 'aprovada',
+        'previa'      => $cartao['mensagem'],
+        'contexto'    => json_encode(['tarefa_id' => $t->id, 'preparado_hash' => $cartao['hash'], 'aprovador' => 'degrau:'.$degrau]),
+        'aprovada_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $t->forceFill(['status' => Tarefa::APROVADA, 'aprovacao_id' => $id])->save();
+
+    $r = simAtrasoRodar(98, $t);
+    expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($r['motivo'])->toBe(AcaoAoCliente::FORA_DA_LISTA)
+        ->and($this->canal->chamadas)->toBe([]);
+});
+
+/** Notas recusadas da 98 (801 por NCM, 802 por erro no envio, 803 por duplicidade) e da 99 (811), as vendas e os produtos. */
+function simNfeMontar(): object
+{
+    Schema::create('nfe_emissoes', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('transaction_id')->nullable();
+        $t->string('modelo', 2)->default('55');
+        $t->string('serie', 3)->nullable();
+        $t->string('numero', 9)->nullable();
+        $t->string('status', 20);
+        $t->string('cstat', 5)->nullable();
+        $t->string('motivo')->nullable();
+        $t->decimal('valor_total', 14, 2)->default(0);
+        $t->timestamps();
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('products', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('name');
+        $t->timestamp('updated_at')->nullable();
+    });
+    Schema::create('transaction_sell_lines', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedBigInteger('transaction_id');
+        $t->unsignedInteger('product_id');
+    });
+    // O contador é achado pelo tipo do contato (representante) e pelo nome.
+    Schema::table('contacts', fn ($t) => $t->string('type')->nullable());
+    $quando = '2026-12-13 10:00:00';
+    $nota = fn (int $id, int $biz, int $venda, string $status, ?string $cstat) => ['id' => $id, 'business_id' => $biz, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '1', 'numero' => (string) $id, 'status' => $status, 'cstat' => $cstat, 'motivo' => 'Rejeição: Informado NCM inexistente', 'valor_total' => 1500, 'created_at' => $quando, 'updated_at' => $quando, 'deleted_at' => null];
+    DB::table('nfe_emissoes')->insert([$nota(801, 98, 900, 'rejeitada', '778'), $nota(802, 98, 901, 'erro_envio', null), $nota(803, 98, 902, 'rejeitada', '539'), $nota(811, 99, 990, 'rejeitada', '778')]);
+    foreach ([[900, 98, 30], [901, 98, 30], [902, 98, 30], [990, 99, 40]] as [$id, $biz, $cliente]) {
+        DB::table('transactions')->insert(['id' => $id, 'business_id' => $biz, 'contact_id' => $cliente, 'type' => 'sell', 'status' => 'final', 'final_total' => 1500, 'transaction_date' => '2026-12-13 09:00:00']);
+    }
+    DB::table('products')->insert([['id' => 5, 'business_id' => 98, 'name' => 'Lona', 'updated_at' => '2026-12-01 08:00:00'], ['id' => 6, 'business_id' => 99, 'name' => 'Lona', 'updated_at' => '2026-12-01 08:00:00']]);
+    DB::table('transaction_sell_lines')->insert([['transaction_id' => 900, 'product_id' => 5], ['transaction_id' => 902, 'product_id' => 5], ['transaction_id' => 990, 'product_id' => 6]]);
+    DB::table('contacts')->insert([
+        ['id' => 120, 'business_id' => 98, 'type' => 'representative', 'name' => 'Contabilidade Exata', 'mobile' => '48911117777', 'whatsapp_consent' => null, 'deleted_at' => null],
+        ['id' => 220, 'business_id' => 99, 'type' => 'representative', 'name' => 'Contabilidade da Outra', 'mobile' => '48900008888', 'whatsapp_consent' => null, 'deleted_at' => null],
+    ]);
+
+    // Dublê da SEFAZ: registra o pedido e responde "autorizada". Nenhuma chamada real.
+    $sefaz = new class implements RetransmissaoDeNota {
+        /** @var list<array{0: int, 1: int}> */
+        public array $chamadas = [];
+
+        public function retransmitir(int $businessId, int $emissaoId): array
+        {
+            $this->chamadas[] = [$businessId, $emissaoId];
+
+            return ['retransmitida' => true, 'status' => 'autorizada', 'numero' => '950', 'cstat' => '100', 'motivo' => 'Autorizado o uso da NF-e'];
+        }
+    };
+    app()->instance(RetransmissaoDeNota::class, $sefaz);
+
+    return $sefaz;
+}
+
+function simNfeTarefa(int $biz, int $emissao, int $venda, string $status = 'rejeitada', ?string $cstat = '778'): Tarefa
+{
+    return simAtrasoTarefa($biz, 0, $emissao, [
+        'objetivo'   => 'fiscal',
+        'acao_tipo'  => 'corrigir_nfe_rejeitada',
+        'acao_chave' => 'corrigir_nfe_rejeitada:nfe',
+        'chave'      => 'nfe:'.$emissao,
+        'titulo'     => 'Corrigir NF-e '.$emissao,
+        'explicacao' => ['tabela' => 'nfe_emissoes', 'emissao_id' => $emissao, 'tipo' => 'nfe', 'numero' => '1-'.$emissao, 'status' => $status, 'cstat' => $cstat, 'motivo' => 'Rejeição: Informado NCM inexistente', 'valor' => 1500.0, 'transaction_id' => $venda, 'rejeitada_em' => '2026-12-13 10:00:00'],
+    ]);
+}
+
+/** O produto da venda foi corrigido depois da rejeição (13/12 às 10h). */
+function simNfeProdutoCorrigido(int $produto = 5): void
+{
+    DB::table('products')->where('id', $produto)->update(['updated_at' => '2026-12-13 15:00:00']);
+}
+
+function simNfeExecucao(Tarefa $t): array
+{
+    return ExecutorDeAcoes::json(Tarefa::query()->whereKey($t->id)->value('execucao'));
+}
+
+it('UC-MOTOR-490 · sem a chave da empresa, a nota rejeitada segue no recado ao contador e nada é retransmitido', function () {
+    $sefaz = simNfeMontar();
+    simNfeProdutoCorrigido();
+    $antes = DB::table('nfe_emissoes')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+    $t = simNfeTarefa(98, 801, 900);
+    $cartao = simAtrasoCartao(98, $t);
+
+    expect($cartao['status'])->toBe('pronto')
+        ->and($cartao['canal'])->toBe('whatsapp')
+        ->and($cartao['destinatario']['pessoa_id'])->toBe(120)
+        ->and($cartao['mensagem'])->toContain('código 778')
+        ->and($cartao['campos'])->not->toHaveKey('sem_retransmissao');
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    expect(simAtrasoRodar(98, $t)['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($sefaz->chamadas)->toBe([])
+        ->and(DB::table('nfe_emissoes')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all())->toBe($antes);
+});
+
+it('UC-MOTOR-491 · com a chave ligada e o cadastro corrigido, o sim do dono retransmite a nota uma vez só', function () {
+    $sefaz = simNfeMontar();
+    simAtrasoChave([98], 'janaSimCorrigirNfe');
+    simNfeProdutoCorrigido();
+    $t = simNfeTarefa(98, 801, 900);
+    $cartao = simAtrasoCartao(98, $t);
+
+    expect($cartao['status'])->toBe('pronto')
+        ->and($cartao['canal'])->toBe(RetransmitirNfeAcao::CANAL)
+        ->and($cartao['destinatario'])->toBeNull()
+        ->and($cartao['mensagem'])->toContain('Retransmitir a NF-e nº 1-801')->toContain('código 778')->toContain('dos produtos mudou')
+        ->and($cartao['mensagem'])->toContain(RetransmitirNfeAcao::NO_SIM);
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    expect(simAtrasoRodar(98, $t)['status'])->toBe(RetransmitirNfeAcao::NA_FILA)
+        ->and($sefaz->chamadas)->toBe([[98, 801]])
+        ->and(simNfeExecucao($t)['status'])->toBe(RetransmitirNfeAcao::RETRANSMITIDA)
+        ->and(simNfeExecucao($t)['motivo'])->toContain('nº 950');
+
+    // Rodar de novo, ou o job repetido, não retransmite outra vez.
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('ja_executada');
+    (new RetransmitirNfeJob(98, (int) $t->id, 801))->handle(app(RetransmitirNfeAcao::class));
+    expect($sefaz->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-492 · cadastro sem mudança ou duplicidade seguem no recado ao contador; erro no envio retransmite', function () {
+    $sefaz = simNfeMontar();
+    simAtrasoChave([98], 'janaSimCorrigirNfe');
+
+    // Nada mudou no cadastro desde a rejeição: retransmitir daria a mesma recusa.
+    $parada = simAtrasoCartao(98, simNfeTarefa(98, 801, 900));
+    expect($parada['canal'])->toBe('whatsapp')
+        ->and($parada['destinatario']['pessoa_id'])->toBe(120)
+        ->and($parada['campos']['sem_retransmissao'])->toContain('não mudou');
+
+    // Duplicidade (539) nunca se retransmite pelo cartão, mesmo com o produto corrigido.
+    simNfeProdutoCorrigido();
+    $dup = simAtrasoCartao(98, simNfeTarefa(98, 803, 902, 'rejeitada', '539'));
+    expect($dup['canal'])->toBe('whatsapp')
+        ->and($dup['campos']['sem_retransmissao'])->toContain('Duplicidade');
+
+    // Erro no envio: nada a corrigir no cadastro, o sim manda de novo.
+    $t = simNfeTarefa(98, 802, 901, 'erro_envio', null);
+    $cartao = simAtrasoCartao(98, $t);
+    expect($cartao['canal'])->toBe(RetransmitirNfeAcao::CANAL)
+        ->and($cartao['mensagem'])->toContain('não chegou à SEFAZ');
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    simAtrasoRodar(98, $t);
+    expect($sefaz->chamadas)->toBe([[98, 802]]);
+});
+
+it('UC-MOTOR-493 · a chave de uma empresa não vale para a outra, e o "faz e me avisa" nunca retransmite', function () {
+    $sefaz = simNfeMontar();
+    simAtrasoChave([98], 'janaSimCorrigirNfe');
+    simNfeProdutoCorrigido(6);
+    $t = simNfeTarefa(99, 811, 990);
+    $cartao = simAtrasoCartao(99, $t);
+
+    expect($cartao['canal'])->toBe('whatsapp')
+        ->and($cartao['destinatario']['pessoa_id'])->toBe(220)
+        ->and(RetransmitirNfeAcao::ligadaNaEmpresa(99))->toBeFalse()
+        ->and(app(DegrausDeConfianca::class)->podeFazerSozinho('corrigir_nfe_rejeitada'))->toBeFalse();
+
+    $t = simAtrasoAprovar(99, $t, $cartao['hash']);
+    simAtrasoRodar(99, $t);
+    expect($sefaz->chamadas)->toBe([]);
+
+    // A 98 não lê nem retransmite a nota da 99.
+    expect(simAtrasoCartao(98, simNfeTarefa(98, 811, 990))['status'])->toBe('dispensada')
+        ->and($sefaz->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-494 · nota autorizada entre o sim e a rodada: nada é retransmitido e a nota não é apagada', function () {
+    $sefaz = simNfeMontar();
+    simAtrasoChave([98], 'janaSimCorrigirNfe');
+    simNfeProdutoCorrigido();
+    $t = simNfeTarefa(98, 801, 900);
+    $t = simAtrasoAprovar(98, $t, simAtrasoCartao(98, $t)['hash']);
+
+    // Alguém retransmitiu pela tela do Fiscal antes da rodada: a venda já tem nota autorizada.
+    DB::table('nfe_emissoes')->where('id', 801)->update(['status' => 'inutilizada', 'transaction_id' => null]);
+    DB::table('nfe_emissoes')->insert(['id' => 804, 'business_id' => 98, 'transaction_id' => 900, 'modelo' => '55', 'serie' => '1', 'numero' => '804', 'status' => 'autorizada', 'valor_total' => 1500, 'created_at' => now(), 'updated_at' => now()]);
+
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('dispensada')
+        ->and($sefaz->chamadas)->toBe([])
+        ->and(DB::table('nfe_emissoes')->where('id', 801)->exists())->toBeTrue();
 });

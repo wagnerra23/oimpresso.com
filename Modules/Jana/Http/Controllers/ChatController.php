@@ -46,6 +46,11 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        // RUNBOOK-tela-unica §8 etapa 8: a conversa mora na tela única; `?classico=1` abre esta tela.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica');
+        }
+
         return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
     }
 
@@ -81,12 +86,17 @@ class ChatController extends Controller
         return $conversa;
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
         $businessId = session('user.business_id');
+
+        // Etapa 8: a mesma conversa abre na tela única. A guarda acima vem antes: a alheia segue 403/404.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
 
         return $this->renderChat($conversa, $businessId, auth()->id());
     }
@@ -482,7 +492,7 @@ class ChatController extends Controller
      *   data: {"type":"chunk","content":"Olá"}\n\n
      *   data: {"type":"chunk","content":", como"}\n\n
      *   ...
-     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-63)
+     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-74)
      *   data: {"type":"end","assistant_message_id":43,"chars":120}\n\n
      *
      * Em erro:
@@ -644,7 +654,7 @@ class ChatController extends Controller
                         : null;
 
                     if (! $cancelled) {
-                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-63).
+                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-74).
                         if (($outcome['graficos'] ?? []) !== []) {
                             $write(['type' => 'grafico', 'graficos' => $outcome['graficos']]);
                         }

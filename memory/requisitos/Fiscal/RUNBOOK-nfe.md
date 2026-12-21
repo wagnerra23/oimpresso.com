@@ -38,7 +38,7 @@ NotaDrawer (slide-in 480px, ESC fecha)
 ├── Header (modelo · número · chave truncada)
 ├── Body
 │   ├── Status SEFAZ (pill + pílula cancel + pílula CC-e + motivo se rejeitada)
-│   ├── SefazActionCard "Jana sugere" (só se cstat rejeitado com receita cadastrada)
+│   ├── JanaSugere "Jana sugere" (nota recusada com receita na tabela; UC-FNFE-95)
 │   ├── Destinatário (Nome / CNPJ ou CPF / UF / Itens)
 │   └── Operação (Venda / Emissão / Valor / Modelo)
 └── Footer (Reconsultar SEFAZ + XML + DANFE + Cancelar (se 24h) + Retransmitir (se rejeitada))
@@ -52,7 +52,7 @@ NotaDrawer (slide-in 480px, ESC fecha)
 3. Usuário aplica filtro `status=rejeitadas` → `router.visit` partial reload (only:[rows,counts,filters])
 4. Usuário pressiona `J`/`K` pra navegar cursor na tabela → linha highlighted com `.fx-row-focus`
 5. Usuário pressiona `Enter` → drawer slide-in com detalhe da nota focada
-6. Se cstat rejeitado (110/220/539/691/778), drawer mostra receita "Jana sugere" com passos numerados + botão CTA
+6. Se a SEFAZ não aceitou a nota (539/691/709/716/778/781 ou denegada), drawer mostra "Jana sugere" com passos numerados e só os botões que têm ação
 7. Usuário pressiona `ESC` → drawer fecha
 
 ## 4. Permissões
@@ -90,15 +90,22 @@ Helper `prazoCancel(nota, nowMs)` em `_lib/fiscal-helpers.ts` calcula urgência 
 
 ## 8. Pesquisa SEFAZ codes (mapa "Jana sugere")
 
-Cstat → receita determinística (não LLM):
-- **100/104** Autorizada (ok)
-- **110** Uso denegado → operação irregular, NÃO retransmitir
-- **204/220/539** Duplicidade → inutilizar e retransmitir
-- **691** NCM divergente → revisar cadastro do produto
-- **778** CST/CFOP inválido → ajustar tributação per UF destino
-- **999** Processando → aguardar reenvio automático
+Cstat → receita determinística (não LLM), pela tabela oficial de códigos da SEFAZ (a mesma do selo,
+`SefazCstatService`). Reescrito em 2026-12-18 (UC-FNFE-95): a lista que estava aqui contradizia a tabela
+(220 é prazo de cancelamento, não duplicidade; 691 é chave divergente do EPEC, não NCM; 778 é NCM
+inexistente, não CST/CFOP).
+- **110/205/301/302/303** Uso denegado → diz de quem é a pendência: 301 a empresa (contador); 302/303 o
+  cliente (aviso pronto por WhatsApp ou e-mail); 110 pelo motivo. O número fica usado: nota nova depois.
+- **539** Duplicidade com outra chave → conferir se a venda já tem nota autorizada; senão retransmitir
+- **691** Chave diverge do EPEC → não alterar a nota de contingência; falar com o suporte
+- **709** Formato do DANFE e **716** consumidor final → campos que o sistema preenche; nada a corrigir na
+  venda: retransmitir e, se repetir, falar com o suporte
+- **781** Emissor sem habilitação para NFC-e → contador pede a habilitação; dá para emitir NF-e no lugar pela
+  venda (`/sells?open=ID`). Numa NF-e (modelo 55) o código não se aplica: retransmitir uma vez, senão suporte
+- **778** NCM inexistente → abrir o produto do item apontado e corrigir; retransmitir
+- **220** não entra: é recusa de cancelamento e fica no evento, não na nota
 
-Lista completa em `NfeCockpitController::sefazCodes()` + `NotaDrawer::SEFAZ_ACTIONS`.
+Receitas em `_lib/jana-sugere.ts`, quadro em `_components/JanaSugere.tsx`.
 
 ## 9. Próximos PRs do roadmap
 

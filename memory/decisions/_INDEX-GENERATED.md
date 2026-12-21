@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **508** arquivos · **493** números únicos · máx **0503**
-- **ADRs ATIVOS (lifecycle ativo): 460** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 430 · proposto 36 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 460 · substituido 28 · arquivado 20
+- **510** arquivos · **495** números únicos · máx **0506**
+- **ADRs ATIVOS (lifecycle ativo): 462** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 430 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 462 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (508)
+## Todas as ADRs (510)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -547,3 +547,5 @@ _(nenhuma)_
 | 0501 | aceito | ativo | decision | A Jana é o módulo núcleo: todo módulo se conecta a ela por um contrato só |
 | 0502 | aceito | ativo | decision | O vínculo da task com o cycle é estado vivo e se grava pelas tools MCP |
 | 0503 | proposto | ativo | decision | Restaurante vira módulo liberado por pacote (emenda da ADR 0277 §4, que mandava  |
+| 0504 | proposto | ativo | decision | Captação: catálogo comum de editais, mantido pela plataforma, que a entidade tra |
+| 0506 | proposto | ativo | decision | Motor: cada tarefa tem uma área, e o dono escolhe quem da equipe responde por el |
