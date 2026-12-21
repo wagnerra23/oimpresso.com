@@ -36,8 +36,13 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 
 ## Goals
 
-- Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último acesso e situação.
-- Pacote e assinatura só quando existem: limite (0 = "Ilimitado"), data final e dias restantes.
+- Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último contato e situação.
+- Data final e dias restantes só quando a assinatura existe.
+- Cartão **Licenças** (pedido [W] 2026-12-21): em uso (máquinas liberadas) · limite do pacote
+  (0 = "Ilimitado", sem assinatura = "Sem assinatura ativa") · livres · bloqueadas, e aviso quando há
+  mais máquinas liberadas que o limite.
+- "Último contato", não "último acesso": a API grava a data quando a máquina procura o servidor e só
+  depois confere o bloqueio. Máquina bloqueada com contato aparece como "recusado".
 - Tabela das máquinas da empresa com status e link de log; "Ver log da empresa"; "Ver pacote".
 - "Editar" (caminho do banco, versão obrigatória, versão disponível) e "Bloquear/Liberar empresa", só para
   quem tem `officeimpresso.empresa.gerenciar` na operadora.
@@ -66,6 +71,9 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
   (semântica do Carbon 2); porta-se o que a Blade mostra hoje.
 - Último acesso da ficha vem da máquina mais recente, não de `business.dt_ultimo_acesso`, que não tem
   escritor (mesma decisão da lista, empresas-parity D1).
+- O limite de máquinas saiu da lista de dados da ficha e foi para o cartão Licenças, junto da conta de
+  em uso e livres, que a Blade nunca teve. A Blade também chamava de "Último Acesso" um contato que pode
+  ter sido recusado; aqui é "Último contato" (pedido [W] 2026-12-21).
 - Status com `StatusBadge kind="licenca"` (`empresa_bloqueada`/`maquina_bloqueada`/`ativa`), não um
   `kind="empresa"` novo (parity D7): os valores já existem e significam exatamente isto.
 
@@ -78,12 +86,12 @@ Officeimpresso/Empresa/Show (Inertia)
                           caminho_banco_servidor, ultimo_acesso, bloqueado, pacote_url }
   computadores: Inertia::defer → Array<{ id, dt_cadastro, user_win, pasta_instalacao, versao_exe,
                                          ip_interno, caminho_banco, dt_ultimo_acesso, bloqueado }>
-  assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null }
+  assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null, em_uso, bloqueadas }
 ```
 
 ## Testes
 
 `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (lane
-`officeimpresso-pest`, MySQL, tenant 98 × 99) — UC-EMP-01, 04, 15, 19, 20, 21.
+`officeimpresso-pest`, MySQL, tenant 98 × 99) — UC-EMP-01, 04, 15, 19, 20, 21, 25.
 `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaAcoesContratoTest.php` (mesma lane) — UC-EMP-08,
 09, 16, 22, 23, 24.

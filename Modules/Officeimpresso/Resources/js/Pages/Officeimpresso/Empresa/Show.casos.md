@@ -14,7 +14,8 @@ last_run: "2026-11-19"
 > do [RUNBOOK-empresa.md](../../../../../../../memory/requisitos/Officeimpresso/RUNBOOK-empresa.md) e da
 > decisão D1 de [W] em 2026-10-12 (a operadora vê a ficha de qualquer empresa, com a regra nomeada no
 > código) — **não do `Show.tsx`**.
-> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura) e
+> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura),
+> `tests/js/officeimpresso-empresa-licencas.test.tsx` (cartão de licenças e último contato) e
 > `ComputadoresEmpresaAcoesContratoTest.php` (ações) — lane `officeimpresso-pest`, MySQL,
 > tenant 98 × 99.
 > Status: 🧪 escrito e na allowlist, veredito ainda não emitido.
@@ -114,6 +115,23 @@ uma máquina de outra empresa **Então** recebe 403 **E** a máquina não muda *
 
 Status: 🧪
 
+## UC-EMP-25 · Cartão de licenças conta em uso e bloqueadas · `must`
+
+**Dado** a empresa com duas máquinas liberadas e uma bloqueada **Quando** a assinatura carrega **Então**
+`em_uso` sobe 2 **E** `bloqueadas` sobe 1 (a máquina bloqueada não ocupa licença) **E** o cartão mostra
+livres = limite − em uso, "Ilimitado" com limite 0 e "Sem assinatura ativa" sem assinatura.
+Origem: pedido [W] 2026-12-21 (consultar licenças livres de uma empresa).
+
+Status: 🧪
+
+## UC-EMP-26 · "Último contato" diz que a máquina bloqueada foi recusada · `should`
+
+**Dado** uma máquina bloqueada com data de contato **Quando** a tabela carrega **Então** a coluna se chama
+"Último contato" **E** a linha mostra "recusado" sob a data, porque a API grava o contato antes de
+conferir o bloqueio. Origem: pedido [W] 2026-12-21.
+
+Status: 🧪
+
 ## Fora do teste por ora
 
-- [BACKLOG] Bloco de pacote e assinatura só quando existem; limite 0 = "Ilimitado" (parity 11–14).
+- [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.

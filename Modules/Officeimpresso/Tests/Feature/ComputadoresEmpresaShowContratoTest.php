@@ -134,6 +134,24 @@ it('UC-EMP-04 · a ficha traz versões e o último acesso da máquina mais recen
     }
 });
 
+it('UC-EMP-25 · o cartão de licenças conta as liberadas em uso e as bloqueadas à parte', function () {
+    oiFichaFlag(true);
+    $biz = (int) $this->oiFichaCliente->id;
+    $this->actingAs(oiFichaUser($this));
+    // No CT 100 o banco persiste: mede o antes e compara o delta, não o absoluto.
+    $antes = oiFichaParcial($this, $biz, 'assinatura')->json('props.assinatura');
+
+    oiFichaMaquina($this, $biz, ['bloqueado' => 0]);
+    oiFichaMaquina($this, $biz, ['bloqueado' => 0]);
+    oiFichaMaquina($this, $biz, ['bloqueado' => 1]);
+
+    $depois = oiFichaParcial($this, $biz, 'assinatura')->json('props.assinatura');
+
+    expect($depois['em_uso'] - $antes['em_uso'])->toBe(2);
+    expect($depois['bloqueadas'] - $antes['bloqueadas'])->toBe(1);
+    expect(array_keys($depois))->toEqual(['limite_maquinas', 'fim', 'dias_restantes', 'em_uso', 'bloqueadas']);
+});
+
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
 
 function oiFichaFlag(bool $ligada): void
