@@ -24,7 +24,7 @@ código, rotas, telas e testes em `Modules/NfeBrasil`, `Modules/Fiscal` e `resou
 | **Carta de correção** (evento 110110) | Tem: evento `teCCe` com sequência, tela própria, coluna do protocolo na `NOTA_FISCAL`. | `NfeCartaCorrecaoService` (limite e sequência); ação no painel da nota (`AcoesNota.tsx`); sai na exportação CSV de `/fiscal/eventos`. Testes: `NfeCartaCorrecaoServiceTest`, `CartaCorrecaoEmitenteContratoTest`. | **Tem** | — |
 | **Inutilização de numeração** | Tem: `Inutilizar(modelo, série, início, fim, justificativa)`, tela própria, colunas `NF_*_INUTILIZACAO`. | `NfeInutilizacaoService`; modal em `Fiscal/Nfe.tsx`. Testes: `NfeInutilizacaoServiceTest`, `InutilizacaoFaixaContratoTest`, `InutilizacaoAuthorizeRoleTest`. | **Tem** | — |
 | **Aviso de certificado vencendo** | **Não funciona.** As opções `ALERTAR_VENCIMENTO` e `DIAS_ALERTA` estão declaradas, mas nenhum outro fonte as usa, e o aviso de "prestes a expirar" está comentado (`Controller.Venda.pas`). Só detecta certificado **já** vencido. | `fiscal:cert-health-check` diário às 06:30 grava alerta em `mcp_alertas_eventos` (limiar de 30 dias); KPI e alerta no Cockpit do Fiscal e validade em `/fiscal/config`. | **Parcial → feito neste PR** | Faltava avisar quem não abre `/fiscal`. **Feito:** e-mail ao dono da empresa por faixa (30, 15, 7, 1 dia e vencido), uma vez por faixa, atrás de `FISCAL_CERT_AVISO_EMAIL` (nasce desligado). UC-FCERT-08, `CertHealthCheckAvisoEmailTest`. |
-| **XML mensal ao contador** | **Não exporta nem envia ZIP.** Põe o contador em `autXML` na emissão para ele baixar da SEFAZ (`NFe.Gerador.Base.pas`), com o cadastro em `EMPRESA.CONTADOR_*`. | `PacoteXmlContadorService` monta o ZIP das autorizadas e canceladas do mês e manda por e-mail, uma vez por empresa e mês (`nfe_envios_contador`); comando `nfe:enviar-xml-contador` agendado no dia 5 às 07:00 atrás de `NFEBRASIL_ENVIO_XML_CONTADOR=false`. Teste `EnviarXmlContadorTest`. ZIP por seleção na lista de notas. | **Parcial** | **Pequeno, não feito aqui** (abaixo): o drawer "Enviar à contabilidade" do Cockpit está com o botão desligado e dados de exemplo (é o aceite que falta na US-NFE-073). |
+| **XML mensal ao contador** | **Não exporta nem envia ZIP.** Põe o contador em `autXML` na emissão para ele baixar da SEFAZ (`NFe.Gerador.Base.pas`), com o cadastro em `EMPRESA.CONTADOR_*`. | `PacoteXmlContadorService` monta o ZIP das autorizadas e canceladas do mês e manda por e-mail, uma vez por empresa e mês (`nfe_envios_contador`); comando `nfe:enviar-xml-contador` agendado no dia 5 às 07:00 atrás de `NFEBRASIL_ENVIO_XML_CONTADOR=false`. Teste `EnviarXmlContadorTest`. ZIP por seleção na lista de notas. | **Parcial** | **Pequeno, em andamento no PR #12753** (abaixo): o drawer "Enviar à contabilidade" do Cockpit está com o botão desligado e dados de exemplo (é o aceite que falta na US-NFE-073). |
 
 **Achado fora das seis:** o oimpresso **não** põe o contador em `autXML` na NF-e; o Delphi põe. Mexe no
 XML emitido, então pede smoke em homologação antes — item à parte.
@@ -42,8 +42,9 @@ XML emitido, então pede smoke em homologação antes — item à parte.
    `CockpitController` por uma leitura de `nfe_envios_contador` da empresa (últimas competências),
    criar `POST /fiscal/acoes/contador/enviar` (permissão `fiscal.config.edit`, throttle) que chama o
    `PacoteXmlContadorService` (já idempotente) e ligar o botão do `SendToContabilDrawer.tsx`.
-   Opcional: `GET` do ZIP do mês para quem não tem e-mail do contador. Ficou fora porque mexe na tela
-   do Cockpit do Fiscal (charter + casos próprios) e manda e-mail a terceiro; é outro intent.
+   Opcional: `GET` do ZIP do mês para quem não tem e-mail do contador. **Já está em andamento no
+   [PR #12753](https://github.com/wagnerra23/oimpresso.com/pull/12753)** (botões Eventos e Enviar p/
+   contabilidade na lista de NF-e, `ContabilidadeController`), aberto antes desta checagem — não duplicar.
 2. **Botão "Emitir devolução" no painel da nota** — a rota já existe; aparece só com a nota autorizada
    e a flag da empresa ligada.
 
