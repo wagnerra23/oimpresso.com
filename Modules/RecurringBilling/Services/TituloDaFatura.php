@@ -40,13 +40,16 @@ final class TituloDaFatura
         $vencimento = \Illuminate\Support\Carbon::parse($fatura->getAttribute('vencimento'));
         $numero = (string) $fatura->getAttribute('numero_documento');
         $contato = $fatura->getAttribute('contact_id');
+        $cliente = self::nomeDoCliente($businessId, $contato !== null ? (int) $contato : null);
 
         $titulo = app(CriaTituloAReceber::class)->criarAReceber(new NovoTituloAReceber(
             businessId: $businessId,
             contatoId: $contato !== null ? (int) $contato : null,
             valor: (string) $fatura->getAttribute('valor'),
             vencimento: $vencimento,
-            descricao: trim("{$descricaoPlano} · {$numero}"),
+            // O nome do cliente na descrição: a lista do Financeiro mostra e busca por ela (Contraparte),
+            // como a mensalidade da associada já faz (MensalidadesDaAssociada).
+            descricao: \Illuminate\Support\Str::limit(implode(' · ', array_filter([$cliente, trim($descricaoPlano), $numero], 'strlen')), 250, ''),
             origemTipo: 'recurring',
             origemId: (int) $fatura->getKey(),
             competenciaMes: $vencimento->format('Y-m'),
@@ -60,6 +63,21 @@ final class TituloDaFatura
         ));
 
         return (int) $titulo->getKey();
+    }
+
+    /** Nome do contato da fatura, só dentro da empresa dela (Tier 0); vazio quando não há. */
+    private static function nomeDoCliente(int $businessId, ?int $contatoId): string
+    {
+        if ($contatoId === null) {
+            return '';
+        }
+
+        $c = \Illuminate\Support\Facades\DB::table('contacts')
+            ->where('business_id', $businessId)
+            ->where('id', $contatoId)
+            ->first(['name', 'supplier_business_name']);
+
+        return trim((string) ($c->supplier_business_name ?? '') ?: (string) ($c->name ?? ''));
     }
 
     /**
