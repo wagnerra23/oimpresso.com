@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 232 |
-| UC com teste que os cita | 226 |
+| UC declarados | 234 |
+| UC com teste que os cita | 228 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -75,6 +75,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCERT-05 | cert-health-check (blade) | 🧪 aguarda veredito da lane |
 | UC-FCERT-06 | cert-health-check (blade) | 🧪 aguarda veredito da lane |
 | UC-FCERT-07 | cert-health-check (blade) | 🧪 aguarda veredito da lane |
+| UC-FCERT-08 | cert-health-check (blade) | 🧪 aguarda veredito da lane |
 | UC-FCFG-01 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-02 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-03 | Config | 🧪 aguarda veredito da lane |
@@ -96,6 +97,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCFG-19 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-20 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-21 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-22 | Config | 🧪 aguarda veredito da lane |
 | UC-FCKP-01 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-02 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-03 | Cockpit | 🧪 aguarda veredito da lane |
