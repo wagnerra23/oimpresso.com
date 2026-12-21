@@ -1,11 +1,4 @@
-<title>Financeiro a conferir</title>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:search" content="Protótipo da aba A conferir do Financeiro no ERP oimpresso: os títulos a receber que parecem errados e que a Jana não cobra até alguém arrumar. Resumo em três grupos (contas antigas, dado errado, falta celular), filtros por motivo, tabela paginada com seleção em lote, baixa como perda com prévia, títulos repetidos lado a lado, celular na linha e gaveta do título. Também chamada de conferência de cobranças ou títulos suspeitos.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<style>
-/* PROTÓTIPO — Financeiro › A conferir (substitui /forja/motor/conferencia)
+/* financeiro-conferir-page.jsx — Financeiro › A conferir (rota fin-conferir, aba ao lado de Cobrança) (substitui /forja/motor/conferencia)
    Pedido [W] 2026-12-21: "pode me explicar isso e fazer um grande redesign? o que precisa ter aqui? e onde deve ficar?"
    e, sobre a proposta (mover para uma aba do Financeiro, regra fica no motor), "Sim, comece".
    ONDE: aba "A conferir" da Visão Unificada (/financeiro/unificado?lente=conferir). A regra continua no motor
@@ -27,207 +20,20 @@
    a cobrança") · atraso escrito embaixo do vencimento · ordem "mais recente primeiro" · máscara do
    celular e Enter para salvar.
    Cores e tipo = Design System (prototipo-ui/design-system/colors_and_type.css, --color-*). Sidebar preta fixa
-   (UI-0023). Dados de exemplo, gerados no próprio arquivo. Fonte = este arquivo (ADR 0438). */
-:root{color-scheme:light;
---bg:oklch(1 0 0);--bg2:oklch(0.97 0.004 90);--card:oklch(1 0 0);--bd:oklch(0.92 0.006 90);
---tx:oklch(0.137 0.036 258.5);--dim:oklch(0.535 0.012 90);
---ac:oklch(0.55 0.15 295);--acfg:oklch(0.984 0.003 247.9);--acsoft:color-mix(in oklab,oklch(0.55 0.15 295) 12%,transparent);
---neg:oklch(0.51 0.19 18);--negs:oklch(0.97 0.02 18);--pos:oklch(0.51 0.12 162);--poss:oklch(0.97 0.02 162);
---warn:oklch(0.55 0.12 75);--warns:oklch(0.97 0.03 75);--info:oklch(0.50 0.13 244);--infos:oklch(0.97 0.02 244);
---sb:oklch(0.16 0.01 295);--sbt:oklch(0.80 0.008 295);--sbd:oklch(0.62 0.01 295);--sba:oklch(0.30 0.05 295)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
---bg:oklch(0.26 0.006 240);--bg2:oklch(0.235 0.010 240);--card:oklch(0.30 0.008 240);--bd:oklch(0.34 0.008 240);
---tx:oklch(0.965 0.004 240);--dim:oklch(0.74 0.008 240);--ac:oklch(0.7 0.15 295);--acfg:oklch(0.205 0.009 240);
---acsoft:color-mix(in oklab,oklch(0.7 0.15 295) 18%,transparent);
---neg:oklch(0.74 0.13 18);--negs:oklch(0.26 0.07 18);--pos:oklch(0.78 0.11 162);--poss:oklch(0.27 0.06 162);
---warn:oklch(0.80 0.10 75);--warns:oklch(0.27 0.06 75);--info:oklch(0.78 0.11 244);--infos:oklch(0.27 0.05 244)}}
-:root[data-theme=dark]{color-scheme:dark;
---bg:oklch(0.26 0.006 240);--bg2:oklch(0.235 0.010 240);--card:oklch(0.30 0.008 240);--bd:oklch(0.34 0.008 240);
---tx:oklch(0.965 0.004 240);--dim:oklch(0.74 0.008 240);--ac:oklch(0.7 0.15 295);--acfg:oklch(0.205 0.009 240);
---acsoft:color-mix(in oklab,oklch(0.7 0.15 295) 18%,transparent);
---neg:oklch(0.74 0.13 18);--negs:oklch(0.26 0.07 18);--pos:oklch(0.78 0.11 162);--poss:oklch(0.27 0.06 162);
---warn:oklch(0.80 0.10 75);--warns:oklch(0.27 0.06 75);--info:oklch(0.78 0.11 244);--infos:oklch(0.27 0.05 244)}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;color:inherit}
-.num{font-variant-numeric:tabular-nums}
-.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%}
-.sb{background:var(--sb);color:var(--sbt);padding:14px 10px;font-size:12.5px;position:sticky;top:0;height:100vh;overflow:auto}
-.sb b{display:block;color:#fff;font-size:13.5px;padding:4px 8px 14px}
-.sb h6{margin:14px 8px 4px;font-size:10.5px;font-weight:600;color:var(--sbd)}
-.sb a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;color:inherit;text-decoration:none}
-.sb a.on{background:var(--sba);color:#fff}
-.sb small{color:var(--sbd)}
-main{padding-block:18px 96px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));max-width:1280px;width:100%}
-.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px;color:var(--dim);border:1px dashed var(--bd);border-radius:8px;padding:6px 10px;margin-bottom:14px}
-.seg{display:inline-flex;border:1px solid var(--bd);border-radius:7px;overflow:hidden}
-.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;min-height:28px}
-.seg button[aria-pressed=true]{background:var(--ac);color:var(--acfg)}
-.crumb{font-size:11.5px;color:var(--dim)}
-h1{font-size:22px;font-weight:600;margin:2px 0 2px;line-height:1.2}
-.sub{color:var(--dim);margin:0 0 14px;max-width:80ch}
-.lentes{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:16px;overflow-x:auto}
-.lentes a{padding:8px 14px;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
-.lentes a.on{color:var(--tx);border-color:var(--ac);font-weight:600}
-.pill{font-size:11.5px;padding:0 7px;border-radius:99px;background:var(--warns);color:var(--warn);font-weight:600}
-.btn{border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 12px;cursor:pointer;min-height:32px;white-space:nowrap}
-.btn:hover{background:var(--bg2)}
-.btn.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
-.btn.d{color:var(--neg);border-color:color-mix(in oklab,var(--neg) 40%,var(--bd))}
-.btn.g{border-color:transparent;background:none}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.espera{border:1px solid color-mix(in oklab,var(--ac) 35%,var(--bd));background:var(--acsoft);border-radius:10px;padding:12px 14px;margin-bottom:16px}
-.espera h2{font-size:15px;margin:0 0 4px}
-.espera ul{list-style:none;margin:0;padding:0}
-.espera li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid color-mix(in oklab,var(--ac) 20%,transparent)}
-.espera li:first-child{border-top:0}
-.grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
-.gr{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:12px 14px;display:grid;gap:8px;align-content:space-between}
-.gr.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.grf{all:unset;cursor:pointer;display:grid;gap:2px;border-radius:6px}
-.grf:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
-.gr .cta{justify-self:start}
-.prog{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;border:1px solid color-mix(in oklab,var(--pos) 35%,var(--bd));background:var(--poss);color:var(--pos);border-radius:8px;padding:8px 12px;margin:-4px 0 14px}
-.prog .barra{flex:1 1 160px;margin:0;background:color-mix(in oklab,var(--pos) 15%,transparent)}
-.prog .barra i{background:var(--pos)}
-.toast button{all:unset;cursor:pointer;margin-left:12px;font-weight:600;text-decoration:underline}
-.corte{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
-.corte select{border:1px solid var(--bd);background:var(--bg);border-radius:7px;padding:4px 8px;min-height:32px}
-.gr .k{font-size:11.5px;color:var(--dim)}
-.gr .v{font-size:22px;font-weight:600;line-height:1.2}
-.gr .h{font-size:12.5px;color:var(--dim);margin-top:4px}
-.gr .h b{color:var(--tx);font-weight:500}
-.barra{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:6px}
-.barra i{display:block;height:100%;background:var(--ac)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chip{border:1px solid var(--bd);background:var(--card);border-radius:99px;padding:3px 10px;cursor:pointer;font-size:12.5px;min-height:28px}
-.chip[aria-pressed=true]{background:var(--acsoft);border-color:var(--ac)}
-.chip span{color:var(--dim);margin-left:5px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.tools input[type=search]{flex:1 1 240px;border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 10px;min-height:34px}
-.tools select{border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 8px;min-height:34px}
-.tools label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim)}
-.tw{border:1px solid var(--bd);border-radius:10px;overflow-x:auto;background:var(--card)}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{text-align:left;font-weight:500;color:var(--dim);font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--bd);background:var(--bg2);white-space:nowrap}
-td{padding:7px 10px;border-bottom:1px solid var(--bd);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-tbody tr[data-tr]{cursor:pointer}
-tbody tr[data-tr]:hover td{background:color-mix(in oklab,var(--bg2) 70%,transparent)}
-tbody tr.sel td{background:var(--acsoft)}
-td.r,th.r{text-align:right;white-space:nowrap}
-.cli{font-weight:500}
-.mut{color:var(--dim);font-size:11.5px}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:1px 3px 1px 0;white-space:nowrap}
-.t-velho{background:var(--bg2);color:var(--dim);border:1px solid var(--bd)}
-.t-erro{background:var(--negs);color:var(--neg)}
-.t-cel{background:var(--infos);color:var(--info)}
-.t-dono{background:var(--acsoft);color:var(--ac)}
-.grupo-cli td{background:var(--bg2);font-weight:600}
-.gcli{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;position:sticky;left:10px;max-width:calc(100vw - 72px)}
-.gcli .cel{font-weight:400}
-.so-cel{white-space:nowrap}
-.cel{display:inline-flex;gap:6px;align-items:center}
-.cel input{width:160px;border:1px solid var(--bd);background:var(--bg);border-radius:6px;padding:4px 8px;min-height:30px}
-.cel input[aria-invalid=true]{border-color:var(--neg)}
-.pag{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 2px;color:var(--dim);font-size:12.5px}
-.lote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);border-radius:12px;padding:8px 10px 8px 16px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;box-shadow:0 10px 30px rgb(0 0 0/.25);max-width:calc(100vw - 32px);z-index:20}
-.lote .btn{background:transparent;color:var(--bg);border-color:color-mix(in oklab,var(--bg) 35%,transparent)}
-.lote .btn.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
-.vazio{padding:40px 16px;text-align:center;color:var(--dim)}
-.vazio b{display:block;color:var(--tx);font-size:15px;margin-bottom:4px}
-.dw{position:fixed;inset:0;z-index:30;display:flex;justify-content:flex-end;background:rgb(0 0 0/.3)}
-.dw>section{width:min(520px,100vw);height:100%;background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column}
-.dw header{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px}
-.dw header h2{margin:0;font-size:15px}
-.dw .corpo{padding:14px 18px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start}
-.dw footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.bloco{border:1px solid var(--bd);border-radius:10px;padding:12px}
-.bloco h3{margin:0 0 6px;font-size:13.5px}
-.bloco p{margin:4px 0}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
-.kv dt{color:var(--dim)}
-.kv dd{margin:0}
-.campo{display:grid;gap:4px;font-size:12.5px}
-.campo input,.campo textarea{border:1px solid var(--bd);background:var(--bg);border-radius:7px;padding:6px 10px;min-height:34px}
-.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gemeo{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
-.gemeo:first-of-type{border-top:0}
-.aviso{font-size:12.5px;border-radius:8px;padding:8px 10px;background:var(--warns);color:var(--warn)}
-.modal{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.4);display:grid;place-items:center;padding:16px}
-.modal>section{background:var(--card);border-radius:12px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:18px;display:grid;gap:12px}
-.modal h2{margin:0;font-size:18px}
-.ab{display:grid;grid-template-columns:1fr auto auto;gap:6px 16px;font-size:12.5px;align-items:center}
-.ab .h{color:var(--dim);font-size:11.5px}
-.toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:50;background:var(--tx);color:var(--bg);border-radius:8px;padding:10px 14px;font-size:12.5px;max-width:calc(100vw - 32px)}
-.atraso{display:block;font-size:11px;color:var(--dim)}
-tbody tr.cur td{box-shadow:inset 0 1px 0 var(--ac),inset 0 -1px 0 var(--ac)}
-tbody tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ac),inset 0 1px 0 var(--ac),inset 0 -1px 0 var(--ac)}
-.par td{background:color-mix(in oklab,var(--negs) 70%,var(--card));font-size:12px}
-.par .gcli{font-weight:500}
-.feito{font-size:12.5px;margin:-8px 0 14px}
-.feito summary{cursor:pointer;color:var(--dim);padding:4px 0}
-.feito ul{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
-.feito li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:6px 10px;border-top:1px solid var(--bd)}
-.feito li:first-child{border-top:0}
-.feito li.desfeito{color:var(--dim);text-decoration:line-through}
-.pos{font-size:11.5px;color:var(--dim);white-space:nowrap}
-.kbd{font:11px "IBM Plex Mono",ui-monospace,monospace;border:1px solid var(--bd);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg2)}
-.atalhos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12.5px;align-items:center}
-.dica{font-size:11.5px;color:var(--dim);margin:6px 2px 0}
-@media(max-width:640px){
- .tw{overflow:visible;border:0;background:none}
- .tw table,.tw tbody{display:block}
- .tw thead{display:none}
- .tw tr[data-tr]{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"s c v" "s d d" "s m m" "s a a";gap:2px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:10px;margin-bottom:8px}
- .tw tr[data-tr] td{border:0;padding:0;background:none!important;box-shadow:none!important}
- .tw tr[data-tr] td:nth-child(1){grid-area:s}.tw tr[data-tr] td:nth-child(2){grid-area:c}
- .tw tr[data-tr] td:nth-child(4){grid-area:d}.tw tr[data-tr] td:nth-child(5){grid-area:v}
- .tw tr[data-tr] td:nth-child(6){grid-area:m}.tw tr[data-tr] td:nth-child(7){grid-area:a;display:block!important;padding-top:4px}
- .tw tr[data-tr].sel{border-color:var(--ac);background:var(--acsoft)}
- .tw tr[data-tr].cur{border-color:var(--ac)}
- .tw tr.grupo-cli,.tw tr.par{display:block;margin:12px 0 6px}
- .tw tr.grupo-cli td,.tw tr.par td{display:block;border:0;border-radius:8px;padding:8px 10px}
- .tw tr.grupo-cli td:first-child,.tw tr.par td:first-child{display:none}
- .gcli{position:static;max-width:none}
- .tw td.r{text-align:right}
- .dica{display:none}}
-@media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
-@media(min-width:641px){.so-cel{display:none}}
-@media(max-width:640px){.duas{grid-template-columns:1fr}.col-n,.col-a{display:none}}
-</style>
-
-<div class="app">
-<nav class="sb" aria-label="Menu do sistema">
-  <b>Empresa de exemplo</b>
-  <a href="#">Início</a><a href="#">Jana</a>
-  <h6>Cadastros</h6><a href="#">Clientes</a><a href="#">Produtos</a>
-  <h6>Comercial</h6><a href="#">Vendas</a><a href="#">CRM</a>
-  <h6>Finanças</h6>
-  <a href="#">Caixa de PDV</a><a href="#" class="on">Financeiro <small id="sbN"></small></a><a href="#">Banco</a><a href="#">Cobrança recorrente</a>
-  <h6>Fiscal</h6><a href="#">Notas fiscais</a>
-</nav>
-
-<main>
-  <div class="proto">
+   (UI-0023). Alinhado ao Financeiro de produção em 2026-12-21 ([W] "compare com a tela em produção"),
+   medido por estilo computado: título "Financeiro · Visão unificada" 22px, lentes Caixa/A receber/A pagar
+   como seletor no canto, "A conferir" é aba ao lado de Cobrança, menu oklch(0.21 0.025 295) 260px,
+   cabeçalho de tabela 10px maiúsculo, linha 34px. Dados de exemplo, gerados no próprio arquivo. Fonte = este arquivo (ADR 0438). Mora no app único oimpresso.com.html desde 2026-12-21
+   ([W] "todo protótipo deveria ficar no protótipo do oimpresso"); o HTML solto foi removido. */
+(function () {
+  const MARKUP = `<div class="proto">
     <span>Protótipo, dados de exemplo. Ver como:</span>
     <span class="seg" role="group" aria-label="Papel"><button id="vDono" aria-pressed="true">Dono</button><button id="vFin" aria-pressed="false">Financeiro</button></span>
-    <span class="seg" role="group" aria-label="Tema"><button id="tAuto" aria-pressed="true">Auto</button><button id="tClaro" aria-pressed="false">Claro</button><button id="tEscuro" aria-pressed="false">Escuro</button></span>
   </div>
-
-  <div class="crumb">Finanças › Financeiro</div>
-  <h1>Financeiro</h1>
   <p class="sub" id="sub"></p>
   <div class="prog" id="prog" hidden></div>
   <details class="feito" id="feito" hidden><summary id="feitoS"></summary><ul id="feitoL"></ul></details>
 
-  <nav class="lentes" aria-label="Lentes">
-    <a href="#">Caixa</a><a href="#">A receber</a><a href="#">A pagar</a>
-    <a href="#" class="on" aria-current="page">A conferir <span class="pill num" id="lenteN"></span></a>
-  </nav>
 
   <section class="espera" id="espera" aria-labelledby="esperaT">
     <h2 id="esperaT">Esperando você</h2>
@@ -250,17 +56,16 @@ tbody tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ac),inset 0 1px 0 var
   </table></div>
   <p class="dica">Teclado: <span class="kbd">J</span> <span class="kbd">K</span> anda, <span class="kbd">X</span> marca, <span class="kbd">Enter</span> abre, <span class="kbd">Shift</span> + clique marca um trecho. <button class="btn g" id="ajuda" style="min-height:0;padding:0 4px;font-size:11.5px">Ver todos os atalhos</button></p>
   <div class="pag"><span id="pagInfo"></span><span><button class="btn" id="ant">Anterior</button> <button class="btn" id="prox">Próxima</button></span></div>
-</main>
-</div>
-
+<span id="lenteN" hidden></span><span id="sbN" hidden></span>
 <div class="lote" id="lote" hidden></div>
 <div class="dw" id="dw" hidden></div>
 <div class="modal" id="modal" hidden></div>
-<div class="toast" id="toast" hidden role="status"></div>
+<div class="toast" id="toast" hidden role="status"></div>`;
 
-<script>
-{
-const $=s=>document.querySelector(s);
+  function iniciar(root, signal) {
+    const on = (t, f) => document.addEventListener(t, f, { signal });
+
+const $=s=>root.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const dt=d=>d.split('-').reverse().join('/');
@@ -456,18 +261,18 @@ function salvaCel(b){
  const livres=n.filter(t=>t.fora).length,presos=n.length-livres;
  $('#dw').hidden=true;render();toast(`Celular salvo para ${c.nome}. ${livres} título${livres===1?'':'s'} voltou${livres===1?'':'ram'} para a cobrança${presos?`; ${presos} segue${presos>1?'m':''} aqui por outro motivo`:''}.`)}
 /* máscara (00) 90000-0000 enquanto digita; o servidor normaliza de novo (CelularDoContato) */
-document.addEventListener('input',e=>{const i=e.target;if(i.inputMode!=='tel')return;i.removeAttribute('aria-invalid');const d=i.value.replace(/\D/g,'').slice(0,11);
+root.addEventListener('input',e=>{const i=e.target;if(i.inputMode!=='tel')return;i.removeAttribute('aria-invalid');const d=i.value.replace(/\D/g,'').slice(0,11);
  i.value=d.length<3?d:d.length<7?`(${d.slice(0,2)}) ${d.slice(2)}`:d.length<11?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.inputMode==='tel'){const b=e.target.parentElement.querySelector('[data-salva]');if(b){e.preventDefault();b.click()}}});
+on('keydown',e=>{if(e.key==='Enter'&&e.target.inputMode==='tel'){const b=e.target.parentElement.querySelector('[data-salva]');if(b){e.preventDefault();b.click()}}});
 
-document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if(!b)return;const d=b.dataset;
+root.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if(!b)return;const d=b.dataset;
  if(b.id==='desfaz'){const u=desfazer;desfazer=null;$('#toast').hidden=true;if(u)u();return}
  if(d.g!==undefined){grupo=grupo===d.g?null:d.g;motivo=null;pag=0;render();return}
  if(d.cta){const k=d.cta;grupo=k;motivo=null;pag=0;
   if(k==='velho'&&papel==='dono'){render();perda(vivos().filter(t=>t.mot.includes('vencido_ha_mais_de_um_ano')));return}
   if(k==='velho'){const n=vivos().filter(t=>doGrupo(t,'velho')).length;render();toast(`${n} contas antigas mandadas ao dono, nas decisões dele.`);return}
   if(k==='erro'){ordem='valor';$('#ordem').value='valor';agrupar=false;$('#agrupar').checked=false;render();const p=filtrados()[0];if(p)gaveta(p);return}
-  if(k==='cel'){agrupar=true;$('#agrupar').checked=true;motivo='sem_celular';render();const i=document.querySelector('.grupo-cli input');if(i){i.scrollIntoView({block:'center'});i.focus()}return}}
+  if(k==='cel'){agrupar=true;$('#agrupar').checked=true;motivo='sem_celular';render();const i=root.querySelector('.grupo-cli input');if(i){i.scrollIntoView({block:'center'});i.focus()}return}}
  if(d.m!==undefined){motivo=d.m||null;pag=0;render();return}
  if(d.esp!==undefined){const x=espera.splice(+d.esp,1)[0];if(d.ok){x.t.valor=x.para;x.t.aberto=x.para}render();toast(d.ok?'Valor novo confirmado.':'Mantido o valor antigo.');return}
  if(d.sel){const pgL=filtrados().slice(pag*POR,pag*POR+POR);
@@ -489,7 +294,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr'
  if(b.id==='ant'){pag--;render();scrollTo(0,0);return}
  if(b.id==='prox'){pag++;render();scrollTo(0,0);return}
  if(b.tagName==='TR'&&d.tr&&!e.target.closest('input,button')){const t=T.find(x=>x.id===+d.tr);cur=filtrados().slice(pag*POR,pag*POR+POR).indexOf(t);render();gaveta(t)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#dw').hidden=true}});
+on('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#dw').hidden=true}});
 /* teclado para quem trabalha a fila: J/K anda, X marca, Enter abre, / busca, ? atalhos */
 function ajuda(){$('#modal').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="aT"><h2 id="aT">Atalhos</h2><div class="atalhos">
  <span><span class="kbd">J</span> <span class="kbd">K</span></span><span>Próximo e anterior (na lista e dentro da gaveta)</span>
@@ -499,14 +304,14 @@ function ajuda(){$('#modal').innerHTML=`<section role="dialog" aria-modal="true"
  <span><span class="kbd">/</span></span><span>Vai para a busca</span>
  <span><span class="kbd">Esc</span></span><span>Fecha a gaveta ou esta janela</span></div>
  <div style="display:flex;justify-content:flex-end"><button class="btn p" id="aOk">Entendi</button></div></section>`;$('#modal').hidden=false;$('#aOk').focus();$('#aOk').onclick=()=>{$('#modal').hidden=true}}
-document.addEventListener('keydown',e=>{
+on('keydown',e=>{
  const el=e.target;if(e.ctrlKey||e.metaKey||e.altKey)return;
  if((el.tagName==='INPUT'&&el.type!=='checkbox')||el.tagName==='TEXTAREA'||el.tagName==='SELECT')return;
  if(!$('#modal').hidden)return;
  const k=e.key.toLowerCase();
  if(!$('#dw').hidden){if(k==='j'){$('#dwProx')?.click()}else if(k==='k'){$('#dwAnt')?.click()}return}
  const pg=filtrados().slice(pag*POR,pag*POR+POR);
- if(k==='j'||k==='k'){e.preventDefault();cur=k==='j'?Math.min(pg.length-1,cur+1):Math.max(0,cur-1);render();document.querySelector('tr.cur')?.scrollIntoView({block:'nearest'});return}
+ if(k==='j'||k==='k'){e.preventDefault();cur=k==='j'?Math.min(pg.length-1,cur+1):Math.max(0,cur-1);render();root.querySelector('tr.cur')?.scrollIntoView({block:'nearest'});return}
  if(k==='x'&&pg[cur]){const id=pg[cur].id;sel.has(id)?sel.delete(id):sel.add(id);ultSel=id;render();return}
  if(e.key==='Enter'&&el.tagName!=='BUTTON'&&pg[cur]){gaveta(pg[cur]);return}
  if(e.key==='/'){e.preventDefault();$('#busca').focus();return}
@@ -516,8 +321,30 @@ $('#ordem').onchange=e=>{ordem=e.target.value;render()};
 $('#agrupar').onchange=e=>{agrupar=e.target.checked;pag=0;render()};
 const verComo=p=>{papel=p;sel.clear();$('#vDono').setAttribute('aria-pressed',p==='dono');$('#vFin').setAttribute('aria-pressed',p!=='dono');render()};
 $('#vDono').onclick=()=>verComo('dono');$('#vFin').onclick=()=>verComo('fin');
-const tema=(t,b)=>{const r=document.documentElement;t?r.setAttribute('data-theme',t):r.removeAttribute('data-theme');['#tAuto','#tClaro','#tEscuro'].forEach(x=>$(x).setAttribute('aria-pressed',x===b))};
-$('#tAuto').onclick=()=>tema(null,'#tAuto');$('#tClaro').onclick=()=>tema('light','#tClaro');$('#tEscuro').onclick=()=>tema('dark','#tEscuro');
 render();
-}
-</script>
+
+  }
+
+  function FinConferirPage() {
+    const ref = React.useRef(null);
+    React.useEffect(() => {
+      const ac = new AbortController();
+      ref.current.innerHTML = MARKUP;
+      iniciar(ref.current, ac.signal);
+      return () => ac.abort();
+    }, []);
+    return (
+      <div className="os-page fin-root" data-screen-label="Financeiro · A conferir">
+        <div className="os-page-h fin-hero">
+          <div className="os-page-h-l">
+            <h1>Financeiro <span className="fin-hero-title-sub">· A conferir</span></h1>
+            <p>Dezembro 2026 · ROTA LIVRE · títulos que a Jana não cobra até alguém resolver</p>
+          </div>
+        </div>
+        {window.PageHeaderNav && <window.PageHeaderNav route={window.__route || "fin-conferir"} />}
+        <div className="fcf-root" ref={ref} />
+      </div>);
+  }
+
+  window.FinConferirPage = FinConferirPage;
+})();

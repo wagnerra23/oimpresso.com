@@ -916,6 +916,7 @@ function App() {
   if (route === "fin-pcontas") content = <window.FinanceiroPage initialTela="pcontas" />;else
   if (route === "fin-impostos") content = <window.FinanceiroPage initialTela="impostos" />;else
   if (route === "cobranca") content = <window.CobrancaPage />;else
+  if (route === "fin-conferir") content = <window.FinConferirPage />;else
   if (route === "payment-gateways") content = <window.PaymentGatewaysPage />;else
   if (route === "sells-pg-preview") content = <window.SellsCobrancaPreviewPage />;else
   if (route === "compras") content = <window.ComprasPage />;else
@@ -990,6 +991,7 @@ function App() {
   if (route === "rb-assinaturas") content = <window.CobrancaRecorrentePage view="assinaturas" />;else
   if (route === "rb-planos") content = <window.CobrancaRecorrentePage view="planos" />;else
   if (route === "rb-faturas") content = <window.CobrancaRecorrentePage view="faturas" />;else
+  if (route === "rb-reajustes") content = <window.CobrancaRecorrentePage view="reajustes" />;else
   if (route === "rb-config") content = <window.CobrancaRecorrentePage view="config" />;else
   if (route === "fiscal") content = <window.FiscalPage view="notas" />;else
   if (route === "fiscal-nfe" || route === "nfe") content = <window.FiscalPage view="nfe" />;else

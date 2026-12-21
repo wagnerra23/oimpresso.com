@@ -125,6 +125,7 @@ const MENU = [
     // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+      { id: "fin-conferir", icon: "shield", label: "A conferir" },
       { id: "fin-fluxo",   icon: "chart",  label: "Fluxo de caixa" },
       { id: "fin-dre",     icon: "doc",    label: "DRE" },
       { id: "fin-impostos", icon: "receipt", label: "Impostos e obrigações" },
@@ -147,6 +148,7 @@ const MENU = [
     { id: "recurring",  icon: "refresh", label: "Cobrança Recorrente", ghosts: [
       { id: "rb-planos",  icon: "folder",  label: "Planos" },
       { id: "rb-faturas", icon: "receipt", label: "Faturas" },
+      { id: "rb-reajustes", icon: "chart", label: "Reajustes" },
       { id: "rb-config",  icon: "cog",     label: "Configurações" },
     ]},
   ]},
@@ -651,6 +653,7 @@ const FIN_SUBNAV_RELATORIOS = [
 const FIN_SUBNAV = [
   { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
   { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+  { id: "fin-conferir",icon: "shield",  label: "A conferir" },
   { id: "fin-despesas",icon: "receipt", label: "Despesas" },
   { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
   { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },
