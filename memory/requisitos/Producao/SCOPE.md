@@ -5,6 +5,7 @@ migracao_ui: "concluido — telas internas em Inertia; 2 Blade de propósito, fo
 contains:
   - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões; sem item de sidebar enquanto não houver tela)"
   - "InstallController — instalação 1-clique (ADR 0024)"
+  - "OrdensController + OrdensDeServico — lista geral de Ordens de Serviço em /producao/ordens, só leitura, sobre as 4 fontes de OS (service_orders, repair_job_sheets, comvis_os, pcp_ordens), cada uma atrás do gate do módulo dono; flag useV2OrdensServico (UC-PCOS-01..05, decisão [W] 2026-12-21)"
   - "RoteirosController — roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
   - "PostosController — postos, máquinas e veículos, com os motivos de pausa e de refugo do posto (UC-PCV-33, E03)"
   - "PostoOperadoresController + OperadoresDoPosto — operadores de cada posto em pcp_posto_operadores (US-PCP-030 · UC-FLX-08): posto com cadastro só aceita um deles como responsável no Liberar e para começar a etapa; posto sem cadastro segue como antes"

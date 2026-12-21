@@ -400,6 +400,8 @@ class SellsV3Controller extends Controller
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
+            'nota' => (string) ($l->sell_line_note ?? ''),
         ];
     }
 

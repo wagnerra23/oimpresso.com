@@ -120,17 +120,19 @@ const MENU = [
     ]},
   ]},
   { group: "FINANÇAS", items: [
-    // [W] 2026-12-10 (ADR 0494): "Caixa do PDV" — "Caixa" sozinho confundia com o Fluxo de caixa.
-    { id: "venda-caixa", icon: "cash", label: "Caixa do PDV" },
+    // [W] 2026-12-21: volta a ser só "Caixa" (revê o "Caixa do PDV" de 2026-12-10, ADR 0494):
+    // há cliente de retaguarda que também usa o caixa, como a oficina mecânica, e não tem PDV.
+    { id: "venda-caixa", icon: "cash", label: "Caixa" },
     // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+      { id: "fin-conferir", icon: "shield", label: "A conferir" },
+      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-fluxo",   icon: "chart",  label: "Fluxo de caixa" },
       { id: "fin-dre",     icon: "doc",    label: "DRE" },
       { id: "fin-impostos", icon: "receipt", label: "Impostos e obrigações" },
       { id: "fin-receber",  icon: "cash",    label: "Contas a receber" },
       { id: "fin-pagar",    icon: "cash",    label: "Contas a pagar" },
-      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-dda",       icon: "receipt", label: "Boletos DDA e pagamento" },
       { id: "fin-cc-orcado", icon: "chart",  label: "Centro de custo e orçado" },
       { id: "fin-contabil",  icon: "book",   label: "Contabilidade" },
@@ -147,6 +149,7 @@ const MENU = [
     { id: "recurring",  icon: "refresh", label: "Cobrança Recorrente", ghosts: [
       { id: "rb-planos",  icon: "folder",  label: "Planos" },
       { id: "rb-faturas", icon: "receipt", label: "Faturas" },
+      { id: "rb-reajustes", icon: "chart", label: "Reajustes" },
       { id: "rb-config",  icon: "cog",     label: "Configurações" },
     ]},
   ]},
@@ -243,10 +246,7 @@ const MENU = [
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
     // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
     { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
-    // Modo Suporte (ADR 0305/0309 · nasce no core, group 'sistema', order 90)
-    { id: "suporte",     icon: "shield", label: "Suporte", ghosts: [
-      { id: "suporte-visao", icon: "users", label: "Visão do cliente" },
-    ]},
+    // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },
       { id: "comissionados", icon: "cash",   label: "Comissionados" },
@@ -651,6 +651,7 @@ const FIN_SUBNAV_RELATORIOS = [
 const FIN_SUBNAV = [
   { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
   { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+  { id: "fin-conferir",icon: "shield",  label: "A conferir", n: 1680 },
   { id: "fin-despesas",icon: "receipt", label: "Despesas" },
   { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
   { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },

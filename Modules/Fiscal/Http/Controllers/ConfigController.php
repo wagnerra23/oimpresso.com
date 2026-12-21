@@ -238,6 +238,10 @@ class ConfigController extends Controller
             'serie'         => $c?->serie_default,
             'cnae'          => $c?->cnae,
             'temCertificado' => (bool) $c?->cert_id,
+            // pTotTribSN da DPS do ME/EPP; vazio = a emissão do ME/EPP recusa antes da Sefin.
+            'aliquotaSimplesNacional' => $c?->aliquota_simples_nacional !== null
+                ? number_format((float) $c->aliquota_simples_nacional, 2, '.', '')
+                : null,
             // Classificação do serviço padrão no leiaute RTC (US-NFSE-024), editada em
             // POST /nfse/configuracao/classificacao.
             'classificacao' => [

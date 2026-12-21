@@ -1515,6 +1515,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoOperadoresDoPostoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemPorItemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemSituacaoRotasContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoOrdensContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoPostosOperadoresTelaTest.php \
             Modules/Producao/Tests/Feature/ProducaoPrazoPelaFilaContratoTest.php \

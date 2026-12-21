@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 396 |
-| UC com teste que os cita | 389 |
+| UC declarados | 397 |
+| UC com teste que os cita | 390 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -442,6 +442,7 @@ authority: generated
 | UC-V430 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V431 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V432 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V433 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V434 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V435 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1446,
-    "edges": 1956,
+    "nodes": 1447,
+    "edges": 1957,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 882,
+      "component": 883,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 891,
+      "hasComponent": 892,
       "dependsOn": 246,
       "delegatesTo": 197,
       "migratesTo": 1,
@@ -7519,6 +7519,13 @@
       "module": "Producao",
       "name": "OrdemSituacaoController",
       "desc": "ações de tela da OS por item em JSON: Liberar, Refazer e Cancelar item (POST ordens/{id}/liberar|refazer|cancelar); pacote + producao.access na rota, papel do motor FSM (producao.liberar · vendas.gerente) na ação; a Ficha da OS chama"
+    },
+    {
+      "id": "component:Producao/OrdensController + OrdensDeServico",
+      "type": "component",
+      "module": "Producao",
+      "name": "OrdensController + OrdensDeServico",
+      "desc": "lista geral de Ordens de Serviço em /producao/ordens, só leitura, sobre as 4 fontes de OS (service_orders, repair_job_sheets, comvis_os, pcp_ordens), cada uma atrás do gate do módulo dono; flag useV2OrdensServico (UC-PCOS-01..05, decisão [W] 2026-12-21)"
     },
     {
       "id": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
@@ -21644,6 +21651,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/OrdemSituacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/OrdensController + OrdensDeServico",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -356,9 +356,10 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 - **Por quê:** `/fiscal/nfse` existia e tinha permissão, mas não tinha entrada no menu: a gráfica que emite
   NFS-e só chegava lá pela URL.
-- **Aceite:** quem tem `fiscal.nfse.view` vê "Notas de serviço" no menu Fiscal, levando a `/fiscal/nfse`;
-  quem não tem, não vê.
-- **Teste:** `MenuPermissaoTest` — dataset `'Notas de serviço' => ['fiscal.nfse.view', '/fiscal/nfse']` (UC-FNFSE-18).
+- **Aceite:** quem tem `fiscal.nfse.view` vê a aba "NFS-e" na entrada Fiscal da sidebar, levando a `/fiscal/nfse`;
+  quem não tem, não vê. (Até 2026-12-21 era o item solto "Notas de serviço"; [W] juntou o Fiscal numa
+  entrada só, com as sub-telas como abas.)
+- **Teste:** `MenuPermissaoTest` — dataset `'NFS-e' => ['fiscal.nfse.view', ['/fiscal/nfse']]` (UC-FNFSE-18).
 - **Status:** 🧪
 
 ## Como rodar a suíte
@@ -368,6 +369,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+- 2026-12-21 · [W+C] `UC-FNFSE-18` — o item solto "Notas de serviço" vira a aba "NFS-e" da entrada Fiscal ([W]: "Fiscal vira uma entrada só com abas"). Aceite e teste reescritos; os outros UC não mudam.
 - 2026-12-18 · [W+C] `UC-FNFSE-20` — a NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04). Os UC-FNFSE-01..19 não mudam.
 - 2026-12-14 · [F+C] `UC-FNFSE-19` — a linha abre a gaveta da NFS-e, na forma do protótipo. Nasceu como 18 no branch e foi renumerado: o 18 foi usado no mesmo dia pela entrada de menu.
 - 2026-12-14 · [C] Onda E: `UC-FNFSE-18` — entrada "Notas de serviço" no menu Fiscal. Os UC-FNFSE-01..17 não mudam.

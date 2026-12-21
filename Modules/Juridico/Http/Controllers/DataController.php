@@ -95,7 +95,8 @@ class DataController extends Controller
         $gestao = [
             'juridico.escritorio.gestao.plano' => ['Plano e cobrança', 'fa fa-credit-card', 'superadmin.access_package_subscriptions'],
             'juridico.escritorio.gestao.equipe' => ['Equipe e acessos', 'fa fa-users', 'user.view'],
-            'juridico.escritorio.gestao.auditoria' => ['Auditoria', 'fa fa-shield', 'user.view'],
+            // [W] 2026-12-21: nome próprio, para não repetir a "Auditoria" do módulo Auditoria no mesmo grupo.
+            'juridico.escritorio.gestao.auditoria' => ['Auditoria do escritório', 'fa fa-shield', 'user.view'],
         ];
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($itens, $gestao, $user) {
