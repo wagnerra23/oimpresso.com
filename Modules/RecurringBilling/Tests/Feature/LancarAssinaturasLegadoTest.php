@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Modules\RecurringBilling\Services\EmpresaDeCobranca;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/*
+ * rb:lancar-assinaturas-legado — uma assinatura mensal por cliente importado do Delphi
+ * ([W] 2026-12-21, "lance as assinaturas da 247 com simulação"). Tenant 98; o 99 é o adversário
+ * e tem cliente com o MESMO documento, que não pode ganhar assinatura.
+ * Documentos fictícios de teste (sequências inventadas, sem dígito verificador). # pii-allowlist
+ */
+
+const LAL_DOC_A = '11222333000181'; // pii-allowlist (CNPJ fictício de teste)
+const LAL_DOC_B = '22333444000155'; // pii-allowlist (CNPJ fictício de teste)
+const LAL_DOC_C = '33444555000166'; // pii-allowlist (CNPJ fictício de teste)
+const LAL_DOC_D = '44555666000177'; // pii-allowlist (CNPJ fictício de teste)
+
+function lalPacote(int $biz): void
+{
+    $pacote = DB::table('packages')->where('name', EmpresaDeCobranca::PACOTE_NOME)->value('id')
+        ?? DB::table('packages')->insertGetId([
+            'name' => EmpresaDeCobranca::PACOTE_NOME, 'description' => 'teste', 'location_count' => 0, 'user_count' => 0,
+            'product_count' => 0, 'invoice_count' => 0, 'interval' => 'years', 'interval_count' => 10, 'trial_days' => 0,
+            'price' => 0, 'custom_permissions' => '{}', 'created_by' => 1, 'sort_order' => 0, 'is_active' => 1,
+            'is_private' => 1, 'is_one_time' => 0, 'enable_custom_link' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    DB::table('subscriptions')->insert([
+        'business_id' => $biz, 'package_id' => $pacote, 'start_date' => now()->toDateString(),
+        'end_date' => now()->addYear()->toDateString(), 'package_price' => 0, 'package_details' => '{}',
+        'created_id' => 1, 'paid_via' => 'offline', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function lalContato(int $biz, string $doc, string $status = 'active'): int
+{
+    return (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer',
+        'name' => 'Mensalista '.uniqid(), 'mobile' => '', 'contact_id' => 'LAL-'.uniqid(), 'legacy_id' => $doc,
+        'contact_status' => $status, 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+}
+
+function lalArquivo(array $linhas): string
+{
+    $f = tempnam(sys_get_temp_dir(), 'lal');
+    file_put_contents($f, json_encode($linhas));
+
+    return $f;
+}
+
+function lalRodar(int $biz, string $arquivo, array $extra = []): int
+{
+    return Artisan::call('rb:lancar-assinaturas-legado', array_merge([
+        'business' => $biz, 'arquivo' => $arquivo, '--inicio' => '2027-01',
+    ], $extra));
+}
+
+function lalAssinaturas(int $biz)
+{
+    return DB::table('rb_subscriptions')->where('business_id', $biz)->whereNull('deleted_at')->orderBy('id')->get();
+}
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Precisa do schema real (MySQL do CT 100).');
+    }
+    $this->biz = (int) $this->seededTenant()->id;
+    $this->adv = (int) $this->seededSupportClientTenant()->id;
+    DB::table('rb_subscriptions')->whereIn('business_id', [$this->biz, $this->adv])->delete();
+    DB::table('contacts')->whereIn('business_id', [$this->biz, $this->adv])
+        ->whereIn('legacy_id', [LAL_DOC_A, LAL_DOC_B, LAL_DOC_C, LAL_DOC_D])->delete();
+    lalPacote($this->biz);
+
+    $this->a = lalContato($this->biz, LAL_DOC_A);
+    $this->b = lalContato($this->biz, LAL_DOC_B);
+    $this->c = lalContato($this->biz, LAL_DOC_C, 'inactive');
+    $this->advContato = lalContato($this->adv, LAL_DOC_D);
+    $this->arquivo = lalArquivo([
+        ['documento' => LAL_DOC_A, 'codigo' => '101-1', 'valor' => '150.5', 'dia' => 10],
+        ['documento' => LAL_DOC_B, 'codigo' => '102-4', 'valor' => '89.90', 'dia' => 31],
+        ['documento' => LAL_DOC_C, 'codigo' => '103-1', 'valor' => '50.00', 'dia' => 15],
+        // Documento que só existe na empresa 99: não pode virar assinatura em lugar nenhum.
+        ['documento' => LAL_DOC_D, 'codigo' => '104-1', 'valor' => '70.00', 'dia' => 20],
+        ['documento' => LAL_DOC_A, 'codigo' => '101-1', 'valor' => '150.50', 'dia' => 10],
+        ['documento' => '123', 'codigo' => '105-1', 'valor' => '10,00', 'dia' => 40],
+    ]);
+});
+
+it('sem --apply só mostra: nada grava em nenhuma empresa', function () {
+    expect(lalRodar($this->biz, $this->arquivo))->toBe(0);
+    $saida = Artisan::output();
+
+    expect(lalAssinaturas($this->biz))->toHaveCount(0)
+        ->and(lalAssinaturas($this->adv))->toHaveCount(0)
+        ->and($saida)->toContain('criar: 2')
+        ->and($saida)->toContain('cliente_inativo: 1')
+        ->and($saida)->toContain('cliente_nao_encontrado: 1')
+        ->and($saida)->toContain('cliente_repetido_no_arquivo: 1')
+        ->and($saida)->toContain('linha_invalida: 1')
+        ->and($saida)->toContain('total mensal das que serão criadas: 240.40');
+});
+
+it('com --apply grava uma assinatura por cliente, como a tela grava, e rodar de novo não duplica', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true]))->toBe(0);
+    $subs = lalAssinaturas($this->biz);
+    expect($subs)->toHaveCount(2);
+
+    $a = $subs->first(fn ($s) => (int) $s->contact_id === $this->a);
+    $metaA = json_decode((string) $a->metadata, true);
+    expect($a->status)->toBe('active')
+        ->and($a->plan_id)->toBeNull()
+        ->and($a->payment_method)->toBe('boleto')
+        ->and($a->next_due_date)->toBe('2027-01-10')
+        ->and($a->start_date)->toBe('2027-01-10')
+        ->and($a->billing_anchor_date)->toBe('2027-01-10')
+        ->and($metaA['valor'])->toBe('150.50')
+        ->and($metaA['ciclo'])->toBe('mensal')
+        ->and($metaA['origem'])->toBe(['fonte' => 'delphi:mensalidade', 'codigo' => '101-1'])
+        ->and($metaA['nota'])->toBe(['tipo' => 'nfse', 'servico' => '1.05', 'descricao' => null]);
+
+    // Dia 31 em janeiro fica 31; o gerador cuida dos meses curtos.
+    $b = $subs->first(fn ($s) => (int) $s->contact_id === $this->b);
+    expect($b->next_due_date)->toBe('2027-01-31')
+        ->and(json_decode((string) $b->metadata, true)['valor'])->toBe('89.90');
+
+    expect(lalAssinaturas($this->adv))->toHaveCount(0);
+
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain('ja_tem_assinatura: 2')
+        ->and(lalAssinaturas($this->biz))->toHaveCount(2);
+});
+
+it('--pular deixa os códigos fora, e o mês de início de fevereiro respeita o fim do mês', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--pular' => '101-1', '--inicio' => '2027-02']))->toBe(0);
+    $subs = lalAssinaturas($this->biz);
+
+    expect($subs)->toHaveCount(1)
+        ->and((int) $subs->first()->contact_id)->toBe($this->b)
+        ->and($subs->first()->next_due_date)->toBe('2027-02-28');
+});
+
+it('empresa que não assina o pacote de cobrança é recusada sem gravar', function () {
+    lalContato($this->adv, LAL_DOC_A);
+
+    expect(lalRodar($this->adv, $this->arquivo, ['--apply' => true]))->toBe(1)
+        ->and(lalAssinaturas($this->adv))->toHaveCount(0);
+});
+
+it('sem --inicio ou com serviço fora da LC 116 não grava', function () {
+    expect(Artisan::call('rb:lancar-assinaturas-legado', ['business' => $this->biz, 'arquivo' => $this->arquivo, '--apply' => true]))->toBe(1)
+        ->and(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--servico' => 'x']))->toBe(1)
+        ->and(lalAssinaturas($this->biz))->toHaveCount(0);
+});
