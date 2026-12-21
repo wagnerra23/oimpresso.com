@@ -451,3 +451,19 @@ it('UC-MOTOR-506 · passar uma área para outra pessoa é do Jana Pro: sem ele, 
     rspPlano([98, 99]);
     expect(app(ResponsaveisDoMotor::class)->areasDe(98, 8))->toBe(['financeiro']);
 });
+
+it('UC-JUNICA-84 · Ajustes › Quem responde recebe o plano, as áreas e só gente da própria empresa', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $tela = app(ResponsaveisDoMotor::class)->paraTela(98, 7);
+
+    expect($tela['pro'])->toBeTrue()
+        ->and(array_column($tela['areas'], 'area'))->toBe(array_keys(ResponsaveisDoMotor::ROTULOS))
+        ->and($tela['areas'][0])->toBe(['area' => 'financeiro', 'rotulo' => 'Financeiro', 'descricao' => ResponsaveisDoMotor::DESCRICOES['financeiro'], 'user_id' => 8])
+        ->and($tela['areas'][1]['user_id'])->toBeNull()
+        // O dono não aparece na lista (ele é o "Você"), e ninguém da empresa 99 entra.
+        ->and(array_column($tela['equipe'], 'id'))->toBe([8, 9]);
+
+    rspPlano([99]);
+    expect(app(ResponsaveisDoMotor::class)->paraTela(98, 7)['pro'])->toBeFalse()
+        ->and(array_column(app(ResponsaveisDoMotor::class)->paraTela(99, 7)['equipe'], 'id'))->toBe([30]);
+});

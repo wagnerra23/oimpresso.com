@@ -44,6 +44,16 @@ final class ResponsaveisDoMotor
         'pessoas'    => 'Pessoas',
     ];
 
+    /** O que cada área traz, para o dono saber o que está passando (Ajustes › Quem responde). */
+    public const DESCRICOES = [
+        'financeiro' => 'Cobrança, lembrete de vencimento, extrato e furo de caixa',
+        'fiscal'     => 'Nota recusada, manifestação, certificado e NFS-e da mensalidade',
+        'producao'   => 'OS atrasada, arte esperando o cliente, instalação e refugo',
+        'compras'    => 'Fornecedor atrasado e reposição de estoque',
+        'comercial'  => 'Orçamento parado, cliente sumido, WhatsApp e e-mail sem resposta',
+        'pessoas'    => 'Ponto e férias',
+    ];
+
     /**
      * Tipo da ação => área. Dinheiro que sai, preço, margem, meta de venda e o que o dono pediu na
      * conversa ficam em `dono` e não vão para ninguém (ADR 0506 item 5). Tipo novo precisa entrar
@@ -162,6 +172,42 @@ final class ResponsaveisDoMotor
         }
 
         return $lista;
+    }
+
+    /**
+     * Ajustes › Quem responde, na tela única da Jana (UC-JUNICA-84): o plano, uma linha por área com
+     * quem responde hoje, e as pessoas da empresa que o dono pode escolher (sem ele mesmo, que é o
+     * "Você" da tela). Só o dono recebe isto: quem chama já conferiu.
+     *
+     * @return array{pro: bool, areas: list<array{area: string, rotulo: string, descricao: string, user_id: int|null}>, equipe: list<array{id: int, nome: string}>}
+     */
+    public function paraTela(int $businessId, int $donoId): array
+    {
+        $areas = [];
+        foreach ($this->lista($businessId) as $area => $userId) {
+            $areas[] = ['area' => $area, 'rotulo' => self::ROTULOS[$area], 'descricao' => self::DESCRICOES[$area], 'user_id' => $userId];
+        }
+
+        $equipe = [];
+        if ($businessId > 0) {
+            $q = DB::table('users')->where('business_id', $businessId)->where('id', '!=', $donoId);
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $q->whereNull('deleted_at');
+            }
+            if (Schema::hasColumn('users', 'status')) {
+                $q->where('status', 'active');
+            }
+            if (Schema::hasColumn('users', 'user_type')) {
+                $q->where('user_type', 'user');
+            }
+            $colunas = Schema::hasColumn('users', 'surname') ? ['id', 'first_name', 'surname'] : ['id', 'first_name'];
+            foreach ($q->orderBy('first_name')->limit(200)->get($colunas) as $u) {
+                $nome = trim((string) $u->first_name.' '.(string) ($u->surname ?? ''));
+                $equipe[] = ['id' => (int) $u->id, 'nome' => $nome !== '' ? $nome : 'Usuário '.$u->id];
+            }
+        }
+
+        return ['pro' => $this->plano->ehPro($businessId), 'areas' => $areas, 'equipe' => $equipe];
     }
 
     /**

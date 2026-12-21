@@ -205,6 +205,8 @@ class MotorController extends Controller
             // Decisão [W] 2026-12-14: valores de título que o financeiro mudou, à espera do dono.
             'valoresParaConfirmar' => $abertoPeloDono ? app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)->abertas($businessId) : [],
             'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
+            // ADR 0506: quem responde por cada área, só para o dono (o responsável não configura).
+            'responsaveis'  => $abertoPeloDono ? app(ResponsaveisDoMotor::class)->paraTela($businessId, (int) $user->id) : null,
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
             'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
