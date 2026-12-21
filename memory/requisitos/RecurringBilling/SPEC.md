@@ -1233,7 +1233,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 4h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php` · evento público do Financeiro `Modules/Financeiro/Events/TituloQuitacaoMudou.php`, que sai do `updated` de `Modules/Financeiro/Models/Titulo.php` (todo caminho de baixa e estorno que salva o model) · registro em `Modules/RecurringBilling/Providers/RecurringBillingServiceProvider.php` (2026-12-20)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BaixaManualMarcaFaturaPagaContratoTest.php` (baixa e estorno pela rota real do app; mutações do observer, da trava de valor e da trava de laço derrubam os casos)
 
 **Origem:** E2E da usuária da empresa de cobrança, 2026-12-20. Achado lendo o código do `main`:
 - O caminho de volta só existe a partir do banco: `CobrancaPaga` → `MarcarFaturaPagaDaCobranca` (US-RB-057, flag própria) → `InvoicePaid` → baixa do título (`BaixarTituloDaFaturaRecorrente`) e NFS-e da fatura.
@@ -1245,11 +1247,13 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 ⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): marca dinheiro como recebido e dispara a nota.
 
 **Aceite:**
-- [ ] A baixa manual do título `recurring:{fatura}` que quita o aberto marca a fatura paga (`pago_em` = data da baixa) e dispara `InvoicePaid` uma vez só; baixa parcial não marca.
-- [ ] A baixa que já veio de `InvoicePaid` (`BaixarTituloDaFaturaRecorrente`) não volta a marcar a fatura nem dispara outro `InvoicePaid` (sem laço).
-- [ ] Estornar a baixa manual volta a fatura para aberta; a NFS-e já emitida não é cancelada sozinha (cancelar nota é decisão da pessoa).
-- [ ] Tier 0: título e fatura lidos no `business_id` do título; o vizinho (99) não é tocado.
-- [ ] Valor provado por dois caminhos (título quitado × fatura paga), em centavos.
+- [x] A baixa manual do título `recurring:{fatura}` que quita o aberto marca a fatura paga (`pago_em` = data da baixa) e dispara `InvoicePaid` uma vez só; baixa parcial não marca.
+- [x] A baixa que já veio de `InvoicePaid` (`BaixarTituloDaFaturaRecorrente`) não volta a marcar a fatura nem dispara outro `InvoicePaid` (sem laço).
+- [x] Estornar a baixa manual volta a fatura para aberta; a NFS-e já emitida não é cancelada sozinha (cancelar nota é decisão da pessoa).
+- [x] Tier 0: título e fatura lidos no `business_id` do título; o vizinho (99) não é tocado.
+- [x] Valor provado por dois caminhos (título quitado × fatura paga), em centavos.
+
+> **Fica de fora (achados de 2026-12-20, cada um é trabalho à parte):** (1) a baixa parcial pelo app num título com origem devolve 500 — o "restante" copia o `origem_chave` e bate no índice único `uk_fin_titulos_origem_chave`; (2) por isso a mensalidade paga em duas vezes não chega a marcar a fatura; (3) a tela web do Financeiro não tem estorno de baixa — só o app tem.
 
 **Alternativa a decidir na implementação:** ação "Marcar como paga" na tela Faturas, que lança a baixa do título pelo Financeiro. O dono da baixa continua sendo o Financeiro; o RB só reage.
 
