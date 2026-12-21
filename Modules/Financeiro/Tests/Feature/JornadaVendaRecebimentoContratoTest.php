@@ -29,7 +29,7 @@ use Tests\Support\EstoqueFixture;
  *   - pagamento parcial → título parcial com o aberto certo, nas duas chaves.
  *
  * Tenant 98 (ADR 0358), período 2099-06, transação desfeita (fin_titulos não aceita delete).
- * Casos: UC-FJV-01..03 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
+ * Casos: UC-FJV-01..04 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -152,5 +152,64 @@ test('UC-FJV-03 pagamento parcial pelo caminho real deixa o título parcial com 
         // Dois caminhos: o aberto gravado e o bruto menos as baixas.
         expect((float) $titulo->valor_aberto)->toBe(600.0);
         expect((float) $titulo->valor_total - fjvSomaBaixas($titulo))->toBe(600.0);
+    }
+});
+
+/**
+ * Como o SellPosController@store grava a venda que já sai com uma parte paga: a transação nasce
+ * com `payment_status` vazio (nenhum título), o pagamento entra (o observer não acha título) e só
+ * depois a venda vira `partial`, que cria o título. Os três passos, nesta ordem.
+ */
+function fjvVendaGravadaComEntrada(int $biz, int $local, int $userId, float $total, float $entrada): array
+{
+    $tx = Transaction::create([
+        'business_id' => $biz,
+        'location_id' => $local,
+        'type' => 'sell',
+        'status' => 'final',
+        'payment_status' => null,
+        'contact_id' => null,
+        'invoice_no' => 'FJV-'.Str::random(8),
+        'transaction_date' => '2099-06-10 10:00:00',
+        'total_before_tax' => $total,
+        'final_total' => $total,
+        'created_by' => $userId,
+    ]);
+    $semTituloAntesDoPagamento = fjvTitulo($tx) === null;
+
+    $tp = TransactionPayment::create([
+        'transaction_id' => $tx->id,
+        'business_id' => $tx->business_id,
+        'amount' => $entrada,
+        'method' => 'cash',
+        'paid_on' => '2099-06-10 10:00:00',
+        'created_by' => $userId,
+    ]);
+
+    app(TransactionUtil::class)->updatePaymentStatus($tx->id, $tx->final_total);
+
+    return [$tx, $tp, $semTituloAntesDoPagamento];
+}
+
+test('UC-FJV-04 venda gravada já com uma parte paga: o pago da hora vira baixa e o título fica parcial, nas duas chaves', function () {
+    foreach ([false, true] as $d2) {
+        RegrasDreDaEmpresa::definir($this->bizId, 'd2', $d2);
+
+        [$tx, $tp, $semTituloAntesDoPagamento] = fjvVendaGravadaComEntrada($this->bizId, $this->local, $this->userId, 156.23, 50.00);
+
+        // A ordem do core é a que causava o defeito: o pagamento entra antes de existir título.
+        expect($semTituloAntesDoPagamento)->toBeTrue();
+        expect($tx->fresh()->payment_status)->toBe('partial');
+
+        $titulo = fjvTitulo($tx);
+        expect($titulo?->status)->toBe('parcial');
+        // Dois caminhos do mesmo valor: o aberto gravado e o bruto menos as baixas.
+        expect((float) $titulo->valor_aberto)->toBe(106.23);
+        expect(round((float) $titulo->valor_total - fjvSomaBaixas($titulo), 2))->toBe(106.23);
+        expect(fjvEntradaNoCaixa($tp, $this->bizId)?->tipo)->toBe('entrada');
+
+        // Re-sincronizar não baixa de novo o mesmo pagamento.
+        app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($tx->fresh());
+        expect(fjvSomaBaixas(fjvTitulo($tx)))->toBe(50.0);
     }
 });

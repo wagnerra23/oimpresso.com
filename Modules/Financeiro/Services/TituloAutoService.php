@@ -209,7 +209,11 @@ class TituloAutoService
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
         // registrarPagamento devolve a baixa ativa do pagamento se ela já existe.
-        if ($this->pagaQueFicaQuitada($tx)) {
+        // UC-FJV-04: o mesmo vale para a venda/compra a receber ou parcial. Ao gravar a venda com
+        // uma parte paga, o core cria a transação com `payment_status` vazio (nenhum título), grava
+        // o pagamento (o observer não acha título e não baixa nada) e só então marca `partial`, que
+        // cria o título com o bruto em aberto. Sem este replay o pago da hora ficava fora do título.
+        if ($this->pagaQueFicaQuitada($tx) || $this->aReceberComTituloEfetivo($tx, $titulo)) {
             TransactionPayment::query()
                 ->where('transaction_id', $tx->id)
                 ->where('business_id', $tx->business_id)
@@ -292,6 +296,24 @@ class TituloAutoService
             || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
 
         return $efetiva && RegrasDreDaEmpresa::ativa((int) $tx->business_id, 'd2');
+    }
+
+    /**
+     * Venda/compra efetiva ainda a receber (ou a pagar), com título vivo: os pagamentos que já
+     * existem têm de estar baixados nele. Despesa fica de fora (regra própria, Fase 5.5).
+     */
+    private function aReceberComTituloEfetivo(Transaction $tx, ?Titulo $titulo): bool
+    {
+        if ($titulo === null || $titulo->status === 'cancelado' || ! empty($tx->cancelled_at)) {
+            return false;
+        }
+
+        if (! in_array($tx->payment_status, ['due', 'partial'], true)) {
+            return false;
+        }
+
+        return ($tx->type === 'sell' && $tx->status === self::VENDA_FINAL)
+            || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
     }
 
     private function ehBonificacao(Transaction $tx): bool

@@ -122,6 +122,14 @@ título fica **parcial** com 600,00 em aberto (e bruto − Σ baixas = 600,00), 
 
 Status: 🧪
 
+## UC-FJV-04 · Venda gravada já com uma parte paga: o pago da hora vira baixa `[V0]` `[must]`
+**Dado** uma venda de 156,23 gravada pela tela com 50,00 recebidos na hora (o core cria a venda sem
+`payment_status`, grava o pagamento e só então marca `partial`) **Quando** o título nasce **Então** o
+pagamento vira baixa, o título fica **parcial** com 106,23 em aberto (e bruto − Σ baixas = 106,23), a
+entrada vai para o caixa, e re-sincronizar não baixa o mesmo pagamento de novo, com a D2 desligada ou ligada.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -173,6 +181,7 @@ Status: 🧪
 | UC-FJV-01 | D2 desligada: venda a prazo recebida termina com título cancelado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-02 | D2 ligada: venda a prazo recebida termina com título quitado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-03 | Pagamento parcial deixa o título parcial com o aberto certo | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-04 | Venda gravada já com uma parte paga: o pago da hora vira baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
@@ -1434,5 +1443,6 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.
