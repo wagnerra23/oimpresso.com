@@ -94,7 +94,7 @@ it('UC-EMPS-11 · [T0] a lista é global por design: a operadora vê a empresa c
     expect($ids)->toContain((int) $this->oiEmpCliente->id);
 });
 
-it('UC-EMPS-12 · [T0] cada linha é o DTO de 8 campos, nunca o model Business', function () {
+it('UC-EMPS-12 · [T0] cada linha é o DTO de 9 campos, nunca o model Business', function () {
     oiEmpFlag(true);
     oiEmpMarca($this, $this->oiEmpOperadora->id, ['is_officeimpresso' => 1]);
     $this->actingAs(oiEmpUser($this));
@@ -104,7 +104,19 @@ it('UC-EMPS-12 · [T0] cada linha é o DTO de 8 campos, nunca o model Business',
     expect($linha)->toBeArray();
     expect(array_keys($linha))->toEqual([
         'id', 'name', 'razao_social', 'cnpj', 'versao_disponivel', 'versao_obrigatoria', 'ultimo_acesso', 'bloqueado',
+        'mensalidade',
     ]);
+});
+
+it('UC-EMPS-13 · [T0] a mensalidade é uma palavra, sem valor nem data', function () {
+    oiEmpFlag(true);
+    oiEmpMarca($this, $this->oiEmpOperadora->id, ['is_officeimpresso' => 1]);
+    config(['officeimpresso.mensalidade_business_id' => 0]);
+    $this->actingAs(oiEmpUser($this));
+
+    $linha = collect(oiEmpParcial($this, 'empresas')->json('props.empresas'))->firstWhere('id', (int) $this->oiEmpOperadora->id);
+
+    expect($linha['mensalidade'])->toBe('sem_vinculo');
 });
 
 it('UC-EMPS-04 · versão obrigatória vem do cadastro e o último acesso é o da máquina mais recente', function () {

@@ -104,8 +104,20 @@ export function quantidadeFaturada(
  * total. A ordem importa: aplicar sobre o total daria outro número quando a
  * quantidade é fracionada, que é o caso normal em item dimensional.
  */
-export function unitarioLiquido(preco: number, descPct: number, acrPct: number): number {
-  return submitSafe(preco * (1 - descPct / 100) * (1 + acrPct / 100));
+export function unitarioLiquido(preco: number, descPct: number, acrPct: number, tipo: TipoDescontoLinha = 'percentual'): number {
+  return submitSafe(precoComDescontoDaLinha(preco, descPct, tipo) * (1 + acrPct / 100));
+}
+
+/**
+ * Como o desconto da LINHA é lido (UC-V441). `percentual` = % sobre o preço; `fixo` = R$ por
+ * UNIDADE, a regra do servidor (`TransactionUtil`: unit_price = preço antes do desconto − valor) e
+ * do PDV Blade. Ausente = percentual, o que a V3 sempre gravou.
+ */
+export type TipoDescontoLinha = 'percentual' | 'fixo';
+
+/** Preço da unidade depois do desconto da linha, sem arredondar (quem arredonda é o total). */
+export function precoComDescontoDaLinha(preco: number, desc: number, tipo: TipoDescontoLinha = 'percentual'): number {
+  return tipo === 'fixo' ? preco - desc : preco * (1 - desc / 100);
 }
 
 /** Total da linha — a única multiplicação que fecha o item. */

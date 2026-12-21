@@ -15,6 +15,7 @@ use App\Support\Privacy\PiiRedactor;
 use Modules\Officeimpresso\Http\Requests\StoreLicencaRequest;
 use Modules\Officeimpresso\Http\Requests\RevokeLicencaRequest;
 use Modules\Officeimpresso\Services\AcessoOperador;
+use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\Officeimpresso\Services\LicencaService;
 use App\Business;
 use Modules\Superadmin\Entities\Subscription;
@@ -363,6 +364,9 @@ class LicencaComputadorController extends Controller
             ],
             'computadores' => Inertia::defer(fn () => $this->buildFichaComputadores($empresaId)),
             'assinatura'   => Inertia::defer(fn () => $this->buildFichaAssinatura($empresaId)),
+            // Só a palavra (em_dia | em_atraso | sem_vinculo): nada de valor sai da empresa das
+            // mensalidades (SituacaoPagamento, decisão [W] 2026-12-21).
+            'mensalidade'  => Inertia::defer(fn () => ['situacao' => app(SituacaoPagamento::class)->paraEmpresa($empresaId)]),
         ]);
     }
 
@@ -430,10 +434,20 @@ class LicencaComputadorController extends Controller
      * (vencida há 10 dias dá -10). O empresa-parity item 14 dizia "valor absoluto" — era a semântica
      * do Carbon 2; porta-se o que a Blade mostra hoje.
      *
-     * @return array{limite_maquinas: int|null, fim: string|null, dias_restantes: int|null}
+     * `em_uso` e `bloqueadas` contam as máquinas da empresa para o cartão de licenças: em uso é a
+     * máquina liberada (a que abre o desktop); bloqueada inclui a nova que espera aprovação. O
+     * limite do pacote não é aplicado pela API — o cartão só mostra a conta.
+     *
+     * @return array{limite_maquinas: int|null, fim: string|null, dias_restantes: int|null, em_uso: int, bloqueadas: int}
      */
     private function buildFichaAssinatura(int $empresaId): array
     {
+        $contagem = DB::table('licenca_computador')
+            ->where('business_id', $empresaId)
+            ->selectRaw('COALESCE(SUM(CASE WHEN bloqueado = 1 THEN 0 ELSE 1 END), 0) as em_uso,'
+                .' COALESCE(SUM(CASE WHEN bloqueado = 1 THEN 1 ELSE 0 END), 0) as bloqueadas')
+            ->first();
+
         // O docblock legado de active_subscription() devolve um tipo inexistente; o real é first().
         /** @var Subscription|null $active */
         $active = Subscription::active_subscription($empresaId);
@@ -444,6 +458,8 @@ class LicencaComputadorController extends Controller
             'fim'             => $active ? \Carbon::createFromTimestamp(strtotime($active->end_date))
                 ->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y'))) : null,
             'dias_restantes'  => $active ? (int) round(\Carbon::today()->diffInDays($active->end_date)) : null,
+            'em_uso'          => (int) $contagem->em_uso,
+            'bloqueadas'      => (int) $contagem->bloqueadas,
         ];
     }
 
@@ -468,7 +484,7 @@ class LicencaComputadorController extends Controller
             ->select('business_id', DB::raw('MAX(dt_ultimo_acesso) as ultimo_acesso'))
             ->groupBy('business_id');
 
-        return DB::table('business as b')
+        $linhas = DB::table('business as b')
             // SUPERADMIN: lista global por design — a guarda é o authorizeAccess() (operadora).
             ->leftJoinSub($acesso, 'a', 'a.business_id', '=', 'b.id')
             ->where('b.is_officeimpresso', true)
@@ -491,6 +507,11 @@ class LicencaComputadorController extends Controller
             ])
             ->values()
             ->all();
+
+        // Uma consulta para a lista inteira; só a palavra entra no payload (SituacaoPagamento).
+        $situacao = app(SituacaoPagamento::class)->paraEmpresas(array_column($linhas, 'id'));
+
+        return array_map(fn ($l) => $l + ['mensalidade' => $situacao[$l['id']]], $linhas);
     }
 
     /**

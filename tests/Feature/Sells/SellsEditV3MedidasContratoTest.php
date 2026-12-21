@@ -416,7 +416,7 @@ it('UC-V420 · sem a marca da V3 o update não mexe nas medidas (Edit, Blade)', 
     expect(MedidasDaLinhaV3::daLinha($this->bizId, $o['linhaA']))->not->toBeNull();
 });
 
-it('UC-SH-18 · a gaveta oferece "Abrir na V3" só para orçamento, e o link abre o orçamento na V3', function () {
+it('UC-SH-18 · a gaveta oferece "Abrir na V3" para orçamento e rascunho (UC-V442), e o link abre na V3', function () {
     v3medPermitir($this->user, ['direct_sell.view', 'direct_sell.update']);
     $o = v3medOrcamento($this);
     $headers = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
