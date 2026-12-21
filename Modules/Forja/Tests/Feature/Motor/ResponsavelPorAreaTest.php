@@ -524,8 +524,8 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 });
 
 it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
-    Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
-    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     rspEscolher('financeiro', 8, rspDono());
     $cobranca = rspCobranca();
     $daOutra = rspCobranca(99);
@@ -557,8 +557,8 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
 
     // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
     $hora = (string) $pegada->com_o_dono_em;
-    Carbon::setTestNow('2026-12-21 12:00:00'); // uma hora depois, ainda na janela do resumo
-    CarbonImmutable::setTestNow('2026-12-21 12:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    Carbon::setTestNow(Carbon::parse('2026-12-21 12:00:00', 'UTC')); // uma hora depois, ainda na janela do resumo
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 12:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $pegar($cobranca, rspDono());
     $pegar($daOutra, rspDono());
     expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
@@ -585,8 +585,8 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
 });
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
-    Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
-    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $canal = new class implements AvisaUsuarioWhatsapp
     {
         /** @var list<array{business_id: int, user_id: int, texto: string}> */
@@ -621,7 +621,7 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     $aviso->rodada(98, $agora->addDay());
     expect($canal->chamadas)->toHaveCount(1)
         // Antes da hora do resumo, nada; e sem o aviso ligado na empresa, nada.
-        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00')))->toBe(['status' => 'fora_do_horario'])
+        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00', 'UTC')))->toBe(['status' => 'fora_do_horario'])
         ->and($aviso->rodada(99, $agora))->toBe(['status' => 'desligado_empresa']);
 
     // Sem o Pro, ninguém responde por área: não avisa.
