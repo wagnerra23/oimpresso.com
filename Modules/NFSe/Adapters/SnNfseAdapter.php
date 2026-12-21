@@ -218,7 +218,13 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
      */
     public function buildPedRegEventoCancelamento(string $chaveAcesso, string $motivo, string $ambiente, string $cnpjAutor): array
     {
-        if (! preg_match('/^[0-9]{50}$/', $chaveAcesso)) {
+        $versao = DpsXml::versaoDoAmbiente($ambiente);
+        // Chave de acesso: 50 dígitos no leiaute 1.01; no 1.02 aceita letras (CNPJ alfanumérico,
+        // `TSChaveNFSe` do tiposSimples_v1.02).
+        $padraoChave = $versao === DpsXml::VERSAO_1_02
+            ? '/^[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]$/'
+            : '/^[0-9]{50}$/';
+        if (! preg_match($padraoChave, $chaveAcesso)) {
             throw new NfseException(
                 'A nota não tem a chave de acesso da Sefin (50 dígitos); sem ela não há como pedir o cancelamento.',
                 'CHAVE_ACESSO_AUSENTE',
@@ -238,6 +244,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         }
 
         return [
+            '@versao'   => $versao,
             'infPedReg' => [
                 '@Id'       => 'PRE' . $chaveAcesso . '101101',
                 'tpAmb'     => $ambiente === 'producao' ? '1' : '2',
@@ -321,8 +328,30 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         }
 
         $retido = $payload->retencaoFederalCentavos();
+        // Leiaute por ambiente (DpsXml::versaoDoAmbiente). Na 1.02 (NT 009): finNFSe e indDest
+        // saem do grupo IBSCBS e viram obrigatórios no infDPS, e xDescServ vai ao fim do cServ.
+        $versao = DpsXml::versaoDoAmbiente($payload->ambiente);
+        $v102 = $versao === DpsXml::VERSAO_1_02;
+        $tomaGrupo = ($toma['CNPJ'] ?? $toma['CPF']) === null ? null : [
+            ...$toma,
+            'xNome' => $payload->tomadorNome,
+            'email' => $payload->tomadorEmail ?: null,
+        ];
+        $cServ = $v102
+            ? [
+                'cTribNac'  => $this->cTribNac($payload),
+                'cNBS'      => $payload->cNbs ?: null,
+                'xDescServ' => $payload->descricao,
+            ]
+            : [
+                'cTribNac'  => $this->cTribNac($payload),
+                'xDescServ' => $payload->descricao,
+                // Leiaute RTC: NBS do serviço (opcional no XSD, 9 dígitos).
+                'cNBS'      => $payload->cNbs ?: null,
+            ];
 
         return [
+            '@versao' => $versao,
             'infDPS' => [
                 // Manual da API: Id = município emissor (7) + tipo de inscrição (1) +
                 // inscrição federal (14) + série (5) + número da DPS (15).
@@ -337,6 +366,8 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 'nDPS'     => $nDps,
                 'dCompet'  => $payload->competencia->format('Y-m-d'),
                 'tpEmit'   => '1', // 1 - Prestador
+                // 1.02: finNFSe 0 = NFS-e regular (TSRTCFinNFSe, único valor).
+                'finNFSe'  => $v102 ? '0' : null,
                 'cLocEmi'  => $payload->municipioIbge,
                 'prest'    => [
                     'CNPJ'    => $cnpjPrestador,
@@ -348,19 +379,12 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 ],
                 // toma é 0-1, mas quando vai exige CNPJ/CPF/NIF/cNaoNIF (xs:choice) — sem
                 // documento do tomador o grupo não é enviado.
-                'toma' => ($toma['CNPJ'] ?? $toma['CPF']) === null ? null : [
-                    ...$toma,
-                    'xNome' => $payload->tomadorNome,
-                    'email' => $payload->tomadorEmail ?: null,
-                ],
+                'toma' => $tomaGrupo,
+                // 1.02: indDest 0 = o destinatário é o próprio tomador (TSRTCIndDest).
+                'indDest' => $v102 ? '0' : null,
                 'serv' => [
                     'locPrest' => ['cLocPrestacao' => $payload->municipioIbge],
-                    'cServ'    => [
-                        'cTribNac'  => $this->cTribNac($payload),
-                        'xDescServ' => $payload->descricao,
-                        // Leiaute RTC: NBS do serviço (opcional no XSD, 9 dígitos).
-                        'cNBS'      => $payload->cNbs ?: null,
-                    ],
+                    'cServ'    => $cServ,
                 ],
                 'valores' => [
                     'vServPrest' => ['vServ' => $this->dec($payload->valorServicos)],
@@ -386,7 +410,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     ],
                 ],
                 // Leiaute RTC: classificação do IBS e da CBS (opcional no XSD; ver ibsCbs()).
-                'IBSCBS' => $this->ibsCbs($payload),
+                'IBSCBS' => $this->ibsCbs($payload, $v102),
             ],
         ];
     }
@@ -404,7 +428,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
      * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
      * indDest 0 = o destinatário é o próprio tomador.
      */
-    private function ibsCbs(NfseEmissaoPayload $payload): ?array
+    private function ibsCbs(NfseEmissaoPayload $payload, bool $v102 = false): ?array
     {
         $campos = [
             'CST' => [$payload->ibsCbsCst, 3],
@@ -430,11 +454,12 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             return null;
         }
 
+        // 1.02: finNFSe e indDest moram no infDPS, não aqui (TCRTCInfoIBSCBS v1.02).
         return [
-            'finNFSe' => '0',
+            'finNFSe' => $v102 ? null : '0',
             'indFinal' => '0',
             'cIndOp' => $payload->ibsCbsIndOp,
-            'indDest' => '0',
+            'indDest' => $v102 ? null : '0',
             'valores' => [
                 'trib' => [
                     'gIBSCBS' => [
