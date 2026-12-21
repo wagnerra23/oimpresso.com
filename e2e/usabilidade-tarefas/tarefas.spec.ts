@@ -1330,6 +1330,16 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
   });
 
   await m.passo('achar o título da fatura no Financeiro', async () => {
+    // Sonda: o título nasceu com a fatura? (TituloDaFatura, origem `recurring:{fatura}`). Sem ele a
+    // jornada não tem o que baixar, e o JSON precisa dizer isso — não "não achei a linha".
+    const noBanco = banco<{ id: number; status: string; vencimento: string } | null>(
+      `DB::table('fin_titulos')->where('business_id', 98)->where('origem', 'recurring')->where('origem_id', ${fatura?.id ?? 0})->select('id', 'status', 'vencimento')->first()`,
+    );
+    if (!noBanco) {
+      m.defeito('T20: a fatura gerada pelo comando agendado não lançou título no Financeiro (origem recurring:<fatura>).');
+      throw new Error('a fatura não tem título no Financeiro');
+    }
+    m.achado(`T20: título ${noBanco.id} no banco, status ${noBanco.status}, vencimento ${noBanco.vencimento}.`);
     const linha = page.getByRole('row').filter({ hasText: cliente }).first();
     const atalho = linha.getByRole('link', { name: /título|financeiro|receber/i }).first();
     const porAtalho = await apareceu(atalho, 3_000);

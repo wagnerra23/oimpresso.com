@@ -389,13 +389,17 @@ class JobSheetController extends Controller
         // Wave 3 B6 MWART — branch Inertia (canary biz=1).
         if ($this->mwartEnabled('repair_job_sheet_create', (int) $business_id)) {
             return Inertia::render('Repair/JobSheet/Create', [
+                // Mapa id => nome. `(array)` numa Collection devolve as propriedades internas dela, não os
+                // itens: o React recebia {98: "Loja"} como filho e a tela caía (React #31, achado da T19 de
+                // usabilidade, 2026-12-21). Os estados vêm como lista de models (getRepairSatuses) e viram
+                // o mapa id => nome que a tela espera.
                 'options' => Inertia::defer(fn () => [
-                    'repair_statuses' => (array) $repair_statuses,
-                    'device_models' => (array) $device_models,
-                    'brands' => (array) $brands,
-                    'devices' => (array) $devices,
-                    'technecians' => (array) $technecians,
-                    'business_locations' => (array) $business_locations,
+                    'repair_statuses' => collect($repair_statuses)->pluck('name', 'id')->all(),
+                    'device_models' => collect($device_models)->all(),
+                    'brands' => collect($brands)->all(),
+                    'devices' => collect($devices)->all(),
+                    'technecians' => collect($technecians)->all(),
+                    'business_locations' => collect($business_locations)->all(),
                     'repair_settings' => is_array($repair_settings) ? $repair_settings : [],
                 ]),
                 // getWalkInCustomer() devolve ARRAY por padrão: ler como objeto dava 500 em toda empresa

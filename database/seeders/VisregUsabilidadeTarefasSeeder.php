@@ -397,7 +397,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             }
         }
         $marca = DB::table('brands')->where('business_id', self::BIZ)->where('name', 'Marca Fictícia UX98')->value('id')
-            ?: DB::table('brands')->insertGetId(['business_id' => self::BIZ, 'name' => 'Marca Fictícia UX98', 'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now()]);
+            ?: DB::table('brands')->insertGetId(['business_id' => self::BIZ, 'name' => 'Marca Fictícia UX98', 'use_for_repair' => 1, 'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now()]);
         $aparelho = DB::table('categories')->where('business_id', self::BIZ)->where('category_type', 'device')->where('name', 'Celular UX98')->value('id')
             ?: DB::table('categories')->insertGetId(['business_id' => self::BIZ, 'name' => 'Celular UX98', 'category_type' => 'device', 'parent_id' => 0, 'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now()]);
         if (! DB::table('repair_device_models')->where('business_id', self::BIZ)->where('name', 'Modelo X1 UX98')->exists()) {
