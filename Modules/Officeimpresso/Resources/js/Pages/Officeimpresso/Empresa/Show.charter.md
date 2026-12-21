@@ -38,6 +38,8 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 
 - Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último acesso e situação.
 - Pacote e assinatura só quando existem: limite (0 = "Ilimitado"), data final e dias restantes.
+- Situação da mensalidade ao lado do status: "Em dia", "Em atraso" ou "Sem mensalidade vinculada" — só a
+  palavra, lida da empresa das mensalidades pelo CNPJ (decisão [W] 2026-12-21, UC-EMP-28).
 - Tabela das máquinas da empresa com status e link de log; "Ver log da empresa"; "Ver pacote".
 - "Editar" (caminho do banco, versão obrigatória, versão disponível) e "Bloquear/Liberar empresa", só para
   quem tem `officeimpresso.empresa.gerenciar` na operadora.
@@ -52,6 +54,8 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 ## Anti-hooks
 
 - ❌ Não serializa `Licenca_Computador` nem `Business`: DTOs explícitos (empresa-parity item 45).
+- ❌ A mensalidade não traz valor, vencimento, número de fatura nem contato: a prop é `{ situacao }` e só.
+  E não vira "Em dia" sem ter sido conferida — sem CNPJ, sem contato ou sem fatura é `sem_vinculo`.
 - ❌ Não reformata a data final no navegador: ela chega formatada pelo backend com a mesma conta do
   `@format_date` ([ADR 0066](../../../../../../../memory/decisions/0066-format-date-shift-3h-preservado-legacy-clientes.md)).
 - ❌ Bloquear a empresa não é toggle cego: a tela manda `bloquear` (a intenção) e o backend recusa o
@@ -79,6 +83,7 @@ Officeimpresso/Empresa/Show (Inertia)
   computadores: Inertia::defer → Array<{ id, dt_cadastro, user_win, pasta_instalacao, versao_exe,
                                          ip_interno, caminho_banco, dt_ultimo_acesso, bloqueado }>
   assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null }
+  mensalidade:  Inertia::defer → { situacao: 'em_dia' | 'em_atraso' | 'sem_vinculo' }
 ```
 
 ## Testes
@@ -87,3 +92,5 @@ Officeimpresso/Empresa/Show (Inertia)
 `officeimpresso-pest`, MySQL, tenant 98 × 99) — UC-EMP-01, 04, 15, 19, 20, 21.
 `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaAcoesContratoTest.php` (mesma lane) — UC-EMP-08,
 09, 16, 22, 23, 24.
+`Modules/Officeimpresso/Tests/Feature/SituacaoPagamentoTest.php` (mesma lane) — UC-EMP-28 (regra);
+o payload `{ situacao }` da ficha também é UC-EMP-28, em `ComputadoresEmpresaShowContratoTest.php`.
