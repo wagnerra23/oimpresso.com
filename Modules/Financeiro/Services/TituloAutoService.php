@@ -213,7 +213,7 @@ class TituloAutoService
         // uma parte paga, o core cria a transação com `payment_status` vazio (nenhum título), grava
         // o pagamento (o observer não acha título e não baixa nada) e só então marca `partial`, que
         // cria o título com o bruto em aberto. Sem este replay o pago da hora ficava fora do título.
-        if ($this->pagaQueFicaQuitada($tx) || $this->aReceberComTituloEfetivo($tx, $titulo)) {
+        if ($this->pagaQueFicaQuitada($tx)) {
             TransactionPayment::query()
                 ->where('transaction_id', $tx->id)
                 ->where('business_id', $tx->business_id)
@@ -221,6 +221,9 @@ class TituloAutoService
                 ->get()
                 ->each(fn (TransactionPayment $tp) => $this->registrarPagamento($tp));
 
+            $titulo = $titulo->fresh() ?? $titulo;
+        } elseif ($this->aReceberComTituloEfetivo($tx, $titulo)) {
+            $this->baixarPagamentosQueCabem($tx, $titulo);
             $titulo = $titulo->fresh() ?? $titulo;
         }
 
@@ -304,7 +307,7 @@ class TituloAutoService
      */
     private function aReceberComTituloEfetivo(Transaction $tx, ?Titulo $titulo): bool
     {
-        if ($titulo === null || $titulo->status === 'cancelado' || ! empty($tx->cancelled_at)) {
+        if ($titulo === null || ! in_array($titulo->status, ['aberto', 'parcial'], true) || ! empty($tx->cancelled_at)) {
             return false;
         }
 
@@ -314,6 +317,44 @@ class TituloAutoService
 
         return ($tx->type === 'sell' && $tx->status === self::VENDA_FINAL)
             || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
+    }
+
+    /**
+     * UC-FJV-04 — baixa os pagamentos da venda/compra que ainda não têm baixa, um a um, só enquanto
+     * cabem no aberto do título. O título pode ter sido baixado por outro caminho sem vínculo com o
+     * pagamento (compensação de devolução, baixa manual); baixar o pagamento por cima contaria o
+     * mesmo dinheiro duas vezes, no título e no caixa. O que não cabe fica registrado para conferência.
+     */
+    private function baixarPagamentosQueCabem(Transaction $tx, Titulo $titulo): void
+    {
+        $pagamentos = TransactionPayment::query()
+            ->where('transaction_id', $tx->id)
+            ->where('business_id', $tx->business_id)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($pagamentos as $tp) {
+            if ($this->baixaAtivaPorTp((int) $tx->business_id, $tp) !== null) {
+                continue;
+            }
+
+            $aberto = (float) ($titulo->fresh()?->valor_aberto ?? 0);
+            if ((float) $tp->amount > $aberto + 0.005) {
+                app(FinanceiroAuditLogger::class)->warning(
+                    'TituloAutoService.baixarPagamentosQueCabem: pagamento sem baixa não cabe no aberto do título — não baixado',
+                    [
+                        'business_id' => $tx->business_id,
+                        'tx_id' => $tx->id,
+                        'tp_id' => $tp->id,
+                        'titulo_id' => $titulo->id,
+                    ]
+                );
+
+                continue;
+            }
+
+            $this->registrarPagamento($tp);
+        }
     }
 
     private function ehBonificacao(Transaction $tx): bool

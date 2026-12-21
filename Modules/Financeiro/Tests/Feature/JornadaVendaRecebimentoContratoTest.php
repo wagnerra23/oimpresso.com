@@ -29,7 +29,7 @@ use Tests\Support\EstoqueFixture;
  *   - pagamento parcial → título parcial com o aberto certo, nas duas chaves.
  *
  * Tenant 98 (ADR 0358), período 2099-06, transação desfeita (fin_titulos não aceita delete).
- * Casos: UC-FJV-01..04 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
+ * Casos: UC-FJV-01..05 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -212,4 +212,41 @@ test('UC-FJV-04 venda gravada já com uma parte paga: o pago da hora vira baixa 
         app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($tx->fresh());
         expect(fjvSomaBaixas(fjvTitulo($tx)))->toBe(50.0);
     }
+});
+
+test('UC-FJV-05 pagamento que não cabe no aberto não é baixado por cima de baixa sem vínculo (compensação de devolução)', function () {
+    $tx = fjvVendaAPrazo($this->bizId, $this->local, $this->userId, 100.00);
+    $titulo = fjvTitulo($tx);
+
+    // Título já baixado em 70,00 por outro caminho, sem vínculo com pagamento da venda.
+    // SUPERADMIN: escrita do teste por business_id explícito
+    TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
+        'business_id' => $this->bizId,
+        'titulo_id' => $titulo->id,
+        'valor_baixa' => 70.00,
+        'data_baixa' => '2099-06-15',
+        'meio_pagamento' => 'compensacao',
+        'idempotency_key' => 'fjv05_'.Str::random(8),
+        'created_by' => $this->userId,
+    ]);
+    app(\Modules\Financeiro\Services\TituloAutoService::class)->recalcularTitulo($titulo->fresh());
+    expect((float) fjvTitulo($tx)->valor_aberto)->toBe(30.0);
+
+    // Pagamento de 60,00 gravado sem o observer (como nas vendas antigas): não tem baixa.
+    $tp = TransactionPayment::withoutEvents(fn () => TransactionPayment::create([
+        'transaction_id' => $tx->id,
+        'business_id' => $tx->business_id,
+        'amount' => 60.00,
+        'method' => 'cash',
+        'paid_on' => '2099-06-20 10:00:00',
+        'created_by' => $this->userId,
+    ]));
+    app(TransactionUtil::class)->updatePaymentStatus($tx->id, $tx->final_total);
+    app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($tx->fresh());
+
+    $titulo = fjvTitulo($tx);
+    // 60,00 não cabe nos 30,00 em aberto: nada é baixado, o título e o caixa não contam dinheiro em dobro.
+    expect(fjvSomaBaixas($titulo))->toBe(70.0);
+    expect((float) $titulo->valor_aberto)->toBe(30.0);
+    expect(fjvEntradaNoCaixa($tp, $this->bizId))->toBeNull();
 });
