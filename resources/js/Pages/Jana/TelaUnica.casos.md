@@ -1174,7 +1174,10 @@ Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-t
 **Aceite:** Cada decisão da lista do dono diz com quem está quando a área foi passada a alguém no Jana Pro.
 A que está com alguém da equipe não aparece na conversa do dono: fica em Tarefas › **Com a equipe**, com o nome
 da pessoa e o aviso de que volta se ficar um dia sem resposta. Ali o dono toca em **Decidir eu mesmo** e ela volta
-para "Com você" e para a conversa, com a nota "Estava com X. Você pegou para decidir.". Passadas 24 horas sem
+para "Com você" e para a conversa, com a nota "Estava com X. Você pegou para decidir.". Isso grava no servidor
+(`POST /forja/motor/{tarefa}/pegar`, só o dono): a tarefa some da Jana da pessoa, sai do aviso da manhã dela e o
+caminho de decidir dela passa a recusar; recarregar a página não a devolve à equipe. Se o servidor recusar, ela
+volta para "Com a equipe". Passadas 24 horas sem
 resposta, volta sozinha, com a nota "Estava com X, que não respondeu desde ontem. Voltou para você.". O que está
 com a equipe não conta como "mais decisões que entram depois". Tarefa do dono, de área sem ninguém, de outra empresa
 ou de empresa sem o Pro fica com o dono, sem nota. A lista de /forja/motor segue com tudo. Fonte: protótipo

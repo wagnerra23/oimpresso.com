@@ -162,6 +162,10 @@ final class ResponsaveisDoMotor
         if ($this->ehDono($businessId, $user)) {
             return true;
         }
+        // O dono pegou para si ("Decidir eu mesmo"): a pessoa da área não decide mais esta.
+        if ($tarefa->com_o_dono_em !== null) {
+            return false;
+        }
         $area = self::area((string) $tarefa->acao_tipo);
 
         return $user !== null && $area !== self::DONO
@@ -197,7 +201,9 @@ final class ResponsaveisDoMotor
      * do dono, de área sem ninguém ou de empresa sem o Pro não entra.
      *
      * @param  iterable<Tarefa>  $tarefas
-     * @return array<int, array{nome: string, voltou: bool}>
+     * `pegou` quando o dono a tirou da pessoa ("Decidir eu mesmo"): segue dizendo com quem estava.
+     *
+     * @return array<int, array{nome: string, voltou: bool, pegou: bool}>
      */
     public function comQuemEsta(int $businessId, iterable $tarefas, \DateTimeInterface $agora): array
     {
@@ -220,7 +226,12 @@ final class ResponsaveisDoMotor
             if ($userId === null || ! isset($nomes[$userId]) || (int) $t->business_id !== $businessId) {
                 continue;
             }
-            $com[(int) $t->id] = ['nome' => $nomes[$userId], 'voltou' => $t->created_at !== null && $t->created_at->lessThanOrEqualTo($limite)];
+            $pegou = $t->com_o_dono_em !== null;
+            $com[(int) $t->id] = [
+                'nome'   => $nomes[$userId],
+                'voltou' => ! $pegou && $t->created_at !== null && $t->created_at->lessThanOrEqualTo($limite),
+                'pegou'  => $pegou,
+            ];
         }
 
         return $com;

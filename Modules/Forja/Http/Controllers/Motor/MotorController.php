@@ -1014,6 +1014,24 @@ class MotorController extends Controller
             : ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área voltam para você.']);
     }
 
+    /**
+     * "Decidir eu mesmo" (UC-JUNICA-86): o dono tira da pessoa da área uma tarefa que ainda espera
+     * decisão. Ela some da lista e do aviso dessa pessoa, e o caminho de decidir dela passa a dar 403.
+     * Só o dono; tarefa de outra empresa ou já decidida não muda nada. Pegar de novo não muda a hora.
+     */
+    public function pegar(Request $request, int $tarefa): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('id', $tarefa)
+            ->where('status', Tarefa::PROPOSTA)
+            ->whereNull('com_o_dono_em')
+            ->update(['com_o_dono_em' => now()]);
+
+        return back();
+    }
+
     /** Empresa da sessão, para o dono ou para quem responde por alguma área (ADR 0506). */
     private function empresaDeQuemDecide(Request $request): int
     {

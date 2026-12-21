@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $avisada_dono_em  quando o cartão urgente foi ao WhatsApp do dono (US-FORJA-014)
  * @property \Illuminate\Support\Carbon|null $desfazer_ate  até quando o dono pode desfazer a aprovação (onda B); antes disso nada roda
  * @property string|null $lote_id  aprovação em lote: desfazer o lote volta todos os cartões dele
+ * @property \Illuminate\Support\Carbon|null $com_o_dono_em  o dono pegou para si a tarefa que estava com quem responde pela área (ADR 0506)
  */
 class Tarefa extends Model
 {
@@ -50,9 +51,9 @@ class Tarefa extends Model
 
     protected $table = 'forja_motor_tarefas';
 
-    protected $fillable = ['business_id', 'ciclo_data', 'objetivo', 'acao_tipo', 'acao_chave', 'chave', 'titulo', 'explicacao', 'rs_em_jogo', 'chance', 'urgencia', 'minutos_dono', 'risco', 'pontuacao', 'grupo', 'aviso', 'status', 'decidida_em', 'decidida_por', 'motivo', 'aprovacao_id', 'preparado', 'executada_em', 'execucao', 'desfazer_ate', 'lote_id'];
+    protected $fillable = ['business_id', 'ciclo_data', 'objetivo', 'acao_tipo', 'acao_chave', 'chave', 'titulo', 'explicacao', 'rs_em_jogo', 'chance', 'urgencia', 'minutos_dono', 'risco', 'pontuacao', 'grupo', 'aviso', 'status', 'decidida_em', 'decidida_por', 'motivo', 'aprovacao_id', 'preparado', 'executada_em', 'execucao', 'desfazer_ate', 'lote_id', 'com_o_dono_em'];
 
-    protected $casts = ['ciclo_data' => 'date', 'explicacao' => 'array', 'rs_em_jogo' => 'float', 'chance' => 'float', 'urgencia' => 'float', 'minutos_dono' => 'integer', 'risco' => 'float', 'pontuacao' => 'float', 'decidida_em' => 'datetime', 'preparado' => 'array', 'executada_em' => 'datetime', 'execucao' => 'array', 'avisada_dono_em' => 'datetime', 'desfazer_ate' => 'datetime'];
+    protected $casts = ['ciclo_data' => 'date', 'explicacao' => 'array', 'rs_em_jogo' => 'float', 'chance' => 'float', 'urgencia' => 'float', 'minutos_dono' => 'integer', 'risco' => 'float', 'pontuacao' => 'float', 'decidida_em' => 'datetime', 'preparado' => 'array', 'executada_em' => 'datetime', 'execucao' => 'array', 'avisada_dono_em' => 'datetime', 'desfazer_ate' => 'datetime', 'com_o_dono_em' => 'datetime'];
 
     public const PROPOSTA = 'proposta';
     public const APROVADA = 'aprovada';

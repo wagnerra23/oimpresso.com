@@ -56,6 +56,7 @@ function rspMigrations(): array
         require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
         require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
         require $dir.'2026_12_21_100000_create_forja_motor_responsaveis_table.php',
+        require $dir.'2026_12_21_110000_forja_motor_tarefa_com_o_dono.php',
     ];
 }
 
@@ -510,15 +511,73 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 
     // A cobrança é do financeiro (com a pessoa 8); o atraso de produção segue com o dono; a da 99 não entra.
     expect($servico->comQuemEsta(98, [$cobranca, $atraso, $daOutra], $agora))
-        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false]]);
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false, 'pegou' => false]]);
 
     // Um dia depois sem resposta, volta para o dono, ainda dizendo com quem estava.
     expect($servico->comQuemEsta(98, [$cobranca], $agora->copy()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR)))
-        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true]]);
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true, 'pegou' => false]]);
 
     // Sem o Pro, tudo é do dono.
     rspPlano([99]);
     expect($servico->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+});
+
+it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
+    Carbon::setTestNow('2026-12-21 13:00:00'); // 10h em Brasília
+    rspEscolher('financeiro', 8, rspDono());
+    $cobranca = rspCobranca();
+    $daOutra = rspCobranca(99);
+    $pegar = function (Tarefa $t, Autenticavel $u, int $biz = 98): ?string {
+        try {
+            app(MotorController::class)->pegar(rspReq('/forja/motor/'.$t->id.'/pegar', 'POST', [], $u, $biz), (int) $t->id);
+        } catch (HttpExceptionInterface $e) {
+            return 'HTTP '.$e->getStatusCode();
+        }
+
+        return null;
+    };
+    $paraOito = fn () => array_column(app(MotorController::class)->dadosDoResponsavel(rspReq('/ia/unica', 'GET', [], rspUsuario(8)))['propostas'] ?? [], 'id');
+    expect($paraOito())->toBe([(int) $cobranca->id]);
+
+    // Quem responde não pega para si; só o dono.
+    expect($pegar($cobranca, rspUsuario(8)))->toBe('HTTP 403')
+        ->and($cobranca->fresh()->com_o_dono_em)->toBeNull();
+
+    expect($pegar($cobranca, rspDono()))->toBeNull();
+    $pegada = $cobranca->fresh();
+    expect($pegada->com_o_dono_em)->not->toBeNull()
+        // Some da Jana da pessoa e ela não decide mais; o dono segue vendo com quem estava.
+        ->and($paraOito())->toBe([])
+        ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspUsuario(8), $pegada))->toBeFalse()
+        ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspDono(), $pegada))->toBeTrue()
+        ->and(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$pegada], Carbon::now()->addDays(2)))
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false, 'pegou' => true]]);
+
+    // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
+    $hora = (string) $pegada->com_o_dono_em;
+    Carbon::setTestNow('2026-12-21 14:00:00');
+    $pegar($cobranca, rspDono());
+    $pegar($daOutra, rspDono());
+    expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
+        ->and(Tarefa::query()->withoutGlobalScopes()->find($daOutra->id)->com_o_dono_em)->toBeNull(); // SUPERADMIN: conferir a outra empresa no teste
+
+    // E não vai no aviso da manhã.
+    $canal = new class implements AvisaUsuarioWhatsapp
+    {
+        public int $vezes = 0;
+
+        public function avisarUsuario(int $businessId, int $userId, string $texto, string $gravado): array
+        {
+            $this->vezes++;
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    };
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    Politica::query()->updateOrCreate(['business_id' => 98], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '07:00']);
+    expect(app(AvisoAoResponsavel::class)->rodada(98, CarbonImmutable::now()))->toBe(['status' => 'feito', 'avisados' => 0])
+        ->and($canal->vezes)->toBe(0);
+    Carbon::setTestNow();
 });
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {

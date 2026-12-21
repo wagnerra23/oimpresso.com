@@ -1645,7 +1645,7 @@ describe('UC-JUNICA-85 · quem responde por uma área decide na própria convers
 
 describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; o que voltou aparece', () => {
   afterEach(cleanup);
-  const cartao = (id: number, comQuem: { nome: string; voltou: boolean }) => ({
+  const cartao = (id: number, comQuem: { nome: string; voltou: boolean; pegou?: boolean }) => ({
     id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
     rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
     detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
@@ -1660,5 +1660,33 @@ describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; 
     montar({ ...dono, propostas: [cartao(52, { nome: 'Rafael', voltou: true })] });
     expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 52')).toBeTruthy();
     expect(screen.getByText('Estava com Rafael, que não respondeu desde ontem. Voltou para você.')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-86 · pegada no servidor, vem para a conversa do dono mesmo depois de recarregar', () => {
+    montar({ ...dono, propostas: [cartao(53, { nome: 'Eliana', voltou: false, pegou: true })] });
+    expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 53')).toBeTruthy();
+    expect(screen.getByText('Estava com Eliana. Você pegou para decidir.')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-86 · "Decidir eu mesmo" grava no servidor e traz a tarefa para a conversa na hora', () => {
+    vi.mocked(router.post).mockClear();
+    montar({ ...dono, propostas: [cartao(54, { nome: 'Eliana', voltou: false })] });
+    expect(screen.queryByText('Cobrar cliente 54')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Cobrar cliente 54'));
+    fireEvent.click(screen.getByRole('button', { name: 'Decidir eu mesmo' }));
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/54/pegar', {}, expect.objectContaining({ preserveScroll: true }));
+    expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 54')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-86 · se o servidor recusar, a tarefa volta para a equipe', () => {
+    vi.mocked(router.post).mockClear();
+    montar({ ...dono, propostas: [cartao(55, { nome: 'Eliana', voltou: false })] });
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Cobrar cliente 55'));
+    fireEvent.click(screen.getByRole('button', { name: 'Decidir eu mesmo' }));
+    const opcoes = vi.mocked(router.post).mock.calls.at(-1)![2] as { onError: () => void };
+    act(() => opcoes.onError());
+    expect(within(screen.getByTestId('chat-da-jana')).queryByText('Cobrar cliente 55')).toBeNull();
   });
 });

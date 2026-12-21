@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
@@ -92,6 +93,8 @@ final class AvisoAoResponsavel
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->whereIn('acao_tipo', ResponsaveisDoMotor::acoesDas($areas))
+            // O dono pegou para si ("Decidir eu mesmo"): não é mais desta pessoa.
+            ->when(Schema::hasColumn('forja_motor_tarefas', 'com_o_dono_em'), fn ($q) => $q->whereNull('com_o_dono_em'))
             ->where('created_at', '>', $local->subHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
