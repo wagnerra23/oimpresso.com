@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-21"
-module: forja
+module: projectmgmt
 quarter: 2026-Q4
 tags: [motor, jana, equipe, responsavel, area, chat, multi-tenant]
 supersedes: []
