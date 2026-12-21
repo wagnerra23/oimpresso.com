@@ -15,6 +15,7 @@ export type Pendencia = 'empresa' | 'cliente' | 'indefinida';
 
 export type SugestaoAcao =
   | 'retransmitir'
+  | 'abrir-venda'
   | 'abrir-produto'
   | 'abrir-cliente'
   | 'avisar-cliente';
@@ -22,6 +23,8 @@ export type SugestaoAcao =
 export interface Sugestao {
   titulo: string;
   passos: string[];
+  /** Passos que dependem da venda (retransmitir, emitir por ela). Nota sem venda ligada não os mostra. */
+  passosComVenda?: string[];
   acoes: SugestaoAcao[];
 }
 
@@ -47,8 +50,11 @@ export function itemDoMotivo(motivo: string | null): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** A sugestão para a nota, ou null quando não há o que sugerir para este código. */
-export function sugestaoSefaz(cstat: number, motivo: string | null): Sugestao | null {
+/**
+ * A sugestão para a nota, ou null quando não há o que sugerir para este código.
+ * `modelo`: 55 (NF-e) ou 65 (NFC-e). Só muda o texto do 781, que fala da habilitação para NFC-e.
+ */
+export function sugestaoSefaz(cstat: number, motivo: string | null, modelo?: number): Sugestao | null {
   if (DENEGACAO.includes(cstat)) {
     const quem = pendenciaDenegacao(cstat, motivo);
     if (quem === 'empresa') {
@@ -94,6 +100,8 @@ export function sugestaoSefaz(cstat: number, motivo: string | null): Sugestao | 
         passos: [
           'A tabela de NCM muda de tempos em tempos, e um código que valia pode ter saído.',
           'Abra o produto e corrija o NCM no cadastro (8 dígitos da tabela vigente).',
+        ],
+        passosComVenda: [
           'Volte aqui e retransmita: a nota sai de novo com o NCM corrigido.',
         ],
         acoes: ['abrir-produto', 'retransmitir'],
@@ -104,6 +112,8 @@ export function sugestaoSefaz(cstat: number, motivo: string | null): Sugestao | 
         passos: [
           'A SEFAZ já tem uma nota com o mesmo número e série, com outra chave. Em geral é um envio anterior que deu certo.',
           'Confira na lista se esta venda já tem outra nota autorizada antes de emitir de novo.',
+        ],
+        passosComVenda: [
           'Se não tiver, retransmita: a nota sai com um número novo.',
         ],
         acoes: ['retransmitir'],
@@ -117,6 +127,58 @@ export function sugestaoSefaz(cstat: number, motivo: string | null): Sugestao | 
           'Fale com o suporte antes de retransmitir.',
         ],
         acoes: [],
+      };
+    // 709 e 716: campos que o sistema preenche sozinho (`tpImp` e `indFinal` no `NfeService`), certos
+    // para NFC-e desde 2026-05-08. O operador não tem o que corrigir na venda: é enviar de novo.
+    case 709:
+      return {
+        titulo: 'A NFC-e foi enviada com o formato de impressão errado',
+        passos: [
+          'Quem preenche esse campo é o sistema: não há nada para corrigir na venda.',
+        ],
+        passosComVenda: [
+          'Retransmita: a nota sai de novo, com número novo e o formato de cupom.',
+          'Se voltar o mesmo código, fale com o suporte.',
+        ],
+        acoes: ['retransmitir'],
+      };
+    case 716:
+      return {
+        titulo: 'A NFC-e foi enviada sem a marca de consumidor final',
+        passos: [
+          'Toda NFC-e é venda a consumidor final. Quem preenche esse campo é o sistema: não há nada para corrigir na venda.',
+        ],
+        passosComVenda: [
+          'Retransmita: a nota sai de novo, com número novo e a marca certa.',
+          'Se voltar o mesmo código, fale com o suporte.',
+        ],
+        acoes: ['retransmitir'],
+      };
+    case 781:
+      if (modelo === 55) {
+        return {
+          titulo: 'A SEFAZ respondeu com um código de NFC-e, mas esta nota é NF-e',
+          passos: [
+            'A NF-e (modelo 55) não depende da habilitação para NFC-e.',
+          ],
+          passosComVenda: [
+            'Retransmita uma vez: a nota sai de novo, com número novo.',
+            'Se voltar o mesmo código, fale com o suporte antes de tentar outra vez.',
+          ],
+          acoes: ['retransmitir'],
+        };
+      }
+      return {
+        titulo: 'Sua empresa não está habilitada na SEFAZ para emitir NFC-e',
+        passos: [
+          'A pendência é da empresa que emite, não da venda nem do cliente.',
+          'Peça ao contador a habilitação (credenciamento) para NFC-e na SEFAZ do seu estado.',
+        ],
+        passosComVenda: [
+          'Retransmita só depois de habilitada: antes disso a SEFAZ recusa de novo.',
+          'Se precisar da nota já e o cliente tiver CPF ou CNPJ na venda, abra a venda e emita uma NF-e no lugar.',
+        ],
+        acoes: ['abrir-venda', 'retransmitir'],
       };
     default:
       return null;

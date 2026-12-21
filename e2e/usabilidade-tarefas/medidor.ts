@@ -20,6 +20,15 @@ import { calcularNota } from '../../scripts/governance/usabilidade-historico.mjs
  * (0,5 cada — campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…). Ambos só
  * com o que foi LIDO da tela nesta execução, nunca frase fixa.
  *
+ * Trabalho que se perde entre telas (desde 2026-12-21, jornadas T18+): três medidas novas, todas
+ * LIDAS da tela e só usadas pelas tarefas que as chamam (as T1–T17 não mudam de nota por isso):
+ *  - `lembrar(chave, alvo)` guarda o que o sistema MOSTROU (lido do DOM); se depois a tarefa precisa
+ *    digitar esse mesmo dado em outro campo, `digitar`/`teclar` registram REDIGITAÇÃO (defeito);
+ *  - `conferirContexto(descricao, alvo)` verifica, ao chegar numa tela, se o registro de origem veio
+ *    junto (visível na tela); se não veio, registra CONTEXTO PERDIDO (defeito);
+ *  - `voltas` conta navegações de volta a uma tela já visitada (A → B → A), lidas da URL. É métrica,
+ *    não desconto: voltar pode ser o caminho certo; o defeito, quando houver, vem com o motivo lido.
+ *
  * Saída: test-results/usabilidade-tarefas/<id>.json + linha `USABILIDADE_TAREFA {json}` no log, já com
  * `nota` (calcularNota de scripts/governance/usabilidade-historico.mjs).
  */
@@ -37,6 +46,10 @@ export class Medidor {
   contornos: string[] = [];
   achados: string[] = [];
   defeitos: string[] = [];
+  redigitacoes: string[] = [];
+  contextosPerdidos: string[] = [];
+  voltas: string[] = [];
+  private lembrados = new Map<string, { valor: string; tela: string }>();
   errosConsole: string[] = [];
   passos: Passo[] = [];
   travouEm: string | null = null;
@@ -62,6 +75,7 @@ export class Medidor {
       if (f !== page.mainFrame() || this.t0 === 0) return;
       const caminho = new URL(f.url()).pathname;
       if (caminho !== this.ultimoCaminho) {
+        if (this.telas.slice(0, -1).includes(caminho)) this.voltas.push(`${this.ultimoCaminho} → ${caminho}`);
         this.ultimoCaminho = caminho;
         this.telas.push(caminho);
       }
@@ -84,6 +98,57 @@ export class Medidor {
     await alvo.fill(texto, { timeout });
     this.campos.add(campo);
     this.caracteres += texto.length;
+    this.checarRedigitacao(campo, texto);
+  }
+
+  /** Arrastar um card até outra coluna (um gesto = 1 clique na contagem). */
+  async arrastar(origem: Locator, destino: Locator, timeout = 15_000): Promise<void> {
+    await origem.dragTo(destino, { timeout });
+    this.cliques++;
+  }
+
+  /**
+   * Guarda um dado que o sistema MOSTROU nesta tarefa (texto do alvo, lido agora). Se a tarefa precisar
+   * digitá-lo de novo noutro campo, é redigitação. Devolve o texto lido.
+   */
+  async lembrar(chave: string, alvo: Locator): Promise<string> {
+    const valor = normalizar(await alvo.innerText({ timeout: 15_000 }));
+    if (valor) this.lembrados.set(chave, { valor, tela: new URL(this.page.url()).pathname });
+    return valor;
+  }
+
+  /**
+   * Ao chegar numa tela: o registro de origem veio junto? `alvo` é o que deveria estar à vista (o nome
+   * do cliente, o número da OS…). Se não está, é contexto perdido (defeito). Devolve se veio.
+   */
+  async conferirContexto(descricao: string, alvo: Locator, timeout = 8_000): Promise<boolean> {
+    const veio = await alvo.first().waitFor({ state: 'visible', timeout }).then(() => true, () => false);
+    if (!veio) {
+      const texto = `contexto perdido em ${new URL(this.page.url()).pathname}: ${descricao}`;
+      this.contextosPerdidos.push(texto);
+      this.defeitos.push(texto);
+    }
+    return veio;
+  }
+
+  /** Contexto perdido que a tarefa LEU de outro jeito (valor de um campo, filtro da lista). */
+  contextoPerdido(descricao: string): void {
+    const texto = `contexto perdido em ${new URL(this.page.url()).pathname}: ${descricao}`;
+    this.contextosPerdidos.push(texto);
+    this.defeitos.push(texto);
+  }
+
+  private checarRedigitacao(campo: string, texto: string): void {
+    const digitado = normalizar(texto);
+    if (digitado.length < 3) return;
+    for (const [chave, { valor, tela }] of this.lembrados) {
+      if (valor.includes(digitado) || digitado.includes(valor)) {
+        const t = `redigitação: "${campo}" recebeu ${chave}, que o sistema já mostrou em ${tela}`;
+        this.redigitacoes.push(t);
+        this.defeitos.push(t);
+        return;
+      }
+    }
   }
 
   /** Digita tecla a tecla, como gente (buscas com debounce não reagem a `fill` de uma vez). */
@@ -92,6 +157,7 @@ export class Medidor {
     await alvo.pressSequentially(texto, { delay: 40 });
     this.campos.add(campo);
     this.caracteres += texto.length;
+    this.checarRedigitacao(campo, texto);
   }
 
   async tecla(tecla: string): Promise<void> {
@@ -158,6 +224,9 @@ export class Medidor {
       contornos: this.contornos,
       achados: this.achados,
       defeitos: this.defeitos,
+      redigitacoes: this.redigitacoes,
+      contextos_perdidos: this.contextosPerdidos,
+      voltas: this.voltas,
       passos: this.passos,
       diagnostico: this.diagnostico,
       viewport: this.page.viewportSize(),
@@ -174,6 +243,11 @@ export class Medidor {
     console.log(`USABILIDADE_TAREFA ${JSON.stringify(r)}`);
     return r;
   }
+}
+
+/** Minúsculas, sem acento e sem espaço repetido: "Cliente UX98" e "cliente  ux98" são o mesmo dado. */
+function normalizar(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 /** O que está na tela quando a tarefa trava: url, títulos, botões e avisos visíveis. */
