@@ -205,11 +205,6 @@ class TituloAutoService
                 );
         });
 
-        // UC-V436: venda da V3 com plano de parcelas — um título por parcela. Sem plano, no-op.
-        if ($tx->type === 'sell') {
-            $titulo = $this->aplicarPlanoDeParcelas($tx, $titulo);
-        }
-
         // D2: o título da venda/compra paga nasce em aberto e QUITA pelas baixas dos pagamentos.
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
@@ -229,6 +224,14 @@ class TituloAutoService
             $titulo = $titulo->fresh() ?? $titulo;
         } elseif ($this->baixasQueFaltam($tx, aplicar: true) !== null) {
             $titulo = $titulo->fresh() ?? $titulo;
+        }
+
+        // UC-V436: venda da V3 com plano de parcelas — um título por parcela. Sem plano, no-op.
+        // Depois do replay acima, de propósito: o pago da hora tem de caber no bruto do título
+        // (UC-FJV-04) e só então o plano reparte o resto. Antes dele, o pai já reduzido à 1ª
+        // parcela recusaria um pagamento maior que ela ("não cabe") e o dinheiro ficaria fora.
+        if ($tx->type === 'sell') {
+            $titulo = $this->aplicarPlanoDeParcelas($tx, $titulo);
         }
 
         return $titulo;

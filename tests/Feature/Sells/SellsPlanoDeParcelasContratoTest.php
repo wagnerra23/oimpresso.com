@@ -279,3 +279,32 @@ it('UC-V436 pagamento na venda maior que a 1ª parcela abate a seguinte, e o est
     expect(planoTitulosVivos($tx)->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([5208, 5208, 5207]);
     expect(array_sum(planoAbertos($tx)))->toBe(planoAbertoPeloCore($tx->fresh()))->toBe(15623);
 });
+
+it('UC-V436 na ordem real do core (pagamento antes do título) o pago da hora maior que a 1ª parcela entra no título e abate a seguinte', function () {
+    // O core grava a venda com payment_status vazio (nenhum título), grava o pagamento (o observer
+    // não acha título e não baixa) e só então marca partial, que cria o título (UC-FJV-04). Se o
+    // plano reduzisse o título da venda à 1ª parcela ANTES do replay, os 100,00 "não caberiam" em
+    // 52,08 e ficariam fora do Financeiro.
+    $tx = Transaction::create([
+        'business_id' => $this->bizId, 'location_id' => $this->locationId, 'type' => 'sell',
+        'status' => 'final', 'payment_status' => null, 'contact_id' => null,
+        'invoice_no' => 'ZZ-V436-' . Str::random(8), 'transaction_date' => '2031-03-10 10:00:00',
+        'total_before_tax' => 156.23, 'final_total' => 156.23, 'created_by' => $this->userId,
+    ]);
+    app(PlanoDeParcelasDaVenda::class)->gravar($tx, [
+        ['valor' => '52.08', 'vencimento' => '2031-04-10', 'forma_pagamento' => 'boleto'],
+        ['valor' => '52.08', 'vencimento' => '2031-05-10', 'forma_pagamento' => 'boleto'],
+        ['valor' => '52.07', 'vencimento' => '2031-06-10', 'forma_pagamento' => 'boleto'],
+    ]);
+    TransactionPayment::create([
+        'transaction_id' => $tx->id, 'business_id' => $tx->business_id, 'amount' => 100.00,
+        'method' => 'cash', 'paid_on' => '2031-03-10 10:00:00', 'created_by' => $this->userId,
+    ]);
+    app(\App\Utils\TransactionUtil::class)->updatePaymentStatus($tx->id, $tx->final_total);
+    expect($tx->fresh()->payment_status)->toBe('partial');
+
+    // Literal à mão, o mesmo do caso acima: 100,00 = 52,08 + 47,92 da 2ª, que fica com 4,16.
+    expect(planoTitulosVivos($tx)->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([10000, 416, 5207]);
+    expect(planoAbertos($tx))->toBe([0, 416, 5207]);
+    expect(array_sum(planoAbertos($tx)))->toBe(planoAbertoPeloCore($tx->fresh()))->toBe(5623);
+});
