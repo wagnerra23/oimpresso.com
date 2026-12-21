@@ -122,6 +122,62 @@ class SubscriptionIndexPresenter
     }
 
     /**
+     * Histórico de faturas dos últimos 12 meses (UC-RBSUB-17), mês a mês pelo VENCIMENTO.
+     *
+     * Só conta o que existe em `rb_invoices`; não estima nada e não lê valor. O mês sem
+     * fatura sai `sem`. Situação por fatura:
+     *   paga      ← status = paid
+     *   vencida   ← status = overdue, ou open com vencimento antes de hoje (mesma regra do
+     *               escopo Invoice::vencidas)
+     *   aberta    ← status = open com vencimento hoje ou depois
+     *   cancelada ← status IN (canceled, refunded)
+     * A célula do mês mostra a pior situação (vencida > aberta > paga > cancelada) e leva as
+     * contagens, para o título dizer exatamente o que houve.
+     *
+     * @param  iterable<int, object>  $faturas  linhas com `status` e `vencimento`
+     * @return list<array{mes: string, estado: string, pagas: int, vencidas: int, abertas: int, canceladas: int}>
+     */
+    public static function historico12Meses(iterable $faturas, \DateTimeInterface $hoje): array
+    {
+        $hojeData = Carbon::instance($hoje)->startOfDay();
+        $meses = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $mes = $hojeData->copy()->startOfMonth()->subMonthsNoOverflow($i)->format('Y-m');
+            $meses[$mes] = ['mes' => $mes, 'estado' => 'sem', 'pagas' => 0, 'vencidas' => 0, 'abertas' => 0, 'canceladas' => 0];
+        }
+
+        foreach ($faturas as $f) {
+            $venc = $f->vencimento instanceof \DateTimeInterface
+                ? Carbon::instance($f->vencimento)
+                : Carbon::parse((string) $f->vencimento);
+            $mes = $venc->format('Y-m');
+            if (! isset($meses[$mes])) {
+                continue;
+            }
+            $chave = match ((string) $f->status) {
+                'paid'                  => 'pagas',
+                'overdue'               => 'vencidas',
+                'open'                  => $venc->copy()->startOfDay()->lt($hojeData) ? 'vencidas' : 'abertas',
+                'canceled', 'refunded'  => 'canceladas',
+                default                 => null,
+            };
+            if ($chave !== null) {
+                $meses[$mes][$chave]++;
+            }
+        }
+
+        foreach ($meses as &$m) {
+            $m['estado'] = $m['vencidas'] > 0 ? 'vencida'
+                : ($m['abertas'] > 0 ? 'aberta'
+                : ($m['pagas'] > 0 ? 'paga'
+                : ($m['canceladas'] > 0 ? 'cancelada' : 'sem')));
+        }
+        unset($m);
+
+        return array_values($meses);
+    }
+
+    /**
      * @param  Collection<int, Subscription>  $subs
      * @return array<string, mixed>
      */
