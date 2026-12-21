@@ -246,10 +246,7 @@ const MENU = [
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
     // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
     { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
-    // Modo Suporte (ADR 0305/0309 · nasce no core, group 'sistema', order 90)
-    { id: "suporte",     icon: "shield", label: "Suporte", ghosts: [
-      { id: "suporte-visao", icon: "users", label: "Visão do cliente" },
-    ]},
+    // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },
       { id: "comissionados", icon: "cash",   label: "Comissionados" },
