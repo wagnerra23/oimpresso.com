@@ -29,6 +29,7 @@ import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 import PresencaPeloCelular from './_components/PresencaPeloCelular';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Atividade {
   id: number; data: string; titulo: string; tipo: string; local: string | null; duracao_min: number | null;
@@ -71,7 +72,7 @@ export default function Atividades(props: Props) {
 
   const relatorioUrl = `/associacoes/atividades/relatorio?ano=${ano}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
   // US-ASSOC-012: relatório do mês corrente, montado do que foi lançado (sem digitação).
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = hojeLocal().slice(0, 7);
   const relatorioMesUrl = `/associacoes/atividades/relatorio-do-mes?mes=${mesAtual}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
 
   return (
@@ -239,7 +240,7 @@ function Corpo({ ano, anos, pode_editar, tipos, projetos, painel, tipo, setTipo,
 /** Registrar ou editar a atividade (canvas AssocAtividades · "Registrar atividade"). */
 function FormAtividade({ props, atividade, onClose }: { props: Props; atividade: Atividade | null; onClose: () => void }) {
   const form = useForm({
-    data: atividade?.data ?? new Date().toISOString().slice(0, 10),
+    data: atividade?.data ?? hojeLocal(),
     titulo: atividade?.titulo ?? '',
     tipo: atividade?.tipo ?? 'oficina',
     local: atividade?.local ?? '',
