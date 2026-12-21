@@ -451,15 +451,23 @@ class RecurringBillingController extends Controller
 
         $dados = $request->validated();
         $mexeNaNota = $request->exists('nota');
-        unset($dados['nota']);
+        // Licenças contratadas (decisão [W] 2026-12-21): coluna própria, fora da cobrança — como a nota.
+        $mexeNasLicencas = array_key_exists('licencas_contratadas', $dados);
+        $licencas = $mexeNasLicencas ? $dados['licencas_contratadas'] : null;
+        unset($dados['nota'], $dados['licencas_contratadas']);
 
-        // Só a nota mudou: não passa pelo serviço de cobrança (ele exige valor, ciclo ou forma
-        // e reflete no gateway). A nota não mexe em valor.
-        if ($mexeNaNota && $dados === []) {
+        // Só a nota e/ou as licenças mudaram: não passa pelo serviço de cobrança (ele exige valor,
+        // ciclo ou forma e reflete no gateway). Nenhuma das duas mexe em valor.
+        if (($mexeNaNota || $mexeNasLicencas) && $dados === []) {
             if (! in_array($sub->status, ['active', 'trialing', 'past_due', 'paused'], true)) {
                 return $this->respondError($request, 'Assinatura cancelada nao pode ser atualizada. Crie uma nova.', 422);
             }
-            $this->gravarNota($sub, $request->input('nota'));
+            if ($mexeNaNota) {
+                $this->gravarNota($sub, $request->input('nota'));
+            }
+            if ($mexeNasLicencas) {
+                $sub->update(['licencas_contratadas' => $licencas]);
+            }
 
             return $this->respondOk(
                 $request,
@@ -485,6 +493,10 @@ class RecurringBillingController extends Controller
         if ($mexeNaNota) {
             // Depois do serviço, que regrava o metadata: lê o atual para não desfazer o que ele gravou.
             $this->gravarNota($sub->fresh(), $request->input('nota'));
+        }
+
+        if ($mexeNasLicencas) {
+            $sub->fresh()->update(['licencas_contratadas' => $licencas]);
         }
 
         return $this->respondOk(

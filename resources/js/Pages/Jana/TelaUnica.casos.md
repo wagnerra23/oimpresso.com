@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-21"
 ---
+
+> ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **2026-12-18 (UC-JUNICA-61).** A mudança que para ou termina relê Artefatos; caso novo no `jana-tela-unica.test.tsx`, verde, e vermelho sem o conserto.
 
@@ -1144,7 +1146,8 @@ Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx`, `Modules/Forja/
 diz em uma linha como está: "Tudo vem para você" ou "N área(s) com alguém da equipe". Aberta, mostra uma linha por
 área (Financeiro, Fiscal, Produção, Compras, Comercial, Pessoas), com o que ela traz e a escolha de quem responde:
 "Você" ou uma pessoa ativa da própria empresa. Escolher grava em `/forja/motor/responsaveis`; "Você" devolve a área
-ao dono. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
+ao dono. Enquanto grava, a linha fica ocupada (`aria-busy`); gravado, a seção avisa com quem a área ficou ("Produção
+agora fica com Rafael."), num aviso que o leitor de tela anuncia. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
 escolhas aparecem travadas em "Você" e a seção diz que a equipe usar a Jana faz parte do Pro. O erro do motor aparece
 na seção. Só o dono recebe a seção: quem responde por uma área não a vê. Fonte: protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `qrs`, "Quem responde"), decisão [W] 2026-12-21 ("Sim, só no
@@ -1167,3 +1170,19 @@ responde por nada e qualquer pessoa de empresa sem o Jana Pro não recebem essa 
 
 **Regressão que defende:** quem responde por uma área ver cartão de outra área ou de outra empresa, ou abrir a Jana
 e não achar nada para decidir.
+
+## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
+Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-86 …`)
+
+**Aceite:** Cada decisão da lista do dono diz com quem está quando a área foi passada a alguém no Jana Pro.
+A que está com alguém da equipe não aparece na conversa do dono: fica em Tarefas › **Com a equipe**, com o nome
+da pessoa e o aviso de que volta se ficar um dia sem resposta. Ali o dono toca em **Decidir eu mesmo** e ela volta
+para "Com você" e para a conversa, com a nota "Estava com X. Você pegou para decidir.". Passadas 24 horas sem
+resposta, volta sozinha, com a nota "Estava com X, que não respondeu desde ontem. Voltou para você.". O que está
+com a equipe não conta como "mais decisões que entram depois". Tarefa do dono, de área sem ninguém, de outra empresa
+ou de empresa sem o Pro fica com o dono, sem nota. A lista de /forja/motor segue com tudo. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` ("Com a equipe", `VOLTA`), pedido [W] 2026-12-21 ("faça tudo"),
+ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
+
+**Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
+a equipe sumir da vista do dono.

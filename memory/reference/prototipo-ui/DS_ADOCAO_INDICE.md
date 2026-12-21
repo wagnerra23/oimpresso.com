@@ -3,13 +3,13 @@
 <!-- ds:worklist:start (auto · npm run ds:report -- --write) -->
 ## Status da fila — placar de execução (auto)
 
-> Gerado por `npm run ds:report -- --write` · 2026-12-20 15:26 UTC · **total `ds/*` = 704** · fila 3/10 ✅.
+> Gerado por `npm run ds:report -- --write` · 2026-12-21 20:01 UTC · **total `ds/*` = 673** · fila 3/10 ✅.
 > Derivado do `ds/*` real por módulo: **✅ = 0 (concluído)** · **☐ = pendente**. `[CC]` lê isto (Sync now) pra saber o que `[CL]` JÁ executou e o que falta — sem regerar o já-feito.
 
 | # | Módulo (fila) | `ds/*` | Status |
 |---|---|---:|---|
 | 1 | Sells | 46 | ☐ pendente |
-| 2 | RecurringBilling | 37 | ☐ pendente |
+| 2 | RecurringBilling | 18 | ☐ pendente |
 | 3 | OficinaAuto | 7 | ☐ pendente |
 | 4 | Repair | 0 | ✅ concluído |
 | 5 | Purchase | 26 | ☐ pendente |
@@ -17,7 +17,7 @@
 | 7 | Whatsapp | 83 | ☐ pendente |
 | 8 | Settings | 0 | ✅ concluído |
 | 9 | Financeiro | 167 | ☐ pendente |
-| 10 | Cliente | 27 | ☐ pendente |
+| 10 | Cliente | 15 | ☐ pendente |
 
 **Fora da fila (pendentes · ordem por contagem):** PaymentGateway (162) · Produto (52) · governance (28) · Forja (21) · Fiscal (19) · Compras (10) · kb (4) · StockTransfer (3) · Modules (2) · NfeBrasil (2) · StockAdjustment (2) · Superadmin (1) · Home (1) · Jana (1) · Nfse (1) · Ponto (1) · Site (1)
 

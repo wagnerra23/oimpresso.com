@@ -209,6 +209,10 @@ class TituloAutoService
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
         // registrarPagamento devolve a baixa ativa do pagamento se ela já existe.
+        // UC-FJV-04: o mesmo vale para a venda/compra a receber ou parcial. Ao gravar a venda com
+        // uma parte paga, o core cria a transação com `payment_status` vazio (nenhum título), grava
+        // o pagamento (o observer não acha título e não baixa nada) e só então marca `partial`, que
+        // cria o título com o bruto em aberto. Sem este replay o pago da hora ficava fora do título.
         if ($this->pagaQueFicaQuitada($tx)) {
             TransactionPayment::query()
                 ->where('transaction_id', $tx->id)
@@ -217,6 +221,8 @@ class TituloAutoService
                 ->get()
                 ->each(fn (TransactionPayment $tp) => $this->registrarPagamento($tp));
 
+            $titulo = $titulo->fresh() ?? $titulo;
+        } elseif ($this->baixasQueFaltam($tx, aplicar: true) !== null) {
             $titulo = $titulo->fresh() ?? $titulo;
         }
 
@@ -292,6 +298,105 @@ class TituloAutoService
             || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
 
         return $efetiva && RegrasDreDaEmpresa::ativa((int) $tx->business_id, 'd2');
+    }
+
+    /**
+     * Venda/compra efetiva ainda a receber (ou a pagar), com título vivo: os pagamentos que já
+     * existem têm de estar baixados nele. Despesa fica de fora (regra própria, Fase 5.5).
+     */
+    private function aReceberComTituloEfetivo(Transaction $tx, ?Titulo $titulo): bool
+    {
+        if ($titulo === null || ! in_array($titulo->status, ['aberto', 'parcial'], true) || ! empty($tx->cancelled_at)) {
+            return false;
+        }
+
+        if (! in_array($tx->payment_status, ['due', 'partial'], true)) {
+            return false;
+        }
+
+        return ($tx->type === 'sell' && $tx->status === self::VENDA_FINAL)
+            || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
+    }
+
+    /**
+     * UC-FJV-04/06 — plano (e, com $aplicar, a execução) das baixas que faltam numa venda/compra a
+     * receber: os pagamentos sem baixa, um a um, só enquanto cabem no aberto do título. O título pode
+     * ter sido baixado por outro caminho sem vínculo com o pagamento (compensação de devolução, baixa
+     * manual); baixar o pagamento por cima contaria o mesmo dinheiro duas vezes, no título e no caixa.
+     * O que não cabe fica registrado para conferência. Sem $aplicar nada é gravado (simulação do
+     * comando `financeiro:baixar-pagamentos-sem-baixa`). Null quando a transação não se aplica.
+     *
+     * @return array{titulo_id: int, aberto_antes: float, aberto_depois: float, itens: list<array{tp_id: int, valor: float, acao: string}>}|null
+     */
+    public function baixasQueFaltam(Transaction $tx, bool $aplicar): ?array
+    {
+        // SUPERADMIN: Observer/comando sem session — título pelo business_id da Transaction
+        $titulo = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->where('origem', $tx->type === 'purchase' ? 'compra' : 'venda')
+            ->where('origem_id', $tx->id)
+            ->whereNull('parcela_numero')
+            ->first();
+
+        if (! $this->aReceberComTituloEfetivo($tx, $titulo)) {
+            return null;
+        }
+
+        $centavos = fn ($v) => (int) round(((float) $v) * 100);
+        $abertoAntes = $centavos($titulo->valor_aberto);
+        $aberto = $abertoAntes;
+        $itens = [];
+
+        $pagamentos = TransactionPayment::query()
+            ->where('transaction_id', $tx->id)
+            ->where('business_id', $tx->business_id)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($pagamentos as $tp) {
+            $valor = $centavos($tp->amount);
+            if (str_starts_with((string) $tp->transaction_no, self::PREFIXO_PAGAMENTO_DO_BOLETO_DO_TITULO)
+                || $this->baixaAtivaPorTp((int) $tx->business_id, $tp) !== null) {
+                continue;
+            }
+
+            // Pagamento zerado não é dinheiro: baixa e entrada no caixa de 0,00 só poluiriam o extrato.
+            if ($valor <= 0) {
+                $itens[] = ['tp_id' => (int) $tp->id, 'valor' => $valor / 100, 'acao' => 'zerado'];
+
+                continue;
+            }
+
+            if ($valor > $aberto) {
+                $itens[] = ['tp_id' => (int) $tp->id, 'valor' => $valor / 100, 'acao' => 'nao_cabe'];
+                if ($aplicar) {
+                    app(FinanceiroAuditLogger::class)->warning(
+                        'TituloAutoService.baixasQueFaltam: pagamento sem baixa não cabe no aberto do título — não baixado',
+                        ['business_id' => $tx->business_id, 'tx_id' => $tx->id, 'tp_id' => $tp->id, 'titulo_id' => $titulo->id]
+                    );
+                }
+
+                continue;
+            }
+
+            $itens[] = ['tp_id' => (int) $tp->id, 'valor' => $valor / 100, 'acao' => 'baixar'];
+            $aberto -= $valor;
+            if ($aplicar) {
+                $this->registrarPagamento($tp);
+            }
+        }
+
+        if ($aplicar) {
+            $aberto = $centavos($titulo->fresh()?->valor_aberto ?? 0);
+        }
+
+        return [
+            'titulo_id' => (int) $titulo->id,
+            'aberto_antes' => $abertoAntes / 100,
+            'aberto_depois' => $aberto / 100,
+            'itens' => $itens,
+        ];
     }
 
     private function ehBonificacao(Transaction $tx): bool

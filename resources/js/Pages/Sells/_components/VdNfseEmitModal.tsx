@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { validaIss, type ValidationResult } from '@/Lib/validacoesFiscaisBr';
+import { hojeLocal } from './visaoSalva';
 
 function dispatchEmittedNfse(saleId: number, rps: string) {
   if (typeof window !== 'undefined') {
@@ -82,7 +83,7 @@ function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[]): string {
             <Status>1</Status>
           </Rps>
           <DataEmissao>${new Date().toISOString()}</DataEmissao>
-          <CompetenciaServico>${new Date().toISOString().slice(0, 7)}</CompetenciaServico>
+          <CompetenciaServico>${hojeLocal().slice(0, 7)}</CompetenciaServico>
           <Servico>
             ${items
               .map(

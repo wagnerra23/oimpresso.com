@@ -59,6 +59,8 @@ class SubscriptionIndexPresenter
             'paid'       => (int) ($sub->total_paid_cached ?? 0),
             'missed'     => (int) ($sub->failed_count_cached ?? 0),
             'ltv'        => (float) ($sub->total_revenue_cached ?? 0),
+            // Licenças do Office Impresso contratadas (decisão [W] 2026-12-21). null = não informado.
+            'licencas'   => $sub->licencas_contratadas !== null ? (int) $sub->licencas_contratadas : null,
         ];
     }
 

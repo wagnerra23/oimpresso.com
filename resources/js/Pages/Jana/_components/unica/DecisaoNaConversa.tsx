@@ -280,6 +280,12 @@ export function Decisao({
     <Stack gap={2} asChild>
       <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
         <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{tituloSemValor(c.titulo)}</h2>
+        {/* UC-JUNICA-86: a área está com alguém da equipe; o cartão diz por que chegou ao dono. */}
+        {c.comQuem && (
+          <p className="text-[length:var(--fs-3)] text-muted-foreground">
+            {c.comQuem.voltou ? `Estava com ${c.comQuem.nome}, que não respondeu desde ontem. Voltou para você.` : `Estava com ${c.comQuem.nome}. Você pegou para decidir.`}
+          </p>
+        )}
         {!d.recado && (
           <p className="text-muted-foreground">
             {brl(c.rs_em_jogo)} em jogo
