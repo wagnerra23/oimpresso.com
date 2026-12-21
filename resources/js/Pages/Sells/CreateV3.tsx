@@ -543,8 +543,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           signal: ctrl.signal,
         });
         const linhas = res.ok ? ((await res.json()) as LinhaDaBusca[]) : [];
-        setDaBusca(
-          linhas.slice(0, 12).map((l) => {
+        const achados = linhas.slice(0, 12);
+        const resultado: ProdutoCatalogo[] = achados.map((l) => {
             const sku = l.sub_sku || String(l.variation_id);
             idsPorSku.current.set(sku, {
               productId: l.product_id,
@@ -565,8 +565,26 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               fabrica: null,
               categoria: null,
             };
-          }),
-        );
+          });
+        setDaBusca(resultado);
+        /* Categoria do "Consultar produto… F3" (UC-V426): o /products/list não a seleciona, e ele
+           não muda porque a tela viva também o usa. Uma rota só de leitura da V3 completa a
+           categoria pelos ids que a busca achou, só do business da sessão. Preço e estoque
+           continuam os da busca. */
+        const ids = [...new Set(achados.map((l) => l.product_id).filter((id) => Number(id) > 0))];
+        if (ids.length > 0) {
+          const qs = new URLSearchParams();
+          ids.forEach((id) => qs.append('ids[]', String(id)));
+          const rc = await fetch(`/sells/create-v3/categorias-de-produtos?${qs.toString()}`, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            signal: ctrl.signal,
+          });
+          if (rc.ok) {
+            const { categorias = {} } = ((await rc.json()) ?? {}) as { categorias?: Record<string, string> };
+            setDaBusca(resultado.map((p, i) => ({ ...p, categoria: categorias[String(achados[i]?.product_id)] ?? null })));
+          }
+        }
       } catch {
         /* busca cancelada ou rede fora: fica a lista anterior */
       }

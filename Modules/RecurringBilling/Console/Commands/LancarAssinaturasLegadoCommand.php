@@ -25,6 +25,8 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
  * e o Pix Automático só olham assinatura `active`, então nada é faturado até alguém despausar.
  * `--status=active` grava ativa. Despausar o lote, na virada: `--despausar=<lote>` mostra; com
  * --apply, passa as pausadas do lote para `active` (o mesmo que o botão Reativar da tela faz).
+ * O caminho inverso, para um lote gravado ativo por engano: `--pausar=<lote>` mostra; com --apply,
+ * passa para `paused` só as `active` do lote que ainda não têm fatura.
  *
  * Toda assinatura gravada leva `metadata.origem.lote` (--lote). Para desfazer um lote:
  * `--desfazer=<lote>` mostra o que sai; com --apply, apaga (soft delete) as assinaturas do lote que
@@ -53,6 +55,7 @@ class LancarAssinaturasLegadoCommand extends Command
                             {--desfazer= : lote a desfazer (soft delete das assinaturas do lote sem fatura)}
                             {--status=paused : status com que a assinatura nasce: paused (padrão) ou active}
                             {--despausar= : lote a despausar (paused → active), na virada}
+                            {--pausar= : lote a pausar (active sem fatura → paused)}
                             {--apply : grava; sem esta flag só mostra o que gravaria}';
 
     protected $description = 'Lança as assinaturas mensais dos clientes importados do Delphi (simulação por padrão).';
@@ -71,6 +74,11 @@ class LancarAssinaturasLegadoCommand extends Command
         $despausar = trim((string) $this->option('despausar'));
         if ($despausar !== '') {
             return $this->despausarLote($biz, $despausar);
+        }
+
+        $pausar = trim((string) $this->option('pausar'));
+        if ($pausar !== '') {
+            return $this->pausarLote($biz, $pausar);
         }
 
         $status = (string) $this->option('status');
@@ -280,6 +288,36 @@ class LancarAssinaturasLegadoCommand extends Command
         }
         $feitas = $q()->update(['status' => 'active', 'paused_at' => null, 'paused_until' => null, 'updated_at' => now()]);
         $this->info(sprintf('%d assinatura(s) do lote %s despausada(s).', $feitas, $lote));
+
+        return self::SUCCESS;
+    }
+
+    private function pausarLote(int $biz, string $lote): int
+    {
+        $subs = DB::table('rb_subscriptions')
+            ->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'active')
+            ->where('metadata->origem->fonte', self::ORIGEM)
+            ->where('metadata->origem->lote', $lote)
+            ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $comFatura = DB::table('rb_invoices')->where('business_id', $biz)
+            ->whereIn('subscription_id', $subs)->distinct()->pluck('subscription_id')
+            ->map(fn ($id) => (int) $id)->all();
+        $pausar = array_values(array_diff($subs, $comFatura));
+
+        $this->line(sprintf('  lote %s: %d assinatura(s) ativa(s); %d sem fatura (pausam), %d com fatura (ficam)',
+            $lote, count($subs), count($pausar), count($comFatura)));
+        if ($comFatura !== []) {
+            $this->line('  com fatura: '.implode(', ', $comFatura));
+        }
+        if (! $this->option('apply')) {
+            $this->info('Simulação: nada foi pausado. Rode de novo com --apply para pausar.');
+
+            return self::SUCCESS;
+        }
+        $feitas = DB::table('rb_subscriptions')->where('business_id', $biz)->where('status', 'active')
+            ->whereIn('id', $pausar)
+            ->update(['status' => 'paused', 'paused_at' => now(), 'updated_at' => now()]);
+        $this->info(sprintf('%d assinatura(s) do lote %s pausada(s).', $feitas, $lote));
 
         return self::SUCCESS;
     }
