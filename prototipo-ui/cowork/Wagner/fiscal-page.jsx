@@ -30,6 +30,9 @@ const FX_TABS = [
   { id: "fiscal-config", label: "Certificado" },
   { id: "fiscal-tributacao", label: "Tributação" },
   { id: "fiscal-sped", label: "SPED e livros" },
+  // [W] 2026-12-21: "Pôr o DAS nas abas". No vivo a aba só aparece na empresa com a tela ligada
+  // (a mesma regra do item do menu, `data.jsx`); o protótipo desenha uma empresa que tem.
+  { id: "fiscal-das", label: "Apuração do DAS" },
 ];
 
 function FxSubnav({ current }) {

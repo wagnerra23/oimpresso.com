@@ -1133,6 +1133,7 @@ function SidebarGroup({
         {GroupIcon && (
           <GroupIcon
             size={12}
+            strokeWidth={1.6}
             className="sb-group-ic"
             aria-hidden="true"
             style={hue !== undefined ? { color: `oklch(0.65 0.14 ${hue})` } : undefined}

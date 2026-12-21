@@ -97,9 +97,9 @@ class CockpitController extends Controller
             'notasMock'   => $notas,
             'savedViewCounts' => $notasService->contadores($notas),
             'sefazStatus'    => $this->mockSefazStatus(),
-            // Onda 2 — drawers do header (Eventos + Enviar p/ contabilidade)
+            // Onda 2 — drawer Eventos do header. O "Enviar p/ contabilidade" busca os próprios
+            // dados ao abrir (GET /fiscal/contabilidade/resumo, UC-FNFE-94) e não passa por aqui.
             'eventosMock'    => $this->mockEventos(),
-            'contabilData'   => $this->mockContabilData(),
             'procedencia'     => $this->procedencia(),
             // Atalho "Naturezas de operação" no topo (RUNBOOK-tributacao §Naturezas): a seção
             // mora na Tributação; aqui é só o caminho até ela. null = botão não aparece.
@@ -168,8 +168,8 @@ class CockpitController extends Controller
                 'explica' => 'Os 5 eventos do cabeçalho são inventados, autores inclusive. Ser real depende de consultar nfe_eventos.',
             ],
             'contabil' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Números do pacote e histórico de envios são fixos no código, e o envio por e-mail/SFTP ainda não existe.',
+                'origem'  => 'real',
+                'explica' => 'Pacote do mês contado em nfe_emissoes, contador de /fiscal/config e histórico de nfe_envios_contador. Baixa o ZIP e envia por e-mail de verdade.',
             ],
         ];
     }
@@ -203,48 +203,6 @@ class CockpitController extends Controller
              'emit' => $now->copy()->subDays(3)->format('d/m H:i'), 'autor' => 'Larissa', 'sefaz' => 101],
         ];
     }
-
-    /**
-     * Mock dados pro SendToContabilDrawer. Onda 2.
-     * TODO[CL]: substituir por ContabilSendService real (validações reais
-     * + agrega XMLs + dispara job de envio email/SFTP).
-     *
-     * @return array<string, mixed>
-     */
-    protected function mockContabilData(): array
-    {
-        $now = now();
-
-        return [
-            'periodoCorrente'    => $now->locale('pt_BR')->isoFormat('MMMM/YYYY'),
-            'contadorNome'       => 'A configurar em /fiscal/config',
-            'destinatarioPadrao' => 'contador@example.com.br',
-            'validacoes' => [
-                ['ok' => true,   'label' => '184 NF-e autorizadas no período'],
-                ['ok' => 'warn', 'label' => '3 NF-e rejeitadas — não entram no pacote', 'action' => 'Ver rejeitadas', 'goto' => '/fiscal/nfe?status=rejeitadas'],
-                ['ok' => true,   'label' => '5 DF-e manifestadas (4 confirmadas + 1 desconhecida)'],
-                ['ok' => 'warn', 'label' => 'Certificado A1 vence em 47d — renovar antes do próximo fechamento', 'action' => 'Renovar', 'goto' => '/fiscal/config'],
-                ['ok' => true,   'label' => 'SPED EFD ICMS/IPI pronto pra gerar (último: abr/2026)'],
-            ],
-            'totalsByPeriodo' => [
-                'autorizadas' => 184,
-                'nfse'        => 12,
-                'eventos'     => 5,
-            ],
-            'history' => [
-                ['id' => 'hist-1', 'periodo' => 'abril/2026', 'enviadoEm' => '03/05 09:23',
-                 'metodo' => 'email', 'destino' => 'contador@example.com.br',
-                 'pacote' => 4_320_000, 'status' => 'enviado'],
-                ['id' => 'hist-2', 'periodo' => 'março/2026', 'enviadoEm' => '02/04 10:15',
-                 'metodo' => 'email', 'destino' => 'contador@example.com.br',
-                 'pacote' => 3_980_000, 'status' => 'enviado'],
-                ['id' => 'hist-3', 'periodo' => 'fevereiro/2026', 'enviadoEm' => '04/03 11:48',
-                 'metodo' => 'download', 'destino' => 'eliana@local',
-                 'pacote' => 2_140_000, 'status' => 'enviado'],
-            ],
-        ];
-    }
-
 
     /**
      * Status SEFAZ-SP atual (mock — TODO[CL] consumir webservice status).

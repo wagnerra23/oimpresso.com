@@ -382,6 +382,25 @@ filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença dec
 situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
 filtros do topo, que o #12680 está reescrevendo.
 
+## Botões "Eventos" e "Enviar p/ contabilidade" — 2026-12-18
+
+O topo do protótipo (`FxNotasPage`) tem, antes do "Emitir", **Eventos** com o total e **Enviar p/
+contabilidade**, que abre o `FxContabilDrawer`. A produção não tinha nenhum dos dois na lista (UC-FNFE-94).
+Entram antes de "Inutilizar faixa", na mesma ordem, e a gaveta segue a forma do protótipo: título,
+competência e destinatário; Pré-checagem do pacote; Conteúdo; Histórico de envios; rodapé com "Enviar por
+e-mail" (primário) e "Baixar pacote (ZIP)"; cada saída com a confirmação do que vai junto e o aviso.
+
+Diferenças declaradas, por o dado do protótipo não existir no pacote real:
+
+| item | protótipo | produção | por quê |
+|---|---|---|---|
+| total do botão Eventos | todos os eventos da demonstração | eventos e faixas inutilizadas dos últimos 30 dias | é o total que a tela de Eventos abre (janela padrão 30 dias) |
+| competência | fixa no cabeçalho | escolha entre o mês atual e os cinco anteriores, padrão o mês anterior | o pacote ao contador é do mês fechado, como no envio agendado |
+| pré-checagem | inclui DF-e manifestadas e SPED pronto | notas que entram, rejeitadas fora, certificado, contador | DF-e e SPED não vão no pacote; mostrar seria prometer o que ele não leva |
+| conteúdo | NF-e, NFS-e e eventos | NF-e, NFC-e e canceladas | o pacote (US-NFE-073) leva só XML de NF-e e NFC-e autorizadas e canceladas |
+| histórico | e-mail e download | só e-mail | o download não é registrado; o histórico é o de `nfe_envios_contador` |
+| confirmação | modal do protótipo | mesma forma do `LoteSaidaModal` (inline), com a data do envio anterior quando o mês já foi enviado | o reenvio é pedido explícito |
+
 ## 2026-12-21 — medição depois do #12853: /fiscal/nfe (NF-e · NFC-e)
 
 Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
@@ -401,4 +420,21 @@ foi medido nesta rodada.
 | Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
 | Coluna Prazo | não medida | sem nota com prazo aberto na empresa 1: as 21 notas mostram "—" na coluna, então não há pílula para comparar com a do protótipo (o `--compare` acusou mono, tamanho e pílula, mas comparando "—" com um prazo) |
 | Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Filtros | igual, e a sonda também diz igual | `filtro linhas` não diverge mais nos dois temas: a sonda conta linhas pela sobreposição vertical das caixas, e não por faixas de 6 px |
+| Coluna 0 da linha | a sonda não acusa mais | as duas células saem como `CHECKBOX`; segue valendo a diferença de tamanho (13 px × 16 px) registrada acima, que é do `Checkbox` do DS |
+| Coluna Prazo | ainda não medida | o `--compare` ainda acusa mono, tamanho e pílula, pelo mesmo motivo: as notas da empresa 1 mostram "—" no prazo |
+| Tipografia, cor, KPIs | igual | claro e escuro |
 | Margem da moldura (D7) | diferente, intencional | decisão [W] |

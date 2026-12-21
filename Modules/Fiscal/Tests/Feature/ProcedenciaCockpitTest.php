@@ -58,7 +58,6 @@ uses(Tests\TestCase::class);
 const SUPERFICIES_DE_DEMONSTRACAO = [
     'sefaz'    => 'mockSefazStatus',
     'eventos'  => 'mockEventos',
-    'contabil' => 'mockContabilData',
 ];
 
 const ORIGENS_VALIDAS = ['real', 'demonstracao'];
