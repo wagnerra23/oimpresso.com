@@ -18,7 +18,7 @@ gerado_em: 2026-09-06
 >
 > ⚠️ **Errata do próprio autor (mesmo dia).** A primeira redação deste bloco dizia **SYNC**, apoiada em comparar as 11 assinaturas de topo (nomes de função e constantes) e o cabeçalho. Elas de fato batem — e não bastam: a divergência mora no **corpo**. Medir a propriedade errada e chamar de "confere estruturalmente" é a classe LC-08. Fica registrado, não apagado.
 >
-> **Escopo 1:N.** `estoque-page.jsx` cobre o módulo Estoque inteiro em 5 abas; esta tela corresponde à aba **Ajustes** (`AbaAjustes`, l.208-304) + o `DrawerAjuste` (`estoque-forms.jsx:503-565`). As abas **Painel** (l.100-130), **Vencimentos** (l.419-478) e **Contagem** (`estoque-contagem.jsx`) não têm tela viva correspondente — são telas novas, fora do gap desta.
+> **Escopo 1:N.** `estoque-page.jsx` cobre o módulo Estoque inteiro em 5 abas; esta tela corresponde à aba **Ajustes** (`AbaAjustes`, l.208-304) + o `DrawerAjuste` (`estoque-forms.jsx:503-565`). As abas **Painel** (l.100-130; saiu do módulo em 2026-12-21 e virou painel da Visão geral, [UI-0037](../_DesignSystem/adr/ui/0037-painel-do-modulo-vai-para-a-visao-geral.md)), **Vencimentos** (l.419-478) e **Contagem** (`estoque-contagem.jsx`) não têm tela viva correspondente — são telas novas, fora do gap desta.
 
 | Parte | Estado no vivo | Ação |
 |---|---|---|
