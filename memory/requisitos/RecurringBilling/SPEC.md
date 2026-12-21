@@ -1207,11 +1207,11 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 ### US-RB-058 · Fatura recorrente da empresa cliente vira título a receber no Financeiro
 
 > owner: — · priority: p1 · estimate: 3h · type: story
-> blocked_by: decisão [W] de ligar `RB_TITULO_NO_FINANCEIRO`
-
 > **Estado 2026-11-30 — parcial (flag desligada):** o código está pronto, mas `RB_TITULO_NO_FINANCEIRO` nasce `false` (`Modules/RecurringBilling/Config/config.php`). Ligar em produção é do [W] — ver "Depende do [W]".
 
-**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) — falta: ligar `RB_TITULO_NO_FINANCEIRO` (do [W])
+> **Estado 2026-12-20 — ligada por [W]** ("Ligar sim", no E2E da empresa de cobrança): o padrão da flag passou a `true` no `Config/config.php`. Impacto medido antes do flip: só a empresa 1 tinha assinaturas (dona do SaaS, excluída no código) e nenhuma assinatura ativa fora dela, então o flip não lançou título nenhum; vale para faturas geradas daí em diante. A régua de lembretes da empresa de cobrança segue desligada (`financeiro_regua_cobranca` sem `ativo`). Falta o caminho do recebido fora do banco: US-RB-066.
+
+**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) · flag ligada por [W] em 2026-12-20
 
 **Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php`
 
@@ -1227,7 +1227,31 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [x] Baixa do título quando a fatura é paga (`InvoicePaid`, 2026-12-17): principal até o aberto, excedente como juros, em centavos; mesma fatura nunca baixa duas vezes; conta da fatura ou, sem ela, a conta onde a cobrança paga caiu; sem conta o título fica aberto e marcado; título cancelado ou quitado não é tocado; Tier 0 98 × 99.
 - [x] Cancelamento do título quando a fatura é cancelada (evento `FaturaCancelada`, 2026-12-17): só o status muda; título com baixa ativa não se cancela (decisão [W] 2026-12-10) e fica marcado; Tier 0 98 × 99.
 
-**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO`. A baixa ao pagar e o cancelamento já existem (2026-12-17).
+**Depende do [W]:** ~~ligar `RB_TITULO_NO_FINANCEIRO`~~ — ligada em 2026-12-20. A baixa ao pagar e o cancelamento já existem (2026-12-17).
+
+### US-RB-066 · Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** _pendente_
+
+**Origem:** E2E da usuária da empresa de cobrança, 2026-12-20. Achado lendo o código do `main`:
+- O caminho de volta só existe a partir do banco: `CobrancaPaga` → `MarcarFaturaPagaDaCobranca` (US-RB-057, flag própria) → `InvoicePaid` → baixa do título (`BaixarTituloDaFaturaRecorrente`) e NFS-e da fatura.
+- A baixa manual do título `recurring:{fatura}` no Financeiro fecha o contas a receber, mas **não** marca a `rb_invoices` como paga: a fatura segue aberta em Faturas, depois vencida, e o `InvoicePaid` não sai, então a NFS-e automática ao receber não é emitida.
+- A tela Faturas não tem ação "marcar como paga".
+
+Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho registrado para fechar a fatura.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): marca dinheiro como recebido e dispara a nota.
+
+**Aceite:**
+- [ ] A baixa manual do título `recurring:{fatura}` que quita o aberto marca a fatura paga (`pago_em` = data da baixa) e dispara `InvoicePaid` uma vez só; baixa parcial não marca.
+- [ ] A baixa que já veio de `InvoicePaid` (`BaixarTituloDaFaturaRecorrente`) não volta a marcar a fatura nem dispara outro `InvoicePaid` (sem laço).
+- [ ] Estornar a baixa manual volta a fatura para aberta; a NFS-e já emitida não é cancelada sozinha (cancelar nota é decisão da pessoa).
+- [ ] Tier 0: título e fatura lidos no `business_id` do título; o vizinho (99) não é tocado.
+- [ ] Valor provado por dois caminhos (título quitado × fatura paga), em centavos.
+
+**Alternativa a decidir na implementação:** ação "Marcar como paga" na tela Faturas, que lança a baixa do título pelo Financeiro. O dono da baixa continua sendo o Financeiro; o RB só reage.
 
 ## 10. Envio da cobrança ao cliente — WhatsApp e e-mail (2026-12-11)
 
