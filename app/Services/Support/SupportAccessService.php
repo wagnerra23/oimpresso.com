@@ -31,6 +31,19 @@ class SupportAccessService
     }
 
     /**
+     * Empresas que o suporte nunca alcança: a operadora + `support_excluded_business_ids`
+     * (pedido [W] 2026-12-21). Fonte única — a lista e o canAccessBusiness leem daqui.
+     *
+     * @return list<int>
+     */
+    public function excludedBusinessIds(): array
+    {
+        $extra = array_filter(array_map('intval', explode(',', (string) config('constants.support_excluded_business_ids', ''))));
+
+        return array_values(array_unique([$this->operatorBusinessId(), ...$extra]));
+    }
+
+    /**
      * O usuário é agente de suporte? (ADR 0309 — emenda à 0305 RF4)
      *
      * Verdadeiro se (a) ele pertence à empresa OPERADORA (biz=1) — o time da operadora É o
@@ -56,17 +69,17 @@ class SupportAccessService
     }
 
     /**
-     * Empresas que um agente de suporte PODE acessar: todas, EXCETO a operadora.
+     * Empresas que um agente de suporte PODE acessar: todas, EXCETO a operadora e as excluídas.
      *
      * CROSS-TENANT intencional (ADR 0305): opera sobre todos os business — a empresa é o
-     * próprio tenant raiz (sem global scope de business). A exclusão da operadora vive só aqui.
+     * próprio tenant raiz (sem global scope de business). A exclusão vive só em excludedBusinessIds().
      *
      * @return Collection<int, int>
      */
     public function accessibleBusinessIds(): Collection
     {
         return Business::query()
-            ->where('id', '!=', $this->operatorBusinessId())
+            ->whereNotIn('id', $this->excludedBusinessIds())
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->values();
@@ -78,8 +91,8 @@ class SupportAccessService
      */
     public function canAccessBusiness(User|int $user, int $businessId): bool
     {
-        if ($businessId === $this->operatorBusinessId()) {
-            return false; // operadora nunca é alcançável pelo suporte (protege o operador)
+        if (in_array($businessId, $this->excludedBusinessIds(), true)) {
+            return false; // operadora e empresas excluídas nunca são alcançáveis pelo suporte
         }
 
         if (! $this->isSupportAgent($user)) {
