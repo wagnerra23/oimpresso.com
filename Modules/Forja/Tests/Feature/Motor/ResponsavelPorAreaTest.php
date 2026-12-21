@@ -523,8 +523,8 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 });
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
-    Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
-    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $canal = new class implements AvisaUsuarioWhatsapp
     {
         /** @var list<array{business_id: int, user_id: int, texto: string}> */
