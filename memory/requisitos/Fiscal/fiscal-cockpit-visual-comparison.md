@@ -732,3 +732,19 @@ D6 e D8 iguais nos dois temas; D7 com a margem intencional; tabela não medida (
 `.fx-table tbody tr`). Botão primário não comparado: no protótipo o primeiro `.fx-btn.primary` é uma ação
 do quadro de saúde fiscal ("Escolher NCM padrão"), e em produção nenhum `button[data-variant=cowork-primary]`
 casou.
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Coluna 0 da linha | a sonda não acusa mais | as duas células saem como `CHECKBOX`; segue valendo a diferença de tamanho (13 px × 16 px) registrada acima, que é do `Checkbox` do DS |
+| Colunas Cliente/chave e Status | diferente (dado?), sem mudança | produção 4 e 2 blocos de texto, protótipo 3 e 1 |
+| Layout, tipografia, cor, KPIs, linha da tabela | igual | claro e escuro, zero DIVERGE (bug) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

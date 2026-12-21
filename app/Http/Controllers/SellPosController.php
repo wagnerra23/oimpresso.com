@@ -1589,6 +1589,10 @@ class SellPosController extends Controller
             // calcula nada. Sem nota nem pagamento, segue o caminho de sempre (abaixo).
             // ($is_direct_sale definido antes: o catch abaixo o lê.)
             $is_direct_sale = false;
+            // UC-V440: a Venda V3 é Inertia e não lê o JSON do PDV. O rascunho feito no PDV
+            // (is_direct_sale = 0) reaberto nela recebe o redirect da venda direta; o resto do
+            // caminho do PDV (caixa aberto, updateSellPayments) segue igual.
+            $da_tela_v3 = $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM;
             $travada = $this->travaDaVenda($request, (int) $id, $input);
             if ($travada !== null) {
                 return $travada;
@@ -1642,7 +1646,7 @@ class SellPosController extends Controller
                     $output = ['success' => 0,
                         'msg' => __('lang_v1.cutomer_credit_limit_exeeded', ['credit_limit' => $credit_limit_amount]),
                     ];
-                    if (!$is_direct_sale) {
+                    if (!$is_direct_sale && !$da_tela_v3) {
                         return $output;
                     } else {
                         return redirect()
@@ -1983,7 +1987,7 @@ class SellPosController extends Controller
             ];
         }
 
-        if (!$is_direct_sale) {
+        if (!$is_direct_sale && !$da_tela_v3) {
             return $output;
         } else {
             if ($input['status'] == 'draft') {

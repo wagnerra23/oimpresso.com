@@ -219,7 +219,7 @@ function DepoisDoSim({ editada, tipo }: { editada: boolean; tipo: DegrauDoTipo |
   );
 }
 
-function Decisao({
+export function Decisao({
   c,
   envioLigado,
   emPausa,

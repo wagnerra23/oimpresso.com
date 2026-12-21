@@ -1,5 +1,5 @@
 // UC-JUNICA-84 — Ajustes › "Quem responde" (resources/js/Pages/Jana/TelaUnica.casos.md, ADR 0506).
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pagina = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
@@ -57,6 +57,31 @@ describe('UC-JUNICA-84 · Ajustes › Quem responde', () => {
   it('UC-JUNICA-84 · escolher grava no motor, e "Você" devolve a área ao dono', () => {
     expect(corpoDaEscolha('financeiro', '9')).toEqual({ area: 'financeiro', user_id: 9 });
     expect(corpoDaEscolha('financeiro', 'voce')).toEqual({ area: 'financeiro', user_id: null });
+  });
+
+  it('UC-JUNICA-84 · enquanto grava a linha fica ocupada, e depois a tela avisa com quem ficou', () => {
+    Element.prototype.scrollIntoView ??= () => {};
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => {};
+    render(<QuemResponde dados={dados(true)} />);
+    const aviso = screen.getByRole('status');
+    expect(aviso.textContent).toBe('');
+
+    const prod = screen.getByRole('combobox', { name: 'Quem responde por Produção' });
+    fireEvent.keyDown(prod, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'Rafael' }));
+
+    expect(post).toHaveBeenCalledWith('/forja/motor/responsaveis', { area: 'producao', user_id: 9 }, expect.anything());
+    const linha = screen.getByTestId('quem-responde-producao');
+    expect(linha.getAttribute('aria-busy')).toBe('true');
+
+    const opcoes = post.mock.calls[0]![2] as { onSuccess: () => void; onFinish: () => void };
+    act(() => {
+      opcoes.onSuccess();
+      opcoes.onFinish();
+    });
+    expect(aviso.textContent).toBe('Produção agora fica com Rafael.');
+    expect(linha.getAttribute('aria-busy')).toBe('false');
   });
 
   it('UC-JUNICA-84 · o erro do motor aparece na seção', () => {

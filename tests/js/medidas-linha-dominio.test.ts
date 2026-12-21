@@ -123,11 +123,37 @@ describe('UC-V420 · transformar o orçamento reaberto em venda', () => {
     expect((r.payload.producao_linhas as Record<string, unknown>[])[0]).toMatchObject({ pecas: 2, area: 12 });
   });
 
-  it('UC-V420 · com pagamento na tela, converter recusa em vez de sumir com ele; salvar o orçamento não', () => {
+  // UC-V440 substitui a recusa antiga: converter agora lança o recebimento da tela.
+  it('UC-V440 · com pagamento na tela, converter lança o recebimento; salvar sem converter não lança', () => {
     const comPagamento = { ...reaberta, pagamentos: [{ m: 'Dinheiro', v: '130,00' }] };
     const r = montarPayloadEdicaoVenda(comPagamento, { saleId: 31, base, converter: true });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.payload.payment).toEqual([{ amount: 130, method: 'cash', paid_on: '', account_id: null, note: '' }]);
+    expect(r.payload).not.toHaveProperty('is_credit_sale');
+    const salvo = montarPayloadEdicaoVenda(comPagamento, { saleId: 31, base, converter: false });
+    expect(salvo.ok).toBe(true);
+    if (!salvo.ok) return;
+    expect(salvo.payload).not.toHaveProperty('payment');
+    expect(salvo.payload.is_credit_sale).toBe(1);
+  });
+
+  it('UC-V440 · sem pagamento, converter segue a prazo como antes; forma que o store não grava recusa', () => {
+    const r = montarPayloadEdicaoVenda(reaberta, { saleId: 31, base, converter: true });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.payload).not.toHaveProperty('payment');
+    expect(r.payload.is_credit_sale).toBe(1);
+    const pix = montarPayloadEdicaoVenda({ ...reaberta, pagamentos: [{ m: 'PIX', v: '130,00' }] }, { saleId: 31, base, converter: true });
+    expect(pix.ok).toBe(false);
+    if (!pix.ok) expect(pix.motivo).toContain('PIX');
+  });
+
+  it('UC-V440 · Adiantamento acima do crédito do cliente recusa também ao converter', () => {
+    const r = montarPayloadEdicaoVenda(
+      { ...reaberta, creditoCliente: 50, pagamentos: [{ m: 'Adiantamento do cliente', v: '80,00' }] },
+      { saleId: 31, base, converter: true },
+    );
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.motivo).toContain('recebimento');
-    expect(montarPayloadEdicaoVenda(comPagamento, { saleId: 31, base, converter: false }).ok).toBe(true);
   });
 });

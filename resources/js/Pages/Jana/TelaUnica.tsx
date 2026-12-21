@@ -33,6 +33,8 @@ import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJan
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
+import DecisoesDoResponsavel from './_components/unica/DecisoesDoResponsavel';
+import type { ParteDoResponsavel } from './_components/unica/parteDoResponsavel';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
@@ -69,6 +71,8 @@ type Props = Partial<PartesDoDono> & {
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
   ehDono: boolean;
+  /** Quem o dono escolheu para uma área (ADR 0506, UC-JUNICA-85): só os cartões dela. Chega depois; `null` para quem não responde. */
+  responsavel?: ParteDoResponsavel | null;
   /** Botões "abrir ao lado" a partir da resposta da Jana (toda empresa desde 2026-12-17, UC-JUNICA-29). */
   telasAoLadoNaConversa?: boolean;
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
@@ -622,6 +626,9 @@ export default function TelaUnica(daTela: Props) {
                           <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
                           {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
+                      )}
+                      {!ehDono && !props.assunto && props.responsavel && (
+                        <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} />
                       )}
                       {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
                       <DesfazerNaConversa
