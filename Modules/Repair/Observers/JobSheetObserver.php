@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Repair\Observers;
 
+use App\Services\Sells\VendaNaoCancelavelException;
 use App\Transaction;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
+use Modules\Repair\Services\VendaDaOs;
 
 /**
  * JobSheetObserver — Auto-faturar OS → Venda derivada quando OS entregue.
@@ -37,6 +38,10 @@ use Modules\Repair\Entities\RepairStatus;
  *   Caminho B' (cancelled_at TIMESTAMP NULL) escolhido sobre Caminho A
  *   (SoftDeletes) porque `Transaction` UPOS legacy não usa trait e Caminho B
  *   (status='cancelled') exigiria ALTER TABLE no ENUM rígido.
+ *   Desde 2026-12-21 o cancelamento é o do núcleo (`CancelamentoDaVenda`): além do
+ *   `cancelled_at`, marca `status = cancelled`, devolve as peças e cancela o título.
+ *
+ * Valor e estoque da venda: `Modules\Repair\Services\VendaDaOs` (serviço + peças, com baixa).
  *
  * OS sem nota fiscal vira venda mesmo assim (`fiscal: {}` vazio · sem badge
  * SEFAZ na UI) — fluxo informal não bloqueia auto-faturar (Wagner 2026-05-25).
@@ -108,22 +113,7 @@ class JobSheetObserver
         }
 
         try {
-            $tx = Transaction::create([
-                'business_id' => $jobSheet->business_id,
-                'location_id' => $jobSheet->location_id,
-                'contact_id' => $jobSheet->contact_id,
-                'type' => 'sell',
-                'status' => 'final',
-                'sub_type' => null,
-                'payment_status' => 'due',
-                'source' => 'oficina',
-                'os_ref' => $osRef,
-                'repair_job_sheet_id' => $jobSheet->id,
-                'final_total' => (float) ($jobSheet->estimated_cost ?? 0),
-                'total_before_tax' => (float) ($jobSheet->estimated_cost ?? 0),
-                'transaction_date' => Carbon::now(),
-                'created_by' => $jobSheet->service_staff ?? $jobSheet->created_by,
-            ]);
+            $tx = app(VendaDaOs::class)->criar($jobSheet);
 
             Log::info('JobSheetObserver: Transaction derivada criada', [
                 'transaction_id' => $tx->id,
@@ -152,7 +142,7 @@ class JobSheetObserver
     /**
      * Marca Transaction derivada como cancelada quando OS é reaberta.
      *
-     * Caminho B' (cancelled_at TIMESTAMP NULL) — preserva row + audit trail
+     * Estorno completo (`VendaDaOs::desfazer`): preserva row + audit trail
      * Spatie. Idempotente: já-cancelada vira no-op (whereNull filtra).
      * Multi-tenant Tier 0: filtro `business_id` impede cross-tenant.
      *
@@ -181,10 +171,18 @@ class JobSheetObserver
                 return;
             }
 
-            $tx->forceFill(['cancelled_at' => Carbon::now()])->save();
+            app(VendaDaOs::class)->desfazer($tx);
 
             Log::info('JobSheetObserver: Transaction derivada cancelada (OS reaberta)', [
                 'transaction_id' => $tx->id,
+                'os_ref' => $osRef,
+                'job_sheet_id' => $jobSheet->id,
+                'business_id' => $jobSheet->business_id,
+            ]);
+        } catch (VendaNaoCancelavelException $e) {
+            // Dinheiro recebido ou nota que não cancela: a venda continua valendo (e o estoque baixado).
+            // Concluir de novo não cria outra, porque a venda segue ativa.
+            Log::warning('JobSheetObserver: OS reaberta com venda que não cancela · venda mantida', [
                 'os_ref' => $osRef,
                 'job_sheet_id' => $jobSheet->id,
                 'business_id' => $jobSheet->business_id,

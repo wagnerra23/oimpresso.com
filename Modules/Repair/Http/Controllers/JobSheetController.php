@@ -651,6 +651,8 @@ class JobSheetController extends Controller
         return collect($parts)->map(function ($p) {
             return [
                 'id' => (int) ($p->id ?? $p['id'] ?? 0),
+                // Sem a variação, reabrir a lista de peças obrigava a escolher todas de novo.
+                'variation_id' => (int) ($p->variation_id ?? $p['variation_id'] ?? 0),
                 'variation_name' => $p->variation_name ?? $p['variation_name'] ?? null,
                 'quantity' => (float) ($p->quantity ?? $p['quantity'] ?? 0),
                 'unit_price' => isset($p->unit_price) ? (float) $p->unit_price : (isset($p['unit_price']) ? (float) $p['unit_price'] : null),

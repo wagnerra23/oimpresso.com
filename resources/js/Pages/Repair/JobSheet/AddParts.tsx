@@ -469,6 +469,10 @@ export default function JobSheetAddParts({
               )}
             </table>
           )}
+          <p className="mt-3 text-xs text-muted-foreground" data-testid="addparts-aviso-venda">
+            Quando a OS for concluída, estas peças entram na venda junto com o valor do serviço e saem do estoque.
+            Por isso, o custo estimado da OS deve ter só o serviço.
+          </p>
         </section>
 
         {hasStatusUpdate && (
