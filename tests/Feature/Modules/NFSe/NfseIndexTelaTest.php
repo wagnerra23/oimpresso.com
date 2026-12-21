@@ -121,9 +121,9 @@ it('UC-NFSL-05 · a lista nao leva o XML da nota e mostra a competencia como mes
 
 function nfsidxPacoteFiscal($t, bool $ativo): void
 {
-    $t->mock(\Modules\Fiscal\Services\FiscalPacote::class, function ($m) use ($ativo) {
-        $m->shouldReceive('ativo')->andReturn($ativo);
-    });
+    $pacote = \Mockery::mock(\Modules\Fiscal\Services\FiscalPacote::class);
+    $pacote->shouldReceive('ativo')->andReturn($ativo);
+    app()->instance(\Modules\Fiscal\Services\FiscalPacote::class, $pacote);
 }
 
 it('UC-NFSL-06 · com o Fiscal liberado, /nfse abre a aba NFS-e do Fiscal com os mesmos filtros', function () {

@@ -112,5 +112,8 @@ Nunca biz=4.
 
 ## Fora do contrato por enquanto
 
+- Moldura do Fiscal (2026-12-21): com o Fiscal liberado, esta tela entra no FxShell (abas do Fiscal, aba NFS-e
+  ativa). O contrato e o teste estão no [Show.casos.md](Show.casos.md) — UC-NFSD-08 cobre as duas telas.
+
 - `[BACKLOG]` o job assíncrono recebe `business_id` no payload (charter Automation hooks) — exige banco; a lane `nfse-pest` (MySQL) existe desde 2026-11-16 (#10964), falta o teste.
 - `[BACKLOG]` alerta de módulo sem configuração / certificado inválido — comportamento de cliente. _2026-11-18: o aviso de certificado passou a olhar o certificado ativo da empresa (o mesmo da NF-e) e a mandar enviar o A1 em Fiscal › Configuração; nenhum UC acima muda (#11144)._
