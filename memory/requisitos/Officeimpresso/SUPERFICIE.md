@@ -14,7 +14,7 @@ module: Officeimpresso
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Officeimpresso/**` + `resources/js/Pages/Officeimpresso/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 124 arquivos em 19 papéis.
+**Total mapeado:** 126 arquivos em 19 papéis.
 
 ## Controllers — 7
 
@@ -41,13 +41,14 @@ module: Officeimpresso
 - [LogDelphiAccess.php](../../../Modules/Officeimpresso/Http/Middleware/LogDelphiAccess.php)
 - [LogDesktopAccess.php](../../../Modules/Officeimpresso/Http/Middleware/LogDesktopAccess.php)
 
-## Services — 5
+## Services — 6
 
 - [AcessoOperador.php](../../../Modules/Officeimpresso/Services/AcessoOperador.php)
 - [FirebirdConnector.php](../../../Modules/Officeimpresso/Services/FirebirdImporter/FirebirdConnector.php)
 - [OfficeimpressoImporterService.php](../../../Modules/Officeimpresso/Services/FirebirdImporter/OfficeimpressoImporterService.php)
 - [LicencaAuditService.php](../../../Modules/Officeimpresso/Services/LicencaAuditService.php)
 - [LicencaService.php](../../../Modules/Officeimpresso/Services/LicencaService.php)
+- [SituacaoPagamento.php](../../../Modules/Officeimpresso/Services/SituacaoPagamento.php)
 
 ## Models / Entities — 2
 
@@ -137,9 +138,9 @@ module: Officeimpresso
 - [Index.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Index.casos.md)
 - [Timeline.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Timeline.casos.md)
 
-## Testes (Pest) — 32
+## Testes (Pest) — 33
 
-- 32 em [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
+- 33 em [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 22
