@@ -37,6 +37,14 @@ interface TelaDoDono
     public function dados(Request $request): array;
 
     /**
+     * Para quem o dono escolheu responder por uma área (ADR 0506): só os cartões das áreas dela.
+     * O dono e quem não responde por nada recebem `null`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function doResponsavel(Request $request): ?array;
+
+    /**
      * Só as tarefas da Jana, para a tela perguntar de tempos em tempos se alguma terminou sem
      * remontar o resto. Mesma recusa de {@see dados}.
      *

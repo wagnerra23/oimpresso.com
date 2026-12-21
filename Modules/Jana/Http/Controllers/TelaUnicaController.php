@@ -389,7 +389,8 @@ class TelaUnicaController extends ChatController
     }
 
     /**
-     * Cartões, tarefas e regras do dono. Quem não é dono recebe só `ehDono: false`.
+     * Cartões, tarefas e regras do dono. Quem não é dono recebe `ehDono: false` e, depois da primeira
+     * pintura, `responsavel`: os cartões das áreas que o dono passou para ele, ou `null` (ADR 0506, UC-JUNICA-85).
      *
      * Vêm depois da primeira pintura, numa consulta só. Logo depois de uma ação (a resposta traz
      * `status` ou erro) vêm junto, para a lista não piscar a cada aprovação.
@@ -400,7 +401,7 @@ class TelaUnicaController extends ChatController
     {
         $tela = app(TelaDoDono::class);
         if (! $tela->disponivelPara($request)) {
-            return ['ehDono' => false];
+            return ['ehDono' => false, 'responsavel' => Inertia::defer(fn () => $tela->doResponsavel($request), 'dono')];
         }
 
         $dados = null;

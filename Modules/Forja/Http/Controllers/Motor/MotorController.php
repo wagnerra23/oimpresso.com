@@ -359,6 +359,58 @@ class MotorController extends Controller
         return $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null);
     }
 
+    /**
+     * O que a Jana mostra a quem responde por uma área (ADR 0506, UC-JUNICA-85): só os cartões
+     * para decidir das áreas dele, com o mesmo cartão e a mesma mensagem exata que o dono veria.
+     * O dono e quem não responde por nada recebem `null`; sem o Jana Pro ninguém responde.
+     * Empresa da sessão (Tier 0): nenhum cartão de outra empresa entra.
+     *
+     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
+     */
+    public function dadosDoResponsavel(Request $request): ?array
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        $user = $request->user();
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        if ($businessId <= 0 || $user === null || $responsaveis->ehDono($businessId, $user)) {
+            return null;
+        }
+        $areas = $responsaveis->areasDe($businessId, (int) $user->getAuthIdentifier());
+        if ($areas === []) {
+            return null;
+        }
+
+        $envioLigado = app(ChaveDeEnvio::class)->ligado($businessId);
+        $estadoDoCartao = app(EstadoDoCartao::class);
+        $propostas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('acao_tipo', ResponsaveisDoMotor::acoesDas($areas))
+            ->orderByDesc('pontuacao')
+            ->orderBy('id')
+            ->limit(50)
+            ->get()
+            // A mesma trava das rotas de decidir: o que não passa nela não aparece.
+            ->filter(fn (Tarefa $t): bool => $responsaveis->podeDecidir($businessId, $user, $t))
+            ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado): array {
+                $mensagem = $this->mensagemDoCartao($businessId, $t);
+
+                return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado))
+                    + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem)];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'areas'          => array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas),
+            'propostas'      => $propostas,
+            'motivosRecusa'  => self::motivosDeRecusa(),
+            'envioLigado'    => $envioLigado,
+            'emPausa'        => Politica::emPausa($businessId),
+        ];
+    }
+
     /** @return list<array{chave: string, rotulo: string}> */
     private static function motivosDeRecusa(): array
     {
