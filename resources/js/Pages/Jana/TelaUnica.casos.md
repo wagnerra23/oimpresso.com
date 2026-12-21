@@ -1154,7 +1154,7 @@ Pro"), ADR 0506.
 uma área está com alguém quando o plano não deixa.
 
 ## UC-JUNICA-85 — Quem responde por uma área decide na própria conversa
-Status: 🧪 (`tests/js/jana-tela-unica-responsavel.test.tsx`, `tests/js/jana-tela-unica.test.tsx`, `Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-85 …`)
+Status: 🧪 (`tests/js/jana-tela-unica-responsavel.test.tsx`, `tests/js/jana-tela-unica.test.tsx`, `Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-85 …`)
 
 **Aceite:** Quem o dono escolheu em Ajustes › Quem responde abre a Jana e vê, na conversa de Tudo, uma abertura pelo
 nome que conta só as decisões das áreas dela ("Bom dia, Eliana! 2 coisas precisam de você.") e diz por quais áreas
@@ -1169,7 +1169,7 @@ responde por nada e qualquer pessoa de empresa sem o Jana Pro não recebem essa 
 e não achar nada para decidir.
 
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
-Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-86 …`)
+Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
 **Aceite:** Cada decisão da lista do dono diz com quem está quando a área foi passada a alguém no Jana Pro.
 A que está com alguém da equipe não aparece na conversa do dono: fica em Tarefas › **Com a equipe**, com o nome
