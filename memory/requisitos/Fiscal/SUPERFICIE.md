@@ -14,9 +14,9 @@ module: Fiscal
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fiscal/**` + `resources/js/Pages/Fiscal/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 145 arquivos em 13 papéis.
+**Total mapeado:** 149 arquivos em 13 papéis.
 
-## Controllers — 12
+## Controllers — 13
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
@@ -30,6 +30,7 @@ module: Fiscal
 - [NfseCockpitController.php](../../../Modules/Fiscal/Http/Controllers/NfseCockpitController.php)
 - [PaletteSearchController.php](../../../Modules/Fiscal/Http/Controllers/PaletteSearchController.php)
 - [SpedController.php](../../../Modules/Fiscal/Http/Controllers/SpedController.php)
+- [TransporteController.php](../../../Modules/Fiscal/Http/Controllers/TransporteController.php)
 
 ## Middleware — 1
 
@@ -64,7 +65,7 @@ module: Fiscal
 - [api.php](../../../Modules/Fiscal/Routes/api.php)
 - [web.php](../../../Modules/Fiscal/Routes/web.php)
 
-## Telas (Inertia/React) — 8
+## Telas (Inertia/React) — 9
 
 - [Cockpit.tsx](../../../resources/js/Pages/Fiscal/Cockpit.tsx)
 - [Config.tsx](../../../resources/js/Pages/Fiscal/Config.tsx)
@@ -74,8 +75,9 @@ module: Fiscal
 - [Nfe.tsx](../../../resources/js/Pages/Fiscal/Nfe.tsx)
 - [Nfse.tsx](../../../resources/js/Pages/Fiscal/Nfse.tsx)
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
+- [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
-## Componentes / apoio de tela — 22
+## Componentes / apoio de tela — 23
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
@@ -96,6 +98,7 @@ module: Fiscal
 - [SavedViewsChips.tsx](../../../resources/js/Pages/Fiscal/_components/SavedViewsChips.tsx)
 - [SeloProcedencia.tsx](../../../resources/js/Pages/Fiscal/_components/SeloProcedencia.tsx)
 - [SendToContabilDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx)
+- [TransporteDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteDrawer.tsx)
 - [DrawerBase.tsx](../../../resources/js/Pages/Fiscal/_components/_shared/DrawerBase.tsx)
 - [linkify.tsx](../../../resources/js/Pages/Fiscal/_lib/linkify.tsx)
 - [paginas-fiscais.tsx](../../../resources/js/Pages/Fiscal/_lib/paginas-fiscais.tsx)
@@ -122,9 +125,9 @@ module: Fiscal
 - [Nfse.casos.md](../../../resources/js/Pages/Fiscal/Nfse.casos.md)
 - [Sped.casos.md](../../../resources/js/Pages/Fiscal/Sped.casos.md)
 
-## Testes (Pest) — 50
+## Testes (Pest) — 51
 
-- 50 em [Modules/Fiscal/Tests/Feature/](../../../Modules/Fiscal/Tests/Feature)
+- 51 em [Modules/Fiscal/Tests/Feature/](../../../Modules/Fiscal/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 22
