@@ -28,7 +28,7 @@ vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({
 }));
 
 import Index from '@/Pages/ComunicacaoVisual/Index';
-import { linkWhatsApp, numeroWhatsApp } from '@/Pages/ComunicacaoVisual/_components/whatsapp';
+import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 
 const URL_LINK = 'https://oimpresso.com/orcamento-cv/' + 'b'.repeat(48);
 const resposta = (status: number, corpo: unknown) => ({ ok: true, status, json: () => Promise.resolve(corpo) });

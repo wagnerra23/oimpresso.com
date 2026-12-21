@@ -23,8 +23,8 @@ export interface DebitoConhecido {
 export const DEBITOS_CONHECIDOS: readonly DebitoConhecido[] = [
   { tela: "nfe", tom: "info", decisao: false, ancora: "Nfe.casos.md",
     rotulo: "parcialmente coberto",
-    titulo: "Drawer: mapa \"Jana sugere\" por cstat rejeitado, pílula temporal na linha",
-    texto: "comportamento de UI, sem cobertura Feature nem E2E (a tela não aparece em tests/Browser). Reduzido em 2026-09-03: a metade \"atalhos J/K + Enter\" saiu deste item e virou UC-FNFE-10, com teste de render que morde (4 mutações provadas). O que fica aqui é o que segue descoberto: o mapa guiado por cstat e a pílula temporal." },
+    titulo: "Pílula temporal na linha",
+    texto: "comportamento de UI, sem cobertura Feature nem E2E (a tela não aparece em tests/Browser). Reduzido em 2026-12-18: o mapa \"Jana sugere\" saiu daqui e virou UC-FNFE-95; fica só a pílula temporal. Reduzido em 2026-09-03: a metade \"atalhos J/K + Enter\" saiu deste item e virou UC-FNFE-10, com teste de render que morde (4 mutações provadas)." },
   { tela: "nfe", tom: "warning", decisao: false, ancora: "Nfe.casos.md",
     rotulo: "sem ação",
     titulo: "Botão de devolução no drawer da nota",
