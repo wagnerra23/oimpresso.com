@@ -11,7 +11,8 @@
 // Empty state quando thread=null (mantém UX Cockpit V2 do legacy Inbox).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCheck, ClipboardCheck, PanelRight, Star } from 'lucide-react';
+import { Check, CheckCheck, ClipboardCheck, Link as LinkIcon, PanelRight, Star } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { cn } from '@/Lib/utils';
 import { Stack } from '@/Components/layout';
 import {
@@ -20,6 +21,7 @@ import {
   type ChannelCatalogItem,
   initials,
   avatarHue,
+  rotuloDoCliente,
   dayGroupLabel,
   slaState,
   slaWaitedMin,
@@ -31,6 +33,7 @@ import { useInboxFavs } from './useInboxFavs';
 import CaptureFeedbackSheet, { type CaptureFeedbackInput } from '@/Pages/Whatsapp/_components/CaptureFeedbackSheet';
 import MediaFullscreenModal from '@/Pages/Whatsapp/_components/MediaFullscreenModal';
 import type { ReadyTemplate } from '@/Pages/Whatsapp/_components/helpers';
+import ContactPickerModal from '@/Pages/Whatsapp/_components/ContactPickerModal';
 import MsgComments from './MsgComments';
 import { useMsgComments } from './useMsgComments';
 
@@ -60,9 +63,9 @@ export default function ConversationThreadV4({
       literal: m.body || '',
       source_message_id: m.id,
       conversation_id: thread.id,
-      contact_id: null,                       // tipo CaixaUnifThread não expõe contact_id (V4)
+      contact_id: thread.cliente?.contact_id ?? null,
       contact_name: thread.contact_name ?? null,
-      contact_phone: thread.customer_external_id ?? null,
+      contact_phone: thread.phone_e164 || thread.customer_external_id || null,
       persona_slug: null,
       cliente_slug: null,
     });
@@ -105,6 +108,18 @@ export default function ConversationThreadV4({
   }, [thread.id, messages.length]);
 
   const isPreview = thread.preview_only;
+  // Telefone real no lugar do LID (o LID não diz nada ao atendente).
+  const telefoneOuId = thread.phone_e164 || thread.customer_external_id;
+
+  // Vincular cliente à mão quando o telefone não casou (PATCH .../contact — o mesmo do Contexto).
+  const [vincularAberto, setVincularAberto] = useState(false);
+  function vincularCliente(contactId: number) {
+    router.patch(
+      route('atendimento.inbox.link_contact', thread.id),
+      { contact_id: contactId },
+      { preserveScroll: true, preserveState: true, only: ['thread', 'conversations'], onSuccess: () => setVincularAberto(false) },
+    );
+  }
   const isBlocked = thread.is_blocked;
 
   // Notas internas por-mensagem (port inbox-cur) — localStorage per-user, "só equipe vê".
@@ -169,7 +184,25 @@ export default function ConversationThreadV4({
               </span>
             )}
             <span className="text-border">·</span>
-            <span className="font-mono">{thread.customer_external_id}</span>
+            <span className="font-mono">{telefoneOuId}</span>
+            <span className="text-border">·</span>
+            {thread.cliente ? (
+              <span className="truncate text-foreground" data-testid="caixa-unif-thread-cliente" title="Cliente ligado a esta conversa">
+                Cliente: {rotuloDoCliente(thread.cliente)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setVincularAberto(true)}
+                disabled={isPreview}
+                className="font-medium text-primary hover:underline disabled:opacity-45"
+                data-testid="caixa-unif-thread-vincular-cliente"
+                title="O telefone não casou com nenhum cliente — escolher o cliente à mão"
+              >
+                <LinkIcon size={11} aria-hidden className="mr-0.5 inline align-[-1px]" />
+                Vincular cliente
+              </button>
+            )}
             {thread.channel_handle && (
               <>
                 <span className="text-border">·</span>
@@ -237,6 +270,14 @@ export default function ConversationThreadV4({
           </button>
         )}
       </header>
+
+      <ContactPickerModal
+        open={vincularAberto}
+        onOpenChange={setVincularAberto}
+        searchRouteName="atendimento.inbox.contacts.search"
+        onSelect={vincularCliente}
+        customerPhone={telefoneOuId}
+      />
 
       {/* Banner "em homologação" pra canal preview (Cowork .om-preview-banner — tokens OKLCH §467) */}
       {isPreview && channel && (
@@ -482,7 +523,7 @@ export default function ConversationThreadV4({
         channelType={thread.channel_type}
         templates={templates}
         contactName={thread.contact_name}
-        contactPhone={thread.customer_external_id}
+        contactPhone={telefoneOuId}
       />
     </div>
   );

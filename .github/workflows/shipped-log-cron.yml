@@ -101,12 +101,15 @@ jobs:
       - name: Diff
         id: diff
         run: |
-          if git diff --quiet memory/governance/shipped/; then
+          # `git status --porcelain` e não `git diff --quiet`: o diff ignora arquivo NOVO
+          # (untracked), e o primeiro registro de um cycle é sempre arquivo novo — em
+          # 2026-12-21 o W52 foi gerado e o step disse "Nada mudou" (run 50794595687).
+          if [ -z "$(git status --porcelain -- memory/governance/shipped/)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Nada mudou — registro já estava fresco."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat memory/governance/shipped/
+            git status --short -- memory/governance/shipped/
           fi
 
       - name: Auto-PR
