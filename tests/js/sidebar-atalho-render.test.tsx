@@ -42,7 +42,7 @@ describe('SidebarMenu · dica do atalho', () => {
     expect(container.querySelector('.sb-item-end .sb-kbd')).not.toBeNull();
   });
 
-  it('NÃO mostra dica pros dois lados de uma colisão (`G C` real: Financeiro × Crm)', () => {
+  it('NÃO mostra dica pros dois lados de uma colisão (o `G C` de Caixa × CRM até 2026-12-21)', () => {
     const { container } = render(
       <SidebarMenu
         items={[

@@ -43,6 +43,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $avisada_dono_em  quando o cartão urgente foi ao WhatsApp do dono (US-FORJA-014)
  * @property \Illuminate\Support\Carbon|null $desfazer_ate  até quando o dono pode desfazer a aprovação (onda B); antes disso nada roda
  * @property string|null $lote_id  aprovação em lote: desfazer o lote volta todos os cartões dele
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class Tarefa extends Model
 {

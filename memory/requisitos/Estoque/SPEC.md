@@ -122,7 +122,7 @@ Item 5 do documento "Movimentação de estoque: o que decidir" (18/11). Decisão
 
 Decisão [W] 2026-12-03, textual: *"Segue as regras do Luiz. Conversão de unidade e ligação do item deve entrar nessa tela para que o responsável faça os processos e aí sim, depois da confirmação, a movimentação aconteça."*
 
-É a tela que o item 3 do documento "Movimentação de estoque: o que decidir" (18/11) já chamava de "aba Pendências da tela nova de Movimentação" (US-ESTOQUE-002). Entra no Estoque como mais uma área, ao lado de Painel, Ajustes, Transferências, Vencimentos e Contagem. A Contagem continua com tela própria.
+É a tela que o item 3 do documento "Movimentação de estoque: o que decidir" (18/11) já chamava de "aba Pendências da tela nova de Movimentação" (US-ESTOQUE-002). Entra no Estoque como mais uma área, ao lado de Ajustes, Transferências, Vencimentos e Contagem, e é nela que o módulo abre. (Em 2026-12-21 a aba Painel saiu do Estoque: os indicadores dela estão na Visão geral, [UI-0037](../_DesignSystem/adr/ui/0037-painel-do-modulo-vai-para-a-visao-geral.md).) A Contagem continua com tela própria.
 
 Três abas:
 

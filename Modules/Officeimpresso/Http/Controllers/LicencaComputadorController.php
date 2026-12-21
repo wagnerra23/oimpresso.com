@@ -15,6 +15,7 @@ use App\Support\Privacy\PiiRedactor;
 use Modules\Officeimpresso\Http\Requests\StoreLicencaRequest;
 use Modules\Officeimpresso\Http\Requests\RevokeLicencaRequest;
 use Modules\Officeimpresso\Services\AcessoOperador;
+use Modules\Officeimpresso\Services\LicencasContratadas;
 use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\Officeimpresso\Services\LicencaService;
 use App\Business;
@@ -435,10 +436,12 @@ class LicencaComputadorController extends Controller
      * do Carbon 2; porta-se o que a Blade mostra hoje.
      *
      * `em_uso` e `bloqueadas` contam as máquinas da empresa para o cartão de licenças: em uso é a
-     * máquina liberada (a que abre o desktop); bloqueada inclui a nova que espera aprovação. O
-     * limite do pacote não é aplicado pela API — o cartão só mostra a conta.
+     * máquina liberada (a que abre o desktop); bloqueada inclui a nova que espera aprovação.
+     * `licencas_contratadas` vem da assinatura do RecurringBilling (LicencasContratadas, decisão
+     * [W] 2026-12-21), não mais do pacote do superadmin; `assinatura_rb` diz se ela existe. A API
+     * não aplica o número — o cartão só mostra a conta.
      *
-     * @return array{limite_maquinas: int|null, fim: string|null, dias_restantes: int|null, em_uso: int, bloqueadas: int}
+     * @return array{licencas_contratadas: int|null, assinatura_rb: bool, fim: string|null, dias_restantes: int|null, em_uso: int, bloqueadas: int}
      */
     private function buildFichaAssinatura(int $empresaId): array
     {
@@ -451,10 +454,11 @@ class LicencaComputadorController extends Controller
         // O docblock legado de active_subscription() devolve um tipo inexistente; o real é first().
         /** @var Subscription|null $active */
         $active = Subscription::active_subscription($empresaId);
-        $package = $active ? Package::find($active->package_id) : null;
+        $licencas = app(LicencasContratadas::class)->paraEmpresa($empresaId);
 
         return [
-            'limite_maquinas' => $package ? (int) $package->officeimpresso_limitemaquinas : null,
+            'licencas_contratadas' => $licencas['contratadas'],
+            'assinatura_rb'   => $licencas['assinatura'],
             'fim'             => $active ? \Carbon::createFromTimestamp(strtotime($active->end_date))
                 ->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y'))) : null,
             'dias_restantes'  => $active ? (int) round(\Carbon::today()->diffInDays($active->end_date)) : null,
