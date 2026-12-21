@@ -90,7 +90,7 @@ class Titulo extends Model
             \Modules\Financeiro\Events\TituloQuitacaoMudou::dispatch(
                 (int) $titulo->business_id,
                 (int) $titulo->getKey(),
-                $titulo->origem !== null ? (string) $titulo->origem : null,
+                (string) $titulo->origem,
                 $titulo->origem_id !== null ? (int) $titulo->origem_id : null,
                 $titulo->origem_chave !== null ? (string) $titulo->origem_chave : null,
                 $quitado,
