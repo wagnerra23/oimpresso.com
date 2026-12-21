@@ -42,6 +42,15 @@ class RecurringBillingServiceProvider extends ServiceProvider
             \Modules\PaymentGateway\Events\RecorrenciaPixAtualizada::class,
             [\Modules\RecurringBilling\Listeners\AtualizarMandatoDaAssinatura::class, 'handle'],
         );
+
+        // US-RB-066: o título da fatura quitado à mão (dinheiro, Pix direto) → fatura paga + InvoicePaid;
+        // o estorno da baixa reabre a fatura. A porta é pública do Financeiro.
+        if (class_exists(\Modules\Financeiro\Events\TituloQuitacaoMudou::class)) {
+            \Illuminate\Support\Facades\Event::listen(
+                \Modules\Financeiro\Events\TituloQuitacaoMudou::class,
+                [\Modules\RecurringBilling\Listeners\MarcarFaturaPagaDoTitulo::class, 'handle'],
+            );
+        }
     }
 
     /**
