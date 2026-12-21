@@ -1199,6 +1199,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           frete={frete}
           onFreteChange={setFrete}
           transportadoras={cena.transportadoras ?? []}
+          entregadores={gravacao ? (gravacao.funcionarios ?? []) : executantes.filter((x) => x.papel === 'funcionario')}
           gravando={!!gravacao}
           onTransporteChange={setTransporte}
           inicial={edicao?.inicio.transporte}
