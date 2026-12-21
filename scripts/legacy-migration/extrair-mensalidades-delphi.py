@@ -11,8 +11,9 @@ De onde vem o valor:
   linhas não canceladas). Quando os dois valores diferem, a linha vai para a lista de divergências.
 
 Saídas (em output/, fora do git — têm documento e valor):
-- mensalidades-<mes>.json: lista {documento, codigo, valor, dia} — a entrada do comando. Só entra quem
-  tem exatamente 1 título no mês e documento de 11 ou 14 dígitos.
+- mensalidades-<mes>.json: lista {documento, codigo, valor, dia, confere} — a entrada do comando. Só entra
+  quem tem exatamente 1 título no mês e documento de 11 ou 14 dígitos. `confere` = o valor bate com o
+  FINANCEIRO (dupla prova); o comando com --so-conferidos só lança esses.
 - mensalidades-<mes>-conferencia.json: por cliente, o valor das duas fontes, os meses anteriores e os
   motivos de quem ficou de fora (sem título no mês, mais de um título, documento repetido).
 
@@ -87,7 +88,8 @@ def montar(pessoas: dict[str, str], titulos: list[dict], financeiro: dict[tuple,
         })
         conferencia.append(linha)
         if "fora" not in linha:
-            entrada.append({"documento": doc, "codigo": cod, "valor": str(t["valor"]), "dia": t["vencimento"].day})
+            entrada.append({"documento": doc, "codigo": cod, "valor": str(t["valor"]), "dia": t["vencimento"].day,
+                            "confere": linha["confere"]})
     return entrada, conferencia
 
 
@@ -103,7 +105,7 @@ def selftest() -> int:
     ]
     fin = {("M1", "1-1"): [{"valor": dinheiro("150.50"), "status": "ATIVO"}, {"valor": dinheiro(1), "status": "INATIVO CANCELADO"}]}
     entrada, conf = montar(pessoas, titulos, fin, {"1-1": [dinheiro("150.50")] * 3})
-    assert entrada == [{"documento": "11222333000181", "codigo": "1-1", "valor": "150.50", "dia": 10}], entrada  # pii-allowlist
+    assert entrada == [{"documento": "11222333000181", "codigo": "1-1", "valor": "150.50", "dia": 10, "confere": True}], entrada  # pii-allowlist
     por = {c["codigo"]: c for c in conf}
     assert por["1-1"]["confere"] and por["1-1"]["meses_anteriores_iguais"]
     assert por["2-1"]["fora"] == por["3-1"]["fora"] == "documento_em_mais_de_uma_pessoa"

@@ -16,8 +16,14 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
  * ([W] 2026-12-21: "lance as assinaturas da 247 com simulação").
  *
  * A entrada é o JSON que `scripts/legacy-migration/extrair-mensalidades-delphi.py` gera, uma
- * linha por cliente: {"documento", "codigo", "valor", "dia"}. O valor é o da mensalidade em
- * vigor no Delphi, com ponto decimal e 2 casas. O arquivo pode chegar por stdin (`-`).
+ * linha por cliente: {"documento", "codigo", "valor", "dia", "confere"}. O valor é o da mensalidade
+ * em vigor no Delphi, com ponto decimal e 2 casas; `confere` diz se ele bate com o FINANCEIRO do
+ * Delphi (a dupla prova). Com --so-conferidos, quem não confere fica fora, na situação
+ * `divergente_delphi`, para revisão. O arquivo pode chegar por stdin (`-`).
+ *
+ * Toda assinatura gravada leva `metadata.origem.lote` (--lote). Para desfazer um lote:
+ * `--desfazer=<lote>` mostra o que sai; com --apply, apaga (soft delete) as assinaturas do lote que
+ * ainda não têm fatura. Assinatura com fatura fica e aparece na lista.
  *
  * Sem --apply só mostra o que gravaria (regra mestre de valor: antes→depois e "sim" do [W]
  * antes de gravar). Só age em empresa que assina o pacote "Cobrança recorrente com NFS-e".
@@ -37,6 +43,9 @@ class LancarAssinaturasLegadoCommand extends Command
                             {--inicio= : mês da 1ª cobrança, AAAA-MM}
                             {--servico=1.05 : item da LC 116 da NFS-e da assinatura}
                             {--pular= : códigos do Delphi que ficam fora, separados por vírgula}
+                            {--so-conferidos : só lança quem tem "confere": true (valor igual nas duas fontes do Delphi)}
+                            {--lote= : identificador do lote, gravado em metadata.origem.lote (obrigatório com --apply)}
+                            {--desfazer= : lote a desfazer (soft delete das assinaturas do lote sem fatura)}
                             {--apply : grava; sem esta flag só mostra o que gravaria}';
 
     protected $description = 'Lança as assinaturas mensais dos clientes importados do Delphi (simulação por padrão).';
@@ -48,6 +57,18 @@ class LancarAssinaturasLegadoCommand extends Command
         $biz = (int) $this->argument('business');
         if (! $this->assinaPacoteDeCobranca($biz)) {
             $this->error('A empresa não assina o pacote "'.EmpresaDeCobranca::PACOTE_NOME.'". Nada foi feito.');
+
+            return self::FAILURE;
+        }
+
+        $desfazer = trim((string) $this->option('desfazer'));
+        if ($desfazer !== '') {
+            return $this->desfazerLote($biz, $desfazer);
+        }
+
+        $lote = trim((string) $this->option('lote'));
+        if ($this->option('apply') && ! preg_match('/^[A-Za-z0-9._-]{3,64}$/', $lote)) {
+            $this->error('Com --apply, informe --lote=<id> (3 a 64 caracteres: letras, números, ponto, hífen).');
 
             return self::FAILURE;
         }
@@ -71,7 +92,7 @@ class LancarAssinaturasLegadoCommand extends Command
         }
 
         $pular = array_filter(array_map('trim', explode(',', (string) $this->option('pular'))));
-        $plano = $this->planejar($biz, $linhas, $inicio, $pular);
+        $plano = $this->planejar($biz, $linhas, $inicio, $pular, (bool) $this->option('so-conferidos'));
 
         $this->table(
             ['Linha', 'Código Delphi', 'Cliente (id)', 'Valor', 'Dia', '1ª cobrança', 'Situação'],
@@ -94,7 +115,7 @@ class LancarAssinaturasLegadoCommand extends Command
             return self::SUCCESS;
         }
 
-        $criadas = DB::transaction(function () use ($biz, $criar, $servico) {
+        $criadas = DB::transaction(function () use ($biz, $criar, $servico, $lote) {
             $n = 0;
             foreach ($criar as $p) {
                 // Revalida dentro da transação: outra execução pode ter criado nesse meio-tempo.
@@ -114,7 +135,7 @@ class LancarAssinaturasLegadoCommand extends Command
                         'valor'       => $p['valor'],
                         'ciclo'       => 'mensal',
                         'created_via' => 'rb:lancar-assinaturas-legado',
-                        'origem'      => ['fonte' => self::ORIGEM, 'codigo' => $p['codigo']],
+                        'origem'      => ['fonte' => self::ORIGEM, 'codigo' => $p['codigo'], 'lote' => $lote],
                     ], ['tipo' => 'nfse', 'servico' => $servico]),
                 ]);
                 $n++;
@@ -123,7 +144,7 @@ class LancarAssinaturasLegadoCommand extends Command
             return $n;
         });
 
-        $this->info(sprintf('%d assinatura(s) gravada(s).', $criadas));
+        $this->info(sprintf('%d assinatura(s) gravada(s) no lote %s.', $criadas, $lote));
 
         return self::SUCCESS;
     }
@@ -133,7 +154,7 @@ class LancarAssinaturasLegadoCommand extends Command
      * @param  list<string>  $pular
      * @return list<array<string, mixed>>
      */
-    private function planejar(int $biz, array $linhas, string $inicio, array $pular): array
+    private function planejar(int $biz, array $linhas, string $inicio, array $pular, bool $soConferidos): array
     {
         $mes = Carbon::createFromFormat('Y-m-d', $inicio.'-01')->startOfDay();
         $vistos = [];
@@ -153,6 +174,11 @@ class LancarAssinaturasLegadoCommand extends Command
             if (! preg_match('/^\d{1,7}(\.\d{1,2})?$/', $valor) || self::centavos($valor) <= 0
                 || ! is_int($dia) || $dia < 1 || $dia > 31 || ! in_array(strlen($doc), [11, 14], true)) {
                 $plano[] = $p + ['situacao' => 'linha_invalida'];
+
+                continue;
+            }
+            if ($soConferidos && ($l['confere'] ?? null) !== true) {
+                $plano[] = $p + ['situacao' => 'divergente_delphi'];
 
                 continue;
             }
@@ -188,6 +214,34 @@ class LancarAssinaturasLegadoCommand extends Command
         }
 
         return $plano;
+    }
+
+    private function desfazerLote(int $biz, string $lote): int
+    {
+        $subs = DB::table('rb_subscriptions')
+            ->where('business_id', $biz)->whereNull('deleted_at')
+            ->where('metadata->origem->fonte', self::ORIGEM)
+            ->where('metadata->origem->lote', $lote)
+            ->orderBy('id')->get(['id', 'contact_id']);
+        $comFatura = DB::table('rb_invoices')->where('business_id', $biz)
+            ->whereIn('subscription_id', $subs->pluck('id'))->distinct()->pluck('subscription_id')->all();
+        $sair = $subs->reject(fn ($s) => in_array((int) $s->id, array_map('intval', $comFatura), true))->pluck('id')->all();
+
+        $this->line(sprintf('  lote %s: %d assinatura(s); %d sem fatura (saem), %d com fatura (ficam)',
+            $lote, $subs->count(), count($sair), count($comFatura)));
+        if ($comFatura !== []) {
+            $this->line('  com fatura: '.implode(', ', $comFatura));
+        }
+        if (! $this->option('apply')) {
+            $this->info('Simulação: nada foi apagado. Rode de novo com --apply para desfazer.');
+
+            return self::SUCCESS;
+        }
+        $n = DB::table('rb_subscriptions')->where('business_id', $biz)->whereIn('id', $sair)
+            ->update(['deleted_at' => now(), 'updated_at' => now()]);
+        $this->info(sprintf('%d assinatura(s) do lote %s apagada(s).', $n, $lote));
+
+        return self::SUCCESS;
     }
 
     private function temAssinaturaViva(int $biz, int $contactId): bool

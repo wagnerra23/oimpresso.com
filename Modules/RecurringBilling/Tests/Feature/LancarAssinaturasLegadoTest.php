@@ -55,7 +55,7 @@ function lalArquivo(array $linhas): string
 function lalRodar(int $biz, string $arquivo, array $extra = []): int
 {
     return Artisan::call('rb:lancar-assinaturas-legado', array_merge([
-        'business' => $biz, 'arquivo' => $arquivo, '--inicio' => '2027-01',
+        'business' => $biz, 'arquivo' => $arquivo, '--inicio' => '2027-01', '--lote' => 'teste-lote',
     ], $extra));
 }
 
@@ -80,8 +80,8 @@ beforeEach(function () {
     $this->c = lalContato($this->biz, LAL_DOC_C, 'inactive');
     $this->advContato = lalContato($this->adv, LAL_DOC_D);
     $this->arquivo = lalArquivo([
-        ['documento' => LAL_DOC_A, 'codigo' => '101-1', 'valor' => '150.5', 'dia' => 10],
-        ['documento' => LAL_DOC_B, 'codigo' => '102-4', 'valor' => '89.90', 'dia' => 31],
+        ['documento' => LAL_DOC_A, 'codigo' => '101-1', 'valor' => '150.5', 'dia' => 10, 'confere' => true],
+        ['documento' => LAL_DOC_B, 'codigo' => '102-4', 'valor' => '89.90', 'dia' => 31, 'confere' => false],
         ['documento' => LAL_DOC_C, 'codigo' => '103-1', 'valor' => '50.00', 'dia' => 15],
         // Documento que só existe na empresa 99: não pode virar assinatura em lugar nenhum.
         ['documento' => LAL_DOC_D, 'codigo' => '104-1', 'valor' => '70.00', 'dia' => 20],
@@ -119,7 +119,7 @@ it('com --apply grava uma assinatura por cliente, como a tela grava, e rodar de 
         ->and($a->billing_anchor_date)->toBe('2027-01-10')
         ->and($metaA['valor'])->toBe('150.50')
         ->and($metaA['ciclo'])->toBe('mensal')
-        ->and($metaA['origem'])->toBe(['fonte' => 'delphi:mensalidade', 'codigo' => '101-1'])
+        ->and($metaA['origem'])->toBe(['fonte' => 'delphi:mensalidade', 'codigo' => '101-1', 'lote' => 'teste-lote'])
         ->and($metaA['nota'])->toBe(['tipo' => 'nfse', 'servico' => '1.05', 'descricao' => null]);
 
     // Dia 31 em janeiro fica 31; o gerador cuida dos meses curtos.
@@ -154,4 +154,47 @@ it('sem --inicio ou com serviço fora da LC 116 não grava', function () {
     expect(Artisan::call('rb:lancar-assinaturas-legado', ['business' => $this->biz, 'arquivo' => $this->arquivo, '--apply' => true]))->toBe(1)
         ->and(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--servico' => 'x']))->toBe(1)
         ->and(lalAssinaturas($this->biz))->toHaveCount(0);
+});
+
+it('--so-conferidos lança só quem tem o valor igual nas duas fontes do Delphi', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--so-conferidos' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain('divergente_delphi: 4');
+    $subs = lalAssinaturas($this->biz);
+
+    // Só a linha com "confere": true. A divergente (false) e as sem o campo ficam fora.
+    expect($subs)->toHaveCount(1)
+        ->and((int) $subs->first()->contact_id)->toBe($this->a);
+});
+
+it('--apply sem --lote não grava', function () {
+    expect(Artisan::call('rb:lancar-assinaturas-legado', ['business' => $this->biz, 'arquivo' => $this->arquivo,
+        '--inicio' => '2027-01', '--apply' => true]))->toBe(1)
+        ->and(lalAssinaturas($this->biz))->toHaveCount(0);
+});
+
+it('--desfazer apaga só o lote pedido, sem fatura, e só na empresa', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true]))->toBe(0);
+    $subs = lalAssinaturas($this->biz);
+    expect($subs)->toHaveCount(2);
+    $comFatura = $subs->first(fn ($s) => (int) $s->contact_id === $this->a);
+    DB::table('rb_invoices')->insert(['business_id' => $this->biz, 'subscription_id' => $comFatura->id,
+        'contact_id' => $this->a, 'numero_documento' => 'LAL-'.uniqid(), 'valor' => '150.50', 'status' => 'open',
+        'vencimento' => '2027-01-10', 'created_at' => now(), 'updated_at' => now()]);
+    // Assinatura de outro lote, na mesma empresa, e uma do mesmo lote em outra empresa: não saem.
+    $outroLote = (int) DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->c,
+        'status' => 'active', 'start_date' => '2027-01-15', 'next_due_date' => '2027-01-15', 'payment_method' => 'boleto',
+        'metadata' => json_encode(['origem' => ['fonte' => 'delphi:mensalidade', 'codigo' => '103-1', 'lote' => 'outro']]),
+        'created_at' => now(), 'updated_at' => now()]);
+    $outraEmpresa = (int) DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->adv, 'contact_id' => $this->advContato,
+        'status' => 'active', 'start_date' => '2027-01-20', 'next_due_date' => '2027-01-20', 'payment_method' => 'boleto',
+        'metadata' => json_encode(['origem' => ['fonte' => 'delphi:mensalidade', 'codigo' => '104-1', 'lote' => 'teste-lote']]),
+        'created_at' => now(), 'updated_at' => now()]);
+
+    expect(lalRodar($this->biz, $this->arquivo, ['--desfazer' => 'teste-lote']))->toBe(0)
+        ->and(lalAssinaturas($this->biz))->toHaveCount(3);
+
+    expect(lalRodar($this->biz, $this->arquivo, ['--desfazer' => 'teste-lote', '--apply' => true]))->toBe(0);
+    $vivas = lalAssinaturas($this->biz)->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+    expect($vivas)->toBe(collect([(int) $comFatura->id, $outroLote])->sort()->values()->all())
+        ->and(lalAssinaturas($this->adv)->pluck('id')->map(fn ($id) => (int) $id)->all())->toBe([$outraEmpresa]);
 });
