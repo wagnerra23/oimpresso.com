@@ -1735,7 +1735,8 @@
   right: 10px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--text-mute);
+  /* --text-mute dava 4,30:1 contra o --bg-2 no claro (axe, WCAG 1.4.3); --text-dim dá 5,42 e 6,80. */
+  color: var(--text-dim);
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--bg-2);
@@ -1778,7 +1779,9 @@
 .cockpit .copiloto-chat-convs .cs-tab.active {
   background: color-mix(in oklch, var(--accent) 12%, transparent);
   border-color: color-mix(in oklch, var(--accent) 45%, transparent);
-  color: var(--accent);
+  /* O accent puro dava 4,40:1 no claro e 4,02:1 no escuro sobre o próprio realce (axe, WCAG 1.4.3).
+     Puxado 20% para o --text: 5,86 e 4,78, ainda roxo. */
+  color: color-mix(in oklch, var(--accent) 80%, var(--text));
 }
 
 /* `.cs-empty` (empty state "Em breve" das 3 abas decorativas) foi removido em
