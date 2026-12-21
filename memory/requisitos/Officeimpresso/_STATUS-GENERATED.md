@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 9 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 67 |
-| UC com teste que os cita | 66 |
+| UC declarados | 69 |
+| UC com teste que os cita | 68 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -88,6 +88,8 @@ authority: generated
 | UC-EMP-22 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMP-23 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMP-24 | Empresa/Show | 🧪 aguarda veredito da lane |
+| UC-EMP-25 | Empresa/Show | 🧪 aguarda veredito da lane |
+| UC-EMP-26 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMPS-01 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-02 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-04 | Empresas/Index | 🧪 aguarda veredito da lane |
