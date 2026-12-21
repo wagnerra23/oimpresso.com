@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Modules\RecurringBilling\Services\CobradorPixAutomatico;
 use Modules\RecurringBilling\Services\EmpresaDeCobranca;
+use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -111,7 +113,8 @@ it('com --apply grava uma assinatura por cliente, como a tela grava, e rodar de 
 
     $a = $subs->first(fn ($s) => (int) $s->contact_id === $this->a);
     $metaA = json_decode((string) $a->metadata, true);
-    expect($a->status)->toBe('active')
+    expect($a->status)->toBe('paused')
+        ->and($a->paused_at)->not->toBeNull()
         ->and($a->plan_id)->toBeNull()
         ->and($a->payment_method)->toBe('boleto')
         ->and($a->next_due_date)->toBe('2027-01-10')
@@ -197,4 +200,34 @@ it('--desfazer apaga só o lote pedido, sem fatura, e só na empresa', function 
     $vivas = lalAssinaturas($this->biz)->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
     expect($vivas)->toBe(collect([(int) $comFatura->id, $outroLote])->sort()->values()->all())
         ->and(lalAssinaturas($this->adv)->pluck('id')->map(fn ($id) => (int) $id)->all())->toBe([$outraEmpresa]);
+});
+
+it('pausada não é faturada pelo gerador nem pelo Pix Automático; despausar o lote volta a faturar', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true]))->toBe(0);
+    $subs = lalAssinaturas($this->biz);
+    expect($subs)->toHaveCount(2)->and($subs->pluck('status')->unique()->values()->all())->toBe(['paused']);
+    // Mandato Pix aprovado: se o status não barrasse, o Pix Automático pegaria estas assinaturas.
+    DB::table('rb_subscriptions')->whereIn('id', $subs->pluck('id'))->update(['metadata' => DB::raw(
+        "JSON_SET(metadata, '$.pix_automatico', JSON_OBJECT('status', 'APROVADA', 'id_rec', 'RR-LAL'))")]);
+
+    $stats = app(InvoiceGeneratorService::class)->run($this->biz, '2027-03-31');
+    expect($stats['generated'])->toBe(0)
+        ->and(app(CobradorPixAutomatico::class)->cobrar($this->biz, '2027-01-02'))->toBe([])
+        ->and(DB::table('rb_invoices')->whereIn('subscription_id', $subs->pluck('id'))->count())->toBe(0);
+
+    // Despausar sem --apply não muda nada; com --apply, o lote volta a ativo e o gerador fatura.
+    expect(lalRodar($this->biz, $this->arquivo, ['--despausar' => 'teste-lote']))->toBe(0)
+        ->and(lalAssinaturas($this->biz)->pluck('status')->unique()->values()->all())->toBe(['paused']);
+    expect(lalRodar($this->biz, $this->arquivo, ['--despausar' => 'teste-lote', '--apply' => true]))->toBe(0)
+        ->and(lalAssinaturas($this->biz)->pluck('status')->unique()->values()->all())->toBe(['active']);
+
+    $stats = app(InvoiceGeneratorService::class)->run($this->biz, '2027-01-31');
+    expect($stats['generated'])->toBe(2)
+        ->and(DB::table('rb_invoices')->whereIn('subscription_id', $subs->pluck('id'))->count())->toBe(2);
+});
+
+it('--status=active grava ativa; outro status é recusado', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--status' => 'active']))->toBe(0)
+        ->and(lalAssinaturas($this->biz)->pluck('status')->unique()->values()->all())->toBe(['active']);
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--status' => 'canceled']))->toBe(1);
 });
