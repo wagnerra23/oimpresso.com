@@ -21,6 +21,8 @@ import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoA
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { ticketMedio, precisamDeAcao } from './_components/kpis';
+import HistoricoPagamentos from './_components/HistoricoPagamentos';
+import type { HistoricoMes } from './_components/historico';
 import { Segmented } from '@/Components/ui/segmented';
 import {
   Banknote,
@@ -134,6 +136,8 @@ interface SubRow {
   churn_reason: string | null;
   paused_until: string | null;
   canceled_at: string | null;
+  // UC-RBSUB-17 — faturas reais dos últimos 12 meses (pelo vencimento); sem valor.
+  historico?: HistoricoMes[];
 }
 
 interface SubsPaginated {
@@ -356,6 +360,24 @@ function KpiCard({ label, value, delta, deltaTone = 'neutral', hero = false }: {
   );
 }
 
+/** Abaixo de 1100px (charter: 3ª coluna só em ≥1100px) o detalhe abre por cima da lista. Sem
+ *  matchMedia (SSR, teste) vale a tela larga, o comportamento de antes. */
+const QUERY_ESTREITA = '(max-width: 1099px)';
+const mq = (): MediaQueryList | null =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(QUERY_ESTREITA) : null;
+function useTelaEstreita(): boolean {
+  const [estreita, setEstreita] = useState<boolean>(() => mq()?.matches ?? false);
+  useEffect(() => {
+    const m = mq();
+    if (!m) return;
+    const onChange = () => setEstreita(m.matches);
+    onChange();
+    m.addEventListener?.('change', onChange);
+    return () => m.removeEventListener?.('change', onChange);
+  }, []);
+  return estreita;
+}
+
 // ────────────────────────────────────────────────────────────────
 // PAGE
 // ────────────────────────────────────────────────────────────────
@@ -365,6 +387,13 @@ export default function RecurringBillingIndex(props: PageProps) {
   // A página é sempre a vista Assinaturas; as outras 3 têm rota própria (RecurringBillingSubNav).
   const [tab] = useState<Tab>(props.tab || 'assinaturas');
   const [activeId, setActiveId] = useState<number | null>(null);
+  // Abaixo de 1100px: o detalhe é uma folha por cima da lista, aberta pela linha (UC-RBSUB-18).
+  const estreita = useTelaEstreita();
+  const [detalheAberto, setDetalheAberto] = useState(false);
+  const abrirLinha = (id: number) => {
+    setActiveId(id);
+    if (estreita) setDetalheAberto(true);
+  };
   // Onda 21 v9,75 — drawer "Nova assinatura" (auto-abre via ?new=1 / atalho N).
   // Rascunho da Jana abre o drawer Nova assinatura já preenchido (a pessoa confere e salva).
   const [showCreate, setShowCreate] = useState<boolean>((props.openCreate ?? false) || !!props.rascunhoAssinatura);
@@ -439,7 +468,7 @@ export default function RecurringBillingIndex(props: PageProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Onda 21 — drawer aberto: Sheet gerencia teclado (Esc/foco), ignora atalhos globais.
-      if (showCreate) return;
+      if (showCreate || (estreita && detalheAberto)) return;
       const t = e.target as HTMLElement;
       const inField = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable;
       if (inField && e.key !== 'Escape') return;
@@ -484,7 +513,7 @@ export default function RecurringBillingIndex(props: PageProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [filtered, active, showCreate]);
+  }, [filtered, active, showCreate, estreita, detalheAberto]);
 
   // ── Filtros temporais
   const WHEN_FILTERS: Array<{ key: string; label: string }> = [
@@ -724,7 +753,7 @@ export default function RecurringBillingIndex(props: PageProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_340px]">
+          <div className={`grid gap-3 ${estreita ? 'grid-cols-1' : 'grid-cols-[1fr_340px]'}`}>
             {/* COL 1 · LISTA */}
             <section data-contract="lista" aria-label="Assinaturas" className="overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-border">
               <Deferred data="subscriptions" fallback={<ListSkeleton />}>
@@ -749,6 +778,8 @@ export default function RecurringBillingIndex(props: PageProps) {
                   )}
                   {filtered.map((s) => {
                     const isActive = active?.id === s.id;
+                    // Estreita: "aberta" = a folha do detalhe está mostrando esta linha.
+                    const aberta = isActive && (!estreita || detalheAberto);
                     const proxima = s.status !== 'cancelada' ? nextDateBR(s.next_at) : null;
                     // Forma do protótipo `SubRow`: a estrela e o "abrir" são dois <button> reais
                     // (Tab + Enter/Espaço), não um <div onClick> — gap A11y do scorecard 07-05.
@@ -784,9 +815,10 @@ export default function RecurringBillingIndex(props: PageProps) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setActiveId(s.id)}
+                          onClick={() => abrirLinha(s.id)}
                           aria-label={`Abrir assinatura de ${s.client}`}
-                          aria-expanded={isActive}
+                          aria-expanded={aberta}
+                          aria-haspopup={estreita ? 'dialog' : undefined}
                           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                         >
                           <Avatar name={s.client} />
@@ -816,19 +848,40 @@ export default function RecurringBillingIndex(props: PageProps) {
               </Deferred>
             </section>
 
-            {/* COL 2 · DETAIL DRAWER */}
-            <aside aria-label="Detalhe da assinatura" className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
-              {!active && (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  Selecione uma assinatura
-                </div>
-              )}
-              {active && <DetailDrawer sub={active} onTrouble={setTrouble} onEdit={setEditSub} />}
-            </aside>
+            {/* COL 2 · DETAIL DRAWER — só em ≥1100px; abaixo disso é a folha logo depois. */}
+            {!estreita && (
+              <aside aria-label="Detalhe da assinatura" className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
+                {!active && (
+                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    Selecione uma assinatura
+                  </div>
+                )}
+                {active && <DetailDrawer sub={active} onTrouble={setTrouble} onEdit={setEditSub} />}
+              </aside>
+            )}
           </div>
           </>
         )}
       </div>
+
+      {/* UC-RBSUB-18 — abaixo de 1100px o detalhe abre por cima da lista, como o `Drawer` do protótipo
+          (role=dialog, Esc fecha, o foco volta para a linha). Sheet do DS = Radix Dialog. */}
+      {estreita && (
+        <Sheet open={detalheAberto && !!active} onOpenChange={(o) => setDetalheAberto(o)}>
+          <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 sm:max-w-[560px]">
+            <SheetHeader className="p-0 pb-2">
+              <SheetTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Assinatura{active ? ` · ${active.id}` : ''}
+              </SheetTitle>
+              <SheetDescription className="sr-only">Detalhe da assinatura selecionada na lista</SheetDescription>
+            </SheetHeader>
+            <Button type="button" variant="ghost" size="sm" className="mb-2 self-start" onClick={() => setDetalheAberto(false)}>
+              ← Voltar para a lista
+            </Button>
+            {active && <DetailDrawer sub={active} onTrouble={setTrouble} onEdit={setEditSub} />}
+          </SheetContent>
+        </Sheet>
+      )}
 
       {/* Onda 12 v9,75 — Troubleshooters árvore decisão (auto-sugestão para retentando/falhou). */}
       {trouble && <TroubleshooterOverlay troubleId={trouble} onClose={() => setTrouble(null)} />}
@@ -1057,8 +1110,8 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         <CartaoRecorrenteBloco cartao={sub.cartao_recorrente} />
       )}
 
-      {/* Onda 17 v9,75 — Histórico de pagamentos (12 cells últimos meses). */}
-      <PaymentHistory paid={sub.paid} missed={sub.missed} />
+      {/* UC-RBSUB-17 — faturas reais dos últimos 12 meses (era estimativa no front até 2026-12-19). */}
+      <HistoricoPagamentos historico={sub.historico} />
 
       {/* Onda 16/19 v9,75 — Timeline append-only + input nota persistente. */}
       <SubscriptionTimeline subId={sub.id} subStatus={sub.status} />
@@ -1131,70 +1184,6 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-// Onda 17 v9,75 — Histórico de pagamentos 12 cells heatmap (últimos 12 meses).
-function PaymentHistory({ paid, missed }: { paid: number; missed: number }) {
-  // Mock heurístico client-side: distribui paid + missed entre últimos 12 meses
-  // proporcionalmente (último mês = futuro). Onda futura: backend retorna real history.
-  const cells = useMemo(() => {
-    const totalKnown = paid + missed;
-    if (totalKnown === 0) return Array.from({ length: 12 }, () => 'future' as const);
-    return Array.from({ length: 12 }, (_, i) => {
-      if (i === 11) return 'future' as const;
-      const ratio = (i + 1) / 11;
-      const expectedPaid = Math.round(paid * ratio);
-      const expectedMissed = Math.round(missed * ratio);
-      const cellIdx = i + 1;
-      if (cellIdx <= expectedMissed && missed > 0 && i < 3) return 'missed' as const;
-      if (cellIdx <= expectedPaid) return 'paid' as const;
-      return 'future' as const;
-    });
-  }, [paid, missed]);
-  const months = useMemo(() => {
-    const out: string[] = [];
-    const now = new Date();
-    for (let i = 11; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      out.push(d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''));
-    }
-    return out;
-  }, []);
-
-  return (
-    <div className="rounded-lg border border-border p-3">
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Histórico de pagamentos
-      </div>
-      <div className="flex gap-1">
-        {cells.map((c, i) => (
-          <div key={i} className="flex-1 text-center" title={`${months[i]} — ${c === 'paid' ? 'pago' : c === 'missed' ? 'falhou' : 'futuro'}`}>
-            <div
-              className={`h-5 rounded-sm ${
-                c === 'paid'
-                  ? 'bg-success'
-                  : c === 'missed'
-                    ? 'bg-destructive/60'
-                    : 'bg-muted ring-1 ring-border'
-              }`}
-            />
-            <div className="mt-0.5 text-[9px] text-muted-foreground">{months[i]?.slice(0, 1) || ''}</div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-success" /> pago ({paid})
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-destructive/60" /> falhou ({missed})
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-muted ring-1 ring-border" /> futuro
-        </span>
-      </div>
     </div>
   );
 }
