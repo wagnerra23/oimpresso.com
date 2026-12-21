@@ -173,6 +173,10 @@ export type TransporteDaVenda = {
   marca?: string;
   /** Como a tela mostra, `dd/mm/aaaa`. */
   previsaoEntrega?: string;
+  /** UC-V435: usuário da empresa que leva a remessa (`delivery_person`); vazio = sem entregador. */
+  entregadorId?: string;
+  /** Só na reabertura, quando o gravado não está mais na lista (usuário excluído, por exemplo). */
+  entregadorNome?: string;
 };
 
 /** `dd/mm/aaaa` válido → `aaaa-mm-dd`; o resto, vazio (o servidor grava null). */
@@ -215,5 +219,7 @@ export function camposDoTransporte(t: TransporteDaVenda): Record<string, unknown
     rntc: sem ? '' : (t.rntc ?? '').trim(),
     marca_volumes: sem ? '' : (t.marca ?? '').trim(),
     previsao_entrega: sem ? '' : dataParaEnvio(t.previsaoEntrega ?? ''),
+    /* Sem o corte do "sem ocorrência": quem decide é a gaveta, que conhece o que já estava gravado. */
+    entregador_id: t.entregadorId ?? '',
   };
 }

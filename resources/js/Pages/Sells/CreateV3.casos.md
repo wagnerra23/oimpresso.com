@@ -1379,7 +1379,7 @@ Fonte: `resources/views/sell/create.blade.php`.
 
 - **[BACKLOG]** Cliente com **adiantamento** (`advance_balance`) usa o saldo como pagamento, até o que falta receber e nunca mais que o saldo. `[V0]`
 - **[BACKLOG]** **Despesas da venda** (`additional_expense_key/value_1..4`): até 4, somadas no total depois do imposto. Conferido no protótipo: 1.115,40 + 25,00 = 1.140,40. `[V0]`
-- **[BACKLOG]** **Entregador** (`delivery_person`) na entrega.
+- **Entregador** (`delivery_person`) na entrega: feito, UC-V435.
 - **[BACKLOG]** **Documentos da venda** (`sell_document`) anexados ficam com a venda e não saem no documento.
 
 ### Edição (#10210)
@@ -1766,3 +1766,19 @@ Gravando, o lançamento não oferece local nem impressão (UC-V408), então o de
 - O aviso de campos não gravados saiu da gaveta.
 
 Valor: nenhum. Não entram em total nem em estoque.
+
+## UC-V435 · O entregador escolhido na gaveta de entrega é gravado na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entregador.test.tsx` (gaveta) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "Entregador", da fila de ligações da V3. Campo "Entregador" da gaveta "Entrega e frete" em `prototipo-ui/cowork/Wagner/venda-v3.jsx`, e `delivery_person` de `resources/views/sell/edit.blade.php`.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador escolhe o entregador, entre "Status da remessa" e "Previsão de entrega",
+- **Então** a lista traz os usuários da empresa (a mesma da tela de Remessas) e a venda grava o escolhido em `delivery_person`, ao criar e ao salvar o orçamento reaberto; ele volta à gaveta ao reabrir, e "—" limpa.
+- **E** `[T0]` o servidor só aceita usuário da própria empresa; de outra, grava vazio.
+- **E** entregador excluído do cadastro continua aparecendo com o nome no orçamento reaberto, e salvar não o apaga.
+- **E** trocar para "sem ocorrência de transporte" tira o entregador; venda que já veio assim mantém o que outra tela gravou.
+- **E** edição que não manda a chave nova (ex.: a tela antiga) não mexe no gravado.
+
+Valor: nenhum. Não entra em total, comissão nem estoque.
