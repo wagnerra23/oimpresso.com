@@ -114,6 +114,7 @@ it('[T0] UC-NFSD-09 · na 1a requisicao depois do login a nota de outra empresa 
     // A rota resolve `{nfse}` antes do SetSessionData: com a sessão ainda sem empresa o escopo não
     // filtrava. Por isso a sessão é zerada antes de CADA requisição, sem withSession().
     Http::preventStrayRequests();
+    config(['inertia.ssr.enabled' => false]); // sem render no servidor: aqui só importa o status
     $this->user = $this->usuarioComPermissoes(['nfse.view', 'nfse.cancel'], \App\Business::find(NFSSHOW_TENANT));
     $propria = nfsshowCriarNota(NFSSHOW_TENANT, 'emitida', '2026-10-20 14:30:00');
     $alheia = nfsshowCriarNota(NFSSHOW_ADVERSARIO, 'emitida', '2026-10-20 14:30:00');
