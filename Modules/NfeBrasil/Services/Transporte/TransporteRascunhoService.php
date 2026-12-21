@@ -39,7 +39,10 @@ class TransporteRascunhoService
             ->whereIn('m.status', NfeMdfe::STATUS_ABERTOS)
             ->pluck('mn.nfe_emissao_id');
 
-        return DB::table('nfe_emissoes as e')
+        // O @var fixa o formato: Collection não é covariante e o PHPStan infere tipos mais
+        // estreitos (non-empty-string etc.) que o @return.
+        /** @var Collection<int, array{id: int, numero: int, serie: string, cliente: string, destino: string, uf_destino: string|null, emitido_em: string|null}> $notas */
+        $notas = DB::table('nfe_emissoes as e')
             ->join('transactions as t', function ($j) {
                 $j->on('t.id', '=', 'e.transaction_id')->on('t.business_id', '=', 'e.business_id');
             })
@@ -70,6 +73,8 @@ class TransporteRascunhoService
                 'emitido_em' => $n->emitido_em !== null ? (string) $n->emitido_em : null,
             ])
             ->values();
+
+        return $notas;
     }
 
     /**
