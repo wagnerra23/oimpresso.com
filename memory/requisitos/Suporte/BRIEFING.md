@@ -1,5 +1,9 @@
 ---
 id: requisitos-suporte-briefing
+module: Suporte
+status: parcial
+status_nota: capability em core (app/Services/Support), não é módulo nWidart; telas em resources/js/Pages/Suporte
+updated_at: '2026-12-21'
 ---
 
 # BRIEFING — `Suporte` (Modo Suporte)
