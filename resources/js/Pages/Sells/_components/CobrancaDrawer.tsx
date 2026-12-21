@@ -11,6 +11,7 @@ import QRCode from 'react-qr-code';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Stack } from '@/Components/layout';
+import { hojeLocal } from './visaoSalva';
 import type { CobrancaState, VendaContext } from './CobrancaChip';
 
 interface Props {
@@ -25,7 +26,7 @@ const fmtDateBR = (iso: string | null) => {
   return `${d}/${m}/${y.slice(2)}`;
 };
 
-const daysFrom = (iso: string | null, today = new Date().toISOString().slice(0, 10)) => {
+const daysFrom = (iso: string | null, today = hojeLocal()) => {
   if (!iso) return 0;
   const [yt, mt, dt] = today.split('-').map(Number);
   const [y, m, d] = iso.split('-').map(Number);
@@ -88,7 +89,7 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
   const [venc, setVenc] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
-    return d.toISOString().slice(0, 10);
+    return hojeLocal(d);
   });
   const [submitting, setSubmitting] = useState(false);
   const [emitida, setEmitida] = useState<{ id: number; pix_emv: string | null; linha_digitavel: string | null } | null>(null);
