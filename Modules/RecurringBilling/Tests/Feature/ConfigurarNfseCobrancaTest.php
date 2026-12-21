@@ -33,6 +33,12 @@ beforeEach(function () {
         'created_id' => 1, 'paid_via' => 'offline', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('nfse_provider_configs')->where('business_id', $this->biz)->delete();
+    // Regime já configurado na empresa de cobrança (o caso da cópia tem teste próprio).
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
+    DB::table('nfe_business_configs')->insert([
+        'business_id' => $this->biz, 'regime' => 'lucro_presumido', 'tributacao_default' => '{}',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
     $this->adversario = DB::table('nfse_provider_configs')->where('business_id', 99)->get();
 });
 
@@ -84,4 +90,42 @@ it('não mexe em configuração que já está em produção', function () {
 
     expect(nfseCobRodar($this->biz, ['--aliquota' => '0.05', '--confirm' => true]))->toBe(1)
         ->and((float) DB::table('nfse_provider_configs')->where('business_id', $this->biz)->value('aliquota_iss'))->toBe(0.02);
+});
+
+it('sem regime, copia o regime e a tributação da empresa de mesmo CNPJ; a origem não muda', function () {
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
+    // A origem é o 99 com o mesmo CNPJ fictício, só dentro da transação do teste.
+    DB::table('business')->where('id', 99)->update(['cnpj' => '11222333000181']); // CNPJ fictício de teste # pii-allowlist
+    DB::table('business')->where('id', '<>', 99)->where('id', '<>', $this->biz)
+        ->whereRaw("REPLACE(REPLACE(REPLACE(cnpj, '.', ''), '/', ''), '-', '') = ?", ['11222333000181'])->update(['cnpj' => '']);
+    DB::table('nfe_business_configs')->where('business_id', 99)->delete();
+    DB::table('nfe_business_configs')->insert([
+        'business_id' => 99, 'regime' => 'simples', 'tributacao_default' => '{"csosn":"102","cfop":"5102"}',
+        'reforma_tributaria_modo' => 'legacy', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $origem = DB::table('nfe_business_configs')->where('business_id', 99)->first();
+
+    expect(nfseCobRodar($this->biz))->toBe(0)
+        ->and(DB::table('nfe_business_configs')->where('business_id', $this->biz)->count())->toBe(0);
+
+    expect(nfseCobRodar($this->biz, ['--confirm' => true]))->toBe(0);
+    $copia = DB::table('nfe_business_configs')->where('business_id', $this->biz)->first();
+    expect($copia->regime)->toBe('simples')
+        ->and(json_decode($copia->tributacao_default, true))->toBe(['csosn' => '102', 'cfop' => '5102'])
+        ->and($copia->reforma_tributaria_modo)->toBe('legacy')
+        ->and(DB::table('nfe_business_configs')->where('business_id', 99)->first())->toEqual($origem);
+});
+
+it('com regime já configurado, não troca pelo da origem', function () {
+    expect(nfseCobRodar($this->biz, ['--confirm' => true]))->toBe(0)
+        ->and(DB::table('nfe_business_configs')->where('business_id', $this->biz)->value('regime'))->toBe('lucro_presumido');
+});
+
+it('sem regime na empresa nem na origem, recusa e não grava a NFS-e', function () {
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
+    DB::table('business')->where('id', '<>', $this->biz)
+        ->whereRaw("REPLACE(REPLACE(REPLACE(cnpj, '.', ''), '/', ''), '-', '') = ?", ['11222333000181'])->update(['cnpj' => '']);
+
+    expect(nfseCobRodar($this->biz, ['--confirm' => true]))->toBe(1)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', $this->biz)->count())->toBe(0);
 });
