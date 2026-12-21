@@ -4,9 +4,9 @@
  * @covers-us US-SELL-081
  *
  * REGRA MESTRE (valor): conta à mão, independente do código.
- *   Camisa 3 × 50,00 com R$ 5,00 por unidade = 3 × 45,00 = 135,00
+ *   Camisa 3 × 50,00 com 5,00 por unidade (em reais) = 3 × 45,00 = 135,00
  *   Calça  2 × 80,00 com 10%                 = 160,00 − 16,00 = 144,00
- *   subtotal 279,00 − desconto da venda R$ 9,00 = 270,00
+ *   subtotal 279,00 − desconto da venda de 9,00 = 270,00
  * O Pest (`SellsEditV3RascunhoCondicionalTest`) grava esse mesmo pedido e confere o banco: o
  * `unit_price` da linha em R$ é 45,00 (o TransactionUtil subtrai o valor de cada unidade).
  */
@@ -81,7 +81,7 @@ describe('UC-V441 · o payload leva o tipo que o servidor entende', () => {
     expect(alto.ok).toBe(false);
     if (!alto.ok) expect(alto.motivo).toContain('Camisa');
     expect(montarPayloadVenda({ ...venda, itens: [camisa, { ...calca, desc: '101' }] }).ok).toBe(false);
-    // No limite: R$ 50,00 numa camisa de 50,00 é brinde, não erro.
+    // No limite: 50,00 de desconto numa camisa de 50,00 é brinde, não erro.
     expect(montarPayloadVenda({ ...venda, descVal: '0,00', itens: [{ ...camisa, desc: '50,00' }, calca] }).ok).toBe(true);
   });
 });

@@ -24,9 +24,9 @@ use Tests\Support\EstoqueFixture;
  * que a V3 monta (montarPayloadEdicaoVenda): base do BaseEdicaoVendaV3 + linhas em texto pt-BR + `payment`.
  *
  * Valor (REGRA MESTRE), conta à mão — o mesmo número do tests/js/desconto-linha-reais-dominio.test.ts:
- *   Camisa 3 × 50,00 com R$ 5,00 por unidade = 3 × 45,00 = 135,00
+ *   Camisa 3 × 50,00 com 5,00 por unidade (em reais) = 3 × 45,00 = 135,00
  *   Calça  2 × 80,00 com 10%                 = 2 × 72,00 = 144,00
- *   Desconto da venda R$ 9,00                = 279,00 − 9,00 = 270,00
+ *   Desconto da venda de 9,00 (em reais) = 279,00 − 9,00 = 270,00
  *
  * ⛔ Tenant fictício 98 (ADR 0358). Nunca biz=4 nem biz=1.
  * Não roda local (proibicoes.md): lane `Pest (Sells · MySQL)` (sells-pest.yml).
@@ -113,7 +113,7 @@ function v3rcdLinha(object $produto, float|string $qtd, float|string $preco, flo
     ];
 }
 
-/** Rascunho (status draft, sem is_quotation): Camisa 3 × 50 − R$ 5/un · Calça 2 × 80 − 10% · venda − R$ 9 = 270,00. */
+/** Rascunho (status draft, sem is_quotation): Camisa 3 × 50 − 5 por unidade · Calça 2 × 80 − 10% · venda − 9 = 270,00. */
 function v3rcdRascunho(object $test): array
 {
     $camisa = v3rcdProduto($test);

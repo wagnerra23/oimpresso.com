@@ -1780,7 +1780,7 @@ Valor: nenhum. Não entram em total nem em estoque.
 - **E** sem pagamento na tela, a conversão segue a prazo, como antes (`is_credit_sale = 1`); "Salvar rascunho" não lança pagamento (rascunho não guarda pagamento: `createOrUpdatePaymentLines` sai antes).
 - **E** rascunho feito no PDV (`is_direct_sale = 0`) reaberto na V3 recebe o redirect da venda direta em vez do JSON do PDV, que a tela Inertia não lê. O resto do caminho do PDV segue: exige caixa aberto e lança os pagamentos no caixa (`updateSellPayments`).
 
-Valor (REGRA MESTRE), conta à mão: Camisa 3 × 50,00 com R$ 5,00 por unidade = 135,00 · Calça 2 × 80,00 com 10% = 144,00 · subtotal 279,00 − desconto da venda 9,00 = 270,00; pago 270,00 em dinheiro → `paid`. Pago 200,00 → `partial`.
+Valor (REGRA MESTRE), conta à mão: Camisa 3 × 50,00 com desconto de 5,00 por unidade (em reais) = 135,00 · Calça 2 × 80,00 com 10% = 144,00 · subtotal 279,00 − desconto da venda 9,00 = 270,00; pago 270,00 em dinheiro → `paid`. Pago 100,00 + 70,00 → `partial`.
 
 ## UC-V441 · Desconto da linha em R$ por unidade `[V0]` `[must]`
 
@@ -1797,7 +1797,7 @@ Valor (REGRA MESTRE), conta à mão: Camisa 3 × 50,00 com R$ 5,00 por unidade =
 - **E** a linha em % segue igual: o payload da fixture do UC-V380 não muda.
 - **E** somar na mesma linha (`item_addition_method`) só soma quando o tipo do desconto também é o mesmo.
 
-Valor: a conta do UC-V440. A camisa com 5% em vez de R$ 5,00 daria 142,50 na linha (277,50 na venda): o tipo muda o número, e o teste confere os dois.
+Valor: a conta do UC-V440. A camisa com 5% em vez de 5,00 em reais daria 142,50 na linha (277,50 na venda): o tipo muda o número, e o teste confere os dois.
 
 ## UC-V442 · O rascunho abre na V3 `[must]`
 
