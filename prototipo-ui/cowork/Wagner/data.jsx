@@ -120,8 +120,9 @@ const MENU = [
     ]},
   ]},
   { group: "FINANÇAS", items: [
-    // [W] 2026-12-10 (ADR 0494): "Caixa do PDV" — "Caixa" sozinho confundia com o Fluxo de caixa.
-    { id: "venda-caixa", icon: "cash", label: "Caixa do PDV" },
+    // [W] 2026-12-21: volta a ser só "Caixa" (revê o "Caixa do PDV" de 2026-12-10, ADR 0494):
+    // há cliente de retaguarda que também usa o caixa, como a oficina mecânica, e não tem PDV.
+    { id: "venda-caixa", icon: "cash", label: "Caixa" },
     // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
