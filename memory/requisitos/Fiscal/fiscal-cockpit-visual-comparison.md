@@ -703,3 +703,32 @@ Medido em 2026-12-21 com o `design-diff` (produção `/fiscal/nfse` × protótip
 ([#12856](https://github.com/wagnerra23/oimpresso.com/pull/12856)) foi fechada sem merge. Registro no
 charter: `Cockpit.charter.md` §"Margem da moldura". Medições futuras: essas linhas D7 não são defeito;
 qualquer outra divergência de D7 continua a classificar.
+
+## 2026-12-21 — medição depois do #12853: /fiscal (Notas fiscais)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Layout (D2), tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Linha da tabela: tipografia e pílulas | igual | 8 linhas medidas |
+| Coluna 0 da linha | diferente | produção tem um botão na 1ª célula; no protótipo a célula não é clicável (D8 `alcancavel`, DIVERGE fonte) |
+| Colunas Cliente/chave e Status | diferente (dado?) | produção 4 e 2 blocos de texto, protótipo 3 e 1; a ferramenta marca como possível render dirigido por dado |
+| Botão primário do cabeçalho | diferente | o protótipo tem "Emitir" primário; em produção o cabeçalho só tem botões ghost (Procedência, Eventos, Naturezas de operação, Enviar p/ contabilidade). Medido por consulta direta: o `--compare` não compara primário quando só um lado tem |
+| Margem da moldura (D7) | diferente, intencional | 20/14 px contra 26/22 px, decisão [W] |
+
+**Tributação (`/nfe-brasil/tributacao`, aba da moldura sem visual-comparison próprio):** medida
+contra a rota `fiscal-tributacao` do protótipo com um script local equivalente ao lote, conferido contra
+a medição do lote na NFS-e (mesmos campos, fora `filterRows` e `shell`, que dependem dos papéis). D2, D4,
+D6 e D8 iguais nos dois temas; D7 com a margem intencional; tabela não medida (nenhum dos lados casou
+`.fx-table tbody tr`). Botão primário não comparado: no protótipo o primeiro `.fx-btn.primary` é uma ação
+do quadro de saúde fiscal ("Escolher NCM padrão"), e em produção nenhum `button[data-variant=cowork-primary]`
+casou.

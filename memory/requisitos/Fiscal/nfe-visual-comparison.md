@@ -381,3 +381,24 @@ No protótipo o nome do cliente é um botão: clicar filtra a lista por ele e mo
 filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença declarada: no protótipo trocar a
 situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
 filtros do topo, que o #12680 está reescrevendo.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/nfe (NF-e · NFC-e)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Filtros | diferente | produção quebra os filtros em 2 linhas, protótipo em 1 (D2 `filtro linhas`, DIVERGE bug) |
+| Coluna 0 da linha | diferente | produção tem botão, protótipo não (D8 `alcancavel`) |
+| Coluna Prazo | diferente (provável dado) | produção: texto 12,5 px sem mono e sem pílula; protótipo: 11,5 px mono com pílula. A ferramenta marca DIVERGE bug, mas nenhuma das 21 notas da empresa 1 tem prazo aberto (produção mostra "—"), então a pílula pode só não ter motivo para aparecer. Precisa de uma nota com prazo para fechar |
+| Botão primário do cabeçalho | diferente | o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
