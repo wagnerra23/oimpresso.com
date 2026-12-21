@@ -44,6 +44,8 @@ final class NfseEmissaoPayload
         public readonly ?string $ibsCbsCst = null,
         public readonly ?string $ibsCbsClassTrib = null,
         public readonly ?string $ibsCbsIndOp = null,
+        // Alíquota efetiva do Simples (%, ex.: '6.00') → `totTrib/pTotTribSN` do optante ME/EPP.
+        public readonly ?string $aliquotaSimplesNacional = null,
     ) {}
 
     /**

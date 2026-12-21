@@ -1,6 +1,6 @@
 // NotaDrawer.tsx — slide-in lateral com detalhe da nota + mapa SEFAZ guiado
 // Port do design fiscal-page.jsx §5 (NotaDrawer + SefazActionCard)
-// "Jana sugere": receita determinística por cstat — substitui IA real (R#2 KB-9.75)
+// "Jana sugere": receita por cstat da tabela oficial da SEFAZ, em JanaSugere (UC-FNFE-95)
 // PR #5 Wave: CCe modal (tpEvento 110110) habilitada.
 // PR #6 Wave: Retransmitir modal habilitado (status rejeitada/denegada/erro_envio).
 //
@@ -9,9 +9,9 @@
 // nenhum modal nested aberto; useEffect local lida com ESC quando modal aberto.
 
 import { Link } from '@inertiajs/react';
-import { btnProps, type BotaoKind } from '../_lib/botao-fiscal';
+import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
-import { Bot, FileText, RefreshCw } from 'lucide-react';
+import { FileText, RefreshCw } from 'lucide-react';
 
 
 import {
@@ -24,6 +24,8 @@ import {
 
 import DrawerBase from './_shared/DrawerBase';
 import { useAcoesNota } from './AcoesNota';
+import JanaSugere from './JanaSugere';
+import { useNotaDetalhe } from '../_lib/nota-detalhe';
 import NotaDrawerDetalhe from './NotaDrawerDetalhe';
 
 export interface NotaRow {
@@ -53,109 +55,6 @@ interface NotaDrawerProps {
   onClose: () => void;
 }
 
-// Receita guiada SEFAZ ("Jana sugere") — determinística por cstat de rejeição.
-// Port do fiscal-data.jsx SEFAZ_ACTIONS R#1 KB-9.75.
-// Não usa LLM — economia + previsibilidade pro contador (Eliana persona).
-interface SefazActionRecipe {
-  headline: string;
-  steps: string[];
-  primary?: { label: string; kind: 'danger' | 'warn' | 'primary' };
-  secondary?: { label: string; kind: 'ghost' };
-}
-
-const SEFAZ_ACTIONS: Record<number, SefazActionRecipe> = {
-  110: {
-    headline: 'Operação irregular — NÃO retransmitir',
-    steps: [
-      'Confira o CNPJ do destinatário na Receita Federal.',
-      'Se inscrição estiver baixada ou suspensa, contate o cliente.',
-      'Esta nota não pode ser reemitida com este destinatário.',
-    ],
-    primary:   { label: 'Marcar como bloqueada',     kind: 'danger' },
-    secondary: { label: 'Abrir cadastro do cliente', kind: 'ghost'  },
-  },
-  220: {
-    headline: 'Numeração colidiu — inutilize e retransmita',
-    steps: [
-      'Inutilize a faixa atual no SEFAZ (mantém o histórico legal).',
-      'Revise o gerador de cNF (8 dígitos aleatórios não-sequenciais).',
-      'Retransmita usando o próximo número da série.',
-    ],
-    primary:   { label: 'Inutilizar e retransmitir', kind: 'warn'  },
-    secondary: { label: 'Ver detalhes técnicos',     kind: 'ghost' },
-  },
-  539: {
-    headline: 'Chave de acesso duplicada',
-    steps: [
-      'A combinação CNPJ + nº + cNF + modelo + série já existe.',
-      'Inutilize esta faixa de numeração.',
-      'Verifique se há reenvio paralelo (queue duplicada) — checar logs.',
-      'Retransmita com cNF regenerado.',
-    ],
-    primary:   { label: 'Inutilizar faixa',         kind: 'warn'  },
-    secondary: { label: 'Investigar fila SEFAZ',    kind: 'ghost' },
-  },
-  691: {
-    headline: 'NCM divergente — revisar cadastro',
-    steps: [
-      'O NCM enviado não bate com o cadastro do produto.',
-      'Abra o produto e confira o código NCM correto.',
-      'Ajuste o item da nota e retransmita.',
-    ],
-    primary: { label: 'Abrir produto e corrigir', kind: 'primary' },
-  },
-  778: {
-    headline: 'CST/CFOP inválido para a UF destino',
-    steps: [
-      'Confira a UF do destinatário (regra muda por estado).',
-      'Verifique tabela CST × CFOP do regime tributário atual.',
-      'Ajuste no cadastro do produto ou direto na nota e retransmita.',
-    ],
-    primary:   { label: 'Ajustar tributação',     kind: 'primary' },
-    secondary: { label: 'Ver matriz CST/CFOP',    kind: 'ghost'   },
-  },
-};
-
-function SefazActionCard({ cstat }: { cstat: number }) {
-  const recipe = SEFAZ_ACTIONS[cstat];
-  if (!recipe) return null;
-
-  return (
-    <div className="fx-action-card">
-      <div className="fx-action-h">
-        <span className="fx-action-spark">
-          <Bot size={14}/>
-        </span>
-        <div>
-          <b>Jana sugere · SEFAZ {cstat}</b>
-          <small>{recipe.headline}</small>
-        </div>
-      </div>
-      <ol className="fx-action-steps">
-        {recipe.steps.map((s, i) => (
-          <li key={i}>
-            <span className="fx-action-n">{i + 1}</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="fx-action-btns">
-        {recipe.primary && (
-          <Button {...btnProps(recipe.primary.kind as BotaoKind)} disabled title="Ação em PR seguinte">
-            {recipe.primary.label}
-          </Button>
-        )}
-        {recipe.secondary && (
-          <Button {...btnProps('ghost')} disabled title="Ação em PR seguinte">
-            {recipe.secondary.label}
-          </Button>
-        )}
-      </div>
-      <small className="fx-action-foot">fonte: receita SEFAZ-SP · revisada por contadora</small>
-    </div>
-  );
-}
-
 /** Situações em que a SEFAZ não aceitou a nota: mostram o motivo em vermelho e oferecem Retransmitir. */
 const NOTA_RECUSADA = ['rejeitada', 'denegada', 'erro_envio'];
 
@@ -165,6 +64,8 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
     nota ? { id: nota.id, num: nota.num, modelo: nota.modelo, statusLabel: nota.status, motivo: nota.motivo } : null,
     onClose,
   );
+  // Uma busca por nota aberta, repartida entre as seções de detalhe e a sugestão da Jana.
+  const detalhe = useNotaDetalhe(nota ? nota.id : null);
 
   if (!nota) return null;
 
@@ -262,8 +163,17 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
           )}
         </section>
 
-        {/* Mapa SEFAZ guiado — só em rejeitadas com receita cadastrada */}
-        <SefazActionCard cstat={nota.cstat}/>
+        {/* "Jana sugere": o que fazer quando a SEFAZ não aceitou a nota (UC-FNFE-95). */}
+        {NOTA_RECUSADA.includes(nota.status) && (
+          <JanaSugere
+            cstat={nota.cstat}
+            motivo={nota.motivo}
+            transactionId={nota.transactionId}
+            detalhe={detalhe}
+            onRetransmitir={acoes.abrirRetransmitir}
+            ocupado={acoes.busy}
+          />
+        )}
 
         {/* Uma seção só, "Destinatário e operação", na ordem de campos do protótipo. */}
         <section className="fx-drawer-sec">
@@ -287,7 +197,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
 
         {/* Itens, Eventos SEFAZ e Auditoria, na ordem do protótipo (UC-FNFE-88). `key` refaz a
             busca ao trocar de nota com a gaveta aberta. */}
-        <NotaDrawerDetalhe key={nota.id} notaId={nota.id}/>
+        <NotaDrawerDetalhe estado={detalhe}/>
       </DrawerBase>
 
       {acoes.modais}

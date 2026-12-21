@@ -201,6 +201,13 @@ return [
     'cert_health_check_alert_days' => env('FISCAL_CERT_HEALTH_ALERT_DAYS', 30),
 
     /*
+    | Aviso por e-mail ao dono da empresa quando o certificado A1 entra numa faixa de
+    | vencimento (30, 15, 7, 1 dia e vencido) — uma vez por faixa. Nasce DESLIGADO: é
+    | e-mail saindo do sistema; ligar é decisão [W].
+    */
+    'cert_aviso_email' => (bool) env('FISCAL_CERT_AVISO_EMAIL', false),
+
+    /*
     |---------------------------------------------------------------------------
     | Feature flag SPED simples_only (Onda ESTABILIZAR 2026-05-25)
     |---------------------------------------------------------------------------

@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="fluxos-page.css?v=flx8" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="catchup.css?v=cu1" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="estoque-page.css?v=est7" media="print" onload="this.media='all'"/>
-<link rel="stylesheet" href="produto-blade.css?v=pb16t" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="produto-blade.css?v=pb17menu" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="venda-blade.css?v=vb4" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="venda-index.css?v=vi1" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="oficina-page.css?v=tok8-oap" media="print" onload="this.media='all'"/>
@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="oficina-print.css?v=prn1" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="fin-boletos.css?v=rc301" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="cobranca-recorrente-page.css?v=l7" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="financeiro-conferir-page.css?v=c2" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="mockup-pages.css?v=dark1" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="crm-ficha.css?v=crmf1" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="crm-blade.css?v=cb3bsu" media="print" onload="this.media='all'"/>
@@ -155,14 +156,14 @@
 
 <script type="text/babel" src="tweaks-panel.jsx"></script>
 <script type="text/babel" src="icons.jsx?v=ic4"></script>
-<script type="text/babel" src="data.jsx?v=pcv14-p2710-cpt-ju2"></script>
+<script type="text/babel" src="data.jsx?v=pcv14-p2710-cpt-ux1"></script>
 <script type="text/babel" src="data-os.jsx"></script>
 <script type="text/babel" src="data-clientes.jsx"></script>
 <script type="text/babel" src="data-people.jsx"></script>
 <script type="text/babel" src="sidebar.jsx?v=sb36-ct"></script>
 <!-- Peças compartilhadas (um dono por peça): abas, segmented e header de página.
      Antes do chat-jana e do modulo-padrao, que consomem as três. -->
-<script type="text/babel" src="cli-tabs.jsx?v=ct7tph"></script>
+<script type="text/babel" src="cli-tabs.jsx?v=ct8painel"></script>
 <script src="cli-seg.js?v=cs5"></script>
 <script type="text/babel" src="cli-pagehead.jsx?v=cp13"></script>
 <script type="text/babel" src="cli-kebab.jsx?v=ck1"></script>
@@ -174,7 +175,7 @@
 <script type="text/babel" src="jana-merge.jsx?v=jm9y"></script>
 <!-- Jana em tela única: a tela mora dentro do jana-unica-page.jsx (window.JANA_TELA_UNICA_HTML) -->
 <script type="text/babel" src="prototipo-html-page.jsx?v=ph3"></script>
-<script type="text/babel" src="jana-unica-page.jsx?v=ju12"></script>
+<script type="text/babel" src="jana-unica-page.jsx?v=ju15-qrs2"></script>
 <!-- Padrão de módulo (o "padrão Jana" extraído como shell reusável) -->
 <script type="text/babel" src="modulo-padrao.jsx?v=mp2live"></script>
 <script type="text/babel" src="linked-apps.jsx"></script>
@@ -222,7 +223,7 @@
 <script type="text/oi-lazy" data-src="produtos-page.jsx?v=pg9p"></script>
 <script type="text/oi-lazy" data-src="produto-detalhe.jsx?v=pd4"></script>
 <!-- Módulo Produto importado dos blades resources/views/product/* (lista, form, histórico, preços, massa) -->
-<script type="text/oi-lazy" data-src="produto-blade.jsx?v=pb14"></script>
+<script type="text/oi-lazy" data-src="produto-blade.jsx?v=pb15menu"></script>
 <script type="text/oi-lazy" data-src="produto-blade-forms.jsx?v=pb13"></script>
 <script type="text/oi-lazy" data-src="produto-analises.jsx?v=pb12"></script>
 <script type="text/oi-lazy" data-src="produto-perms.jsx?v=pp1"></script>
@@ -246,7 +247,7 @@
 <script type="text/oi-lazy" data-src="manufacturing-insumos.jsx?v=mfg18"></script>
 <script type="text/oi-lazy" data-src="manufacturing-page.jsx?v=mfg18b"></script>
 <!-- Visão geral (/dashboard-legacy → Inertia Home/Index · PT-05; Blade removido no charter v5) -->
-<script type="text/oi-lazy" data-src="dash-legacy-page.jsx?v=dl-vivo2"></script>
+<script type="text/oi-lazy" data-src="dash-legacy-page.jsx?v=dl-paineis1"></script>
 <!-- Módulo Forja — desenvolvimento de software conectado ao MCP (funde projects+teammcp) -->
 <script type="text/oi-lazy" data-src="forja-data.jsx?v=fj9"></script>
 <!-- Onda 1 (1 arquivo por tela): fundação + 1 arquivo por view/overlay; o shell só roteia -->
@@ -285,11 +286,15 @@
 <script type="text/oi-lazy" data-src="financeiro-output.jsx"></script>
 <script type="text/oi-lazy" data-src="financeiro-ops.jsx?v=ops3"></script>
 <script type="text/oi-lazy" data-src="financeiro-page.jsx?v=dw2"></script>
+<!-- Financeiro › A conferir — títulos que a Jana não cobra (substitui /forja/motor/conferencia, [W] 2026-12-21) -->
+<script type="text/oi-lazy" data-src="financeiro-conferir-page.jsx?v=c3"></script>
 <script type="text/oi-lazy" data-src="financeiro-contabil-page.jsx?v=fc2"></script>
 <!-- Financeiro · páginas públicas do cliente final: /pagar e /portal-cliente (US-FIN-081/082) -->
 <script type="text/oi-lazy" data-src="financeiro-pagamento-publico.jsx?v=fpp2"></script>
 <!-- Módulo Cobrança Recorrente (F1 [CC] — espelha git RecurringBilling no DS warm) -->
-<script type="text/oi-lazy" data-src="cobranca-recorrente-page.jsx?v=l7"></script>
+<!-- Cobrança Recorrente › Reajustes — índice no contrato, reajuste no aniversário ([W] 2026-12-21) -->
+<script type="text/oi-lazy" data-src="cobranca-recorrente-reajuste.jsx?v=r4"></script>
+<script type="text/oi-lazy" data-src="cobranca-recorrente-page.jsx?v=l8"></script>
 <!-- Módulo PaymentGateway (F1 protótipo · ADR 0144) — 3 telas + shell adapters -->
 <script type="text/oi-lazy" data-src="pg-shared.jsx"></script>
 <script type="text/oi-lazy" data-src="pg-cobranca-page.jsx?v=-et1"></script>
@@ -300,7 +305,7 @@
 <!-- Módulo Compras (migrado de Compras.html) -->
 <script type="text/oi-lazy" data-src="fsm-regras.jsx?v=fr2"></script>
 <script type="text/oi-lazy" data-src="fsm-etapa.jsx?v=et6"></script>
-<script type="text/oi-lazy" data-src="compras-page.jsx?v=atalho1"></script>
+<script type="text/oi-lazy" data-src="compras-page.jsx?v=painelvg1"></script>
 <!-- Compras · cards novos da Nova compra, edição e detalhe (proposta de forma antes do cutover das Blades) -->
 <script type="text/oi-lazy" data-src="compras-cards-novos.jsx?v=p2710"></script>
 <!-- Sistema · Fluxos e regras (modelos FSM por porte × atividade + casos de uso dos concorrentes) -->
@@ -422,7 +427,7 @@
 <script src="repair-print.js?v=rp5qr"></script>
 <script type="text/oi-lazy" data-src="repair-forms.jsx?v=rp3"></script>
 <script type="text/oi-lazy" data-src="repair-portal.jsx?v=rpl8"></script>
-<script type="text/oi-lazy" data-src="repair-page.jsx?v=rp6-status"></script>
+<script type="text/oi-lazy" data-src="repair-page.jsx?v=rp6-ux1"></script>
 <script type="text/oi-lazy" data-src="essenciais-page.jsx?v=ess8tpph"></script>
 <!-- Configurações (grupo do menu legado: business/settings + 9 cadastros) -->
 <script type="text/oi-lazy" data-src="configuracoes-fatura.jsx?v=cfg3"></script>
@@ -454,7 +459,7 @@
 <script type="text/oi-lazy" data-src="superadmin-pagar-page.jsx?v=p2710"></script>
 <script type="text/oi-lazy" data-src="marketplaces-pedidos-page.jsx?v=p2710"></script>
 <script type="text/babel" src="command-palette.jsx?v=cmdk2"></script>
-<script type="text/babel" src="app.jsx?v=eb50-p2710-ju1"></script>
+<script type="text/babel" src="app.jsx?v=eb50-p2710-ux1"></script>
 <!-- QA: probe de conformância DS (gated ?qa=1 · invisível pro cliente) — camada 2 da matriz anti-regressão -->
 <!-- Carga diferida dos módulos: o shell (sidebar + rota inicial) pinta primeiro; os ~130
      arquivos de módulo entram em segundo plano, na mesma ordem, sem mudar 1 arquivo = 1 tela. -->

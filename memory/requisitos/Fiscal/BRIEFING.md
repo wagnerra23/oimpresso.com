@@ -36,6 +36,8 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2026-12-18 (Jana sugere): na gaveta da nota que a SEFAZ não aceitou, o quadro "Jana sugere" passou a seguir a tabela oficial de códigos da SEFAZ (antes contradizia o selo em 3 de 5 códigos) e só mostra botão que faz algo: abrir o produto do item recusado, retransmitir, abrir o cliente. Na nota denegada diz de quem é a pendência; quando é do cliente, abre o WhatsApp ou o e-mail com o aviso pronto para o operador conferir e enviar (UC-FNFE-95).
+
 Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
 
 Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).

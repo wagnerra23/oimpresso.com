@@ -246,15 +246,17 @@ function KpiCard({
 }) {
   // Hero no tom do protótipo (`.cr-stat-hero { background: var(--text) }`), sem gráfico: o sparkline
   // que morava aqui era uma série inventada a partir do total do mês, não dado.
+  // No tema escuro o hero NÃO inverte para claro (catraca tema-escuro: nenhuma superfície clara
+  // no escuro); fica no tom `muted`, como o cartão MRR da carteira.
   if (hero) {
     return (
-      <div className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-border">
-        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-background/70">
+      <div className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-border dark:bg-muted dark:text-foreground">
+        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-background/70 dark:text-muted-foreground">
           <span>{label}</span>
-          {Icon && <Icon size={14} aria-hidden="true" className="text-background/70" />}
+          {Icon && <Icon size={14} aria-hidden="true" className="text-background/70 dark:text-muted-foreground" />}
         </div>
         <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
-        {delta && <div className="mt-1 text-xs font-medium text-background/70">{delta}</div>}
+        {delta && <div className="mt-1 text-xs font-medium text-background/70 dark:text-muted-foreground">{delta}</div>}
       </div>
     );
   }

@@ -85,10 +85,24 @@ class RecurringBillingController extends Controller
 
             'subscriptions' => Inertia::defer(function () use ($businessId, $filters) {
                 $paginator = $this->subscriptions->paginatedForIndex($businessId, $filters, 50);
+                $itens = collect($paginator->items());
+
+                // UC-RBSUB-17: faturas reais dos últimos 12 meses, uma consulta para a página.
+                // Fica DENTRO deste defer (e não numa prop deferida à parte) porque o Inertia
+                // busca o grupo default numa requisição só: prop separada não chegaria antes e
+                // obrigaria a refazer a consulta paginada para saber os ids.
+                $hoje = Carbon::now();
+                $faturas = $this->subscriptions->faturasDosUltimos12Meses(
+                    $businessId,
+                    $itens->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                    $hoje,
+                );
 
                 return [
-                    'data' => collect($paginator->items())
-                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub))
+                    'data' => $itens
+                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                            'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
+                        ])
                         ->values()
                         ->toArray(),
                     'meta' => [

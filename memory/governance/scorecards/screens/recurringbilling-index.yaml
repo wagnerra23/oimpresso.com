@@ -12,26 +12,26 @@ baseline_anterior: 91   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
 source: screen-qa-2026-12-19-pre-merge
 graded_at: "2026-12-19"
-resumo: "Linha da lista virou dois botões reais (estrela aria-pressed + 'Abrir assinatura de X' aria-expanded) como o SubRow do protótipo; Ctrl+K deixou de cair no atalho k; cartões no KpiStrip do protótipo (MRR com ativas + ticket médio, sem sparkline inventada; 'Retentando ou falhou' somando as duas); vazio da carteira x do recorte com Limpar filtros; zero cor crua do Tailwind (lint ds/no-raw-palette-color 17 -> 0). Travado por UC-RBSUB-15 (vitest 11 casos, 10 reprovam na Page anterior). Nota de código pré-merge: Champion (95+) exige a grade rodada em produção e o histórico real de pagamentos."
-dimensoes: { density: 93, discoverability: 94, speed_to_task: 94, error_recovery: 92, cognitive_load: 91, aesthetic_usability: 93, affordance: 94, brand_confidence: 89, mobile_fit: 85, a11y_wcag: 90, i18n_ptbr: 95, performance_perceived: 92, information_hierarchy: 94, microcopy: 95, internal_consistency: 93, preflight_conformance: 95 }
+resumo: "Pre-merge, em pilha sobre o #12816. Ganhos deste lote: (1) o historico de 12 meses do detalhe vem de rb_invoices (paga, vencida, em aberto, sem fatura), numa consulta para a pagina dentro do defer de subscriptions, sem valor, isolado 98x99; era estimativa no front que afirmava meses nao medidos; (2) abaixo de 1100px o detalhe abre numa folha por cima da lista (role=dialog, Voltar, Esc), forma do Drawer do prototipo; (3) os 5 cenarios HTTP que o charter prometia desde a v1 viraram CarteiraIndexHttpContratoTest (UC-RBSUB-16). Lote anterior (#12816): linha da lista em dois botoes reais, Ctrl+K, cartoes do KpiStrip, vazio com proximo passo, zero cor crua. Media simples 93,2. Os Pest novos ainda nao rodaram (so CT 100/CI): a nota so vale depois do verde na lane recurringbilling-pest. Champion (95+) exige a grade rodada em producao."
+dimensoes: { density: 93, discoverability: 94, speed_to_task: 94, error_recovery: 92, cognitive_load: 91, aesthetic_usability: 93, affordance: 94, brand_confidence: 93, mobile_fit: 90, a11y_wcag: 91, i18n_ptbr: 95, performance_perceived: 92, information_hierarchy: 95, microcopy: 95, internal_consistency: 93, preflight_conformance: 96 }
 gaps:
   - dim: "Brand-confidence"
-    best_of_class: "Stripe Billing — o histórico por fatura vem do ledger; nada é desenhado a partir de contagem"
-    fix: "PaymentHistory (12 células) ainda é estimado no front a partir de paid/missed e o título de cada célula afirma o mês ('jan — falhou'); o backend precisa mandar as faturas dos últimos 12 meses por assinatura. mrr_delta vem 0 fixo do presenter (por isso o card não mostra variação)."
+    best_of_class: "Stripe Billing — a variacao do MRR vem do ledger do mes anterior"
+    fix: "mrr_delta segue 0 fixo no SubscriptionIndexPresenter::computeKpis, por isso o cartao MRR nao mostra variacao; precisa do MRR do mes anterior (snapshot ou recalculo pelas faturas). O historico de faturas ja e real (UC-RBSUB-17)."
     esforco: medio
     origin: screen-grades-baseline-2026-05-30
   - dim: "A11y-WCAG"
-    best_of_class: "GOV.UK Design System — axe sem violação serious, contraste medido nos dois temas, dado pessoal mascarado até a pessoa pedir"
-    fix: "Browser test só exige zero violação axe CRITICAL (level 0); subir para serious e medir contraste do hero invertido e dos tons -fg no tema escuro. Contato no drawer aparece sem máscara (o protótipo mascara telefone/e-mail/CNPJ com 'Mostrar/Ocultar')."
+    best_of_class: "GOV.UK Design System — axe sem violacao serious, contraste medido nos dois temas, dado pessoal mascarado ate a pessoa pedir"
+    fix: "Browser test so exige zero violacao axe CRITICAL (level 0); subir para serious e medir contraste do hero invertido e dos tons -fg no tema escuro. Mascara do contato no drawer (Mostrar/Ocultar do prototipo) e decisao do [W]."
     esforco: medio
     origin: screen-qa-2026-12-19-pre-merge
   - dim: "Mobile-fit"
     best_of_class: "Linear — abaixo do breakpoint o detalhe vira folha por cima da lista, com voltar"
-    fix: "Abaixo de lg o detalhe empilha embaixo da lista (sem folha nem voltar); o protótipo usa o drawer como dialog. Não medido em 1024/390 nesta passada."
-    esforco: medio
+    fix: "A folha por cima abaixo de 1100px existe (UC-RBSUB-18), coberta em vitest; falta medir no navegador em 1024 e 390 (sem rolagem horizontal, filtro em linha quebrando bem, cartoes empilhando)."
+    esforco: baixo
     origin: screen-qa-2026-12-19-pre-merge
   - dim: "Champion"
     best_of_class: "USWDS — scoring run on live application"
-    fix: "Faixa 95-100 exige a grade rodada em produção (1280 e 1440, console, perf) e ratchet verde; esta nota é do código pré-merge."
+    fix: "Faixa 95-100 exige a grade rodada em producao (1280 e 1440, console, perf) e ratchet verde; esta nota e do codigo pre-merge."
     esforco: baixo
     origin: screen-qa-2026-12-19-pre-merge

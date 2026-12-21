@@ -375,8 +375,10 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 
 - **Dado** a gravação ligada e um item na venda,
 - **Quando** o operador abre **Impostos** ou o detalhe do item,
-- **Então** o painel diz que o detalhe ainda não está disponível na nova venda: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e produção, fluxo, anexos e observações do item ainda não são gravados. NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
+- **Então** o painel diz que, na nova venda, o detalhe mostra só o que é gravado: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e fluxo, preço e anexos do item ainda não são gravados. Não há aba Tributação; NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
+
+_Desde 2026-12-18 (UC-V433) o detalhe gravando tem as abas Geral, Produção e Observação; até então era só o aviso._
 
 Até 2026-11-23 o detalhe abria, para qualquer produto, com NCM, CFOP, CST e alíquota fixos da demonstração, e o fluxo e os anexos traziam pessoas e arquivos de demonstração.
 
@@ -1377,7 +1379,7 @@ Fonte: `resources/views/sell/create.blade.php`.
 
 - **[BACKLOG]** Cliente com **adiantamento** (`advance_balance`) usa o saldo como pagamento, até o que falta receber e nunca mais que o saldo. `[V0]`
 - **[BACKLOG]** **Despesas da venda** (`additional_expense_key/value_1..4`): até 4, somadas no total depois do imposto. Conferido no protótipo: 1.115,40 + 25,00 = 1.140,40. `[V0]`
-- **[BACKLOG]** **Entregador** (`delivery_person`) na entrega.
+- **Entregador** (`delivery_person`) na entrega: feito, UC-V435.
 - **[BACKLOG]** **Documentos da venda** (`sell_document`) anexados ficam com a venda e não saem no documento.
 
 ### Edição (#10210)
@@ -1743,6 +1745,25 @@ Valor: nenhum.
 
 Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as alíquotas) e não é gravada na venda.
 
+## UC-V433 · Gravando, o detalhe do item tem as abas cujo dado a venda grava
+
+**Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, 6 testes, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com as abas do Detalhes do item", sobre a recomendação de liberar as abas cujo dado grava e esconder as outras. Abas do drawer `sells-item-detail.jsx` em `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um item na venda,
+- **Quando** o operador abre o detalhe do item (pela lupa ou por "Impostos"),
+- **Então** as abas são **Geral**, **Produção** e **Observação**, com o aviso do UC-V407; "Impostos" abre em Geral.
+- **E** Geral mostra código, descrição, unidade, as medidas do lançamento (peças, altura, largura, área) e os valores da linha, só para leitura. Espessura, tipo de preço e a comissão por item não aparecem: não têm onde gravar.
+- **E** em Produção o operador escolhe o tipo de impressão e o local de aplicação ("Não informado" limpa), e a escolha vai para a linha e daí para `producao_linhas` (UC-V417). O funcionário vinculado aparece só para leitura: ele vem do lançamento. Os demais campos de produção não aparecem, e a aba diz que ainda não são gravados.
+- **E** em Observação, a observação do item (a que sai no documento do cliente) vai em `products[].sell_line_note`, sem espaços nas pontas; vazia, a chave não vai. A observação interna não aparece.
+- **E** reaberto o orçamento (UC-V419), a observação volta na linha (`nota`); salvo sem ela, o `sell_line_note` fica vazio.
+- **E** sem a gravação, o detalhe segue com as 7 abas da cena.
+
+Valor: nenhum. Medidas, quantidade e preço ficam só para leitura no detalhe, e o teste confere que quantidade e preço enviados não mudam; o total do orçamento reaberto segue 130,00 no Pest.
+
+Gravando, o lançamento não oferece local nem impressão (UC-V408), então o detalhe do item é onde o operador os informa.
+
 ## UC-V434 · ANTT, marca dos volumes e previsão de entrega são gravados na venda
 
 **Status:** 🧪 — `tests/js/sells-v3-entrega-nfe.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
@@ -1759,3 +1780,19 @@ Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as a
 - O aviso de campos não gravados saiu da gaveta.
 
 Valor: nenhum. Não entram em total nem em estoque.
+
+## UC-V435 · O entregador escolhido na gaveta de entrega é gravado na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entregador.test.tsx` (gaveta) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "Entregador", da fila de ligações da V3. Campo "Entregador" da gaveta "Entrega e frete" em `prototipo-ui/cowork/Wagner/venda-v3.jsx`, e `delivery_person` de `resources/views/sell/edit.blade.php`.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador escolhe o entregador, entre "Status da remessa" e "Previsão de entrega",
+- **Então** a lista traz os usuários da empresa (a mesma da tela de Remessas) e a venda grava o escolhido em `delivery_person`, ao criar e ao salvar o orçamento reaberto; ele volta à gaveta ao reabrir, e "—" limpa.
+- **E** `[T0]` o servidor só aceita usuário da própria empresa; de outra, grava vazio.
+- **E** entregador excluído do cadastro continua aparecendo com o nome no orçamento reaberto, e salvar não o apaga.
+- **E** trocar para "sem ocorrência de transporte" tira o entregador; venda que já veio assim mantém o que outra tela gravou.
+- **E** edição que não manda a chave nova (ex.: a tela antiga) não mexe no gravado.
+
+Valor: nenhum. Não entra em total, comissão nem estoque.

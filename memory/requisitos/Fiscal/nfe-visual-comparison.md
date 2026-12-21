@@ -106,7 +106,7 @@ adr: 0107
 | Drawer slide-in | `NotaDrawer` reusável (qualquer cstat) | ✅ `_components/NotaDrawer.tsx` | OK |
 | Helpers prazo | `prazoCancel`, `prazoCCe`, `brl`, `truncKey`, `formatDoc` | ✅ `_lib/fiscal-helpers.ts` | OK |
 | SEFAZ codes map | `SEFAZ_CODES` 100/110/220/539/691/778/999 | ✅ Controller `sefazCodes()` + prop pra frontend | OK |
-| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `NotaDrawer.SEFAZ_ACTIONS` | OK |
+| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `_lib/jana-sugere.ts` + `_components/JanaSugere.tsx` (2026-12-18: texto da tabela oficial da SEFAZ, só botões com ação, aviso ao cliente na denegada; UC-FNFE-95) | OK |
 
 ## Medição de runtime — 2026-11-23 · produção (oimpresso.com) × espelho · tema claro nos dois
 
@@ -381,3 +381,24 @@ No protótipo o nome do cliente é um botão: clicar filtra a lista por ele e mo
 filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença declarada: no protótipo trocar a
 situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
 filtros do topo, que o #12680 está reescrevendo.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/nfe (NF-e · NFC-e)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Filtros | igual: uma linha nos dois lados | conferido no DOM em produção, escuro, 2560: a faixa `fiscal-nfe-filters` tem 30 px de altura, e busca, as duas caixas e a densidade estão na mesma linha. O D2 `filtro linhas` deu 2 porque a sonda agrupa o topo dos controles em faixas de 6 px: as caixas começam em y=134 (faixa 132) e os botões de densidade, que são 4 px mais baixos e centrados, em y=137 (faixa 138). Os conjuntos medidos também não são os mesmos: em produção, caixas e densidade; no protótipo, os chips de situação (`.fx-chips > .fx-chip`), que a produção trocou pela caixa "Todos status" (decisão do dono, 2026-12-01) |
+| Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
+| Coluna Prazo | não medida | sem nota com prazo aberto na empresa 1: as 21 notas mostram "—" na coluna, então não há pílula para comparar com a do protótipo (o `--compare` acusou mono, tamanho e pílula, mas comparando "—" com um prazo) |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

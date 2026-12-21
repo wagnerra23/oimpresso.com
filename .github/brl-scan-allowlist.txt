@@ -465,3 +465,7 @@ Cobrar <cliente>: R$ 9.300,60 em 6 títulos vencidos
 # UC-MOTOR-499 (2026-12-18): título esperado do cartão "mensalidade paga sem NFS-e" no teste da fonte; fatura e
 # valor fictícios do tenant 98, não valor de cliente (ADR 0407).
 fatura RB-1, R$ 100,00, paga há 40 horas
+# UC-PCOS-06 (2026-12-21): somas esperadas da lista geral de Ordens de Serviço no teste da tela; valores fictícios
+# do fixture (150,00 + 480,00 + 360,00), não valor de cliente (ADR 0407).
+toContain('R$ 630,00')
+getAllByText('R$ 990,00')

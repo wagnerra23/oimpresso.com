@@ -374,6 +374,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     'IM'      => $payload->prestadorIm ?: null,
                     'regTrib' => [
                         'opSimpNac'  => $this->opSimpNac($payload->regimePrestador),
+                        // TSRegimeApuracaoSimpNac (1.01 e 1.02, entre opSimpNac e regEspTrib): a Sefin
+                        // exige para o optante ME/EPP (opSimpNac 3) — "É obrigatorio o preenchimento do
+                        // campo de regime de apuração dos tributos do SN". 1 = federais e municipal pelo
+                        // SN. MEI (2) e não optante (1) não levam o campo.
+                        'regApTribSN' => $this->opSimpNac($payload->regimePrestador) === '3' ? '1' : null,
                         'regEspTrib' => '0', // 0 - Nenhum
                     ],
                 ],
@@ -405,8 +410,10 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                             'vRetCSLL'  => $this->dec($retido / 100),
                         ] : null,
                         // indTotTrib = 0: "Não informar nenhum valor estimado para os Tributos
-                        // (Decreto 8.264/2014)" — valor fixo no XSD.
-                        'totTrib' => ['indTotTrib' => '0'],
+                        // (Decreto 8.264/2014)" — valor fixo no XSD. O ME/EPP não pode usá-lo
+                        // ("Para ME/EPP o indicador de informação de valor total de tributos não
+                        // pode ser informado"): manda pTotTribSN, a alíquota do Simples da empresa.
+                        'totTrib' => $this->totTrib($payload),
                     ],
                 ],
                 // Leiaute RTC: classificação do IBS e da CBS (opcional no XSD; ver ibsCbs()).
@@ -467,6 +474,33 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     : ['gIBSCBS' => ['CST' => $payload->ibsCbsCst, 'cClassTrib' => $payload->ibsCbsClassTrib]],
             ],
         ];
+    }
+
+    /**
+     * totTrib da DPS. ME/EPP (opSimpNac 3): pTotTribSN com a alíquota efetiva do Simples que a
+     * empresa informou em Fiscal › Configuração; sem ela a emissão para aqui, antes da Sefin,
+     * em vez de mandar o indicador que a Sefin recusa ou um percentual chutado. MEI e não
+     * optante seguem com indTotTrib 0.
+     *
+     * @return array<string, string>
+     */
+    private function totTrib(NfseEmissaoPayload $payload): array
+    {
+        if ($this->opSimpNac($payload->regimePrestador) !== '3') {
+            return ['indTotTrib' => '0'];
+        }
+
+        $aliquota = $payload->aliquotaSimplesNacional;
+        // TSDec2V2: 0 | 0.dd | [1-9][0-9]?(.dd)
+        if ($aliquota === null || ! preg_match('/^(0|0\.[0-9]{2}|[1-9][0-9]?(\.[0-9]{2})?)$/', $aliquota)) {
+            throw new NfseException(
+                'Informe a alíquota efetiva do Simples Nacional (%) em Fiscal › Configuração › NFS-e: '
+                .'a nota de empresa ME/EPP leva esse percentual (pTotTribSN) e a Sefin recusa sem ele.',
+                'ALIQUOTA_SN_AUSENTE',
+            );
+        }
+
+        return ['pTotTribSN' => $aliquota];
     }
 
     /** `nfe_business_configs.regime` → TSOpSimpNac (1 não optante · 2 MEI · 3 ME/EPP). */

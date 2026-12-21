@@ -1425,6 +1425,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping']);
     Route::put('sells/update-shipping/{id}', [SellController::class, 'updateShipping']);
     Route::get('shipments', [SellController::class, 'shipments']);
+    Route::get('shipments/clientes', [SellController::class, 'shipmentsClientes']);
 
     Route::post('upload-module', [Install\ModulesController::class, 'uploadModule']);
     // /manage-modules: só o GET, que redireciona para /modulos (playbook modulos/04).

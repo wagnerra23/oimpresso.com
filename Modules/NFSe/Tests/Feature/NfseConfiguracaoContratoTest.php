@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Contrato da tela: resources/js/Pages/Fiscal/Config.casos.md — UC-FCFG-13 · 14
+// Contrato da tela: resources/js/Pages/Fiscal/Config.casos.md — UC-FCFG-13 · 14 · 22 · 23
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -160,4 +160,76 @@ it('UC-FCFG-14 · produção exige fiscal.config.ambiente, destino digitado e mo
 
     // A empresa vizinha segue sem configuração nenhuma.
     expect(ncfConfig(ncfB()))->toBeNull();
+});
+
+// ---------------------------------------------------------------------------------------
+// UC-FCFG-22 · Alíquota efetiva do Simples (pTotTribSN do ME/EPP) grava na empresa da sessão  [T0]
+// Decisão [W] 2026-12-21 ("Aprovo a opção (a)"): a Sefin recusa o indTotTrib do ME/EPP.
+// ---------------------------------------------------------------------------------------
+it('UC-FCFG-22 · alíquota do Simples grava na empresa da sessão, valida o formato e chega ao payload da emissão', function () {
+    $editorA = test()->usuarioComPermissoes(['fiscal.config.edit']);
+    $editorB = test()->usuarioComPermissoes(['fiscal.config.edit'], test()->seededSupportClientTenant());
+
+    // B tem a sua alíquota; A grava a dela mandando o business_id da B no corpo.
+    ncfComo($editorB, ncfB());
+    $this->post('/nfse/configuracao', ncfDados(['aliquota_simples_nacional' => '4.50']))->assertSessionHasNoErrors();
+
+    ncfComo($editorA, ncfA());
+    foreach (['100', '6.125', '-1', 'abc'] as $ruim) {
+        $this->post('/nfse/configuracao', ncfDados(['aliquota_simples_nacional' => $ruim]))
+            ->assertSessionHasErrors('aliquota_simples_nacional');
+    }
+    expect(ncfConfig(ncfA()))->toBeNull();
+
+    $this->post('/nfse/configuracao', ncfDados(['aliquota_simples_nacional' => '6', 'business_id' => ncfB()]))
+        ->assertSessionHasNoErrors();
+    expect((string) ncfConfig(ncfA())->aliquota_simples_nacional)->toBe('6.00')
+        ->and((string) ncfConfig(ncfB())->aliquota_simples_nacional)->toBe('4.50');
+
+    // O payload da emissão lê a alíquota da empresa, formatada para o TSDec2V2.
+    $servico = app(\Modules\NFSe\Services\NfseEmissaoService::class);
+    $dados = [
+        'competencia' => '2026-12', 'tomador_nome' => 'Tomador Teste', 'descricao' => 'Teste',
+        'lc116_codigo' => '1.05', 'valor_servicos' => '1.00', 'aliquota_iss' => '0.02',
+    ];
+    expect($servico->montarPayload($dados, ncfA())->aliquotaSimplesNacional)->toBe('6.00')
+        ->and($servico->montarPayload($dados, ncfB())->aliquotaSimplesNacional)->toBe('4.50');
+
+    // Apagar o campo volta a "não informada" (a emissão do ME/EPP passa a recusar antes da Sefin).
+    $this->post('/nfse/configuracao', ncfDados(['aliquota_simples_nacional' => '']))->assertSessionHasNoErrors();
+    expect(ncfConfig(ncfA())->aliquota_simples_nacional)->toBeNull()
+        ->and($servico->montarPayload($dados, ncfA())->aliquotaSimplesNacional)->toBeNull()
+        ->and((string) ncfConfig(ncfB())->aliquota_simples_nacional)->toBe('4.50');
+});
+
+// ---------------------------------------------------------------------------------------
+// UC-FCFG-23 · Config antiga com série "RPS" abre com "1" e o card salva  [T0]
+// ---------------------------------------------------------------------------------------
+it('UC-FCFG-23 · config com a série antiga "RPS" abre com "1" e salvar o card passa', function () {
+    $this->withoutVite();
+    $editorA = test()->usuarioComPermissoes(['fiscal.access', 'fiscal.config.edit']);
+    $editorB = test()->usuarioComPermissoes(['fiscal.config.edit'], test()->seededSupportClientTenant());
+
+    // As duas empresas com a configuração de antes da validação: série "RPS" (padrão da coluna).
+    ncfComo($editorB, ncfB());
+    $this->post('/nfse/configuracao', ncfDados())->assertSessionHasNoErrors();
+    ncfComo($editorA, ncfA());
+    $this->post('/nfse/configuracao', ncfDados())->assertSessionHasNoErrors();
+    DB::table('nfse_provider_configs')->whereIn('business_id', [ncfA(), ncfB()])->update(['serie_default' => 'RPS']);
+
+    // Reenviar "RPS" é recusado (a regra do POST não mudou) e nada grava.
+    $this->post('/nfse/configuracao', ncfDados(['serie_default' => 'RPS', 'aliquota_simples_nacional' => '6']))
+        ->assertSessionHasErrors('serie_default');
+    expect(ncfConfig(ncfA())->aliquota_simples_nacional)->toBeNull();
+
+    // A tela recebe "1" no lugar de "RPS"; salvar com o que ela mostra passa.
+    $this->get('/fiscal/config?tab=ambiente')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Fiscal/Config')->where('nfse.serie', '1'));
+    $this->post('/nfse/configuracao', ncfDados(['serie_default' => '1', 'aliquota_simples_nacional' => '6']))
+        ->assertSessionHasNoErrors();
+
+    expect(ncfConfig(ncfA())->serie_default)->toBe('1')
+        ->and((string) ncfConfig(ncfA())->aliquota_simples_nacional)->toBe('6.00')
+        // A outra empresa segue com o que tinha: abrir a tela não grava nada.
+        ->and(ncfConfig(ncfB())->serie_default)->toBe('RPS');
 });

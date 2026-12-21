@@ -22,6 +22,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Switch } from '@/Components/ui/switch';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import { Select, plural } from '../_components/assinatura';
 
 type Opcao = { v: string; label: string };
@@ -104,7 +105,7 @@ const ligado = (v: string | undefined) => v === '1' || v === 'true';
 function ConfiguracoesIndex({ config }: { config?: Config }) {
   return (
     <div className="pb-8">
-      <PageHeader title="Configurações do superadmin" subtitle="Vale para toda a plataforma — mexe em todos os negócios" />
+      <PageHeader below={<SuperadminTabs />} title="Configurações do superadmin" subtitle="Vale para toda a plataforma — mexe em todos os negócios" />
       <div className="px-6 pt-4">
         <Deferred data="config" fallback={<Skeleton className="h-[32rem] w-full" />}>
           {config ? <Formulario config={config} /> : null}

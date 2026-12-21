@@ -260,7 +260,8 @@ class SellsV3Controller extends Controller
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
                     // O transporte gravado volta para a gaveta (UC-V429). Sem isto ela abria no
                     // padrão, e salvar o orçamento trocava o que estava gravado pelo padrão.
-                    'transporte' => self::transporteGravado($venda->getAttributes()),
+                    'transporte' => self::transporteGravado($venda->getAttributes())
+                        + self::entregadorForaDaLista($businessId, (int) $venda->delivery_person, $nomes),
                 ],
             ],
         ]);
@@ -302,6 +303,28 @@ class SellsV3Controller extends Controller
             'rntc' => $texto('rntc'),
             'marca' => $texto('marca_volumes'),
             'previsaoEntrega' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('delivery_date'), $p) ? "{$p[3]}/{$p[2]}/{$p[1]}" : '',
+            // UC-V435: o usuário da empresa que leva a remessa; texto, como os ids de `funcionarios`.
+            'entregadorId' => ! empty($v['delivery_person']) ? (string) (int) $v['delivery_person'] : '',
+        ];
+    }
+
+    /**
+     * Nome do entregador gravado que não está mais na lista de usuários (excluído, por exemplo), para
+     * a gaveta mostrá-lo em vez de trocar por "—" (UC-V435). Só usuário desta empresa (ADR 0093).
+     *
+     * @param  array<int|string, string>  $nomes  id => nome da lista que a tela já recebe
+     * @return array{entregadorNome?: string}
+     */
+    private static function entregadorForaDaLista(int $businessId, int $id, array $nomes): array
+    {
+        if ($id <= 0 || isset($nomes[$id])) {
+            return [];
+        }
+        $usuario = User::withTrashed()->where('business_id', $businessId)->whereKey($id)
+            ->first(['id', 'surname', 'first_name', 'last_name']);
+
+        return $usuario === null ? [] : [
+            'entregadorNome' => implode(' ', array_filter([$usuario->surname, $usuario->first_name, $usuario->last_name])),
         ];
     }
 
@@ -422,6 +445,8 @@ class SellsV3Controller extends Controller
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
+            'nota' => (string) ($l->sell_line_note ?? ''),
         ];
     }
 
