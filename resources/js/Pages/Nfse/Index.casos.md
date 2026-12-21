@@ -38,10 +38,10 @@ Nunca biz=4.
 | UC-NFSL-01 | A listagem só mostra notas do business da sessão | must `[T0]` | charter Non-Goals (*"NÃO pagina além do escopo do tenant"*) · ADR 0093 | `NfseTelasContratoTest` | 🧪 |
 | UC-NFSL-02 | Filtros aceitam só status conhecido, competência `AAAA-MM` e busca curta | must | charter Goals (filtros status/período/busca) | `NfseTelasContratoTest` | 🧪 |
 | UC-NFSL-03 | A listagem exige sessão autenticada e é só leitura | must | charter Anti-hooks (*"NÃO grava nada no backend em GET"*) | `NfseTelasContratoTest` | 🧪 |
-| UC-NFSL-04 | O filtro de competência da tela filtra a lista pelo mês | must | charter Goals (*"período (de/ate por competência)"*) · US-NFSE-008 | `NfseIndexTelaTest` | ✅ |
-| UC-NFSL-05 | A lista não leva o XML da nota | must | charter Non-Goals (*"NÃO mostra XML/RPS bruto na listagem"*) | `NfseIndexTelaTest` | ✅ |
-| UC-NFSL-06 | Com o Fiscal liberado, `/nfse` abre a aba NFS-e do Fiscal com os mesmos filtros | must | charter Mission (2026-12-21, uma lista só) · protótipo `app.jsx` rota `nfse` | `NfseIndexTelaTest` | ✅ |
-| UC-NFSL-07 | Sem o pacote Fiscal, ou sem `fiscal.nfse.view`, `/nfse` segue com a lista própria | must `[T0]` | charter Mission (2026-12-21) · `FiscalLiberado` | `NfseIndexTelaTest` | ✅ |
+| UC-NFSL-04 | O filtro de competência da tela filtra a lista pelo mês | must | charter Goals (*"período (de/ate por competência)"*) · US-NFSE-008 | `NfseIndexTelaTest` | 🧪 |
+| UC-NFSL-05 | A lista não leva o XML da nota | must | charter Non-Goals (*"NÃO mostra XML/RPS bruto na listagem"*) | `NfseIndexTelaTest` | 🧪 |
+| UC-NFSL-06 | Com o Fiscal liberado, `/nfse` abre a aba NFS-e do Fiscal com os mesmos filtros | must | charter Mission (2026-12-21, uma lista só) · protótipo `app.jsx` rota `nfse` | `NfseIndexTelaTest` | 🧪 |
+| UC-NFSL-07 | Sem o pacote Fiscal, ou sem `fiscal.nfse.view`, `/nfse` segue com a lista própria | must `[T0]` | charter Mission (2026-12-21) · `FiscalLiberado` | `NfseIndexTelaTest` | 🧪 |
 
 ## UC-NFSL-01 · A listagem só mostra notas do business da sessão · `must` `[T0]`
 
@@ -80,7 +80,7 @@ Nunca biz=4.
 - **Teste:** `NfseIndexTelaTest` — *"UC-NFSL-04 · o filtro de competencia da tela (AAAA-MM) filtra a lista pelo mes"* (lane `nfse-pest`, MySQL).
 - **Regressão que defende:** até 2026-11-16 a regra pedia `Y-m-d` e todo filtro de competência
   voltava com erro de validação (auditoria NFSe, lote 3).
-- **Status: ✅** CT 100, tenant 98, 2026-12-21.
+- **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate.
 
 ## UC-NFSL-05 · A lista não leva o XML da nota · `must`
 
@@ -90,7 +90,7 @@ Nunca biz=4.
 - **Teste:** `NfseIndexTelaTest` — *"UC-NFSL-05 · a lista nao leva o XML da nota e mostra a competencia como mes/ano"*.
 - **Regressão que defende:** a prop `notas` serializava o model inteiro, com a DPS e a resposta
   da Receita de cada nota da página.
-- **Status: ✅** CT 100, tenant 98, 2026-12-21.
+- **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate.
 
 ## UC-NFSL-06 · Com o Fiscal liberado, `/nfse` abre a aba NFS-e do Fiscal · `must`
 
@@ -100,7 +100,7 @@ Nunca biz=4.
   filtro vai para `/fiscal/nfse` sem querystring.
 - **Teste:** `NfseIndexTelaTest` — *"UC-NFSL-06 · com o Fiscal liberado, /nfse abre a aba NFS-e do Fiscal com os mesmos filtros"*.
 - **Regressão que defende:** duas listas da mesma tabela, uma sem a barra de abas do Fiscal (pedido [W] 2026-12-21).
-- **Status: ✅** CT 100, tenant 98, 2026-12-21.
+- **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate.
 
 ## UC-NFSL-07 · Sem o pacote Fiscal, ou sem `fiscal.nfse.view`, `/nfse` segue com a lista própria · `must` `[T0]`
 
@@ -108,7 +108,7 @@ Nunca biz=4.
   Quando o operador abre `/nfse` · Então a lista própria responde 200 com as notas do business 98.
 - **Teste:** `NfseIndexTelaTest` — *"UC-NFSL-07 · sem o pacote Fiscal, ou sem fiscal.nfse.view, /nfse segue com a lista propria"*.
 - **Regressão que defende:** redirecionar para uma aba que devolve 403 (`FiscalLiberado` ou a permissão da aba).
-- **Status: ✅** CT 100, tenant 98, 2026-12-21.
+- **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate.
 
 ## Fora do contrato por enquanto
 
