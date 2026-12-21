@@ -314,6 +314,9 @@ jobs:
       - name: Comportamento React — tabela de vendas acessível (UC-SIDX-12)
         run: npx vitest run tests/js/sells-index-tabela-acessivel.test.tsx
 
+      - name: Comportamento React — lista de vendas, filtro que terminou ontem não é antigo (UC-SIDX-19)
+        run: npx vitest run tests/js/sells-filtro-de-data-antigo.test.tsx
+
       - name: Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
         run: npx vitest run tests/js/sells-create-pagar-restante.test.tsx
 

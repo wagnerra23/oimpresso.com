@@ -617,11 +617,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const dateFilterActive = datePreset !== 'all' || dateFrom !== '' || dateTo !== '';
   const dateFilterStale = useMemo(() => {
     if (!dateTo) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const yesterday = new Date(today.getTime() - 86_400_000);
-    const toDate = new Date(dateTo);
-    return !isNaN(toDate.getTime()) && toDate < yesterday;
+    // Compara o texto YYYY-MM-DD: `new Date(dateTo)` leria a data em UTC, 21h do dia anterior em Brasília.
+    const ontem = new Date();
+    ontem.setDate(ontem.getDate() - 1);
+    return dateTo < hojeLocal(ontem);
   }, [dateTo]);
 
   const dateFilterLabel = useMemo(() => {
