@@ -5,10 +5,13 @@ irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
 related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ESCAS-11; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Jurídico · /juridico/escritorio/casos/{id}
 
@@ -70,6 +73,12 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 - **Aceite:** Dado o caso da 98 com uma prova com arquivo · Quando o advogado exporta o caso · Então recebe um ZIP com `caso.json`, `provas.csv`, `matriz.csv`, o arquivo original da prova e o registro de acesso, já com a própria exportação. A 99 recebe 404. Exportar é leitura: vale também no escritório em só leitura.
 - **Teste:** `EncerramentoContratoTest` — `UC-ESCAS-10`.
 - **Status: 🧪**
+
+## UC-ESCAS-11 · Depois das 21h, o prazo novo conta a partir de hoje `[must]`
+- **Persona:** o advogado que lança a intimação à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando incluo um prazo · Então a data da intimação sugerida e enviada é 20/12, e o vencimento não sai um dia depois.
+- **Teste:** `tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx` — `UC-ESCAS-11` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

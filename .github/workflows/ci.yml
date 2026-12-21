@@ -387,3 +387,6 @@ jobs:
 
       - name: Oficina, Repair e Consulta de OS — usabilidade (erros, confirmação, valor pt-BR do item)
         run: npx vitest run tests/js/oficina-os-create-ux.test.tsx tests/js/oficina-os-excluir-item.test.tsx tests/js/oficina-veiculo-ux.test.tsx tests/js/oficina-item-valor-ptbr.test.tsx tests/js/repair-settings-erros.test.tsx tests/js/repair-jobsheet-lista.test.tsx tests/js/repair-jobsheet-show-ux.test.tsx tests/js/repair-show-timeline.test.tsx tests/js/repair-device-models-filtro.test.tsx
+
+      - name: Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
+        run: npx vitest run tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
