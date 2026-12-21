@@ -848,12 +848,13 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
 // então o próprio botão fica desligado — o teste confere isso e registra o que a tela oferece.
 test('T14 · Gráfica · financeiro · preencher a NFS-e da instalação até a prévia, sem transmitir (Nfse/Emitir)', async ({ page }) => {
   const m = new Medidor(page, 'T14', 'Preencher a NFS-e da instalação até a prévia (sem transmitir)');
-  await entrar(page, '/nfse');
-  await expect(page.getByRole('button', { name: /Emitir NFSe/i }).first()).toBeVisible({ timeout: 20_000 });
+  // Desde 2026-12-21 (UC-NFSL-06), com o Fiscal liberado `/nfse` abre a aba NFS-e do Fiscal, que não
+  // tem botão de emitir (a emissão é pelas vendas, decisão [W] 2026-12-02). A tela de emissão segue em
+  // `/nfse/emitir`, agora dentro da moldura do Fiscal (UC-NFSD-08): o teste entra direto por ela.
+  await entrar(page, '/nfse/emitir');
   m.iniciar();
 
   await m.passo('abrir a emissão', async () => {
-    await m.clicar(page.getByRole('button', { name: /Emitir NFSe/i }).first());
     await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
   });
 
