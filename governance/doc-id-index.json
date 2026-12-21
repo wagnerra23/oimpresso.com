@@ -511,6 +511,7 @@
     "0502-cycle-id-estado-vivo-vinculo-task-cycle": "memory/decisions/0502-cycle-id-estado-vivo-vinculo-task-cycle.md",
     "0503-restaurante-vira-modulo-emenda-0277": "memory/decisions/0503-restaurante-vira-modulo-emenda-0277.md",
     "0504-captacao-catalogo-comum-de-editais": "memory/decisions/0504-captacao-catalogo-comum-de-editais.md",
+    "0506-motor-tarefa-com-responsavel-por-area-emenda-0496": "memory/decisions/0506-motor-tarefa-com-responsavel-por-area-emenda-0496.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -1975,6 +1976,8 @@
     "2026-12-18-0745-gestao-fila-merges-lotes-1-3": "memory/handoffs/2026-12-18-0745-gestao-fila-merges-lotes-1-3.md",
     "2026-12-18-arte-catalogo-editais-captacao": "memory/sessions/2026-12-18-arte-catalogo-editais-captacao.md",
     "2026-12-18-rb-nfse-retencoes": "memory/sessions/2026-12-18-rb-nfse-retencoes.md",
+    "2026-12-20-analise-suporte-whatsapp-clientes-delphi": "memory/sessions/2026-12-20-analise-suporte-whatsapp-clientes-delphi.md",
+    "2026-12-21-onda1-migracao-delphi-oimpresso": "memory/sessions/2026-12-21-onda1-migracao-delphi-oimpresso.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
     "clientes-wr2-sistemas-smoke": "memory/clientes/wr2-sistemas/SMOKE.md",
@@ -2829,6 +2832,7 @@
     "requisitos-nfe-brasil-adr-ui-0003-configuracao-fiscal-3-niveis": "memory/requisitos/NfeBrasil/adr/ui/0003-configuracao-fiscal-3-niveis.md",
     "requisitos-nfe-brasil-architecture": "memory/requisitos/NfeBrasil/ARCHITECTURE.md",
     "requisitos-nfe-brasil-audits-2026-04-24": "memory/requisitos/NfeBrasil/audits/2026-04-24.md",
+    "requisitos-nfe-brasil-audits-2026-12-21-checagem-migracao-delphi": "memory/requisitos/NfeBrasil/audits/2026-12-21-checagem-migracao-delphi.md",
     "requisitos-nfe-brasil-briefing": "memory/requisitos/NfeBrasil/BRIEFING.md",
     "requisitos-nfe-brasil-capterra-ficha": "memory/requisitos/NfeBrasil/CAPTERRA-FICHA.md",
     "requisitos-nfe-brasil-capterra-inventario": "memory/requisitos/NfeBrasil/CAPTERRA-INVENTARIO.md",
@@ -3898,6 +3902,7 @@
     "memory/governance/audit-2026-08-11-v1.3.md",
     "memory/governance/mv-batches/2026-07-24.md",
     "memory/governance/shipped/CYCLE-08.md",
+    "memory/governance/shipped/CYCLE-2026-W52.md",
     "memory/how-bridge-cloud-local.md",
     "memory/how-trabalhar.md",
     "memory/legacy-delphi/CLIENTES-DELPHI-MATRIZ.md",
@@ -4891,16 +4896,16 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4885,
-    "resolved": 3271,
-    "unstamped": 1614,
+    "total": 4890,
+    "resolved": 3275,
+    "unstamped": 1615,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1614,
-      "stamped": 1297,
-      "derived-adr": 509,
+      "unstamped": 1615,
+      "stamped": 1298,
+      "derived-adr": 510,
       "derived-handoffs": 640,
-      "derived-sessions": 825
+      "derived-sessions": 827
     }
   }
 }

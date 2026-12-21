@@ -31,10 +31,10 @@ class ConfigDefaultController extends Controller
             'config' => $config ? [
                 'regime' => $config->regime,
                 'tributacao_default' => $config->tributacao_default,
-                'reforma_tributaria_modo' => $config->reforma_tributaria_modo ?: 'legacy',
+                'reforma_tributaria_modo' => $config->reforma_tributaria_modo ?: 'full',
             ] : [
                 'regime' => 'simples',
-                'reforma_tributaria_modo' => 'legacy',
+                'reforma_tributaria_modo' => 'full',
                 'tributacao_default' => [
                     'ncm_default'     => '00000000',
                     'cfop_default'    => '5102',
@@ -85,7 +85,7 @@ class ConfigDefaultController extends Controller
             $valores['reforma_tributaria_modo'] = $data['reforma_tributaria_modo'];
         }
 
-        $antes = NfeBusinessConfig::where('business_id', $businessId)->value('reforma_tributaria_modo') ?: 'legacy';
+        $antes = NfeBusinessConfig::where('business_id', $businessId)->value('reforma_tributaria_modo') ?: 'full';
 
         NfeBusinessConfig::updateOrCreate(['business_id' => $businessId], $valores);
 
