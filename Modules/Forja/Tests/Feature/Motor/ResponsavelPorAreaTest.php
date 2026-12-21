@@ -330,6 +330,7 @@ beforeEach(function () {
 
 afterEach(function () {
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
     if (config('database.default') === 'sqlite') {
         rspDerrubar();
     }
@@ -524,6 +525,7 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 
 it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
     Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
+    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     rspEscolher('financeiro', 8, rspDono());
     $cobranca = rspCobranca();
     $daOutra = rspCobranca(99);
@@ -556,6 +558,7 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
     // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
     $hora = (string) $pegada->com_o_dono_em;
     Carbon::setTestNow('2026-12-21 12:00:00'); // uma hora depois, ainda na janela do resumo
+    CarbonImmutable::setTestNow('2026-12-21 12:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $pegar($cobranca, rspDono());
     $pegar($daOutra, rspDono());
     expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
@@ -578,10 +581,12 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
     expect(app(AvisoAoResponsavel::class)->rodada(98, CarbonImmutable::now()))->toBe(['status' => 'feito', 'avisados' => 0])
         ->and($canal->vezes)->toBe(0);
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
 });
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
     Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
+    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $canal = new class implements AvisaUsuarioWhatsapp
     {
         /** @var list<array{business_id: int, user_id: int, texto: string}> */
@@ -626,4 +631,5 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     expect(app(AvisoAoResponsavel::class)->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
         ->and($canal->chamadas)->toHaveCount(1);
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
 });
