@@ -13,7 +13,8 @@ use Modules\PaymentGateway\Models\Cobranca;
  *
  * Procura a cobrança AINDA PAGÁVEL (`emitida`/`vencida`) do próprio título
  * (`origem_type = 'fin_titulo'`, o "Gerar boleto" do Unificado) e, para título de venda, a da venda
- * de origem (`origem_type = 'sale'`). A mais recente vale. Paga, cancelada ou com erro não entra:
+ * de origem (`origem_type = 'sale'`). Título de mensalidade (`origem = 'recurring'`, `origem_id` = a
+ * fatura) usa a cobrança da fatura (`origem_type = 'invoice'`). A mais recente vale. Paga, cancelada ou com erro não entra:
  * mandar o cliente pagar um Pix que já foi pago ou cancelado é pior do que não mandar nada.
  *
  * Só lê. Não emite cobrança nem gera link novo — título sem cobrança segue sem meio de pagar.
@@ -45,6 +46,9 @@ class MeioDePagarDoTitulo
                 $q->where(fn ($q) => $q->where('origem_type', 'fin_titulo')->where('origem_id', (int) $titulo->id));
                 if (($titulo->origem ?? null) === 'venda' && ! empty($titulo->origem_id)) {
                     $q->orWhere(fn ($q) => $q->where('origem_type', 'sale')->where('origem_id', (int) $titulo->origem_id));
+                }
+                if (($titulo->origem ?? null) === 'recurring' && ! empty($titulo->origem_id)) {
+                    $q->orWhere(fn ($q) => $q->where('origem_type', 'invoice')->where('origem_id', (int) $titulo->origem_id));
                 }
             })
             ->orderByDesc('id')
