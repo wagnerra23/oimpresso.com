@@ -23,6 +23,7 @@ use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
 use App\Transportadora;
+use App\User;
 use App\Variation;
 use App\VariationLocationDetails;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,14 @@ class TransactionUtil extends Util
         // pedidos lê como prazo. Data inválida ou vazia grava null.
         if (array_key_exists('previsao_entrega', $input)) {
             $out['delivery_date'] = self::dataDaColeta((string) $input['previsao_entrega']);
+        }
+        // Entregador (UC-V435): a coluna padrão `delivery_person`, a mesma da tela de Remessas. Só
+        // entra usuário desta empresa (ADR 0093); de outra, inexistente ou vazio, vira null. O
+        // excluído conta: salvar um orçamento antigo não pode apagar quem fez a entrega.
+        if (array_key_exists('entregador_id', $input)) {
+            $id = (int) $input['entregador_id'];
+            $out['delivery_person'] = $id > 0
+                && User::withTrashed()->where('business_id', $business_id)->whereKey($id)->exists() ? $id : null;
         }
         // ANTT/RNTRC e marca dos volumes (UC-V434): são da NF-e; vazio grava null. Antes da
         // migration rodar, as chaves são ignoradas, como no complementar logo abaixo.

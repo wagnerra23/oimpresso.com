@@ -45,7 +45,7 @@ it('mantém a ordem e os rótulos do protótipo', function () {
     $abas = app(DataController::class)->abasDoRepair(98);
 
     expect(array_column($abas, 'key'))->toBe(['painel', 'producao', 'folhas', 'reparos', 'status', 'modelos', 'portal', 'config']);
-    expect(array_column($abas, 'label'))->toBe(['Painel', 'Produção', 'Folhas de OS', 'Reparos', 'Status', 'Modelos', 'Portal do cliente', 'Configurações']);
+    expect(array_column($abas, 'label'))->toBe(['Painel', 'Bancada', 'Folhas de OS', 'Reparos', 'Status', 'Modelos', 'Portal do cliente', 'Configurações']);
 });
 
 it('chave desligada marca a aba para recarregar; chave ligada não', function () {

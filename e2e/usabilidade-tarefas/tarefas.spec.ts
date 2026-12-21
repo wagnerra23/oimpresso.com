@@ -848,12 +848,13 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
 // então o próprio botão fica desligado — o teste confere isso e registra o que a tela oferece.
 test('T14 · Gráfica · financeiro · preencher a NFS-e da instalação até a prévia, sem transmitir (Nfse/Emitir)', async ({ page }) => {
   const m = new Medidor(page, 'T14', 'Preencher a NFS-e da instalação até a prévia (sem transmitir)');
-  await entrar(page, '/nfse');
-  await expect(page.getByRole('button', { name: /Emitir NFSe/i }).first()).toBeVisible({ timeout: 20_000 });
+  // Desde 2026-12-21 (UC-NFSL-06), com o Fiscal liberado `/nfse` abre a aba NFS-e do Fiscal, que não
+  // tem botão de emitir (a emissão é pelas vendas, decisão [W] 2026-12-02). A tela de emissão segue em
+  // `/nfse/emitir`, agora dentro da moldura do Fiscal (UC-NFSD-08): o teste entra direto por ela.
+  await entrar(page, '/nfse/emitir');
   m.iniciar();
 
   await m.passo('abrir a emissão', async () => {
-    await m.clicar(page.getByRole('button', { name: /Emitir NFSe/i }).first());
     await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
   });
 
@@ -1204,7 +1205,9 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
       m.achado('T19: a OS nova não nasce com a etapa inicial marcada — foi preciso escolher "Recebido".');
       await escolher('#status_id', /Recebido UX98/);
     }
-    await escolher('#brand_id', /Marca Fictícia UX98/);
+    // A marca só aparece com "Marca na OS" ligada nos ajustes do Reparo (enable_brand_in_job_sheet).
+    if (await apareceu(page.locator('#brand_id'), 3_000)) await escolher('#brand_id', /Marca Fictícia UX98/);
+    else m.achado('T19: a OS nova não pede a marca (ajuste "marca na OS" desligado na empresa).');
     await escolher('#device_id', /Celular UX98/);
     await escolher('#device_model_id', /Modelo X1 UX98/);
     await m.digitar(page.locator('#serial_no'), 'nº de série', serie);
@@ -1353,7 +1356,14 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
       await m.tecla('Enter');
       if (porAtalho) m.contextoPerdido('o atalho da fatura abre o Financeiro sem o título dela');
     }
-    await expect(titulo, 'o título da fatura não está no Financeiro').toBeVisible({ timeout: 20_000 });
+    if (!(await apareceu(titulo, 20_000))) {
+      const dados = banco<Record<string, unknown> | null>(
+        `DB::table('fin_titulos')->where('business_id', 98)->where('id', ${noBanco.id})->select('tipo', 'cliente_id', 'aprovacao_status', 'competencia_mes')->first()`,
+      );
+      const linhas = await page.getByRole('row').count();
+      m.defeito(`T20: o título ${noBanco.id} da fatura existe no banco (${JSON.stringify(dados)}) e a Visão Unificada não o mostra nem filtrando pelo cliente (${linhas} linhas na tela).`);
+      throw new Error('o título da fatura não aparece na Visão Unificada');
+    }
   });
 
   await m.passo('dar baixa no título', async () => {

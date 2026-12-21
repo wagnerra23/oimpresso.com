@@ -137,7 +137,11 @@ as views `licenca_log/index` e `licenca_log/timeline`. Até então este caso pro
 lista com `true` desde 2026-10-14, decisão [W])
 **Quando** a tela é aberta por quem tem `officeimpresso.access`
 **Então** a resposta é Inertia com `Officeimpresso/Logs/Index`.
-**Por quê:** prova o estado de produção com o serviço real, sem dublê.
+**E** a abertura da tela não pergunta a flag `useV2OfficeimpressoLogs` (desde a F5, 2026-12-17).
+**E** o serviço real, perguntado direto, consulta o GrowthBook e cai no `fallbackDefaults` (`true`).
+**Por quê:** prova o estado de produção com o serviço real, sem dublê. Até 2026-12-21 o teste
+conferia só que *algum* pedido chegou ao GrowthBook durante o GET; depois da F5 esse pedido vinha
+do menu lateral, e não da tela, e a lane falhava conforme a ordem aleatória dos testes.
 
 ## UC-LOGS-16 · Sem rota de fuga: flag OFF no GrowthBook não volta o Blade · `must`
 
