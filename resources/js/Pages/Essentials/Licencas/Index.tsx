@@ -59,6 +59,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline } from '@/Components/layout';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 // ── formas vindas do EssentialsLeaveController ──────────────────────────────
 interface Licenca {
@@ -857,7 +858,7 @@ function PedirLicenca({
   pessoas: PessoaOption[];
   dateFormat: string;
 }) {
-  const hojeIso = new Date().toISOString().slice(0, 10);
+  const hojeIso = hojeLocal();
   const [tipo, setTipo] = useState('');
   const [inicio, setInicio] = useState(hojeIso);
   const [fim, setFim] = useState(hojeIso);
