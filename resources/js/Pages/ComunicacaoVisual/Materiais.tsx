@@ -419,7 +419,7 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
           <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo material'}</SheetTitle>
           <SheetDescription>O preço de venda vale por m² na calculadora e, com um produto ligado, na nova venda.</SheetDescription>
         </SheetHeader>
-        <Stack gap={3} className="flex-1 overflow-y-auto px-1">
+        <Stack gap={3} className="flex-1 overflow-y-auto px-4">
           <Campo id="mat-nome" rotulo="Nome"><Input id="mat-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
           <Grid cols={2} gap={3}>
             <Campo id="mat-cat" rotulo="Categoria"><Input id="mat-cat" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="lona, vinil, ACM…" required /></Campo>
@@ -481,7 +481,7 @@ function FormAcabamento({ item, aoSalvar }: { item: AcabamentoRow | null; aoSalv
           <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo acabamento'}</SheetTitle>
           <SheetDescription>Ilhós, bainha, laminação, corte: o preço e como ele é cobrado na peça.</SheetDescription>
         </SheetHeader>
-        <Stack gap={3} className="flex-1 overflow-y-auto px-1">
+        <Stack gap={3} className="flex-1 overflow-y-auto px-4">
           <Campo id="acb-nome" rotulo="Nome"><Input id="acb-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
           <Campo id="acb-tipo" rotulo="Cobrança">
             <Select value={tipo} onValueChange={setTipo}>

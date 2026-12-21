@@ -206,7 +206,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [urls.back]);
 
-  const abrirCotacao = useCallback((id: string) => router.visit(`/sells/${id}/edit`), []);
+  const abrirCotacao = useCallback((id: string) => router.visit(`/sells/${id}/edit-v3`), []);
   useAtalhosLista({ busca: buscaRef, tabela: corpoRef, onAbrir: abrirCotacao });
 
   const filteredRows = search.trim()
@@ -370,7 +370,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-2">
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/sells/${r.id}/edit`}>
+                          <Link href={`/sells/${r.id}/edit-v3`}>
                             <FileText className="h-3 w-3 mr-1" />
                             Editar
                           </Link>

@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 409 |
-| UC com teste que os cita | 402 |
+| UC declarados | 410 |
+| UC com teste que os cita | 403 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -54,11 +54,9 @@ authority: generated
 | `US-SELL-035` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — UI timeline de transições FSM (drawer + page) · **P2 UX/audi |
 | `US-SELL-036` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — FSM rollout — migrar 14 vendas legadas biz=1 via bulk-start- |
 | `US-SELL-076` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Cupom de desconto e promoção leve X pague Y no caixa novo |
-| `US-SELL-081` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Orçamento com medidas, reaberto na V3 (núcleo da gráfica, F1 |
 | `US-SELL-082` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Venda V3 da gráfica aprovada vira uma OS da produção por ite |
 | `US-SELL-083` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel da produção na gaveta da venda e cartão do gerente (n |
 | `US-SELL-084` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pronto para faturar e receber, na gaveta da venda (núcleo da |
-| `US-SELL-087` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Orçamento por m² na Venda V3 pelo cadastro de materiais da g |
 
 ### Backlog — NÃO é lacuna
 
@@ -201,6 +199,7 @@ authority: generated
 | UC-QUO-14 | Quotations | 🧪 aguarda veredito da lane |
 | UC-QUO-15 | Drafts | 🧪 aguarda veredito da lane |
 | UC-QUO-16 | Quotations | 🧪 aguarda veredito da lane |
+| UC-QUO-17 | Quotations | 🧪 aguarda veredito da lane |
 | UC-REM-01 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-02 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-03 | Shipments/Index | 🧪 aguarda veredito da lane |
