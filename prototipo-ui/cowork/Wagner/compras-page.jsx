@@ -135,7 +135,9 @@ const CMP_COLUMNS = [
 const DEFAULT_COLS = CMP_COLUMNS.reduce((o, c) => (o[c.id] = c.id === "filial" ? CMP_FILIAIS.length > 1 : true, o), {});
 
 // ─── PAINEL (padrão Jana · modulo-padrao.jsx) ───
-// Abertura do módulo: leitura do dia → KPIs → análises com drill → ações sugeridas.
+// Leitura do dia → KPIs → análises com drill → ações sugeridas. O módulo não tem aba Painel (ADR
+// UI-0037): quem mostra este painel é a Visão geral (dash-legacy-page.jsx), no seletor "Painel".
+// O componente mora aqui porque Compras é dona das compras e da etapa; a Visão geral só o abre.
 // Tudo apurado do próprio PURCHASES — nenhum número inventado fora do mock da tela.
 const pct = (v, t) => t ? Math.round(v / t * 100) : 0;
 
@@ -489,13 +491,15 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
 
 function ComprasPage() {
   const MP = window.ModuloPadrao || {};
-  const [sel, setSel] = useState(null);
+  // Pedido do painel de Compras na Visão geral: abrir uma compra, um card ou uma etapa. Vale só
+  // nesta abertura; entrar em Compras pelo menu mostra a lista inteira.
+  const [pedido] = useState(() => window.__comprasPedido || {});
+  useEffect(() => { delete window.__comprasPedido; }, []);
+  const [sel, setSel] = useState(pedido.abrir || null);
   const [tab, setTab] = useState("resumo");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(pedido.card || "all");
   const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
-  const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
-  useEffect(() => { if (aba === "fornecedores") setAba("pedidos"); }, [aba]);
   // O painel de etapas avisa "oi-etapa" ao mudar a etapa de uma compra: a lista e os cards redesenham.
   const [versaoEtapa, setVersaoEtapa] = useState(0);
   useEffect(() => {
@@ -505,22 +509,12 @@ function ComprasPage() {
   }, []);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
-  // Atalhos do Painel: "Requisições" vira o filtro Etapa (a linha de sub-abas saiu); os outros
-  // são os mesmos filtros dos cards A pagar e Em trânsito. Cada atalho troca o recorte inteiro:
-  // os outros limpam a Etapa que "Requisições" pôs, senão "Ver pedidos" ficava em 1 compra.
-  const irPara = (x) => {
-    if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
-    else { setFilter(x || "all"); setFiltro("estagio", ""); }
-    setAba("pedidos");
-  };
-  const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
-
   // Onda 1 da mescla — filtros que a produção já tem (filial, fornecedor, estágio, pagamento,
   // período) e a busca por compra/ref/fornecedor. Somam com os cards A pagar e Em trânsito.
   const [perfil, setPerfil] = useState("admin");
   const perm = PERFIS[perfil];
   const [busca, setBusca] = useState("");
-  const [f, setF] = useState({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" });
+  const [f, setF] = useState({ filial: "", fornecedor: "", estagio: pedido.estagio || "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
   const [alvoExclusao, setAlvoExclusao] = useState(null);
 
@@ -605,29 +599,20 @@ function ComprasPage() {
         <MP.Header modulo="Compras" papel="Suprimentos"
           contexto={["OFFICEIMPRESSO", "matriz", PURCHASES.length + " notas em mai/26"]}
           atualizadoAs={hora}
-          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — painel e lista deste período.", "ok"); }}
+          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — cards e lista deste período.", "ok"); }}
           glyph={<window.JcIcon name="truck" />}
           acoes={<>
             <div className="mp-busca">
               <span aria-hidden="true">⌕</span>
               <input aria-label="Buscar NF-e, fornecedor ou chave de acesso" placeholder="Buscar NF-e, fornecedor, chave..."
-                value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value) setAba("pedidos"); }} />
+                value={busca} onChange={(e) => { setBusca(e.target.value); }} />
               <kbd style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-mute)", background: "var(--sunken)", padding: "1px 5px", borderRadius: 3 }}>/</kbd>
             </div>
             <button className="jc-btn ghost" onClick={() => avisar("Importar XML abre o seletor de arquivo — fora deste protótipo.")}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
             {perm.create &&
               <button className="jc-btn dark" onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
           </>} />}
-      {MP.Tabs &&
-        <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Compras"
-          tabs={[
-            { key: "painel", label: "Painel", icon: "chart" },
-            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length }
-          ]} />}
-
-      {aba === "painel" && <div className="mp-body"><ComprasPainel onFiltro={irPara} onAbrir={abrirCompra} /></div>}
-
-      <div className="cmp-main" style={{ display: aba === "pedidos" ? undefined : "none" }}>
+      <div className="cmp-main">
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
             {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
@@ -988,6 +973,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
 }
 
 window.ComprasPage = ComprasPage;
+window.ComprasPainel = ComprasPainel;
 // Catálogo e compras do módulo ficam disponíveis pras telas irmãs (pedido, requisição,
 // devolução) — um fornecedor só por código, em vez de cada tela inventar o seu.
 window.COMPRAS_MOCK = { SUPPLIERS, PURCHASES, STAGES };
