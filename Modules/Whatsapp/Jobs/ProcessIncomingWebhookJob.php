@@ -288,6 +288,30 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             'updated_at' => $sentAt,
         ]);
 
+        // Liga a conversa ao cliente pelo telefone (DDD + 8 últimos dígitos) quando ainda não
+        // tem contato. No WhatsMeow a conversa vem pelo LID e o telefone fica em phone_e164,
+        // por isso o vínculo antigo (pelo LID) nunca casava. Histórico reenviado pelo celular
+        // não liga: religar conversas antigas é o backfill, que só roda com o sim do [W].
+        if (! $this->historico) {
+            try {
+                $conversa = \Modules\Whatsapp\Entities\Conversation::query()
+                    ->withoutGlobalScope(ScopeByBusiness::class)
+                    ->where('business_id', $this->businessId)
+                    ->where('id', $convId)
+                    ->whereNull('contact_id')
+                    ->first();
+                if ($conversa !== null) {
+                    app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($conversa);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('whatsapp.webhook.whatsmeow.vinculo_cliente_falhou', [
+                    'business_id' => $this->businessId,
+                    'conversation_id' => $convId,
+                    'erro' => $e->getMessage(),
+                ]);
+            }
+        }
+
         // Realtime Centrifugo — publica evento "message.received" no canal
         // omnichannel do business pra UI Caixa Unificada V4 atualizar sem refresh.
         //

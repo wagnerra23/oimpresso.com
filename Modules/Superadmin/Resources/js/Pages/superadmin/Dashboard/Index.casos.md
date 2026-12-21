@@ -6,6 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: é a única tela do ERP cujas queries são cross-tenant POR DESENHO (ADR 0093 §exceções). Sem casos, a próxima sessão "conserta" isso aplicando escopo de tenant e quebra o produto — ou renderiza número inventado onde não há query.
 owner: wagner
 last_run: "2026-12-21"
+revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 revalidacao_2026_08_21: "O `.tsx` mudou: entrou `moduleNav` (o dropdown do menu do módulo ao lado do título) e a prop do subtítulo foi corrigida de `subtitle` para `description` — a errada era descartada pelo React, então o subtítulo NUNCA renderizou nesta tela. As duas são de CABEÇALHO: nenhum UC deste arquivo fala do header, e nenhum muda de veredito. O que muda é o pixel, e a baseline vem regerada no mesmo PR."
 last_run_ci: "_pendente_ — o trio nasce nesta onda (SA-O1). O veredito por UC entra no manifesto quando a lane rodar no CI; até lá o Status é 🧪, nunca ✅."
@@ -132,8 +133,9 @@ Status: 🧪
 
 **Dado** que sou superadmin autenticado
 **Quando** abro qualquer tela do Superadmin
-**Então** a navegação do módulo (topnav `Superadmin`) leva ao painel (`/superadmin`) e às Páginas do
-site (`/superadmin/frontend-pages`), além das telas que já tinha.
+**Então** a navegação do módulo (as abas abaixo do PageHeader, lidas dos `ghosts` do item Super Admin)
+leva ao painel (`/superadmin`) e às Páginas do site (`/superadmin/frontend-pages`), além das telas
+que já tinha.
 
 > Auditoria do Superadmin (2026-11-05, eixo 5 §5): as duas eram telas do grupo sem item de menu —
 > só se chegava digitando a URL. `/all-subscriptions` não entra: é endpoint DataTables, não tela.

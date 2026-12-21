@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 
 import FxShell from './_components/FxShell';
 import { situacaoValidade } from './_lib/validade-certificado';
+import { avisoErroNfse, serieDpsInicial } from './_lib/nfse-config';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 
@@ -146,6 +147,8 @@ interface NfseConfig {
   serie: string | null;
   cnae: string | null;
   temCertificado: boolean;
+  /** pTotTribSN da DPS do ME/EPP, em % ('6.00'). Vazio: a emissão do ME/EPP recusa antes da Sefin. */
+  aliquotaSimplesNacional?: string | null;
   classificacao?: NfseClassificacao;
 }
 
@@ -312,8 +315,9 @@ export default function Config({
     municipio_codigo_ibge: nfse?.municipioIbge ?? '',
     prestador_cnpj: nfse?.prestadorCnpj ?? '',
     prestador_im: nfse?.prestadorIm ?? '',
-    serie_default: nfse?.serie ?? '1',
+    serie_default: serieDpsInicial(nfse?.serie),
     cnae: nfse?.cnae ?? '',
+    aliquota_simples_nacional: nfse?.aliquotaSimplesNacional ?? '',
     motivo: '',
     confirmacao: '',
   });
@@ -998,6 +1002,11 @@ export default function Config({
             {nfse.existe && !nfse.temCertificado && <> Sem certificado vinculado: envie o A1 acima e salve de novo.</>}
           </p>
           <form onSubmit={submitNfse} style={{ marginTop: 12 }}>
+            {avisoErroNfse(nfseForm.errors) && (
+              <div role="alert" data-contract="fiscal-config-nfse-erro" style={{ color: 'var(--bad)', fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+                {avisoErroNfse(nfseForm.errors)}
+              </div>
+            )}
             <RadioGroup
               value={nfseForm.data.ambiente}
               onValueChange={(v) => nfseForm.setData('ambiente', v as 'homologacao' | 'producao')}
@@ -1041,6 +1050,12 @@ export default function Config({
                 <label htmlFor="nfse-cnae" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>CNAE</label>
                 <Input id="nfse-cnae" value={nfseForm.data.cnae} onChange={(e) => nfseForm.setData('cnae', e.target.value)} maxLength={10} />
                 {nfseErro('cnae')}
+              </div>
+              <div>
+                <label htmlFor="nfse-aliquota-sn" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>Alíquota efetiva do Simples (%)</label>
+                <Input id="nfse-aliquota-sn" data-contract="fiscal-config-nfse-aliquota-sn" value={nfseForm.data.aliquota_simples_nacional} onChange={(e) => nfseForm.setData('aliquota_simples_nacional', e.target.value.replace(',', '.'))} inputMode="decimal" maxLength={5} placeholder="Ex.: 6.00" aria-describedby="nfse-aliquota-sn-ajuda" />
+                <small id="nfse-aliquota-sn-ajuda" style={{ display: 'block', fontSize: 11, color: 'var(--fx-text-mute)', marginTop: 4 }}>Só para ME/EPP do Simples. Informada pelo contador; vai na nota como percentual aproximado dos tributos.</small>
+                {nfseErro('aliquota_simples_nacional')}
               </div>
             </div>
             {podeTrocarAmbiente && nfseTroca && (

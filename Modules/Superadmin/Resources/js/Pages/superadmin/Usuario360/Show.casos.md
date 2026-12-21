@@ -6,6 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: é a tela de investigação de acesso — trancar um funcionário revoga os tokens dele, e destrancar NÃO pode devolvê-los. Sem casos, um "conserto" de conveniência no unlock restaura credencial de quem foi trancado por desvio, e ninguém percebe porque a tela continua bonita.
 owner: wagner
 last_run: "2026-12-21"
+revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader vira o canon @/Components/PageHeader (`description`→`subtitle`, `action`→`actions`, mesmos botões e handlers de Trancar/Destrancar/Histórico) e o corpo ganha `px-6`. Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 last_run_ci: "_pendente_ — o trio nasce na thread Superadmin/01. O veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪, nunca ✅."
 ---

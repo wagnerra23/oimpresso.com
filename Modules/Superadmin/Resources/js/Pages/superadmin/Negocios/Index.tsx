@@ -26,6 +26,7 @@ import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Select, plural, tomDaAssinatura } from '../_components/assinatura';
 import {
@@ -275,7 +276,7 @@ function NegociosIndex({ filtros, aberto, pacotes, negocios, detalhe, novo, form
 
   return (
     <div className="pb-8">
-      <PageHeader
+      <PageHeader below={<SuperadminTabs />}
         title="Negócios"
         subtitle="Todos os clientes da plataforma"
         actions={

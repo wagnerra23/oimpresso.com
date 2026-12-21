@@ -18,6 +18,12 @@ const STAGES = [
 ];
 
 const CMP_ESTADO = { rascunho: "Requisição", pedido: "Pedido", transito: "Em trânsito", recebido: "Recebido", conferido: "Conferido", pago: "Pago" };
+// Cancelado é saída, não passo: fica fora da trilha (STAGES), mas a lista, o filtro e o selo precisam dele.
+const ETAPAS = STAGES.concat([{ id: "cancelada", l: "Cancelado", ic: "×" }]);
+const ETAPA_ID = Object.fromEntries(ETAPAS.map((s) => [s.l, s.id]));
+// A etapa que vale na tela é a que o painel do drawer gravou (OiEtapa); sem registro, a do dado.
+// Mesmo padrão de entregas-page.jsx (etapaDe). Sem isto o drawer dizia Cancelado e a lista, Pedido.
+const etapa = (p) => { const E = window.OiEtapa; const s = E && E.ler()["compra:" + p.id]; return (s && ETAPA_ID[s.estado]) || p.stage; };
 // ─── MOCK ───
 const SUPPLIERS = {
   "SUP-001": { name: "Lonas & Vinis Ltda",       doc: "12.345.678/0001-90", city: "São Paulo · SP" },
@@ -100,7 +106,7 @@ function situacaoPagamento(p) {
   return p.paid > 0 ? "parcial" : "aberto";
 }
 // Devolver só depois de receber, como o `pode_devolver` da produção (status recebido e linha com saldo).
-const podeDevolver = (p) => ["recebido", "conferido", "pago"].includes(p.stage) && p.items > 0;
+const podeDevolver = (p) => ["recebido", "conferido", "pago"].includes(etapa(p)) && p.items > 0;
 
 // Perfis de permissão — a produção esconde cada ação conforme a permissão (purchase.view/create/
 // update/delete; view_own_purchase só vê as próprias). Aqui é um seletor de simulação no rodapé.
@@ -129,7 +135,9 @@ const CMP_COLUMNS = [
 const DEFAULT_COLS = CMP_COLUMNS.reduce((o, c) => (o[c.id] = c.id === "filial" ? CMP_FILIAIS.length > 1 : true, o), {});
 
 // ─── PAINEL (padrão Jana · modulo-padrao.jsx) ───
-// Abertura do módulo: leitura do dia → KPIs → análises com drill → ações sugeridas.
+// Leitura do dia → KPIs → análises com drill → ações sugeridas. O módulo não tem aba Painel (ADR
+// UI-0037): quem mostra este painel é a Visão geral (dash-legacy-page.jsx), no seletor "Painel".
+// O componente mora aqui porque Compras é dona das compras e da etapa; a Visão geral só o abre.
 // Tudo apurado do próprio PURCHASES — nenhum número inventado fora do mock da tela.
 const pct = (v, t) => t ? Math.round(v / t * 100) : 0;
 
@@ -137,9 +145,9 @@ function comprasPainelData() {
   const total = PURCHASES.reduce((s, p) => s + p.total, 0);
   const aberto = PURCHASES.filter(p => p.due > 0);
   const abertoV = aberto.reduce((s, p) => s + p.due, 0);
-  const transito = PURCHASES.filter(p => p.stage === "transito");
-  const rascunhos = PURCHASES.filter(p => p.stage === "rascunho");
-  const receb = PURCHASES.filter(p => p.stage === "recebido");
+  const transito = PURCHASES.filter(p => etapa(p) === "transito");
+  const rascunhos = PURCHASES.filter(p => etapa(p) === "rascunho");
+  const receb = PURCHASES.filter(p => etapa(p) === "recebido");
   // Nome curto legível: corta em palavra inteira, nunca em conjunção pendurada.
   const nomeCurto = (nome) => {
     const limpo = nome.split(/\s+[-–]\s+/)[0].replace(/\s+(Ltda|S\.A\.|ME|EIRELI)\.?$/i, "").trim();
@@ -183,12 +191,12 @@ function comprasPainelData() {
       { id: "estagios", kind: "buckets", icon: "list", title: "Onde as compras estão paradas",
         sub: "pipeline de " + PURCHASES.length + " compras",
         buckets: STAGES.map(s => {
-          const nas = PURCHASES.filter(p => p.stage === s.id);
+          const nas = PURCHASES.filter(p => etapa(p) === s.id);
           const cor = s.id === "pago" ? "var(--pos)" : s.id === "rascunho" || s.id === "transito" ? "var(--warn)" : "var(--accent)";
           const v = nas.reduce((a, p) => a + p.total, 0);
           return { label: s.l, bar: pct(nas.length, PURCHASES.length), val: nas.length + (v ? " · " + (v / 1000).toFixed(1).replace(".", ",") + "k" : ""), color: cor };
         }),
-        footer: "Antes de pagar: " + fmt(PURCHASES.filter(p => p.stage === "transito" || p.stage === "recebido").reduce((s, p) => s + p.total, 0)) + " ainda esperam entrega ou conferência.",
+        footer: "Antes de pagar: " + fmt(PURCHASES.filter(p => ["transito", "recebido"].includes(etapa(p))).reduce((s, p) => s + p.total, 0)) + " ainda esperam entrega ou conferência.",
         origem: ["Contagem e valor por etapa da compra (requisição → pago)."] },
       { id: "vencimentos", kind: "list", icon: "clock", title: "Próximos vencimentos",
         sub: "o que sai do caixa primeiro",
@@ -274,9 +282,9 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
     { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de etapa desta compra.") },
     // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
     // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
-    { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: p.stage !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
-    { id: "av3",  label: "Avisar fornecedor: itens pendentes", icon: "send",    hidden: p.stage !== "transito", onSelect: fora("Abre o modelo de aviso de itens pendentes.") },
-    { id: "av2",  label: "Avisar fornecedor: itens recebidos", icon: "send",    hidden: !["recebido", "conferido", "pago"].includes(p.stage), onSelect: fora("Abre o modelo de aviso de itens recebidos.") },
+    { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: etapa(p) !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
+    { id: "av3",  label: "Avisar fornecedor: itens pendentes", icon: "send",    hidden: etapa(p) !== "transito", onSelect: fora("Abre o modelo de aviso de itens pendentes.") },
+    { id: "av2",  label: "Avisar fornecedor: itens recebidos", icon: "send",    hidden: !["recebido", "conferido", "pago"].includes(etapa(p)), onSelect: fora("Abre o modelo de aviso de itens recebidos.") },
   ].filter(i => !i.hidden);
   // Separador só entre grupos que sobraram (perfil sem "Editar/Excluir" não deixa traço solto).
   const items = [];
@@ -366,7 +374,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
     f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
     f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
-    f.estagio && { id: "estagio", label: "Etapa", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.estagio && { id: "estagio", label: "Etapa", value: (ETAPAS.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
     f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
     f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
     f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
@@ -376,7 +384,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
       <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
         {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
         {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
-        {campo("estagio", "Etapa", "Todas", STAGES.map((s) => ({ value: s.id, label: s.l })))}
+        {campo("estagio", "Etapa", "Todas", ETAPAS.map((s) => ({ value: s.id, label: s.l })))}
         {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
         {data("de", "De")}
         {data("ate", "Até")}
@@ -483,31 +491,30 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
 
 function ComprasPage() {
   const MP = window.ModuloPadrao || {};
-  const [sel, setSel] = useState(null);
+  // Pedido do painel de Compras na Visão geral: abrir uma compra, um card ou uma etapa. Vale só
+  // nesta abertura; entrar em Compras pelo menu mostra a lista inteira.
+  const [pedido] = useState(() => window.__comprasPedido || {});
+  useEffect(() => { delete window.__comprasPedido; }, []);
+  const [sel, setSel] = useState(pedido.abrir || null);
   const [tab, setTab] = useState("resumo");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(pedido.card || "all");
   const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
-  const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
-  useEffect(() => { if (aba === "fornecedores") setAba("pedidos"); }, [aba]);
+  // O painel de etapas avisa "oi-etapa" ao mudar a etapa de uma compra: a lista e os cards redesenham.
+  const [versaoEtapa, setVersaoEtapa] = useState(0);
+  useEffect(() => {
+    const h = () => setVersaoEtapa((n) => n + 1);
+    window.addEventListener("oi-etapa", h); document.addEventListener("oi:lazy-done", h);
+    return () => { window.removeEventListener("oi-etapa", h); document.removeEventListener("oi:lazy-done", h); };
+  }, []);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
-  // Atalhos do Painel: "Requisições" vira o filtro Etapa (a linha de sub-abas saiu); os outros
-  // são os mesmos filtros dos cards A pagar e Em trânsito. Cada atalho troca o recorte inteiro:
-  // os outros limpam a Etapa que "Requisições" pôs, senão "Ver pedidos" ficava em 1 compra.
-  const irPara = (x) => {
-    if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
-    else { setFilter(x || "all"); setFiltro("estagio", ""); }
-    setAba("pedidos");
-  };
-  const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
-
   // Onda 1 da mescla — filtros que a produção já tem (filial, fornecedor, estágio, pagamento,
   // período) e a busca por compra/ref/fornecedor. Somam com os cards A pagar e Em trânsito.
   const [perfil, setPerfil] = useState("admin");
   const perm = PERFIS[perfil];
   const [busca, setBusca] = useState("");
-  const [f, setF] = useState({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" });
+  const [f, setF] = useState({ filial: "", fornecedor: "", estagio: pedido.estagio || "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
   const [alvoExclusao, setAlvoExclusao] = useState(null);
 
@@ -521,18 +528,18 @@ function ComprasPage() {
       }
       if (f.filial && p.locName !== f.filial) return false;
       if (f.fornecedor && p.supplier !== f.fornecedor) return false;
-      if (f.estagio && p.stage !== f.estagio) return false;
+      if (f.estagio && etapa(p) !== f.estagio) return false;
       if (f.pagamento && situacaoPagamento(p) !== f.pagamento) return false;
       if (f.de && p.date < f.de) return false;
       if (f.ate && p.date > f.ate) return false;
       return true;
     });
-  }, [busca, f]);
+  }, [busca, f, versaoEtapa]);
 
   const filtered = useMemo(() => {
     if (filter === "all") return base;
     if (filter === "abertas") return base.filter(p => p.due > 0);
-    if (filter === "transito") return base.filter(p => p.stage === "transito");
+    if (filter === "transito") return base.filter(p => etapa(p) === "transito");
     return base;
   }, [filter, base]);
 
@@ -559,10 +566,10 @@ function ComprasPage() {
 
   const kpi = useMemo(() => ({
     aberto: PURCHASES.filter(p => p.due > 0).reduce((s, p) => s + p.due, 0),
-    transito: PURCHASES.filter(p => p.stage === "transito").length,
+    transito: PURCHASES.filter(p => etapa(p) === "transito").length,
     mes: PURCHASES.reduce((s, p) => s + p.total, 0),
     fornec: new Set(PURCHASES.map(p => p.supplier)).size,
-  }), []);
+  }), [versaoEtapa]);
 
   const stageIdx = (s) => STAGES.findIndex(x => x.id === s);
 
@@ -573,7 +580,7 @@ function ComprasPage() {
         case "fornecedor": return (SUPPLIERS[p.supplier]?.name || "").toLowerCase();
         case "filial": return p.locName;
         case "data": return p.date + " " + p.hora;
-        case "estagio": return stageIdx(p.stage);
+        case "estagio": return stageIdx(etapa(p));
         case "pagamento": return ["vencido", "aberto", "parcial", "pago"].indexOf(situacaoPagamento(p));
         case "itens": return p.items;
         case "total": return p.total;
@@ -592,29 +599,20 @@ function ComprasPage() {
         <MP.Header modulo="Compras" papel="Suprimentos"
           contexto={["OFFICEIMPRESSO", "matriz", PURCHASES.length + " notas em mai/26"]}
           atualizadoAs={hora}
-          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — painel e lista deste período.", "ok"); }}
+          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — cards e lista deste período.", "ok"); }}
           glyph={<window.JcIcon name="truck" />}
           acoes={<>
             <div className="mp-busca">
               <span aria-hidden="true">⌕</span>
               <input aria-label="Buscar NF-e, fornecedor ou chave de acesso" placeholder="Buscar NF-e, fornecedor, chave..."
-                value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value) setAba("pedidos"); }} />
+                value={busca} onChange={(e) => { setBusca(e.target.value); }} />
               <kbd style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-mute)", background: "var(--sunken)", padding: "1px 5px", borderRadius: 3 }}>/</kbd>
             </div>
             <button className="jc-btn ghost" onClick={() => avisar("Importar XML abre o seletor de arquivo — fora deste protótipo.")}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
             {perm.create &&
               <button className="jc-btn dark" onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
           </>} />}
-      {MP.Tabs &&
-        <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Compras"
-          tabs={[
-            { key: "painel", label: "Painel", icon: "chart" },
-            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length }
-          ]} />}
-
-      {aba === "painel" && <div className="mp-body"><ComprasPainel onFiltro={irPara} onAbrir={abrirCompra} /></div>}
-
-      <div className="cmp-main" style={{ display: aba === "pedidos" ? undefined : "none" }}>
+      <div className="cmp-main">
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
             {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
@@ -624,7 +622,7 @@ function ComprasPage() {
                 sub={PURCHASES.filter(p => p.due > 0).length + " compras em aberto · próx. venc. 09/05"}
                 selected={filter === "abertas"} onClick={() => setFilter(filter === "abertas" ? "all" : "abertas")} />
               <DSK.KpiCard variant="filter" label="Em trânsito" value={kpi.transito} tone="violet" icon={kpiIc("truck")}
-                sub={"aguardando entrega · " + fmt(PURCHASES.filter(p => p.stage === "transito").reduce((s, p) => s + p.total, 0))}
+                sub={"aguardando entrega · " + fmt(PURCHASES.filter(p => etapa(p) === "transito").reduce((s, p) => s + p.total, 0))}
                 selected={filter === "transito"} onClick={() => setFilter(filter === "transito" ? "all" : "transito")} />
               <DSK.KpiCard variant="filter" label="Volume do mês" value={fmt(kpi.mes)} tone="primary" icon={kpiIc("chart")}
                 sub={"+12,4% vs. abr/26 · meta " + fmt(45000)} onClick={() => setFilter("all")} />
@@ -679,7 +677,7 @@ function ComprasPage() {
                         {cols.fornecedor && <td><b>{s.name}</b><small>{s.city}</small></td>}
                         {cols.filial && <td>{p.locName}</td>}
                         {cols.data && <td className="mono">{fmtDate(p.date + "T12:00")}{p.hora && <small>{p.hora}</small>}</td>}
-                        {cols.estagio && <td><span className={`pill ${p.stage}`}>{STAGES.find(x => x.id === p.stage).l}</span></td>}
+                        {cols.estagio && <td><span className={`pill ${etapa(p)}`}>{ETAPAS.find(x => x.id === etapa(p)).l}</span></td>}
                         {cols.pagamento &&
                           <td>{situacaoPagamento(p)
                             ? <span className={`pill ${PAG[situacaoPagamento(p)].cls}`}>{PAG[situacaoPagamento(p)].l}</span>
@@ -742,7 +740,7 @@ function ComprasPage() {
 // Tudo do DS (mesmo modelo do drawer do Patrimônio): Drawer + DrawerSection, abas pelo CliTabs
 // (adaptador do TabBar), StatusBadge, Timeline, Alert, EmptyState, Input e Button.
 const CMP_DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-const CMP_STAGE_TOM = { rascunho: "outline", pedido: "neutral", transito: "warning", recebido: "info", conferido: "info", pago: "success" };
+const CMP_STAGE_TOM = { rascunho: "outline", pedido: "neutral", transito: "warning", recebido: "info", conferido: "info", pago: "success", cancelada: "danger" };
 const CMP_TL_TOM = { ok: "success", now: "accent", un: "default" };
 const cmpVazio = (titulo, descricao, acao) => {
   const { EmptyState } = CMP_DS();
@@ -803,14 +801,14 @@ function QualidadeTab({ p }) {
 function DrawerView({ p, tab, setTab, stageIdx, close }) {
   const { Drawer, DrawerSection, Button, StatusBadge, FsmStepper, Timeline, Alert, TabBar } = CMP_DS();
   const s = SUPPLIERS[p.supplier];
-  const idx = stageIdx(p.stage);
+  const idx = stageIdx(etapa(p));
   const subtotal = p.products ? p.products.reduce((s, i) => s + i.total, 0) : p.total;
   const [modo, setModo] = useState(null);   // null | "receber" | "regras"
   const [, bump] = useState(0);
   const R = window.OiFsmRegras;
   const R2 = window.OiEtapaPainel;
   if (!Drawer) return null;
-  const stage = STAGES.find(x => x.id === p.stage);
+  const stage = ETAPAS.find(x => x.id === etapa(p));
   const abas = [
     { key: "resumo",     label: "Resumo" },
     { key: "itens",      label: "Itens",      n: p.items },
@@ -840,7 +838,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
       subtitle={fmtDate(p.date) + " · " + p.items + " ite" + (p.items === 1 ? "m" : "ns") + " · " + p.locName + " · " + (p.payTerm || "—")}
       badge={<div className="cmp-drw-badge">
         <span className="cmp-drw-id">#{p.id} · {p.ref}</span>
-        <StatusBadge tone={CMP_STAGE_TOM[p.stage]} label={stage.l} />
+        <StatusBadge tone={CMP_STAGE_TOM[etapa(p)]} label={stage.l} />
         <span className="cmp-drawer-total">{fmt(p.total)}</span>
       </div>}
       footer={rodape}>
@@ -975,6 +973,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
 }
 
 window.ComprasPage = ComprasPage;
+window.ComprasPainel = ComprasPainel;
 // Catálogo e compras do módulo ficam disponíveis pras telas irmãs (pedido, requisição,
 // devolução) — um fornecedor só por código, em vez de cada tela inventar o seu.
 window.COMPRAS_MOCK = { SUPPLIERS, PURCHASES, STAGES };
