@@ -109,7 +109,7 @@ class PlanoDeParcelasDaVenda
     /**
      * O plano gravado desta venda, em ordem. Vazio quando não há plano (ou a tabela não existe).
      *
-     * @return list<array{numero: int, centavos: int, vencimento: string, forma: string, conta: int|null}>
+     * @return list<array{numero: int, centavos: int, vencimento: string, forma: string, conta: int|null, total: int}>
      */
     public static function daVenda(int $businessId, int $transactionId): array
     {
