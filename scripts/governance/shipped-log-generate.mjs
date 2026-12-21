@@ -532,6 +532,10 @@ async function main() {
     since = d.toISOString().slice(0, 10); until = todayStr;
   }
   if (!since || !until) { console.error('uso: --since=YYYY-MM-DD --until=YYYY-MM-DD [--cycle=CYCLE-NN] [--write] | --days=N | --check | --json'); process.exit(2); }
+  // Janela invertida não é "0 entregas": o Search do GitHub devolve total_count > 0 para
+  // `merged:<depois>..<antes>` e o cross-check reprovava com um diff falso (run 50328964299,
+  // 2026-12-18). Erro de uso explícito, igual ao de argumento faltando.
+  if (since > until) { console.error(`✗ janela invertida: --since=${since} é depois de --until=${until}. O cycle ainda não começou?`); process.exit(2); }
   const partial = until >= todayStr;
 
   const repo = resolveRepo(repoArg);
