@@ -1395,7 +1395,8 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
     await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
     if (!(await page.locator('#tomador_nome').inputValue())) await m.digitar(page.locator('#tomador_nome'), 'tomador', cliente);
     if (!(await page.locator('#descricao').inputValue())) await m.digitar(page.locator('#descricao'), 'descrição do serviço', `Mensalidade de suporte UX98 — fatura ${fatura?.numero ?? ''}`);
-    if (!(await page.locator('#valor_servicos').inputValue())) await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '150,00');
+    // O campo é type=number: aceita só ponto decimal (a vírgula o navegador recusa).
+    if (!(await page.locator('#valor_servicos').inputValue())) await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '150.00');
     await expect(page.getByText('Valor líquido', { exact: true })).toBeVisible({ timeout: 10_000 });
     const emitir = page.locator('form button[type="submit"]').filter({ hasText: /Emitir NFSe/i }).first();
     if (await emitir.isEnabled()) m.achado('T20: "Emitir NFSe" está LIGADO neste ambiente — o teste parou na prévia, sem transmitir.');

@@ -87,6 +87,13 @@ last_run: "2026-12-14"
 - **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-06: cada OS aberta recebe um número não vazio e distinto"*.
 - **Status: 🧪** _passou no CT 100_
 
+## UC-JSC-07 · O defeito relatado é texto e é gravado
+- **Persona:** o atendente que anota o que o cliente diz no balcão.
+- **Aceite:** Dado que preencho "Defeitos relatados" com texto · Quando salvo a OS · Então ela é criada, sem erro de validação, e o texto fica gravado na OS.
+- **Regressão que defende:** a validação exigia uma lista, mas a tela e o Blade mandam texto e a coluna é texto. Nenhuma OS com defeito relatado salvava pela tela nova ("defects deve ser um conjunto"). A T19 do E2E travava nesse ponto.
+- **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado"*.
+- **Status: 🧪** _novo; roda no CI_
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

@@ -277,3 +277,25 @@ it('UC-JSC-06: cada OS aberta recebe um número não vazio e distinto', function
     // Duas OS do mesmo negócio nunca compartilham número — é o que o cliente vê no balcão.
     expect($numeros[0])->not->toBe($numeros[1]);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSC-07 — o defeito relatado pelo cliente é texto e é gravado
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado', function () {
+    $biz = $this->seededTenant();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $contato = Fx::cliente((int) $biz->id, (int) $user->id);
+    $status = Fx::status((int) $biz->id);
+
+    $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
+        'defects' => 'Tela trincada, não liga o toque',
+    ]));
+
+    $resposta->assertSessionHasNoErrors();
+    $criada = JobSheet::where('contact_id', $contato)->latest('id')->first();
+    expect($criada)->not->toBeNull()
+        ->and((string) $criada->defects)->toBe('Tela trincada, não liga o toque');
+});

@@ -54,7 +54,7 @@ class UpdateJobSheetRequest extends FormRequest
             'delivery_date'           => ['nullable', 'string'],
             'estimated_cost'          => ['nullable', 'string'],
             'product_configuration'   => ['nullable', 'string'],
-            'defects'                 => ['nullable', 'array'],
+            'defects'                 => ['nullable', 'string'], // texto livre (coluna text; a tela e o Blade mandam texto)
             'product_condition'       => ['nullable', 'string'],
             'service_staff'           => ['nullable', 'integer'],
             'pick_up_on_site_addr'    => ['nullable', 'string'],
