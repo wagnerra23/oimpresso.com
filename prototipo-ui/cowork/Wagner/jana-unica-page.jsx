@@ -137,6 +137,7 @@ h1{font-size:var(--t3);font-weight:600}
 .nota{display:block;width:120px;margin:4px 0 6px}
 .feito{display:grid;grid-template-columns:16px minmax(0,max-content) auto;justify-content:start;gap:10px;align-items:center;font-size:var(--t2);color:var(--text-dim)}
 .feito+.feito{margin-top:-14px}
+.feito.espera{grid-template-columns:minmax(0,max-content) auto}
 .feito svg{width:16px;height:16px}
 .ok{color:var(--pos)}
 
@@ -438,6 +439,7 @@ const CX=[['hoje',18.4],['ter',21.1],['qua',15.6],['qui',6.2],['sex',17.9],['sá
 const RESP=[
  [/\\bmetas?\\b/i,()=>\`Das \${M.length} metas de dezembro:<ul>\${M.map(m=>\`<li>\${esc(m.n)}: <b>\${val(m.at,m.u)}</b> de \${val(m.al,m.u)}</li>\`).join('')}</ul>\`,'metas','Abrir as metas'],
  [/agenda (de|para) hoje|compromisso/i,()=>\`Hoje você tem:<ul>\${AG.map(a=>\`<li>\${a[0]}: \${a[1]}</li>\`).join('')}</ul>\${AG.some(a=>a[3])?'A instalação e a entrega das 14h usam o mesmo carro.':''}\`,'ag','Ver a agenda'],
+ [/quem (responde|cuida)|equipe|passar (para|a [aá]rea)/i,()=>\`\${QR.some(Boolean)&&PLANO==='pro'?\`Hoje \${AREA.map((a,i)=>QR[i]?\`\${EQ[QR[i]]} responde por \${a[0].toLowerCase()}\`:'').filter(Boolean).join(' e ')}. O resto vem para você.\`:'Hoje todas as tarefas vêm para você.'} Pagamento, preço e margem ficam sempre com você.\`,'qrs','Ver quem responde'],
  [/noite|madrugada/i,()=>\`Enquanto você descansava:<ul>\${FIZ.map(([h,t])=>\`<li>\${h}: \${t}</li>\`).join('')}</ul>\`],
  [/caixa|semana/i,()=>'O caixa está em <b>R$ 18.420</b>. Até domingo entram R$ 31.250 e saem R$ 24.900. O dia mais apertado é quinta-feira, quando ele chega a R$ 6.200.'+grafico(),'','','con'],
  [/dev|cobr|receb/i,'Há <b>R$ 7.960</b> vencidos, de 6 clientes. A maior é a Padaria Central, com R$ 1.840. Outras cobranças estão paradas em Financeiro › A conferir até alguém olhar.','conferir','Abrir A conferir','cob'],
@@ -446,6 +448,11 @@ const HIST=[['Ontem','Por que a margem do cartão de visita caiu?','O papel subi
 const M=[{n:'Vendas do mês',at:48900,al:80000,u:'R$'},{n:'Receber no prazo',at:84,al:90,u:'%',o:'Faltam 2 clientes pagarem para bater a meta'},{n:'Entregas no dia',at:92,al:95,u:'%',o:'4 atrasos no mês, 3 por falta de material'}];
 const PODE=[['Cobrar cliente',['Sempre pergunta','Sozinha até R$ 500','Sozinha até R$ 2.000']],['Avisar atraso de entrega',['Sempre pergunta','Sozinha até 1 dia de atraso']],['Retomar orçamento',['Sempre pergunta','Sozinha']],['Pedir material',['Sempre pergunta','Sozinha até R$ 1.000']],['Oferecer recompra',['Sempre pergunta','Sozinha']]];
 const PV=[0,0,0,0,0],REGRA={0:[0,2],1:[1,1],2:[3,1],4:[2,1],7:[4,1]},perg=new Set();
+/* Quem responde por cada área (ADR 0506, produção #12873): o dono escolhe uma pessoa da empresa; ela recebe
+   as tarefas da área na conversa dela e decide. O dono continua vendo tudo. Pagamento, preço e margem ficam com ele. */
+const EQ=['Você','Eliana','Rafael','Bruna'];
+const AREA=[['Financeiro','Cobrança, lembrete de vencimento, extrato e furo de caixa'],['Fiscal','Nota recusada, manifestação, certificado e NFS-e da mensalidade'],['Produção','OS atrasada, arte esperando o cliente, instalação e refugo'],['Compras','Fornecedor atrasado e reposição de estoque'],['Comercial','Orçamento parado, cliente sumido, WhatsApp e e-mail sem resposta'],['Pessoas','Ponto e férias']];
+const QR=[1,0,2,0,0,0];
 const CLI=[['Padaria Central','Falar com a Marta, só depois das 10h'],['Prefeitura','Nunca cobrar por WhatsApp']];
 const JEITO=['Chama pelo primeiro nome','Frases curtas','Termina com uma pergunta','Sem emoji'];
 const MEM=['Não cobrar às segundas-feiras antes das 10h','Entrega no centro só depois das 9h','Dezembro é o mês das agendas'];
@@ -456,7 +463,7 @@ let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,av
 const MODS=[{m:'Vendas',r:'Mostrar o desconto no pedido impresso',v:1},{m:'Produção',r:'Baixar o estoque quando a OS termina',v:0,risco:'Mexe no estoque de todos os pedidos daqui para frente.'}];
 /* conversas por assunto: cada uma guarda as suas mensagens, as suas decisões e o que foi combinado só nela */
 /* Ajustes › Registro (UC-JUNICA-58): o que foi aprovado, só leitura. [tipo, o quê, quem, por onde, quando, desfeita] */
-const REG=[['Cobrança','Cobrar a Padaria Central','Você','pelo celular','17/12 às 09:12',0],['Lembrete antes do vencimento','Lembrar a Gráfica Norte do boleto de amanhã','Sua regra "faz e me avisa"','na tela','16/12 às 18:00',0],['Recado','Avisar o fornecedor da lona','Você','pelo WhatsApp','16/12 às 10:40',1]];
+const REG=[['Cobrança','Cobrar o Bar do Zé','Eliana','pelo título no Financeiro','18/12 às 15:30',0],['Cobrança','Cobrar a Padaria Central','Você','pelo celular','17/12 às 09:12',0],['Lembrete antes do vencimento','Lembrar a Gráfica Norte do boleto de amanhã','Sua regra "faz e me avisa"','na tela','16/12 às 18:00',0],['Recado','Avisar o fornecedor da lona','Você','pelo WhatsApp','16/12 às 10:40',1]];
 const ASS=[
  {k:'tudo',n:'Tudo'},
  {k:'cob',n:'Cobrança',d:[0],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação'],u:3,q:['Quem está devendo?','O Bar do Zé pagou?']},
@@ -509,7 +516,7 @@ const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(!l.length)return 
  if(as==='tudo'&&!hj&&!segue){const ch=AG.findIndex(a=>a[3]);return ch>=0?diz1('Só falta o carro das 14h: a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo.',\`<button class="btn p" data-ag="\${ch}">Passar a entrega para 16h</button>\`):diz1(\`O que era para hoje está resolvido. \${l.length>1?\`Tenho mais \${l.length} decisões desta semana\`:'Tenho mais uma decisão desta semana'}, sem pressa.\`,'<button class="btn" data-a="segue">Ver agora</button>');}
  if(!l.includes(DEC[atual])){atual=l[0].id;modo='';}
  const d=DEC[atual],novo=visto!==atual,falta=(hj||l.length)-1;
- if(recolhe)return \`<div class="feito"><span>Espera você: \${d.t}</span><button class="btn m1" data-a="voltadec">Voltar à decisão</button></div>\`;
+ if(recolhe)return \`<div class="feito espera"><span>Espera você: \${d.t}</span><button class="btn m1" data-a="voltadec">Voltar à decisão</button></div>\`;
  visto=atual;
  const quem=d.dest?\`\${d.pre} <select data-dest aria-label="Quem recebe">\${d.dest.map((x,i)=>\`<option value="\${i}"\${i===d.dx?' selected':''}>\${x}</option>\`).join('')}</select>\`:d.para;
  const esc1=(p,b)=>\`<p class="dim">\${p}</p><div class="bt">\${b}<button class="btn q" data-a="voltar">Voltar</button></div>\`,op=(k,x)=>\`<button class="btn" data-\${k}="\${x}">\${x}</button>\`;
@@ -591,6 +598,7 @@ const P={
      <div class="bt"><button class="btn p m1" data-a="procmp">Conhecer o Jana Pro</button><button class="lk" data-plano="pro">Ver como fica no Pro</button></div>\`)}
   \${s('reg','Registro',pl(REG.length,'aprovação nos últimos 30 dias','aprovações nos últimos 30 dias'),'<p class="dim">Cada sim fica guardado aqui, com quem deu e por onde. Nada se apaga.</p>'+REG.map(r=>\`<div class="row cl"><span><strong>\${r[0]}</strong><small>\${esc(r[1])}</small><small>\${r[2]} aprovou \${r[3]} · \${r[4]}\${r[5]?' · Desfeita':''}</small></span></div>\`).join(''))}
   \${s('faz','O que ela faz sozinha',n?\`\${pl(n,'tipo de trabalho','tipos de trabalho')} sem perguntar\`:'Hoje ela sempre pergunta antes',PODE.map((p,i)=>\`<div class="row"><span>\${p[0]}</span><select aria-label="\${p[0]}" data-pode="\${i}">\${p[1].map((o,j)=>\`<option value="\${j}"\${PV[i]===j?' selected':''}>\${o}</option>\`).join('')}</select></div>\`).join('')+'<div class="row"><span>Pagamentos, preços e notas</span><span class="dim">Sempre pergunta</span></div>')}
+  \${s('qrs','Quem responde',PLANO!=='pro'?'Tudo vem para você':QR.some(Boolean)?\`\${pl(QR.filter(Boolean).length,'área com alguém da equipe','áreas com alguém da equipe')}\`:'Tudo vem para você',\`<p class="dim">A pessoa escolhida recebe as tarefas da área na conversa dela e decide. Você continua vendo e decidindo tudo.</p>\${AREA.map((a,i)=>\`<div class="row"><span>\${a[0]}<small>\${a[1]}</small></span><select aria-label="Quem responde por \${a[0]}" data-qr="\${i}"\${PLANO!=='pro'?' disabled':''}>\${EQ.map((q,j)=>\`<option value="\${j}"\${(PLANO==='pro'?QR[i]:0)===j?' selected':''}>\${q}</option>\`).join('')}</select></div>\`).join('')}<div class="row"><span>Pagamentos, preços, margem e metas<small>E o que você mesmo pediu na conversa</small></span><span class="dim">Sempre com você</span></div>\${PLANO!=='pro'?'<div class="row cl"><span><strong>A equipe usar a Jana faz parte do Jana Pro</strong><small>No seu plano, as tarefas de todas as áreas vêm para você.</small></span><span class="bt"><button class="lk" data-plano="pro">Ver como fica no Pro</button></span></div>':''}\`)}
   \${s('avi','Avisos',pl(AV.filter(a=>a[1]).length,'aviso ligado','avisos ligados'),AV.map((a,i)=>\`<label class="row"><span>\${a[0]}</span><input class="sw" type="checkbox" data-av="\${i}"\${a[1]?' checked':''}></label>\`).join(''))}
   \${s('cli','Regras por cliente',pl(CLI.length,'cliente com cuidado especial','clientes com cuidado especial'),CLI.map((c,i)=>\`<div class="row"><span>\${esc(c[0])}<small>\${esc(c[1])}</small></span><button class="lk" data-cdel="\${i}" aria-label="Apagar regra de \${esc(c[0])}">Apagar</button></div>\`).join('')+'<form class="row cl" id="fc"><input class="cp" name="c" required aria-label="Cliente" placeholder="Cliente"><span class="gx"><input class="cp" name="r" required aria-label="Cuidado" placeholder="O que ela deve respeitar"><button class="btn m1">Adicionar</button></span></form>')}
   \${s('jei','Jeito de escrever',JEITO.length?'Aprendido com as suas correções':'Começando do zero',\`<div class="tags">\${JEITO.map((j,i)=>\`<button data-jei="\${i}" aria-label="Esquecer: \${esc(j)}">\${esc(j)}\${ic(X)}</button>\`).join('')||'<span class="dim">Vou aprender conforme você editar as mensagens.</span>'}</div>\${JEITO.length?'<button class="lk" data-a="zerar">Recomeçar do zero</button>':''}\`)}
@@ -677,7 +685,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  if(s.rota)window.__go(s.rota);
  else if(s.vt){vtela=s.vt;if(vtela!=='tela')amplia(false);painel(true);}
  else if(s.amplia!==undefined)amplia(!cheia);
- else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')window.__selectRoute&&window.__selectRoute('fin-conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
+ else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='qrs'){ABER.add('qrs');abrir('ajustes');$('[data-aj=qrs]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')window.__selectRoute&&window.__selectRoute('fin-conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
  else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('#lado .lc')?.focus?.();else abrir(x.pn,x.sub);}
  else if(s.abax!==undefined){const n=+s.abax,era=emReg()&&AB()[n].ch===ON_DE[as];AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub==='conferir'){window.__selectRoute&&window.__selectRoute('fin-conferir');}
@@ -737,6 +745,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q')rasc=e.target.value;i
 document.addEventListener('change',e=>{const x=e.target,s=x.dataset;
  if(s.abasel!==undefined){const y=AB()[+x.value];if(y)abrir(y.pn,y.sub);}
  if(s.pode!==undefined){PV[+s.pode]=+x.value;painel();$(\`[data-pode="\${s.pode}"]\`).focus();}
+ if(s.qr!==undefined){QR[+s.qr]=+x.value;painel();$(\`[data-qr="\${s.qr}"]\`).focus();}
  if(s.av!==undefined){AV[+s.av][1]=x.checked;painel();$(\`[data-av="\${s.av}"]\`).focus();}
  if(s.pausa!==undefined){pausa=!x.checked;tudo();$('[data-pausa]').focus();}
  if(s.dest!==undefined){const d=DEC[atual],n=+x.value;if($('#txt'))d.m=$('#txt').value;if(d.nome)d.m=d.m.replace(d.nome[d.dx],d.nome[n]);d.dx=n;conversa();$('[data-dest]').focus({preventScroll:true});}
