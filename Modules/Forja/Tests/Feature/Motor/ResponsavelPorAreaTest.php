@@ -329,6 +329,7 @@ beforeEach(function () {
 
 afterEach(function () {
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
     if (config('database.default') === 'sqlite') {
         rspDerrubar();
     }
@@ -523,6 +524,7 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
     Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
+    CarbonImmutable::setTestNow('2026-12-21 11:00:00'); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     $canal = new class implements AvisaUsuarioWhatsapp
     {
         /** @var list<array{business_id: int, user_id: int, texto: string}> */
@@ -567,4 +569,5 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     expect(app(AvisoAoResponsavel::class)->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
         ->and($canal->chamadas)->toHaveCount(1);
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
 });
