@@ -29,9 +29,7 @@ class TransporteRascunhoService
      * NF-e (modelo 55) autorizadas nos últimos 30 dias, com destino fora do município de saída e
      * sem MDF-e aberto (rascunho ou autorizado).
      *
-     * Cada item: id, numero, serie, cliente, destino ("cidade/UF"), uf_destino e emitido_em.
-     *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array{id: int, numero: int, serie: string, cliente: string, destino: string, uf_destino: string|null, emitido_em: string|null}>
      */
     public function notasSemMdfe(int $businessId): Collection
     {
