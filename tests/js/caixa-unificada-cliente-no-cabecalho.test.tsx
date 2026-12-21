@@ -83,4 +83,24 @@ describe('UC-CXU-28 · cliente no cabeçalho da conversa', () => {
     expect(patch.mock.calls[0][0]).toBe('/atendimento.inbox.link_contact/77');
     expect(patch.mock.calls[0][1]).toEqual({ contact_id: 321 });
   });
+
+  it('UC-CXU-28 · o cliente fica em linha própria, com largura mínima garantida e o nome inteiro no title', () => {
+    // Medido em produção 2026-12-21: na mesma linha do telefone o nome encolhia a 7px em 1280
+    // (largura da ROTA LIVRE) e a 0 em 1024. jsdom não calcula layout; este teste trava o
+    // contrato que garante a largura — coluna com min-w 12rem, cabeçalho que quebra linha e
+    // cliente fora da linha de canal/telefone.
+    const nomeLongo = 'Comércio de Artigos Promocionais e Comunicação Visual do Litoral Ltda';
+    const thread = { ...(base as object), cliente: { contact_id: 9, nome: nomeLongo, codigo_delphi: '10-1' } } as never;
+    render(<ConversationThreadV4 thread={thread} messages={[]} channels={[]} />);
+
+    const cliente = screen.getByTestId('caixa-unif-thread-cliente');
+    const identidade = screen.getByTestId('caixa-unif-thread-identidade');
+    expect(identidade.className.split(/\s+/)).toContain('min-w-[12rem]');
+    expect(identidade.closest('header')?.className.split(/\s+/)).toContain('flex-wrap');
+
+    const linhaDoTelefone = screen.getByText('+5547999991234').parentElement as HTMLElement;
+    expect(linhaDoTelefone.contains(cliente)).toBe(false);
+    expect(cliente.parentElement?.parentElement).toBe(identidade);
+    expect(cliente.getAttribute('title')).toBe(`Cliente: ${nomeLongo} · Delphi 10-1`);
+  });
 });
