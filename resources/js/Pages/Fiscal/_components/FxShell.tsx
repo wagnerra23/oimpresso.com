@@ -2,10 +2,10 @@
 // Port do design fiscal-page.jsx §6 FxShell (sub-nav horizontal + footer cheats)
 // ⌘K palette habilitada em PR #7 Wave (US-FISCAL-015) — busca cross-fiscal.
 
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { type MapaProcedencia } from '../_lib/procedencia';
 import { BotaoProcedencia } from './SeloProcedencia';
-import { FX_PAGES } from '../_lib/paginas-fiscais';
+import { FX_PAGES, type FxPage } from '../_lib/paginas-fiscais';
 import { useEffect, type ReactNode } from 'react';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 
@@ -55,6 +55,13 @@ export default function FxShell({
   counts = {},
   children,
 }: FxShellProps) {
+  // Abas `soComMenu` (o DAS) só entram se o item "Fiscal" do menu trouxer a rota delas.
+  const menu = ((usePage()?.props as { shell?: { menu?: Array<{ label?: string; ghosts?: Array<{ href?: string }> }> } })?.shell?.menu) ?? [];
+  const rotasDoMenu = new Set(
+    (menu.find(m => m.label?.toLowerCase() === 'fiscal')?.ghosts ?? []).map(g => g.href),
+  );
+  const paginas: FxPage[] = FX_PAGES.filter(p => p.url !== '#' && (!p.soComMenu || rotasDoMenu.has(p.url)));
+
   // Atalhos 1-8 pra navegar entre sub-páginas (placeholder pra # → noop)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -63,15 +70,15 @@ export default function FxShell({
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
 
-      const page = FX_PAGES.find(p => p.short === e.key);
-      if (page && page.url !== '#') {
+      const page = paginas.find(p => p.short === e.key);
+      if (page) {
         e.preventDefault();
         router.visit(page.url, { preserveScroll: false });
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [paginas]);
 
   return (
     <div className="fx-page" data-screen-label={`00 ${route}`}>
@@ -118,12 +125,12 @@ export default function FxShell({
           `FX_PAGES` e são travados por `fiscal-subnav.contract.json`. */}
       <nav className="fx-subnav" aria-label="Páginas do módulo Fiscal" data-contract="fiscal-subnav">
         <PageHeaderTabs
-          ghosts={FX_PAGES.filter(p => p.url !== '#').map(p => {
+          ghosts={paginas.map(p => {
             const n = counts[p.id];
             return { key: p.id, label: p.label, href: p.url, badge: n != null && n > 0 ? n : undefined };
           })}
           activeGhostKey={route}
-          maxVisible={FX_PAGES.length}
+          maxVisible={paginas.length}
         />
       </nav>
 
