@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Pest 4 Browser — render + axe das 7 telas Inertia de Modules/Producao.
+ * Pest 4 Browser — render + axe das 7 telas Inertia de Modules/Producao e da lista geral de Ordens de Serviço.
  *
  * ── O BURACO QUE ISTO FECHA (auditoria Produção 2026-11-05, eixo 1 §5, achado P4) ──
  * `screen-coverage-map.mjs` dava `Producao · E2E 0`: nenhuma tela do módulo abria num browser
@@ -164,6 +164,38 @@ it('UC-PCV-10 · UC-PCOSF-10 · o endereço antigo da Ficha abre o Quadro com o 
         $visto = (string) $page->script($js);
     }
     expect($visto)->toContain("OP {$id}")->toContain('Impressão');
+    $page->assertNoAccessibilityIssues(level: 0);
+});
+
+// ── Ordens de Serviço, a lista geral (`/producao/ordens`, UC-PCOS-01/06) ────────
+// A tela só existe com a flag `useV2OrdensServico` ligada para a empresa (senão 404). O stub liga só
+// ela e deixa as outras desligadas, como em `pcbOpAoLado`. O admin 98 passa no gate da fonte Produção
+// (pacote da assinatura acima + `producao.access` pelo Admin#98), então a OS do tenant entra na lista.
+// O cabeçalho aqui é o PageHeader do DS, não o `.pcv-ph` das outras telas: espera a linha da OS na lista.
+it('UC-PCOS-01 · UC-PCOS-06 · Ordens de Serviço abre em Abertas com a OS da Produção e tem 0 violações axe CRITICAL', function () {
+    $id = pcbCriarOs();
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === \Modules\Producao\Http\Controllers\OrdensController::FLAG;
+        }
+    });
+
+    $page = visit('/_visreg-login/'.PCB_ADMIN.'?to='.urlencode('/producao/ordens'))->resize(1280, 800);
+    // A lista é prop deferida: espera a linha da OS chegar.
+    $js = '(() => (document.querySelector("[data-contract=lista]")?.textContent ?? "").replace(/\\s+/g, " "))()';
+    $visto = '';
+    for ($i = 0; $i < 60 && ! str_contains($visto, "OP {$id}"); $i++) {
+        $page->wait(0.25);
+        $visto = (string) $page->script($js);
+    }
+
+    expect((string) $page->script('window.location.pathname'))->toBe('/producao/ordens')
+        ->and((string) $page->script('(document.querySelector("[data-contract=cabecalho]")?.textContent ?? "")'))->toContain('Ordens de Serviço')
+        ->and($visto)->toContain("OP {$id}");
     $page->assertNoAccessibilityIssues(level: 0);
 });
 

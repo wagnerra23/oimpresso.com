@@ -152,3 +152,15 @@ foi medido nesta rodada.
 | Layout, tipografia, cor, KPIs | igual | escuro e claro |
 | Linha da tabela | não medida | nenhuma DF-e na empresa 1 |
 | Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+Sem mudança em relação à medição anterior: zero DIVERGE (bug) nos dois temas; a única diferença da
+tela é a margem da moldura (D7), intencional por decisão [W].

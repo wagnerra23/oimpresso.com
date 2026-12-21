@@ -4,7 +4,7 @@ irmaos: Drafts.charter.md (lei) · Drafts.tsx · tests/Feature/Sells/SellsDrafts
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: rascunho é a venda que a Larissa deixa pela metade quando o telefone toca — quem vê qual rascunho, e de qual empresa, não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -97,7 +97,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 
 - **[BACKLOG]** A **lista** (`/sells/draft-dt?is_quotation=0`) não filtra `sub_status`: pela leitura de `SellController@getDraftDatables`, o ramo `is_quotation=0` só exige `status = draft`, então cotações e proformas entrariam na lista de rascunhos — enquanto o KPI (UC-DRAFT-04) as exclui e o charter declara `sub_status=NULL`. O Blade legado usa o mesmo endpoint, logo o comportamento é herdado. **Hipótese, não medida** (não rodei teste). Decisão [W]: a lista deve seguir o charter (filtrar) ou o charter deve ser corrigido pro que o legado sempre fez? Ganha id junto da decisão.
 - **[BACKLOG]** O endpoint de dados `/sells/draft-dt?is_quotation=0` não checa `draft.view_all`/`draft.view_own` (o gate está só em `getDrafts`). O mesmo achado foi **medido** para cotações no CT 100 em 2026-10-06 (ver `Quotations.casos.md`); para rascunhos é **hipótese** pela mesma leitura. Outro business segue fora (o `[T0]` do UC-DRAFT-01 vale). Ganha id junto do conserto (gate no `getDraftDatables`).
-- **[BACKLOG]** "Continuar" leva ao editor `/sells/{id}/edit` (US-SELL-060 aceite 4). É link do front; os guards do editor são contrato da US-SELL-059 (`Edit.casos.md`). Ganha id se houver e2e.
+- **[BACKLOG]** "Continuar" leva à Venda V3 `/sells/{id}/edit-v3` desde 2026-12-21 (UC-V442 de `CreateV3.casos.md`; antes `/sells/{id}/edit`, US-SELL-060 aceite 4). É link do front; os guards do editor são contrato da US-SELL-059 (`Edit.casos.md`). Ganha id se houver e2e.
 - **[BACKLOG]** O KPI conta todos os rascunhos do business mesmo para quem tem só `draft.view_own` (a lista é recortada por autor, o KPI não). Sem fonte que diga qual dos dois é o certo — pergunta ao [W].
 **Vindos da comparação com concorrentes (2026-10-23).** Fontes: ajuda do Omie (exclusão de pedidos em lote), ajuda do Shopify (draft orders), ajuda do Lightspeed (layaway) e a página do ERP de moda da UNA (pedido condicional). Nenhum tem cliente que pediu ainda.
 

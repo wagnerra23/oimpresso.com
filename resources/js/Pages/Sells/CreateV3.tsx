@@ -59,6 +59,7 @@ import EntregaFrete from './_components/v3/EntregaFrete';
 import ComissaoDrawer from './_components/v3/ComissaoDrawer';
 import ColunasModal from './_components/v3/ColunasModal';
 import ItemDetalhe from './_components/v3/ItemDetalhe';
+import { precoComDescontoDaLinha, type TipoDescontoLinha } from './_components/v3/calculo-item';
 import ParcelasDrawer from './_components/v3/ParcelasDrawer';
 import ResumoParcelas from './_components/v3/ResumoParcelas';
 import ResumoComissao from './_components/v3/ResumoComissao';
@@ -132,6 +133,8 @@ type Item = {
   qtd: string;
   preco: string;
   desc: string;
+  /* UC-V441: desconto da linha em % (padrão) ou em R$ por unidade, como o PDV Blade. */
+  descTipo?: TipoDescontoLinha;
   acr: string;
   estoque: number | null;
   /* Só com a gravação ligada (UC-V380): ids do cadastro, vindos de /products/list. */
@@ -289,6 +292,7 @@ function paraGravar(l: Item) {
     qtd: l.qtd,
     preco: l.preco,
     desc: l.desc,
+    descTipo: l.descTipo ?? 'percentual',
     acr: l.acr,
     enableStock: l.ids?.enableStock ?? true,
     tipoProduto: l.ids?.tipoProduto ?? 'single',
@@ -302,6 +306,10 @@ function paraGravar(l: Item) {
 
 /** Total da linha — mesma fórmula do handoff, com o parse pt-BR em cada fator. */
 function linhaTotal(l: Item): number {
+  if (l.descTipo === 'fixo') {
+    // UC-V441: R$ por unidade, a conta do servidor e do gravacao-dominio.
+    return submitSafe(parseBR(l.qtd) * precoComDescontoDaLinha(parseBR(l.preco), parseBR(l.desc), 'fixo') * (1 + parseBR(l.acr || '0') / 100));
+  }
   return submitSafe(
     parseBR(l.qtd) * parseBR(l.preco) * (1 - parseBR(l.desc) / 100) * (1 + parseBR(l.acr || '0') / 100),
   );
@@ -744,7 +752,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const ajustarCasas = (k: number, campo: 'qtd' | 'preco' | 'desc' | 'acr', v: string) => {
     if (campo === 'qtd') setLinha(k, campo, fmtQtd(parseBR(v), casas.quantidade));
     if (campo === 'preco') setLinha(k, campo, fmtUnit(parseBR(v), casas.unitario));
+    /* UC-V441: desconto em R$ é dinheiro, sai com 2 casas como o valor unitário do PDV. */
+    if (campo === 'desc' && itens.find((l) => l.k === k)?.descTipo === 'fixo') setLinha(k, campo, fmtBR(parseBR(v)));
   };
+  /* UC-V441: trocar entre % e R$ zera o desconto da linha — o mesmo número não quer dizer o
+     mesmo nas duas unidades, e converter arredondaria um valor que o operador não digitou. */
+  const trocarTipoDescontoDaLinha = (k: number) =>
+    setItens((s) => s.map((l) => (l.k === k
+      ? { ...l, descTipo: l.descTipo === 'fixo' ? 'percentual' : 'fixo', desc: l.descTipo === 'fixo' ? '0' : '0,00' }
+      : l)));
 
   const removerItem = (l: Item) => {
     const pos = itens.indexOf(l);
@@ -1077,8 +1093,23 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                       }
                       if (ehEditavel(c.k)) {
                         const campo = c.k as 'qtd' | 'preco' | 'desc' | 'acr';
+                        const bloqueada = travada || cancelada || linhaSemPermissao(campo);
                         return (
                           <td key={c.k} className="border-b border-border/60 px-2 py-1">
+                            <Inline gap={1} align="center">
+                            {/* UC-V441: gravando, o desconto da linha escolhe % ou R$ por unidade. */}
+                            {campo === 'desc' && gravacao && (
+                              <button
+                                type="button"
+                                disabled={bloqueada}
+                                onClick={() => trocarTipoDescontoDaLinha(l.k)}
+                                aria-label={`Desconto de ${l.nome} em ${l.descTipo === 'fixo' ? 'reais' : 'percentual'} — trocar`}
+                                title={l.descTipo === 'fixo' ? 'Desconto em R$ por unidade — clique para %' : 'Desconto em % — clique para R$ por unidade'}
+                                className="inline-flex h-[34px] shrink-0 cursor-pointer items-center rounded-md border border-input bg-card px-1.5 font-mono text-[11.5px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-60"
+                              >
+                                {l.descTipo === 'fixo' ? 'R$' : '%'}
+                              </button>
+                            )}
                             <input
                               value={l[campo] ?? '0'}
                               readOnly={travada || cancelada || linhaSemPermissao(campo)}
@@ -1093,10 +1124,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                                 // a célula editável da tabela é `cellNum`, que também usa `.dsfa`
                                 // — a tabela NÃO tem campo menor; o que a compacta é o padding do
                                 // `<td>` (`4px 8px` lá, `px-2 py-1` aqui — já idênticos).
-                                'w-full rounded-md border border-input bg-background px-[10px] py-[7px] text-right font-mono text-[13px] leading-[1.4] tabular-nums outline-none focus:border-primary',
+                                'w-full min-w-0 rounded-md border border-input bg-background px-[10px] py-[7px] text-right font-mono text-[13px] leading-[1.4] tabular-nums outline-none focus:border-primary',
                                 (travada || cancelada || linhaSemPermissao(campo)) && 'cursor-default bg-muted',
                               )}
                             />
+                            </Inline>
                           </td>
                         );
                       }
@@ -1649,7 +1681,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando}
               onClick={executarAcao}
             >
-              {gravacao ? (edicao ? 'Salvar orçamento' : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
+              {gravacao ? (edicao ? (edicao.status === 'draft' ? 'Salvar rascunho' : 'Salvar orçamento') : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
             </Button>
 
             {gravacao && temSelectDeComissionado(gravacao.config) && (
@@ -1732,10 +1764,18 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         (`venda-v3`, que é esta Page em /sells/create-v3) o protótipo não passa `onVoltar`. */}
     <div data-contract="header">
       {edicao ? (
-        <PageHeader
-          title={`Orçamento ${edicao.numero}`}
-          subtitle="Reaberto com as medidas de cada item. Salve o orçamento ou transforme em venda."
-        />
+        edicao.status === 'draft' ? (
+          /* UC-V442: o rascunho (a condicional da ROTA LIVRE) reabre aqui, com desconto e pagamento. */
+          <PageHeader
+            title={`Rascunho ${edicao.numero}`}
+            subtitle="Ajuste itens e desconto, lance o pagamento e transforme em venda — ou salve o rascunho."
+          />
+        ) : (
+          <PageHeader
+            title={`Orçamento ${edicao.numero}`}
+            subtitle="Reaberto com as medidas de cada item. Salve o orçamento ou transforme em venda."
+          />
+        )
       ) : (
         <PageHeader title="Nova venda" subtitle="Cliente, itens, pagamento. O resto tem valor padrão." />
       )}

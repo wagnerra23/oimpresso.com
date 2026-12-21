@@ -91,6 +91,8 @@ export type LinhaDoItem = {
   qtd: string;
   preco: string;
   desc: string;
+  /** UC-V441: % (padrão) ou R$ por unidade. */
+  descTipo?: 'percentual' | 'fixo';
   acr: string;
   /* Gravando (UC-V433): o que a linha guarda e o drawer mostra ou edita. */
   dimensoes?: { pecas: number; altura: number | null; largura: number | null; area: number | null } | null;
@@ -389,6 +391,7 @@ export default function ItemDetalhe({
     parseBR(linha?.preco ?? '0'),
     parseBR(linha?.desc ?? '0'),
     parseBR(linha?.acr ?? '0'),
+    linha?.descTipo ?? 'percentual',
   );
   const totalDaLinha = totalDoItem(parseBR(linha?.qtd ?? '0'), unitLiquido);
   /* O desconto em VALOR é a diferença entre o bruto e o líquido — não um campo
@@ -508,7 +511,7 @@ export default function ItemDetalhe({
                 <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                   <Texto label="Quantidade" value={linha.qtd} />
                   <Texto label="Valor unitário" value={linha.preco} />
-                  <Texto label="% desconto" value={linha.desc} />
+                  <Texto label={linha.descTipo === 'fixo' ? 'Desconto R$ por unidade' : '% desconto'} value={linha.desc} />
                   {/* Em reais, e o resíduo de ponto flutuante (0,0000…) lido como zero. */}
                   <Texto label="Desconto R$" value={brl(Math.abs(descontoEmValor) < 0.005 ? 0 : descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
@@ -596,7 +599,7 @@ export default function ItemDetalhe({
                   <Texto label="Quantidade" value={linha.qtd} />
                   <Texto label="Valor unitário" value={linha.preco} />
                   <Escolha label="Tipo de preço" value={tipoPreco} onChange={setTipoPreco} options={TIPOS_PRECO} />
-                  <Texto label="% desconto" value={linha.desc} />
+                  <Texto label={linha.descTipo === 'fixo' ? 'Desconto R$ por unidade' : '% desconto'} value={linha.desc} />
                   <Texto label="Desconto R$" value={fmtQtd(descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
                   <Campo label="Total deste item">
@@ -1154,7 +1157,7 @@ export default function ItemDetalhe({
           {abaVisivel === 'preco' && (
             <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
               <Texto label="Valor unitário" value={linha.preco} />
-              <Texto label="Desconto (%)" value={linha.desc} />
+              <Texto label={linha.descTipo === 'fixo' ? 'Desconto (R$ por unidade)' : 'Desconto (%)'} value={linha.desc} />
               <Texto label="Acréscimo (%)" value={linha.acr} />
               <Texto label="Base de cálculo" value={fmtBR(baseDeCalculo)} />
             </Grid>

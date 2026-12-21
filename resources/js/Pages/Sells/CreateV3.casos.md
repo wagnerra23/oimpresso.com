@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-18"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1555,7 +1555,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **Então** a V3 abre com cliente, local, itens, medidas, funcionário, local da aplicação, tipo de impressão, notas, desconto e frete da venda.
 - **E** ao salvar, a tela manda `PUT /pos/{id}` com `origem_tela`, o id de cada linha gravada e números em texto pt-BR; o update regrava as medidas (muda a linha alterada, apaga a da linha removida, cria a da linha nova).
 - **E** a rota abre sem flag nenhuma ligada; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
-- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto fixo na linha), vai para o editor atual (`SellController@edit`).
+- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto com valor e sem tipo gravado), vai para o editor atual (`SellController@edit`). Desconto da linha em R$ abre na V3 desde o UC-V441.
 
 ## UC-V420 · Transformar o orçamento reaberto em venda mantém as medidas em cada linha
 
@@ -1564,7 +1564,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **Dado** o orçamento reaberto na V3 e o usuário com permissão de vender,
 - **Quando** clica "Transformar em venda",
 - **Então** o mesmo `PUT /pos/{id}` muda o status para `final`, pede número de venda novo (`invoice_no` vazio), baixa o estoque pelo caminho de sempre e as medidas ficam em cada linha.
-- **E** a conversão é venda a prazo, sem pagamento: com pagamento preenchido na tela, a conversão recusa com motivo em vez de sumir com ele; salvar o orçamento não recusa.
+- **E** sem pagamento na tela a conversão é venda a prazo. Com pagamento, a conversão o lança desde o UC-V440 (antes recusava com motivo); salvar o orçamento não lança pagamento.
 - **E** sem a marca da V3, o update (Edit, Blade) não mexe nas medidas gravadas.
 
 ## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
@@ -1802,3 +1802,46 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 - Sem as contas na tela (servidor de versão anterior), o plano segue recusado como no UC-V381.
 
 Valor: **sim — Tier 0.** Divide o recebível da venda em títulos. Venda sem parcelas segue byte a byte como antes.
+
+## UC-V440 · Transformar o rascunho em venda lança o pagamento da tela `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/medidas-linha-dominio.test.ts` (3 testes `UC-V440 …`, lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: reclamação da ROTA LIVRE no suporte (21/12/2026) — *"não consigo editar o desconto no condicional e finalizar a venda e colocar o pagamento"*. A loja usa o rascunho como venda condicional (P-076, `Drafts.casos.md`): reabre, ajusta o desconto e finaliza pagando. Desde 17/12 o rascunho abria na edição React sem bloco de pagamento. O editor Blade (`sell/edit.blade.php`, "Adicionar pagamento") fazia isso num gesto só, pelo mesmo `PUT /pos/{id}`. Pedido do [W] (21/12/2026): *"Fazer os dois na V3"*.
+
+- **Dado** um rascunho reaberto na V3, com pagamento lançado na tela (Dinheiro, Cartão ou Adiantamento do cliente),
+- **Quando** clica "Transformar em venda",
+- **Então** o `PUT /pos/{id}` leva os pagamentos no formato do store (`payment[]`, valores de 2 casas) e sem `is_credit_sale`; a venda fica `final`, com as linhas de `transaction_payments` e `payment_status` pela soma (pago, parcial).
+- **E** as regras são as da criação: forma que o store não grava (PIX, boleto) recusa com o nome dela; Adiantamento acima do crédito do cliente recusa.
+- **E** sem pagamento na tela, a conversão segue a prazo, como antes (`is_credit_sale = 1`); "Salvar rascunho" não lança pagamento (rascunho não guarda pagamento: `createOrUpdatePaymentLines` sai antes).
+- **E** rascunho feito no PDV (`is_direct_sale = 0`) reaberto na V3 recebe o redirect da venda direta em vez do JSON do PDV, que a tela Inertia não lê. O resto do caminho do PDV segue: exige caixa aberto e lança os pagamentos no caixa (`updateSellPayments`).
+
+Valor (REGRA MESTRE), conta à mão: Camisa 3 × 50,00 com desconto de 5,00 por unidade (em reais) = 135,00 · Calça 2 × 80,00 com 10% = 144,00 · subtotal 279,00 − desconto da venda 9,00 = 270,00; pago 270,00 em dinheiro → `paid`. Pago 100,00 + 70,00 → `partial`.
+
+## UC-V441 · Desconto da linha em R$ por unidade `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/desconto-linha-reais-dominio.test.ts` (lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a mesma reclamação do UC-V440, e o editor Blade, que deixa escolher desconto fixo ou % em cada linha (`products[][line_discount_type]`). A V3 só gravava %, e a linha com desconto em R$ mandava o rascunho para o editor sem pagamento.
+
+- **Dado** a venda gravando (nova ou reaberta),
+- **Quando** o operador clica no botão "%" da célula de desconto da linha,
+- **Então** ele vira "R$" e o desconto passa a ser em reais por unidade, como o PDV e o servidor (`TransactionUtil`: `unit_price` = preço antes do desconto − valor); a linha mostra quantidade × (preço − desconto).
+- **E** trocar entre % e R$ zera o desconto da linha (o mesmo número não quer dizer o mesmo nas duas unidades).
+- **E** a gravação manda `line_discount_type = fixed` e o valor por unidade; reaberta, a linha volta em R$ com 2 casas.
+- **E** desconto maior que o preço (R$) ou que 100% recusa com o nome do item; igual ao preço passa (brinde).
+- **E** a linha em % segue igual: o payload da fixture do UC-V380 não muda.
+- **E** somar na mesma linha (`item_addition_method`) só soma quando o tipo do desconto também é o mesmo.
+
+Valor: a conta do UC-V440. A camisa com 5% em vez de 5,00 em reais daria 142,50 na linha (277,50 na venda): o tipo muda o número, e o teste confere os dois.
+
+## UC-V442 · O rascunho abre na V3 `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` e `SellsEditV3MedidasContratoTest.php` (`UC-SH-18 …`), lane `Pest (Sells · MySQL)`. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um rascunho (não orçamento) e quem pode alterar venda,
+- **Quando** clica "Continuar venda" na lista de Rascunhos, ou "Abrir na V3" na gaveta da venda,
+- **Então** abre `/sells/{id}/edit-v3`, com o título "Rascunho {número}" e o botão "Salvar rascunho"; o orçamento continua com "Orçamento {número}" e "Salvar orçamento".
+- **E** o que a V3 ainda não edita (combo, subunidade, modificador) a própria rota manda para o editor atual, como no UC-V419.
+
+Valor: nenhum além do UC-V440 e do UC-V441.

@@ -446,6 +446,9 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // Quem responde por cada área (ADR 0506): só o dono escolhe; a pessoa passa a decidir as tarefas da área.
+        Route::post('/responsaveis', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'responsaveis'])
+            ->name('forja.motor.responsaveis');
         // Cartão do motor dentro do título a receber da Visão Unificada do financeiro (só leitura).
         Route::get('/titulo/{titulo}/cartao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartaoDoTitulo'])
             ->whereNumber('titulo')->name('forja.motor.titulo.cartao');
