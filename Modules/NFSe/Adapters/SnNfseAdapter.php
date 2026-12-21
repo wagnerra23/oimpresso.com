@@ -374,6 +374,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     'IM'      => $payload->prestadorIm ?: null,
                     'regTrib' => [
                         'opSimpNac'  => $this->opSimpNac($payload->regimePrestador),
+                        // TSRegimeApuracaoSimpNac (1.01 e 1.02, entre opSimpNac e regEspTrib): a Sefin
+                        // exige para o optante ME/EPP (opSimpNac 3) — "É obrigatorio o preenchimento do
+                        // campo de regime de apuração dos tributos do SN". 1 = federais e municipal pelo
+                        // SN. MEI (2) e não optante (1) não levam o campo.
+                        'regApTribSN' => $this->opSimpNac($payload->regimePrestador) === '3' ? '1' : null,
                         'regEspTrib' => '0', // 0 - Nenhum
                     ],
                 ],
