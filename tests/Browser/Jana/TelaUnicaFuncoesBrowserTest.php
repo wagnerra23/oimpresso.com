@@ -22,6 +22,8 @@ declare(strict_types=1);
  *     o foco volta a Conversas.
  *   - UC-JUNICA-27: Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas, pelo teclado do
  *     navegador (Chromium do CI, Linux — não substitui conferir o Edge do Windows).
+ *   - UC-JUNICA-84: Ajustes › Quem responde abre, as 6 áreas aparecem travadas em "Você" sem o
+ *     Jana Pro (o tenant 98 não tem assinatura com ele) e a seção passa no axe.
  *
  * Não cobre (precisam de um registro aberto ao lado, que o tenant vazio não tem): abas na barra,
  * tocar a aba à vista e "Esconder o painel". Seguem no vitest (UC-JUNICA-62 e a nota 85).
@@ -171,4 +173,21 @@ it('UC-JUNICA-27 · Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas, pe
     jtfEsperar($page, '[data-contract="unica-historico"]', 'Alt+Shift+C não abriu as conversas.');
 
     $page->assertNoJavaScriptErrors();
+});
+
+it('UC-JUNICA-84 · Ajustes › Quem responde abre no navegador, no axe, e sem o Jana Pro fica travada em Você', function () {
+    $page = jtfAbrir();
+    $page->click('[role="group"][aria-label="Abrir ao lado"] button[aria-label="Ajustes"]');
+    jtfEsperar($page, '[data-contract="quem-responde"]', 'A seção Quem responde não chegou em Ajustes.');
+
+    $page->click('[data-contract="quem-responde"] summary');
+    $page->wait(0.2);
+
+    // O tenant 98 não tem assinatura com o Jana Pro: as escolhas ficam travadas e a seção diz por quê.
+    expect($page->script('document.querySelector(\'[data-contract="quem-responde"]\').open'))->toBeTrue()
+        ->and($page->script('document.querySelectorAll(\'[data-contract="quem-responde"] [role="combobox"]\').length'))->toBe(6)
+        ->and($page->script('[...document.querySelectorAll(\'[data-contract="quem-responde"] [role="combobox"]\')].every((b) => b.disabled)'))->toBeTrue()
+        ->and($page->script('document.querySelector(\'[data-testid="quem-responde-so-no-pro"]\')?.textContent ?? ""'))->toContain('Jana Pro');
+
+    $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
