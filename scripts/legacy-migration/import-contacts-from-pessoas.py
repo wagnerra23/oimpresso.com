@@ -265,6 +265,16 @@ def email_nfe(row: dict, so_mensalistas: bool = False) -> tuple[str | None, str]
     return None, "nenhum"
 
 
+def papeis(tipo: str) -> dict:
+    """Papéis (ADR 0188) que acompanham o `type`. As abas e os contadores da tela de Contatos leem
+    `is_customer`/`is_supplier`, não o `type` (PessoaEscopo::papel): gravar só o `type` deixava o
+    cadastro fora da aba Clientes (visto na carga de mensalistas da empresa de cobrança, 2026-12-20)."""
+    return {
+        "is_customer": 1 if tipo in ("customer", "both") else 0,
+        "is_supplier": 1 if tipo in ("supplier", "both") else 0,
+    }
+
+
 def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas: bool = False) -> dict:
     legacy_id, doc = chave_legada(row)
     razao = norm(row.get("RAZAOSOCIAL"), 191)
@@ -274,6 +284,7 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas:
     return {
         "business_id": business_id,
         "type": papel(row, so_mensalistas),
+        **papeis(papel(row, so_mensalistas)),
         "contact_type": tipo_tela(doc, row.get("TIPO")),
         "name": nome[:191],
         "supplier_business_name": fantasia or razao,
@@ -361,6 +372,9 @@ def selftest() -> int:
     mm = mapear({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True, "EMAIL_NFE": " nf@x.test ", "INSC_MUNICIPAL": "123"}, 7, None, True)
     ok(mm["type"] == "customer" and mm["email_nfe"] == "nf@x.test", "e-mail de NF-e mapeado")
     ok(mm["inscricao_municipal"] == "123", "inscrição municipal mapeada")
+    ok(mm["is_customer"] == 1 and mm["is_supplier"] == 0, "cliente grava o papel is_customer (aba Clientes lê o papel)")
+    ok(papeis("both") == {"is_customer": 1, "is_supplier": 1}, "both grava os dois papéis")
+    ok(papeis("supplier") == {"is_customer": 0, "is_supplier": 1}, "fornecedor grava só is_supplier")
     ok("email_nfe" in CAMPOS_PII and "inscricao_municipal" in CAMPOS_PII, "campos novos mascarados no preview")
     # união papel + título na janela (decisão [W] "135 + os 7")
     ok(origem_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True}) == "papel", "só papel, com título em 6 meses")
@@ -624,9 +638,11 @@ def main() -> int:
                 if existente:
                     novo = tipo_combinado(existente["type"], data["type"])
                     if novo != existente["type"]:
+                        p = papeis(novo)
                         w.execute(
-                            "UPDATE contacts SET type=%s, updated_at=NOW() WHERE id=%s AND business_id=%s",
-                            (novo, existente["id"], args.target_business),
+                            "UPDATE contacts SET type=%s, is_customer=GREATEST(is_customer, %s), "
+                            "is_supplier=GREATEST(is_supplier, %s), updated_at=NOW() WHERE id=%s AND business_id=%s",
+                            (novo, p["is_customer"], p["is_supplier"], existente["id"], args.target_business),
                         )
                         stats["promovido_para_both"] += 1
                         audit.append({"chave": chave, "acao": "tipo", "de": existente["type"], "para": novo})
