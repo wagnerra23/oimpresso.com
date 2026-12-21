@@ -720,7 +720,7 @@ foi medido nesta rodada.
 |---|---|---|
 | Layout (D2), tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
 | Linha da tabela: tipografia e pílulas | igual | 8 linhas medidas |
-| Coluna 0 da linha | diferente | produção tem um botão na 1ª célula; no protótipo a célula não é clicável (D8 `alcancavel`, DIVERGE fonte) |
+| Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
 | Colunas Cliente/chave e Status | diferente (dado?) | produção 4 e 2 blocos de texto, protótipo 3 e 1; a ferramenta marca como possível render dirigido por dado |
 | Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho só tem botões ghost (Procedência, Eventos, Naturezas de operação, Enviar p/ contabilidade). Medido por consulta direta: o `--compare` não compara primário quando só um lado tem |
 | Margem da moldura (D7) | diferente, intencional | 20/14 px contra 26/22 px, decisão [W] |
