@@ -18,9 +18,9 @@
 
   // situação: pronto · mao (já reajustado à mão no Financeiro) · sem_indice · editado (título mexido à mão)
   const BASE = [
-    { id: "AS-1042", cli: "Padaria Pão Quente", plano: "Sinalização Mensal", indice: "IPCA", mes: "2026-12", aniv: "12/12", valor: 450, abertas: 1, sit: "mao", mao: { em: "10/12/2026", de: 450, para: 470, quem: "Maiara (financeiro)" } },
-    { id: "AS-1094", cli: "Mercado União", plano: "Adesivos Frota Mensal", indice: "IPCA", mes: "2026-12", aniv: "09/12", valor: 680, abertas: 2, sit: "mao", mao: { em: "10/12/2026", de: 680, para: 711, quem: "Maiara (financeiro)" } },
-    { id: "AS-1128", cli: "Ótica Visão Clara", plano: "Sinalização Mensal", indice: "IPCA", mes: "2026-12", aniv: "18/12", valor: 450, abertas: 1, sit: "mao", mao: { em: "11/12/2026", de: 450, para: 475, quem: "Maiara (financeiro)" } },
+    { id: "AS-1042", cli: "Padaria Pão Quente", plano: "Sinalização Mensal", indice: "IPCA", mes: "2026-12", aniv: "12/12", valor: 450, abertas: 1, sit: "mao", mao: { em: "10/12/2026", de: 450, para: 470, quem: "Eliana (financeiro)" } },
+    { id: "AS-1094", cli: "Mercado União", plano: "Adesivos Frota Mensal", indice: "IPCA", mes: "2026-12", aniv: "09/12", valor: 680, abertas: 2, sit: "mao", mao: { em: "10/12/2026", de: 680, para: 711, quem: "Eliana (financeiro)" } },
+    { id: "AS-1128", cli: "Ótica Visão Clara", plano: "Sinalização Mensal", indice: "IPCA", mes: "2026-12", aniv: "18/12", valor: 450, abertas: 1, sit: "mao", mao: { em: "11/12/2026", de: 450, para: 475, quem: "Eliana (financeiro)" } },
     { id: "AS-1133", cli: "Pet Shop Amigo Fiel", plano: "Adesivos Frota Mensal", indice: "IPCA", mes: "2026-12", aniv: "20/12", valor: 680, abertas: 1, sit: "pronto" },
     { id: "AS-1137", cli: "Construtora Alicerce", plano: "Manutenção Fachada Anual", indice: "IGP-M", mes: "2026-12", aniv: "15/12", valor: 3600, abertas: 1, sit: "pronto" },
     { id: "AS-1140", cli: "Papelaria Ponto Azul", plano: "Sinalização Mensal", indice: null, mes: "2026-12", aniv: "05/12", valor: 450, abertas: 1, sit: "sem_indice" },
@@ -57,7 +57,7 @@
     const [sel, setSel] = useState(() => new Set(BASE.filter((c) => c.sit === "pronto").map((c) => c.id)));
     const [conferi, setConferi] = useState(false);
     const [confirma, setConfirma] = useState(false);
-    const [hist, setHist] = useState([{ quando: "10 e 11/12/2026", quem: "Maiara (financeiro)", texto: "3 mensalidades mudadas à mão nos títulos do Financeiro, fora da regra do contrato", desfaz: null }]);
+    const [hist, setHist] = useState([{ quando: "10 e 11/12/2026", quem: "Eliana (financeiro)", texto: "3 mensalidades mudadas à mão nos títulos do Financeiro, fora da regra do contrato", desfaz: null }]);
     const [aviso, setAviso] = useState(null);
     const dono = papel === "dono";
 
@@ -88,13 +88,13 @@
       if (c.sit === "registrado") return <span style={S.tag("mudo")}>Registrado como o reajuste deste ano</span>;
       if (c.sit === "mao") return (
         <span style={{ display: "grid", gap: 4, justifyItems: "start" }}>
-          <span style={S.tag("aviso")} title={`${c.mao.quem}, ${c.mao.em}`}>Já mudado à mão em {c.mao.em.slice(0, 5)}: {BRL(c.mao.de)} → {BRL(c.mao.para)}</span>
-          {dono && <span style={{ display: "flex", gap: 6 }}><button style={{ ...S.btn, height: 26 }} onClick={() => { muda(c.id, { sit: "registrado", valor: c.mao.para }); flash(`${c.cli}: o valor feito à mão fica como o reajuste deste ano. Nada muda na cobrança.`); }}>Manter o valor feito à mão</button>}
-          <button style={{ ...S.btn, height: 26 }} onClick={() => { muda(c.id, { sit: "pronto", valor: c.mao.de }); setSel((s) => new Set(s).add(c.id)); flash(`${c.cli}: volta para o valor do contrato e entra no reajuste pelo ${c.indice}.`); }}>Refazer pelo {c.indice}</button></span>}
+          <span style={{ ...S.tag("aviso"), whiteSpace: "normal" }} title={`${c.mao.quem}, ${c.mao.em}`}>Mudado à mão em {c.mao.em.slice(0, 5)}: {BRL(c.mao.de)} → {BRL(c.mao.para)}</span>
+          {dono ? <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}><button style={{ ...S.btn, height: 26 }} onClick={() => { muda(c.id, { sit: "registrado", valor: c.mao.para }); flash(`${c.cli}: o valor feito à mão fica como o reajuste deste ano. Nada muda na cobrança.`); }}>Manter o valor feito à mão</button>
+          <button style={{ ...S.btn, height: 26 }} onClick={() => { muda(c.id, { sit: "pronto", valor: c.mao.de }); setSel((s) => new Set(s).add(c.id)); flash(`${c.cli}: volta para o valor do contrato e entra no reajuste pelo ${c.indice}.`); }}>Refazer pelo {c.indice}</button></span> : <span style={S.mut}>Espera o dono decidir</span>}
         </span>);
       if (c.sit === "sem_indice") return (
-        <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-          <span style={S.tag("mudo")}>Contrato sem índice</span>
+        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+          <span style={S.tag("mudo")}>Sem índice</span>
           <select aria-label={`Índice de ${c.cli}`} style={{ ...S.btn, height: 26, padding: "0 6px" }} value="" onChange={(e) => { const v = e.target.value; if (v === "nenhum") { muda(c.id, { sit: "registrado" }); flash(`${c.cli}: fica sem reajuste.`); } else { muda(c.id, { indice: v, sit: "pronto" }); setSel((s) => new Set(s).add(c.id)); } }}>
             <option value="" disabled>Escolher…</option><option value="IPCA">IPCA</option><option value="IGP-M">IGP-M</option><option value="nenhum">Sem reajuste</option>
           </select>
@@ -133,12 +133,12 @@
         </div>
 
         <div style={{ ...S.sec, border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1080 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 880 }}>
             <thead><tr>
               <th style={{ ...S.th, width: 36 }}><input type="checkbox" aria-label="Marcar todos os prontos" checked={aplicaveis.length > 0 && escolhidos.length === aplicaveis.length} onChange={(e) => setSel((s) => { const n = new Set(s); aplicaveis.forEach((c) => (e.target.checked ? n.add(c.id) : n.delete(c.id))); return n; })} /></th>
               <th style={S.th}>Cliente</th><th style={S.th}>Índice</th><th style={S.th}>Aniversário</th>
-              <th style={{ ...S.th, textAlign: "right" }}>Hoje</th><th style={{ ...S.th, textAlign: "right" }}>Novo</th><th style={{ ...S.th, textAlign: "right" }}>A mais por mês</th>
-              <th style={{ ...S.th, textAlign: "right" }}>Faturas abertas</th><th style={S.th}>Situação</th>
+              <th style={{ ...S.th, textAlign: "right" }}>Hoje</th><th style={{ ...S.th, textAlign: "right" }}>Novo</th>
+              <th style={{ ...S.th, textAlign: "right" }}>Faturas<br />abertas</th><th style={S.th}>Situação</th>
             </tr></thead>
             <tbody>
               {doMes.map((c) => {
@@ -146,12 +146,11 @@
                 return (
                   <tr key={c.id} style={sel.has(c.id) && pode ? { background: "var(--accent-soft)" } : null}>
                     <td style={S.td}>{pode && <input type="checkbox" aria-label={`Reajustar ${c.cli}`} checked={sel.has(c.id)} onChange={() => toggle(c.id)} />}</td>
-                    <td style={{ ...S.td, minWidth: 200 }}><div style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{c.cli}</div><div style={{ ...S.mut, whiteSpace: "nowrap" }}>{c.id} · {c.plano}</div></td>
+                    <td style={{ ...S.td, minWidth: 170 }}><div style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{c.cli}</div><div style={{ ...S.mut, whiteSpace: "nowrap" }}>{c.id} · {c.plano}</div></td>
                     <td style={S.td}>{c.indice ? <span>{c.indice} <span style={S.mut}>{PCT(INDICE[c.indice].pct)}</span></span> : <span style={S.mut}>—</span>}</td>
                     <td style={{ ...S.td, fontVariantNumeric: "tabular-nums" }}>{c.aniv}</td>
                     <td style={{ ...S.td, ...S.num }}>{BRL(c.sit === "feito" ? c.valorAntigo : c.valor)}</td>
-                    <td style={{ ...S.td, ...S.num, fontWeight: 600 }}>{c.sit === "feito" ? BRL(c.valor) : pode ? BRL(n) : <span style={S.mut}>—</span>}</td>
-                    <td style={{ ...S.td, ...S.num }}>{pode ? "+ " + BRL(R2(n - c.valor)) : <span style={S.mut}>—</span>}</td>
+                    <td style={{ ...S.td, ...S.num }}>{c.sit === "feito" ? <b>{BRL(c.valor)}</b> : pode ? <><b>{BRL(n)}</b><div style={{ ...S.mut, fontWeight: 400 }}>+ {BRL(R2(n - c.valor))}/mês</div></> : <span style={S.mut}>—</span>}</td>
                     <td style={{ ...S.td, ...S.num }}>{c.abertas}</td>
                     <td style={S.td}><Situacao c={c} /></td>
                   </tr>);

@@ -653,7 +653,7 @@ const FIN_SUBNAV_RELATORIOS = [
 const FIN_SUBNAV = [
   { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
   { id: "cobranca",    icon: "receipt", label: "Cobrança" },
-  { id: "fin-conferir",icon: "shield",  label: "A conferir" },
+  { id: "fin-conferir",icon: "shield",  label: "A conferir", n: 1680 },
   { id: "fin-despesas",icon: "receipt", label: "Despesas" },
   { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
   { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },

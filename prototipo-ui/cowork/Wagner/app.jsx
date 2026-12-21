@@ -381,7 +381,7 @@ function PageHeaderNav({ route }) {
             <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
             onClick={() => go(t.id)}
             style={isActive ? { borderBottomColor: onBorder, color: onColor } : null}>
-              {Icon && <Icon size={12} />}<span>{t.label}</span>
+              {Icon && <Icon size={12} />}<span>{t.label}</span>{t.n ? <span className="ph-nav-n" aria-label={t.n + " esperando"} style={{ marginLeft: 4, fontSize: 10.5, fontWeight: 600, padding: "0 5px", borderRadius: 999, background: "var(--color-warning-soft)", color: "var(--color-warning)", fontVariantNumeric: "tabular-nums" }}>{t.n}</span> : null}
             </button>);
 
         })}

@@ -37,7 +37,7 @@
 
   <section class="espera" id="espera" aria-labelledby="esperaT">
     <h2 id="esperaT">Esperando você</h2>
-    <p class="mut" style="margin:0 0 4px">O financeiro mudou o valor destes títulos. O valor novo só vale para a cobrança depois que você confirmar.</p>
+    <p class="mut" style="margin:0 0 4px">Pedidos do financeiro: valores que mudaram (só valem para a cobrança depois que você confirmar) e contas que ele mandou você decidir.</p>
     <ul id="esperaL"></ul>
   </section>
 
@@ -100,7 +100,8 @@ for(let i=0;i<40;i++){novo(pick(clientes),data(2026),80+rnd()*600,[pick(['baixas
 const semCel=clientes.filter(c=>!c.cel);
 for(let i=0;i<60;i++){novo(semCel[i%semCel.length],`2026-${10+Math.floor(rnd()*3)}-${String(Math.floor(rnd()*27)+1).padStart(2,'0')}`,90+rnd()*800,[])}
 T[1585].mot=['recusa_valor_errado'];T[1586].mot=['recusa_valor_errado'];
-const espera=[{t:T[1590],para:Math.round(T[1590].valor*.8),quem:'Maiara',quando:'hoje, 09:12'},{t:T[1600],para:T[1600].valor+120,quem:'Maiara',quando:'ontem, 16:40'}];
+const pedidos=[];
+const espera=[{t:T[1590],para:Math.round(T[1590].valor*.8),quem:'Eliana',quando:'hoje, 09:12'},{t:T[1600],para:T[1600].valor+120,quem:'Eliana',quando:'ontem, 16:40'}];
 
 /* estado */
 let papel='dono',grupo=null,motivo=null,busca='',ordem='valor',agrupar=false,pag=0;const POR=50;const sel=new Set();
@@ -129,8 +130,8 @@ function render(){
  const v=vivos();const dono=papel==='dono';
  $('#lenteN').textContent=v.length;$('#sbN').textContent=v.length;
  $('#sub').textContent=`${v.length} títulos a receber parecem errados e somam ${brl(soma(v))} em aberto. A Jana não cobra nenhum deles até alguém arrumar ou ${dono?'você':'o dono'} dizer que pode cobrar assim.`;
- $('#espera').hidden=!dono||!espera.length;
- $('#esperaL').innerHTML=espera.map((e,i)=>`<li><span><b>${esc(e.t.c.nome)}</b> <span class="mut">nº ${esc(e.t.num)}</span><br><span class="mut">${esc(e.quem)} mudou de</span> <s class="num">${brl(e.t.valor)}</s> <span class="mut">para</span> <b class="num">${brl(e.para)}</b> <span class="mut">· ${esc(e.quando)}</span></span><span><button class="btn p" data-esp="${i}" data-ok="1">Confirmar valor novo</button> <button class="btn" data-esp="${i}">Manter o antigo</button></span></li>`).join('');
+ $('#espera').hidden=!dono||(!espera.length&&!pedidos.length);
+ $('#esperaL').innerHTML=pedidos.map(p=>`<li><span><b>${esc(p.quem)}</b> mandou <b class="num">${p.n}</b> contas antigas para você decidir<br><span class="mut">${esc(p.quando)} · vencidas há mais de 1 ano</span></span><span><button class="btn p" data-cta="velho" data-pedido="1">Escolher quais viram perda</button></span></li>`).join('')+espera.map((e,i)=>`<li><span><b>${esc(e.t.c.nome)}</b> <span class="mut">nº ${esc(e.t.num)}</span><br><span class="mut">${esc(e.quem)} mudou de</span> <s class="num">${brl(e.t.valor)}</s> <span class="mut">para</span> <b class="num">${brl(e.para)}</b> <span class="mut">· ${esc(e.quando)}</span></span><span><button class="btn p" data-esp="${i}" data-ok="1">Confirmar valor novo</button> <button class="btn" data-esp="${i}">Manter o antigo</button></span></li>`).join('');
  $('#feito').hidden=!feito.length;
  $('#feitoS').textContent=`O que foi feito hoje (${feito.length})`;
  $('#feitoL').innerHTML=feito.map((f,i)=>`<li class="${f.desfeito?'desfeito':''}"><span><span class="mut num">${f.hora}</span> · ${esc(f.quem)}: ${esc(f.texto)}</span>${f.desfeito?'<span class="mut">desfeito</span>':`<button class="btn g" data-desf="${i}">Desfazer</button>`}</li>`).join('');
@@ -173,7 +174,7 @@ let desfazer=null;
 function toast(m,undo){const e=$('#toast');e.textContent=m;desfazer=undo||null;if(undo){const b=document.createElement('button');b.id='desfaz';b.textContent='Desfazer';e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true;desfazer=null},undo?7000:3400)}
 /* tira da conferência guardando o estado de antes: a ação entra em "O que foi feito hoje" com Desfazer
    (no sistema: estorno da baixa, reabrir o cancelado, apagar a marcação; quem e quando ficam no histórico) */
-function registra(texto,undo){const ent={hora:hora(),quem:papel==='dono'?'Você':'Maiara (financeiro)',texto,undo,desfeito:false};feito.unshift(ent);return ent}
+function registra(texto,undo){const ent={hora:hora(),quem:papel==='dono'?'Você':'Eliana (financeiro)',texto,undo,desfeito:false};feito.unshift(ent);return ent}
 function desfaz(ent){if(!ent||ent.desfeito)return;ent.undo();ent.desfeito=true;$('#toast').hidden=true;render();toast('Desfeito.')}
 function tira(ids,msg,destino){const antes=ids.map(i=>T.find(x=>x.id===i)).filter(Boolean).map(t=>({t,fora:t.fora,mot:[...t.mot],destino:t.destino}));
  antes.forEach(({t})=>{t.fora=true;t.destino=destino;sel.delete(t.id)});
@@ -197,7 +198,8 @@ function gaveta(t){
  $('#dw').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dwT"><header><div><h2 id="dwT">${esc(t.c.nome)}</h2><div class="mut">Título nº ${esc(t.num)} · vence ${dt(t.venc)} · <span class="num">${brl(t.aberto)}</span> em aberto</div></div><span style="display:flex;gap:6px;align-items:start"><span class="pos num">${pos+1} de ${fila.length}</span><button class="btn g" id="fecha" aria-label="Fechar">✕</button></span></header><div class="corpo">
  <div class="bloco"><h3>Por que está aqui</h3>${t.mot.map(m=>`<p><span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${M[m].r}</span> ${explica(t,m)}</p>`).join('')}<p class="mut">Enquanto estiver aqui, a Jana não cobra este título.</p></div>
  ${gem.length?`<div class="bloco"><h3>Títulos que parecem o mesmo</h3><div class="gemeo"><span><b>Este</b> · nº ${esc(t.num)} · ${dt(t.venc)}</span><span class="num">${brl(t.aberto)}</span></div>${gem.map(g=>`<div class="gemeo"><span>nº ${esc(g.num)} · ${dt(g.venc)}</span><span class="num">${brl(g.aberto)}</span></div>`).join('')}<p style="margin-top:10px"><button class="btn p" id="manter">Manter este e cancelar ${gem.length>1?'os outros '+gem.length:'o outro'}</button></p><p class="mut">Cancelar não apaga: o título fica no histórico como cancelado.</p></div>`:''}
- ${t.mot.includes('baixas_cobrem_valor')?`<div class="bloco"><h3>Pagamentos registrados</h3><dl class="kv"><dt>Pagamento 1</dt><dd class="num">${brl(t.valor/2)}</dd><dt>Pagamento 2</dt><dd class="num">${brl(t.valor/2)}</dd></dl><p style="margin-top:10px"><button class="btn p" id="quitar">Quitar com os pagamentos que já existem</button></p></div>`:''}
+ ${t.mot.includes('baixas_cobrem_valor')?`<div class="bloco"><h3>Pagamentos registrados</h3><dl class="kv"><dt>Pagamento 1</dt><dd class="num">${brl(t.valor/2)}</dd><dt>Pagamento 2</dt><dd class="num">${brl(t.valor/2)}</dd></dl><p style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px"><button class="btn p" id="quitar">Quitar com os pagamentos que já existem</button><button class="btn" data-ir="financeiro">Ver os pagamentos no Lançamentos</button></p></div>`:''}
+ ${t.mot.includes('baixa_maior_que_valor')?`<div class="bloco"><h3>Pagamentos registrados</h3><dl class="kv"><dt>Valor do título</dt><dd class="num">${brl(t.valor)}</dd><dt>Pagamento em ${dt(t.venc)}</dt><dd class="num">${brl(t.valor)}</dd><dt>Pagamento repetido, 2 dias depois</dt><dd class="num">${brl(Math.round(t.valor*15)/100)}</dd><dt>Pago a mais</dt><dd class="num"><b>${brl(Math.round(t.valor*15)/100)}</b></dd></dl><p class="mut" style="margin-top:8px">O excedente se resolve no Lançamentos: estornar o pagamento repetido, devolver ao cliente ou deixar como crédito dele.</p><p style="margin-top:8px"><button class="btn p" data-ir="financeiro">Acertar os pagamentos no Lançamentos</button></p></div>`:''}
  ${t.mot.includes('sem_celular')?`<div class="bloco"><h3>Celular do cliente</h3>${celInput(t.c,'(00) 00000-0000')}<p class="mut">Vale para todos os títulos deste cliente.</p></div>`:''}
  <div class="bloco"><h3>Dados do título</h3><div class="duas"><label class="campo">Valor<input class="num" inputmode="decimal" value="${t.valor.toFixed(2).replace('.',',')}"></label><label class="campo">Vencimento<input type="date" value="${t.venc}"></label></div>${dono?'':'<p class="aviso" style="margin-top:10px">Valor mudado por você espera o dono confirmar antes de valer para a cobrança.</p>'}<p style="margin-top:10px"><button class="btn" id="salvaDados">Salvar</button></p></div>
  ${dono?`<div class="bloco"><h3>Está certo assim?</h3><label class="campo">Nota (opcional)<textarea maxlength="500" rows="2" placeholder="Ex.: combinado com o cliente para pagar em março."></textarea></label><p class="mut">A Jana volta a poder cobrar este título como ele está.</p></div>`:'<p class="mut">Se o título está certo do jeito que está, avise o dono: só ele libera a cobrança assim.</p>'}
@@ -212,7 +214,7 @@ function gaveta(t){
  if($('#quitar'))$('#quitar').onclick=()=>{tira([t.id],`Nº ${t.num} quitado com os pagamentos que já existiam.`,'quitado');segue()};
  if($('#certo'))$('#certo').onclick=()=>{tira([t.id],`Nº ${t.num} marcado como certo. A Jana pode cobrar.`,'cobrar');segue()};
  if($('#perda1'))$('#perda1').onclick=()=>{fecha();sel.clear();sel.add(t.id);perda()};
- $('#salvaDados').onclick=()=>{toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.');segue(pos+1)}}
+ $('#salvaDados').onclick=()=>{const nv=parseFloat(($('#dw input[inputmode=decimal]').value||'').replace(/\./g,'').replace(',','.'));if(!dono&&nv>0&&Math.abs(nv-t.valor)>0.004){const e={t,para:nv,quem:'Eliana',quando:'hoje, '+hora()};espera.unshift(e);registra(`Nº ${t.num}: valor ${brl(t.valor)} → ${brl(nv)}, esperando o dono.`,()=>{espera.splice(espera.indexOf(e),1)});render()}toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.');segue(pos+1)}}
 /* repetidos: mantém um, cancela os outros; o mantido perde só o motivo "repetido" */
 function manterPar(grupoT,fica){const outros=grupoT.filter(x=>x!==fica&&!x.fora);const motAntes=[...fica.mot];
  fica.mot=fica.mot.filter(m=>m!=='possivel_duplicado');const ids=outros.map(g=>g.id);if(!fica.mot.length)ids.push(fica.id);
@@ -270,7 +272,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if
  if(d.g!==undefined){grupo=grupo===d.g?null:d.g;motivo=null;pag=0;render();return}
  if(d.cta){const k=d.cta;grupo=k;motivo=null;pag=0;
   if(k==='velho'&&papel==='dono'){render();perda(vivos().filter(t=>t.mot.includes('vencido_ha_mais_de_um_ano')));return}
-  if(k==='velho'){const n=vivos().filter(t=>doGrupo(t,'velho')).length;render();toast(`${n} contas antigas mandadas ao dono, nas decisões dele.`);return}
+  if(k==='velho'){const n=vivos().filter(t=>doGrupo(t,'velho')).length;const p={n,quem:'Eliana (financeiro)',quando:'hoje, '+hora()};pedidos.unshift(p);const ent=registra(`${n} contas antigas mandadas ao dono decidir.`,()=>{pedidos.splice(pedidos.indexOf(p),1)});render();toast(`${n} contas antigas mandadas ao dono. Elas aparecem para ele em "Esperando você".`,()=>desfaz(ent));return}
   if(k==='erro'){ordem='valor';$('#ordem').value='valor';agrupar=false;$('#agrupar').checked=false;render();const p=filtrados()[0];if(p)gaveta(p);return}
   if(k==='cel'){agrupar=true;$('#agrupar').checked=true;motivo='sem_celular';render();const i=root.querySelector('.grupo-cli input');if(i){i.scrollIntoView({block:'center'});i.focus()}return}}
  if(d.m!==undefined){motivo=d.m||null;pag=0;render();return}
@@ -281,6 +283,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if
   ultSel=+d.sel;cur=pgL.findIndex(t=>t.id===+d.sel);render();return}
  if(d.par){const g=vivos().filter(t=>chave(t)===+d.par).sort((a,z)=>a.venc.localeCompare(z.venc)||a.id-z.id);if(g.length)manterPar(g,g[0]);return}
  if(d.desf!==undefined){desfaz(feito[+d.desf]);return}
+ if(d.ir){$('#dw').hidden=true;window.__selectRoute&&window.__selectRoute(d.ir);return}
  if(b.id==='ajuda'){ajuda();return}
  if(d.salva){salvaCel(b);return}
  if(d.abre){gaveta(T.find(t=>t.id===+d.abre));return}
