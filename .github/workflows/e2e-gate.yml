@@ -203,6 +203,17 @@ jobs:
           # O visreg_admin NÃO entra (as baselines de pixel do visual-regression não mudam).
           ADMINISTRATOR_USERNAMES=visreg_u2_plataforma
           VIVAFIBRO_EMPRESA_VENDEDORA=1
+          # T19 (usabilidade, Reparo): as telas React da OS como em produção, SÓ no tenant fictício 98.
+          MWART_REPAIR_JOB_SHEET_INDEX=true
+          MWART_REPAIR_JOB_SHEET_INDEX_BIZ=98
+          MWART_REPAIR_JOB_SHEET_CREATE=true
+          MWART_REPAIR_JOB_SHEET_CREATE_BIZ=98
+          MWART_REPAIR_JOB_SHEET_SHOW=true
+          MWART_REPAIR_JOB_SHEET_SHOW_BIZ=98
+          MWART_REPAIR_JOB_SHEET_ADD_PARTS=true
+          MWART_REPAIR_JOB_SHEET_ADD_PARTS_BIZ=98
+          # T20 (mensalidade): a NFS-e automática da fatura paga fica DESLIGADA (nada é transmitido).
+          NFSE_FATURA_RECORRENTE_BIZ=
           EOF
           php artisan key:generate --force
           php artisan package:discover --ansi
