@@ -235,7 +235,9 @@ class ConfigController extends Controller
             'municipioIbge' => $c?->municipio_codigo_ibge,
             'prestadorCnpj' => $c?->prestador_cnpj,
             'prestadorIm'   => $c?->prestador_im,
-            'serie'         => $c?->serie_default,
+            // A coluna nasceu com o padrão "RPS" e o POST só aceita número; a emissão já usa
+            // "1" no lugar de série não numérica (NfseEmissaoService). UC-FCFG-23.
+            'serie'         => preg_match('/^\d{1,5}$/', (string) $c?->serie_default) === 1 ? (string) $c->serie_default : '1',
             'cnae'          => $c?->cnae,
             'temCertificado' => (bool) $c?->cert_id,
             // pTotTribSN da DPS do ME/EPP; vazio = a emissão do ME/EPP recusa antes da Sefin.

@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 234 |
-| UC com teste que os cita | 228 |
+| UC declarados | 235 |
+| UC com teste que os cita | 229 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -98,6 +98,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCFG-20 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-21 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-22 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-23 | Config | 🧪 aguarda veredito da lane |
 | UC-FCKP-01 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-02 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-03 | Cockpit | 🧪 aguarda veredito da lane |

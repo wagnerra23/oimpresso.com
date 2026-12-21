@@ -91,6 +91,7 @@ related_us: [US-FISCAL-009]
 | UC-FCFG-20 | a classificação RTC da NFS-e é editada na tela, com validação de dígitos | `[must]` `[T0]` | CU-FISC-12 · US-NFSE-024 | `NfseClassificacaoRtcTest` | 🧪 |
 | UC-FCFG-21 | a validade do certificado diz "vence hoje" no dia e "EXPIRADO" só depois; o texto do A3 é direto | `[must]` | auditoria 2026-12-11 M7/M8 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FCFG-22 | a alíquota efetiva do Simples da NFS-e (ME/EPP) grava na empresa da sessão e chega à emissão | `[must]` `[T0]` | decisão [W] 2026-12-21 | `NfseConfiguracaoContratoTest` | 🧪 |
+| UC-FCFG-23 | a configuração NFS-e antiga com série "RPS" abre com "1" e salva; erro de validação aparece no topo do card | `[must]` `[T0]` | nota de teste WR2 Cobrança 2026-12-21 | `NfseConfiguracaoContratoTest` · `fiscal-config-nfse-serie.test.ts` | 🧪 |
 
 ---
 
@@ -469,7 +470,20 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 - **Teste:** `Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php` — `it('UC-FCFG-22 · alíquota do Simples grava na empresa da sessão, valida o formato e chega ao payload da emissão')`. A DPS (pTotTribSN × indTotTrib e a recusa sem o campo) é coberta no `NfseDpsXmlTest` (R-NFSE-005).
 - **Status:** 🧪 veredito da lane `PHP / Pest (NFSe · MySQL)`.
 
+## UC-FCFG-23 — A configuração NFS-e com a série antiga "RPS" salva `[must]` `[T0]`
+
+**Dado** uma empresa cuja configuração da NFS-e foi criada com a série "RPS" (o padrão da coluna `serie_default`)
+**Quando** abre o card NFS-e de Fiscal › Configuração e salva
+**Então** o card abre com a Série da DPS "1" e o salvar passa. Se o salvar voltar com erro de validação, o topo do card diz que nada foi salvo e qual campo travou.
+
+- **Por que existe:** o `POST /nfse/configuracao` só aceita série numérica de até 5 dígitos. Com "RPS" gravado, nenhum campo do card salvava, e o único sinal era o erro pequeno embaixo da Série (achado ao gravar a alíquota do Simples da WR2 Cobrança, 2026-12-21). A emissão já usa "1" no lugar de série não numérica (`NfseEmissaoService`), então a nota não muda.
+- **Sem escrita em banco:** nada converte as linhas antigas. Abrir a tela não grava nada; a série vira "1" só quando a empresa salva o card.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php` — `it('UC-FCFG-23 · config com a série antiga "RPS" abre com "1" e salvar o card passa')` · `tests/js/fiscal-config-nfse-serie.test.ts`.
+- **Status:** 🧪 veredito das lanes `PHP / Pest (NFSe · MySQL)` e vitest.
+
 ## Trilha do tempo
+
+- 2026-12-21 · [W+C] `UC-FCFG-23` — série "RPS" da configuração NFS-e antiga abre como "1"; aviso de erro no topo do card. UC-FCFG-13/22 relidos: a regra de validação do POST não mudou.
 
 - 2026-12-21 · [W+C] `UC-FCFG-22` — alíquota efetiva do Simples no card da NFS-e (pTotTribSN do ME/EPP), decisão [W] "Aprovo a opção (a)". UC-FCFG-13/14/20 relidos: o card ganhou um campo, as regras deles não mudam.
 
