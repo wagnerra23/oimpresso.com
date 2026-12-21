@@ -311,6 +311,9 @@ jobs:
       - name: Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
         run: npx vitest run tests/js/sells-create-pagar-restante.test.tsx
 
+      - name: Comportamento React — Assinaturas, "hoje" é o dia de Brasília também depois das 21h (UC-RBSUB-20)
+        run: npx vitest run tests/js/assinaturas-hoje-no-fuso-do-brasil.test.tsx
+
       - name: Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
         run: npx vitest run tests/js/sell-return-fila.test.ts
 
