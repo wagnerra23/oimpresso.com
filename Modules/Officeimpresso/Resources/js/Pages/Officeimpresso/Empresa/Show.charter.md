@@ -48,6 +48,8 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 
 - ❌ Editar `officeimpresso_numerodemaquinas`: a Blade não tem o input; seria capacidade nova.
 - ❌ Filtrar o id da URL pela sessão — decisão D1 de [W] em 2026-10-12: a operadora vê qualquer empresa.
+  **Exceção** (pedido [W] 2026-12-21, UC-EMP-27): empresa em `support_excluded_business_ids` (a 247)
+  responde 404 para quem não é superadmin — a mesma lista que tira a empresa do Modo Suporte.
 
 ## Anti-hooks
 

@@ -134,6 +134,23 @@ it('UC-EMP-04 · a ficha traz versões e o último acesso da máquina mais recen
     }
 });
 
+it('UC-EMP-27 · [T0] empresa fora do suporte: a ficha dela é 404, exceto para o superadmin', function () {
+    $alvo = '/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id;
+    config(['constants.support_excluded_business_ids' => (string) $this->oiFichaCliente->id]);
+    $user = oiFichaUser($this);
+    $this->actingAs($user);
+
+    oiFichaFlag(true);
+    $this->get($alvo)->assertNotFound();
+    oiFichaFlag(false);
+    $this->get($alvo)->assertNotFound();
+    // A operadora segue abrindo a própria ficha.
+    $this->get('/officeimpresso/licenca_computado/licencas/'.$this->oiFichaOperadora->id)->assertOk();
+
+    config(['constants.administrator_usernames' => $user->username]);
+    $this->get($alvo)->assertOk();
+});
+
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
 
 function oiFichaFlag(bool $ligada): void

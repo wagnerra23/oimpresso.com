@@ -301,6 +301,17 @@ class LicencaComputadorController extends Controller
     {
         $this->authorizeAccess();
 
+        // Empresa fora do suporte (config `support_excluded_business_ids`, pedido [W] 2026-12-21):
+        // a ficha mostra pacote e assinatura, então só o superadmin a abre. A operadora segue
+        // abrindo pela URL — a exclusão aqui é só a lista extra, não a operadora.
+        $acesso = app(\App\Services\Support\SupportAccessService::class);
+        abort_if(
+            (int) $id !== $acesso->operatorBusinessId()
+                && in_array((int) $id, $acesso->excludedBusinessIds(), true)
+                && ! auth()->user()->can('superadmin'),
+            404
+        );
+
         // Decisão D1 [W] 2026-10-12 (empresa-parity): a ficha de QUALQUER empresa é visível a quem
         // passa no authorizeAccess(), que já exige usuário da empresa operadora (AcessoOperador).
         // É o trabalho do suporte da WR2 — o id da URL não é filtrado pela sessão de propósito.

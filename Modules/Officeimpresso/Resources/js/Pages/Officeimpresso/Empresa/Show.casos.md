@@ -114,6 +114,15 @@ uma máquina de outra empresa **Então** recebe 403 **E** a máquina não muda *
 
 Status: 🧪
 
+## UC-EMP-27 · Empresa fora do suporte só abre para o superadmin · `must` `[T0]`
+
+**Dado** uma empresa na lista `support_excluded_business_ids` **Quando** um usuário da operadora sem
+superadmin abre a ficha dela pela URL **Então** recebe 404, na tela React e na Blade **E** a ficha da
+própria operadora segue abrindo **E** o superadmin abre a ficha excluída. Origem: pedido [W] 2026-12-21
+(empresa 247: mensalidades e dados que o time não deve ver).
+
+Status: 🧪
+
 ## Fora do teste por ora
 
 - [BACKLOG] Bloco de pacote e assinatura só quando existem; limite 0 = "Ilimitado" (parity 11–14).
