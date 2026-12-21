@@ -510,6 +510,10 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
     >
       {compacto && !semResposta && <MenuDoMais acoes={mais} />}
       <ComposerPrimitive.Input
+        // A lib escuta o Esc no document inteiro, na captura, e dá preventDefault sempre que o runtime
+        // sabe cancelar (o nosso sabe, sempre): o Esc de qualquer painel aberto (Ajustes, Artefatos)
+        // chegava já marcado e não fechava nada (UC-JUNICA-24/54). Parar a resposta é o botão de parar.
+        cancelOnEscape={false}
         autoFocus={focar && !semResposta}
         rows={1}
         disabled={semResposta}

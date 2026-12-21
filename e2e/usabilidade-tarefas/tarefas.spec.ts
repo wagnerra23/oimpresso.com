@@ -21,7 +21,10 @@ import { Medidor } from './medidor';
 //   cobrança só até o botão (nada é emitido nem enviado). O último teste prova que o tenant 99 não
 //   vê os dados "UX98". Fontes das metas: tabela T8+ do USABILIDADE-POR-TAREFA.md.
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+// Fuso do servidor (config/app.php). Sem ele o navegador fica no fuso do runner, UTC: das 21h à meia-noite
+// de Brasília a visão "Hoje" da T6 procurava o dia seguinte e não achava a venda que a T1 acabou de criar.
+// Vale também para os contextos abertos com browser.newContext (T7, T9 e T17).
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
 const USER_98 = 98;

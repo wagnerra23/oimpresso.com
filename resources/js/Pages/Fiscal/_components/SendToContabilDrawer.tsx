@@ -1,23 +1,20 @@
-// SendToContabilDrawer.tsx — Slide-in 760px com fluxo guiado "Enviar p/ contabilidade".
+// SendToContabilDrawer.tsx — gaveta "Enviar p/ contabilidade" (UC-FNFE-94), na forma do protótipo
+// (`prototipo-ui/cowork/Wagner/fiscal-page.jsx` §FxContabilDrawer): pré-checagem do pacote,
+// conteúdo, histórico de envios e, no rodapé, "Enviar por e-mail" e "Baixar pacote (ZIP)", cada
+// um com a confirmação que diz o que sai do sistema.
 //
-// Port do fiscal-page.jsx §SendToContabilDrawer (Onda 2 D). Multi-seção:
-//  1. Validações (rejeições pendentes? cert vencendo? DF-e pendente?)
-//  2. Período + método (email anexo / SFTP / download manual)
-//  3. Pacote (selecionar: XML autorizadas + DANFE + NFS-e + relatório summary)
-//  4. Histórico (últimos envios)
-//
-// Wire-up POST real fica TODO[CL] — drawer renderiza fluxo + botão disabled.
-//
-// Refactor onda 1 (2026-05-26): shell migrado pra <DrawerBase> compartilhado.
+// Os dados vêm de GET /fiscal/contabilidade/resumo quando a gaveta abre (não com a página): o
+// pacote é o mensal de XML ao contador (PacoteXmlContadorService, US-NFE-073), o mesmo que o
+// comando agendado envia. Serve à lista de NF-e e ao Cockpit. Até 2026-12-18 era um fluxo de
+// exemplo, com números fixos no controller e o botão de enviar desligado.
 
-import { useState } from 'react';
-import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
-import { Archive, CheckCircle2, ExternalLink, FileText, Mail, ShieldAlert } from 'lucide-react';
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { router } from '@inertiajs/react';
+import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { btnProps } from '../_lib/botao-fiscal';
 import DrawerBase from './_shared/DrawerBase';
-import { Checkbox } from '@/Components/ui/checkbox';
-import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 
 export interface ContabilValidacao {
   ok: boolean | 'warn';
@@ -26,229 +23,319 @@ export interface ContabilValidacao {
   goto?: string;
 }
 
-export interface ContabilHistoryEntry {
-  id: string | number;
-  periodo: string; // ex "abril/2026"
-  enviadoEm: string; // ex "03/05 09:23"
-  metodo: 'email' | 'sftp' | 'download';
-  destino: string; // ex "contador@example.br" ou "sftp://..."
-  pacote: number; // bytes
-  status: 'enviado' | 'falha' | 'pendente';
+export interface ContabilEnvio {
+  competencia: string;
+  periodo: string;
+  email: string;
+  qtd: number;
+  bytes: number;
+  status: string;
+  em: string | null;
 }
 
-export interface SendToContabilData {
-  periodoCorrente: string; // ex "maio/2026"
+export interface ContabilResumo {
+  competencia: string;
+  competencias: { valor: string; rotulo: string }[];
+  contador: { nome: string; email: string } | null;
   validacoes: ContabilValidacao[];
-  destinatarioPadrao: string;
-  contadorNome: string;
-  history: ContabilHistoryEntry[];
-  totalsByPeriodo: { autorizadas: number; nfse: number; eventos: number };
+  conteudo: { nfe: number; nfce: number; canceladas: number; fora: number };
+  historico: ContabilEnvio[];
+  jaEnviadoEm: string | null;
+  podeEnviar: boolean;
 }
 
-interface SendToContabilDrawerProps {
-  open: boolean;
-  data: SendToContabilData | null;
-  onClose: () => void;
-}
-
-type Metodo = 'email' | 'sftp' | 'download';
-
-interface PacoteSelecao {
-  xmlAutorizadas: boolean;
-  danfeAutorizadas: boolean;
-  xmlNfse: boolean;
-  relatorioSummary: boolean;
-  eventos: boolean;
-}
+type Estado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'pronto'; dados: ContabilResumo };
+type Confirma = 'email' | 'zip';
 
 function formatBytes(b: number): string {
   if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
-  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1).replace('.', ',')} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
 
-export default function SendToContabilDrawer({ open, data, onClose }: SendToContabilDrawerProps) {
-  const [metodo, setMetodo] = useState<Metodo>('email');
-  const [pacote, setPacote] = useState<PacoteSelecao>({
-    xmlAutorizadas: true,
-    danfeAutorizadas: false,
-    xmlNfse: true,
-    relatorioSummary: true,
-    eventos: true,
-  });
+const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
 
-  if (!open || !data) return null;
+export default function SendToContabilDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // '' = a competência padrão do servidor (o mês anterior, o fechamento que o contador espera).
+  const [competencia, setCompetencia] = useState('');
+  const [recarga, setRecarga] = useState(0);
+  const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
+  const [confirma, setConfirma] = useState<Confirma | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tom: 'ok' | 'erro'; texto: string } | null>(null);
 
-  const bloqueios = data.validacoes.filter((v) => v.ok === false);
-  const warnings = data.validacoes.filter((v) => v.ok === 'warn');
-  const podeEnviar = bloqueios.length === 0 && (pacote.xmlAutorizadas || pacote.xmlNfse || pacote.relatorioSummary);
+  useEffect(() => {
+    if (!open) {
+      setCompetencia('');
+      setConfirma(null);
+      setMsg(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    setEstado({ fase: 'carregando' });
+    const q = competencia ? `?competencia=${encodeURIComponent(competencia)}` : '';
+    fetch(`/fiscal/contabilidade/resumo${q}`, {
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+      signal: ctrl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((dados: ContabilResumo) => setEstado({ fase: 'pronto', dados }))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setEstado({ fase: 'erro' });
+      });
+    return () => ctrl.abort();
+  }, [open, competencia, recarga]);
+
+  if (!open) return null;
+
+  const dados = estado.fase === 'pronto' ? estado.dados : null;
+  const c = dados?.conteudo;
+  const periodo = dados?.competencias.find((x) => x.valor === dados.competencia)?.rotulo ?? '';
+  const semNada = !c || c.nfe + c.nfce + c.canceladas === 0;
+  const motivoZip = !dados ? '' : !dados.podeEnviar ? 'Sem permissão para tirar o pacote do sistema'
+    : semNada ? 'Nenhuma nota autorizada ou cancelada no período' : '';
+  const motivoEmail = motivoZip || (dados && !dados.contador ? 'Cadastre o contador em Fiscal › Configurações' : '');
+
+  const confirmar = async () => {
+    if (!dados || !confirma) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (confirma === 'zip') {
+        const res = await fetch(`/fiscal/contabilidade/pacote?competencia=${dados.competencia}`, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/zip, application/json' },
+        });
+        if (!res.ok || (res.headers.get('Content-Type') ?? '').includes('json')) {
+          const corpo = await res.json().catch(() => ({}));
+          setMsg({ tom: 'erro', texto: corpo.message ?? 'Não foi possível montar o pacote.' });
+        } else {
+          const url = URL.createObjectURL(await res.blob());
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `xml-contador-${dados.competencia}.zip`;
+          a.click();
+          URL.revokeObjectURL(url);
+          setMsg({ tom: 'ok', texto: `Pacote de ${periodo} gerado para download.` });
+        }
+      } else {
+        const res = await fetch('/fiscal/contabilidade/enviar', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf() },
+          body: JSON.stringify({ competencia: dados.competencia, reenviar: dados.jaEnviadoEm !== null }),
+        });
+        const corpo = await res.json().catch(() => ({}));
+        setMsg({ tom: res.ok ? 'ok' : 'erro', texto: corpo.message ?? 'Não foi possível enviar o pacote.' });
+        setRecarga((n) => n + 1);
+      }
+    } catch {
+      setMsg({ tom: 'erro', texto: 'Não foi possível concluir. Verifique a conexão e tente de novo.' });
+    } finally {
+      setBusy(false);
+      setConfirma(null);
+    }
+  };
+
+  const irPara = (goto: string) => {
+    onClose();
+    router.visit(goto);
+  };
 
   return (
-    <DrawerBase
-      open={open}
-      onClose={onClose}
-      ariaLabel="Enviar para contabilidade"
-      width={760}
-      dataReady={data}
-      header={
-        <div>
-          <small>Fechamento mensal</small>
-          <h2>Enviar p/ contabilidade — {data.periodoCorrente}</h2>
-          <small style={{ color: 'var(--fx-text-mute)' }}>
-            Contador: <b>{data.contadorNome}</b> · {data.destinatarioPadrao}
-          </small>
-        </div>
-      }
-      footer={
-        <>
-          {warnings.length > 0 && (
-            <small style={{ color: 'var(--warn)' }}>
-              ⚠ {warnings.length} aviso{warnings.length > 1 ? 's' : ''} (não bloqueia)
-            </small>
-          )}
-          <div className="fx-drawer-f-r">
-            <Button type="button" {...btnProps('ghost')} onClick={onClose}>Cancelar</Button>
-            <Button
-              type="button"
-              {...btnProps('primary')}
-              disabled={!podeEnviar}
-              title={!podeEnviar ? 'Resolver bloqueios + selecionar pelo menos 1 item do pacote' : 'Em breve · envio automático em preparação'}
-            >
-              <Archive size={12} /> Gerar e enviar pacote
-            </Button>
-          </div>
-        </>
-      }
-    >
-      {/* 1. Validações */}
-      <section className="fx-drawer-sec">
-        <h4>Validações pré-envio</h4>
-        <ul className="fx-validacoes">
-          {data.validacoes.map((v, i) => (
-            <li key={i} className={`fx-validacao ${v.ok === true ? 'ok' : v.ok === false ? 'bad' : 'warn'}`}>
-              {v.ok === true ? <CheckCircle2 size={14} /> : <ShieldAlert size={14} />}
-              <span>{v.label}</span>
-              {v.action && v.goto && (
-                <a
-                  href={v.goto}
-                  className="fx-link"
-                  style={{ marginLeft: 'auto', fontSize: 11 }}
-                  onClick={(e) => { e.preventDefault(); /* TODO[CL] router.visit(v.goto) */ }}
-                >
-                  {v.action} <ExternalLink size={10} />
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-        {bloqueios.length > 0 && (
-          <div className="fx-drawer-rej" style={{ marginTop: 10 }}>
-            ↳ Resolver bloqueios antes de enviar ({bloqueios.length} críticos)
-          </div>
-        )}
-      </section>
-
-      {/* 2. Método */}
-      <section className="fx-drawer-sec">
-        <h4>Método de entrega</h4>
-        <RadioGroup
-          className="fx-metodo-grid"
-          value={metodo}
-          onValueChange={(v) => setMetodo(v as Metodo)}
-        >
-          {(['email', 'sftp', 'download'] as Metodo[]).map((m) => (
-            // htmlFor → clicar no card inteiro ativa o RadioGroupItem (botão labelable)
-            <label key={m} htmlFor={`metodo-${m}`} className={`fx-metodo-card ${metodo === m ? 'active' : ''}`}>
-              <RadioGroupItem id={`metodo-${m}`} value={m} />
-              <div>
-                {m === 'email' && <><Mail size={14} /> <b>E-mail anexo</b><small>Envia ZIP pro {data.destinatarioPadrao}</small></>}
-                {m === 'sftp' && <><Archive size={14} /> <b>SFTP do contador</b><small>Configure a credencial em Fiscal → Configurações</small></>}
-                {m === 'download' && <><FileText size={14} /> <b>Download manual</b><small>Baixa o ZIP pra você enviar manualmente</small></>}
+    <>
+      <DrawerBase
+        open={open}
+        onClose={onClose}
+        ariaLabel="Enviar para contabilidade"
+        width={520}
+        closeOnEsc={!confirma}
+        header={
+          <div data-contract="contabil-drawer">
+            <h2>Enviar p/ contabilidade</h2>
+            {dados && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <small style={{ color: 'var(--fx-text-mute)' }}>Competência</small>
+                <Select value={dados.competencia} onValueChange={setCompetencia}>
+                  <SelectTrigger size="sm" aria-label="Competência do pacote" style={{ width: 170 }}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dados.competencias.map((o) => <SelectItem key={o.valor} value={o.valor}>{o.rotulo}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <small style={{ color: 'var(--fx-text-mute)' }}>
+                  · {dados.contador ? dados.contador.email : 'sem contador cadastrado'}
+                </small>
               </div>
-            </label>
-          ))}
-        </RadioGroup>
-      </section>
+            )}
+          </div>
+        }
+        footer={
+          <>
+            {msg && (
+              <small role="status" data-contract="contabil-msg" style={{ color: msg.tom === 'ok' ? 'var(--fx-text-dim)' : 'var(--bad)' }}>
+                {msg.texto}
+              </small>
+            )}
+            <div className="fx-drawer-f-r">
+              <Button
+                type="button"
+                {...btnProps('primary')}
+                disabled={!dados || !!motivoEmail}
+                title={motivoEmail || undefined}
+                onClick={() => setConfirma('email')}
+                data-acao="contabil-email"
+              >
+                Enviar por e-mail
+              </Button>
+              <Button
+                type="button"
+                {...btnProps('ghost')}
+                disabled={!dados || !!motivoZip}
+                title={motivoZip || undefined}
+                onClick={() => setConfirma('zip')}
+                data-acao="contabil-zip"
+              >
+                Baixar pacote (ZIP)
+              </Button>
+            </div>
+          </>
+        }
+      >
+        {estado.fase === 'carregando' && <p className="fx-drawer-hint" role="status">Carregando o pacote do mês…</p>}
+        {estado.fase === 'erro' && <p className="fx-drawer-hint" role="alert">Não foi possível carregar o pacote da contabilidade.</p>}
+        {dados && c && (
+          <>
+            <section className="fx-drawer-sec">
+              <h4>Pré-checagem do pacote</h4>
+              <div className="fx-list">
+                {dados.validacoes.map((v, i) => (
+                  <div className="fx-list-i" key={i}>
+                    <span style={{ color: v.ok === true ? 'var(--fx-text-dim)' : v.ok === 'warn' ? 'var(--warn)' : 'var(--bad)' }}>
+                      {v.ok === true ? '✓ ' : v.ok === 'warn' ? '⚠ ' : '✕ '}{v.label}
+                    </span>
+                    {v.action && v.goto && (
+                      <Button type="button" variant="cowork-ghost" onClick={() => irPara(v.goto as string)}>{v.action}</Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
 
-      {/* 3. Pacote */}
-      <section className="fx-drawer-sec">
-        <h4>O que entra no pacote</h4>
-        <ul className="fx-pacote-list">
-          <li>
-            <label htmlFor="pkg-xml-autorizadas">
-              <Checkbox
-                id="pkg-xml-autorizadas"
-                checked={pacote.xmlAutorizadas}
-                onCheckedChange={(c) => setPacote({ ...pacote, xmlAutorizadas: c === true })}
-              />
-              <span><b>{data.totalsByPeriodo.autorizadas}</b> XMLs NF-e/NFC-e autorizadas</span>
-            </label>
-          </li>
-          <li>
-            <label htmlFor="pkg-danfe-autorizadas">
-              <Checkbox
-                id="pkg-danfe-autorizadas"
-                checked={pacote.danfeAutorizadas}
-                onCheckedChange={(c) => setPacote({ ...pacote, danfeAutorizadas: c === true })}
-              />
-              <span>{data.totalsByPeriodo.autorizadas} DANFEs PDF <small className="fx-mut">(pesado · normalmente contador não precisa)</small></span>
-            </label>
-          </li>
-          <li>
-            <label htmlFor="pkg-xml-nfse">
-              <Checkbox
-                id="pkg-xml-nfse"
-                checked={pacote.xmlNfse}
-                onCheckedChange={(c) => setPacote({ ...pacote, xmlNfse: c === true })}
-              />
-              <span><b>{data.totalsByPeriodo.nfse}</b> XMLs NFS-e</span>
-            </label>
-          </li>
-          <li>
-            <label htmlFor="pkg-eventos">
-              <Checkbox
-                id="pkg-eventos"
-                checked={pacote.eventos}
-                onCheckedChange={(c) => setPacote({ ...pacote, eventos: c === true })}
-              />
-              <span><b>{data.totalsByPeriodo.eventos}</b> Eventos (CC-e · cancelamentos · inutilizações)</span>
-            </label>
-          </li>
-          <li>
-            <label htmlFor="pkg-relatorio-summary">
-              <Checkbox
-                id="pkg-relatorio-summary"
-                checked={pacote.relatorioSummary}
-                onCheckedChange={(c) => setPacote({ ...pacote, relatorioSummary: c === true })}
-              />
-              <span>Relatório summary PDF (totais + rejeições + alertas certificado)</span>
-            </label>
-          </li>
-        </ul>
-      </section>
+            <section className="fx-drawer-sec">
+              <h4>Conteúdo</h4>
+              <dl className="fx-kv" data-contract="contabil-conteudo">
+                <dt>NF-e autorizadas</dt><dd>{c.nfe}</dd>
+                <dt>NFC-e autorizadas</dt><dd>{c.nfce}</dd>
+                <dt>Canceladas</dt><dd>{c.canceladas}</dd>
+              </dl>
+            </section>
 
-      {/* 4. Histórico */}
-      {data.history.length > 0 && (
-        <section className="fx-drawer-sec">
-          <h4>Histórico de envios <span className="fx-sec-count">{data.history.length}</span></h4>
-          <ul className="fx-emails">
-            {data.history.map((h) => (
-              <li key={h.id}>
-                <div>
-                  <b>{h.periodo}</b>
-                  <small>{h.metodo === 'email' ? 'e-mail' : h.metodo === 'sftp' ? 'SFTP' : 'download'} · {h.destino} · {formatBytes(h.pacote)}</small>
+            <section className="fx-drawer-sec">
+              <h4>Histórico de envios</h4>
+              {dados.historico.length === 0 ? (
+                <p className="fx-drawer-hint">Nenhum pacote enviado por e-mail ainda.</p>
+              ) : (
+                <div className="fx-list">
+                  {dados.historico.map((h) => (
+                    <div className="fx-list-i" key={h.competencia}>
+                      <span><b>{h.periodo}</b><br />e-mail · {h.email}</span>
+                      <span style={h.status === 'enviado' ? undefined : { color: 'var(--bad)' }}>
+                        {h.status === 'enviado' ? `${h.em ?? ''} · ${h.qtd} XML · ${formatBytes(h.bytes)}` : `falhou ${h.em ?? ''}`}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <div className="fx-email-meta">
-                  <span className="fx-mut">{h.enviadoEm}</span>
-                  <span className={`fx-sefaz ${h.status === 'enviado' ? 'ok' : h.status === 'falha' ? 'bad' : 'warn'} compact`}>
-                    <span className="lbl">{h.status}</span>
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+              )}
+            </section>
+          </>
+        )}
+      </DrawerBase>
+
+      {confirma && dados && c && (
+        <ConfirmaSaida
+          titulo={confirma === 'email' ? `Enviar pacote de ${periodo} para ${dados.contador?.email ?? ''}` : `Baixar pacote de ${periodo}`}
+          botao={confirma === 'email' ? 'Enviar' : 'Baixar ZIP'}
+          leva={[
+            `XML de ${c.nfe} NF-e e ${c.nfce} NFC-e autorizadas${c.canceladas ? ` e ${c.canceladas} canceladas` : ''}`,
+            'Nome ou razão social, CPF/CNPJ e endereço do destinatário de cada nota',
+          ]}
+          jaEnviado={confirma === 'email' ? dados.jaEnviadoEm : null}
+          aviso={confirma === 'email'
+            ? 'Confira o destinatário: o pacote vai para fora da empresa.'
+            : 'O arquivo sai do sistema: guarde e compartilhe só com quem precisa.'}
+          busy={busy}
+          onConfirm={confirmar}
+          onClose={() => setConfirma(null)}
+        />
       )}
-    </DrawerBase>
+    </>
+  );
+}
+
+/** Confirmação de saída do pacote — mesma forma do `LoteSaidaModal` (inline, sem portal). */
+function ConfirmaSaida({ titulo, botao, leva, jaEnviado, aviso, busy, onConfirm, onClose }: {
+  titulo: string;
+  botao: string;
+  leva: string[];
+  jaEnviado: string | null;
+  aviso: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [busy, onClose]);
+
+  return (
+    <div className="fx-drawer-bg" style={{ zIndex: 60 }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+        data-contract="contabil-confirma"
+        style={{
+          background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10,
+          padding: '14px 16px', width: 460, maxWidth: '92vw', margin: '12vh auto',
+          display: 'flex', flexDirection: 'column', gap: 12,
+        }}
+      >
+        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <h3 style={{ margin: 0, fontSize: 'var(--fs-5, 15px)', fontWeight: 600 }}>{titulo}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Fechar"
+            style={{ background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--text-mute)' }}
+          >
+            <X size={16} />
+          </button>
+        </header>
+        <div>
+          <p style={{ margin: '0 0 4px', fontSize: 'var(--fs-2, 12px)', color: 'var(--text-mute)' }}>Leva:</p>
+          <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3, fontSize: 'var(--fs-3, 13px)', color: 'var(--text-dim)' }}>
+            {leva.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        </div>
+        {jaEnviado && (
+          <p style={{ margin: 0, fontSize: 'var(--fs-3, 13px)', color: 'var(--warn)' }}>
+            Este pacote já foi enviado em {jaEnviado}. Confirmar envia de novo.
+          </p>
+        )}
+        <p style={{ margin: 0, fontSize: 'var(--fs-3, 13px)', color: 'var(--text-dim)' }}>{aviso}</p>
+        <footer style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Button type="button" variant="cowork-ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button type="button" onClick={onConfirm} disabled={busy}>{busy ? 'Processando…' : botao}</Button>
+        </footer>
+      </div>
+    </div>
   );
 }

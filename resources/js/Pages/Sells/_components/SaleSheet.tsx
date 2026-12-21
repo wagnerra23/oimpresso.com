@@ -42,6 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
+import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
@@ -154,8 +155,6 @@ const PAYMENT_METHODS_OPTIONS = [
   { value: 'other', label: 'Outros' },
 ];
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
-
 function getCsrfToken(): string {
   const meta = document.querySelector('meta[name="csrf-token"]');
   return meta?.getAttribute('content') ?? '';
@@ -256,7 +255,7 @@ export default function SaleSheet({
   const [paymentDraft, setPaymentDraft] = useState({
     amount: '',
     method: 'custom_pay_1',
-    paid_on: todayISO(),
+    paid_on: hojeLocal(),
     note: '',
   });
 
@@ -322,7 +321,7 @@ export default function SaleSheet({
       }
       // Sucesso — fecha form, reseta draft, refetcha sheet, notifica Index.
       setShowAddPayment(false);
-      setPaymentDraft({ amount: '', method: 'custom_pay_1', paid_on: todayISO(), note: '' });
+      setPaymentDraft({ amount: '', method: 'custom_pay_1', paid_on: hojeLocal(), note: '' });
       await fetchData();
       onSaleChanged?.();
     } catch (err) {

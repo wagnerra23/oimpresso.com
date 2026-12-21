@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-21"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -122,6 +122,31 @@ título fica **parcial** com 600,00 em aberto (e bruto − Σ baixas = 600,00), 
 
 Status: 🧪
 
+## UC-FJV-04 · Venda gravada já com uma parte paga: o pago da hora vira baixa `[V0]` `[must]`
+**Dado** uma venda de 156,23 gravada pela tela com 50,00 recebidos na hora (o core cria a venda sem
+`payment_status`, grava o pagamento e só então marca `partial`) **Quando** o título nasce **Então** o
+pagamento vira baixa, o título fica **parcial** com 106,23 em aberto (e bruto − Σ baixas = 106,23), a
+entrada vai para o caixa, e re-sincronizar não baixa o mesmo pagamento de novo, com a D2 desligada ou ligada.
+
+Status: 🧪
+
+## UC-FJV-05 · Pagamento que não cabe no aberto não é baixado por cima `[V0]` `[must]`
+**Dado** uma venda a prazo de 100,00 cujo título já foi baixado em 70,00 por outro caminho, sem vínculo com
+pagamento (compensação de devolução, baixa manual), e um pagamento de 60,00 da venda sem baixa **Quando** o
+título é re-sincronizado **Então** o pagamento **não** é baixado (não cabe nos 30,00 em aberto): Σ baixas
+continua 70,00, o aberto continua 30,00 e não entra nada no caixa. O caso fica registrado para conferência. Pagamento zerado também não vira baixa.
+
+Status: 🧪
+
+## UC-FJV-06 · Comando regulariza as vendas antigas com pagamento sem baixa `[V0]` `[must]`
+**Dado** uma venda antiga a receber de 300,00 com um pagamento de 120,00 sem baixa (gravada antes do UC-FJV-04)
+**Quando** roda `financeiro:baixar-pagamentos-sem-baixa --business=N` **Então** sem `--apply` ele só mostra o
+aberto antes → depois e não grava nada; com `--apply` o pagamento vira baixa, o título fica **parcial** com
+180,00 em aberto (bruto − Σ baixas = 180,00) e a entrada vai para o caixa; rodar de novo não duplica; a outra
+empresa não é tocada; sem `--business` ele recusa. A regra de quais pagamentos baixar é a do UC-FJV-05.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -173,6 +198,9 @@ Status: 🧪
 | UC-FJV-01 | D2 desligada: venda a prazo recebida termina com título cancelado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-02 | D2 ligada: venda a prazo recebida termina com título quitado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-03 | Pagamento parcial deixa o título parcial com o aberto certo | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-04 | Venda gravada já com uma parte paga: o pago da hora vira baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-05 | Pagamento que não cabe no aberto não é baixado por cima | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-06 | Comando regulariza as vendas antigas com pagamento sem baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
@@ -1434,5 +1462,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-21 · [M+C] Revalidado contra a tela de 2026-12-18 (#12700, UC-JUNICA-65): a mudança só abre a conta a pagar preenchida pela Jana e não toca os casos de baixa, caixa e jornada da venda.
+- 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. O replay só baixa pagamento que cabe no aberto (UC-FJV-05), para não contar em dobro o que já foi baixado por compensação de devolução. As vendas antigas se regularizam pelo comando `financeiro:baixar-pagamentos-sem-baixa` (UC-FJV-06, simula por padrão). Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.

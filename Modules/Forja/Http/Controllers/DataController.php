@@ -386,7 +386,7 @@ class DataController extends Controller
                         'style'    => 'background-color:' . $background_color,
                         'active'   => request()->segment(1) === 'forja' || $segmento_ativo,
                         'group'    => 'equipe',
-                        'shortcut' => 'G F',
+                        'shortcut' => 'G J', // o protótipo não dá letra à Forja; G F é do Financeiro (sidebar.jsx). Era G F, repetido: não ligava em nenhum dos dois
                         'ghosts'   => [
                             ['key' => 'triagem',     'label' => 'Triagem',     'href' => '/forja'],
                             ['key' => 'backlog-f',   'label' => 'Backlog',     'href' => '/forja/backlog'],

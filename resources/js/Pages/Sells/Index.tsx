@@ -883,7 +883,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   }, [rows]);
 
   // KPI hero — Faturado hoje (deriva de transaction_date === hoje + paid).
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => hojeLocal(), []);
   const kpiToday = useMemo(() => {
     const today = rows.filter((r) => r.transaction_date?.slice(0, 10) === todayIso);
     const total = today.reduce((s, r) => s + r.final_total, 0);

@@ -40,7 +40,9 @@ interface Computador {
   dt_ultimo_acesso: string | null; bloqueado: boolean;
 }
 interface Assinatura {
-  limite_maquinas: number | null; fim: string | null; dias_restantes: number | null;
+  // Da assinatura do RecurringBilling (decisão [W] 2026-12-21). null = ninguém informou.
+  licencas_contratadas: number | null; assinatura_rb: boolean;
+  fim: string | null; dias_restantes: number | null;
   em_uso: number; bloqueadas: number;
 }
 interface Permissoes { empresa: boolean; gerenciar: boolean }
@@ -243,28 +245,28 @@ function BlocoAssinatura({ assinatura }: { assinatura?: Assinatura }) {
   );
 }
 
-// Cartão de licenças: em uso (máquinas liberadas) contra o limite do pacote. Limite 0 = ilimitado;
-// sem assinatura ativa não há limite a comparar, e o cartão diz isso em vez de sumir. A API não
-// aplica o limite, então "acima do limite" é aviso, não erro.
+// Cartão de licenças: em uso (máquinas liberadas) contra as contratadas na assinatura do RB.
+// Sem assinatura no RB, ou sem o número informado, não há o que comparar, e o cartão diz isso em
+// vez de sumir. A API não aplica o número, então "acima do contratado" é aviso, não erro.
 function CartaoLicencas({ assinatura }: { assinatura?: Assinatura }) {
   if (!assinatura) return null;
-  const { limite_maquinas: limite, em_uso: emUso, bloqueadas } = assinatura;
-  const temLimite = limite !== null && limite > 0;
-  const livres = temLimite ? Math.max(0, limite - emUso) : null;
-  const excesso = temLimite ? Math.max(0, emUso - limite) : 0;
-  const limiteTxt = limite === null ? 'Sem assinatura ativa' : limite === 0 ? 'Ilimitado' : String(limite);
+  const { licencas_contratadas: contratadas, assinatura_rb: temAssinatura, em_uso: emUso, bloqueadas } = assinatura;
+  const temNumero = temAssinatura && contratadas !== null;
+  const livres = temNumero ? Math.max(0, contratadas - emUso) : null;
+  const excesso = temNumero ? Math.max(0, emUso - contratadas) : 0;
+  const contratadasTxt = !temAssinatura ? 'Sem assinatura no RB' : contratadas === null ? 'Não informado' : String(contratadas);
   return (
     <section data-contract="licencas" className="rounded-md border p-4" aria-labelledby="oi-emp-licencas">
       <h3 id="oi-emp-licencas" className="font-semibold">Licenças</h3>
       <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Numero rotulo="Em uso" valor={String(emUso)} dica="Máquinas liberadas, que abrem o Office Impresso." />
-        <Numero rotulo="Limite do pacote" valor={limiteTxt} pequeno={!temLimite} />
+        <Numero rotulo="Contratadas" valor={contratadasTxt} pequeno={!temNumero} dica="Informado na assinatura da cobrança recorrente." />
         <Numero rotulo="Livres" valor={livres === null ? '—' : String(livres)} destaque={livres !== null && livres > 0} />
         <Numero rotulo="Bloqueadas" valor={String(bloqueadas)} dica="Inclui máquina nova esperando aprovação." />
       </dl>
       {excesso > 0 && (
         <p role="status" className="mt-3 text-sm text-destructive">
-          {excesso} {excesso === 1 ? 'máquina liberada' : 'máquinas liberadas'} acima do limite do pacote.
+          {excesso} {excesso === 1 ? 'máquina liberada' : 'máquinas liberadas'} acima do contratado.
         </p>
       )}
     </section>

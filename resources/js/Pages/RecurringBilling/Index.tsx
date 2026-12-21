@@ -117,6 +117,8 @@ interface SubRow {
   paid: number;
   missed: number;
   ltv: number;
+  // Licenças do Office Impresso contratadas (decisão [W] 2026-12-21). null = não informado.
+  licencas?: number | null;
   contact: { name: string; phone: string; email: string | null };
   note: { body: string; by: string; at: string | null } | null;
   // type = efetivo (o da assinatura ou o herdado do plano); origem diz de onde veio; nota = o que a assinatura gravou.
@@ -1802,6 +1804,7 @@ function EditSubscriptionDrawer({
   const [ciclo, setCiclo] = useState(cicloInicial);
   const [forma, setForma] = useState(sub.method === 'card' ? 'cartao' : (sub.method ?? 'boleto'));
   const [nota, setNota] = useState(() => notaDeGravada(sub.fiscal?.nota));
+  const [licencas, setLicencas] = useState(sub.licencas != null ? String(sub.licencas) : '');
   // Tipo do plano para o rótulo "Herdar": quando a assinatura herda, o efetivo é o do plano.
   const planoFiscal = sub.fiscal?.plano_type ?? null;
   const [submitting, setSubmitting] = useState(false);
@@ -1816,6 +1819,7 @@ function EditSubscriptionDrawer({
       ciclo,
       forma_pagamento: forma,
       nota: notaParaPayload(nota),
+      licencas_contratadas: licencas.trim() === '' ? null : Number(licencas),
     };
     router.put(
       `/recurring-billing/${sub.id}`,
@@ -1835,7 +1839,8 @@ function EditSubscriptionDrawer({
     );
   }
 
-  const canSubmit = valor !== '' && Number(valor) > 0 && notaValida(nota);
+  const licencasValidas = licencas.trim() === '' || (/^\d+$/.test(licencas.trim()) && Number(licencas) >= 1 && Number(licencas) <= 999);
+  const canSubmit = valor !== '' && Number(valor) > 0 && notaValida(nota) && licencasValidas;
 
   return (
     <Sheet
@@ -1902,6 +1907,30 @@ function EditSubscriptionDrawer({
                 </SelectContent>
               </Select>
               <FieldError>{errors.forma_pagamento}</FieldError>
+            </div>
+
+            {/* Licenças do Office Impresso contratadas — UC-RBSUB-19 (decisão [W] 2026-12-21) */}
+            <div>
+              <Label htmlFor="ed-licencas" className="cw-label">
+                Licenças contratadas
+              </Label>
+              <Input
+                variant="cowork"
+                id="ed-licencas"
+                type="number"
+                step="1"
+                min="1"
+                max="999"
+                inputMode="numeric"
+                value={licencas}
+                onChange={(e) => setLicencas(e.target.value)}
+                placeholder="Não informado"
+                aria-describedby="ed-licencas-dica"
+              />
+              <p id="ed-licencas-dica" className="mt-1 text-xs text-muted-foreground">
+                Quantas máquinas do Office Impresso o cliente pode usar. Vazio = não informado.
+              </p>
+              <FieldError>{errors.licencas_contratadas ?? (licencasValidas ? undefined : 'Use um número inteiro de 1 a 999.')}</FieldError>
             </div>
 
             {/* Nota fiscal da assinatura (metadata.nota) — UC-RBSUB-13 */}

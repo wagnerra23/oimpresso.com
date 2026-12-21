@@ -195,8 +195,8 @@ charter não a bloqueia.
 
 **O selo ACOMPANHA o número — nunca o esconde nem o substitui.** Esta é a metade do contrato
 que decide se a saída (a) é honesta: um selo que ocultasse a superfície viraria a saída (b)
-disfarçada — e a (b) é justamente a saída que o agente recusou acima, pelo CU-FISC-16. O `contabilData` continua exibindo os números do pacote; o
-que muda é que agora a tela diz de onde eles vêm. (Até 2026-11-06 o exemplo era o `writeOffSummary`,
+disfarçada — e a (b) é justamente a saída que o agente recusou acima, pelo CU-FISC-16. O `contabilData` continuava exibindo os números do pacote; o
+que mudava era a tela dizer de onde eles vinham. (Em 2026-12-18 o pacote virou leitura real, UC-FNFE-94, e o selo de `contabil` passou a `leitura real`.) (Até 2026-11-06 o exemplo era o `writeOffSummary`,
 retirado da tela pela decisão [W] B10 da auditoria Fiscal: a baixa por incobrabilidade é assunto do Financeiro.)
 
 **A procedência é DECLARADA PELO CONTROLLER, nunca inferida na tela.** O motivo é medido:
