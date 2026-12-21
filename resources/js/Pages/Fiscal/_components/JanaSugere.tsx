@@ -23,14 +23,16 @@ import type { DetalheEstado } from '../_lib/nota-detalhe';
 interface JanaSugereProps {
   cstat: number;
   motivo: string | null;
+  /** 55 (NF-e) ou 65 (NFC-e). */
+  modelo: number;
   transactionId: number | null;
   detalhe: DetalheEstado;
   onRetransmitir: () => void;
   ocupado: boolean;
 }
 
-export default function JanaSugere({ cstat, motivo, transactionId, detalhe, onRetransmitir, ocupado }: JanaSugereProps) {
-  const sugestao = sugestaoSefaz(cstat, motivo);
+export default function JanaSugere({ cstat, motivo, modelo, transactionId, detalhe, onRetransmitir, ocupado }: JanaSugereProps) {
+  const sugestao = sugestaoSefaz(cstat, motivo, modelo);
   if (!sugestao) return null;
 
   const dados = detalhe.fase === 'pronto' ? detalhe.dados : null;
@@ -47,11 +49,18 @@ export default function JanaSugere({ cstat, motivo, transactionId, detalhe, onRe
   const botoes = sugestao.acoes.flatMap((acao) => {
     switch (acao) {
       case 'retransmitir':
+        // Sem venda ligada o servidor recusa a retransmissão (`NfeService::retransmitirInterno`, passo 4).
+        if (!transactionId) return [];
         return [
           <Button key={acao} type="button" {...btnProps('ghost')} onClick={onRetransmitir} disabled={ocupado}>
             Retransmitir
           </Button>,
         ];
+      case 'abrir-venda':
+        // `?open=` abre a venda na lista já com a seção fiscal, onde ficam "Emitir NFC-e" e "Emitir NFe".
+        return transactionId
+          ? [<Button key={acao} asChild {...btnProps('primary')}><a href={`/sells?open=${transactionId}`}>Abrir a venda</a></Button>]
+          : [];
       case 'abrir-produto':
         if (item?.produtoId) {
           return [
@@ -94,6 +103,9 @@ export default function JanaSugere({ cstat, motivo, transactionId, detalhe, onRe
   // Aviso ao cliente sugerido, mas sem celular nem e-mail liberado no cadastro: diz por quê.
   const semCanal = sugestao.acoes.includes('avisar-cliente') && cliente !== null && !temWhats && !cliente.email;
 
+  const passos = [...sugestao.passos, ...(transactionId ? sugestao.passosComVenda ?? [] : [])];
+  const semVenda = sugestao.acoes.includes('retransmitir') && !transactionId;
+
   return (
     <div className="fx-action-card" data-contract="jana-sugere">
       <div className="fx-action-h">
@@ -106,7 +118,7 @@ export default function JanaSugere({ cstat, motivo, transactionId, detalhe, onRe
         </div>
       </div>
       <ol className="fx-action-steps">
-        {sugestao.passos.map((s, i) => (
+        {passos.map((s, i) => (
           <li key={i}>
             <span className="fx-action-n">{i + 1}</span>
             <span>{s}</span>
@@ -116,6 +128,9 @@ export default function JanaSugere({ cstat, motivo, transactionId, detalhe, onRe
       {botoes.length > 0 && <div className="fx-action-btns">{botoes}</div>}
       {semCanal && (
         <p className="fx-drawer-hint">O cliente não tem celular nem e-mail liberado para aviso no cadastro.</p>
+      )}
+      {semVenda && (
+        <p className="fx-drawer-hint">Esta nota não está ligada a uma venda, por isso não dá para retransmitir por aqui. Fale com o suporte.</p>
       )}
       <small className="fx-action-foot">fonte: tabela de códigos da SEFAZ</small>
     </div>
