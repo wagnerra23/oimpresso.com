@@ -134,7 +134,38 @@ it('UC-EMP-04 · a ficha traz versões e o último acesso da máquina mais recen
     }
 });
 
+it('UC-EMP-25 · o cartão de licenças conta as liberadas em uso e as bloqueadas à parte', function () {
+    oiFichaFlag(true);
+    $biz = (int) $this->oiFichaCliente->id;
+    $this->actingAs(oiFichaUser($this));
+    // No CT 100 o banco persiste: mede o antes e compara o delta, não o absoluto.
+    $antes = oiFichaParcial($this, $biz, 'assinatura')->json('props.assinatura');
+
+    oiFichaMaquina($this, $biz, ['bloqueado' => 0]);
+    oiFichaMaquina($this, $biz, ['bloqueado' => 0]);
+    oiFichaMaquina($this, $biz, ['bloqueado' => 1]);
+
+    $depois = oiFichaParcial($this, $biz, 'assinatura')->json('props.assinatura');
+
+    expect($depois['em_uso'] - $antes['em_uso'])->toBe(2);
+    expect($depois['bloqueadas'] - $antes['bloqueadas'])->toBe(1);
+    expect(array_keys($depois))->toEqual(['limite_maquinas', 'fim', 'dias_restantes', 'em_uso', 'bloqueadas']);
+});
+
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
+
+it('UC-EMP-28 · [T0] a mensalidade da ficha é adiada e é só { situacao }', function () {
+    oiFichaFlag(true);
+    config(['officeimpresso.mensalidade_business_id' => 0]);
+    $this->actingAs(oiFichaUser($this));
+    $url = '/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id;
+
+    $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->missing('mensalidade'));
+
+    $r = oiFichaParcial($this, (int) $this->oiFichaCliente->id, 'mensalidade');
+
+    expect($r->json('props.mensalidade'))->toBe(['situacao' => 'sem_vinculo']);
+});
 
 function oiFichaFlag(bool $ligada): void
 {

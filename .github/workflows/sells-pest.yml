@@ -610,6 +610,9 @@ jobs:
         # 2026-12-13 — + SellsEditV3ConverterAprovaContratoTest (UC-V422): transformar o orçamento da V3 em venda roda a
         # ação de aprovar do processo do modelo (mesmo motor do botão) e cria 1 OS por item; venda final editada de novo
         # não reaprova; sem processo ou no venda_com_producao a etapa não muda. Tabelas do PCP: esta lane. NASCE SEM RUN.
+        # 2026-12-21 — + SellsEditV3RascunhoCondicionalTest (UC-V440..V442): rascunho reaberto na V3 com desconto em R$
+        # por unidade e transformado em venda com o pagamento (paid/partial/due, 270,00 conta à mão); salvar sem
+        # transformar não grava pagamento; rascunho de PDV volta por redirect. Tenant 98. NASCE SEM RUN.
         # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
         # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
@@ -705,6 +708,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
             tests/Feature/Sells/SellsEditV3TransporteContratoTest.php \
             tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
+            tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \

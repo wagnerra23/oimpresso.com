@@ -36,8 +36,15 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 
 ## Goals
 
-- Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último acesso e situação.
-- Pacote e assinatura só quando existem: limite (0 = "Ilimitado"), data final e dias restantes.
+- Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último contato e situação.
+- Data final e dias restantes só quando a assinatura existe.
+- Cartão **Licenças** (pedido [W] 2026-12-21): em uso (máquinas liberadas) · limite do pacote
+  (0 = "Ilimitado", sem assinatura = "Sem assinatura ativa") · livres · bloqueadas, e aviso quando há
+  mais máquinas liberadas que o limite.
+- "Último contato", não "último acesso": a API grava a data quando a máquina procura o servidor e só
+  depois confere o bloqueio. Máquina bloqueada com contato aparece como "recusado".
+- Situação da mensalidade ao lado do status: "Em dia", "Em atraso" ou "Sem mensalidade vinculada" — só a
+  palavra, lida da empresa das mensalidades pelo CNPJ (decisão [W] 2026-12-21, UC-EMP-28).
 - Tabela das máquinas da empresa com status e link de log; "Ver log da empresa"; "Ver pacote".
 - "Editar" (caminho do banco, versão obrigatória, versão disponível) e "Bloquear/Liberar empresa", só para
   quem tem `officeimpresso.empresa.gerenciar` na operadora.
@@ -52,6 +59,8 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 ## Anti-hooks
 
 - ❌ Não serializa `Licenca_Computador` nem `Business`: DTOs explícitos (empresa-parity item 45).
+- ❌ A mensalidade não traz valor, vencimento, número de fatura nem contato: a prop é `{ situacao }` e só.
+  E não vira "Em dia" sem ter sido conferida — sem CNPJ, sem contato ou sem fatura é `sem_vinculo`.
 - ❌ Não reformata a data final no navegador: ela chega formatada pelo backend com a mesma conta do
   `@format_date` ([ADR 0066](../../../../../../../memory/decisions/0066-format-date-shift-3h-preservado-legacy-clientes.md)).
 - ❌ Bloquear a empresa não é toggle cego: a tela manda `bloquear` (a intenção) e o backend recusa o
@@ -66,6 +75,9 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
   (semântica do Carbon 2); porta-se o que a Blade mostra hoje.
 - Último acesso da ficha vem da máquina mais recente, não de `business.dt_ultimo_acesso`, que não tem
   escritor (mesma decisão da lista, empresas-parity D1).
+- O limite de máquinas saiu da lista de dados da ficha e foi para o cartão Licenças, junto da conta de
+  em uso e livres, que a Blade nunca teve. A Blade também chamava de "Último Acesso" um contato que pode
+  ter sido recusado; aqui é "Último contato" (pedido [W] 2026-12-21).
 - Status com `StatusBadge kind="licenca"` (`empresa_bloqueada`/`maquina_bloqueada`/`ativa`), não um
   `kind="empresa"` novo (parity D7): os valores já existem e significam exatamente isto.
 
@@ -78,12 +90,15 @@ Officeimpresso/Empresa/Show (Inertia)
                           caminho_banco_servidor, ultimo_acesso, bloqueado, pacote_url }
   computadores: Inertia::defer → Array<{ id, dt_cadastro, user_win, pasta_instalacao, versao_exe,
                                          ip_interno, caminho_banco, dt_ultimo_acesso, bloqueado }>
-  assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null }
+  assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null, em_uso, bloqueadas }
+  mensalidade:  Inertia::defer → { situacao: 'em_dia' | 'em_atraso' | 'sem_vinculo' }
 ```
 
 ## Testes
 
 `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (lane
-`officeimpresso-pest`, MySQL, tenant 98 × 99) — UC-EMP-01, 04, 15, 19, 20, 21.
+`officeimpresso-pest`, MySQL, tenant 98 × 99) — UC-EMP-01, 04, 15, 19, 20, 21, 25.
 `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaAcoesContratoTest.php` (mesma lane) — UC-EMP-08,
 09, 16, 22, 23, 24.
+`Modules/Officeimpresso/Tests/Feature/SituacaoPagamentoTest.php` (mesma lane) — UC-EMP-28 (regra);
+o payload `{ situacao }` da ficha também é UC-EMP-28, em `ComputadoresEmpresaShowContratoTest.php`.

@@ -355,7 +355,7 @@ window.FxConfigPage = function FxConfigPage() {
         <div className="fx-card">
           <div className="fx-card-h"><span>SPED</span></div>
           <div className="fx-row"><span className="fx-row-l">Esta aba aponta pra tela dona</span><button className="fx-btn" onClick={() => U.go("fiscal-sped")}>Abrir SPED e livros</button></div>
-          <div className="fx-row"><span className="fx-row-l">Trava do download</span><span className="fx-row-v txt">sped_simples_only_lock (fail-secure) <FsProc k="spedGerador" /></span></div>
+          <div className="fx-row"><span className="fx-row-l">Trava do download</span><span className="fx-row-v txt">ligada · só superadmin libera <FsProc k="spedGerador" /></span></div>
         </div>
       )}
       <window.FxActionModal spec={modal} onClose={() => setModal(null)} />
@@ -392,7 +392,7 @@ window.FxSpedPage = function FxSpedPage() {
         <span>{anoOk ? "✓ ano ≥ 2020" : "✕ ano inválido"}</span>
         <span>✓ não-futura</span>
         <span>{aberto ? "✕ mês em aberto — fecha em " + sel.entrega : "✓ competência fechada"}</span>
-        <span>{lock ? "✕ trava sped_simples_only_lock ativa" : "✓ trava liberada (superadmin)"}</span>
+        <span>{lock ? "✕ trava do gerador ligada" : "✓ trava liberada (superadmin)"}</span>
         <label className="fx-simula" data-contract="simula-trava"><input type="checkbox" checked={!lock} onChange={() => setLock(v => !v)} /> Simular trava liberada (demonstração)</label>
       </div>
       <div className="fx-table fx-d-comfort" data-contract="panorama-sped">
