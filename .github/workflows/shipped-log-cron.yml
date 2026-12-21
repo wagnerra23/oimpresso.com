@@ -73,6 +73,13 @@ jobs:
             CYCLE=$(echo "$RESP" | jq -r '.cycle.key // empty' 2>/dev/null || true)
             SINCE=$(echo "$RESP" | jq -r '.cycle.start_date // empty' 2>/dev/null || true)
             [ -n "$CYCLE" ] && echo "→ via endpoint MCP cycle-active: cycle=$CYCLE since=$SINCE"
+            # Cycle criado ANTES de começar (start_date no futuro): a janela since..hoje sairia
+            # invertida e o cross-check reprovava (run 50328964299, 2026-12-18: W52 com início em
+            # 21/12). Até ele começar, o vivo é o cycle do shipped-log mais recente — cai no fallback.
+            if [ -n "$SINCE" ] && [[ "$SINCE" > "$(date -u +%F)" ]]; then
+              echo "→ $CYCLE só começa em $SINCE — sigo regenerando o cycle do shipped-log mais recente"
+              CYCLE=""; SINCE=""
+            fi
           fi
           LATEST=$(ls -t memory/governance/shipped/*.md 2>/dev/null | head -1 || true)
           if [ -z "$CYCLE" ] && [ -n "$LATEST" ]; then
