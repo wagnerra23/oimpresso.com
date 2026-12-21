@@ -24,7 +24,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -164,7 +164,7 @@ function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas }: Props) {
 
   return (
     <div className="pb-8">
-      <PageHeader title="Assinaturas" moduleNav description="Cobrança de todos os negócios da plataforma" />
+      <PageHeader title="Assinaturas" subtitle="Cobrança de todos os negócios da plataforma" />
 
       {/*
         A âncora do contrato fica AQUI, na posição de render, e não dentro de `KpiLinha`: o gate
