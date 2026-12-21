@@ -238,3 +238,17 @@ it('UC-CXU-28 · o cabeçalho recebe o cliente com o código do Delphi e o telef
         ->and($comCliente['cliente']['nome'])->toStartWith('Cliente VINC ');
     expect($controller->thread($semCliente->fresh())['cliente'])->toBeNull();
 });
+
+it('UC-CXU-29 · --exceto pula as conversas listadas e liga as outras', function () {
+    $canal = ($this->canal)($this->biz->id);
+    $contato = ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-8');
+    $pula = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
+    $liga = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
+
+    $codigo = Artisan::call('whatsapp:auto-link-contacts', ['--business' => $this->biz->id, '--pelo-telefone' => true, '--exceto' => "{$pula->id},999999999"]);
+
+    expect($codigo)->toBe(0)
+        ->and($pula->fresh()->contact_id)->toBeNull()
+        ->and((int) $liga->fresh()->contact_id)->toBe($contato);
+    expect(Artisan::call('whatsapp:auto-link-contacts', ['--business' => $this->biz->id, '--exceto' => (string) $pula->id]))->not->toBe(0);
+});

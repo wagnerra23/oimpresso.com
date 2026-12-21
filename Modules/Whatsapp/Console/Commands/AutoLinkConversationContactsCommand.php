@@ -47,7 +47,8 @@ class AutoLinkConversationContactsCommand extends Command
                             {--business=all : business_id alvo (default: all)}
                             {--limit=1000 : Máximo de conversations órfãs processadas por business (default: 1000)}
                             {--dry-run : Só conta, não persiste}
-                            {--pelo-telefone : Casa pelo telefone da conversa (phone_e164) com DDD + 8 últimos dígitos — caminho do WhatsMeow, em que a conversa vem pelo LID. Backfill sob demanda: o agendamento semanal não usa este modo}';
+                            {--pelo-telefone : Casa pelo telefone da conversa (phone_e164) com DDD + 8 últimos dígitos — caminho do WhatsMeow, em que a conversa vem pelo LID. Backfill sob demanda: o agendamento semanal não usa este modo}
+                            {--exceto= : Ids de conversa a pular, separados por vírgula (ex.: empates entre empresas diferentes, que o atendente liga à mão). Só vale com --pelo-telefone}';
 
     protected $description = 'Backfill auto-link Conversation→Contact CRM por phone (idempotente, schedule weekly)';
 
@@ -57,6 +58,12 @@ class AutoLinkConversationContactsCommand extends Command
         $limit = (int) $this->option('limit');
         $dryRun = (bool) $this->option('dry-run');
         $peloTelefone = (bool) $this->option('pelo-telefone');
+        $exceto = array_values(array_filter(array_map('intval', explode(',', (string) $this->option('exceto'))), fn (int $id) => $id > 0));
+        if ($exceto !== [] && ! $peloTelefone) {
+            $this->error('--exceto só vale com --pelo-telefone.');
+
+            return self::INVALID;
+        }
 
         if ($limit <= 0) {
             $this->error("--limit={$limit} inválido (esperado inteiro > 0).");
@@ -85,7 +92,7 @@ class AutoLinkConversationContactsCommand extends Command
 
         foreach ($businessIds as $bizId) {
             $startedAt = microtime(true);
-            $stats = $this->processBusiness($bizId, $limit, $dryRun, $linker, $peloTelefone);
+            $stats = $this->processBusiness($bizId, $limit, $dryRun, $linker, $peloTelefone, $exceto);
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
             $rows[] = [
@@ -163,7 +170,7 @@ class AutoLinkConversationContactsCommand extends Command
      *
      * @return array{total_unlinked: int, linked: int, still_unlinked: int, ambiguous: int}
      */
-    private function processBusiness(int $bizId, int $limit, bool $dryRun, ConversationContactLinker $linker, bool $peloTelefone = false): array
+    private function processBusiness(int $bizId, int $limit, bool $dryRun, ConversationContactLinker $linker, bool $peloTelefone = false, array $exceto = []): array
     {
         $query = Conversation::query()
             ->withoutGlobalScope(ScopeByBusiness::class)
@@ -186,7 +193,8 @@ class AutoLinkConversationContactsCommand extends Command
         if ($peloTelefone) {
             // Ids primeiro: o chunk por offset pularia conversas, porque cada uma que liga sai
             // do whereNull('contact_id') no meio da paginação.
-            $ids = (clone $query)->orderBy('id')->limit($limit)->pluck('id');
+            $ids = (clone $query)->when($exceto !== [], fn ($q) => $q->whereNotIn('id', $exceto))
+                ->orderBy('id')->limit($limit)->pluck('id');
             foreach ($ids->chunk(200) as $lote) {
                 $conversas = Conversation::query()
                     ->withoutGlobalScope(ScopeByBusiness::class)

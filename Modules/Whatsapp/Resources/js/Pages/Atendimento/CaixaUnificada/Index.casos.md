@@ -300,7 +300,7 @@ last_run: "2026-12-21"
 
 ## UC-CXU-29 · As conversas antigas se ligam por um comando, rodado à mão
 - **Persona:** [W], depois do merge, ligando as conversas que já existiam.
-- **Aceite:** Dado conversas sem cliente · Quando roda `php artisan whatsapp:auto-link-contacts --business=<id> --pelo-telefone --dry-run` · Então mostra quantas ligaria e não grava nada; sem `--dry-run` liga pelo telefone; rodar de novo não muda nada (só toca conversa sem `contact_id`). O agendamento semanal, que roda sem `--pelo-telefone`, continua no modo antigo e não liga pelo telefone.
+- **Aceite:** Dado conversas sem cliente · Quando roda `php artisan whatsapp:auto-link-contacts --business=<id> --pelo-telefone --dry-run` · Então mostra quantas ligaria e não grava nada; sem `--dry-run` liga pelo telefone; `--exceto=<ids>` pula as conversas listadas (empates entre empresas diferentes, ligados à mão); rodar de novo não muda nada (só toca conversa sem `contact_id`). O agendamento semanal, que roda sem `--pelo-telefone`, continua no modo antigo e não liga pelo telefone.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — os 2 casos `UC-CXU-29 · …`.
 - **Regressão que defende:** backfill em produção só com o sim do [W] (pedido 2026-12-21). Se o modo novo entrasse no agendamento semanal, o backfill rodaria sozinho no domingo.
 - **Status: 🧪** — CT 100 MySQL 2026-12-21. **Não rodado em produção.** Estimativa só-leitura de 2026-12-21 no business 1: 39 conversas ligariam (11 delas com empate).
