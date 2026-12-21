@@ -11,6 +11,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { dataBR } from './tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface BateriaAplicada {
   id: number; aplicada_em: string; tc6_m: number | null; sentar_levantar_30s: number | null; tug_s: number | null;
@@ -30,7 +31,7 @@ const SERIES = [['tc6_m', 'TC6 (metros)'], ['sentar_levantar_30s', 'Sentar-levan
 export function BateriaTestes({ planoId, baterias, reavaliacao, podeAplicar }: { planoId: number; baterias: BateriaAplicada[]; reavaliacao: Reavaliacao; podeAplicar: boolean }) {
   const [aberto, setAberto] = useState(false);
   const { data, setData, post, processing, errors, reset } = useForm({
-    aplicada_em: new Date().toISOString().slice(0, 10), tc6_m: '', sentar_levantar_30s: '', tug_s: '', borg: '', dor_antes: '', dor_depois: '', observacao: '',
+    aplicada_em: hojeLocal(), tc6_m: '', sentar_levantar_30s: '', tug_s: '', borg: '', dor_antes: '', dor_depois: '', observacao: '',
   });
   const enviar = (e: FormEvent) => {
     e.preventDefault();

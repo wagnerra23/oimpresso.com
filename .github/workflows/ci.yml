@@ -192,6 +192,9 @@ jobs:
       - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
         run: npx vitest run tests/js/dfib-conta-inteira.spec.tsx
 
+      - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
+        run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
+
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 
