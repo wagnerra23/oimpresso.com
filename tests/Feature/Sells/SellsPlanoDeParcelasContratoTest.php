@@ -197,3 +197,7 @@ it('UC-V436 venda sem plano segue com o título único de sempre', function () {
     expect(planoCentavos($t[0]->valor_total))->toBe(10000);
     expect($t[0]->forma_pagamento)->toBeNull();
 });
+
+it('UC-V436 as formas aceitas pelo núcleo são as mesmas do título do Financeiro', function () {
+    expect(PlanoDeParcelasDaVenda::FORMAS_ACEITAS)->toBe(Titulo::FORMAS_PAGAMENTO);
+});

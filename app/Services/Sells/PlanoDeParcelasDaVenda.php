@@ -7,7 +7,7 @@ namespace App\Services\Sells;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Financeiro\Models\Titulo;
+use App\Events\PlanoDeParcelasGravado;
 
 /**
  * Plano de parcelas A RECEBER da Venda V3 (UC-V436).
@@ -32,6 +32,22 @@ class PlanoDeParcelasDaVenda
     public const TABELA = 'sell_parcelas';
 
     public const MAX_PARCELAS = 48;
+
+    /**
+     * Formas que o título a receber aceita. Espelho de `Titulo::FORMAS_PAGAMENTO` do Financeiro,
+     * copiado aqui porque o núcleo não importa módulo; o contrato UC-V436 reprova se divergirem.
+     */
+    public const FORMAS_ACEITAS = [
+        'dinheiro',
+        'pix',
+        'boleto',
+        'cartao_credito',
+        'cartao_debito',
+        'transferencia',
+        'cheque',
+        'compensacao',
+        'outro',
+    ];
 
     /**
      * Grava o plano desta venda e sincroniza o Financeiro. `$plano` ausente ou vazio = no-op.
@@ -85,9 +101,8 @@ class PlanoDeParcelasDaVenda
             'updated_at' => $agora,
         ], $linhas));
 
-        if (class_exists(\Modules\Financeiro\Services\TituloAutoService::class) && Schema::hasTable('fin_titulos')) {
-            app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($venda->fresh() ?? $venda);
-        }
+        // O Financeiro escuta e refaz os títulos da venda (um por parcela). O núcleo não importa o módulo.
+        event(new PlanoDeParcelasGravado($venda));
     }
 
     /**
@@ -145,7 +160,7 @@ class PlanoDeParcelasDaVenda
             throw new PlanoDeParcelasInvalido("Parcela {$numero}: vencimento inválido.");
         }
         $forma = (string) ($p['forma_pagamento'] ?? '');
-        if (! in_array($forma, Titulo::FORMAS_PAGAMENTO, true)) {
+        if (! in_array($forma, self::FORMAS_ACEITAS, true)) {
             throw new PlanoDeParcelasInvalido("Parcela {$numero}: forma de pagamento não aceita.");
         }
         $conta = isset($p['conta_bancaria_id']) && $p['conta_bancaria_id'] !== '' ? (int) $p['conta_bancaria_id'] : null;

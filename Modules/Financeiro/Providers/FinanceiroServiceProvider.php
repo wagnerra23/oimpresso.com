@@ -88,6 +88,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // (notify, cache, accounting). Não dispara em auto-criação observers.
         $events->listen(TituloCriado::class, [OnTituloCriadoLog::class, 'handle']);
 
+        // UC-V436 — plano de parcelas da Venda V3 gravado → um título por parcela. Síncrono.
+        $events->listen(\App\Events\PlanoDeParcelasGravado::class, [\Modules\Financeiro\Listeners\SincronizarTitulosDoPlanoDeParcelas::class, 'handle']);
+
         self::$paymentgatewayListenersRegisteredOn[$events] = true;
     }
 
