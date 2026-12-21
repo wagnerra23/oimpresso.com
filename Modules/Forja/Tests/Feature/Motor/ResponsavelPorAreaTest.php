@@ -559,7 +559,7 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     $aviso->rodada(98, $agora->addDay());
     expect($canal->chamadas)->toHaveCount(1)
         // Antes da hora do resumo, nada; e sem o aviso ligado na empresa, nada.
-        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00')))->toBe(['status' => 'fora_do_horario'])
+        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00', 'UTC')))->toBe(['status' => 'fora_do_horario'])
         ->and($aviso->rodada(99, $agora))->toBe(['status' => 'desligado_empresa']);
 
     // Sem o Pro, ninguém responde por área: não avisa.
