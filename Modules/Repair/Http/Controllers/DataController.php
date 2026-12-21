@@ -186,7 +186,7 @@ class DataController extends Controller
         return array_values(array_filter([
             $aba('painel', 'Painel', '/repair/dashboard', 'repair_dashboard_index'),
             // Produção da oficina não tem Blade: é sempre a tela React.
-            $aba('producao', 'Produção', '/repair/producao-oficina'),
+            $aba('producao', 'Bancada', '/repair/producao-oficina'),
             $aba('folhas', 'Folhas de OS', '/repair/job-sheet', 'repair_job_sheet_index'),
             $aba('reparos', 'Reparos', '/repair/repair', 'repair_index'),
             $aba('status', 'Status', '/repair/status', 'repair_status_index'),
