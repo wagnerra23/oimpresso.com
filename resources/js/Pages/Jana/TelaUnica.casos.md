@@ -1155,7 +1155,6 @@ uma área está com alguém quando o plano não deixa.
 
 ## UC-JUNICA-85 — Quem responde por uma área decide na própria conversa
 Status: 🧪 (`tests/js/jana-tela-unica-responsavel.test.tsx`, `tests/js/jana-tela-unica.test.tsx`, `Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-85 …`)
-Status: 🧪 (`tests/js/jana-tela-unica-responsavel.test.tsx`, `tests/js/jana-tela-unica.test.tsx`, `Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-85 …`)
 
 **Aceite:** Quem o dono escolheu em Ajustes › Quem responde abre a Jana e vê, na conversa de Tudo, uma abertura pelo
 nome que conta só as decisões das áreas dela ("Bom dia, Eliana! 2 coisas precisam de você.") e diz por quais áreas
