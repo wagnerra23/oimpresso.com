@@ -1091,7 +1091,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                         const bloqueada = travada || cancelada || linhaSemPermissao(campo);
                         return (
                           <td key={c.k} className="border-b border-border/60 px-2 py-1">
-                            <div className="flex items-center gap-1">
+                            <Inline gap={1} align="center">
                             {/* UC-V441: gravando, o desconto da linha escolhe % ou R$ por unidade. */}
                             {campo === 'desc' && gravacao && (
                               <button
@@ -1123,7 +1123,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                                 (travada || cancelada || linhaSemPermissao(campo)) && 'cursor-default bg-muted',
                               )}
                             />
-                            </div>
+                            </Inline>
                           </td>
                         );
                       }

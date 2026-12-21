@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 399 |
-| UC com teste que os cita | 392 |
+| UC declarados | 400 |
+| UC com teste que os cita | 393 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
