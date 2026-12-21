@@ -17,6 +17,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 
 interface UserRow {
@@ -82,7 +83,7 @@ function Usuario360Index({ users, filters }: Props) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader below={<SuperadminTabs />}
         title="Usuário 360°"
         subtitle="Vista única de tudo sobre um usuário — roles, permissions, tokens, sessions, auditoria."
       />
