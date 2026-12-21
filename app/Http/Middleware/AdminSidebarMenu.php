@@ -274,7 +274,16 @@ class AdminSidebarMenu
             }
 
             //Purchase dropdown
-            if (in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
+            // [W] 2026-12-21: com o módulo Compras no pacote da empresa (e compras.view), a entrada
+            // "Compras" do módulo já leva a lista, Nova compra, pedidos, requisições e devoluções
+            // (Modules/Compras DataController::abasDeCompras). O menu antigo sai inteiro para não dar
+            // dois "Compras" na sidebar. A regra é a mesma do módulo (ComprasLiberado::pacoteAtivo):
+            // `compras_module` mora no pacote, não em business.enabled_modules, por isso o gate
+            // antigo nunca escondia nada.
+            $compras_do_modulo = class_exists(\Modules\Compras\Http\Middleware\ComprasLiberado::class)
+                && \Modules\Compras\Http\Middleware\ComprasLiberado::pacoteAtivo((int) session('user.business_id'))
+                && auth()->user()->can('compras.view');
+            if (! $compras_do_modulo && in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
                 $menu->dropdown(
                     __('purchase.purchases'),
                     function ($sub) use ($common_settings, $enabled_modules) {
