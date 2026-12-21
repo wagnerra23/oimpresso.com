@@ -1033,6 +1033,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sells/{id}/orcamento-link', [\App\Http\Controllers\Sells\OrcamentoAceiteLinkController::class, 'gerar'])
         ->whereNumber('id')
         ->name('sells.orcamento-link');
+    // US-SELL-087 — o orçamento em PDF, com medidas e acabamentos de cada peça. Só leitura.
+    Route::get('/sells/{id}/orcamento.pdf', \App\Http\Controllers\Sells\OrcamentoPdfController::class)
+        ->whereNumber('id')
+        ->name('sells.orcamento-pdf');
     // ADR 0192 Onda 2 follow-up — Editor UI do split de comissão (mecânico/balcão).
     // Endpoint dedicado pra preservar SoC (não cruza com SellPosController::update).
     Route::patch('/sells/{id}/commission-split', [\App\Http\Controllers\SellCommissionSplitController::class, 'update'])

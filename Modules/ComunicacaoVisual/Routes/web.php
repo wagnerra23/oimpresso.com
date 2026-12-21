@@ -13,6 +13,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoAceiteController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrdemController;
+use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
@@ -281,6 +282,14 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             ->whereNumber('os')
             ->name('comvis.api.os.pos-calculo');
     });
+
+// ----------------------------------------------------------------------
+// US-SELL-087 — a conta da linha enquanto o vendedor digita na Venda V3. Só calcula, não grava.
+// Limite próprio (prefixo no throttle): digitar medidas não pode gastar o limite das outras chamadas.
+// ----------------------------------------------------------------------
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:240,1,comvis-preco-da-linha', ComunicacaoVisualLiberado::class])
+    ->post('comunicacao-visual/api/venda/preco-da-linha', PrecoDaLinhaDaVendaController::class)
+    ->name('comvis.api.venda.preco-da-linha');
 
 // ── US-COMVIS-023 · página pública do aceite do orçamento (sem login) ──
 // A empresa vem do token (só o sha256 fica no banco), nunca da URL. Throttle 30/min/IP contra

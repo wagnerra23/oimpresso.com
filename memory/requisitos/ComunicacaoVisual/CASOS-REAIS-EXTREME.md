@@ -3,7 +3,7 @@ id: requisitos-comunicacao-visual-casos-reais-extreme
 module: ComunicacaoVisual
 doc_type: casos_piloto
 status: draft
-last_review: 2026-12-07
+last_review: 2026-12-21
 owner: [W]
 related_adrs: [0093, 0105, 0358]
 related_docs:
@@ -78,3 +78,45 @@ PR 2 = `claude/cv-faturamento-os` (OS → venda com NF-e e NFS-e, atrás de flag
 1. Rodar os testes: lane MySQL `verticais-pest`. Desde o PR 3 (2026-12-07) só o CR-EXT-10 fica `skip`, à espera da conclusão da OS pelo fluxo de etapas. CR-EXT-11/12 põem a OS em `concluida` por fixture e provam só o faturamento.
 2. Ambiente de demonstração (staging): `GraficaExtremeFicticiaSeeder::run(<biz de staging>)`.
 3. Empresa real do piloto: só por ordem do [W], com `autorizadoEmProducao: true`, e depois a gráfica ajusta os preços pela tela de materiais (PR 1).
+
+## O que falta para a Extreme começar (2026-12-21)
+
+A tela está pronta: cadastro de materiais, orçamento por m² na Venda V3, PDF, venda e OS (US-SELL-087, prova na
+empresa de teste 98). O que falta é dado, configuração e decisão. Nada abaixo foi feito em empresa real.
+
+### 1. Dados que saem do Delphi
+
+| # | Dado | Como entra | Situação |
+|---|---|---|---|
+| D1 | Clientes | `scripts/legacy-migration/` (contatos com `legacy_id`) | importador pronto; falta o dry-run no banco da Extreme |
+| D2 | Produtos, tipo, unidade, preço e tabelas | `import-produtos.py`, `import-produto-tipos.py`, `import-tabelas-preco.py` | importadores prontos; o UC-MIG-01 (guardar ou não o tipo de origem) espera decisão no #12549 |
+| D3 | Materiais: preço por m², mínimo por peça, perda, bobina, emenda | **não há importador** | listar os produtos vendidos por m² nos últimos 12 meses e digitar na tela; importador só se a lista for grande |
+| D4 | Acabamentos e como cada um é cobrado | **não há importador** | a gráfica informa (metro, unidade, m² ou fixo) |
+| D5 | Máquinas e etapas | `VENDA_PRODUTO_CENTRO_TRABALHO` mostra quais centros são usados | virar postos e roteiros da Produção, à mão |
+| D6 | Saldo de estoque em m² | `import-estoque.py` | contagem física no dia da virada; conferir se o Delphi guarda em m² ou em rolo |
+| D7 | Títulos em aberto e vendas antigas | `import-financeiro.py`, `import-vendas.py` | importadores prontos; quanto do histórico trazer é decisão |
+
+Antes de D1 a D7: acesso ao banco Firebird da Extreme (cópia recente) e um dry-run com a contagem de cada tabela.
+
+### 2. Configuração da empresa
+
+1. Criar a empresa e ligar no pacote: `comunicacao_visual_module` e `producao_module`.
+2. Unidade **m²** com casas decimais e os produtos vendidos por medida nessa unidade. Sem isso a V3 não pede medida.
+3. Cadastrar materiais e acabamentos e ligar cada material ao seu **Produto da venda**. Sem a ligação, a linha segue o preço do produto, sem mínimo nem perda.
+4. Escolher o modelo de fluxo **gráfica** em Sistema › Fluxos e regras. Sem isso a venda aprovada não abre as OS sozinha (fica o botão na venda).
+5. Cadastrar postos e roteiros e marcar um roteiro padrão. OS sem roteiro fica sem etapas.
+6. Perfis: `comvis.material.manage` para quem mexe em preço; `sell.create`/`direct_sell.access` para o balcão; `producao.access` para a produção.
+7. Casas decimais: 3 na quantidade (UC-V425).
+8. Local de venda, série e certificado A1, para quando for emitir nota.
+
+### 3. Decisões do [W]
+
+| # | Decisão | Recomendação |
+|---|---|---|
+| W1 | A Extreme aceitou ser piloto? Não há registro de pedido dela | falar com ela antes de qualquer carga |
+| W2 | Balcão pela Venda V3 ou pela calculadora da Comunicação Visual | Venda V3, porque já gera venda, OS, estoque e título; a calculadora fica para orçamento com instalação e aceite por link |
+| W3 | Estoque baixa a área cobrada (com perda e mínimo) ou a área física | manter a cobrada: é a regra atual da V3 e cobre a sobra da bobina; no mínimo por peça ela baixa mais do que se usa |
+| W4 | Quanto do histórico trazer | clientes, produtos e títulos em aberto; vendas antigas depois |
+| W5 | Tipo de origem do Delphi no produto (#12549) | não guardar, para fechar o D2 |
+| W6 | Data da virada e tempo com os dois sistemas ligados | começar por um vendedor e um tipo de serviço, 2 semanas em paralelo |
+| W7 | Nota do trabalho impresso: NF-e, NFS-e ou as duas | resposta do contador da Extreme; até lá, emissão desligada |

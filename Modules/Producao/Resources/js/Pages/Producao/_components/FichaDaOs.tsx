@@ -29,6 +29,7 @@ interface Etapa {
 }
 interface Os {
   id: number; numero: string; produto: string | null; cliente: string | null; venda: string | null; quantidade: string | null;
+  medidas?: string | null; acabamentos?: string | null; tipo_impressao?: string | null; local_aplicacao?: string | null;
   prazo: string | null; situacao: string | null; situacao_nome: string | null;
 }
 interface PrevReal { status: 'em_andamento' | 'realizado' | 'cancelada'; receita: string; orcado: string | null; realizado: string | null;
@@ -199,6 +200,9 @@ export default function FichaDaOs(props: Props) {
   const pct = validas.length ? Math.round((feitas / validas.length) * 100) : 0;
   const prev = validas.reduce((s, e) => s + e.previsto_h, 0), real = validas.reduce((s, e) => s + e.apontado_h, 0);
   const sub = [os.cliente, os.venda ? 'venda ' + os.venda : null, os.prazo ? 'entrega ' + d2(os.prazo) : null].filter(Boolean).join(' · ');
+  // Medidas e acabamentos copiados do item da venda (UC-PCOSF-13): o que o operador precisa para produzir a peça.
+  const item = [['Medidas', os.medidas], ['Acabamentos', os.acabamentos], ['Impressão', os.tipo_impressao], ['Aplicação', os.local_aplicacao]]
+    .filter((x): x is [string, string] => !!x[1]);
   const paralelas = etapas.some((e) => e.trilha > 0);
   const [aba, setAba] = useState('etapas');
   // Pede cada aba uma vez, quando ela é aberta e ainda não chegou (e "pessoas" quando o Liberar aparece).
@@ -212,6 +216,9 @@ export default function FichaDaOs(props: Props) {
   return (
     <div className="pcv-ficha" data-contract="ficha">
       <p className="pcv-help">{sub || 'Sem venda vinculada'} · <b>{os.situacao_nome ?? 'Sem situação'}</b></p>
+      {item.length > 0 && <div data-contract="item">
+        {item.map(([rotulo, valor]) => <p key={rotulo} className="pcv-help">{rotulo}: <b>{valor}</b></p>)}
+      </div>}
       <div className="pcv-ficha-top" data-contract="resumo">
         <div><span className="pcv-eyebrow">Progresso</span><div className="h-1.5 rounded bg-muted" role="progressbar" aria-label={`Progresso ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div> <small>{pct}%</small></div>
         <div><span className="pcv-eyebrow">Tempo</span><b className="mono">{h1(real)} h</b> <small>de {h1(prev)} h previstas</small></div>

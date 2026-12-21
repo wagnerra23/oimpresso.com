@@ -211,3 +211,41 @@ it('UC-CVCAT-03 · instalar o módulo não semeia mais a empresa de quem instala
     expect($metodo->getDeclaringClass()->getName())
         ->not->toBe(\Modules\ComunicacaoVisual\Http\Controllers\InstallController::class);
 });
+
+it('UC-CVMAT-06 · material liga a um produto em m² da própria empresa, um material ativo por produto', function () {
+    if (! Schema::hasColumn('comvis_materiais', 'product_id')) {
+        $this->markTestSkipped('Requer comvis_materiais.product_id.');
+    }
+    $produto = function (int $biz, string $unidade): int {
+        $un = DB::table('units')->insertGetId(['business_id' => $biz, 'actual_name' => $unidade, 'short_name' => $unidade, 'allow_decimal' => 1,
+            'created_by' => $this->gestor->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return (int) DB::table('products')->insertGetId(['business_id' => $biz, 'name' => 'Produto '.$unidade.' '.$this->sufixo, 'type' => 'single', 'unit_id' => $un,
+            'tax_type' => 'exclusive', 'enable_stock' => 0, 'alert_quantity' => 0, 'sku' => 'CVM-'.uniqid(), 'barcode_type' => 'C128',
+            'created_by' => $this->gestor->id, 'created_at' => now(), 'updated_at' => now()]);
+    };
+    $emM2 = $produto($this->biz->id, 'm2');
+    $dados = fn (string $nome, ?int $id, string $unidade = 'm2') => ['nome' => $nome.' '.$this->sufixo, 'categoria' => 'lona', 'unidade' => $unidade,
+        'preco_venda_m2' => 50, 'product_id' => $id];
+
+    $m = cvCatalogo($this, $this->gestor, 'materialStore', $dados('Lona', $emM2))->getData(true)['material'];
+    expect($m['product_id'])->toBe($emM2)->and($m['produto'])->toBe('Produto m2 '.$this->sufixo);
+
+    $recusas = [
+        'unidade do produto não é m²' => $dados('A', $produto($this->biz->id, 'un')),
+        'produto da 99' => $dados('B', $produto($this->outra->id, 'm2')),
+        'produto já ligado' => $dados('C', $emM2),
+        'material por unidade' => $dados('D', $emM2, 'unidade'),
+    ];
+    foreach ($recusas as $caso => $corpo) {
+        $r = cvCatalogo($this, $this->gestor, 'materialStore', $corpo);
+        expect($r->getStatusCode())->toBe(422, $caso)->and($r->getData(true)['errors'])->toHaveKey('product_id');
+    }
+
+    // Desativado o primeiro, o produto fica livre; e desligar limpa o vínculo.
+    cvCatalogo($this, $this->gestor, 'materialUpdate', ['ativo' => false], ['id' => $m['id']]);
+    $novo = cvCatalogo($this, $this->gestor, 'materialStore', $dados('C', $emM2));
+    expect($novo->getStatusCode())->toBe(201);
+    $solto = cvCatalogo($this, $this->gestor, 'materialUpdate', ['product_id' => null], ['id' => $novo->getData(true)['material']['id']]);
+    expect($solto->getData(true)['material']['product_id'])->toBeNull();
+});

@@ -1,10 +1,11 @@
 // ComunicacaoVisual/Materiais — catálogo de materiais e acabamentos da empresa (US-COMVIS-002).
 // PT-01 Lista (UI-0013), carimbado por criar-tela.mjs. Contrato: Materiais.casos.md (UC-CVMAT · UC-CVCAT).
 //
+// Material ligado a um produto (US-SELL-087) é o preço que a Venda V3 cobra na linha desse produto.
 // A tela grava o PREÇO DE CATÁLOGO que a empresa digita. A conta do orçamento por m² continua no
 // servidor (OrcamentoCalculator): a calculadora só lê o preço/m² daqui, como sempre leu.
 // Nada se apaga — material ou acabamento que saiu de uso é desativado e some do seletor.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import { Layers, Plus, Pencil, PackageOpen } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -34,6 +35,9 @@ export interface MaterialRow {
   perda_pct: number | null;
   largura_bobina_m: number | null;
   preco_solda_m: number | null;
+  /** Produto da venda que usa este preço (UC-CVMAT-06). Opcional: servidor antigo não manda. */
+  product_id?: number | null;
+  produto?: string | null;
   ativo: boolean;
 }
 
@@ -53,6 +57,8 @@ interface Props {
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const TRES_CASAS = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 const UNIDADES: Record<string, string> = { m2: 'm²', unidade: 'Unidade', metro_linear: 'Metro linear' };
 const TIPOS: Record<string, string> = {
@@ -133,10 +139,21 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
       cell: ({ row }) => BRL.format(row.original.preco_venda_m2),
     },
     {
+      id: 'minimo',
+      header: 'Mínimo por peça',
+      meta: { align: 'right', mono: true },
+      cell: ({ row }) => (row.original.minimo_m2 == null ? '—' : `${TRES_CASAS.format(row.original.minimo_m2)} m²`),
+    },
+    {
       id: 'perda',
       header: 'Perda',
       meta: { align: 'right', mono: true },
       cell: ({ row }) => (row.original.perda_pct == null ? '—' : `${row.original.perda_pct}%`),
+    },
+    {
+      id: 'produto',
+      header: 'Produto da venda',
+      cell: ({ row }) => row.original.produto ?? <span className="text-muted-foreground">Não ligado</span>,
     },
     { id: 'situacao', header: 'Situação', cell: ({ row }) => <Situacao ativo={row.original.ativo} /> },
     {
@@ -178,7 +195,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
         <PageHeader
           leading={<Layers className="h-5 w-5 text-primary" aria-hidden="true" />}
           title="Materiais e acabamentos"
-          subtitle={`Catálogo de ${bizName}: o preço por m² que a calculadora usa e os acabamentos cobrados no orçamento.`}
+          subtitle={`Catálogo de ${bizName}: o preço por m² e os acabamentos que a calculadora e a nova venda cobram.`}
           below={<ModuleTabs modulo="Comunicação Visual" />}
           actions={
             <Inline gap={2}>
@@ -266,6 +283,78 @@ function Campo({ id, rotulo, children, ajuda }: { id: string; rotulo: string; ch
   );
 }
 
+type ProdutoAchado = { id: number; nome: string; codigo: string };
+
+/**
+ * Liga o material ao produto que a venda usa (UC-CVMAT-06). A busca é a mesma da tela de venda
+ * (`/products/list`), já da empresa da sessão, e só mostra produto cadastrado em m².
+ */
+function ProdutoDaVenda({ produto, aoMudar }: { produto: { id: number; nome: string } | null; aoMudar: (p: { id: number; nome: string } | null) => void }) {
+  const [termo, setTermo] = useState('');
+  const [achados, setAchados] = useState<ProdutoAchado[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
+
+  useEffect(() => {
+    const t = termo.trim();
+    setAchados(null);
+    setFalhou(false);
+    if (t.length < 2) return;
+    const ctrl = new AbortController();
+    const espera = setTimeout(async () => {
+      try {
+        const res = await fetch(`/products/list?${new URLSearchParams({ term: t })}`, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error();
+        const linhas = (await res.json()) as { product_id: number; name: string; sub_sku: string | null; unit: string | null }[];
+        const porProduto = new Map<number, ProdutoAchado>();
+        for (const l of linhas) {
+          if (!['m2', 'm²'].includes((l.unit ?? '').trim().toLowerCase()) || porProduto.has(l.product_id)) continue;
+          porProduto.set(l.product_id, { id: l.product_id, nome: l.name, codigo: l.sub_sku ?? '' });
+        }
+        setAchados([...porProduto.values()].slice(0, 8));
+      } catch {
+        if (!ctrl.signal.aborted) setFalhou(true);
+      }
+    }, 300);
+    return () => {
+      clearTimeout(espera);
+      ctrl.abort();
+    };
+  }, [termo]);
+
+  if (produto) {
+    return (
+      <Stack gap={1}>
+        <Label>Produto da venda</Label>
+        <Inline gap={2} align="center" className="rounded-md border border-border px-3 py-1.5 text-sm">
+          <span className="min-w-0 flex-1 truncate">{produto.nome}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => aoMudar(null)}>Desligar</Button>
+        </Inline>
+        <p className="text-xs text-muted-foreground">Na nova venda, este produto usa o preço, o mínimo, a perda e a emenda daqui.</p>
+      </Stack>
+    );
+  }
+  return (
+    <Campo id="mat-produto" rotulo="Produto da venda" ajuda="Sem produto ligado, o material só vale na calculadora de orçamento.">
+      <Input id="mat-produto" value={termo} onChange={(e) => setTermo(e.target.value)} placeholder="Busque pelo nome ou código" autoComplete="off" />
+      {falhou && <p role="alert" className="text-xs text-destructive">Não consegui buscar os produtos agora.</p>}
+      {achados?.length === 0 && <p className="text-xs text-muted-foreground">Nenhum produto em m² com esse nome. A unidade se troca no cadastro do produto.</p>}
+      {!!achados?.length && (
+        <Stack gap={0} className="rounded-md border border-border">
+          {achados.map((p) => (
+            <Button key={p.id} type="button" variant="ghost" size="sm" className="justify-start" onClick={() => { aoMudar({ id: p.id, nome: p.nome }); setTermo(''); }}>
+              {p.nome} <span className="font-mono text-xs text-muted-foreground">{p.codigo}</span>
+            </Button>
+          ))}
+        </Stack>
+      )}
+    </Campo>
+  );
+}
+
 function Ativo({ ativo, setAtivo }: { ativo: boolean; setAtivo: (v: boolean) => void }) {
   return (
     <Campo id="situacao" rotulo="Situação">
@@ -291,6 +380,9 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
   const [perda, setPerda] = useState(txt(item?.perda_pct));
   const [bobina, setBobina] = useState(txt(item?.largura_bobina_m));
   const [solda, setSolda] = useState(txt(item?.preco_solda_m));
+  const [produto, setProduto] = useState<{ id: number; nome: string } | null>(
+    item?.product_id ? { id: item.product_id, nome: item.produto ?? `Produto ${item.product_id}` } : null,
+  );
   const [ativo, setAtivo] = useState(item?.ativo ?? true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -307,6 +399,7 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
       perda_pct: numero(perda),
       largura_bobina_m: numero(bobina),
       preco_solda_m: numero(solda),
+      product_id: unidade === 'm2' ? (produto?.id ?? null) : null,
     };
     if (item) corpo.ativo = ativo;
     try {
@@ -324,7 +417,7 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
       <form onSubmit={salvar}>
         <SheetHeader>
           <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo material'}</SheetTitle>
-          <SheetDescription>O preço de venda é o que a calculadora sugere por m² ao escolher o material.</SheetDescription>
+          <SheetDescription>O preço de venda vale por m² na calculadora e, com um produto ligado, na nova venda.</SheetDescription>
         </SheetHeader>
         <Stack gap={3} className="flex-1 overflow-y-auto px-1">
           <Campo id="mat-nome" rotulo="Nome"><Input id="mat-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
@@ -345,6 +438,7 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
             <Campo id="mat-bobina" rotulo="Largura da bobina (m)"><Input id="mat-bobina" inputMode="decimal" value={bobina} onChange={(e) => setBobina(e.target.value)} /></Campo>
             <Campo id="mat-solda" rotulo="Emenda por metro (R$)"><Input id="mat-solda" inputMode="decimal" value={solda} onChange={(e) => setSolda(e.target.value)} /></Campo>
           </Grid>
+          {unidade === 'm2' && <ProdutoDaVenda produto={produto} aoMudar={setProduto} />}
           {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         </Stack>

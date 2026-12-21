@@ -1825,3 +1825,61 @@ Valor: a conta do UC-V440. A camisa com 5% em vez de 5,00 em reais daria 142,50 
 - **E** o que a V3 ainda não edita (combo, subunidade, modificador) a própria rota manda para o editor atual, como no UC-V419.
 
 Valor: nenhum além do UC-V440 e do UC-V441.
+
+## UC-V443 · Lançar item pelo cadastro de materiais e acabamentos `[V0]` `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-21: *"A V3 deve usar esse cadastro no preço da linha."* O cadastro já existia (`/comunicacao-visual/materiais`, US-COMVIS-002); a V3 multiplicava peças × medida × preço do produto e ignorava mínimo, perda, emenda e acabamento.
+
+- **Dado** um produto em m² ligado a um material ativo da empresa (campo "Produto da venda" do material, UC-CVMAT-06),
+- **Quando** o vendedor lança o item com peças, altura e largura e marca os acabamentos,
+- **Então** o preço por m² sugerido é o do material e a conta vem do servidor (`POST /comunicacao-visual/api/venda/preco-da-linha`), pela mesma `OrcamentoCalculator` do orçamento da Comunicação Visual: área cobrada (perda e mínimo por peça), emenda, acabamentos e total.
+- **E** a janela mostra a conta em português, com área em 3 casas; "Lançar" espera a conta terminar e recusa acabamento sem quantidade.
+- **E** a tabela de preço do cliente, quando tem o produto, vence o preço do material.
+- **E** produto sem material ligado, ou empresa sem o pacote da Comunicação Visual, segue como antes (UC-V417).
+- **E** produto, material e acabamento da empresa 99 não aparecem na 98 nem entram na conta (404 e 422).
+
+Valor (REGRA MESTRE), conta à mão com números fictícios: 2 peças de 1,250 × 1,000 m a 50,00/m² com perda de 5% = 2,625 m² → 131,25; 8 ilhoses a 1,50 = 12,00; linha 143,25; unitário 54,5714 (2,625 × 54,5714 = 143,25).
+
+## UC-V444 · O servidor refaz a conta da linha ao gravar `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`) e `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** uma linha montada pelo cadastro,
+- **Quando** a venda é gravada (`POST /pos` ou `PUT /pos/{id}`, os caminhos de sempre),
+- **Então** o servidor recalcula com a medida, o preço por m² e os acabamentos enviados e confere com a quantidade e o unitário gravados; se não fechar no centavo, a venda inteira volta atrás com o nome do item e o motivo.
+- **E** a linha guarda o retrato da conta (`sell_line_producao.composicao`), o que o servidor calculou, não o que a tela mandou.
+- **E** o piso de preço mínimo compara o preço por m², não o unitário com perda e acabamento.
+
+Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a regra da V3 em m²).
+
+## UC-V445 · O orçamento reaberto mantém o preço do dia `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`) e `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um orçamento gravado e o preço do material alterado depois,
+- **Quando** ele é reaberto em `/sells/{id}/edit-v3` ou vira venda sem mexer na linha,
+- **Então** a linha mantém o preço do dia; só o que é lançado de novo usa o cadastro atual.
+- **E** quantidade e unitário da linha ficam travados, com o motivo no campo (mudar um deles desfaria a conta); o desconto continua livre. Para mudar medida ou acabamento, remove e lança de novo.
+- **E** o detalhe do item mostra a conta (material, área cobrada, acabamentos).
+
+## UC-V446 · PDF do orçamento da venda `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`); o link na tela, em `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um orçamento (ou rascunho) gravado e reaberto na V3,
+- **Quando** o vendedor clica "PDF do orçamento salvo",
+- **Então** abre `GET /sells/{id}/orcamento.pdf` com cliente, itens, peças, medida e área em 3 casas, acabamentos pelo nome e quantidade, desconto, frete e total, só com valores gravados.
+- **E** o papel não mostra preço por m², perda, mínimo, custo nem a nota interna.
+- **E** venda já fechada, orçamento de outra empresa ou fora do alcance de quem pede dão 404. Nada é enviado ao cliente.
+
+## UC-V447 · Do cadastro à OS, o valor é um só `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** a empresa de teste 98 no modelo de fluxo "gráfica", com dois materiais, dois acabamentos e um roteiro padrão,
+- **Quando** o orçamento é gravado, impresso, reaberto e vira venda,
+- **Então** a conta à mão fecha em todas as etapas: linha 1 = 143,25; linha 2 (3 peças de 0,777 × 0,333 m com mínimo de 0,500 m²) = 1,500 m² × 40,00 + bainha de 6,660 m × 2,00 = 73,32; venda 216,57.
+- **E** o estoque baixa 2,625 e 1,500 m² só quando vira venda; nasce uma OS por item, com medida e acabamentos (UC-PCROT-15).
+- **E** nenhuma nota nasce e nada sai para fora (HTTP, e-mail e notificação conferidos em zero).

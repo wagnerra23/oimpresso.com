@@ -928,7 +928,7 @@ class SellPosController extends Controller
             if ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable) {
                 $msg = $e->getMessage();
             }
-            if ($e instanceof \App\Services\Sells\IcmsStDivergenteException) {
+            if ($e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException) {
                 $msg = $e->getMessage();
             }
 
@@ -1982,7 +1982,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Sells\IcmsStDivergenteException)
+                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }

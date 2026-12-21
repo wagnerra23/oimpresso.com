@@ -2,7 +2,7 @@
 id: requisitos-comunicacao-visual-briefing
 module: ComunicacaoVisual
 status: parcial
-updated_at: "2026-12-11"
+updated_at: "2026-12-21"
 ---
 
 # BRIEFING — ComunicacaoVisual
@@ -17,7 +17,9 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 
 **Capacidades REAIS (existem no código):**
 - **Calculadora de orçamento por m²** (`Index.tsx`): catálogo do business no seletor de material (desde 2026-09-24, #7870), mínimo por peça, perda, emenda e acabamentos no cálculo do servidor (#9852, 2026-10-26), salvar e reabrir, anexar arquivo, custo e margem por peça para quem gerencia materiais.
-- **Mandar ao cliente** (US-COMVIS-023, #9860): "Enviar no WhatsApp" gera o link de aceite (7 dias, uma resposta) e abre o WhatsApp do próprio vendedor com a mensagem pronta. O sistema não envia nada. PDF do orçamento não existe.
+- **Cadastro de materiais e acabamentos por empresa** (US-COMVIS-002, tela `/comunicacao-visual/materiais`, 2026-12-06): preço e custo por m², mínimo por peça, perda, bobina e emenda; acabamento por metro, unidade, m² ou fixo.
+- **O mesmo cadastro na Venda V3** (US-SELL-087, 2026-12-21): o material ligado a um produto dá o preço da linha, com a conta desta calculadora; o orçamento salvo tem PDF e a OS leva medida e acabamentos (UC-V443..V447).
+- **Mandar ao cliente** (US-COMVIS-023, #9860): "Enviar no WhatsApp" gera o link de aceite (7 dias, uma resposta) e abre o WhatsApp do próprio vendedor com a mensagem pronta. O sistema não envia nada. PDF do orçamento desde 2026-12-11 (UC-CVPDF-01/02).
 - **Aceite pelo link** (`AceitePublico.tsx`): o cliente vê itens e totais gravados, sem custo nem margem, e aceita ou pede ajuste. Aceitar cria a OS; ajuste volta o orçamento a rascunho com o comentário.
 - **OS sem redigitar** (US-COMVIS-020): por "Aprovar e criar OS" ou pelo aceite do cliente, `OrcamentoViraOs` cria `comvis_os` com itens, arquivos e o total do orçamento, sem recalcular.
 - **OS no quadro do PCP** (US-COMVIS-003, #9885, 2026-10-26): com o roteiro padrão da empresa escolhido no hub, a OS ganha as etapas em `pcp_programacoes` e aparece em `/producao/quadro`. Sem roteiro padrão, ou sem o `Modules/Producao` ligado, nasce fora do quadro. Trocar o roteiro de uma OS à mão ainda não existe.
@@ -35,7 +37,6 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **Aviso de instalação:** opt-out por contato (`null` permite); o charter do módulo promete opt-in por OS.
 
 **PLANEJADAS (só SPEC/schema, NÃO construídas):**
-- **Cadastro de materiais e de acabamentos** (US-COMVIS-002): seed existe (`MaterialSeeder`); sem tela de gestão.
 - **Entities sem fluxo:** `Substrato`, `InstalacaoCatalogo` e `OrdemProducao` (`cv_ordens_producao`).
 - **Aprovação de arte da OS da CV** (US-COMVIS-NEW-004): o link de prova existe no Producao para `pcp_ordens` (UC-FLX-02), não para `comvis_os`.
 - Comissão por OS, DAM, CT-e/MDF-e, Jana vertical, loja whitelabel, importador do legado.
@@ -59,7 +60,7 @@ Medido no código de `origin/main` em 2026-12-06, lendo os arquivos (não houve 
 | 0 | Ligar o módulo para a empresa | ✅ | Pacote `comunicacao_visual_module` em Superadmin › Pacotes (`DataController::superadmin_package`, default desligado); toda rota do grupo exige o pacote (`Http/Middleware/ComunicacaoVisualLiberado.php`). Seis permissões `comvis.*` no perfil (`DataController::user_permissions`). Para a OS entrar no quadro, o pacote `producao_module` também precisa estar ligado (`Modules/Producao/.../DataController.php:29`), e o Producao não tem piloto. |
 | 0b | Menu | 🟡 | Um item só, "Comunicação Visual", leva à calculadora (`DataController::modifyAdminMenu`). **A Agenda não tem link no menu nem na calculadora**: só se chega digitando `/comunicacao-visual/agenda` ou voltando da tela da instalação (`Instalacao.tsx:325`). Não existe lista das OS da CV; elas só aparecem no quadro do PCP. |
 | 1 | Cadastro do cliente | 🟡 | O contato do core (UltimatePOS) serve. Mas **a calculadora não tem campo de cliente**: a API aceita `contato_id` (`OrcamentoController.php:327`, regra em `:379`) e `Index.tsx` nunca o envia. Todo orçamento feito na web fica sem cliente. |
-| 2 | Catálogo (materiais, acabamentos, máquinas) | ❌ | Não existe tela para materiais (US-COMVIS-002) nem para acabamentos (`cv_acabamentos`). O instalador do módulo semeia 5 materiais só na empresa da sessão de quem instala (`InstallController.php:60-69`), que é a do superadmin: **a empresa do cliente começa com o seletor vazio**. Máquina/custo da hora vem dos postos do `Modules/Producao`. |
+| 2 | Catálogo (materiais, acabamentos, máquinas) | ✅ | Tela `/comunicacao-visual/materiais` desde 2026-12-06 (`CatalogoController`); a empresa recebe os 5 materiais padrão na primeira abertura (UC-CVCAT-01). Desde 2026-12-21 o material se liga ao produto da Venda V3 (UC-CVMAT-06). Máquina/custo da hora vem dos postos do `Modules/Producao`. |
 | 3 | Orçamento por m² | 🟡 | Cálculo no servidor com mínimo por peça, perda e emenda (`OrcamentoCalculator.php:19-26`); salvar, reabrir e anexar arte. Desde 2026-12-11 a tela escolhe acabamentos do catálogo por peça e tem instalação e entrega em campos próprios; o servidor calcula e a tela mostra a área cobrada e a emenda (UC-CVACB-01..05). Altura/NR-35 não existe no orçamento; só aparece como tipo em `OrdemProducao.php:141-142`, tabela que nada grava. |
 | 4 | Aprovação do cliente | 🟡 | Link de aceite sem login, 7 dias, uma resposta (rotas `orcamento-cv/*`, `AceitePublico.tsx`). O botão abre `wa.me` **sem número** (`Index.tsx:936`): o vendedor escolhe o contato no WhatsApp dele. PDF do orçamento existe desde 2026-12-11, na calculadora e pelo link do cliente (UC-CVPDF-01/02). |
 | 5 | OS e produção | 🟡 | "Aprovar e criar OS" ou o aceite criam `comvis_os` com itens e arquivos (`Services/OrcamentoViraOs.php`). Com roteiro padrão e o Producao ligado, a OS entra no quadro do PCP. **A etapa da OS (`status_etapa`) nasce `arte` e nada a avança**; a aprovação de arte por link existe só para a OS do PCP, não para a da CV. A API de apontamento de plotter não tem tela. |
@@ -81,7 +82,7 @@ Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agen
 | # | Lacuna | Esforço | Dono |
 |---|---|---|---|
 | B1 | Escolher o faturamento: ligar a OS aprovada a uma venda do core (que já emite NF-e e gera título no Financeiro), ou outro caminho. Inclui a regra produto × serviço de instalação. A decisão de desenho é sua; a construção, do agente | decidir 0,5 · construir 3–5 | **B** decide, **A** constrói |
-| B2 | Tela de materiais e acabamentos da empresa (US-COMVIS-002), com preço/m², mínimo, perda e emenda; e semear o catálogo inicial ao liberar o pacote para a empresa, não na sessão de quem instala | 2 | A |
+| B2 | ~~Tela de materiais e acabamentos da empresa (US-COMVIS-002), com preço/m², mínimo, perda e emenda; e semear o catálogo inicial ao liberar o pacote para a empresa, não na sessão de quem instala~~ feito em 2026-12-06 (UC-CVMAT-01..05, UC-CVCAT-01..03) | 2 | A |
 | B3 | Campo de cliente na calculadora (busca no cadastro de contatos), gravando `contato_id`; o "Abrir no WhatsApp" passa a abrir no número do cliente | 1 | A |
 | B4 | Fechar a OS: avançar a etapa até "entregue", ao concluir a instalação ou por um botão, e uma lista das OS da CV | 1–2 | A |
 | B5 | Certificado A1 do cliente e cadastro na prefeitura para a NFS-e de instalação, no município de cada gráfica | fora do sistema | **C** (com B) |

@@ -110,6 +110,12 @@ A tela viva é `Sells/Create.tsx` (`/pos/create`), e quem a usa é a **ROTA LIVR
   > reabre em `/sells/{id}/edit-v3`; a linha aceita desconto em R$ por unidade (`line_discount_type`
   > `fixed`, a conta que o servidor já faz); "Transformar em venda" grava o pagamento da tela pelo
   > mesmo `PUT /pos/{id}` (só com `sell.payments`, como no Blade). Nenhuma rota de escrita nova.
+  >
+  > **Atualização 2026-12-21 — preço pelo cadastro da gráfica (US-SELL-087, UC-V443..V447).** Produto
+  > em m² ligado a um material usa o cadastro de `/comunicacao-visual/materiais`: a conta (mínimo,
+  > perda, emenda, acabamentos) é a do servidor, conferida de novo ao gravar. A linha montada assim
+  > trava quantidade e unitário. O orçamento salvo tem PDF (`GET /sells/{id}/orcamento.pdf`). A rota
+  > de conta só calcula; a gravação segue por `POST /pos` e `PUT /pos/{id}` (UC-V302 segue verdadeiro).
 - ❌ **Não substitui `/pos/create`.** Não há cutover previsto (RUNBOOK §F5).
 - _pendente [W]/[L]_ — demais Non-Goals.
 

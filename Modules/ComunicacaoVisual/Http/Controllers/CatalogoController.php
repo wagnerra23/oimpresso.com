@@ -7,6 +7,7 @@ namespace Modules\ComunicacaoVisual\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -29,6 +30,8 @@ use Modules\ComunicacaoVisual\Services\CatalogoInicial;
  * acabamento que saiu de uso é desativado (`ativo: false`) e some do seletor da calculadora; os
  * orçamentos antigos guardam o preço do dia em que foram feitos.
  *
+ * US-SELL-087: o material pode apontar para o produto da venda; aí a Venda V3 cobra por este cadastro.
+ *
  * Esta tela grava o PREÇO DE CATÁLOGO que a empresa digita. Ela não calcula orçamento: a conta
  * por m² continua no OrcamentoCalculator, intocada.
  *
@@ -49,10 +52,13 @@ class CatalogoController extends Controller
 
         return Inertia::render('ComunicacaoVisual/Materiais', [
             'bizName' => session('business.name', 'oimpresso'),
-            'materiais' => Inertia::defer(fn () => Material::query()
-                ->where('comvis_materiais.business_id', $biz)
-                ->orderByDesc('ativo')->orderBy('categoria')->orderBy('nome')
-                ->get()->map(fn (Material $m) => $this->formatoMaterial($m))->values()),
+            'materiais' => Inertia::defer(function () use ($biz) {
+                $lista = Material::query()->where('comvis_materiais.business_id', $biz)
+                    ->orderByDesc('ativo')->orderBy('categoria')->orderBy('nome')->get();
+                $produtos = $this->nomesDosProdutos($biz, $lista->pluck('product_id')->filter()->all());
+
+                return $lista->map(fn (Material $m) => $this->formatoMaterial($m, $produtos))->values();
+            }),
             'acabamentos' => Inertia::defer(fn () => Acabamento::query()
                 ->where('cv_acabamentos.business_id', $biz)
                 ->orderByDesc('ativo')->orderBy('nome')
@@ -124,6 +130,7 @@ class CatalogoController extends Controller
             'perda_pct' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
             'largura_bobina_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999'],
             'preco_solda_m' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'product_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
             'observacoes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ], [
@@ -137,6 +144,8 @@ class CatalogoController extends Controller
 
         $this->naoRepetido(Material::query()->where('comvis_materiais.business_id', $biz), $dados, $ignorar,
             'Já existe um material com esse nome.');
+
+        $this->conferirProduto($dados, $biz, $ignorar);
 
         // Custo zerado quando vier vazio: a coluna é NOT NULL default 0.
         if (array_key_exists('preco_custo_m2', $dados) && $dados['preco_custo_m2'] === null) {
@@ -173,6 +182,47 @@ class CatalogoController extends Controller
         return $dados;
     }
 
+    /**
+     * Produto que a venda usa (US-SELL-087 · UC-CVMAT-06): desta empresa, cadastrado em m², e em um
+     * material só. O material também tem de ser cobrado por m², senão a conta da venda não existe.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function conferirProduto(array $dados, int $biz, ?int $ignorar): void
+    {
+        $antes = $ignorar === null ? null : Material::query()->where('comvis_materiais.business_id', $biz)->find($ignorar);
+        $produtoId = array_key_exists('product_id', $dados) ? $dados['product_id'] : $antes?->product_id;
+        // Desativar não exige nada: a venda já não usa material desativado.
+        if (empty($produtoId) || ($dados['ativo'] ?? $antes?->ativo ?? true) === false) {
+            return;
+        }
+        if (($dados['unidade'] ?? $antes?->unidade ?? 'm2') !== 'm2') {
+            throw ValidationException::withMessages(['product_id' => 'Só material cobrado por m² liga a um produto da venda.']);
+        }
+        $produto = DB::table('products as p')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+            ->where('p.business_id', $biz)->where('p.id', (int) $produtoId)->first(['p.id', 'u.short_name']);
+        if ($produto === null) {
+            throw ValidationException::withMessages(['product_id' => 'Produto não encontrado.']);
+        }
+        if (! in_array(mb_strtolower(trim((string) $produto->short_name)), ['m2', 'm²'], true)) {
+            throw ValidationException::withMessages(['product_id' => 'A unidade desse produto não é m². Troque a unidade no cadastro do produto.']);
+        }
+        $outro = Material::query()->where('comvis_materiais.business_id', $biz)->where('product_id', (int) $produtoId)->where('ativo', true)
+            ->when($ignorar !== null, fn ($q) => $q->where('id', '!=', $ignorar))->value('nome');
+        if ($outro !== null) {
+            throw ValidationException::withMessages(['product_id' => "Esse produto já está ligado ao material {$outro}."]);
+        }
+    }
+
+    /**
+     * @param  array<int, mixed>  $ids
+     * @return array<int, string>
+     */
+    private function nomesDosProdutos(int $biz, array $ids): array
+    {
+        return $ids === [] ? [] : DB::table('products')->where('business_id', $biz)->whereIn('id', $ids)->pluck('name', 'id')->all();
+    }
+
     /** Nome repetido na empresa (sem diferença de maiúscula) é recusado, contando os desativados. */
     private function naoRepetido($query, array $dados, ?int $ignorar, string $mensagem): void
     {
@@ -200,9 +250,11 @@ class CatalogoController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function formatoMaterial(Material $m): array
+    private function formatoMaterial(Material $m, ?array $produtos = null): array
     {
         $num = fn ($v) => $v === null ? null : (float) $v;
+        $produtoId = $m->product_id === null ? null : (int) $m->product_id;
+        $produtos ??= $this->nomesDosProdutos((int) $m->business_id, $produtoId === null ? [] : [$produtoId]);
 
         return [
             'id' => (int) $m->id,
@@ -215,6 +267,8 @@ class CatalogoController extends Controller
             'perda_pct' => $num($m->perda_pct),
             'largura_bobina_m' => $num($m->largura_bobina_m),
             'preco_solda_m' => $num($m->preco_solda_m),
+            'product_id' => $produtoId,
+            'produto' => $produtoId === null ? null : ($produtos[$produtoId] ?? null),
             'ativo' => (bool) $m->ativo,
             'observacoes' => $m->observacoes,
         ];

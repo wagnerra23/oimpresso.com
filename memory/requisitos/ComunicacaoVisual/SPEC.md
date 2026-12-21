@@ -90,26 +90,26 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 ### US-COMVIS-002 · Cadastro de material com preço por gramatura — **P0**
 
 > **Área:** Catalog
-> **Rota:** `GET/POST /comvis/materiais`
-> **Controller/ação:** `MaterialController`
+> **Rota:** `GET /comunicacao-visual/materiais` · `POST/PUT /comunicacao-visual/api/materiais` e `/api/acabamentos`
+> **Controller/ação:** `CatalogoController`
 
-**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Entities/Material.php` · `Modules/ComunicacaoVisual/Database/Seeders/MaterialSeeder.php` · verificado@0bb65dd (2026-07-02) — model + seed existem; falta CRUD controller/UI, bulk-update Jana (US-013), import XML NFe, histórico de preço
+**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php` · `resources/js/Pages/ComunicacaoVisual/Materiais.tsx` · `Modules/ComunicacaoVisual/Entities/Material.php` · `Modules/ComunicacaoVisual/Services/CatalogoInicial.php` · `Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php` — a tela existe desde 2026-12-06 e a Venda V3 usa o cadastro desde 2026-12-21 (US-SELL-087); faltam reajuste em lote pela Jana (US-013), importar do XML da NF-e e histórico de preço
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php`
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/CatalogoMateriaisContratoTest.php` (UC-CVMAT-01..06)
 
 > Contrato: SDD §6 `CU-CV-07`/`CU-CV-09` · `UC-CV-04`/`UC-CV-07` do `Index.casos.md`.
-> ⚠️ **O catálogo não chega à calculadora:** a única rota que renderiza a tela do hub passa só `bizName`, então o seletor de material fica desabilitado ("Sem catálogo") e a operadora digita o preço/m² à mão — SDD §5.4.1 / `CU-CV-09`. **Vermelho esperado** nesse caso (predição declarada, não veredito — nenhum teste rodou neste PR).
+> O catálogo chega à calculadora desde 2026-09-24 (#7870) e à Venda V3 desde 2026-12-21 (UC-V443).
 
 **Como** dono/financeiro
 **Quero** cadastrar material (lona front-light 440g, blackout 510g, vinil adesivo, calandrado, perfurado, ACM 3mm, telas) com preço/m² e markup
 **Para** alimentar US-COMVIS-001 sem hard-code
 
 **DoD:**
-- [ ] CRUD material: nome, categoria (lona/vinil/ACM/tela/papel), gramatura (g/m²), preco_custo_m2, preco_venda_m2, minimo_m2, fornecedor padrão
+- [x] CRUD material: nome, categoria (lona/vinil/ACM/tela/papel), gramatura (g/m²), preco_custo_m2, preco_venda_m2, minimo_m2, fornecedor padrão
 - [ ] Bulk update via Jana ("aumenta 5% em todo lona 440g") — atende **dor #3 do top 10** do research
 - [ ] Histórico de preço (audit) pra permitir relatório margem
 - [ ] Import via XML NFe entrada (TransactionBuilder reuso)
-- [ ] Multi-tenant `business_id`
+- [x] Multi-tenant `business_id`
 
 ---
 

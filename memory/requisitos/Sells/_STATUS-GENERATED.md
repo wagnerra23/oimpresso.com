@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 79 |
+| US no SPEC | 80 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 401 |
-| UC com teste que os cita | 394 |
+| UC declarados | 409 |
+| UC com teste que os cita | 402 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -58,6 +58,7 @@ authority: generated
 | `US-SELL-082` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Venda V3 da gráfica aprovada vira uma OS da produção por ite |
 | `US-SELL-083` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel da produção na gaveta da venda e cartão do gerente (n |
 | `US-SELL-084` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pronto para faturar e receber, na gaveta da venda (núcleo da |
+| `US-SELL-087` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Orçamento por m² na Venda V3 pelo cadastro de materiais da g |
 
 ### Backlog — NÃO é lacuna
 
@@ -138,6 +139,7 @@ authority: generated
 | UC-CONSAC-12 | Consignacao/Acerto | 🧪 aguarda veredito da lane |
 | UC-CONSAC-13 | Consignacao/Acerto | 🧪 aguarda veredito da lane |
 | UC-CRISS-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVMAT-06 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-DRAFT-01 | Drafts | 🧪 aguarda veredito da lane |
 | UC-DRAFT-02 | Drafts | 🧪 aguarda veredito da lane |
 | UC-DRAFT-03 | Drafts | 🧪 aguarda veredito da lane |
@@ -176,6 +178,7 @@ authority: generated
 | UC-PCLIB-04 | Index | 🧪 aguarda veredito da lane |
 | UC-PCLIB-08 | Create | 🧪 aguarda veredito da lane |
 | UC-PCPRZ-01 | Quotations | 🧪 aguarda veredito da lane |
+| UC-PCROT-15 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PIDX-53 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-POS-01 | Pos/Index | 🧪 aguarda veredito da lane |
 | UC-POS-02 | Pos/Index | 🧪 aguarda veredito da lane |
@@ -320,6 +323,7 @@ authority: generated
 | UC-SIDX-15 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-16 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-17 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-18 | Index | 🧪 aguarda veredito da lane |
 | UC-SPRE-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-03 | Create | 🧪 aguarda veredito da lane |
@@ -450,6 +454,11 @@ authority: generated
 | UC-V440 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V441 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V442 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V443 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V444 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V445 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V446 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V447 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-02 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-03 | Show | 🧪 aguarda veredito da lane |

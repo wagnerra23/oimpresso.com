@@ -88,6 +88,27 @@ describe('CV · Materiais e acabamentos', () => {
     expect(JSON.parse(init.body)).toMatchObject({ nome: 'Lona 440g', categoria: 'lona', preco_venda_m2: 52.5, perda_pct: 5, unidade: 'm2' });
   });
 
+  it('UC-CVMAT-06 · liga o material a um produto em m² e manda o product_id', async () => {
+    const linha = (product_id: number, name: string, unit: string) => ({ product_id, name, sub_sku: `P-${product_id}`, unit });
+    globalThis.fetch = vi.fn((url: string) =>
+      Promise.resolve(url.startsWith('/products/list') ? resposta(true, 200, [linha(5, 'Lona pronta', 'un'), linha(6, 'Lona por metro', 'm2')]) : resposta(true, 201, { material: { id: 1 } })),
+    ) as unknown as typeof fetch;
+    render(<Materiais materiais={[]} acabamentos={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Novo material/ }));
+    fireEvent.change(await screen.findByLabelText('Nome'), { target: { value: 'Lona 440g' } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'lona' } });
+    fireEvent.change(screen.getByLabelText('Preço de venda (R$)'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText('Produto da venda'), { target: { value: 'lona' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Lona por metro/ }));
+    expect(screen.queryByRole('button', { name: /Lona pronta/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar material' }));
+
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    const [, init] = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ product_id: 6 });
+  });
+
   it('UC-CVCAT-02 · catálogo vazio oferece carregar os materiais padrão', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(resposta(true, 200, { criados: 5 })) as unknown as typeof fetch;
     render(<Materiais catalogoVazio materiais={[]} acabamentos={[]} />);

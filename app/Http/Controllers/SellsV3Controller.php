@@ -372,7 +372,7 @@ class SellsV3Controller extends Controller
      * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
      * medidas de `sell_line_producao`.
      *
-     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null  $medida
+     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}|null  $medida
      * @param  array<string, string>  $nomes  funcionário (id em texto) → nome
      * @return array<string, mixed>
      */
@@ -392,6 +392,7 @@ class SellsV3Controller extends Controller
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
+        $composicao = $medida['composicao'] ?? null;
 
         return [
             'k' => (int) $l->id,
@@ -411,11 +412,14 @@ class SellsV3Controller extends Controller
                 'variationId' => (int) $l->variation_id,
                 'enableStock' => (bool) $produto->enable_stock,
                 'tipoProduto' => (string) $produto->type,
-                'precoVenda' => (float) ($variacao->default_sell_price ?? 0),
+                // Na linha da gráfica o piso é o preço por m² com que ela foi orçada, não o do produto.
+                'precoVenda' => (float) ($composicao['preco_m2'] ?? $variacao->default_sell_price ?? 0),
                 'termo' => $sku !== '' ? $sku : (string) $produto->name,
             ],
             'sellLineId' => (int) $l->id,
             'dimensoes' => $dimensoes,
+            // UC-V445: o retrato do preço da linha da gráfica; com ele a linha não se edita célula a célula.
+            'composicao' => $composicao,
             'executante' => $funcionario !== null ? ($nomes[(string) $funcionario] ?? null) : null,
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
@@ -531,6 +535,8 @@ class SellsV3Controller extends Controller
                 // Seção de pagamento: o Blade só a mostra com sell.payments (sell/create.blade.php:775).
                 'registrarPagamento' => (bool) $user->can('sell.payments'),
             ],
+            // Material da gráfica ligado ao produto (US-SELL-087); null = a linha de m² segue como era.
+            'porMedida' => app(\App\Contracts\Grafica\PrecoPorMedida::class)->catalogo($businessId),
             // Prazo do cliente padrão: o Blade preenche pay_term com o do cliente (sell/create.blade.php:181).
             'prazo' => [
                 'numero' => $cliente['pay_term_number'] ?? null,

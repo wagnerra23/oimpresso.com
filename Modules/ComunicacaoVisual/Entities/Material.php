@@ -52,7 +52,7 @@ class Material extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['nome', 'categoria', 'preco_venda_m2', 'preco_custo_m2', 'estoque_minimo_m2', 'minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m', 'ativo'])
+            ->logOnly(['nome', 'categoria', 'preco_venda_m2', 'preco_custo_m2', 'estoque_minimo_m2', 'minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m', 'product_id', 'ativo'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.material');
@@ -73,6 +73,7 @@ class Material extends Model
         'perda_pct',
         'largura_bobina_m',
         'preco_solda_m',
+        'product_id',
         'ativo',
         'observacoes',
     ];
@@ -87,6 +88,7 @@ class Material extends Model
         'perda_pct'         => 'decimal:2',
         'largura_bobina_m'  => 'decimal:3',
         'preco_solda_m'     => 'decimal:2',
+        'product_id'        => 'integer',
         'ativo'             => 'boolean',
     ];
 
