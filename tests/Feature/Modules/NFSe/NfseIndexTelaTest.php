@@ -114,3 +114,62 @@ it('UC-NFSL-05 · a lista nao leva o XML da nota e mostra a competencia como mes
     expect($linha['competencia'])->toBe('09/2026');
     expect($linha['tomador_nome'])->toBe($this->tomSet);
 });
+
+// ── Uma lista de NFS-e só (2026-12-21): com o Fiscal liberado, /nfse é a aba NFS-e do Fiscal ──
+// O pacote é trocado por um dublê de FiscalPacote::ativo — a pergunta é "a empresa tem o
+// pacote?", e o teste mede o que /nfse faz com cada resposta, não a assinatura.
+
+function nfsidxPacoteFiscal($t, bool $ativo): void
+{
+    $t->mock(\Modules\Fiscal\Services\FiscalPacote::class, function ($m) use ($ativo) {
+        $m->shouldReceive('ativo')->andReturn($ativo);
+    });
+}
+
+it('UC-NFSL-06 · com o Fiscal liberado, /nfse abre a aba NFS-e do Fiscal com os mesmos filtros', function () {
+    $this->user = $this->usuarioComPermissoes(['nfse.view', 'fiscal.nfse.view'], \App\Business::find(NFSIDX_TENANT));
+    nfsidxPacoteFiscal($this, true);
+
+    $resp = $this->actingAs($this->user)->withSession($this->sessao)
+        ->get('/nfse?status=erro&de=2026-09&ate=2026-09&q=Tomador');
+
+    $resp->assertRedirect();
+    $alvo = parse_url($resp->headers->get('Location'));
+    parse_str($alvo['query'] ?? '', $qs);
+    expect($alvo['path'])->toBe('/fiscal/nfse');
+    expect($qs)->toBe(['status' => 'rejeitadas', 'mes' => '2026-09', 'search' => 'Tomador']);
+
+    // Sem filtro: só o endereço da aba (ela abre no mês corrente).
+    $semFiltro = $this->actingAs($this->user)->withSession($this->sessao)->get('/nfse');
+    expect(parse_url($semFiltro->headers->get('Location'), PHP_URL_PATH))->toBe('/fiscal/nfse');
+    expect(parse_url($semFiltro->headers->get('Location'), PHP_URL_QUERY))->toBeNull();
+});
+
+it('UC-NFSL-07 · sem o pacote Fiscal, ou sem fiscal.nfse.view, /nfse segue com a lista propria', function () {
+    // Com a permissão e sem o pacote: as abas dariam 403, então fica a lista.
+    $this->user = $this->usuarioComPermissoes(['nfse.view', 'fiscal.nfse.view'], \App\Business::find(NFSIDX_TENANT));
+    nfsidxPacoteFiscal($this, false);
+    expect(array_column(nfsidxLinhas($this, '/nfse?de=2026-09&ate=2026-09'), 'id'))->toContain($this->notaSet);
+
+    // Com o pacote e sem a permissão da aba: idem.
+    $this->user = $this->usuarioComPermissoes(['nfse.view'], \App\Business::find(NFSIDX_TENANT));
+    nfsidxPacoteFiscal($this, true);
+    expect(array_column(nfsidxLinhas($this, '/nfse?de=2026-09&ate=2026-09'), 'id'))->toContain($this->notaSet);
+});
+
+it('UC-NFSD-08 · o detalhe e a emissao entram na moldura do Fiscal so com o Fiscal liberado', function () {
+    $this->user = $this->usuarioComPermissoes(['nfse.view', 'nfse.emit', 'fiscal.nfse.view'], \App\Business::find(NFSIDX_TENANT));
+
+    nfsidxPacoteFiscal($this, true);
+    $this->actingAs($this->user)->withSession($this->sessao)->get('/nfse/' . $this->notaSet)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Nfse/Show')->where('abasFiscal', true));
+    $this->actingAs($this->user)->withSession($this->sessao)->get('/nfse/emitir')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Nfse/Emitir')->where('abasFiscal', true));
+
+    nfsidxPacoteFiscal($this, false);
+    $this->actingAs($this->user)->withSession($this->sessao)->get('/nfse/' . $this->notaSet)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Nfse/Show')->where('abasFiscal', false));
+});
