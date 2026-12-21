@@ -23,6 +23,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *   paused    — pausado pelo cliente/admin (sem nova fatura)
  *   past_due  — fatura vencida sem pagamento (régua dunning ativa)
  *   canceled  — encerrado, fim do contrato
+ *
+ * @property int|null $licencas_contratadas licenças do Office Impresso contratadas (decisão [W] 2026-12-21); null = não informado
  */
 class Subscription extends Model
 {
