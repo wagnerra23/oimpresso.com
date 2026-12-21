@@ -144,6 +144,10 @@ class NfseEmissaoService
                 ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
                 (bool) ($data['atendimento_domiciliar'] ?? false),
             ),
+            // Da empresa, não da nota: o percentual do Simples é o da faixa dela.
+            aliquotaSimplesNacional: $config?->aliquota_simples_nacional !== null
+                ? number_format((float) $config->aliquota_simples_nacional, 2, '.', '')
+                : null,
         );
     }
 
