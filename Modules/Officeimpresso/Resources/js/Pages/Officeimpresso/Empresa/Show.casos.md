@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha mostra o cadastro da empresa e as máquinas do desktop, cujo registro guarda senha e serial; a visão é cross-empresa para a operadora, então escopo e payload são Tier 0.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Ficha da empresa licenciada
@@ -145,6 +145,15 @@ Status: 🧪
 vencida e não paga (`overdue`, ou `open` com vencimento antes de hoje), `em_dia` se tem fatura e nenhuma
 em atraso, e `sem_vinculo` sem CNPJ, sem contato ou sem fatura. Cancelada e estornada não contam;
 contato de outra empresa com o mesmo CNPJ não conta.
+
+Status: 🧪
+
+## UC-EMP-27 · Empresa fora do suporte só abre para o superadmin · `must` `[T0]`
+
+**Dado** uma empresa na lista `support_excluded_business_ids` **Quando** um usuário da operadora sem
+superadmin abre a ficha dela pela URL **Então** recebe 404, na tela React e na Blade **E** a ficha da
+própria operadora segue abrindo **E** o superadmin abre a ficha excluída. Origem: pedido [W] 2026-12-21
+(empresa 247: mensalidades e dados que o time não deve ver).
 
 Status: 🧪
 

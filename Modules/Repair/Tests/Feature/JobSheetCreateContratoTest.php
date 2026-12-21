@@ -169,20 +169,10 @@ it('UC-JSC-03: o botão "salvar" documentado no charter é aceito na abertura da
     $status = Fx::status((int) $biz->id);
     $contato = Fx::cliente((int) $biz->id, (int) $user->id, 'Cliente '.uniqid());
 
-    // ⚠️ ACHADO ABERTO — divergência charter × código (medida no CT 100 em 2026-09-05):
-    // o charter lista *"Submit types: save · save_and_add_parts · save_and_upload_docs"* e o
-    // RUNBOOK repete os três como preservados do Blade. Mas `StoreJobSheetRequest` valida
-    // `'submit_type' => [... 'in:save_and_add_parts,save_and_upload_docs']` — o valor `save`
-    // NÃO está na lista, então a requisição é recusada na validação e a OS não é criada.
-    //
-    // O caminho vivo escapa por sorte: a tela legada não envia o campo no botão Salvar, e o
-    // `nullable` cobre a ausência (é o que o teste acima prova, verde). Uma Page Inertia que
-    // enviasse `save` explicitamente — como os dois documentos mandam — falharia em silêncio,
-    // com redirect de volta e a OS não criada.
-    //
-    // Fica VERMELHO de propósito. Não é conserto desta sessão porque as duas saídas são
-    // decisão [W] e apontam para lados opostos: aceitar `save` na validação, ou corrigir
-    // charter e RUNBOOK para dizer que o botão Salvar não envia o campo.
+    // O charter lista três botões (save · save_and_add_parts · save_and_upload_docs) e a tela
+    // React envia `save` no Salvar. A validação aceitava só os dois atalhos e recusava `save` em
+    // silêncio (o erro não tem campo na tela). Resolvido em 2026-12-21: `save` entra na lista e
+    // segue o destino padrão (a OS aberta). Era o que travava a T19 do E2E.
     $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
         'submit_type' => 'save',
     ]));
@@ -276,4 +266,50 @@ it('UC-JSC-06: cada OS aberta recebe um número não vazio e distinto', function
 
     // Duas OS do mesmo negócio nunca compartilham número — é o que o cliente vê no balcão.
     expect($numeros[0])->not->toBe($numeros[1]);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSC-07 — o defeito relatado pelo cliente é texto e é gravado
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado', function () {
+    $biz = $this->seededTenant();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $contato = Fx::cliente((int) $biz->id, (int) $user->id);
+    $status = Fx::status((int) $biz->id);
+
+    $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
+        'defects' => 'Tela trincada, não liga o toque',
+    ]));
+
+    $resposta->assertSessionHasNoErrors();
+    $criada = JobSheet::where('contact_id', $contato)->latest('id')->first();
+    expect($criada)->not->toBeNull()
+        ->and((string) $criada->defects)->toBe('Tela trincada, não liga o toque');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSC-08 — o tipo de serviço é uma das 3 opções, e faltar ele é erro do campo
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSC-08: sem tipo de serviço válido a OS não é criada e o erro aponta o campo', function () {
+    $biz = $this->seededTenant();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $contato = Fx::cliente((int) $biz->id, (int) $user->id);
+    $status = Fx::status((int) $biz->id);
+
+    // A coluna é enum NOT NULL (carry_in · pick_up · on_site). Antes, texto livre ou vazio passava
+    // na validação e o INSERT falhava dentro do try — a tela voltava sem dizer nada.
+    foreach (['', 'Reparo'] as $tipo) {
+        $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
+            'service_type' => $tipo,
+        ]));
+        $resposta->assertSessionHasErrors('service_type');
+    }
+
+    expect(JobSheet::where('contact_id', $contato)->count())->toBe(0);
 });

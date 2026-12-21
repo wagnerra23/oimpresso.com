@@ -1,0 +1,44 @@
+/**
+ * Repair/JobSheet/AddParts — a linha sem produto não barra o salvar.
+ * A tela abre com uma linha vazia; quem clica "Adicionar peça" e preenche só a nova
+ * (ou salva sem peça nenhuma, UC-JSP-02) não pode ficar preso em "Selecione um produto".
+ *
+ * @covers-us UC-JSP-07
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+
+const post = vi.fn()
+vi.mock('@inertiajs/react', () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
+  router: { post: (...a: unknown[]) => post(...a) },
+  useForm: (inicial: Record<string, unknown>) => ({ data: inicial, setData: vi.fn(), processing: false }),
+}))
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ data: [], isFetching: false, isLoading: false }),
+}))
+vi.mock('@/Layouts/AppShellV2', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}))
+
+import JobSheetAddParts from '@/Pages/Repair/JobSheet/AddParts'
+
+const job_sheet = { id: 5, job_sheet_no: '2026/0005', contact_name: 'Cliente UX' }
+
+afterEach(() => {
+  cleanup()
+  post.mockReset()
+})
+
+describe('Repair/JobSheet/AddParts', () => {
+  it('UC-JSP-07 · linhas sem produto são ignoradas e não barram o salvar', () => {
+    render(<JobSheetAddParts {...({ job_sheet, parts: [], status_update_data: null, status_dropdown: {} } as never)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar peça' }))
+    fireEvent.click(screen.getByRole('button', { name: /Salvar peças/ }))
+
+    expect(screen.queryByText('Selecione um produto.')).toBeNull()
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(post.mock.calls[0][0]).toBe('/repair/job-sheet/save-parts/5')
+    expect((post.mock.calls[0][1] as { parts: unknown[] }).parts).toEqual([])
+  })
+})

@@ -135,6 +135,7 @@ module: Forja
 - [ChanceComPrior.php](../../../Modules/Forja/Services/Motor/ChanceComPrior.php)
 - [CicloDoMotor.php](../../../Modules/Forja/Services/Motor/CicloDoMotor.php)
 - [ClassificadorIaDeResposta.php](../../../Modules/Forja/Services/Motor/ClassificadorIaDeResposta.php)
+- [ClientesSemCobrancaDoDono.php](../../../Modules/Forja/Services/Motor/ClientesSemCobrancaDoDono.php)
 - [CobrancaPedidaPeloDono.php](../../../Modules/Forja/Services/Motor/CobrancaPedidaPeloDono.php)
 - [FaturamentoColetor.php](../../../Modules/Forja/Services/Motor/Coletores/FaturamentoColetor.php)
 - [FuroDeCaixaColetor.php](../../../Modules/Forja/Services/Motor/Coletores/FuroDeCaixaColetor.php)
