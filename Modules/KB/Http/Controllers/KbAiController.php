@@ -126,6 +126,7 @@ class KbAiController extends Controller
             businessId: $businessId,
             userId: $userId,
             opts: $opts,
+            user: $request->user(),
         );
 
         $this->auditAsk($request, $result, $businessId, $userId, $validated['query']);
@@ -162,7 +163,7 @@ class KbAiController extends Controller
         $userId     = (int) Auth::id();
 
         try {
-            $result = $this->rag->summarize($slug, $businessId);
+            $result = $this->rag->summarize($slug, $businessId, $request->user());
         } catch (\InvalidArgumentException $e) {
             return response()->json(['error' => 'node não encontrado'], 404);
         }

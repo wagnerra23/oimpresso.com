@@ -239,6 +239,7 @@ jobs:
             --log-junit test-results/pest-kb-junit.xml \
             Modules/KB/Tests/Feature/CrossTenantIsolationTest.php \
             Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php \
+            Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
             Modules/KB/Tests/Feature/KbAiAuditEnumContratoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \

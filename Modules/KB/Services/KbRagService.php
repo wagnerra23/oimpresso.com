@@ -117,9 +117,13 @@ class KbRagService
      *   9) Grava cache
      *   10) Retorna RagResult
      *
+     * UC-KB-02 [T0]: as fontes passam pela mesma trava da leitura
+     * ({@see KbNode::scopeAcessivelPara}). `$user` nulo = leitor sem privilégio
+     * (só documento sem `admin_only`/`scope_required`), nunca "vê tudo".
+     *
      * @param  array{idempotency_key?:string,top_n?:int,bypass_cache?:bool}  $opts
      */
-    public function ask(string $query, int $businessId, ?int $userId = null, array $opts = []): RagResult
+    public function ask(string $query, int $businessId, ?int $userId = null, array $opts = [], ?\App\User $user = null): RagResult
     {
         $this->assertBusinessId($businessId);
 
@@ -131,8 +135,8 @@ class KbRagService
             'user_id'     => (int) ($userId ?? 0),
             'query_hash'  => substr(sha1(trim($query)), 0, 12),
             'top_n'       => (int) ($opts['top_n'] ?? self::PROMPT_TOP_N),
-        ], function () use ($query, $businessId, $userId, $opts) {
-            return $this->doAsk($query, $businessId, $userId, $opts);
+        ], function () use ($query, $businessId, $userId, $opts, $user) {
+            return $this->doAsk($query, $businessId, $userId, $opts, $user);
         });
     }
 
@@ -141,7 +145,7 @@ class KbRagService
      *
      * @param  array{idempotency_key?:string,top_n?:int,bypass_cache?:bool}  $opts
      */
-    protected function doAsk(string $query, int $businessId, ?int $userId, array $opts): RagResult
+    protected function doAsk(string $query, int $businessId, ?int $userId, array $opts, ?\App\User $user = null): RagResult
     {
         $startedAt = microtime(true);
 
@@ -158,7 +162,10 @@ class KbRagService
         $corpusHash = $corpus->corpusVersionHash();
 
         // 3) Cache check
-        $cacheKey = $this->askCacheKey($querySanitized, $businessId, $corpusHash, $opts);
+        // A chave inclui o perfil de acesso: sem isso a resposta montada com documento
+        // restrito para um admin seria servida do cache a um usuário comum.
+        $cacheKey = $this->askCacheKey($querySanitized, $businessId, $corpusHash, $opts)
+            . ':acc:' . $this->perfilDeAcesso($user);
         $bypassCache = (bool) ($opts['bypass_cache'] ?? false);
 
         if (! $bypassCache && ($cached = Cache::get($cacheKey))) {
@@ -181,8 +188,12 @@ class KbRagService
             }
         }
 
-        // 4) Retrieve top-K
-        $topK = $corpus->retrieve($querySanitized, KbCorpusBuilder::RETRIEVE_TOP_K);
+        // 4) Retrieve top-K — e só o que este usuário pode ler (UC-KB-02).
+        $topK = $this->somenteAcessiveis(
+            $corpus->retrieve($querySanitized, KbCorpusBuilder::RETRIEVE_TOP_K),
+            $businessId,
+            $user,
+        );
         if ($topK->isEmpty()) {
             // Aqui moram DUAS situações que antes colapsavam no mesmo retorno:
             //   (a) o retrieval falhou  → $corpus->degradations() != []
@@ -295,8 +306,11 @@ class KbRagService
      *
      * Para bridges canon (ADR/session/charter/...), lê body do mcp_memory_documents.
      * Para artigos editáveis, serializa body_blocks.
+     *
+     * UC-KB-02 [T0]: nó que o usuário não pode ler é "não encontrado" (404), igual
+     * à leitura. `$user` nulo = leitor sem privilégio.
      */
-    public function summarize(string $nodeSlug, int $businessId): SummaryResult
+    public function summarize(string $nodeSlug, int $businessId, ?\App\User $user = null): SummaryResult
     {
         $this->assertBusinessId($businessId);
         $startedAt = microtime(true);
@@ -306,6 +320,7 @@ class KbRagService
             ->where('business_id', $businessId)
             ->where('slug', $nodeSlug)
             ->whereNull('deleted_at')
+            ->acessivelPara($user)
             ->with('sourceDoc')
             ->first();
 
@@ -754,6 +769,55 @@ class KbRagService
         }
 
         return 'kb:ai:ask:' . sha1($query . '|' . $corpusHash) . ":biz:{$businessId}";
+    }
+
+    /**
+     * Mantém só os hits cujo nó o usuário pode ler — mesma regra da leitura
+     * ({@see KbNode::scopeAcessivelPara}), aplicada sobre os ids que o índice devolveu.
+     * O índice não sabe quem pergunta, então o corte acontece aqui, antes do prompt.
+     *
+     * @param  Collection<int,array<string,mixed>>  $hits
+     * @return Collection<int,array<string,mixed>>
+     */
+    protected function somenteAcessiveis(Collection $hits, int $businessId, ?\App\User $user): Collection
+    {
+        if ($hits->isEmpty()) {
+            return $hits;
+        }
+
+        $ids = $hits->pluck('kb_node_id')->filter()->map(fn ($id) => (int) $id)->unique()->values();
+
+        $permitidos = KbNode::query()
+            ->withoutGlobalScopes() // SUPERADMIN: service sem sessão — business_id explícito abaixo
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->acessivelPara($user)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
+
+        return $hits
+            ->filter(fn (array $hit) => isset($permitidos[(int) ($hit['kb_node_id'] ?? 0)]))
+            ->values();
+    }
+
+    /**
+     * Impressão digital do que o usuário pode ler (para a chave de cache).
+     * Dois usuários com o mesmo conjunto de permissões compartilham cache.
+     */
+    protected function perfilDeAcesso(?\App\User $user): string
+    {
+        if ($user === null) {
+            return 'anon';
+        }
+
+        if (method_exists($user, 'hasRole') && $user->hasRole('superadmin')) {
+            return 'super';
+        }
+
+        $perms = $user->getAllPermissions()->pluck('name')->sort()->values()->all();
+
+        return substr(sha1(implode('|', $perms)), 0, 16);
     }
 
     protected function summarizeCacheKey(string $slug, int $businessId, KbNode $node): string

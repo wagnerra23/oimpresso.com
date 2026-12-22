@@ -49,7 +49,11 @@ class KbPathController extends Controller
     {
         $path = KbPath::query()
             ->where('slug', $slug)
-            ->with(['steps.node:id,slug,title,type,excerpt,read_time_min'])
+            // UC-KB-02 [T0]: passo cujo nó o usuário não pode ler volta sem o nó
+            // (title/excerpt são até 400 caracteres do corpo restrito).
+            ->with(['steps.node' => fn ($q) => $q
+                ->select(['id', 'slug', 'title', 'type', 'excerpt', 'read_time_min', 'source_doc_id'])
+                ->acessivelPara($request->user())])
             ->firstOrFail();
 
         return response()->json(['path' => $path]);
