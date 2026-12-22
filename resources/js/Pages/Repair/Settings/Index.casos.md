@@ -77,8 +77,10 @@ last_run: "2026-12-06"
 
 ## UC-RSET-04 · Sem permissão, nada é gravado
 
-- **Persona:** usuário do negócio sem `repair.create` tentando alterar configuração.
-- **Aceite:** Dado um usuário sem `superadmin` e sem `repair.create` · Quando ele posta em
+- **Persona:** usuário do negócio sem `business_settings.access` tentando alterar configuração —
+  inclusive quem só tem `repair.create` (adicionar venda de reparo), que até 2026-12-22 era a
+  permissão que abria esta tela (auditoria do Repair, lote 1.3).
+- **Aceite:** Dado um usuário sem `superadmin` e sem `business_settings.access` · Quando ele posta em
   qualquer um dos dois endpoints · Então a operação é negada e **as duas** colunas mantêm o valor
   anterior.
 - A autoridade é o Controller; a Page apenas reflete. Desabilitar o botão na UI não é a defesa.

@@ -14,8 +14,10 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     // "Editar" do Repair/Show: encaminha pra edição de reparo do POS (o `edit` do resource
     // segue excluído — renderizava a view Blade morta repair.edit). 2026-10-01.
     Route::get('/repair/{id}/edit', [Modules\Repair\Http\Controllers\RepairController::class, 'editarVenda'])->whereNumber('id');
-    Route::resource('/repair', 'Modules\Repair\Http\Controllers\RepairController')->except(['create', 'edit']);
-    Route::resource('/status', 'Modules\Repair\Http\Controllers\RepairStatusController')->except('show');
+    // Só o que o RepairController implementa: store/update/destroy davam 500 (sem método).
+    Route::resource('/repair', 'Modules\Repair\Http\Controllers\RepairController')->only(['index', 'show']);
+    // O RepairStatusController não tem destroy (dava 500).
+    Route::resource('/status', 'Modules\Repair\Http\Controllers\RepairStatusController')->except(['show', 'destroy']);
 
     Route::resource('/repair-settings', 'Modules\Repair\Http\Controllers\RepairSettingsController')->only('index', 'store');
 
@@ -27,7 +29,8 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     Route::get('get-device-models', [Modules\Repair\Http\Controllers\DeviceModelController::class, 'getDeviceModels']);
     Route::get('models-repair-checklist', [Modules\Repair\Http\Controllers\DeviceModelController::class, 'getRepairChecklists']);
     Route::resource('device-models', 'Modules\Repair\Http\Controllers\DeviceModelController')->except(['show']);
-    Route::resource('dashboard', 'Modules\Repair\Http\Controllers\DashboardController');
+    // Só o painel: create/show/edit renderizavam views que não existem (500) e o resto era stub.
+    Route::resource('dashboard', 'Modules\Repair\Http\Controllers\DashboardController')->only(['index']);
 
     Route::post('job-sheet-post-upload-docs', [Modules\Repair\Http\Controllers\JobSheetController::class, 'postUploadDocs']);
     Route::get('job-sheet/{id}/upload-docs', [Modules\Repair\Http\Controllers\JobSheetController::class, 'getUploadDocs']);
