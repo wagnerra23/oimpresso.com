@@ -37,7 +37,8 @@ const MOTIVO = {
   pendente: "Sem vínculo na loja: o SKU ainda não existe no catálogo do WooCommerce. Enquanto não casa, preço e estoque não sobem.",
   erro: "A loja recusou o envio: o produto está inativo no catálogo do ERP. Reative ou tire da fila de sincronização.",
   ok: "Preço e estoque enviados na última execução — a loja confirmou o recebimento.",
-  desativado: "O produto tem a sincronização desativada na própria ficha (\"não sincronizar com o WooCommerce\") — serviço sem estoque não vai pra loja.",
+  desativado: "Fora da fila: a ficha do produto está marcada \"não sincronizar com o WooCommerce\" — serviço sem estoque não vai pra loja.",
+  tirado: "Fora da fila: foi tirado da sincronização nesta tela. Continua no catálogo do ERP e na loja como estava; só deixa de ser atualizado.",
 };
 // Status de pedido do Woo e o equivalente que a venda recebe no ERP (order_sync_settings).
 const WOO_STATUS = {
@@ -90,7 +91,12 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
   const boxRef = useRef(null), buscaRef = useRef(null);
   if (useNav) useNav(boxRef, buscaRef, setDensa);
   const fechar = () => setSel(null);
-  const selo = (s) => { const l = { ok: "Sincronizado", pendente: "Pendente", erro: "Com erro", desativado: "Desativada" }[s] || s; return StatusBadge ? <StatusBadge kind="documento" value={l} /> : l; };
+  // Um nome por estado, igual no selo, no KPI, na coluna e no log.
+  const ROTULO = { ok: "Sincronizado", pendente: "Pendente de vínculo", erro: "Com erro", desativado: "Fora da fila" };
+  const selo = (s) => { const l = ROTULO[s] || s; return StatusBadge ? <StatusBadge kind="documento" value={l} /> : l; };
+  // Execução do log tem rótulo próprio: "Sincronizado" é de produto, não de execução.
+  const seloExec = (r) => { const l = r === "erro" ? "Concluída com recusas" : "Concluída"; return StatusBadge ? <StatusBadge kind="documento" value={l} /> : l; };
+  const [desfazer, setDesfazer] = useState(null);
   const [logAberto, setLogAberto] = useState(null);
   const Confirm = (window.AcessosDS || {}).Confirm;
   const [rodando, setRodando] = useState(null);
@@ -139,8 +145,12 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
     fechar(); avisar(p.sku + " reenviado — a loja aceitou.", "ok");
   };
   const tirarDaFila = (p) => {
-    setProdutos((L) => L.filter((x) => x.id !== p.id));
-    fechar(); avisar(p.sku + " saiu da fila de sincronização — continua no catálogo do ERP.", "warn");
+    setProdutos((L) => L.map((x) => x.id === p.id ? { ...x, sync: "desativado", antes: x.sync } : x));
+    fechar(); setDesfazer(p);
+  };
+  const voltarParaFila = (p) => {
+    setProdutos((L) => L.map((x) => x.id === p.id ? { ...x, sync: x.antes || "pendente", antes: undefined } : x));
+    fechar(); setDesfazer(null); avisar(p.sku + " voltou para a fila de sincronização.", "ok");
   };
 
   // O log descreve a execução dos produtos acima: as duas abas nunca contam diferente.
@@ -148,14 +158,14 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
     const partes = [plural(conta.ok || 0, "produto enviado", "produtos enviados")];
     if (conta.pendente) partes.push(plural(conta.pendente, "pendente de vínculo", "pendentes de vínculo"));
     if (conta.erro) partes.push(plural(conta.erro, "recusado pela loja", "recusados pela loja"));
-    if (conta.desativado) partes.push(plural(conta.desativado, "com sincronização desativada", "com sincronização desativada"));
+    if (conta.desativado) partes.push(plural(conta.desativado, "fora da fila", "fora da fila"));
     if (vazio) return [];
     const ped = pedidosLoja();
     const webhook = estado === "webhook-falhou" ? [{ id: 4, quando: "22/08/2026 10:05", tipo: "Webhook de pedido", op: "Criado", quem: "Loja (webhook)", regs: "1 registro", r: "erro", det: "ERRO: o pedido #3394 chegou pelo webhook, mas a assinatura não conferiu com o segredo salvo. O pedido não entrou; a próxima sincronização de pedidos o importa." }] : [];
     return [...webhook,
       { id: 1, quando: "22/08/2026 09:40", tipo: "Produtos", op: "Atualizado", quem: "Sincronização automática (cron)", regs: plural(conta.ok || 0, "registro", "registros"), r: conta.erro ? "erro" : "ok", det: partes.join(" · ") },
       { id: 2, quando: "22/08/2026 09:40", tipo: "Pedidos", op: "Criado", quem: "Sincronização automática (cron)", regs: plural(ped.length, "registro", "registros"), r: "ok", det: ped.map((p) => p.woo + " → " + p.venda + " (" + p.status + ")").join(" · ") },
-      { id: 3, quando: "21/08/2026 18:12", tipo: "Produtos", op: "Atualizado", quem: "Wagner Ramos", regs: "1 registro", r: "erro", det: "ERRO:IGNORADO: PRD-0010 ignorado porque o produto está inativo no catálogo do ERP." },
+      { id: 3, quando: "21/08/2026 18:12", tipo: "Produtos", op: "Atualizado", quem: "Renata Alves", regs: "1 registro", r: "erro", det: "ERRO:IGNORADO: PRD-0010 ignorado porque o produto está inativo no catálogo do ERP." },
     ];
   };
 
@@ -188,13 +198,15 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
       return <Painel aberto onClose={fechar} titulo={p.nome} sub={p.sku + (p.woo !== "—" ? " · loja " + p.woo : " · sem vínculo")} badge={selo(p.sync)} largura={500}
         secoes={[
           { t: "Produto", c: <Def pares={[["SKU", p.sku], ["ID na loja", p.woo], ["Preço enviado", brl(p.preco)], ["Estoque enviado", p.estoque == null ? "não controla estoque" : p.estoque + " un"], ["Local do estoque", cfg.local], ["Última sincronização", p.quando]]} /> },
-          { t: "Situação", c: <p className="cu-nota">{MOTIVO[p.sync]}</p> },
+          { t: "Situação", c: <p className="cu-nota">{p.sync === "desativado" && p.antes ? MOTIVO.tirado : MOTIVO[p.sync]}</p> },
         ]}
         acoes={<div className="cu-dr-acoes">
           {p.sync === "pendente" && <button className="os-btn primary" onClick={() => vincular(p)}><Ic name="plug" size={13} /> Vincular SKU na loja</button>}
           {p.sync === "erro" && <button className="os-btn primary" onClick={() => reenviar(p)}><Ic name="refresh" size={13} /> Reenviar</button>}
           <div className="sp" />
-          <button className="os-btn danger" onClick={() => tirarDaFila(p)}>Tirar da fila</button>
+          {p.sync === "desativado"
+            ? (p.antes && <button className="os-btn" onClick={() => voltarParaFila(p)}>Voltar para a fila</button>)
+            : <button className="os-btn danger" onClick={() => tirarDaFila(p)}>Tirar da fila</button>}
         </div>} />;
     }
     const o = sel.d;
@@ -231,7 +243,7 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
     <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce" ref={boxRef}>
       {M.Header &&
         <M.Header modulo="WooCommerce" papel="Sincronização da loja"
-          contexto={["OFFICEIMPRESSO", cfg.url.replace("https://", ""), (conta.ok || 0) + " de " + produtos.length + " produtos sincronizados"]}
+          contexto={[((window.__company && window.__company.name) || "Sua empresa").toUpperCase(), cfg.url.replace("https://", ""), (conta.ok || 0) + " de " + produtos.length + " produtos sincronizados"]}
           atualizadoAs={new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           glyph={<Ic name="plug" />}
           acoes={<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -268,11 +280,12 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
             </div>}
             {!carregando && <Kpis itens={[
               { l: "Sincronizados", v: String(conta.ok || 0), tom: "pos", n: "preço e estoque na loja" },
-              { l: "Pendentes de vínculo", v: String(conta.pendente || 0), tom: conta.pendente ? "warn" : "", n: "SKU sem par no catálogo da loja" },
+              { l: "Pendente de vínculo", v: String(conta.pendente || 0), tom: conta.pendente ? "warn" : "", n: "SKU sem par no catálogo da loja" },
               { l: "Com erro", v: String(conta.erro || 0), tom: conta.erro ? "warn" : "pos", n: conta.erro ? "a loja recusou o envio" : "nenhuma recusa" },
-              { l: "Fora da fila", v: String(conta.desativado || 0), n: "sincronização desativada na ficha do produto" },
+              { l: "Fora da fila", v: String(conta.desativado || 0), n: "não são atualizados na loja" },
             ]} />}
             <Widget flush titulo={<><Ic name="product" size={13} /> Produtos na loja</>} nota={carregando ? "carregando…" : produtos.length + " produto(s)"}>
+              {desfazer && Alert && <Alert tone="info" title={desfazer.sku + " está fora da fila"}>Continua no catálogo do ERP e na loja como estava; só deixa de ser atualizado. <button className="os-btn ghost" onClick={() => voltarParaFila(desfazer)}>Desfazer</button></Alert>}
               <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar SKU ou produto…" densa={densa} setDensa={setDensa} />
               {carregando ? esqueleto : <Grade densa={densa} columns={colsProd} vazio={vazio ? { t: "Nenhum produto vinculado à loja ainda", d: "Rode “Sincronizar todos” para criar na loja os produtos do catálogo do ERP." } : undefined} onRowClick={(r) => setSel({ k: "prod", d: (r.cells || r)._p })} rows={produtos.filter((p) => casa(p.sku + " " + p.nome)).map((p) => ({
                 id: p.id, _p: p, state: p.sync === "erro" ? "urgent" : undefined,
@@ -280,12 +293,13 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
                   { l: "Ver produto", ic: "search", on: () => setSel({ k: "prod", d: p }) },
                   ...(p.sync === "pendente" ? [{ l: "Vincular SKU", ic: "plug", on: () => vincular(p) }] : []),
                   ...(p.sync === "erro" ? [{ l: "Reenviar", ic: "refresh", on: () => reenviar(p) }] : []),
-                  "-",
-                  { l: "Tirar da fila", ic: "x", tone: "danger", on: () => tirarDaFila(p) },
+                  ...(p.sync === "desativado"
+                    ? (p.antes ? ["-", { l: "Voltar para a fila", ic: "refresh", on: () => voltarParaFila(p) }] : [])
+                    : ["-", { l: "Tirar da fila", ic: "x", tone: "danger", on: () => tirarDaFila(p) }]),
                 ]} /> : null,
                 sku: p.sku, nome: p.nome, woo: p.woo, preco: brl(p.preco),
                 estoque: p.estoque == null ? "não controla" : p.estoque, sync: selo(p.sync), quando: p.quando,
-                fila: p.sync === "desativado" ? "fora — desativada na ficha" : "sim",
+                fila: p.sync === "desativado" ? (p.antes ? "Não · tirado nesta tela" : "Não · pela ficha do produto") : "Sim",
               }))} />}
               <div className="pb-pag"><span className="pb-help">Produto sem vínculo não vai pra loja: primeiro casa o SKU, depois o preço e o estoque sobem.</span></div>
             </Widget>
@@ -310,17 +324,19 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
         {aba === "log" &&
           <Widget titulo={<><Ic name="clock" size={13} /> Log de sincronização</>} nota={carregando ? "carregando…" : log().length + " execução(ões)"}>
             {carregando ? esqueleto : log().length === 0 ? (Vazio && <Vazio variant="first" title="Nenhuma sincronização registrada" description="Cada execução manual, automática ou por webhook entra aqui com o que subiu, o que foi ignorado e por quê." />) : <table className="pb-tbl">
-              <thead><tr><th style={{ width: 28 }}> </th><th>Data</th><th>Tipo de sincronização</th><th>Operação</th><th>Sincronizado por</th><th>Registros</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: 28 }}><span className="sr-only">Detalhes</span></th><th scope="col">Data</th><th scope="col">Tipo de sincronização</th><th scope="col">Operação</th><th scope="col">Sincronizado por</th><th scope="col">Registros</th></tr></thead>
               <tbody>{log().map((l) => [
                 <tr key={l.id} onClick={() => setLogAberto(logAberto === l.id ? null : l.id)} style={{ cursor: "pointer" }}>
-                  <td className="mono" aria-hidden="true">{logAberto === l.id ? "−" : "+"}</td>
+                  <td className="mono"><button type="button" className="os-btn ghost" aria-expanded={logAberto === l.id} aria-controls={"woo-log-" + l.id}
+                    aria-label={(logAberto === l.id ? "Ocultar" : "Ver") + " os registros da execução de " + l.quando} onClick={(e) => { e.stopPropagation(); setLogAberto(logAberto === l.id ? null : l.id); }}>
+                    <span aria-hidden="true">{logAberto === l.id ? "−" : "+"}</span></button></td>
                   <td className="mono">{l.quando}</td><td>{l.tipo}</td><td>{l.op}</td><td>{l.quem}</td>
-                  <td>{l.regs} {selo(l.r)}</td>
+                  <td>{l.regs} {seloExec(l.r)}</td>
                 </tr>,
-                logAberto === l.id ? <tr key={l.id + "-d"}><td /><td colSpan="5" className="pb-help">{l.det}</td></tr> : null,
+                logAberto === l.id ? <tr key={l.id + "-d"} id={"woo-log-" + l.id}><td /><td colSpan="5" className="pb-help">{l.det}</td></tr> : null,
               ])}</tbody>
             </table>}
-            <div className="pb-pag"><span className="pb-help">Clique na linha para ver os registros da execução. A linha de produtos conta a fila desta tela: vincule ou reenvie um item e o log muda com ela.</span></div>
+            <div className="pb-pag"><span className="pb-help">Clique na linha, ou no botão + com o teclado, para ver os registros da execução. A linha de produtos conta a fila desta tela: vincule ou reenvie um item e o log muda com ela.</span></div>
           </Widget>}
 
         {aba === "config" && papel !== "admin" && Vazio &&
