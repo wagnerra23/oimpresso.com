@@ -20,12 +20,16 @@ interface Props {
   margemMinima?: number | null;
   /** UC-PCAD-38: o erro do servidor no preço de compra. */
   erroCompra?: string;
+  /** UC-PCAD-39: o erro do servidor no preço de venda. */
+  erroVenda?: string;
 }
 
-export function CamposPreco({ valor, mudar, aliquota, margemMinima, erroCompra }: Props) {
+export function CamposPreco({ valor, mudar, aliquota, margemMinima, erroCompra, erroVenda }: Props) {
   const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
   // UC-PCAD-38: custo negativo é recusado pelo servidor; a tela avisa antes de salvar.
   const erroDaCompra = erroCompra ?? (valor.compra < 0 ? 'O preço de compra não pode ser negativo.' : undefined);
+  // UC-PCAD-39: o mesmo para a venda (inclusive a que um % de lucro abaixo de −100 produz).
+  const erroDaVenda = erroVenda ?? (valor.venda < 0 ? 'O preço de venda não pode ser negativo.' : undefined);
 
   return (
     <Grid cols={5} gap={4} className="col-span-full" role="group" aria-label="Preço do produto">
@@ -80,7 +84,14 @@ export function CamposPreco({ valor, mudar, aliquota, margemMinima, erroCompra }
           onChange={(n) => mudar(mudarVenda(valor, n))}
           precision={CASAS_PRECO}
           className="text-right"
+          aria-invalid={erroDaVenda ? true : undefined}
+          aria-describedby={erroDaVenda ? 'single_dsp-erro' : undefined}
         />
+        {erroDaVenda && (
+          <p id="single_dsp-erro" data-testid="erro-venda" className="text-[12px] text-destructive mt-1">
+            {erroDaVenda}
+          </p>
+        )}
       </div>
       <div>
         <Label htmlFor="single_dsp_inc_tax">Venda com imposto</Label>

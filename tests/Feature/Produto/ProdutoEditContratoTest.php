@@ -346,3 +346,25 @@ it('UC-PCAD-38 · editar com custo -5,00 é recusado e o custo gravado fica como
     expect(\Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_purchase_price'))
         ->toEqual($antes, 'O custo mudou depois de um envio recusado.');
 });
+
+// UC-PCAD-39 no Editar: venda negativa é recusada e a venda gravada não muda.
+it('UC-PCAD-39 · editar com venda -5,00 é recusado e a venda gravada fica como estava', function () {
+    $bizId = (int) $this->business->id;
+    $p = EstoqueFixture::singleProduct($bizId);
+    $produto = \App\Product::findOrFail($p->productId);
+    $antes = \Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_sell_price');
+
+    $payload = peditPayloadBase($produto, [
+        'single_variation_id' => $p->variationId(0),
+        'single_dpp' => '10,00',
+        'single_dpp_inc_tax' => '10,00',
+        'profit_percent' => '-150,00',
+        'single_dsp' => '-5,00',
+        'single_dsp_inc_tax' => '-5,00',
+    ]);
+    $this->put("/products/{$p->productId}", $payload)->assertSessionHasErrors('single_dsp');
+
+    expect(\App\Product::findOrFail($p->productId)->name)->toBe($produto->name, 'O editar gravou mesmo com a venda recusada.');
+    expect(\Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_sell_price'))
+        ->toEqual($antes, 'A venda mudou depois de um envio recusado.');
+});

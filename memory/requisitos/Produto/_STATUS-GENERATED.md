@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 264 |
-| UC com teste que os cita | 248 |
+| UC declarados | 265 |
+| UC com teste que os cita | 249 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -140,6 +140,7 @@ authority: generated
 | UC-PCAD-32 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-33 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-34 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-38 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |

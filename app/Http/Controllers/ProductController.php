@@ -2744,21 +2744,35 @@ class ProductController extends Controller
     ];
 
     /**
+     * UC-PCAD-39: campos de preço de venda, recusados negativos pelo mesmo caminho.
+     *
+     * @var list<string>
+     */
+    protected const VENDAS_DO_PRODUTO = [
+        'single_dsp',
+        'single_dsp_inc_tax',
+        'selling_price',
+        'selling_price_inc_tax',
+    ];
+
+    /**
      * UC-PCAD-38: preço de compra negativo é recusado. O `num_uf` lê "-5,00" como -5 e o produto
      * nascia com custo negativo. Lê pelo próprio `num_uf`, para recusar exatamente o que seria
-     * gravado. Zero e vazio continuam valendo. A venda e o % de lucro não entram: lucro negativo é
-     * vender abaixo do custo, que existe. Fora do `try`, como os outros.
+     * gravado. Zero e vazio continuam valendo. Desde o UC-PCAD-39 a venda negativa também é recusada.
+     * O % de lucro não entra: lucro negativo é vender abaixo do custo, que existe. Fora do `try`.
      */
     protected function recusarCustoNegativo(Request $request): void
     {
         $erros = [];
-        foreach (self::CUSTOS_DO_PRODUTO as $campo) {
+        $campos = array_fill_keys(self::CUSTOS_DO_PRODUTO, 'O preço de compra não pode ser negativo.')
+            + array_fill_keys(self::VENDAS_DO_PRODUTO, 'O preço de venda não pode ser negativo.');
+        foreach ($campos as $campo => $mensagem) {
             $valor = $request->input($campo);
             if ($valor === null || $valor === '' || is_array($valor)) {
                 continue;
             }
             if ((float) $this->productUtil->num_uf($valor) < 0) {
-                $erros[$campo] = 'O preço de compra não pode ser negativo.';
+                $erros[$campo] = $mensagem;
             }
         }
         if ($erros !== []) {

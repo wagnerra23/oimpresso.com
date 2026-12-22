@@ -181,3 +181,57 @@ describe('UC-PCAD-38 · custo negativo', () => {
     expect(screen.queryByTestId('erro-compra')).toBeNull()
   })
 })
+
+// UC-PCAD-39 (Create.casos.md): venda negativa é recusada pelo servidor e a tela avisa no campo.
+describe('UC-PCAD-39 · venda negativa', () => {
+  it('UC-PCAD-39 · digitar venda negativa mostra o aviso no campo', () => {
+    erroDoServidor.atual = {}
+    render(<ProdutoCreate {...props} />)
+    const venda = screen.getByLabelText('Venda sem imposto')
+    fireEvent.focus(venda)
+    fireEvent.change(venda, { target: { value: '-5' } })
+    fireEvent.blur(venda)
+
+    expect(screen.getByTestId('erro-venda').textContent).toBe('O preço de venda não pode ser negativo.')
+    expect(venda.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('UC-PCAD-39 · % de lucro abaixo de -100 deixa a venda negativa e o campo avisa', () => {
+    erroDoServidor.atual = {}
+    render(<ProdutoCreate {...props} />)
+    const compra = screen.getByLabelText('Compra sem imposto')
+    fireEvent.focus(compra)
+    fireEvent.change(compra, { target: { value: '10' } })
+    fireEvent.blur(compra)
+    const lucro = screen.getByLabelText('% de lucro')
+    fireEvent.focus(lucro)
+    fireEvent.change(lucro, { target: { value: '-150' } })
+    fireEvent.blur(lucro)
+
+    expect((screen.getByLabelText('Venda sem imposto') as HTMLInputElement).value).toBe('-5,00')
+    expect(screen.getByTestId('erro-venda').textContent).toBe('O preço de venda não pode ser negativo.')
+  })
+
+  it('UC-PCAD-39 · o erro que o servidor devolve no single_dsp aparece no campo de venda', () => {
+    erroDoServidor.atual = { single_dsp: 'O preço de venda não pode ser negativo.' }
+    render(<ProdutoCreate {...props} />)
+    expect(screen.getByTestId('erro-venda').textContent).toBe('O preço de venda não pode ser negativo.')
+    erroDoServidor.atual = {}
+  })
+
+  it('UC-PCAD-39 · controle: lucro negativo com venda positiva não avisa', () => {
+    erroDoServidor.atual = {}
+    render(<ProdutoCreate {...props} />)
+    const compra = screen.getByLabelText('Compra sem imposto')
+    fireEvent.focus(compra)
+    fireEvent.change(compra, { target: { value: '10' } })
+    fireEvent.blur(compra)
+    const lucro = screen.getByLabelText('% de lucro')
+    fireEvent.focus(lucro)
+    fireEvent.change(lucro, { target: { value: '-50' } })
+    fireEvent.blur(lucro)
+
+    expect((screen.getByLabelText('Venda sem imposto') as HTMLInputElement).value).toBe('5,00')
+    expect(screen.queryByTestId('erro-venda')).toBeNull()
+  })
+})

@@ -135,7 +135,8 @@ export type ErrosProduto = Partial<
     | 'comprimento_cm'
     | 'politica_preco'
     | 'margem_alvo_pct'
-    | 'single_dpp',
+    | 'single_dpp'
+    | 'single_dsp',
     string
   >
 >;

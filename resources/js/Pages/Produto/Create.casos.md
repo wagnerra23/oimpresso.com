@@ -67,6 +67,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
 | UC-PCAD-38 | Preço de compra negativo é recusado no Novo e no Editar, com o aviso no campo "Compra sem imposto" (a tela avisa ao digitar e mostra o erro do servidor); zero continua valendo; venda e % de lucro ficam de fora | must | `CU-PROD-01.4` · REGRA MESTRE de valor | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest) · `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local, Pest aguarda a lane |
+| UC-PCAD-39 | Preço de venda negativo é recusado no Novo e no Editar, com o aviso no campo "Venda sem imposto" (ao digitar, quando um % de lucro abaixo de −100 deixa a venda negativa, e com o erro do servidor); venda zero e lucro negativo com venda positiva continuam valendo | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-38` | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest) · `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local, Pest aguarda a lane |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -330,9 +331,20 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 - **Aceite:** Dado o Novo ou o Editar produto · Quando a compra fica negativa · Então o campo "Compra sem imposto" mostra "O preço de compra não pode ser negativo." já ao digitar · E se o envio chegar ao servidor com `single_dpp = "-5,00"` ele é recusado com o mesmo erro no campo e nada é gravado · E compra 0 continua valendo, sem aviso.
 - **Teste:** `CadastroProdutoContratoTest` (recusa e controle com 0 e 10) · `ProdutoEditContratoTest` (o custo gravado não muda) · [`produto-preco.test.tsx`](../../../../tests/js/produto-preco.test.tsx) (aviso ao digitar, erro do servidor no campo e o controle com zero).
 - **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (`recusarCustoNegativo`, compra do produto simples e do combo) e lê pelo próprio `num_uf`. O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
-- **Fora:** venda e % de lucro negativos (lucro negativo é vender abaixo do custo, que existe) e o custo por linha do produto variável.
+- **Fora:** % de lucro negativo (lucro negativo é vender abaixo do custo, que existe) e o custo por linha do produto variável. A venda negativa entrou depois, no `UC-PCAD-39`.
 - **Mordida (2026-12-22):** sem a mudança no `CamposPreco.tsx`, os 2 casos de aviso ficam vermelhos.
 - **Status: 🧪** — Vitest verde local (86 testes em 5 arquivos do formulário); Pest aguarda a lane `PHP / Pest (Estoque · MySQL)`.
+
+---
+
+## UC-PCAD-39 · Venda negativa é recusada · `must`
+- **Persona:** quem digita a venda com o sinal de menos, ou põe um % de lucro abaixo de −100 (compra 10 com −150% dá venda −5). Antes o produto nascia com preço de venda negativo.
+- **Aceite:** Dado o Novo ou o Editar produto · Quando a venda fica negativa · Então o campo "Venda sem imposto" mostra "O preço de venda não pode ser negativo." já na tela · E se o envio chegar ao servidor com `single_dsp = "-5,00"` ele é recusado com o erro no campo e nada é gravado · E compra 10 com lucro −50% e venda 5 continua valendo (vender abaixo do custo existe).
+- **Teste:** `CadastroProdutoContratoTest` (recusa e o controle 10 · −50% · 5) · `ProdutoEditContratoTest` (a venda gravada não muda) · [`produto-preco.test.tsx`](../../../../tests/js/produto-preco.test.tsx) (aviso ao digitar, lucro −150%, erro do servidor e o controle −50%).
+- **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. Mesma trava do `UC-PCAD-38` (`recusarCustoNegativo`), agora também para a venda do produto simples e do combo, lida pelo próprio `num_uf`. O `num_uf` não muda.
+- **Fora:** o % de lucro negativo e a venda por linha do produto variável.
+- **Mordida (2026-12-22):** sem a mudança no `CamposPreco.tsx`, os 3 casos de aviso ficam vermelhos.
+- **Status: 🧪** — Vitest verde local (90 testes em 5 arquivos do formulário); Pest aguarda a lane, que roda quando o PR passar a apontar para o `main`.
 
 ---
 

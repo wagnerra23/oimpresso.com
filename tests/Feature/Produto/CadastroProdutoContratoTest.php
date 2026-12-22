@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06, UC-PCAD-38 (Create.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06, UC-PCAD-38, UC-PCAD-39 (Create.casos.md) - G-2 rastreabilidade caso-teste.
 // UC-PCAD-02/03 removidos (gaps de paridade, não bugs) · UC-PCAD-05 no backlog (achado Tier 0, US própria) — correção [F] 2026-07-17.
 
 use App\User;
@@ -236,6 +236,34 @@ it('UC-PCAD-38 · controle: custo zero com venda 10 grava 0 e 10', function () {
     $variacao = variacaoDoProduto((int) $produto->id);
     expect((float) $variacao->default_purchase_price)->toEqualWithDelta(0.0, 0.001);
     expect((float) $variacao->default_sell_price)->toEqualWithDelta(10.0, 0.001);
+});
+
+// =============================================================================
+// UC-PCAD-39 — venda negativa é recusada (o `num_uf` lê "-5,00" como -5). O % de lucro negativo
+//   segue valendo: vender abaixo do custo existe, vender por menos de zero não.
+// =============================================================================
+
+it('UC-PCAD-39 · venda -5,00 é recusada e o produto não nasce', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '10,00', 'single_dsp' => '-5,00']);
+
+    $this->post('/products', $payload)->assertSessionHasErrors('single_dsp');
+
+    expect(produtoPorNome($payload['name'], $bizId))->toBeNull('Gravou o produto com venda negativa.');
+});
+
+it('UC-PCAD-39 · controle: lucro -50% com venda 5 grava 10, 5 e -50', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '10,00', 'profit_percent' => '-50,00', 'single_dsp' => '5,00']);
+
+    $this->post('/products', $payload)->assertSessionHasNoErrors();
+
+    $produto = produtoPorNome($payload['name'], $bizId);
+    expect($produto)->not->toBeNull('O produto vendido abaixo do custo não nasceu.');
+    $variacao = variacaoDoProduto((int) $produto->id);
+    expect((float) $variacao->default_purchase_price)->toEqualWithDelta(10.0, 0.001);
+    expect((float) $variacao->default_sell_price)->toEqualWithDelta(5.0, 0.001);
+    expect((float) $variacao->profit_percent)->toEqualWithDelta(-50.0, 0.001);
 });
 
 // =============================================================================
