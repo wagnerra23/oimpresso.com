@@ -367,6 +367,11 @@ class DataController extends Controller
                             ...(self::podeVerDecisoes()
                                 ? [['key' => 'decisoes', 'label' => 'Decisões', 'href' => '/forja/motor']]
                                 : []),
+                            // Aprovações da equipe ([W] 2026-12-22: "um topo só"): a mesa vive na
+                            // Forja e usa estas mesmas abas (ForjaHub). Só quem abre a tela vê.
+                            ...(self::podeVerAprovacoes()
+                                ? [['key' => 'aprovacoes', 'label' => 'Aprovações', 'href' => '/forja/aprovacoes']]
+                                : []),
                             ['key' => 'copiloto',  'label' => 'Conversa', 'href' => '/ia/conversa'],
                             // Alertas — 3ª aba da âncora `jana-merge.jsx` §JmTabs (ordem:
                             // Painel · Conversa · Alertas · Ações · Memória · Plataforma).
@@ -501,5 +506,17 @@ class DataController extends Controller
         }
 
         return $user->hasRole('Admin#' . $businessId) || $user->can('superadmin');
+    }
+
+    /**
+     * A aba "Aprovações" aparece para este usuário? É a mesma permissão que o
+     * `AprovacoesController` exige. `jana.mcp.usage.all` é permissão de PLATAFORMA
+     * (`McpScopesSeeder`, admin_only): o papel `Admin#<empresa>` sozinho não a tem,
+     * então o dono de uma empresa cliente não vê esta aba.
+     */
+    public static function podeVerAprovacoes(): bool
+    {
+        return \Illuminate\Support\Facades\Route::has('forja.aprovacoes.index')
+            && (bool) auth()->user()?->can('jana.mcp.usage.all');
     }
 }

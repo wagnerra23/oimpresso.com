@@ -1155,45 +1155,9 @@ a.fj-ho-pr:hover{ color:var(--accent); }
  * no dark o protótipo resolve `--accent-fg` = oklch(0.14 …) e o botão continua BRANCO — o
  * literal do shell vence o token, medido em 2026-09-02).
  *
- * ERRATA 2026-09-02 (Onda 2.1, medida em prod × protótipo com a mesma sonda): a 1ª versão
- * desta seção gravou `padding: 20px 18px 14px` como "valor EFETIVO" do `.os-page-h`. Estava
- * ERRADA — aquele valor vive dentro de `@media (max-width:1100px)` (modo compacto, linha ~298
- * deste arquivo); o efetivo a ≥1100px é o do shell, `12px 24px 12px` (protótipo: header 88px,
- * prod com o erro: 116px). Lido do CSS, não medido no browser — LC-08. Corrigido abaixo.
+ * 2026-12-22: o bloco `.fj-hub .os-page-h*` saiu. O hub passou a usar o PageHeader canon com as
+ * abas da Jana (um topo só, pedido [W]); ficaram os botões, que as telas ainda usam.
  */
-.fj-hub .os-page-h{
-  padding: 12px 24px 12px; /* = styles.css `.os-page-h` (a 20/18/14 é só o @media ≤1100px — errata acima) */
-  min-height: 44px;
-  flex-shrink: 0;
-  display: flex; align-items: center; gap: 16px;
-  flex-wrap: wrap;            /* reflui no estreito sem esmagar o título */
-  border-bottom: 1px solid var(--border);
-}
-.fj-hub .os-page-h-l{ flex: 1 1 auto; min-width: 0; }
-.fj-hub .os-page-h-l h1{
-  margin: 0;
-  font-size: var(--fs-7); /* 22px */
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  text-wrap: balance;
-  color: var(--text);
-}
-.fj-hub .os-page-h-l h1 .suffix{ font-weight: 600; color: var(--text-mute); letter-spacing: -0.015em; }
-.fj-hub .os-page-h-l p{
-  margin: 2px 0 0;
-  font-size: var(--fs-3); /* 12.5px */
-  max-width: 60ch; text-wrap: pretty;
-  color: var(--text-mute);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-}
-.fj-hub .os-page-h-l p strong{ color: var(--text); font-weight: 600; }
-.fj-hub .os-page-h-r{
-  display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
-  justify-content: flex-end; margin-left: auto;
-}
-.fj-hub .os-page-h-r .os-btn.primary{ height: 32px; border-radius: 6px; font-size: var(--fs-3); font-weight: 500; }
 :is(.fj-hub, .ap-page) .os-btn{ /* .ap-page = Mesa de aprovações, que não fica dentro do hub */
   appearance: none;
   border: 1px solid var(--border);

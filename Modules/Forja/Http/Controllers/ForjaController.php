@@ -6,6 +6,7 @@ namespace Modules\Forja\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -24,6 +25,7 @@ use Modules\Forja\Services\ForjaMcpService;
 use Modules\Forja\Services\ForjaQuadroService;
 use Modules\Forja\Services\ForjaSaudeService;
 use Modules\Forja\Services\HandoffLeverService;
+use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 
 /**
  * ForjaController — cockpit do cowork loop (/forja).
@@ -82,6 +84,17 @@ class ForjaController extends Controller
     {
         $this->middleware('auth');
         $this->middleware('can:jana.mcp.usage.all');
+    }
+
+    /**
+     * GET /forja — a porta da Forja. Leva às Decisões do dia ([W] 2026-12-22). Quem é do time mas
+     * não decide nada nesta empresa levaria 403 lá, então cai na Triagem, como antes.
+     */
+    public function entrada(Request $request, ResponsaveisDoMotor $responsaveis): RedirectResponse
+    {
+        $decide = $responsaveis->ehDono((int) $request->session()->get('user.business_id'), $request->user());
+
+        return redirect()->route($decide ? 'forja.motor.index' : 'forja.triagem');
     }
 
     public function triagem(): Response

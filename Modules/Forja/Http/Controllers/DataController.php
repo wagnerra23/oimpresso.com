@@ -332,7 +332,7 @@ class DataController extends Controller
                     function ($sub) {
                         // Fusão 2026-06-16 (Wagner: "não pode ficar duas concorrentes"):
                         // hub ÚNICO. Abas próprias da Forja + telas TeamMcp absorvidas.
-                        $sub->url('/forja',           'Triagem',   ['icon' => 'fa fas fa-inbox',    'active' => request()->path() === 'forja']);
+                        $sub->url('/forja/triagem',   'Triagem',   ['icon' => 'fa fas fa-inbox',    'active' => request()->path() === 'forja/triagem']);
                         $sub->url('/forja/backlog',   'Backlog',   ['icon' => 'fa fas fa-list-ul',  'active' => request()->segment(2) === 'backlog']);
                         $sub->url('/forja/quadro',    'Quadro',    ['icon' => 'fa fas fa-columns',  'active' => request()->segment(2) === 'quadro']);
                         $sub->url('/forja/changelog', 'Changelog', ['icon' => 'fa fas fa-history',  'active' => request()->segment(2) === 'changelog']);
@@ -388,7 +388,7 @@ class DataController extends Controller
                         'group'    => 'equipe',
                         'shortcut' => 'G J', // o protótipo não dá letra à Forja; G F é do Financeiro (sidebar.jsx). Era G F, repetido: não ligava em nenhum dos dois
                         'ghosts'   => [
-                            ['key' => 'triagem',     'label' => 'Triagem',     'href' => '/forja'],
+                            ['key' => 'triagem',     'label' => 'Triagem',     'href' => '/forja/triagem'],
                             ['key' => 'backlog-f',   'label' => 'Backlog',     'href' => '/forja/backlog'],
                             ['key' => 'quadro',      'label' => 'Quadro',      'href' => '/forja/quadro'],
                             ['key' => 'changelog',   'label' => 'Changelog',   'href' => '/forja/changelog'],

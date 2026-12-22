@@ -4,12 +4,12 @@ page: /forja/motor
 component: Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-13"
+last_validated: "2026-12-22"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
-charter_version: 10
+charter_version: 11
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -27,9 +27,11 @@ Mostrar ao **dono da empresa** o que o motor sugere fazer hoje nos cinco objetiv
 vendas, entrega, margem, fiscal), em ordem de resultado por minuto do tempo dele, com a conta de
 cada sugestão à vista e a decisão a um toque. Quando a sugestão fala com o cliente, o cartão mostra
 a mensagem exata que sai, e o dono aprova pelo que viu (sozinha ou em lote). No topo, o resumo da
-manhã e o interruptor "Mensagens ao cliente" com a regra de envio sem perguntar. No fim, as regras
+manhã e, logo depois, os cartões a decidir ([W] 2026-12-22). Os ajustes ficam depois deles: o
+interruptor "Mensagens ao cliente" com a regra de envio sem perguntar, o degrau de confiança, o aviso
+no celular e o e-mail com a agenda. No fim, as regras
 do dono por cliente e "Pergunte ao motor": o dono pergunta em texto livre e o motor responde por
-regra, com fontes. O dono não precisa saber pedir: logo abaixo do resumo e na caixa da conversa há
+regra, com fontes. O dono não precisa saber pedir: depois dos cartões e na caixa da conversa há
 até 4 perguntas prontas montadas com os dados de hoje; a resposta que aponta para um cartão traz o
 botão para abrir o cartão; cada cartão diz o próximo passo; e o filtro "Só o que precisa de mim"
 esconde o que o motor acompanha sozinho.
@@ -260,7 +262,7 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   caixa (último `furo_caixa_30d` > 0) e quanto rendeu (há resultado medido em 30 dias). Rótulo até
   40 caracteres; a pergunta é a que a conversa de sempre entende. Uma regra que falha só some da
   lista. Mesma empresa, mesmo banco: mesmas sugestões.
-- Na tela, as perguntas aparecem logo abaixo do resumo (`data-contract="perguntas-prontas"`) e na
+- Na tela, as perguntas aparecem depois dos cartões (`data-contract="perguntas-prontas"`) e na
   caixa da conversa (`data-contract="sugestoes"`); um toque manda a pergunta pela rota de sempre
   (mesmo limite de 30 por hora).
 - A resposta pode trazer `acoes`, no máximo 4, que **só levam a ações que já existem e continuam

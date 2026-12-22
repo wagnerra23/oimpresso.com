@@ -1051,7 +1051,9 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
+o superadmin. "Aprovações" (a mesa da equipe, `/forja/aprovacoes`) vem logo depois, só para quem tem
+`jana.mcp.usage.all`: o dono de uma empresa cliente não a vê ([W] 2026-12-22). Decisão [W] 2026-12-17 sobre a
+tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.

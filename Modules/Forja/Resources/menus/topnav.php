@@ -13,11 +13,9 @@
  * arquivo era a superficie de navegacao VIVA que ainda as alcancava: o §11 listava
  * rotas, testes e SCOPE, mas nao ele.
  *
- * A lista abaixo espelha os 6 destinos que a Onda 2 fixou no header do cockpit.
- * ⚠️ FONTE CANONICA da ordem e dos rotulos = `FORJA_TABS` em
- * Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx.
- * Nao ha como derivar PHP de TS aqui, entao esta e uma SEGUNDA declaracao: se
- * divergir, quem manda e o ForjaHub — conferir os dois ao mexer em qualquer um.
+ * ⚠️ As abas que a tela mostra sao os `ghosts` da Jana
+ * (Modules/Jana/Http/Controllers/DataController.php), lidos pelo ForjaHub desde
+ * 2026-12-22. Esta lista e uma SEGUNDA declaracao: ao mexer, conferir as duas.
  */
 
 return [
