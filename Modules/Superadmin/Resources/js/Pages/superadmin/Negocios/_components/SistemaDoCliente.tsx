@@ -45,7 +45,7 @@ type Tom = 'ok' | 'aviso' | 'erro' | 'neutro';
 const COR: Record<Tom, string> = {
   ok: 'text-success-fg',
   aviso: 'text-warning-fg',
-  erro: 'text-destructive',
+  erro: 'text-destructive-fg',
   neutro: 'text-muted-foreground',
 };
 
