@@ -92,6 +92,7 @@ import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoa
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
+import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
 
 import '../../css/foundations.css';
@@ -793,6 +794,7 @@ export default function AppShellV2({
           {/* Barra lateral escondida (modo `hidden`, desktop): o botão volta como ícone flutuante
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
+          {!aoLado && <RelatarChamado />}
 
           <main className="main-body">
             {espaco && (
