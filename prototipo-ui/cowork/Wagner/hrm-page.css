@@ -1,5 +1,5 @@
 /* hrm-page.css — módulo HRM (Essentials/hrm). Camada de módulo: só o que o shell
-   não entrega. Tabela, botões, busca, filtros e drawer vêm do shell (os-*/usr-*/cli-*). */
+   não entrega. Tabela, botões, busca, filtros e drawer vêm do shell (prefixos os-, usr- e cli-). */
 .hrm-page .os-page-h-r{display:flex;align-items:center;gap:10px}
 .hrm-sim{display:inline-flex;gap:6px}
 .hrm-body{display:flex;flex-direction:column;min-height:0}

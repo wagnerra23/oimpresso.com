@@ -1,5 +1,5 @@
 // hrm-forms.jsx — HRM: os formulários que o Blade tem e a tela não tinha (onda HRM-O2).
-// Cada form valida no cliente o que o servidor NÃO valida hoje (achados A2/A3/A5) e
+// Cada form valida no cliente o mesmo que o servidor; onde o servidor ainda não valida (achado A5)
 // diz isso na tela — a guarda é do protótipo, não do backend.
 // Expõe window.HrmForms. Carrega depois de hrm-ui.jsx.
 (() => {
@@ -69,7 +69,7 @@ function FormLicenca({ onClose, onSalvar }) {
         <p className="hrm-achado-d">Pedir para outra pessoa exige a permissão de “todas as licenças”; sem ela, o pedido sai sempre no próprio nome.</p>
       </Sec>
       {estoura && <Nota tone="warn" title="Passa do limite do tipo">
-        {t.nome} tem limite de {t.max} dias por {t.intervalo === "year" ? "ano" : "mês"} e já há {t.usadas} usados — este pedido soma {dias}. <b>O servidor não bloqueia isso hoje</b> (achado A3): a guarda é desta tela.
+        {t.nome} tem limite de {t.max} dias por {t.intervalo === "year" ? "ano" : "mês"} e já há {t.usadas} usados — este pedido soma {dias}. O servidor recusa o pedido que passa do limite.
       </Nota>}
     </Drawer>
   );
