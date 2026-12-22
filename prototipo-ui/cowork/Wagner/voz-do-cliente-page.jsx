@@ -36,8 +36,6 @@ const FILTROS = [
   { id: "triaged", label: "Aceitos" },
   { id: "closed", label: "Fechados" },
 ];
-// Abas do módulo: [rótulo, view da forja-page]; a Entrada é esta tela.
-const ABAS = [["Entrada", null], ["Aprovar", "hoje"], ["Em andamento", "trabalho"], ["Concluídos", "changelog"], ["Planejamento", "gantt"], ["Técnico", "saude"]];
 const irPara = (view) => {
   if (!view) return;
   try {
@@ -124,7 +122,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
       </div>
 
       <nav className="vdc-filtros" data-contract="abas" aria-label="Chamados">
-        {ABAS.map(([rotulo, view]) => (
+        {window.CHAMADOS_ABAS.map(([rotulo, view]) => (
           <button key={rotulo} className={"vdc-f" + (view ? "" : " active")} aria-current={view ? undefined : "page"} onClick={() => irPara(view)}>{rotulo}</button>
         ))}
       </nav>

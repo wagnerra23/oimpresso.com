@@ -706,4 +706,6 @@ const GROUP_META = {
   "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Chamados" },
 };
 
+// Abas do módulo Chamados (ADR 0507): [rótulo, tela da equipe]; Entrada é a voz-do-cliente-page, as outras a forja-page.
+window.CHAMADOS_ABAS = [["Entrada", null], ["Aprovar", "hoje"], ["Em andamento", "trabalho"], ["Concluídos", "changelog"], ["Planejamento", "gantt"], ["Técnico", "saude"]];
 window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

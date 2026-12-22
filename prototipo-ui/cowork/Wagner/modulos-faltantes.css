@@ -76,6 +76,9 @@
 .vdc-f:hover{border-color:color-mix(in oklch,var(--accent) 40%,var(--border))}
 .vdc-f.active{color:var(--accent);border-color:var(--accent);background:color-mix(in oklch,var(--accent) 8%,transparent)}
 .vdc-f span{font-size:11px;color:var(--text-mute)}
+/* as mesmas abas nas telas da equipe (forja-page.jsx) */
+.fj-abas{padding:10px 32px 0}
+.fj-abas .vdc-f .fj-tab-badge{margin-left:0;color:var(--surface)}
 .cqr-link{font-size:11px;color:var(--text-mute)}
 
 /* ── Suporte ── */
