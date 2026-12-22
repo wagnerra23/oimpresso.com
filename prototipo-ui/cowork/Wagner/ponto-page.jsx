@@ -203,7 +203,7 @@ function GradeMes({ dias, mes, onDia }) {
 }
 
 // ═══════ Drawer do dia: marcações com NSR/origem/hash + anulação (append-only) ═══════
-function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
+function DiaDrawer({ dia, colab, mes, fechado, onClose, onAnular, onIncluir }) {
   const D = P();
   const ds = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const { Tabela, Vazio, Nota, PillApuracao, Pill, PedirMotivo } = U();
@@ -213,7 +213,6 @@ function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
   if (!dia || !ds.Drawer) return null;
   const Sec = ds.DrawerSection || (({ title, children }) => <div style={{ padding: "12px 16px" }}>{title && <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--text-mute)", marginBottom: 6 }}>{title}</div>}{children}</div>);
   const comp = D.comp(mes);
-  const fechado = dia.estado === "FECHADO";
   const data = String(dia.dia).padStart(2, "0") + "/" + String(comp.mesNum).padStart(2, "0") + "/" + comp.ano;
   return (
     <ds.Drawer open={!!dia} onClose={onClose} width={640} title={"Dia " + data} subtitle={colab.nome + " · " + D.DIA_SEMANA[dia.dow] + " · " + (dia.folga ? "folga" : dia.prevista_entrada + "–" + dia.prevista_saida)}>
@@ -241,6 +240,10 @@ function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
           </div>
         </div>
       </Sec>
+      {fechado &&
+        <Sec><Nota tom="warn" titulo="Competência fechada — correção entra como ajuste" contrato="espelho-ajuste-pos-fechamento">
+          O fechamento não reabre (D1). Anular e incluir continuam possíveis, porque correção é anulação + marcação nova: entram com NSR próprio, o seu nome e o motivo, e o dia passa a <b>Ajustado</b>. O espelho reimpresso mostra o ajuste.
+        </Nota></Sec>}
       <Sec title="Marcações do dia (append-only)">
         <Tabela cols={[{ l: "Hora", w: "64px" }, { l: "NSR", w: "82px" }, { l: "Origem" }, { l: "REP" }, { l: "Hash", w: "120px" }, { l: "Ação", num: true, w: "84px" }]}>
           {dia.marcacoes.length === 0 && <Vazio icon="alert" colSpan={6}>Nenhuma marcação neste dia — falta sem justificativa aplicada.</Vazio>}
@@ -255,7 +258,7 @@ function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
               <td className="num">
                 {m.anulada || m.origem === "ANULACAO"
                   ? <Pill tom="danger">{m.anulada ? "anulada" : "anulação"}</Pill>
-                  : <window.PtBtn danger disabled={fechado} title={fechado ? "Competência fechada" : "Anula esta marcação com registro de contrapartida"}
+                  : <window.PtBtn danger title={fechado ? "Competência fechada: a anulação entra como ajuste pós-fechamento, com autor e motivo" : "Anula esta marcação com registro de contrapartida"}
                       onClick={() => setPedir(i)}>Anular</window.PtBtn>}
               </td>
             </tr>
@@ -266,13 +269,13 @@ function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
         <Sec title="Incluir marcação tratada">
           <div data-contract="espelho-incluir-marcacao" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="pt-cols">
-              <window.PtCampo label="Hora" req type="time" value={nova.hora} disabled={fechado} onChange={(e) => setNova((o) => ({ ...o, hora: e.target.value }))} />
-              <window.PtTexto label="Motivo" req wide maxLength={500} value={nova.motivo} disabled={fechado} onChange={(e) => setNova((o) => ({ ...o, motivo: e.target.value }))}
+              <window.PtCampo label="Hora" req type="time" value={nova.hora} onChange={(e) => setNova((o) => ({ ...o, hora: e.target.value }))} />
+              <window.PtTexto label="Motivo" req wide maxLength={500} value={nova.motivo} onChange={(e) => setNova((o) => ({ ...o, motivo: e.target.value }))}
                 help="Ex.: esquecimento confirmado pelo gestor · mínimo 5 caracteres" />
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <window.PtBtn primary disabled={fechado || !nova.hora || nova.motivo.trim().length < 5}
-                title={fechado ? "Competência fechada" : "Entra como marcação nova, origem lançamento manual, com o seu nome e o motivo"}
+              <window.PtBtn primary disabled={!nova.hora || nova.motivo.trim().length < 5}
+                title={"Entra como marcação nova, origem lançamento manual, com o seu nome e o motivo" + (fechado ? " — ajuste pós-fechamento" : "")}
                 onClick={() => { onIncluir(dia.dia, nova.hora, nova.motivo.trim()); setNova({ hora: "", motivo: "" }); }}>Incluir marcação</window.PtBtn>
             </div>
           </div>
@@ -352,8 +355,11 @@ function FolhaEspelho({ colab, mes, dias, t }) {
 // ═══════════════════════════ ESPELHO — detalhe (espelho/show.blade.php) ═══════════════════════════
 function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
   const D = P();
-  const { Card, Kpi, Tabela, Nota, Legal, PillApuracao, Voltar, Ic } = U();
+  const { Card, Kpi, Tabela, Nota, Legal, PillApuracao, Voltar, Ic, useSituacao } = U();
   const c = D.colab(colabId);
+  const fechado = useSituacao(mes) === "fechado";
+  // Corrigir dia de competência fechada não reabre o mês: o dia vira AJUSTADO (D1).
+  const estadoCorrigido = fechado ? "AJUSTADO" : "DIVERGENCIA";
   const esc = D.escala(c.escala_atual_id);
   const comp = D.comp(mes);
   const [dias, setDias] = useState(() => D.dias(mes, colabId));
@@ -371,7 +377,7 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
       if (d.dia !== numDia) return d;
       const ms = d.marcacoes.map((m, k) => k === i ? { ...m, anulada: true } : m);
       const orig = d.marcacoes[i];
-      return { ...d, estado: "DIVERGENCIA",
+      return { ...d, estado: estadoCorrigido,
         marcacoes: [...ms, { hora: orig.hora, origem: "ANULACAO", nsr: orig.nsr + 900000, hash: orig.hash.slice(0, 38) + "aa", rep: orig.rep, ref: orig.nsr, motivo, autor: "Wagner Ramos" }] };
     }));
     avisar("Marcação anulada — registro de anulação gravado com autor e motivo, a original permanece.", "warn");
@@ -381,9 +387,9 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
     setDias((ds) => ds.map((d) => {
       if (d.dia !== numDia) return d;
       const nsr = d.marcacoes.reduce((mx, m) => Math.max(mx, m.nsr), 0) + 910000;
-      return { ...d, estado: "DIVERGENCIA", marcacoes: [...d.marcacoes, { hora, origem: "MANUAL", nsr, hash: (d.marcacoes[0] ? d.marcacoes[0].hash.slice(0, 36) : "0".repeat(36)) + "b7c1", rep: null, motivo, autor: "Wagner Ramos" }] };
+      return { ...d, estado: estadoCorrigido, marcacoes: [...d.marcacoes, { hora, origem: "MANUAL", nsr, hash: (d.marcacoes[0] ? d.marcacoes[0].hash.slice(0, 36) : "0".repeat(36)) + "b7c1", rep: null, motivo, autor: "Wagner Ramos" }] };
     }));
-    avisar("Marcação " + hora + " incluída com NSR próprio — o dia volta para conferência.", "ok");
+    avisar("Marcação " + hora + " incluída com NSR próprio — " + (fechado ? "ajuste pós-fechamento, o dia fica Ajustado." : "o dia volta para conferência."), "ok");
   };
   const diaAberto = diaFoco != null ? dias.find((d) => d.dia === diaFoco) : null;
 
@@ -434,6 +440,10 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
         <Kpi label="Banco hrs (−)" valor={D.fmtMin(t.bh_debito)} tom="neg" ln="débito do mês" />
       </div>
 
+      {fechado &&
+        <Nota tom="info" icon="lock" titulo={"Competência " + comp.extenso + " fechada"}>
+          A apuração deste mês está fechada e não reabre. Erro de marcação se corrige no dia, por anulação + marcação nova, e fica como ajuste com autor e motivo.
+        </Nota>}
       {t.divergencias > 0 &&
         <Nota tom="warn">
           <b>{t.divergencias}</b> {t.divergencias === 1 ? "dia apresenta divergência" : "dias apresentam divergência"} no mês — marcação ímpar ou jornada fora da escala. Clique na linha para ver as marcações do dia (NSR, origem, hash) antes de consolidar.
@@ -468,7 +478,7 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
         </Tabela>}
       </Card>
       <Legal />
-      <DiaDrawer dia={diaAberto} colab={c} mes={mes} onClose={() => setDiaFoco(null)} onAnular={anular} onIncluir={incluir} />
+      <DiaDrawer dia={diaAberto} colab={c} mes={mes} fechado={fechado} onClose={() => setDiaFoco(null)} onAnular={anular} onIncluir={incluir} />
       <FolhaEspelho colab={c} mes={mes} dias={dias} t={t} />
     </>
   );
@@ -483,7 +493,11 @@ function PontoPage({ view }) {
   const M = window.PontoMobile || {};
   // D-PONTO-DETALHE ([W] 2026-09-14): a rota é a fonte. `pt-<aba>` seleciona a aba e
   // `pt-espelho-<id>` abre o detalhe — deep link em vez de estado interno invisível.
-  const daRota = (v) => {
+  // `pt-<aba>@carregando|@erro|@sem-permissao` mostra o estado da tela inteira (os três que a
+  // auditoria de 2026-12-22 achou desenhados e sem uso). No Fechamento, @sem-permissao é a falta
+  // de `ponto.fechar`: a tela abre, mas sem consolidar nem fechar.
+  const daRota = (v0) => {
+    const v = String(v0 || "").split("@")[0];
     if (!v || v === "ponto") return { aba: "painel", id: null };
     const s = String(v).replace(/^pt-/, "");
     const m = s.match(/^(espelho)-(\d+)$/);
@@ -498,6 +512,7 @@ function PontoPage({ view }) {
     return { aba: s, id: null };
   };
   const rota0 = daRota(view);
+  const estadoTela = String(view || "").split("@")[1] || null;
   const [aba, setAba] = (MP.useAba || ((k, i) => useState(i)))("oimpresso.ponto.aba", rota0.aba);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [mes, setMes] = useState(D.MES);
@@ -545,7 +560,7 @@ function PontoPage({ view }) {
   else if (aba === "intercorrencias" && T.Intercorrencias) corpo = <T.Intercorrencias avisar={avisar} rows={intercs} setRows={setIntercs} foco={intercFoco} editar={intercEditar}
     onFoco={(id) => irInterc(id)} onNovo={() => irInterc("create")} onEditar={(id) => irInterc(id, true)} />;
   else if (aba === "banco-horas" && T.BancoHoras) corpo = <T.BancoHoras avisar={avisar} sub={sub} onSub={irSub("banco-horas")} />;
-  else if (aba === "fechamento" && F.Fechamento) corpo = <F.Fechamento mes={mes} setMes={setMes} avisar={avisar} onIr={irPara} onVerColaborador={abrirEspelho} intercorrencias={intercs} />;
+  else if (aba === "fechamento" && F.Fechamento) corpo = <F.Fechamento mes={mes} setMes={setMes} avisar={avisar} onIr={irPara} onVerColaborador={abrirEspelho} intercorrencias={intercs} podeFechar={estadoTela !== "sem-permissao"} />;
   else if (aba === "conformidade" && F.Conformidade) corpo = <F.Conformidade mes={mes} onVerColaborador={abrirEspelho} />;
   else if (aba === "escalas" && T.Escalas) corpo = <T.Escalas avisar={avisar} sub={sub} onSub={irSub("escalas")} />;
   else if (aba === "colaboradores" && T.Colaboradores) corpo = <T.Colaboradores avisar={avisar} onVerEspelho={abrirEspelho} sub={sub} onSub={irSub("colaboradores")} />;
@@ -553,6 +568,9 @@ function PontoPage({ view }) {
   else if (aba === "importacoes" && T.Importacoes) corpo = <T.Importacoes avisar={avisar} sub={sub} onSub={irSub("importacoes")} />;
   else if (aba === "relatorios" && T.Relatorios) corpo = <T.Relatorios avisar={avisar} />;
   else if (aba === "configuracoes" && T.Configuracoes) corpo = <T.Configuracoes avisar={avisar} sub={sub} onSub={irSub("configuracoes")} />;
+  const U0 = U();
+  if (estadoTela && U0.EstadoTela && !(aba === "fechamento" && estadoTela === "sem-permissao"))
+    corpo = <U0.EstadoTela estado={estadoTela} onTentar={() => { if (!irRota("pt-" + aba)) avisar("Tentando de novo…"); }} />;
 
   return (
     <div className="ponto-root mp-page" data-screen-label="01 Ponto">

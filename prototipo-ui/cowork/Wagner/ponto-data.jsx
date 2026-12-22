@@ -270,7 +270,29 @@ const KPIS = {
   aprovacoes_pendentes: INTERCORRENCIAS.filter((i) => i.estado === "PENDENTE").length,
 };
 
+// Situação da competência ("aberto" | "consolidado" | "fechado") — UMA fonte para Fechamento,
+// Espelho, Banco de horas, Intercorrências e Aprovações. Antes só o Fechamento sabia que o mês
+// estava fechado, e as outras abas seguiam editáveis. No produto a situação vem do servidor;
+// aqui o localStorage só simula, e o evento "pt-situacao" mantém as abas abertas em acordo.
+const CHAVE_SITUACAO = "oimpresso.ponto.fechamento.";
+const situacao = (mes) => {
+  const padrao = mes === MES ? "aberto" : "fechado";
+  try { return localStorage.getItem(CHAVE_SITUACAO + mes) || padrao; } catch (e) { return padrao; }
+};
+const definirSituacao = (mes, estado) => {
+  try { localStorage.setItem(CHAVE_SITUACAO + mes, estado); } catch (e) {}
+  window.dispatchEvent(new CustomEvent("pt-situacao", { detail: { mes, estado } }));
+};
+// "aaaa-mm-dd", "dd/mm/aaaa" ou "dd/mm/aaaa hh:mm" → chave da competência "aaaa-mm".
+const mesDaData = (s) => {
+  const v = String(s || "");
+  if (/^\d{4}-\d{2}/.test(v)) return v.slice(0, 7);
+  const p = v.slice(0, 10).split("/");
+  return p.length === 3 ? p[2] + "-" + p[1] : null;
+};
+
 window.PONTO = {
+  situacao, definirSituacao, mesDaData,
   MES, MES_EXTENSO, HOJE, MESES, DIA_SEMANA,
   TIPOS_INTERC, ESTADOS_INTERC, ORIGENS_MARCACAO, ESTADOS_APURACAO, TIPOS_ESCALA, TIPOS_MARCACAO,
   ESCALAS, COLABORADORES, APURACOES, INTERCORRENCIAS, BH_SALDOS, BH_MOVIMENTOS,

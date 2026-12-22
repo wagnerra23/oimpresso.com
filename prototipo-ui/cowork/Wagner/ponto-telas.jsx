@@ -35,9 +35,14 @@ function Aprovacoes({ avisar, onVerIntercorrencia, rows, setRows }) {
   const selecionaveis = pagina.filter((i) => i.estado === "PENDENTE").map((i) => i.id);
   const todasMarcadas = selecionaveis.length > 0 && selecionaveis.every((id) => marcadas.includes(id));
   const toggle = (id) => setMarcadas((m) => m.includes(id) ? m.filter((x) => x !== id) : [...m, id]);
+  // Aprovar muda a apuração do dia; em competência FECHADA isso reabriria o mês (D1). Rejeitar não
+  // muda nada na apuração e segue possível. A correção de mês fechado é anulação no espelho.
+  const fechadaEm = (r) => D.situacao(D.mesDaData(r.data)) === "fechado";
   const decidirLote = (ok) => {
     if (!ok && !motivoLote.trim()) { avisar("Rejeição em lote exige um motivo único — ele vai para todos os solicitantes.", "warn"); return; }
-    setRows((rs) => rs.map((r) => marcadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
+    const travadas = ok ? rows.filter((r) => marcadas.includes(r.id) && fechadaEm(r)).map((r) => r.id) : [];
+    if (travadas.length) avisar(travadas.length + " de competência fechada ficaram de fora — corrija por anulação no espelho.", "warn");
+    setRows((rs) => rs.map((r) => marcadas.includes(r.id) && !travadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
     avisar(marcadas.length + (ok ? " intercorrências aprovadas em lote — apuração será reprocessada." : " intercorrências rejeitadas com o mesmo motivo."), ok ? "ok" : "warn");
     setMarcadas([]); setMotivoLote("");
   };
@@ -104,7 +109,7 @@ function Aprovacoes({ avisar, onVerIntercorrencia, rows, setRows }) {
                   <span style={{ display: "inline-flex", gap: 6 }}>
                     <window.PtBtn onClick={() => onVerIntercorrencia(a.id)}>Ver</window.PtBtn>
                     {a.estado === "PENDENTE" && <>
-                      <window.PtBtn primary onClick={() => setAprovar(a)}>Aprovar</window.PtBtn>
+                      <window.PtBtn primary disabled={fechadaEm(a)} title={fechadaEm(a) ? "Competência fechada: aprovar mudaria a apuração do mês. Rejeite e corrija por anulação no espelho." : ""} onClick={() => setAprovar(a)}>Aprovar</window.PtBtn>
                       <window.PtBtn danger onClick={() => { setRejeitar(a); setMotivo(""); }}>Rejeitar</window.PtBtn>
                     </>}
                   </span>
@@ -155,6 +160,7 @@ function FormIntercorrencia({ registro, onSalvar, onCancelar }) {
     : !f.tipo ? "Selecione o tipo da intercorrência."
     : !f.data ? "Informe a data."
     : f.data > "2026-08-20" ? "A data não pode ser futura (hoje é 20/08/2026)."
+    : D.situacao(D.mesDaData(f.data)) === "fechado" ? "A competência desta data está fechada. Intercorrência não entra em mês fechado: corrija a marcação por anulação no espelho."
     : (f.justificativa || "").trim().length < 10 ? "A justificativa precisa de no mínimo 10 caracteres."
     : null;
   const elegiveis = D.COLABORADORES.filter((c) => c.controla_ponto && !c.desligamento);
@@ -258,6 +264,8 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
   // ── Show ──
   if (sel) {
     const c = D.colab(sel.colaborador_config_id);
+    const travada = D.situacao(D.mesDaData(sel.data)) === "fechado";
+    const porque = travada ? "Competência fechada — não muda mais. Correção de mês fechado é anulação no espelho." : "";
     return (
       <>
         <div className="pt-sub">
@@ -265,12 +273,14 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
           <div><h2 className="mono">{cod(sel)}</h2><span className="pt-sub-sub">{D.TIPOS_INTERC[sel.tipo]} · {sel.data} · {c.nome}</span></div>
           <span className="pt-sp" />
           {sel.estado === "RASCUNHO" && <>
-            <window.PtBtn onClick={() => onEditar(sel.id)}>Editar</window.PtBtn>
-            <window.PtBtn primary onClick={() => { if (!window.confirm("Submeter esta intercorrência para aprovação?")) return; mudarEstado(sel.id, "PENDENTE", "Submetida — está na fila de aprovações.", "ok"); }}>Submeter para aprovação</window.PtBtn>
+            <window.PtBtn disabled={travada} title={porque} onClick={() => onEditar(sel.id)}>Editar</window.PtBtn>
+            <window.PtBtn primary disabled={travada} title={porque} onClick={() => { if (!window.confirm("Submeter esta intercorrência para aprovação?")) return; mudarEstado(sel.id, "PENDENTE", "Submetida — está na fila de aprovações.", "ok"); }}>Submeter para aprovação</window.PtBtn>
           </>}
           {(sel.estado === "RASCUNHO" || sel.estado === "PENDENTE") &&
             <window.PtBtn danger onClick={() => { if (!window.confirm("Cancelar esta intercorrência? A ação não é reversível.")) return; mudarEstado(sel.id, "CANCELADA", "Intercorrência cancelada.", "warn"); }}>Cancelar</window.PtBtn>}
         </div>
+        {travada && (sel.estado === "RASCUNHO" || sel.estado === "PENDENTE") &&
+          <Nota tom="warn" icon="lock" titulo="Competência fechada">Esta intercorrência é de um mês já fechado e não entra mais na apuração. Cancele-a e, se a marcação estiver errada, corrija no espelho por anulação + marcação nova.</Nota>}
         {window.OiEtapaPainel && <div className="pt-etapa"><window.OiEtapaPainel modo="leitura" proc="ponto" docId={sel.id}
           estado={({ RASCUNHO: "Rascunho", PENDENTE: "Pendente", APROVADA: "Aprovada", APLICADA: "Aplicada", REJEITADA: "Rejeitada", CANCELADA: "Cancelada" })[sel.estado]} /></div>}
         <Card contrato="intercorrencias-show-dados" icon="alert" titulo="Dados da intercorrência">
@@ -362,6 +372,9 @@ function BancoHoras({ avisar, sub, onSub }) {
   const setSel = (v) => onSub(v == null ? null : String(v));
   const [minutos, setMinutos] = useState("");
   const [obs, setObs] = useState("");
+  // O ajuste pertence a uma competência; competência fechada não recebe lançamento novo (D1).
+  const [refMes, setRefMes] = useState(D.MES);
+  const refFechada = U().useSituacao(refMes) === "fechado";
   const pg = usePagina(saldos.length, 30); // 30/pág = contrato do charter BancoHoras/Index (Goals)
 
   const totais = useMemo(() => ({
@@ -381,7 +394,9 @@ function BancoHoras({ avisar, sub, onSub }) {
       const m = parseInt(minutos, 10);
       if (!m) { avisar("Informe os minutos do ajuste (negativo para débito).", "warn"); return; }
       if (obs.trim().length < 5) { avisar("A observação do ajuste precisa de pelo menos 5 caracteres — ela é auditada.", "warn"); return; }
-      setMovs((o) => ({ ...o, [sel]: [{ created_at: "20/08/2026 09:24", data_referencia: "20/08/2026", origem: "AJUSTE_MANUAL", minutos: m, observacao: obs.trim() }, ...(o[sel] || [])] }));
+      if (refFechada) { avisar("Competência fechada não recebe ajuste — lance na próxima competência aberta.", "warn"); return; }
+      const rc = D.comp(refMes);
+      setMovs((o) => ({ ...o, [sel]: [{ created_at: "20/08/2026 09:24", data_referencia: (refMes === D.MES ? "20" : String(rc.ate)) + "/" + String(rc.mesNum).padStart(2, "0") + "/" + rc.ano, origem: "AJUSTE_MANUAL", minutos: m, observacao: obs.trim() }, ...(o[sel] || [])] }));
       setSaldos((ss) => ss.map((x) => x.colaborador_config_id === sel ? { ...x, saldo_minutos: x.saldo_minutos + m, updated_at: "20/08/2026 09:24" } : x));
       setMinutos(""); setObs("");
       avisar("Ajuste registrado no ledger — lançamento imutável.", "ok");
@@ -417,9 +432,13 @@ function BancoHoras({ avisar, sub, onSub }) {
           </div>
           <Card contrato="bancohoras-ajuste-manual" icon="settings" titulo="Ajuste manual" sub="— registra lançamento no ledger (imutável)">
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <window.PtEscolha label={"Competência"} value={refMes} onChange={(e) => setRefMes(e.target.value)}>
+                {D.MESES.map((m) => <option key={m.key} value={m.key}>{m.extenso}{D.situacao(m.key) === "fechado" ? " — fechada" : ""}</option>)}
+              </window.PtEscolha>
+              {refFechada && <Nota tom="warn" icon="lock" titulo="Competência fechada">O saldo deste mês já foi fechado e não recebe ajuste. Lance o ajuste na próxima competência aberta, com a observação explicando a origem.</Nota>}
               <window.PtCampo label={"Minutos"} req help={<>Ex.: 60 (crédito 1h), −30 (débito 30 min).</>} type="number" value={minutos} onChange={(e) => setMinutos(e.target.value)} placeholder="Use negativo para débito" />
               <window.PtTexto label={"Observação"} req maxLength={500} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Motivo do ajuste (obrigatório)…" />
-              <window.PtBtn primary onClick={registrar}><Ic name="check" />Registrar ajuste</window.PtBtn>
+              <window.PtBtn primary disabled={refFechada} title={refFechada ? "Competência fechada" : ""} onClick={registrar}><Ic name="check" />Registrar ajuste</window.PtBtn>
               <Nota tom="warn">O ajuste não apaga nem edita movimento anterior: entra como lançamento novo com o seu nome. É assim que a auditoria reconstrói o saldo.</Nota>
             </div>
           </Card>
