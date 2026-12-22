@@ -35,8 +35,11 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
  * explode. O formato do arquivo é o documentado no template (`Y-m-d H:i:s`), então a
  * conversão aqui é explícita e independente de sessão.
  *
- * @see Modules\Essentials\Http\Controllers\AttendanceController::validateClockInClockOut
- * @see Modules\Essentials\Jobs\ImportarPresencaJob
+ * ⚠️ Essentials lote 8 (2026-12-22): o AttendanceController e o ImportarPresencaJob saíram
+ * (presença cedeu ao Ponto, ADR 0014 emenda). Este service ficou SEM chamador de runtime e
+ * segue só porque `AttendanceImportMultiTenantTest` (lane essentials-pest) o exercita; a
+ * remoção dele vai junto do destino desse teste (lote 4 de testes/lanes), não apagando teste.
+ *
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
 class AttendanceImportService
