@@ -11,7 +11,7 @@
 // WhatsApp via Embedded Signup v4.
 
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, AlertTriangle, Loader2, ExternalLink } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -238,7 +238,7 @@ export default function Settings({
   }
 
   return (
-    <AppShellV2 title="WhatsApp — Configurações">
+    <>
       <Head title="WhatsApp — Configurações" />
 
       <PageHeader title="WhatsApp do negócio" description="Conecte o número WhatsApp do seu negócio via Meta Cloud (oficial)." />
@@ -370,6 +370,9 @@ export default function Settings({
           </Card>
         </details>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Settings.layout = (page: ReactNode) => <AppShellV2 title="WhatsApp — Configurações">{page}</AppShellV2>;

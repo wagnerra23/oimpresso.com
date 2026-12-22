@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { CompartilharPlanilha, Excluir, Mover, NovaPasta, type Alvo } from './_components/AcoesPlanilha'
 import { Deferred, Head } from '@inertiajs/react'
 import { ChevronRight, FileSpreadsheet, Folder, MoreVertical, Plus, Search } from 'lucide-react'
@@ -206,7 +206,7 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
     : undefined
 
   return (
-    <AppShellV2 title="Planilhas" breadcrumbItems={[{ label: 'Planilhas' }]}>
+    <>
       <Head title="Planilhas" />
       <div data-contract="cabecalho">
         <PageHeader
@@ -248,6 +248,11 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
       <CompartilharPlanilha alvo={compartilhar} onFechar={() => setCompartilhar(null)} />
       <Mover alvo={mover} pastas={pastas ?? []} onFechar={() => setMover(null)} />
       <Excluir alvo={excluir} onFechar={() => setExcluir(null)} />
-    </AppShellV2>
+    </>
   )
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+SpreadsheetIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Planilhas" breadcrumbItems={[{ label: 'Planilhas' }]}>{page}</AppShellV2>
+);
