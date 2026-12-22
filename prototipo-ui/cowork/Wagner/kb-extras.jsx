@@ -73,7 +73,6 @@ RESPOSTA (3-6 frases + citações):`);
 
 // ─── AI Dialog ──────────────────────────────────────────────────
 function KBAIDialog({ mode, article, articles, onClose }) {
-  const dlgRef = window.useKBDialog(onClose);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState("");
@@ -85,6 +84,8 @@ function KBAIDialog({ mode, article, articles, onClose }) {
     if (mode === "summarize" && article) run();
     if (mode === "ask") setTimeout(() => inputRef.current && inputRef.current.focus(), 80);
   }, []);
+
+  const dlgRef = window.useKBDialog(onClose);
 
   const run = async (q) => {
     setLoading(true); setErr(null); setResult("");

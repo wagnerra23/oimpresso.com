@@ -488,9 +488,6 @@ function KBPage() {
   const [composer, setComposer] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const [letterKeys, setLetterKeys] = useState(() => localStorage.getItem("oimpresso.kb.letterKeys") !== "0");
-  const letterKeysRef = useRef(letterKeys);
-  useEffect(() => { letterKeysRef.current = letterKeys; localStorage.setItem("oimpresso.kb.letterKeys", letterKeys ? "1" : "0"); }, [letterKeys]);
   const [aiHistory, setAiHistory] = useState([]); // [{q, a, sources}]
   const [aiLoading, setAiLoading] = useState(false);
   const [summaryMap, setSummaryMap] = useState({}); // articleId -> string
@@ -499,6 +496,9 @@ function KBPage() {
   const [subFilter, setSubFilter] = useState(null);
   const [expandedCats, setExpandedCats] = useState({});
   const [presenting, setPresenting] = useState(false);
+  const [letterKeys, setLetterKeys] = useState(() => localStorage.getItem("oimpresso.kb.letterKeys") !== "0");
+  const letterKeysRef = useRef(letterKeys);
+  useEffect(() => { letterKeysRef.current = letterKeys; localStorage.setItem("oimpresso.kb.letterKeys", letterKeys ? "1" : "0"); }, [letterKeys]);
   const [mobileView, setMobileView] = useState("list"); // cats | list | reader
   const [troubleEditorOpen, setTroubleEditorOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);

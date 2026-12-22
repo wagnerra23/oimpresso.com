@@ -147,13 +147,14 @@ window.KBImageBlockView = KBImageBlockView;
 // IMPRIMIR SOP — modal de preview + impressão
 // ─────────────────────────────────────────────────────────────────
 function KBPrintSOP({ article, onClose }) {
-  const dlgRef = window.useKBDialog(onClose);
   const today = new Date().toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit", year:"numeric" });
 
   useEffect(() => {
     document.body.classList.add("kb-printing");
     return () => document.body.classList.remove("kb-printing");
   }, []);
+
+  const dlgRef = window.useKBDialog(onClose);
 
   const doPrint = () => {
     window.print();
