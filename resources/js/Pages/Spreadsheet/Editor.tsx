@@ -31,6 +31,7 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
   const [aviso, setAviso] = useState<string | null>(null)
   const [pronto, setPronto] = useState(false)
   const [gravando, setGravando] = useState(false)
+  const [erroGravar, setErroGravar] = useState<string | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
   const podeImportar = pode_gravar && (planilha === null || planilha.minha)
 
@@ -71,24 +72,39 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
       return
     }
     const w = window as unknown as Janela
-    w.LuckyExcel?.transformExcelToLucky(f, (json) => {
-      if (!json.sheets || json.sheets.length === 0) {
-        setAviso('Não deu para ler o conteúdo do arquivo. Arquivos .xls não são aceitos.')
-        return
-      }
-      w.luckysheet?.destroy()
-      montar(w, json.sheets)
-      setNome(f.name.replace(/\.xlsx$/i, ''))
-      setSujo(true)
-      setAviso(`“${f.name}” carregado — revise e salve para gravar.`)
-    })
+    if (!w.LuckyExcel) {
+      setAviso('O conversor de .xlsx não carregou. Recarregue a página e tente de novo.')
+      return
+    }
+    setAviso(`Lendo “${f.name}”…`)
+    try {
+      w.LuckyExcel.transformExcelToLucky(f, (json) => {
+        if (!json.sheets || json.sheets.length === 0) {
+          setAviso('Não deu para ler o conteúdo do arquivo. Arquivos .xls não são aceitos.')
+          return
+        }
+        w.luckysheet?.destroy()
+        montar(w, json.sheets)
+        setNome(f.name.replace(/\.xlsx$/i, ''))
+        setSujo(true)
+        setAviso(`“${f.name}” carregado — revise e salve para gravar.`)
+      })
+    } catch {
+      setAviso('Não deu para ler o conteúdo do arquivo. Confira se é um .xlsx válido.')
+    }
   }
 
   const salvar = () => {
     const w = window as unknown as Janela
     if (!w.luckysheet) return
     const corpo = { name: nome, sheet_data: JSON.stringify(w.luckysheet.getAllSheets()) }
-    const fim = { onFinish: () => setGravando(false), onSuccess: () => setSujo(false) }
+    const fim = {
+      onFinish: () => setGravando(false),
+      onSuccess: () => { setSujo(false); setErroGravar(null) },
+      onError: (e: Record<string, string>) =>
+        setErroGravar(Object.values(e)[0] ?? 'Não deu para gravar. As alterações continuam na tela; tente de novo.'),
+    }
+    setErroGravar(null)
     setGravando(true)
     if (planilha) {
       router.put(`/spreadsheet/sheets/${planilha.id}`, corpo, fim)
@@ -142,6 +158,12 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
           Você só tem acesso de leitura: pode ver e mexer na planilha, mas as alterações não são gravadas.
         </p>
       )}
+      {!pronto && !erro && (
+        <p role="status" className="mb-3 text-sm text-muted-foreground" data-testid="editor-carregando">
+          Carregando o editor de planilhas…
+        </p>
+      )}
+      {erroGravar && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erroGravar}</p>}
       {erro && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erro}</p>}
       {aviso && <p role="status" className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">{aviso}</p>}
 

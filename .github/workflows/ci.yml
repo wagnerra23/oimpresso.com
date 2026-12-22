@@ -213,6 +213,9 @@ jobs:
       - name: Comportamento React — Planilhas, Luckysheet com versão exata e SRI (auditoria Spreadsheet lote 4)
         run: npx vitest run tests/js/spreadsheet-luckysheet-sri.test.ts
 
+      - name: Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
+        run: npx vitest run tests/js/spreadsheet-index-estados.test.tsx
+
       - name: Comportamento React — Vestuário, valor digitado na remarcação
         run: npx vitest run tests/js/vestuario-remarcacao-valor.test.tsx
 
