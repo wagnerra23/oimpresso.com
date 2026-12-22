@@ -86,6 +86,8 @@ protected $casts = [
 
 **Implementado em:** _parcial_ · `Modules/PaymentGateway/Routes/web.php` · `Modules/PaymentGateway/Tests/Feature/InterWebhookTest.php` · `Modules/PaymentGateway/Tests/Feature/WebhookSignatureValidationTest.php` — limite de 300/min por IP nas rotas de webhook, resposta única 401 `unauthorized` (não revela quem tem gateway) e credencial inativa recusada no Inter PIX. Ficou em 300, e não nos 120 do rascunho abaixo, para caber a rajada de reenvio dos bancos. Faltam a janela de timestamp e o nonce
 
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/InterWebhookTest.php` · `Modules/PaymentGateway/Tests/Feature/WebhookSignatureValidationTest.php`
+
 > owner: — · priority: p0 · estimate: 4h · type: story
 > blocked_by: —
 
