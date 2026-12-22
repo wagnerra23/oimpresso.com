@@ -29,7 +29,7 @@ O desktop em campo não é recompilado. Se o contrato mudar, o licenciamento que
 - **Segredo OAuth com hash.** O segredo aparece uma vez, na criação, e não pode ser lido depois.
 - **Trava na rota de máquina.** `salvar-equipamento/{business_id}` só grava para o dono da empresa ou para o usuário central configurado.
 - **Verificação diária** `php artisan connector:health`, às 06:15 BRT, com histórico de 14 dias na aba Saúde.
-- **Webhook de saída (US-CONN-021, parcial).** A venda finalizada avisa os destinos da empresa com corpo assinado (HMAC-SHA256) e até 5 tentativas. Falta tela ou API para cadastrar o destino, e a venda criada por `POST /connector/api/sell` ainda não dispara o aviso.
+- **Webhook de saída (US-CONN-021, parcial).** A venda finalizada avisa os destinos da empresa com corpo assinado (HMAC-SHA256) e até 5 tentativas. O envio sai sempre pela fila `database`, depois do commit: destino fora do ar ou fila parada não derruba a venda. Falta tela ou API para cadastrar o destino, e a venda criada por `POST /connector/api/sell` ainda não dispara o aviso.
 - **Log das chamadas** em `licenca_log`, pelo middleware `log.delphi`, que pertence ao Officeimpresso. Chamada recusada por token não chega a ele.
 - **Testes** na lane `.github/workflows/connector-pest.yml`.
 

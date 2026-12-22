@@ -20,8 +20,8 @@ use Modules\NfeBrasil\Http\Requests\SimularTributacaoRequest;
 use Modules\NfeBrasil\Http\Requests\UpsertRegraTributariaRequest;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
-use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Tributacao\PreviaTributariaDoItem;
 use Modules\NfeBrasil\Services\Tributacao\SaudeFiscalService;
 use Modules\NfeBrasil\Services\Tributacao\TributacaoTemplateService;
 use RuntimeException;
@@ -393,73 +393,22 @@ class TributacaoController extends Controller
     {
         $businessId = (int) $request->session()->get('business.id');
 
-        $produto = DB::table('products')
-            ->where('business_id', $businessId)
-            ->where('id', (int) $request->validated('product_id'))
-            ->first(['id', 'name', 'sku', 'ncm']);
-        abort_if($produto === null, 404);
-
-        $business = DB::table('business')->where('id', $businessId)->first(['id', 'ncm_padrao']);
-        $config   = NfeBusinessConfig::where('business_id', $businessId)->first();
-
-        // Mesmas duas leituras de `NfeService::emitirParaTransaction` (NCM padrão) e
-        // `NfeService::resolverUF` (privado). A igualdade é travada por teste (UC-NFTR-08).
-        $ncmDefault = (string) ($config?->tributacao_default['ncm_default'] ?? $business?->ncm_padrao ?? '');
-        $estado     = DB::table('business_locations')->where('business_id', $businessId)->orderBy('id')->value('state') ?? '';
-        $ufOrigem   = preg_match('/^[A-Z]{2}$/', (string) $estado) ? (string) $estado : 'SP';
-        $ufDestino  = (string) $request->validated('uf_destino');
-
-        $qtd = (float) $request->validated('quantidade');
-        $vun = (float) $request->validated('valor_unitario');
-
+        // A montagem mora em `PreviaTributariaDoItem` desde que a nova venda passou a mostrar a mesma
+        // prévia (UC-V407). A UF já vem validada pelo FormRequest.
         try {
-            $r = app(NfeService::class)->montarItensNfe(
-                linhas: [[
-                    'sell_line_id'   => null,
-                    'product_id'     => (int) $produto->id,
-                    'cprod'          => (string) ($produto->sku ?: $produto->id),
-                    'xprod'          => (string) $produto->name,
-                    'ncm'            => (string) ($produto->ncm ?? ''),
-                    'unidade'        => 'UN',
-                    'quantidade'     => $qtd,
-                    'valor_unitario' => $vun,
-                ]],
-                valorNota:  round($qtd * $vun, 2),
-                frete:      0.0,
-                ncmDefault: $ncmDefault,
-                motor:      app(MotorTributarioService::class),
-                businessId: $businessId,
-                ufOrigem:   $ufOrigem,
-                ufDestino:  $ufDestino,
+            $previa = app(PreviaTributariaDoItem::class)->calcular(
+                $businessId,
+                (int) $request->validated('product_id'),
+                (float) $request->validated('quantidade'),
+                (float) $request->validated('valor_unitario'),
+                (string) $request->validated('uf_destino'),
             );
         } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|RuntimeException $e) {
             return response()->json(['bloqueio' => $e->getMessage()], 422);
         }
+        abort_if($previa === null, 404);
 
-        $det = $r['dets'][0];
-        $base = (float) $det['ibscbs']['vbc'];
-
-        return response()->json([
-            'produto'         => ['id' => (int) $produto->id, 'nome' => (string) $produto->name],
-            'ncm'             => $det['ncm'],
-            'ncm_padrao_usado' => $r['metadata'] !== null,
-            'cfop'            => $det['cfop'],
-            'nivel'           => $det['nivel_tributacao'],
-            'uf_origem'       => $ufOrigem,
-            'uf_destino'      => $ufDestino,
-            'base'            => $base,
-            'tributos'        => [
-                ['tributo' => 'ICMS', 'aliquota' => $det['icms']['picms'], 'valor' => $det['icms']['vicms'], 'codigo' => $det['icms']['cst_csosn']],
-                ['tributo' => 'PIS', 'aliquota' => $det['pis']['ppis'], 'valor' => $det['pis']['vpis'], 'codigo' => $det['pis']['cst']],
-                ['tributo' => 'COFINS', 'aliquota' => $det['cofins']['pcofins'], 'valor' => $det['cofins']['vcofins'], 'codigo' => $det['cofins']['cst']],
-                ['tributo' => 'IBS', 'aliquota' => $det['ibscbs']['aliquota_ibs'], 'valor' => $det['ibscbs']['valor_ibs'], 'codigo' => $det['ibscbs']['cst']],
-                ['tributo' => 'CBS', 'aliquota' => $det['ibscbs']['aliquota_cbs'], 'valor' => $det['ibscbs']['valor_cbs'], 'codigo' => $det['ibscbs']['cst_cbs']],
-            ],
-            'total_destacado' => round(
-                $r['total']['v_icms'] + $r['total']['v_pis'] + $r['total']['v_cofins'] + $r['total']['v_ibs'] + $r['total']['v_cbs'],
-                2,
-            ),
-        ]);
+        return response()->json($previa);
     }
 
     /** DELETE /nfe-brasil/tributacao/regras/{id} */

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-MKT-008
-// Cobre UC-PEDIDO-01, UC-PEDIDO-02, UC-PEDIDO-03 e UC-PEDIDO-04 (Marketplaces/Pedidos.casos.md).
+// Cobre UC-PEDIDO-00 a UC-PEDIDO-05 (Marketplaces/Pedidos.casos.md); UC-PEDIDO-05 aqui é só o botão e o selo — o OAuth está em MarketplacesOAuthNuvemshopContratoTest.
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -128,4 +128,26 @@ it('UC-PEDIDO-00 · o item Marketplaces aparece no menu para quem pode ver e som
     // Controle negativo: a mesma usuária, empresa sem o pacote → sem item.
     $GLOBALS['mkt_tela_pacote'] = [$this->b99];
     expect($labels()->firstWhere('label', 'Marketplaces'))->toBeNull();
+});
+
+it('UC-PEDIDO-05 · o botão Conectar Nuvemshop só aparece com a integração ligada e a permissão de conectar', function () {
+    $prop = fn ($user) => mktTelaComo($this, $user)
+        ->get('/marketplaces/pedidos', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+            'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
+        ->assertOk()->json('props.pode_conectar_nuvemshop');
+
+    config(['services.nuvemshop.ativo' => true, 'services.nuvemshop.app_id' => '4321', 'services.nuvemshop.client_secret' => 'segredo-app-teste']);
+    expect($prop($this->u98))->toBeTrue()
+        // Controle negativo 1: mesma integração ligada, usuária sem a permissão de conectar.
+        ->and($prop($this->u98SoVer))->toBeFalse();
+
+    // Controle negativo 2: a flag MARKETPLACES_NUVEMSHOP_ATIVO desligada esconde o botão.
+    config(['services.nuvemshop.ativo' => false]);
+    expect($prop($this->u98))->toBeFalse();
+});
+
+it('UC-PEDIDO-05 · cada conta traz o canal, para o selo Reconectar apontar para o conectar certo', function () {
+    $contas = collect(mktTelaProp($this, $this->u98, '/marketplaces/pedidos', 'contas'));
+
+    expect($contas->firstWhere('id', (int) $this->conta98->id)['canal'])->toBe(Marketplace::MERCADO_LIVRE);
 });
