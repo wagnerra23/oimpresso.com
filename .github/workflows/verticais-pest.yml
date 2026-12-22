@@ -1569,6 +1569,7 @@ jobs:
             Modules/Repair/Tests/Feature/Wave3B6JobSheetShowTest.php \
             Modules/Repair/Tests/Feature/Wave3B6RepairShowTest.php \
             tests/Unit/MultiTenant/RepairScopeTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
