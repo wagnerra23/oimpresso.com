@@ -30,7 +30,6 @@ use App\Support\Privacy\PiiRedactor;
  * @see Modules\Essentials\Entities\Reminder
  * @see App\Support\Privacy\PiiRedactor
  * @see Modules\Essentials\Services\LeaveAuditService (pattern irmão)
- * @see Modules\Essentials\Config\retention.php
  */
 class ReminderAuditService
 {

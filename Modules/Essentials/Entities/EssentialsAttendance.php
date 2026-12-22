@@ -25,7 +25,6 @@ class EssentialsAttendance extends Model
      * Loga metadata operacional (clock_in/out, shift_id, status) + business_id.
      * NÃO logamos `ip_address`/`clock_in_note` (podem conter PII livre).
      *
-     * @see Modules\Essentials\Config\retention.php (essentials_attendance: 1825 dias — CLT Art. 74 §3)
      */
     public function getActivitylogOptions(): LogOptions
     {
