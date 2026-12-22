@@ -115,8 +115,15 @@ export function extrairUS(specSrc) {
   const linhas = specSrc.split(/\r?\n/);
   const out = [];
   linhas.forEach((ln, i) => {
-    const m = ln.match(/^###\s+(US-_?[A-Z]{2,12}-\d{3,4})\s*·?\s*(.*)$/);
+    /**
+     * Nível do heading: `##` a `####` (2026-12-22, auditoria Crm P05). A 1ª versão casava só
+     * `###`, e 119 US em 7 SPECs usam `####` (Crm 23, Jana 30, Inventory 25, Forja 18,
+     * Governance 12, Cms 10, Mcp 1) + 2 em `##` (Documentacao). O Crm imprimia 4 de 27 US e
+     * "Nenhuma lacuna". Heading de FAIXA (`## US-COPI-076..081`) não é US — fica de fora.
+     */
+    const m = ln.match(/^(#{2,4})\s+(US-_?[A-Z]{2,12}-\d{3,4})(?!\.\.)\s*·?\s*(.*)$/);
     if (!m) return;
+    const nivel = m[1].length;
     /**
      * O status vive no BLOCO da US (até o próximo heading), não nas 3 primeiras linhas.
      *
@@ -137,10 +144,14 @@ export function extrairUS(specSrc) {
      * aparecer adiante em prosa/tabela sobre status de pedido.
      */
     let fim = i + 1;
-    while (fim < linhas.length && !/^#{1,3}\s/.test(linhas[fim])) fim++;
+    // O bloco termina no próximo heading de nível <= o da US (para `###` é o `#{1,3}` de
+    // sempre) OU no próximo heading de US de qualquer nível — senão a US `###` sem status
+    // herdava o `status:` de uma US `####` logo abaixo.
+    const fimDoBloco = new RegExp(`^#{1,${nivel}}\\s|^#{1,6}\\s+US-`);
+    while (fim < linhas.length && !fimDoBloco.test(linhas[fim])) fim++;
     const meta = linhas.slice(i + 1, fim).join('\n');
     const st = meta.match(/(?:^|\s|\*)status:\s*\*{0,2}\s*([a-z-]+)/i);
-    out.push({ id: m[1], titulo: m[2].trim(), status: st ? st[1].toLowerCase() : 'desconhecido' });
+    out.push({ id: m[2], titulo: m[3].trim(), status: st ? st[1].toLowerCase() : 'desconhecido' });
   });
   return out;
 }
@@ -379,6 +390,20 @@ if (IS_MAIN && args.includes('--selftest')) {
   ok('controle-negativo: "UC-" solto em prosa não vira id',
     extrairUC('o UC- do caso ainda não foi numerado').length === 0);
 
+  // (6) nível do heading (auditoria Crm P05, 2026-12-22): 119 US em `####` eram invisíveis.
+  ok('MORDE: US em #### conta (Crm usa #### em 23 das 27)',
+    extrairUS('#### US-CRM-001 · Migration\n**Status:** done\n#### US-CRM-002 · Catálogo').length === 2);
+  ok('MORDE: status da US #### lido dentro do bloco dela',
+    extrairUS('#### US-CRM-001 · M\n> status: done\n##### Critérios\ntexto')[0].status === 'done');
+  ok('US ### sem status NÃO herda o status da US #### abaixo',
+    extrairUS('### US-AA-001 · Pai\ntexto\n#### US-AA-002 · Filha\n> status: done')[0].status === 'desconhecido');
+  ok('controle: subtítulo #### comum segue dentro do bloco da US ###',
+    extrairUS('### US-AA-003 · X\n#### Critérios\n> status: doing')[0].status === 'doing');
+  ok('heading de FAIXA (US-X-001..010) não é US',
+    extrairUS('## US-COPI-076..081 · Cronograma\n### US-ADM-001..010').length === 0);
+  ok('controle: ## US-DOC-001 (US real em ##) conta',
+    extrairUS('## US-DOC-001 · Migrar').length === 1);
+
   // (5) status da US: bloco inteiro, não 3 linhas (achado do chip Cliente). 228 US liam
   // `desconhecido` e por isso NUNCA eram acusadas de "entregue sem contrato" — falso-verde.
   ok('MORDE: status fora da janela de 3 linhas é lido',
@@ -390,7 +415,7 @@ if (IS_MAIN && args.includes('--selftest')) {
   ok('controle-negativo: status da US seguinte não vaza pra anterior',
     extrairUS('### US-AA-001 · Um\ntexto\n### US-AA-002 · Dois\n> status: done')[0].status === 'desconhecido');
 
-  const TOTAL = 36;
+  const TOTAL = 42;
   console.log(f === 0 ? `\n✅ selftest ${TOTAL}/${TOTAL} — extratores, classificador e anti-gaming provados` : `\n❌ ${f} falha(s)`);
   process.exit(f === 0 ? 0 : 1);
 }
