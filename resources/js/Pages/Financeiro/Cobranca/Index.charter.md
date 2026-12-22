@@ -76,7 +76,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - 0 erros JS console
 - Tabular nums em TODOS valores monetários
 - Drawer abre em <100ms (lazy via `useState`)
-- Cores semânticas: emerald · rose · amber · sky · violet · stone
+- Cores semânticas por token do DS (`success` · `destructive` · `warning` · `info` · `primary` · `muted`), claro e escuro. Fora do token, de propósito: a sigla do banco (cor da marca) e o fundo branco do QR do Pix
 - WCAG 2.1 AA: ESC fecha drawer/sheet/cheat, focus trap, scroll lock, aria-labels
 
 ---
