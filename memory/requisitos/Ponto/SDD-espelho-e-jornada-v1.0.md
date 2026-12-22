@@ -351,7 +351,7 @@ horários previstos da escala → marcações do dia → tolerância → intrajo
 - Violação vira `divergencias[]` e `estado = DIVERGENCIA`, lidos pelo Espelho (F2), pela Conformidade (F12) e pelo Fechamento (F11).
 - **Quem dispara (medido 2026-12-22):** só o `ReapurarDiaJob`, despachado pela aprovação de intercorrência (`IntercorrenciaService::aprovar`, com `$businessId` no construtor). **Não há agendamento diário nem disparo depois da marcação** — o nome "apuração diária" descreve a unidade (o dia), não uma rotina. Quem decide a rotina é o [W]; este SDD não a inventa.
 - A seleção de batidas exclui a linha `ORIGEM_ANULACAO`, mas não a marcação que ela anula (`ApuracaoService::carregarMarcacoes`); o `PresencaDoDiaService` exclui as duas. A divergência está registrada pela auditoria de 2026-12-22 e é do lote de apuração, não deste documento.
-- Fonte: US-PONTO-005 · `FeriadoApuracaoContratoTest` (UC-FER-01..08) · `ApuracaoServiceTest`.
+- Fonte: US-PONTO-005 · `FeriadoApuracaoContratoTest` (casos citados pelo arquivo de teste, não por UC — o prefixo UC-FER é do Fisio) · `ApuracaoServiceTest`.
 
 #### F11 · Fechar a competência → `Fechamento/Index`
 
@@ -533,7 +533,7 @@ A marcação nasce no cadastro do próprio usuário, com NSR do servidor e hash 
 
 #### CU-PONTO-16 — Apurar o dia aplicando as regras da CLT com o parâmetro da empresa `[must]` `[V0]` ⬜
 O dia apurado reflete tolerância, intervalos, HE, noturno e feriado, com os limites da empresa ou o padrão.
-**Âncora:** CLT Art. 58 §1º, 59, 66, 71, 73 · Lei 605/49 Art. 9 · F10 · UC-FER-01..08 · UC-CFGIDX-04, 05.
+**Âncora:** CLT Art. 58 §1º, 59, 66, 71, 73 · Lei 605/49 Art. 9 · F10 · `FeriadoApuracaoContratoTest` · UC-CFGIDX-04, 05.
 
 #### CU-PONTO-17 — Fechar a competência sem reabrir e sem tocar a marcação `[must]` `[T0]` ⬜
 A pré-checagem conta só o que é do empregador; fechar com bloqueio exige aceite; exige `ponto.fechar`; não reabre.
