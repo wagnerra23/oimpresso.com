@@ -6,8 +6,10 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o contrato de gravação é durável — "são duas colunas disjuntas" e "submit parcial apaga" valem em qualquer refactor da tela
 owner: wagner
 autor: "[C] 2026-09-04"
-last_run: "2026-12-06"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 07/12 (resumo de erros no topo, #12028). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Configurações do Repair
 

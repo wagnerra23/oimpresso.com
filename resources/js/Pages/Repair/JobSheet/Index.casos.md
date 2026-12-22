@@ -6,8 +6,10 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a lista vem do mesmo endpoint do Blade" e "OS de outro negócio não aparece" valem em qualquer troca do motor da tabela
 owner: wagner
 autor: "[CL] 2026-09-30"
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 22/12 (status pelo nome puro). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Lista de OS
 
