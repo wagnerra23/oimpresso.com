@@ -172,6 +172,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/EmpresaEmMacroEFeedbackContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
