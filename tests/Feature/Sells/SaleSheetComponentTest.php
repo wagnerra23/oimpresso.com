@@ -69,9 +69,10 @@ it('SaleSheet resume Total/Pago/Saldo/Forma/Status na aba Pagamento (protótipo 
 
 it('SaleSheet tem abas Itens/Fiscal/Pagamento/Histórico/✦ IA pelo SubNav do DS', function () {
     $source = readSheet();
+    $abas = file_get_contents(base_path('resources/js/Pages/Sells/_components/sale-sheet/abasDaVenda.ts'));
     expect($source)->toContain("import SubNav from '@/Components/shared/SubNav'");
     foreach (["{ key: 'itens', label: 'Itens' }", "{ key: 'fiscal', label: 'Fiscal' }", "{ key: 'pagamento', label: 'Pagamento' }", "{ key: 'timeline', label: 'Histórico' }", "{ key: 'ia', label: '✦ IA' }"] as $aba) {
-        expect($source)->toContain($aba);
+        expect($abas)->toContain($aba);
     }
     expect($source)->toContain('role="tabpanel"');
 });
