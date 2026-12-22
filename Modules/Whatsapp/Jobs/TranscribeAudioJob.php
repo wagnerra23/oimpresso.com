@@ -14,16 +14,16 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Audio\Contracts\AudioTranscriber;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 
 /**
  * US-WA-072 — Transcrição de áudio inbound via Whisper.
  *
  * Encadeado pelo `DownloadMediaJob` quando `type=audio`. Lê arquivo do disco
- * public, chama `WhisperTranscriber::transcribe()` e grava em
+ * privado, chama `WhisperTranscriber::transcribe()` e grava em
  * `messages.media_transcription`.
  *
  * Rate limit anti-abuse: 100min/business/dia. Cache key per-business per-day
@@ -126,8 +126,8 @@ class TranscribeAudioJob implements ShouldQueue
             return;
         }
 
-        $absolutePath = Storage::disk('public')->path($message->media_url);
-        if (! is_file($absolutePath)) {
+        $absolutePath = MidiaDaConversa::caminhoLocal($message->media_url);
+        if ($absolutePath === null || ! is_file($absolutePath)) {
             Log::warning('[transcribe_audio] file not found on disk', [
                 'message_id' => $message->id,
                 'path' => $message->media_url,

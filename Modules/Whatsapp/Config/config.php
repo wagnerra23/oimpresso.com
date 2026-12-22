@@ -318,16 +318,16 @@ return [
 
     /*
      * US-WA-072 — Upload de mídia (image/audio/document) outbound.
-     * Disk default `public` em Hostinger; S3 em US separada. Max 16MB =
+     * Disco privado `whatsapp_midia`; `public` aqui é ignorado de propósito
+     * (ver `MidiaDaConversa::disco`). Max 16MB =
      * limite Meta Cloud (Baileys aceita 100MB mas alinhamos no menor pra
      * Tier 0 multi-provider consistency).
      */
     'media' => [
-        'disk' => env('WHATSAPP_MEDIA_DISK', 'public'),
+        'disk' => env('WHATSAPP_MEDIA_DISK', 'whatsapp_midia'),
         'max_size_bytes' => (int) env('WHATSAPP_MEDIA_MAX_SIZE_BYTES', 16 * 1024 * 1024),
-        // URL assinada TTL — `Storage::temporaryUrl()` SOMENTE em S3/GCS.
-        // Disk `public` retorna `Storage::url()` direto (sem TTL).
-        'signed_url_ttl_seconds' => (int) env('WHATSAPP_MEDIA_SIGNED_TTL', 86400),
+        // Validade do link assinado que o provedor usa para baixar a mídia no envio.
+        'link_provedor_minutos' => (int) env('WHATSAPP_MEDIA_LINK_PROVEDOR_MIN', 15),
     ],
 
     /*
