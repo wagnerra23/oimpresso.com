@@ -370,6 +370,7 @@ jobs:
             Modules/Ponto/Tests/Feature/BancoHorasIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasVencimentoContratoTest.php \
+            Modules/Ponto/Tests/Feature/BancoHorasVencerAgendadoContratoTest.php \
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \

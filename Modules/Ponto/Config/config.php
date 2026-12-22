@@ -41,6 +41,9 @@ return [
     'banco_horas' => [
         'habilitado'                   => true,
         'prazo_compensacao_meses'      => 6,    // Reforma Trabalhista — acordo individual
+        // Vencimento automático (cron ponto:banco-horas-vencer). Nasce desligado: ligar só
+        // depois do dry-run aprovado pelo [W] (CLT Art. 59 §2º/§5º).
+        'expiracao_automatica'         => (bool) env('PONTO_BH_EXPIRACAO_AUTOMATICA', false),
         'saldo_maximo_horas'           => 200,
         'saldo_minimo_horas'           => -40,
         'multiplicador_credito'        => 1.0,  // pode ser 1.5 se acordo coletivo

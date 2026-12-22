@@ -74,6 +74,22 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Ponto — vencimento do banco de horas (CLT Art. 59 §2º/§5º): crédito mais velho que o
+        // prazo de compensação da empresa expira, FIFO, como movimento novo no ledger. Uma empresa
+        // por vez, idempotente (marcador do corte). Desligado até PONTO_BH_EXPIRACAO_AUTOMATICA=true,
+        // que só se liga depois do dry-run aprovado pelo [W] (decisão 2026-12-22).
+        $schedule->command('ponto:banco-horas-vencer')
+            ->dailyAt('03:15')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(60)
+            ->environments(['live'])
+            ->when(fn () => (bool) config('pontowr2.banco_horas.expiracao_automatica', false))
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:banco-horas-vencer FALHOU — rodar `php artisan ponto:banco-horas-vencer --dry-run`'
+                );
+            });
+
         // OficinaAuto — lembrete de revisão do veículo por km estimado ou data (US-AUTO-014, decisão [W]
         // 2026-10-26). Só cliente com opt-in; o envio é do Modules/Whatsapp pelo contrato AvisaClienteWhatsapp.
         // Desligado até OFICINA_LEMBRETE_REVISAO_ENABLED=true (manda WhatsApp a clientes reais).

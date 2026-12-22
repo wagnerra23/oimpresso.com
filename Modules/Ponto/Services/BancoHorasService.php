@@ -102,8 +102,11 @@ class BancoHorasService
      *
      * Idempotência: criados com observação que marca a data de corte ("FIFO-YYYYMMDD").
      * Se executado novamente no mesmo dia com mesmo corte, pula créditos já expirados.
+     *
+     * @param int|null $businessId só os saldos desta empresa (o comando agendado passa
+     *                             sempre uma por vez; null = todas, comportamento antigo)
      */
-    public function expirarSaldosAntigos()
+    public function expirarSaldosAntigos(?int $businessId = null)
     {
         // D9.a Wave 16 OTel — fechamento mensal banco horas (cron). Cross-tenant
         // (sem business_id no span outer, individual por colaborador no movimentar).
@@ -111,15 +114,15 @@ class BancoHorasService
         return OtelHelper::span('ponto.banco_horas.expirar_saldos', [
             'module' => 'Ponto',
             'prazo_meses_padrao' => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
-        ], function () {
-            return $this->expirarSaldosAntigosInterno();
+        ], function () use ($businessId) {
+            return $this->expirarSaldosAntigosInterno($businessId);
         });
     }
 
     /**
      * @internal Corpo real de expirarSaldosAntigos() — wrap OTel D9.a Wave 16.
      */
-    private function expirarSaldosAntigosInterno()
+    private function expirarSaldosAntigosInterno(?int $businessId = null)
     {
         // Prazo por empresa (ParametrosDaEmpresa, [W] 2026-12-15): o corte é calculado para a
         // empresa de cada saldo. Empresa sem ajuste usa o padrão do config — corte igual ao de antes.
@@ -129,7 +132,14 @@ class BancoHorasService
         $colaboradoresAfetados = 0;
 
         // Iterar colaboradores com saldo positivo
-        BancoHorasSaldo::where('saldo_minutos', '>', 0)
+        // Com empresa: o cron roda sem sessão, então o filtro é explícito.
+        // SUPERADMIN: withoutGlobalScopes só junto do where por business_id (ADR 0093).
+        // Sem empresa: o comportamento de antes (o escopo global decide).
+        $saldos = $businessId !== null
+            ? BancoHorasSaldo::withoutGlobalScopes()->where('business_id', $businessId)
+            : BancoHorasSaldo::query();
+
+        $saldos->where('saldo_minutos', '>', 0)
             ->get()
             ->each(function ($saldo) use ($parametros, &$totalExpirado, &$colaboradoresAfetados) {
                 $colaboradorId = $saldo->colaborador_config_id;
