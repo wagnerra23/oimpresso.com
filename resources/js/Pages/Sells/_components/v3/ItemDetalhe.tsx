@@ -114,7 +114,7 @@ export type LinhaDoItem = {
 export type AlteracaoDoItem = { local?: string; impressao?: string; nota?: string };
 
 /* Gravando, as abas cujo dado a venda grava (UC-V433) e a Tributação só para conferir (UC-V407):
-   ela vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), mas
+   ela vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
    a venda mostra o que a nota vai destacar. Fluxo, preço e anexos ainda não têm onde gravar. */
 const ABAS_GRAVANDO: readonly Aba[] = ['geral', 'producao', 'tributacao', 'observacao'];
 

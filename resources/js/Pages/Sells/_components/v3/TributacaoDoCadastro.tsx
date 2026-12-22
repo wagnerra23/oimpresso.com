@@ -2,7 +2,7 @@
  * Aba Tributação do detalhe do item na venda que grava — só leitura (UC-V407).
  *
  * Quem vende não troca a natureza fiscal do item: ela é do produto, e quem a define é o contador
- * (decisão [W] 2026-11-19, #11191). Mas a venda AVISA o que a nota vai destacar e leva ao cadastro
+ * (decisão [W] 2026-11-19, PR 11191). Mas a venda AVISA o que a nota vai destacar e leva ao cadastro
  * do produto para corrigir. Por isso esta aba mostra, sem nenhum campo editável:
  *  - o NCM e o CFOP que a nota usaria, e se o produto está sem NCM (a nota cairia no NCM padrão);
  *  - cada imposto com código, alíquota e valor estimado;
