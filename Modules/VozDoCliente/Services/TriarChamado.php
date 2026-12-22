@@ -14,22 +14,38 @@ use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
 
 /**
- * O caminho do chamado: aceitar, fechar com motivo, reabrir e acompanhar a tarefa ([W] 2026-12-22).
+ * O caminho do chamado: aceitar, perguntar, terminar com resposta, juntar os repetidos, reabrir e
+ * acompanhar a tarefa ([W] 2026-12-22).
  *
  * Quem chama já conferiu a permissão e achou o chamado dentro do que a pessoa pode ver; aqui o
  * chamado é relido com trava, para dois cliques não criarem duas tarefas. O texto nunca muda.
  */
 final class TriarChamado
 {
+    /** "Não consigo trabalhar": vai para o começo da Entrada. */
+    public const SEVERIDADE_URGENTE = 4;
+
     /** Projeto das tarefas de chamado; o número é o do chamado. */
     public const PROJETO = 'CHAM';
 
     /** Motivos de fechamento oferecidos na tela. */
     public const MOTIVOS = [
         'resolvido'       => 'Resolvido',
+        'duvida'          => 'Era uma dúvida',
         'duplicado'       => 'Duplicado',
         'nao_vamos_fazer' => 'Não vamos fazer',
+        'respondido'      => 'Respondido',
     ];
+
+    /** O que quem relatou lê quando o trabalho termina sem uma resposta escrita. */
+    public const RESPOSTA_PADRAO = 'Ficou pronto. Se ainda acontecer, toque em “Ainda não resolveu”.';
+
+    public const RESPOSTA_DO_REPETIDO = 'Já estamos cuidando disso. Quando terminar, a resposta chega aqui.';
+
+    /** De quem se espera a próxima palavra na conversa. */
+    public const VEZ_DA_PESSOA = 'pessoa';
+
+    public const VEZ_DA_EQUIPE = 'equipe';
 
     public function __construct(private readonly TaskCrudService $tarefas) {}
 
@@ -37,12 +53,19 @@ final class TriarChamado
      * Põe o chamado para andar com o mesmo número: o chamado 12 é a tarefa CHAM-12 (ADR 0507).
      *
      * O clique do superadmin já é a decisão, e o chamado vai para Em andamento; o de outra pessoa
-     * espera em Aprovar (ADR 0368).
+     * espera a decisão dele na Jana (ADR 0368).
+     *
+     * @param  string|null  $modulo    o módulo certo, quando o relato veio no errado
+     * @param  bool         $comClaude o Claude tenta primeiro; senão a tarefa fica sem dono, para a equipe
      */
-    public function aceitar(int $chamadoId, string $titulo, User $quem): string
+    public function aceitar(int $chamadoId, string $titulo, User $quem, ?string $modulo = null, bool $comClaude = false): string
     {
-        return DB::transaction(function () use ($chamadoId, $titulo, $quem): string {
+        return DB::transaction(function () use ($chamadoId, $titulo, $quem, $modulo, $comClaude): string {
             $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE]);
+            if ($chamado->getAttribute('tipo') === 'elogio') {
+                throw new DomainException('Elogio não vira trabalho. Responda a quem escreveu.');
+            }
+            $chamado->modulo_sugerido = $modulo ?: $chamado->modulo_sugerido;
 
             // Toda a equipe vê a tarefa: ela leva o número do chamado e a tela, nunca o texto, o
             // autor ou a empresa (pessoa identificada, LGPD Art. 7º).
@@ -56,34 +79,135 @@ final class TriarChamado
                 'type'          => $chamado->getAttribute('tipo') === 'sugestao' ? 'task' : 'bug',
                 'status'        => $quem->can('superadmin') ? 'todo' : McpTask::AWAITING_HUMAN,
                 'labels'        => ['chamado'],
-                'author'        => strtolower((string) ($quem->username ?? $quem->first_name ?? 'system')),
+                'priority'      => (int) $chamado->severidade >= self::SEVERIDADE_URGENTE ? 'p1' : 'p2',
+                'owner'         => $comClaude ? 'claude' : null,
+                'author'        => $this->autor($quem),
             ])['task_id'];
+            if ($chamado->modulo_sugerido) {
+                // Depois de criar: na criação, `module` com SPEC no git geraria uma US em vez da tarefa.
+                $this->tarefas->update($tarefa, ['module' => $chamado->modulo_sugerido], $this->autor($quem));
+            }
 
             $chamado->status = Sinal::STATUS_TRIADO;
             $chamado->triado_para_us = $tarefa;
+            if ($chamado->getAttribute('vez') === self::VEZ_DA_EQUIPE) {
+                $chamado->setAttribute('vez', null); // a resposta da pessoa já foi lida
+            }
             $this->gravar($chamado, $quem, SinalMovimento::ACEITO, null);
 
             return $tarefa;
         });
     }
 
-    /** Só se fecha à mão o que está na Entrada: o aceito termina quando o trabalho termina. */
-    public function fechar(int $chamadoId, string $motivo, User $quem): void
+    /**
+     * Termina o chamado com a resposta que quem relatou vai ler. O que está em andamento leva a
+     * tarefa junto.
+     */
+    public function fechar(int $chamadoId, string $motivo, string $resposta, User $quem): void
     {
-        DB::transaction(function () use ($chamadoId, $motivo, $quem): void {
-            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE]);
-            $chamado->status = Sinal::STATUS_FECHADO;
-            $this->gravar($chamado, $quem, SinalMovimento::FECHADO, self::MOTIVOS[$motivo]);
+        DB::transaction(function () use ($chamadoId, $motivo, $resposta, $quem): void {
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            $andava = $chamado->status === Sinal::STATUS_TRIADO;
+            $this->encerrar(
+                $chamado, $quem, $andava && $motivo === 'resolvido' ? SinalMovimento::CONCLUIDO : SinalMovimento::FECHADO,
+                self::MOTIVOS[$motivo], $resposta, literalParaTodas: $quem->can('superadmin')
+            );
+            if ($andava) {
+                $this->levarTarefa($chamado, $motivo === 'nao_vamos_fazer' ? 'cancelled' : 'done', $quem, $resposta);
+            }
         });
     }
 
-    /** Volta para a Entrada, solto da tarefa que já terminou. */
+    /** Já existe outro igual: este sai da fila e recebe a mesma resposta quando o outro terminar. */
+    public function juntar(int $chamadoId, int $igualA, User $quem): void
+    {
+        DB::transaction(function () use ($chamadoId, $igualA, $quem): void {
+            if ($chamadoId === $igualA) {
+                throw new DomainException('Escolha outro chamado, não este mesmo.');
+            }
+            $original = $this->travar($igualA, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            if ($original->business_id !== $chamado->business_id && ! $quem->can('superadmin')) {
+                throw new DomainException('Escolha um chamado da mesma empresa.');
+            }
+            $andava = $chamado->status === Sinal::STATUS_TRIADO;
+
+            $chamado->status = Sinal::STATUS_FECHADO;
+            $chamado->setAttribute('igual_a', $original->id);
+            $chamado->setAttribute('vez', null);
+            $this->avisar($chamado, self::RESPOSTA_DO_REPETIDO);
+            $this->gravar($chamado, $quem, SinalMovimento::FECHADO, self::MOTIVOS['duplicado']);
+            // Quem estava junto deste passa a esperar o mesmo original.
+            // SUPERADMIN: ids ligados por alguém que já podia ver os dois chamados.
+            Sinal::withoutGlobalScope('business_id')->where('igual_a', $chamado->id)->update(['igual_a' => $original->id]);
+
+            if ($andava) {
+                $this->levarTarefa($chamado, 'cancelled', $quem, "Igual ao chamado {$original->id}");
+            }
+        });
+    }
+
+    /** Pergunta a quem relatou. O chamado não sai de onde está. */
+    public function perguntar(int $chamadoId, string $pergunta, User $quem): void
+    {
+        DB::transaction(function () use ($chamadoId, $pergunta, $quem): void {
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            if (! $chamado->user_id) {
+                throw new DomainException('Este relato veio sem usuário: não há para quem perguntar.');
+            }
+            $chamado->setAttribute('vez', self::VEZ_DA_PESSOA);
+            $chamado->setAttribute('tem_novidade', true);
+            $this->gravar($chamado, $quem, SinalMovimento::PERGUNTOU, $pergunta);
+        });
+    }
+
+    /** Quem relatou responde a pergunta da equipe. */
+    public function responder(int $chamadoId, string $texto, User $pessoa): void
+    {
+        DB::transaction(function () use ($chamadoId, $texto, $pessoa): void {
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            if ($chamado->getAttribute('vez') !== self::VEZ_DA_PESSOA) {
+                throw new DomainException('A equipe não está esperando resposta neste chamado.');
+            }
+            $chamado->setAttribute('vez', self::VEZ_DA_EQUIPE);
+            $chamado->setAttribute('tem_novidade', false);
+            $this->gravar($chamado, $pessoa, SinalMovimento::RESPONDEU, $texto);
+        });
+    }
+
+    /** Quem relatou diz que ainda não resolveu: volta para a Entrada com a explicação. */
+    public function voltou(int $chamadoId, string $texto, User $pessoa): void
+    {
+        DB::transaction(function () use ($chamadoId, $texto, $pessoa): void {
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_FECHADO]);
+            if ($chamado->getAttribute('tipo') === 'elogio') {
+                throw new DomainException('Elogio respondido não volta para a fila.');
+            }
+            $this->devolver($chamado);
+            $this->gravar($chamado, $pessoa, SinalMovimento::VOLTOU, $texto, soltar: true);
+        });
+    }
+
+    /**
+     * Volta para a Entrada: o que terminou, ou o aceito que ninguém começou (desfazer o aceite).
+     * O que já está sendo feito não volta por aqui, para o trabalho não ficar sem dono.
+     */
     public function reabrir(int $chamadoId, User $quem): void
     {
         DB::transaction(function () use ($chamadoId, $quem): void {
-            $chamado = $this->travar($chamadoId, [Sinal::STATUS_FECHADO]);
-            $chamado->status = Sinal::STATUS_PENDENTE;
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_FECHADO, Sinal::STATUS_TRIADO]);
+            $andava = $chamado->status === Sinal::STATUS_TRIADO;
+            $tarefa = $andava ? McpTask::where('task_id', $chamado->triado_para_us)->value('status') : null;
+            if ($andava && ! in_array($tarefa, ['todo', 'backlog', McpTask::AWAITING_HUMAN], true)) {
+                throw new DomainException('Este chamado já está sendo feito. Conclua ou pergunte a quem está com ele.');
+            }
+
+            $solto = $chamado->replicate(['id']);
+            $this->devolver($chamado);
             $this->gravar($chamado, $quem, SinalMovimento::REABERTO, null, soltar: true);
+            if ($andava) {
+                $this->levarTarefa($solto, 'cancelled', $quem, 'Aceite desfeito');
+            }
         });
     }
 
@@ -107,18 +231,149 @@ final class TriarChamado
             }
 
             $ligado = $chamado->triado_para_us === $tarefa;
-            if ($situacao === 'cancelled' && $ligado) {
+            if ($situacao === 'cancelled' && $ligado && $chamado->status === Sinal::STATUS_TRIADO) {
                 $chamado->status = Sinal::STATUS_PENDENTE;
                 $this->gravar($chamado, $quem, SinalMovimento::RECUSADO, $motivo, soltar: true);
             } elseif ($situacao === 'done' && $ligado && $chamado->status === Sinal::STATUS_TRIADO) {
-                $chamado->status = Sinal::STATUS_FECHADO;
-                $this->gravar($chamado, $quem, SinalMovimento::CONCLUIDO, null);
+                $this->encerrar($chamado, $quem, SinalMovimento::CONCLUIDO, null, self::RESPOSTA_PADRAO, literalParaTodas: true);
             } elseif (! in_array($situacao, McpTask::CLOSED_STATUSES, true) && $chamado->status !== Sinal::STATUS_TRIADO) {
+                $this->devolver($chamado);
                 $chamado->status = Sinal::STATUS_TRIADO;
                 $chamado->triado_para_us = $tarefa;
                 $this->gravar($chamado, $quem, SinalMovimento::RETOMADO, null);
             }
         });
+    }
+
+    /**
+     * A decisão do dono no canal Chamados da Jana, sobre a tarefa que espera por ele.
+     *
+     * @param  'aprovar'|'ajuste'|'recusar'  $acao
+     */
+    public function decidir(int $chamadoId, string $acao, string $texto, User $quem): string
+    {
+        return DB::transaction(function () use ($chamadoId, $acao, $texto, $quem): string {
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_TRIADO]);
+            $tarefa = McpTask::where('task_id', $chamado->triado_para_us)->lockForUpdate()->first();
+            if (! $tarefa || ! in_array($tarefa->status, ['review', McpTask::AWAITING_HUMAN], true)) {
+                throw new DomainException('Este chamado já não espera a sua decisão.');
+            }
+            $comecar = $tarefa->status === McpTask::AWAITING_HUMAN;
+
+            if ($acao === 'recusar') {
+                $this->fechar($chamadoId, 'nao_vamos_fazer', $texto, $quem);
+
+                return "Chamado {$chamadoId} recusado. Quem relatou recebe o motivo.";
+            }
+            if ($acao === 'aprovar' && ! $comecar) {
+                $this->fechar($chamadoId, 'resolvido', $texto ?: self::RESPOSTA_PADRAO, $quem);
+
+                return "Chamado {$chamadoId} concluído. Quem relatou recebe a resposta.";
+            }
+            if ($texto !== '') {
+                $this->tarefas->comment($tarefa->task_id, $texto, $this->autor($quem));
+            }
+            $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem));
+
+            return $comecar ? "Chamado {$chamadoId} liberado para começar." : "Ajuste pedido no chamado {$chamadoId}. Volta aqui quando ficar pronto.";
+        });
+    }
+
+    /**
+     * Fecha, avisa quem relatou e leva a mesma resposta aos repetidos.
+     *
+     * A resposta escrita por quem só cuida da própria empresa não sai dela: nas outras vai o texto
+     * padrão (Tier 0, ADR 0093).
+     */
+    private function encerrar(Sinal $chamado, ?User $quem, string $acao, ?string $motivo, string $resposta, bool $literalParaTodas): void
+    {
+        $chamado->status = Sinal::STATUS_FECHADO;
+        $chamado->setAttribute('vez', null);
+        $this->avisar($chamado, $resposta);
+        $this->gravar($chamado, $quem, $acao, $motivo);
+
+        // SUPERADMIN: os repetidos podem ser de outras empresas; a ligação foi feita por quem podia
+        // ver os dois chamados.
+        $repetidos = Sinal::withoutGlobalScope('business_id')
+            ->where('igual_a', $chamado->id)->where('status', Sinal::STATUS_FECHADO)->lockForUpdate()->get();
+        foreach ($repetidos as $repetido) {
+            $mesma = $repetido->business_id === $chamado->business_id;
+            $this->avisar($repetido, $mesma || $literalParaTodas ? $resposta : self::RESPOSTA_PADRAO);
+            $this->gravar($repetido, $quem, $acao, $motivo);
+        }
+    }
+
+    private function avisar(Sinal $chamado, string $resposta): void
+    {
+        $chamado->setAttribute('resposta', mb_substr($resposta, 0, 500));
+        $chamado->setAttribute('tem_novidade', $chamado->user_id !== null);
+    }
+
+    /** Sem desfecho: a resposta antiga não vale mais e o aviso some. */
+    private function devolver(Sinal $chamado): void
+    {
+        $chamado->status = Sinal::STATUS_PENDENTE;
+        foreach (['resposta', 'igual_a', 'vez'] as $coluna) {
+            $chamado->setAttribute($coluna, null);
+        }
+        $chamado->setAttribute('tem_novidade', false);
+    }
+
+    /**
+     * Leva a tarefa do chamado até o fim pelo caminho que o quadro permite, passo a passo.
+     * A que ainda espera decisão só anda pela mão de quem decide (ADR 0368).
+     */
+    private function levarTarefa(Sinal $chamado, string $destino, User $quem, string $porque): void
+    {
+        $tarefa = McpTask::where('task_id', $chamado->triado_para_us)->first();
+        if (! $tarefa || in_array($tarefa->status, McpTask::CLOSED_STATUSES, true)) {
+            return;
+        }
+        if ($tarefa->status === McpTask::AWAITING_HUMAN && $destino === 'done' && ! $quem->can('superadmin')) {
+            throw new DomainException('Este chamado ainda espera a decisão na Jana.');
+        }
+
+        $campos = is_array($tarefa->custom_fields) ? $tarefa->custom_fields : [];
+        foreach ($this->caminho($tarefa->status, $destino) as $situacao) {
+            $this->tarefas->update($tarefa->task_id, match ($situacao) {
+                'done' => ['acceptance_ref' => "Chamado {$chamado->id}", 'status' => 'done'],
+                'cancelled' => [
+                    'custom_fields' => [McpTask::REFUSAL_REASON_KEY => mb_substr($porque, 0, 500)] + $campos,
+                    'status' => 'cancelled',
+                ],
+                default => ['status' => $situacao],
+            }, $this->autor($quem));
+        }
+    }
+
+    /**
+     * O menor caminho entre duas situações na tabela do próprio quadro.
+     *
+     * @return list<string>
+     */
+    private function caminho(string $de, string $ate): array
+    {
+        $fila = [[$de]];
+        $vistos = [$de => true];
+        while ($rota = array_shift($fila)) {
+            $ultimo = $rota[count($rota) - 1];
+            if ($ultimo === $ate) {
+                return array_slice($rota, 1);
+            }
+            foreach (McpTask::TRANSITIONS[$ultimo] ?? [] as $proximo) {
+                if (! isset($vistos[$proximo])) {
+                    $vistos[$proximo] = true;
+                    $fila[] = [...$rota, $proximo];
+                }
+            }
+        }
+
+        throw new DomainException('A tarefa deste chamado não pode terminar daqui.');
+    }
+
+    private function autor(User $quem): string
+    {
+        return strtolower((string) ($quem->username ?? $quem->first_name ?? 'system'));
     }
 
     /** CHAM-12 na primeira vez; CHAM-12-2 quando o chamado volta e é aceito de novo. */
@@ -161,8 +416,10 @@ final class TriarChamado
         if ($soltar) {
             $chamado->triado_para_us = null;
         }
-        $chamado->triado_por = $quem?->id;
-        $chamado->setAttribute('triado_em', now());
+        if (! in_array($acao, [SinalMovimento::RESPONDEU, SinalMovimento::VOLTOU], true)) {
+            $chamado->triado_por = $quem?->id;
+            $chamado->setAttribute('triado_em', now());
+        }
         $chamado->save();
     }
 }

@@ -13,7 +13,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\VozDoCliente\Entities\Sinal;
-use Modules\VozDoCliente\Http\Controllers\SinalController;
 
 /**
  * Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Contrato do POST /voz-do-cliente/sinal
@@ -77,8 +76,7 @@ test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio 
     $user = reclamarEntrar($this, ['vozdocliente.reportar']);
 
     $r = reclamarEnviar($this, ['business_id' => 99999])->assertCreated();
-    expect($r->json('msg'))->toBe(SinalController::MSG_RECEBIDO)
-        ->and($r->json('msg'))->toBe('Recebido. Obrigado — isso vai para a fila de melhorias.');
+    expect($r->json('msg'))->toBe("Recebido. É o chamado {$r->json('id')}. A resposta aparece aqui.");
 
     $linha = DB::table('voz_sinais')->where('id', $r->json('id'))->first();
     expect((int) $linha->business_id)->toBe((int) $this->business->id) // business do corpo ignorado
@@ -143,7 +141,7 @@ test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function ()
         'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
-    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.data.0');
+    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.itens.0');
 
     expect($item['tela'])->toBe('Fisio · Ficha do paciente · Exames e receitas')
         ->and($item['tipo'])->toBe('elogio')

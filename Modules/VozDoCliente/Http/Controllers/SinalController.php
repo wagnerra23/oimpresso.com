@@ -19,6 +19,7 @@ use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
 use Modules\VozDoCliente\Services\AbrirChamado;
+use Modules\VozDoCliente\Services\FotosDoChamado;
 use Modules\VozDoCliente\Services\TriarChamado;
 use Modules\VozDoCliente\Http\Requests\StoreSinalRequest;
 
@@ -31,7 +32,9 @@ use Modules\VozDoCliente\Http\Requests\StoreSinalRequest;
  */
 class SinalController extends Controller
 {
-    /** Situações aceitas em `?situacao=` (ausente = todas). */
+    private const POR_VEZ = 20;
+
+    /** Situações aceitas em `?situacao=` (ausente = Entrada). */
     private const SITUACOES = [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO, Sinal::STATUS_FECHADO];
 
     /**
@@ -70,29 +73,72 @@ class SinalController extends Controller
     public function aceitar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
     {
         return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
-            $dados = $request->validate(['titulo' => ['required', 'string', 'min:5', 'max:200']], [
+            $dados = $request->validate([
+                'titulo' => ['required', 'string', 'min:5', 'max:200'],
+                'modulo' => ['nullable', 'string', 'max:40'],
+                'quem'   => ['nullable', Rule::in(['claude', 'equipe'])],
+            ], [
                 'titulo.required' => 'Escreva o que precisa ser feito.',
                 'titulo.min'      => 'Escreva um pouco mais sobre o que precisa ser feito.',
                 'titulo.max'      => 'Resuma em até 200 caracteres.',
             ]);
-            $triagem->aceitar($id, $dados['titulo'], $quem);
+            $triagem->aceitar($id, $dados['titulo'], $quem, $dados['modulo'] ?? null, ($dados['quem'] ?? null) === 'claude');
 
             return $quem->can('superadmin')
-                ? "Chamado {$id} aceito. Agora está em Em andamento."
-                : "Chamado {$id} aceito. Agora espera em Aprovar.";
+                ? "O chamado {$id} foi para Em andamento e para a Equipe, com o mesmo número."
+                : "Chamado {$id} aceito. Agora espera a aprovação na Jana.";
         });
     }
 
     public function fechar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
     {
         return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
-            $dados = $request->validate(['motivo' => ['required', Rule::in(array_keys(TriarChamado::MOTIVOS))]], [
-                'motivo.*' => 'Escolha o motivo.',
+            $dados = $request->validate([
+                'motivo'   => ['required', Rule::in(array_keys(TriarChamado::MOTIVOS))],
+                'resposta' => ['exclude_if:motivo,duplicado', 'required', 'string', 'max:500'],
+                'igual_a'  => ['exclude_unless:motivo,duplicado', 'required', 'integer'],
+            ], [
+                'motivo.*'          => 'Escolha como terminou.',
+                'resposta.required' => 'Escreva a resposta.',
+                'resposta.max'      => 'Resuma em até 500 letras.',
+                'igual_a.*'         => 'Escolha o chamado que já existe.',
             ]);
-            $triagem->fechar($id, $dados['motivo'], $quem);
 
-            return "Chamado {$id} fechado.";
+            if ($dados['motivo'] === 'duplicado') {
+                // O igual também precisa estar no alcance da pessoa: de outra empresa = 404.
+                $this->base($this->alcance())->findOrFail((int) $dados['igual_a']);
+                $triagem->juntar($id, (int) $dados['igual_a'], $quem);
+
+                return "Chamado {$id} junto com o {$dados['igual_a']}. Os dois recebem a mesma resposta.";
+            }
+            $triagem->fechar($id, $dados['motivo'], $dados['resposta'], $quem);
+
+            return "Chamado {$id} concluído.";
         });
+    }
+
+    public function perguntar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
+    {
+        return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
+            $dados = $request->validate(['pergunta' => ['required', 'string', 'max:500']], [
+                'pergunta.required' => 'Escreva a pergunta.',
+                'pergunta.max'      => 'Resuma em até 500 letras.',
+            ]);
+            $triagem->perguntar($id, $dados['pergunta'], $quem);
+
+            return 'Pergunta enviada. Quem relatou recebe aqui no sistema.';
+        });
+    }
+
+    /**
+     * O relato de uma tarefa da Equipe, lido do chamado na hora. A tarefa não guarda o texto, o autor
+     * nem a empresa: quem não pode ler a caixa recebe 403 e vê só a tarefa.
+     */
+    public function daTarefa(string $tarefa): JsonResponse
+    {
+        $s = $this->consultaDaCaixa($this->alcance())->where('voz_sinais.triado_para_us', $tarefa)->firstOrFail();
+
+        return response()->json($this->paraTela($s, $this->historicoDe([$s->id])->get($s->id, collect()), null));
     }
 
     public function reabrir(int $id, TriarChamado $triagem): RedirectResponse
@@ -100,7 +146,7 @@ class SinalController extends Controller
         return $this->agir($id, function (User $quem) use ($id, $triagem): string {
             $triagem->reabrir($id, $quem);
 
-            return "Chamado {$id} reaberto.";
+            return "Chamado {$id} voltou para a Entrada.";
         });
     }
 
@@ -152,72 +198,127 @@ class SinalController extends Controller
             ->leftJoin('business', 'business.id', '=', 'voz_sinais.business_id')
             ->select('voz_sinais.*', 'business.name as empresa_nome')
             ->orderByRaw("CASE voz_sinais.status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
+            // Quem não consegue trabalhar vem primeiro, só na Entrada.
+            ->orderByRaw("CASE WHEN voz_sinais.status = 'pending' AND voz_sinais.severidade >= ? THEN 0 ELSE 1 END", [TriarChamado::SEVERIDADE_URGENTE])
             ->orderByDesc('voz_sinais.created_at')
             ->orderByDesc('voz_sinais.id');
     }
 
     /**
-     * Page React da caixa. `contagem` é eager (um GROUP BY indexado em
-     * business_id+status); a lista paginada é adiada (Inertia::defer) e é o que o
-     * chip de situação recarrega. `$businessId` nulo = superadmin, todas as empresas.
+     * Page React da caixa: três abas (Entrada, Em andamento, Concluídos). A contagem é imediata (um
+     * GROUP BY indexado em business_id+status); a lista é adiada (Inertia::defer) e é o que aba,
+     * módulo, busca e "Mostrar mais" recarregam. `$businessId` nulo = superadmin, todas as empresas.
      */
     private function caixaInertia(?int $businessId): Response
     {
-        $todas = $businessId === null;
-        $situacao = request()->query('situacao');
-        $situacao = in_array($situacao, self::SITUACOES, true) ? $situacao : null;
-        $limiar = (int) config('vozdocliente.severidade_que_exige_triagem', 3);
+        $pedido = request();
+        // Link que abre um chamado direto (da Equipe): a aba é a dele, se estiver no alcance.
+        $abrir = (int) $pedido->query('chamado') ?: null;
+        $situacao = $pedido->query('situacao');
+        if (! in_array($situacao, self::SITUACOES, true)) {
+            $situacao = ($abrir ? $this->base($businessId)->whereKey($abrir)->value('status') : null) ?? Sinal::STATUS_PENDENTE;
+        }
+        $texto = static fn (string $chave, int $max): string => mb_substr(
+            is_string($pedido->query($chave)) ? trim($pedido->query($chave)) : '', 0, $max
+        );
+        $modulo = $texto('modulo', 40);
+        $busca = $texto('busca', 100);
+        $mostrar = min(200, max(self::POR_VEZ, (int) $pedido->query('mostrar')));
 
         $porStatus = $this->base($businessId)
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
-        $pendentes = $this->base($businessId)->where('status', Sinal::STATUS_PENDENTE);
-        $alta = (clone $pendentes)->where('severidade', '>=', $limiar)->count();
-        $maisAntigo = $pendentes->min('voz_sinais.created_at');
+        $maisAntigo = $this->base($businessId)->where('status', Sinal::STATUS_PENDENTE)->min('voz_sinais.created_at');
 
         return Inertia::render('VozDoCliente/Caixa', [
-            'filtro' => $situacao,
-            'todas_empresas' => $todas,
-            'limiar_alta' => $limiar,
+            'filtro' => ['situacao' => $situacao, 'modulo' => $modulo, 'busca' => $busca, 'mostrar' => $mostrar, 'chamado' => $abrir],
+            'todas_empresas' => $businessId === null,
+            'pode_decidir' => (bool) auth()->user()->can('superadmin'),
             'contagem' => [
-                'total' => (int) $porStatus->sum(),
                 'pending' => (int) ($porStatus[Sinal::STATUS_PENDENTE] ?? 0),
                 'triaged' => (int) ($porStatus[Sinal::STATUS_TRIADO] ?? 0),
                 'closed' => (int) ($porStatus[Sinal::STATUS_FECHADO] ?? 0),
-                // Só as pendentes: gravidade alta já fechada não espera ninguém.
-                'alta' => $alta,
             ],
             'mais_antigo' => $maisAntigo ? Carbon::parse($maisAntigo)->toIso8601String() : null,
-            'sinais' => Inertia::defer(function () use ($businessId, $situacao) {
-                $pagina = $this->consultaDaCaixa($businessId)
-                    ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
-                    ->paginate(30)->withQueryString();
-                $historico = $this->historicoDe($pagina->getCollection()->pluck('id')->all());
-                // Em que aba o aceito está: a situação da tarefa dele.
-                $etapas = McpTask::whereIn('task_id', $pagina->getCollection()->pluck('triado_para_us')->filter()->all())
-                    ->pluck('status', 'task_id');
-
-                return $pagina->through(fn (Sinal $s) => [
-                    'id' => $s->id,
-                    // Nome da empresa do relato — a tela só mostra a coluna na caixa de todas.
-                    'empresa' => $s->getAttribute('empresa_nome'),
-                    // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
-                    // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
-                    'quando' => $s->getAttribute('created_at')?->toIso8601String(),
-                    'autor' => $s->autor_nome,
-                    'texto' => $s->texto,
-                    'onde' => $s->url_vista,
-                    // Colunas do botão "Reclamar ou sugerir" (2026-12-02) — nulas nos sinais antigos.
-                    'tela' => $s->getAttribute('tela'),
-                    'tipo' => $s->getAttribute('tipo'),
-                    'canal' => $s->getAttribute('canal'),
-                    'severidade' => $s->severidade,
-                    'status' => $s->status,
-                    'us' => $s->triado_para_us,
-                    'espera_aprovacao' => $etapas->get((string) $s->triado_para_us) === McpTask::AWAITING_HUMAN,
-                    'historico' => $historico->get($s->id, collect())->values(),
-                ]);
-            }),
+            'sinais' => Inertia::defer(fn () => $this->lista($businessId, $situacao, $modulo, $busca, $mostrar, $abrir)),
+            // Para "É igual a qual chamado?": o que ainda está aberto.
+            'abertos' => Inertia::defer(fn () => $this->base($businessId)
+                ->whereIn('voz_sinais.status', [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO])
+                ->orderByDesc('voz_sinais.id')->limit(100)->get(['voz_sinais.id', 'voz_sinais.texto'])
+                ->map(fn (Sinal $s) => ['id' => $s->id, 'texto' => mb_substr($s->texto, 0, 60)]), 'apoio'),
         ]);
+    }
+
+    /** @return array{itens: Collection<int, array<string, mixed>>, total: int, modulos: Collection<int, array{nome: string, n: int}>} */
+    private function lista(?int $businessId, string $situacao, string $modulo, string $busca, int $mostrar, ?int $abrir): array
+    {
+        $modulos = $this->base($businessId)->where('voz_sinais.status', $situacao)->whereNotNull('modulo_sugerido')
+            ->selectRaw('modulo_sugerido AS nome, COUNT(*) AS n')->groupBy('modulo_sugerido')->orderBy('modulo_sugerido')->get();
+
+        $consulta = $this->consultaDaCaixa($businessId)
+            ->where('voz_sinais.status', $situacao)
+            ->when($modulo !== '', fn ($q) => $q->where('voz_sinais.modulo_sugerido', $modulo))
+            ->when($busca !== '', function ($q) use ($busca) {
+                $termo = '%' . addcslashes($busca, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('voz_sinais.texto', 'like', $termo)
+                    ->orWhere('voz_sinais.autor_nome', 'like', $termo)
+                    ->orWhere('voz_sinais.documento', 'like', $termo)
+                    ->orWhere('business.name', 'like', $termo)
+                    ->orWhere('voz_sinais.id', ctype_digit($busca) ? (int) $busca : 0));
+            });
+        $total = (clone $consulta)->reorder()->count('voz_sinais.id');
+        $linhas = $consulta->limit($mostrar)->get();
+        if ($abrir && $busca === '' && $modulo === '' && ! $linhas->contains('id', $abrir)) {
+            $pedido = $this->consultaDaCaixa($businessId)->where('voz_sinais.status', $situacao)->whereKey($abrir)->first();
+            $pedido && $linhas->prepend($pedido);
+        }
+
+        $historico = $this->historicoDe($linhas->pluck('id')->all());
+        $tarefas = McpTask::whereIn('task_id', $linhas->pluck('triado_para_us')->filter()->all())
+            ->get(['task_id', 'status', 'owner'])->keyBy('task_id');
+
+        return [
+            'itens' => $linhas->map(fn (Sinal $s) => $this->paraTela(
+                $s, $historico->get($s->id, collect()), $tarefas->get((string) $s->triado_para_us)
+            ))->values(),
+            'total' => $total,
+            'modulos' => $modulos->map(fn ($m) => ['nome' => (string) $m->getAttribute('nome'), 'n' => (int) $m->getAttribute('n')]),
+        ];
+    }
+
+    /**
+     * Um chamado como a equipe o lê.
+     *
+     * @return array<string, mixed>
+     */
+    private function paraTela(Sinal $s, Collection $historico, ?McpTask $tarefa): array
+    {
+        return [
+            'id' => $s->id,
+            // Nome da empresa do relato — a tela só mostra na caixa de todas.
+            'empresa' => $s->getAttribute('empresa_nome'),
+            // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
+            // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
+            'quando' => $s->getAttribute('created_at')?->toIso8601String(),
+            'autor' => $s->autor_nome,
+            // Sem usuário não há para quem perguntar nem responder.
+            'tem_quem_ouca' => $s->user_id !== null,
+            'texto' => $s->texto,
+            'onde' => $s->url_vista,
+            'tela' => $s->getAttribute('tela'),
+            'modulo' => $s->modulo_sugerido,
+            'tipo' => $s->getAttribute('tipo'),
+            'canal' => $s->getAttribute('canal'),
+            'documento' => $s->getAttribute('documento'),
+            'fotos' => FotosDoChamado::enderecos($s),
+            'severidade' => $s->severidade,
+            'status' => $s->status,
+            'us' => $s->triado_para_us,
+            'resposta' => $s->getAttribute('resposta'),
+            'vez' => $s->getAttribute('vez'),
+            'quem_faz' => $tarefa?->owner,
+            'espera_decisao' => in_array($tarefa?->status, ['review', McpTask::AWAITING_HUMAN], true),
+            'historico' => $historico->values(),
+        ];
     }
 
     /**
@@ -242,7 +343,7 @@ class SinalController extends Controller
             ]));
     }
 
-    /** Resposta do botão "Reclamar ou sugerir" — a mesma no toast do JSON e no flash da Blade. */
+    /** Resposta sem o JSON do botão: o aviso comum da tela. */
     public const MSG_RECEBIDO = 'Recebido. Obrigado — isso vai para a fila de melhorias.';
 
     public function store(StoreSinalRequest $request): RedirectResponse|JsonResponse
@@ -265,12 +366,20 @@ class SinalController extends Controller
             'severidade' => $dados['severidade'] ?? null,
             'url_vista'  => $dados['url_vista'] ?? $request->headers->get('referer'),
             'tela'       => $dados['tela'] ?? null,
+            'modulo'     => $dados['modulo'] ?? null,
+            'documento'  => $dados['documento'] ?? null,
         ]);
+        $fotos = array_values((array) $request->file('fotos', []));
+        $semFoto = $sinal->wasRecentlyCreated && $fotos !== [] ? app(FotosDoChamado::class)->guardar($sinal, $fotos) : 0;
 
         // O botão do shell manda por fetch JSON (sem visita Inertia): uma visita recarregaria
         // a tela em que a pessoa estava e poderia perder o que ela digitou ali.
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(['ok' => true, 'id' => $sinal->id, 'msg' => self::MSG_RECEBIDO], $sinal->wasRecentlyCreated ? 201 : 200);
+            return response()->json(['ok' => true, 'id' => $sinal->id, 'msg' => match (true) {
+                ! $sinal->wasRecentlyCreated => "Esse relato já está com a equipe. É o chamado {$sinal->id}.",
+                $semFoto > 0 => "Recebido. É o chamado {$sinal->id}. A foto não pôde ser guardada.",
+                default => "Recebido. É o chamado {$sinal->id}. A resposta aparece aqui.",
+            }], $sinal->wasRecentlyCreated ? 201 : 200);
         }
 
         // Convenção UltimatePOS `status` => ['success', 'msg'] — é a ÚNICA que o

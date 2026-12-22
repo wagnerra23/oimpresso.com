@@ -377,6 +377,7 @@ jobs:
             Modules/Woocommerce/Tests/Feature/LogContratoTest.php \
             Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWooContratoTest.php \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
+            tests/Feature/VozDoCliente/ConversaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
