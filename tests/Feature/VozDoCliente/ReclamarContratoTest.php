@@ -133,6 +133,37 @@ test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inv
     expect(DB::table('voz_sinais')->where('business_id', $this->business->id)->count())->toBe(1);
 });
 
+test('UC-VOZ-17 dois envios simultâneos do mesmo texto viram um chamado só, sem erro 500', function () {
+    reclamarEntrar($this, []);
+    $bizId = (int) $this->business->id;
+    $texto = 'A impressora parou no meio do pedido.';
+
+    // Simula a corrida: outro pedido grava o mesmo texto entre a consulta do dedup e o INSERT.
+    $rival = null;
+    Sinal::creating(function (Sinal $s) use (&$rival, $bizId, $texto) {
+        if ($rival !== null || (int) $s->business_id !== $bizId || $s->hash_origem !== Sinal::hashDe($bizId, $texto)) {
+            return;
+        }
+        $rival = DB::table('voz_sinais')->insertGetId([
+            'business_id' => $bizId,
+            'hash_origem' => Sinal::hashDe($bizId, $texto),
+            'canal'       => 'sistema',
+            'tipo'        => 'problema',
+            'texto'       => $texto,
+            'status'      => 'pending',
+        ]);
+    });
+
+    $r = reclamarEnviar($this, ['texto' => $texto])->assertOk(); // 200 = já existia; nunca 500
+    expect($rival)->not->toBeNull()
+        ->and((int) $r->json('id'))->toBe((int) $rival)
+        ->and(DB::table('voz_sinais')->where('business_id', $bizId)->where('texto', $texto)->count())->toBe(1);
+
+    // Controle: outro texto, sem rival, segue criando chamado novo (201).
+    reclamarEnviar($this, ['texto' => 'Outro relato, sem corrida.'])->assertCreated();
+    expect(DB::table('voz_sinais')->where('business_id', $bizId)->count())->toBe(2);
+});
+
 test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function () {
     reclamarEntrar($this, ['vozdocliente.reportar', 'vozdocliente.triar']);
     reclamarEnviar($this, ['tipo' => 'elogio', 'texto' => 'A agenda nova ficou ótima.', 'severidade' => null])->assertCreated();
