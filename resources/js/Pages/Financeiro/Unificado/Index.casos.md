@@ -10,6 +10,9 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+> ℹ️ **Também em 2026-12-22 (G-6): barra do total e janelas.** A barra "N lançamentos · Total entrada · Total saída" encosta no fim da lista, sem flutuar por cima das contas, e os dois totais ganham a cor de entrada e saída.
+> As janelas Resolver, Fechamento, Resumo do mês e Editar deixam o fundo branco fixo. Zero handler, prop, rota, cálculo ou copy alterado. **Nenhum UC foi reexecutado.**
+
 > ℹ️ **Também em 2026-12-22 (G-6): só COR.** Selos, setas de entrada e saída, avisos, valor do drawer e tipos do plano de contas passam a tokens do DS com par escuro.
 > Zero handler, prop, rota, cálculo ou copy alterado. **Nenhum UC foi reexecutado**: registra *trio reconciliado com a tela nesta data*.
 

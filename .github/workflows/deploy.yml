@@ -61,7 +61,12 @@ jobs:
   # o plugin pula (comentário no próprio config) — build JS-only funciona.
   build:
     name: Build Vite bundles (runner)
-    runs-on: ubuntu-latest
+    # DEPLOY_RUNNER (variável do repo, JSON) reserva uma máquina só para o deploy, ex.:
+    # ["self-hosted","ct100-deploy"]. Sem ela, ubuntu-latest, que disputa a fila com os PRs: medido
+    # de 2026-12-15 a 22, essa fila custou em média 31 min por merge (pior caso 173). A reprise
+    # (run_attempt > 1) sempre vai ao ubuntu-latest, para não insistir na mesma máquina.
+    # Desligar: apagar a variável.
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 20
     outputs:
       frontend_changed: ${{ steps.diff.outputs.frontend_changed }}
@@ -157,7 +162,7 @@ jobs:
     name: Sync leve (sem maintenance) — nada de runtime mudou
     needs: build
     if: needs.build.outputs.runtime_changed == 'false'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
@@ -167,6 +172,14 @@ jobs:
         with:
           sparse-checkout: scripts/deploy
           sparse-checkout-cone-mode: true
+
+      - name: Rota até a Hostinger (máquina sem rota para aqui, com o site intacto)
+        # O nome deste passo é contrato: o scripts/deploy/reprise-deploy.mjs só refaz o deploy
+        # quando é ELE que falha.
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: bash scripts/deploy/sonda-rota.sh
 
       - name: Setup SSH
         run: |
@@ -243,6 +256,11 @@ jobs:
           echo "::error::Sync leve terminou com /login em HTTP $CODE (esperado 200 ou 302)."
           exit 1
 
+      - name: Apaga a chave SSH da máquina
+        # Em máquina reservada (DEPLOY_RUNNER) o disco sobrevive ao job.
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 /tmp/ssh_exec.sh
+
   # ── JOB 2: DEPLOY ────────────────────────────────────────────────────────
   deploy:
     name: Deploy L13 to Hostinger oimpresso.com
@@ -250,7 +268,7 @@ jobs:
     # Só quando algo servido em produção mudou. Fail-safe: o build resolve pra
     # 'true' em qualquer dúvida, então o default continua sendo o deploy completo.
     if: needs.build.outputs.runtime_changed != 'false'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
@@ -269,6 +287,14 @@ jobs:
         with:
           path: _repo
           sparse-checkout: scripts/deploy
+
+      - name: Rota até a Hostinger (máquina sem rota para aqui, com o site intacto)
+        # O nome deste passo é contrato: o scripts/deploy/reprise-deploy.mjs só refaz o deploy
+        # quando é ELE que falha.
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: bash _repo/scripts/deploy/sonda-rota.sh
 
       - name: Setup SSH
         run: |
@@ -954,3 +980,8 @@ jobs:
           echo "✅ Deploy concluído (build no runner + bundles publicados + OPcache reset confirmado)."
           echo "📦 Backups: ~/backup-predeploy-*.tar.gz (5 mais recentes)"
           echo "🌐 https://oimpresso.com"
+
+      - name: Apaga a chave SSH da máquina
+        # Em máquina reservada (DEPLOY_RUNNER) o disco sobrevive ao job.
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 /tmp/ssh_exec.sh
