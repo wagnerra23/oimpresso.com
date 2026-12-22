@@ -50,6 +50,17 @@ window.KBFavStar = KBFavStar;
 function KBImageBlockEditor({ block, onChange }) {
   const fileRef = useRef(null);
   const [urlInput, setUrlInput] = useState(block.src || "");
+  const [imgErr, setImgErr] = useState(null);
+  const KB_IMG_MAX = 2 * 1024 * 1024; // 2 MB: vai em base64 pro localStorage do protótipo
+  const readImage = (file) => {
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type || "")) { setImgErr("Formato não aceito. Use PNG, JPG, WEBP ou GIF."); return; }
+    if (file.size > KB_IMG_MAX) { setImgErr("Imagem grande demais (" + (file.size / 1048576).toFixed(1).replace(".", ",") + " MB). O limite é 2 MB."); return; }
+    setImgErr(null);
+    const reader = new FileReader();
+    reader.onload = () => setSrc(reader.result);
+    reader.onerror = () => setImgErr("Não foi possível ler o arquivo. Tente de novo.");
+    reader.readAsDataURL(file);
+  };
 
   const setSrc = (src) => {
     onChange({ ...block, src });
@@ -59,9 +70,8 @@ function KBImageBlockEditor({ block, onChange }) {
   const onFile = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setSrc(reader.result);
-    reader.readAsDataURL(file);
+    readImage(file);
+    e.target.value = "";
   };
 
   const onPaste = (e) => {
@@ -72,9 +82,7 @@ function KBImageBlockEditor({ block, onChange }) {
         const file = it.getAsFile();
         if (file) {
           e.preventDefault();
-          const reader = new FileReader();
-          reader.onload = () => setSrc(reader.result);
-          reader.readAsDataURL(file);
+          readImage(file);
           return;
         }
       }
@@ -83,6 +91,7 @@ function KBImageBlockEditor({ block, onChange }) {
 
   return (
     <div className="kb-block-image" onPaste={onPaste}>
+      {imgErr && <p className="kb-block-image-err" role="alert">{imgErr}</p>}
       {block.src ? (
         <div className="kb-block-image-preview">
           <img src={block.src} alt={block.alt || ""}/>

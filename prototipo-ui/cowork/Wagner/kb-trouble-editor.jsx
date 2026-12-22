@@ -262,6 +262,7 @@ window.useKBVersions = useKBVersions;
 function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose }) {
   const article = articles.find(a => a.id === articleId);
   const [selected, setSelected] = useState(null);
+  const [confirming, setConfirming] = useState(false);
 
   if (!article) return null;
 
@@ -363,7 +364,15 @@ function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose })
                       <b>{v.when}</b>
                       <span>por {v.author}</span>
                     </div>
-                    <button className="os-btn primary" onClick={() => onRestore(v.snapshot)}>Restaurar esta versão</button>
+                    {onRestore && (confirming ? (
+                      <span className="kb-conflict-acts">
+                        <small>A versão atual vira histórico.</small>
+                        <button className="os-btn primary" onClick={() => { setConfirming(false); onRestore(v.snapshot); }}>Confirmar restauração</button>
+                        <button className="os-btn ghost" onClick={() => setConfirming(false)}>Cancelar</button>
+                      </span>
+                    ) : (
+                      <button className="os-btn primary" onClick={() => setConfirming(true)}>Restaurar esta versão</button>
+                    ))}
                   </div>
 
                   {v.snapshot.title !== article.title && (
