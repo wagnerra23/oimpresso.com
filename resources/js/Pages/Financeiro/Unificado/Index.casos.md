@@ -10,6 +10,9 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+> ℹ️ **Também em 2026-12-22 (G-6): só COR.** Selos, setas de entrada e saída, avisos, valor do drawer e tipos do plano de contas passam a tokens do DS com par escuro.
+> Zero handler, prop, rota, cálculo ou copy alterado. **Nenhum UC foi reexecutado**: registra *trio reconciliado com a tela nesta data*.
+
 > ℹ️ **`last_run` 2026-12-21 → 2026-12-22 (G-6) — drawer no tema escuro: só COR e um rótulo.**
 > O [#12948](https://github.com/wagnerra23/oimpresso.com/pull/12948) troca cores fixas do drawer por tokens (Conferir, Comentários, rodapé, selos "em atraso" e "Pendente aprovação", Anexos) e o rótulo "Per-user audit" por "Registra quem conferiu". Zero handler, prop, rota ou cálculo alterado; nenhum UC cita esse rótulo.
 > A lane PHP / Pest (Financeiro · MySQL) passou no PR. O texto dos UCs não muda.

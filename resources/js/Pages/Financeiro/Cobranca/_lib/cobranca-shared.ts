@@ -438,27 +438,27 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
 };
 
 export const TIPOS: Record<CobrancaTipo, { label: string; bg: string; fg: string; short: string }> = {
-  boleto:   { label: 'Boleto',         bg: 'bg-stone-100',  fg: 'text-stone-700',   short: 'boleto' },
-  pix_cob:  { label: 'PIX cob',        bg: 'bg-emerald-50', fg: 'text-emerald-700', short: 'pix' },
-  pix_cobv: { label: 'PIX cobv',       bg: 'bg-emerald-50', fg: 'text-emerald-700', short: 'pix v' },
-  pix_recv: { label: 'PIX Automático', bg: 'bg-violet-50',  fg: 'text-violet-700',  short: 'pix aut.' },
-  card:     { label: 'Cartão',         bg: 'bg-sky-50',     fg: 'text-sky-700',     short: 'cartão' },
+  boleto:   { label: 'Boleto',         bg: 'bg-muted',  fg: 'text-foreground',   short: 'boleto' },
+  pix_cob:  { label: 'PIX cob',        bg: 'bg-success-soft', fg: 'text-success-fg', short: 'pix' },
+  pix_cobv: { label: 'PIX cobv',       bg: 'bg-success-soft', fg: 'text-success-fg', short: 'pix v' },
+  pix_recv: { label: 'PIX Automático', bg: 'bg-primary/10',  fg: 'text-primary',  short: 'pix aut.' },
+  card:     { label: 'Cartão',         bg: 'bg-info-soft',     fg: 'text-info-fg',     short: 'cartão' },
 };
 
 export const STATUS: Record<CobrancaStatus, { label: string; bg: string; fg: string; dot: string }> = {
-  emitida:   { label: 'Emitida',   bg: 'bg-blue-50',    fg: 'text-blue-700',    dot: 'bg-blue-500' },
+  emitida:   { label: 'Emitida',   bg: 'bg-info-soft',    fg: 'text-info-fg',    dot: 'bg-info' },
   paga:      { label: 'Paga',      bg: 'bg-success-soft', fg: 'text-success-fg', dot: 'bg-success' },
   vencida:   { label: 'Vencida',   bg: 'bg-destructive-soft', fg: 'text-destructive-fg', dot: 'bg-destructive' },
-  cancelada: { label: 'Cancelada', bg: 'bg-stone-100',  fg: 'text-stone-500',   dot: 'bg-stone-400' },
+  cancelada: { label: 'Cancelada', bg: 'bg-muted',  fg: 'text-muted-foreground',   dot: 'bg-muted-foreground' },
   erro:      { label: 'Erro',      bg: 'bg-destructive-soft', fg: 'text-destructive-fg', dot: 'bg-destructive' },
-  pending:   { label: 'Pendente',  bg: 'bg-stone-100',  fg: 'text-stone-600',   dot: 'bg-stone-400' },
+  pending:   { label: 'Pendente',  bg: 'bg-muted',  fg: 'text-muted-foreground',   dot: 'bg-muted-foreground' },
 };
 
 export const ORIGENS: Record<OrigemType, { label: string; bg: string; fg: string }> = {
-  sale:                 { label: 'Venda',          bg: 'bg-amber-50',   fg: 'text-amber-700' },
-  invoice:              { label: 'Recorrente',     bg: 'bg-violet-50',  fg: 'text-violet-700' },
-  subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-fuchsia-50', fg: 'text-fuchsia-700' },
-  fin_titulo:           { label: 'Título',         bg: 'bg-stone-100',  fg: 'text-stone-700' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
+  sale:                 { label: 'Venda',          bg: 'bg-warning-soft',   fg: 'text-warning-fg' },
+  invoice:              { label: 'Recorrente',     bg: 'bg-primary/10',  fg: 'text-primary' },
+  subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-info-soft', fg: 'text-info-fg' },
+  fin_titulo:           { label: 'Título',         bg: 'bg-muted',  fg: 'text-foreground' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
 };
 
 // ───────────────── helpers ─────────────────

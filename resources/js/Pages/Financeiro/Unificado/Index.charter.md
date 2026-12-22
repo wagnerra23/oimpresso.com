@@ -192,7 +192,7 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
 - ❌ Modal nested — só Sheet (drawer) lateral pra detalhe
 - ❌ Toast/snackbar — flash session do Laravel (1-clique baixa volta com `back()`)
 - ❌ Loading skeleton — props vêm do controller, sem async no client
-- ❌ Cores berrantes — paleta restrita (emerald entrada / rose saída / amber vencendo / stone neutro)
+- ❌ Cores berrantes — paleta restrita, por token do DS (`success` entrada / `destructive` saída / `warning` vencendo / `muted` neutro)
 - ❌ Animações decorativas — só transições em hover/drawer
 
 **Densidade do header ([W] 2026-05-31, sessão Cowork — REPROVADO):**
