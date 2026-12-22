@@ -150,6 +150,7 @@ class DataController extends Controller
                         ['key' => 'comunicador',   'label' => 'Comunicador',     'href' => '/superadmin/communicator',            'icon' => 'messages-square'],
                         ['key' => 'configuracoes', 'label' => 'Configurações',   'href' => '/superadmin/settings',                'icon' => 'settings'],
                         ['key' => 'modulos',       'label' => 'Módulos',         'href' => '/modulos',                            'icon' => 'wrench'],
+                        ['key' => 'backup',        'label' => 'Backup',          'href' => '/backup',                             'icon' => 'archive'],
                     ],
                 ]
             )->order(95);
