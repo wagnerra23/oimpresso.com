@@ -50,7 +50,7 @@ last_run: "2026-10-14"
 
 ## UC-WOOP-06 · Reiniciar categorias pela tela nova só limpa o meu negócio · `[T0]`
 - **Aceite:** Dado uma categoria minha e uma de outro negócio, as duas com id na loja · Quando chamo
-  `/woocommerce/reset-categories` como a tela nova chama (`X-Requested-With`) · Então a minha perde o id na loja · E a
+  `/woocommerce/reset-categories` como a tela nova chama (POST com CSRF e `X-Requested-With`) · Então a minha perde o id na loja · E a
   alheia mantém o dela.
 - **Status: 🧪**
 

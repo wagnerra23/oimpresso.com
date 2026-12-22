@@ -693,7 +693,7 @@ class WoocommerceController extends Controller
 
     /**
      * Tipos de log que o usuário vê — uma fonte só para o DataTables da Blade e a tela React.
-     * Lista vazia (nenhuma das 3 permissões) não filtra: comportamento de antes, preservado (RUNBOOK-log §3).
+     * Lista vazia (nenhuma das 3 permissões) não vê nenhum tipo (lote 1.2 da auditoria; antes via todos).
      *
      * @return list<string>
      */
@@ -799,7 +799,7 @@ class WoocommerceController extends Controller
 
         if (request()->ajax()) {
             // D4 — Repository encapsula scope business_id.
-            $log = $this->logRepo->detalhe($business_id, (int) $id);
+            $log = $this->logRepo->detalhe($business_id, (int) $id, $this->tiposDeLogPermitidos(), (bool) auth()->user()->can('superadmin'));
             $log_details = $log ? json_decode($log->details) : null;
 
             return view('woocommerce::woocommerce.partials.log_details')
@@ -815,7 +815,8 @@ class WoocommerceController extends Controller
     public function resetCategories()
     {
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureModulo($business_id);
+        // Reiniciar zera o vínculo de todas as categorias: exige a mesma permissão de quem as sincroniza (lote 1.2, S8).
+        $this->authService->ensureAcao($business_id, 'woocommerce.syc_categories');
 
         if (request()->ajax()) {
             $user_id = (int) request()->session()->get('user.id');
@@ -833,7 +834,8 @@ class WoocommerceController extends Controller
     public function resetProducts()
     {
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureModulo($business_id);
+        // Reiniciar zera o vínculo de todos os produtos: exige a mesma permissão de quem os sincroniza (lote 1.2, S8).
+        $this->authService->ensureAcao($business_id, 'woocommerce.sync_products');
 
         if (request()->ajax()) {
             $user_id = (int) request()->session()->get('user.id');
