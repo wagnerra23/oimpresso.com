@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 17 |
 | Telas (.tsx) | 1 |
 | Telas com `casos.md` | 1 |
-| UC declarados | 17 |
-| UC com teste que os cita | 17 |
+| UC declarados | 15 |
+| UC com teste que os cita | 15 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -101,9 +101,7 @@ authority: generated
 | UC-CMP-12 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-13 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-14 | Index | 🧪 aguarda veredito da lane |
-| UC-CMP-15 | Index | 🧪 aguarda veredito da lane |
 | UC-DCREG-09 | Index | 🧪 aguarda veredito da lane |
-| UC-PCAGM-02 | Index | 🧪 aguarda veredito da lane |
 
 ---
 

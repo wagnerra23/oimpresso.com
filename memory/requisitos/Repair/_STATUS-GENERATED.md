@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 7 |
+| US no SPEC | 6 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 14 |
 | Telas com `casos.md` | 14 |
-| UC declarados | 127 |
-| UC com teste que os cita | 126 |
+| UC declarados | 120 |
+| UC com teste que os cita | 119 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -42,7 +42,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | US-REPA-004 | `o` | Listar e filtrar as ordens de serviço abertas |
 | US-REPA-005 | `desconhecido` | Manter o catálogo de status e de modelos que as OS usam |
 | US-REPA-006 | `desconhecido` | Indicadores da OS de assistência no Painel |
-| US-REPA-007 | `desconhecido` | Da folha da OS entregue à cobrança do serviço |
 
 ## UC por status
 
@@ -98,7 +97,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JSIDX-08 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSIDX-09 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSIDX-10 | JobSheet/Index | 🧪 aguarda veredito da lane |
-| UC-JSIDX-11 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSP-01 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-02 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-03 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
@@ -106,9 +104,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JSP-05 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-06 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-07 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
-| UC-JSP-08 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
-| UC-JSP-09 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
-| UC-JSP-10 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSS-01 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-02 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-03 | JobSheet/Show | 🧪 aguarda veredito da lane |
@@ -116,8 +111,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JSS-05 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-06 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-07 | JobSheet/Show | 🧪 aguarda veredito da lane |
-| UC-JSS-08 | JobSheet/Show | 🧪 aguarda veredito da lane |
-| UC-JSS-09 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-PAC-08 | Settings/Index | 🧪 aguarda veredito da lane |
 | UC-RDSH-01 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-RDSH-02 | Dashboard/Index | 🧪 aguarda veredito da lane |
@@ -173,7 +166,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-RSTIDX-08 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-09 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-10 | Status/Index | 🧪 aguarda veredito da lane |
-| UC-S07 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-TRB-23 | JobSheet/Create | 📝 sem_teste |
 
 ---

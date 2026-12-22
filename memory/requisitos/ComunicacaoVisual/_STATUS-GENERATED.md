@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 7 |
 | Telas com `casos.md` | 7 |
-| UC declarados | 190 |
-| UC com teste que os cita | 190 |
+| UC declarados | 188 |
+| UC com teste que os cita | 188 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -188,7 +188,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVOSF-07 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSF-08 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSF-09 | Ordem | 🧪 aguarda veredito da lane |
-| UC-CVOSF-10 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSL-01 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVOSL-02 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVOSL-03 | Ordens | 🧪 aguarda veredito da lane |
@@ -239,7 +238,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JUNICA-38 | Ordem | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-308 | Index | 🧪 aguarda veredito da lane |
-| UC-NFSEM-08 | Ordem | 🧪 aguarda veredito da lane |
 | UC-PCV-25 | Agenda | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | Ordem | 🧪 aguarda veredito da lane |
 | UC-V443 | Materiais | 🧪 aguarda veredito da lane |
