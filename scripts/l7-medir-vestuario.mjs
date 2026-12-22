@@ -28,11 +28,11 @@ if (srv) { const w = {}; new Function('window', readFileSync('prototipo-ui/cowor
 const b = await chromium.launch(process.env.L7_CHROME ? { executablePath: process.env.L7_CHROME } : {}); const falhas = [];
 const estavel = async (p) => { let a = -1; for (let i = 0; i < 40; i++) { const n = await p.evaluate(() => document.querySelectorAll('*').length); if (n === a) return; a = n; await p.waitForTimeout(250); } throw new Error('DOM não estabilizou'); };
 async function foto(p, tela, estado, tema) {
-  await estavel(p);
+  await p.mouse.move(1279, 450); await estavel(p);
   await p.evaluate(([src, t]) => (new Function('return ' + src)())(document, t), [aplicarMarcasTema.toString(), tema]);
   await p.waitForTimeout(600); await p.evaluate(() => document.fonts.ready.then(() => 1));
   await p.evaluate((r) => { window.__DD_ROLES = r; }, ROLES[tela][lado]);
-  const snap = await p.evaluate(probe); const extra = await p.evaluate(EXTRA); const n = `${out}/${tela}.${estado}.${tema}.${lado}`;
+  await p.evaluate(probe); await p.waitForTimeout(800); const snap = await p.evaluate(probe); const extra = await p.evaluate(EXTRA); const n = `${out}/${tela}.${estado}.${tema}.${lado}`;
   writeFileSync(n + '.json', JSON.stringify(typeof snap === 'string' ? JSON.parse(snap) : snap, null, 1)); writeFileSync(n + '.extra.json', JSON.stringify(extra, null, 1));
   if (lado === 'prod') { await p.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' }); const v = await p.evaluate(async () => (await window.axe.run(document.querySelector('main') || document)).violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.map((n) => n.target.join(' ')).slice(0, 8) }))); writeFileSync(n + '.axe.json', JSON.stringify(v, null, 1)); }
   await p.screenshot({ path: n + '.png', fullPage: true }); console.log('ok', n, 'scrollW', extra.scrollW, 'h1', extra.h1[0]?.txt);
@@ -47,11 +47,12 @@ await Promise.all(['light', 'dark'].map(async (tema) => {
     if (srv) { await ctx.addInitScript(() => localStorage.setItem('oimpresso.route', 'vest-etiquetas')); p = await ctx.newPage(); await p.goto(`http://127.0.0.1:${srv.porta}/oimpresso.com.html`); await p.waitForFunction(() => window.__oiLazyDone === true, null, { timeout: 45000 }); await p.waitForSelector('[data-contract="lote"]'); await foto(p, 'etiquetas', 'lote', tema); }
     else { p = await abrir(ctx, '/vestuario/etiquetas'); await p.waitForSelector('[data-contract="lote"]'); await foto(p, 'etiquetas', 'vazio', tema);
       await p.locator('[data-contract="lote"] input:not(#copies)').first().fill('Camiseta'); await p.waitForTimeout(1500);
-      const op = p.locator('[role="option"], [data-contract="lote"] li button, [data-contract="lote"] li'); await op.first().click(); await p.waitForSelector('[data-contract="lote"] input[id^="nome-"]'); await foto(p, 'etiquetas', 'lote', tema); }
+      const op = p.locator('[role="option"], [data-contract="lote"] li button, [data-contract="lote"] li'); await op.first().click(); await p.waitForSelector('[data-contract="lote"] input[id^="nome-"]'); await foto(p, 'etiquetas', 'lote', tema);
+      const g = await p.evaluate(async () => { const o = {}; const i = { product_id: 1, nome: 'Peça teste', tamanho: 'M', preco: 10, sku: 'CB-V-P' }; for (const f of ['zpl', 'pdf']) { const x = await fetch('/vestuario/etiquetas/lote/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: JSON.stringify({ items: [i], copies: 1 }) }); const b = await x.text(); o[f] = [x.status, x.headers.get('content-type'), b.length, b.slice(0, 5)]; } return o; }); console.log('geracao', tema, JSON.stringify(g)); }
     await ctx.close(); });
   await caso('remarcacao ' + tema, async () => {
     const ctx = await ctxDe(tema); let p; const T = 'remarcacao';
-    if (srv) { p = await ctx.newPage(); await p.setContent(html); await foto(p, T, 'aberta', tema); await p.click('[data-contract="filtro"] .btn.primary'); await foto(p, T, 'previa', tema); await p.click('#previa .btn.primary'); await foto(p, T, 'confirma', tema); await p.click('dialog .btn.primary'); await foto(p, T, 'gravada', tema); }
+    if (srv) { p = await ctx.newPage(); await p.route('**/oimpresso.com.html', (q) => q.fulfill({ contentType: 'text/html; charset=utf-8', body: html })); await p.goto(`http://127.0.0.1:${srv.porta}/oimpresso.com.html`); await foto(p, T, 'aberta', tema); await p.click('[data-contract="filtro"] .btn.primary'); await foto(p, T, 'previa', tema); await p.click('#previa .btn.primary'); await foto(p, T, 'confirma', tema); await p.click('dialog .btn.primary'); await foto(p, T, 'gravada', tema); }
     else { p = await abrir(ctx, '/vestuario/remarcacao'); await p.waitForFunction(() => { const h = document.querySelector('[data-contract="historico"]'); return h && !h.innerText.includes('Carregando'); }); await foto(p, T, 'aberta', tema);
       // cada tema mexe numa coleção própria, senão um grava enquanto o outro está na prévia
       await p.fill('#rem-nome', tema === 'light' ? 'Verão24' : 'Inverno24'); await p.getByRole('button', { name: 'Ver prévia' }).click(); await p.waitForSelector('[data-contract="previa"]'); await foto(p, T, 'previa', tema);
