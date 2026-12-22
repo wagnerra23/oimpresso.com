@@ -349,6 +349,10 @@ jobs:
         # permite_banco_horas da escala. Tenant 98 x 99, transação revertida por caso.
         # FeriadoApuracaoContratoTest (2026-10-08, issue #8200 · D5 da ADR 0014): o Ponto le o
         # feriado do HRM. Tenant 98 x 99, limpeza por id coletado (sem RefreshDatabase).
+        # BancoHorasVencimentoContratoTest (2026-12-22, lote 3.3 da auditoria do Ponto): vencimento
+        # do banco de horas (CLT Art. 59 §2º/§5º), FIFO e idempotente. Tenant 98 x 99, transacao
+        # revertida por caso. A varredura do servico passa por todas as empresas: o caso confere
+        # so os movimentos dos colaboradores que ele criou.
         run: |
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
@@ -365,6 +369,7 @@ jobs:
             Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasTest.php \
+            Modules/Ponto/Tests/Feature/BancoHorasVencimentoContratoTest.php \
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \

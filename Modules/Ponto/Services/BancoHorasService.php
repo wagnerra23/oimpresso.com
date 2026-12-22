@@ -131,7 +131,7 @@ class BancoHorasService
         // Iterar colaboradores com saldo positivo
         BancoHorasSaldo::where('saldo_minutos', '>', 0)
             ->get()
-            ->each(function ($saldo) use ($parametros, &$totalExpirado) {
+            ->each(function ($saldo) use ($parametros, &$totalExpirado, &$colaboradoresAfetados) {
                 $colaboradorId = $saldo->colaborador_config_id;
                 $prazoMeses = (int) $parametros->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6);
                 $corte = now()->subMonths($prazoMeses)->startOfDay();
@@ -175,18 +175,32 @@ class BancoHorasService
                     return;
                 }
 
+                // Autor do movimento: o dono da empresa do saldo. `usuario_id` é NOT NULL com FK
+                // para `users`; o 0 ("usuário do sistema") de antes fazia TODA expiração morrer
+                // em SQLSTATE 1452. A observação diz que o ato é automático, para o ledger não
+                // atribuir ao dono uma expiração que ele não fez.
+                $autorId = (int) DB::table('business')->where('id', $saldo->business_id)->value('owner_id');
+                if ($autorId <= 0) {
+                    \Illuminate\Support\Facades\Log::warning('ponto.banco_horas.expirar_saldos.sem_dono', [
+                        'business_id' => (int) $saldo->business_id,
+                    ]);
+
+                    return;
+                }
+
                 // Emite expiração pelo residual
                 $this->movimentar(
                     $colaboradorId,
                     $saldo->business_id,
                     -$residual,
                     BancoHorasMovimento::TIPO_EXPIRACAO,
-                    0, // usuário do sistema
+                    $autorId,
                     $corte,
                     null,
                     null,
-                    "Expiração FIFO após {$marcadorCorte} — prazo de compensação de "
-                        . $prazoMeses . " meses."
+                    "Expiração automática do sistema (CLT Art. 59 §2º/§5º), FIFO após {$marcadorCorte}"
+                        . " — prazo de compensação de {$prazoMeses} meses. Autor registrado: dono da"
+                        . " empresa; ninguém executou este ato à mão."
                 );
 
                 $totalExpirado += $residual;
