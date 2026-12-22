@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
 
 /**
@@ -17,8 +18,15 @@ use Modules\RecurringBilling\Services\BoletoDaFatura;
  * `recurringbilling.boleto_da_fatura` ligado. As duas chaves são decisão [W]: o banco cobra tarifa por
  * boleto. Valor, vencimento e conta são os do botão "Gerar boleto" ({@see BoletoDaFatura}).
  *
- * Fatura que já teve QUALQUER cobrança fica de fora, mesmo cancelada ou com erro: quem cancelou não
- * recebe outra sozinho, e segunda via é ato de gente. Vencida também: o alvo é hoje até 10 dias.
+ * Fatura que já teve cobrança fica de fora, mesmo cancelada: quem cancelou não recebe outra sozinho, e
+ * segunda via é ato de gente. Vencida também: o alvo é hoje até 10 dias.
+ *
+ * Muda em parte a regra anterior (2026-12-22), que deixava de fora também a cobrança com erro, e a
+ * mensalidade recusada ficava sem boleto e sem aviso. Agora só o boleto que NÃO saiu volta à fila:
+ *  - recusado pelo banco (`erro`): tenta de novo, até {@see BoletoDaFatura::MAX_RECUSAS} recusas;
+ *  - sem resposta (`pending`): o {@see BoletoDaFatura} pergunta ao banco antes. Se saiu, adota; na
+ *    dúvida, não emite.
+ * O que não se resolve vira cartão no motor (sinal `mensalidade_sem_boleto`).
  *
  * `--dry-run` lista o que seria emitido, sem chamar o banco, e vale com as chaves desligadas.
  */
@@ -31,7 +39,7 @@ class EmitirBoletosDaFaturaCommand extends Command
         {--business= : só este business}
         {--dry-run : lista o que seria emitido, sem chamar o banco}';
 
-    protected $description = 'Emite o boleto das mensalidades em aberto que ainda não têm cobrança (por empresa, desligado por padrão).';
+    protected $description = 'Emite o boleto das mensalidades em aberto que ainda não têm boleto (por empresa, desligado por padrão).';
 
     public function handle(BoletoDaFatura $boletos): int
     {
@@ -48,21 +56,26 @@ class EmitirBoletosDaFaturaCommand extends Command
         $falhas = 0;
         foreach ($pedida !== null ? [$pedida] : $ligadas as $biz) {
             $emitidos = 0;
+            $confirmados = 0;
             $recusas = [];
             $faturas = $this->faturas($biz);
             foreach ($dryRun ? [] : $faturas as $id) {
-                $r = $boletos->emitir($biz, $id);
+                $r = $boletos->emitir($biz, $id, automatico: true);
                 if ($r['ok']) {
                     $emitidos += $r['emitido'] ? 1 : 0;
+                    $confirmados += $r['emitido'] ? 0 : 1;
                 } else {
-                    $recusas[] = "fatura {$id}: {$r['mensagem']}";
+                    $recusas[$id] = "fatura {$id}: {$r['mensagem']}";
                 }
             }
             $this->line($dryRun
                 ? sprintf('business %d: %d fatura(s) receberiam boleto', $biz, count($faturas))
-                : sprintf('business %d: %d boleto(s) emitido(s), %d recusado(s)', $biz, $emitidos, count($recusas)));
+                : sprintf('business %d: %d boleto(s) emitido(s), %d que o banco já tinha, %d sem boleto', $biz, $emitidos, $confirmados, count($recusas)));
             foreach ($recusas as $recusa) {
                 $this->warn('  '.$recusa);
+            }
+            if ($recusas !== []) {
+                Log::warning('[rb:emitir-boletos] mensalidades sem boleto', ['business_id' => $biz, 'fatura_ids' => array_keys($recusas)]);
             }
             $falhas += count($recusas);
         }
@@ -70,7 +83,7 @@ class EmitirBoletosDaFaturaCommand extends Command
         return $falhas > 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    /** @return list<int> faturas de assinatura no boleto, em aberto, a vencer na janela e sem cobrança nenhuma */
+    /** @return list<int> faturas de assinatura no boleto, em aberto, a vencer na janela, sem cobrança ou só com boleto que não saiu */
     private function faturas(int $businessId): array
     {
         return DB::table('rb_invoices as i')
@@ -84,7 +97,11 @@ class EmitirBoletosDaFaturaCommand extends Command
             ->whereNull('s.deleted_at')
             ->where('s.payment_method', 'boleto')
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('cobrancas as c')
-                ->whereColumn('c.origem_id', 'i.id')->where('c.origem_type', 'invoice')->where('c.business_id', $businessId))
+                ->whereColumn('c.origem_id', 'i.id')->where('c.origem_type', 'invoice')->where('c.business_id', $businessId)
+                ->where(fn ($w) => $w->where('c.tipo', '!=', 'boleto')->orWhereNotIn('c.status', ['erro', 'pending'])))
+            ->where(fn ($q) => $q->selectRaw('count(*)')->from('cobrancas as r')
+                ->whereColumn('r.origem_id', 'i.id')->where('r.origem_type', 'invoice')->where('r.business_id', $businessId)
+                ->where('r.status', 'erro'), '<', BoletoDaFatura::MAX_RECUSAS)
             ->orderBy('i.id')
             ->pluck('i.id')
             ->map(fn ($id) => (int) $id)

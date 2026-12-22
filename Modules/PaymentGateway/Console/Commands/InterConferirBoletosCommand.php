@@ -23,7 +23,8 @@ use Modules\PaymentGateway\Services\ReconciliarCobrancaService;
  *  1. completa linha digitável, código de barras, Pix e nosso número que faltam (nunca troca os que há);
  *  2. pago no banco → `ReconciliarCobrancaService::marcarPaga`, com valor e data DO BANCO (o mesmo
  *     caminho do webhook e do Pix; uma vez por cobrança);
- *  3. cancelado ou expirado no banco → `cancelada`, para a mensagem não levar um meio de pagar morto.
+ *  3. cancelado ou expirado no banco → `cancelada`, para a mensagem não levar um meio de pagar morto;
+ *  4. aceito e depois não emitido pelo banco (FALHA_EMISSAO) → `erro`, para `rb:emitir-boletos` tentar outro.
  *
  * Sem `--business`, só as empresas com boleto automático da mensalidade
  * (`fiscal.boleto_fatura_recorrente_business_ids`, vazia por padrão). Não emite nem cancela no banco.
@@ -64,7 +65,7 @@ class InterConferirBoletosCommand extends Command
             ->orderBy('id')
             ->get();
 
-        $total = ['consultados' => 0, 'completados' => 0, 'pagos' => 0, 'cancelados' => 0, 'erros' => 0];
+        $total = ['consultados' => 0, 'completados' => 0, 'pagos' => 0, 'cancelados' => 0, 'recusados' => 0, 'erros' => 0];
 
         foreach ($credenciais as $cred) {
             // SUPERADMIN: idem; empresa e credencial explícitas.
@@ -99,14 +100,14 @@ class InterConferirBoletosCommand extends Command
         }
 
         $this->info(sprintf(
-            '%d boleto(s) consultado(s), %d completado(s), %d pago(s), %d cancelado(s), %d erro(s).',
-            $total['consultados'], $total['completados'], $total['pagos'], $total['cancelados'], $total['erros'],
+            '%d boleto(s) consultado(s), %d completado(s), %d pago(s), %d cancelado(s), %d não emitido(s) pelo banco, %d erro(s).',
+            $total['consultados'], $total['completados'], $total['pagos'], $total['cancelados'], $total['recusados'], $total['erros'],
         ));
 
         return $total['erros'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    /** @return list<'completados'|'pagos'|'cancelados'> o que mudou (ou mudaria, no dry-run) */
+    /** @return list<'completados'|'pagos'|'cancelados'|'recusados'> o que mudou (ou mudaria, no dry-run) */
     private function conferir(
         InterDriver $driver,
         ReconciliarCobrancaService $reconciliador,
@@ -136,16 +137,16 @@ class InterConferirBoletosCommand extends Command
             if ($marcou) {
                 $feitos[] = 'pagos';
             }
-        } elseif ($noBanco->status === 'cancelada') {
+        } elseif (in_array($noBanco->status, ['cancelada', 'erro'], true)) {
             // Condicional ao status lido: se o pagamento entrou por outro caminho no meio, não desfaz.
             // SUPERADMIN: CLI sem sessão; empresa explícita.
             $mudou = $dryRun || Cobranca::query()->withoutGlobalScopes()
                 ->where('business_id', $cred->business_id)
                 ->whereKey($boleto->getKey())
                 ->whereIn('status', ['emitida', 'vencida'])
-                ->update(['status' => 'cancelada']) > 0;
+                ->update(['status' => $noBanco->status]) > 0;
             if ($mudou) {
-                $feitos[] = 'cancelados';
+                $feitos[] = $noBanco->status === 'erro' ? 'recusados' : 'cancelados';
             }
         }
 

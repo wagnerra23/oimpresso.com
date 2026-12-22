@@ -140,10 +140,12 @@ it('UC-RBFAT-25 [V0] boleto pago no banco vira pago uma vez, com o valor e a dat
     $pago = ($this->boleto)($cred, 'zz-pago', ['status' => 'vencida']);
     $aberto = ($this->boleto)($cred, 'zz-aberto', ['linha_digitavel' => 'linha-que-ja-tinha']);
     $expirado = ($this->boleto)($cred, 'zz-expirado');
+    $naoSaiu = ($this->boleto)($cred, 'zz-falha');
     ($this->noBanco)([
         'zz-pago' => ($this->detalhe)('zz-pago', 'RECEBIDO', ['valorTotalRecebido' => '151.40']),
         'zz-aberto' => ($this->detalhe)('zz-aberto', 'A_RECEBER'),
         'zz-expirado' => ($this->detalhe)('zz-expirado', 'EXPIRADO'),
+        'zz-falha' => ($this->detalhe)('zz-falha', 'FALHA_EMISSAO'),
     ]);
 
     Artisan::call('paymentgateway:inter-conferir-boletos', ['--business' => (string) $this->b98]);
@@ -156,7 +158,8 @@ it('UC-RBFAT-25 [V0] boleto pago no banco vira pago uma vez, com o valor e a dat
         ->and($aberto->fresh()->status)->toBe('emitida')
         ->and($aberto->fresh()->paga_em)->toBeNull()
         ->and($aberto->fresh()->linha_digitavel)->toBe('linha-que-ja-tinha')
-        ->and($expirado->fresh()->status)->toBe('cancelada');
+        ->and($expirado->fresh()->status)->toBe('cancelada')
+        ->and($naoSaiu->fresh()->status)->toBe('erro');
     Event::assertDispatchedTimes(CobrancaPaga::class, 1);
     Event::assertDispatched(CobrancaPaga::class, fn (CobrancaPaga $e) => $e->cobrancaId === (int) $pago->id && $e->valorPagoCentavos === 15140);
 });
