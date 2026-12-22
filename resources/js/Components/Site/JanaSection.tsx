@@ -1,4 +1,5 @@
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { Check } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 
 // Texto e provas em memory/requisitos/Cms/TEXTOS-DE-VENDA.md §3.4. Mudou aqui, muda lá.
@@ -12,29 +13,27 @@ const JANA_BENEFICIOS = [
 /** A Jana na página inicial. A conversa ao lado é ilustração: sem cliente e sem valor. */
 export default function JanaSection() {
   return (
-    <section id="jana" className="border-b border-border py-20 sm:py-24">
+    <section id="jana" className="dark scroll-mt-16 bg-background py-20 text-foreground sm:py-28">
       <Grid gap={12} className="mx-auto max-w-7xl items-center px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Conheça a Jana
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <p className="text-sm font-medium text-primary">Conheça a Jana</p>
+          <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
             A funcionária virtual que traz as decisões do dia para você.
           </h2>
-          <p className="mt-4 text-base text-muted-foreground">
+          <p className="mt-5 text-lg text-muted-foreground">
             A Jana olha as contas e deixa o trabalho pronto. Quem decide é você.
           </p>
-          <ul className="mt-6 space-y-3 text-sm text-foreground">
+          <ul className="mt-8 space-y-4 text-base text-foreground">
             {JANA_BENEFICIOS.map((b) => (
               <Inline key={b} asChild gap={3} align="start">
                 <li>
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                  <Check aria-hidden className="mt-1 size-4 shrink-0 text-primary" strokeWidth={2.5} />
                   {b}
                 </li>
               </Inline>
             ))}
           </ul>
-          <Stack gap={3} className="mt-8 sm:flex-row">
+          <Stack gap={3} className="mt-10 sm:flex-row">
             <Button size="lg" asChild>
               <a href="/c/contact-us">Quero ver a Jana trabalhando</a>
             </Button>
@@ -44,9 +43,9 @@ export default function JanaSection() {
           </Stack>
         </div>
 
-        <figure className="rounded-2xl border border-border bg-card p-5 shadow-xl sm:p-6">
+        <figure className="rounded-xl border border-border bg-card p-5 sm:p-8">
           <figcaption className="text-xs text-muted-foreground">Exemplo de conversa</figcaption>
-          <div className="mt-4 space-y-3 text-sm">
+          <div className="mt-6 space-y-4 text-base">
             <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-muted px-4 py-3 text-foreground">
               Bom dia! Tem uma decisão esperando você: um cliente está com a conta vencida. Deixei
               o lembrete escrito. Posso seguir?

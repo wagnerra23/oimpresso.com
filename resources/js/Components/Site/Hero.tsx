@@ -1,5 +1,5 @@
 import { Button } from '@/Components/ui/button';
-import DashboardMockup from '@/Components/Site/DashboardMockup';
+import OrcamentoExemplo from '@/Components/Site/OrcamentoExemplo';
 import { motion, useReducedMotion } from 'framer-motion';
 
 interface CmsPageMeta {
@@ -53,28 +53,16 @@ export default function Hero({ page }: HeroProps) {
   const hero = { ...FALLBACK_HERO, ...extractHeroMeta(page) };
 
   return (
-    <section className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_var(--color-primary)_0%,_transparent_55%)] opacity-[0.08]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-border to-transparent"
-      />
-
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-28">
+    <section className="overflow-hidden">
+      <div className="mx-auto grid max-w-7xl gap-14 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:pb-32 lg:pt-28">
         <div className="flex flex-col justify-center">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-            {hero.badge}
-          </span>
+          <p className="text-sm font-medium text-muted-foreground">{hero.badge}</p>
 
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...baseTransition, delay: 0 }}
-            className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.75rem]"
+            className="mt-5 text-balance text-5xl font-semibold leading-none tracking-tighter text-foreground sm:text-6xl lg:text-5xl xl:text-6xl"
           >
             <span className="block text-foreground">{hero.title_top}</span>
             <span className="block text-primary">{hero.title_mid}</span>
@@ -94,7 +82,7 @@ export default function Hero({ page }: HeroProps) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...baseTransition, delay: reduceMotion ? 0 : 0.3 }}
-            className="mt-8 flex flex-col gap-3 sm:flex-row"
+            className="mt-9 flex flex-col gap-3 sm:flex-row"
           >
             <Button size="lg" asChild>
               <a href="/c/contact-us">{hero.cta_primary}</a>
@@ -104,11 +92,11 @@ export default function Hero({ page }: HeroProps) {
             </Button>
           </motion.div>
 
-          <div className="mt-4 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-3">
+          <div className="mt-6 flex flex-col gap-2 text-sm text-muted-foreground">
             <span>Demonstração de 30 minutos · Atendimento em português.</span>
             <a
               href="/c/contact-us"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
             >
               Não sabe qual plano? Me ajuda a escolher
               <span aria-hidden>→</span>
@@ -116,12 +104,8 @@ export default function Hero({ page }: HeroProps) {
           </div>
         </div>
 
-        <div className="relative flex items-center justify-center">
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10 rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent blur-2xl"
-          />
-          <DashboardMockup />
+        <div className="flex items-center justify-center lg:justify-end">
+          <OrcamentoExemplo />
         </div>
       </div>
     </section>

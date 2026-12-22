@@ -36,13 +36,11 @@ export default function Testimonials({ testimonials }: TestimonialsProps) {
   if (list.length === 0) return null;
 
   return (
-    <section className="border-t border-border bg-muted/10 py-20 sm:py-24">
+    <section className="border-t border-border py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Quem usa fala
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <div className="max-w-3xl">
+          <p className="text-sm font-medium text-primary">Quem usa fala</p>
+          <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
             Empresas brasileiras que confiam no oimpresso
           </h2>
         </div>

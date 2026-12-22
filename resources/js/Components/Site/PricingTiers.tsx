@@ -169,28 +169,27 @@ export default function PricingTiers({ packages }: PricingTiersProps) {
                   duration: reduceMotion ? 0 : 0.45,
                   delay: reduceMotion ? 0 : idx * 0.08,
                 }}
-                whileHover={reduceMotion ? undefined : { scale: 1.02 }}
-                className={`relative flex flex-col rounded-2xl border p-7 transition-all ${
+                className={`relative flex flex-col rounded-xl border p-8 ${
                   isHighlighted
-                    ? 'border-primary bg-card shadow-2xl shadow-primary/10 lg:-mt-4 lg:mb-4'
-                    : 'border-border bg-card hover:border-primary/30 hover:shadow-lg'
+                    ? 'dark border-primary bg-background text-foreground shadow-2xl shadow-primary/20'
+                    : 'border-border bg-card'
                 }`}
               >
                 {isHighlighted && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground">
+                  <span className="absolute right-8 top-8 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
                     Equipe completa
                   </span>
                 )}
 
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">{tier.name}</h3>
+                  <h3 className="text-xl font-semibold text-foreground">{tier.name}</h3>
                   {tier.tagline && (
-                    <p className="mt-2 text-sm text-muted-foreground">{tier.tagline}</p>
+                    <p className="mt-3 text-base text-muted-foreground">{tier.tagline}</p>
                   )}
                 </div>
 
                 <div className="mt-6 flex items-baseline gap-2">
-                  <span className="text-4xl font-bold tracking-tight text-foreground">
+                  <span className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">
                     {tier.price}
                   </span>
                   {tier.priceSuffix && (
@@ -198,13 +197,11 @@ export default function PricingTiers({ packages }: PricingTiersProps) {
                   )}
                 </div>
 
-                <ul role="list" className="mt-7 space-y-3 text-sm">
+                <ul className="mt-8 flex-1 space-y-4 border-t border-border pt-8 text-base">
                   {tier.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3">
                       <svg
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          isHighlighted ? 'text-primary' : 'text-muted-foreground'
-                        }`}
+                        className="mt-1 h-4 w-4 shrink-0 text-primary"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                         aria-hidden
@@ -220,7 +217,7 @@ export default function PricingTiers({ packages }: PricingTiersProps) {
                   ))}
                 </ul>
 
-                <div className="mt-8 pt-6 border-t border-border">
+                <div className="mt-10">
                   <Button
                     asChild
                     variant={tier.ctaVariant ?? (isHighlighted ? 'default' : 'outline')}
@@ -235,7 +232,7 @@ export default function PricingTiers({ packages }: PricingTiersProps) {
           })}
         </div>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">
+        <p className="mt-10 text-center text-sm text-muted-foreground">
           Contrato de 12 meses, com implantação feita pela nossa equipe. A proposta traz a mensalidade e a implantação.
         </p>
       </div>
