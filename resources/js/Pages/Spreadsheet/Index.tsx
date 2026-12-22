@@ -25,9 +25,9 @@ import {
  * `memory/requisitos/Spreadsheet/RUNBOOK-spreadsheet-index.md`. Forma:
  * `prototipo-ui/cowork/Wagner/planilhas-page.jsx`.
  *
- * Atrás da flag `useV2SpreadsheetIndex`. Nova pasta, mover, compartilhar e excluir acontecem aqui
- * (`_components/AcoesPlanilha`, mesmos endpoints da Blade). O editor (Luckysheet) segue na Blade
- * até o #10033 (thread 04b).
+ * Única tela da lista desde o F5 de 2026-12-17 (a Blade foi apagada; `?legacy=1` redireciona).
+ * Nova pasta, mover, compartilhar e excluir acontecem aqui (`_components/AcoesPlanilha`, mesmos
+ * endpoints de sempre). "Abrir" e "Criar planilha" levam a `Spreadsheet/Editor` (React, thread 04b).
  */
 
 type Planilha = {

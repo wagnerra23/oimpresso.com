@@ -15,7 +15,7 @@ import { Inline } from '@/Components/layout'
  *
  * A grade é o Luckysheet, o mesmo da Blade, carregado do mesmo CDN. Gravar usa os endpoints de
  * sempre (`store`/`update`) com o mesmo formato: `sheet_data = JSON.stringify(getAllSheets())`.
- * `?legacy=1` abre a Blade até o F5.
+ * Desde o F5 de 2026-12-17 não há Blade: `?legacy=1` redireciona para esta tela (UC-PLED-07).
  */
 
 type Planilha = { id: number; nome: string; dados: unknown[] | null; minha: boolean }
