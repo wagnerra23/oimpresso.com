@@ -504,6 +504,24 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Retenção do corpus Claude Code (mcp_cc_messages + mcp_cc_blobs) — incidente
+        // 2026-12-22: a tabela chegou a 1 GB, o banco passou do limite de 2 GB do plano
+        // Hostinger e a escrita do app foi cortada. Prazo em
+        // Modules/Forja/Config/retention-mcp.php. Com TEAM_MCP_RETENTION_ENABLED
+        // desligado (padrão) o comando só conta e loga; ligar é decisão do [W].
+        // 04:15 BRT: madrugada, antes dos ciclos das 05:30 e do health-check das 06:00.
+        $schedule->command('team-mcp:retention-prune')
+            ->dailyAt('04:15')
+            ->timezone('America/Sao_Paulo')
+            ->name('team-mcp-retention-prune-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule team-mcp:retention-prune FALHOU — mcp_cc_messages volta a crescer e o banco pode passar da cota do Hostinger (investigar "team-mcp:retention-prune" no laravel.log)'
+                );
+            });
+
         // Health-check Jana + Constituição v2 — 5 checks SQL diários.
         // Multi-tenant Tier 0 + Brief uptime + Custo Brain B + PII leak + Profile drift.
         // 06:00 BRT (após brief regenerar a primeira vez do dia).
