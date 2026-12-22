@@ -35,7 +35,7 @@ import BoardLista, { type StageInfoMap } from './_components/board/BoardLista';
 import BoardFila from './_components/board/BoardFila';
 import PlacaVeiculo from './_components/board/PlacaVeiculo';
 import { moveDoBotao, movePara, ROTULO_DA_ACAO, type AllowedMove } from './_components/board/etapas';
-import { ATENCAO, faltaNaConferencia, textoDaFalta, TOM_TEXTO, type AtencaoKey } from './_components/board/patio';
+import { boxesEmUso, ATENCAO, faltaNaConferencia, textoDaFalta, TOM_TEXTO, type AtencaoKey } from './_components/board/patio';
 
 interface BoardColumn {
   key: string;
@@ -262,7 +262,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
         color: col.color,
         cards: filtra(col.cards),
         // Ocupação real: conta antes do filtro da faixa.
-        capacity: col.key === 'em_execucao' && filterOptions.boxes.length > 0 ? `${col.cards.length}/${filterOptions.boxes.length} boxes` : null,
+        capacity: col.key === 'em_execucao' && filterOptions.boxes.length > 0 ? `${boxesEmUso(col.cards, filterOptions.boxes)}/${filterOptions.boxes.length} boxes` : null,
       }));
     }
     const visiveis = filtra(todos);
@@ -401,7 +401,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
                     placeholder="Placa, cliente, serviço ou número"
                     aria-label="Buscar por placa, cliente, serviço ou número"
                     aria-keyshortcuts="/"
-                    className="h-[34px] pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-[34px] !pl-8 !pr-8 [&::-webkit-search-cancel-button]:hidden"
                   />
                   {searchInput !== '' ? (
                     <button
@@ -418,7 +418,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
 
                 {view === 'quadro' ? (
                   <Inline className="flex-none text-[13px] text-muted-foreground">
-                    <span id="colunas-por">Colunas por</span>
+                    <span id="colunas-por" className="whitespace-nowrap">Colunas por</span>
                     <Select value={foco} onValueChange={(v) => setFoco(v as BoardFoco)}>
                       <SelectTrigger size="sm" className="w-[116px]" aria-labelledby="colunas-por" data-testid="board-colunas-por"><SelectValue /></SelectTrigger>
                       <SelectContent>

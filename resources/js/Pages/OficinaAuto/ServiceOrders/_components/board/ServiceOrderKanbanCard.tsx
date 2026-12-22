@@ -124,7 +124,7 @@ function ServiceOrderKanbanCardImpl({ card, stageKey, etapa = null, focused = fa
   const prazo = prazoDoCartao(card);
   const aviso = avisoDoCartao(card);
   // Em aprovação o botão abre a OS; só ganha destaque quando o cliente já respondeu que sim.
-  const pronta = faltaNaConferencia(card).length === 0;
+  const pronta = faltaNaConferencia(card).length === 0 && (card.aprovacao === null || card.aprovacao === 'approved');
   const temAcao = primaryActionLabel !== null && card.in_pipeline;
   const temRodape = etapa !== null || card.conferencia !== null || temAcao;
 

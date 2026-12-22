@@ -66,3 +66,8 @@ export function ordenarPorUrgencia(rows: ServiceOrderCardData[]): ServiceOrderCa
   const prazo = (c: ServiceOrderCardData) => (c.expected_completion ? new Date(c.expected_completion).getTime() : Infinity);
   return [...rows].sort((a, b) => Number(b.is_overdue) - Number(a.is_overdue) || (prazo(a) === prazo(b) ? 0 : prazo(a) - prazo(b)));
 }
+
+/** Boxes cadastrados com pelo menos uma OS. Duas OS no mesmo box ocupam um box só. */
+export function boxesEmUso(cards: ServiceOrderCardData[], boxes: string[]): number {
+  return boxes.filter((b) => cards.some((c) => c.box === b)).length;
+}

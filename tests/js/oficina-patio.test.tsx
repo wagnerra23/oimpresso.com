@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { describe, expect, it, vi } from 'vitest';
 import ServiceOrderKanbanCard, { type ServiceOrderCardData } from '@/Pages/OficinaAuto/ServiceOrders/_components/board/ServiceOrderKanbanCard';
-import { ATENCAO, avisoDoCartao, ordenarPorUrgencia, prazoDoCartao } from '@/Pages/OficinaAuto/ServiceOrders/_components/board/patio';
+import { ATENCAO, avisoDoCartao, boxesEmUso, ordenarPorUrgencia, prazoDoCartao } from '@/Pages/OficinaAuto/ServiceOrders/_components/board/patio';
 import { moveDoBotao, movePara } from '@/Pages/OficinaAuto/ServiceOrders/_components/board/etapas';
 
 const os = (x: Partial<ServiceOrderCardData> = {}): ServiceOrderCardData => ({
@@ -60,6 +60,11 @@ describe('Pátio · etapas', () => {
     expect(movePara('recepcao', 'pronto_retirada')).toBeUndefined();
   });
 
+  it('a ocupação conta boxes, não OS', () => {
+    const cards = [os({ box: 'Box 1' }), os({ box: 'Box 1' }), os({ box: 'Box 3' }), os({ box: 'Antigo' }), os()];
+    expect(boxesEmUso(cards, ['Box 1', 'Box 2', 'Box 3'])).toBe(2);
+  });
+
   it('com duas saídas, o botão não escolhe pela pessoa', () => {
     expect(moveDoBotao('aguardando_aprovacao')).toBeNull();
     expect(moveDoBotao('pronto_retirada')?.actionKey).toBe('entregar');
@@ -89,6 +94,12 @@ describe('Pátio · cartão', () => {
     fireEvent.keyDown(botao, { key: 'Enter' });
     expect(acao).toHaveBeenCalledTimes(1);
     expect(abrir).not.toHaveBeenCalled();
+  });
+
+  it('sem o sim do cliente o botão não se destaca, mesmo com a conferência completa', () => {
+    const conferencia = { feitos: 1, total: 1, falta: [] };
+    cartao(os({ aprovacao: 'pending', conferencia }));
+    expect(screen.getByRole('button', { name: 'Enviar orçamento' }).getAttribute('data-variant')).toBe('ghost');
   });
 
   it('Enter no cartão abre a OS', () => {
