@@ -267,3 +267,58 @@ it('Reconciler expõe métodos canon resolveChannelByUserName + resolveChannelFo
     expect($params[0]->getType()?->getName())->toBe('int');
     expect($params[1]->getType()?->getName())->toBe('string');
 });
+
+// ─── "Não deu para medir" não é "não existe" (auditoria Whatsapp, lote 3, item 4) ───
+
+/** 1ª chamada a /admin/users é a prova de vida; a 2ª é a lista. Só a lista falha. */
+function listaFalha(\Closure $falha): void
+{
+    $chamadas = 0;
+    Http::fake(function ($request) use (&$chamadas, $falha) {
+        return ++$chamadas === 1 ? Http::response(['data' => []], 200) : $falha();
+    });
+}
+
+it('lista de usuários que falhou vira DAEMON_UNREACHABLE, nunca NOT_EXISTS', function (\Closure $falha) {
+    listaFalha($falha);
+
+    expect(app(WhatsmeowReconciler::class)->reconcile(whatsmeowChannelStub()))->toBe(WhatsmeowState::DAEMON_UNREACHABLE);
+})->with([
+    'timeout' => [fn () => throw new \Illuminate\Http\Client\ConnectionException('timeout')],
+    'HTTP 500' => [fn () => Http::response('erro', 500)],
+    'corpo que não é lista' => [fn () => Http::response('<html>proxy</html>', 200)],
+]);
+
+it('token admin recusado (401) não prova que o canal sumiu', function () {
+    Http::fake(['*/admin/users' => Http::response(['error' => 'unauthorized'], 401)]);
+
+    expect(app(WhatsmeowReconciler::class)->reconcile(whatsmeowChannelStub()))->toBe(WhatsmeowState::DAEMON_UNREACHABLE);
+});
+
+it('status da sessão que falhou, sem a lista dizer nada, vira DAEMON_UNREACHABLE', function (\Closure $falha) {
+    Http::fake([
+        '*/admin/users' => Http::response(['data' => [['name' => 'ch-aaaaaaaabbbbccccddddeeeeeeeeeeee']]], 200),
+        '*/session/status' => $falha,
+    ]);
+    $canal = whatsmeowChannelStub(['channel_health' => 'healthy', 'config_json' => ['whatsmeow_user_token' => 'token_fake']]);
+
+    expect(app(WhatsmeowReconciler::class)->reconcile($canal))->toBe(WhatsmeowState::DAEMON_UNREACHABLE);
+})->with([
+    'timeout' => [fn () => throw new \Illuminate\Http\Client\ConnectionException('timeout')],
+    'HTTP 502' => [fn () => Http::response('bad gateway', 502)],
+    'token do canal recusado' => [fn () => Http::response(['error' => 'unauthorized'], 401)],
+]);
+
+it('controle · queda medida continua sendo queda', function (array $usuario, array $status) {
+    Http::fake([
+        '*/admin/users' => Http::response(['data' => [['name' => 'ch-aaaaaaaabbbbccccddddeeeeeeeeeeee'] + $usuario]], 200),
+        '*/session/status' => Http::response(...$status),
+    ]);
+    $canal = whatsmeowChannelStub(['channel_health' => 'healthy', 'config_json' => ['whatsmeow_user_token' => 'token_fake']]);
+
+    expect(app(WhatsmeowReconciler::class)->reconcile($canal))->toBe(WhatsmeowState::PROVISION_PENDING);
+})->with([
+    'daemon responde desconectado' => [[], [['data' => ['Connected' => false, 'LoggedIn' => false]], 200]],
+    'daemon responde "no session"' => [[], [['code' => 500, 'error' => 'no session', 'success' => false], 500]],
+    'status falhou, mas a lista diz desconectado' => [['connected' => false, 'loggedIn' => false], ['erro', 500]],
+]);
