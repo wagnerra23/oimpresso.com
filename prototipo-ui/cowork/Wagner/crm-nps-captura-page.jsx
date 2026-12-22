@@ -168,7 +168,7 @@ pre{font:12px/1.5 var(--font-mono);background:var(--bg-2);border:1px solid var(-
       </div>
       <div class="tabela-wrap">
         <table>
-          <thead><tr><th>Nota</th><th>Cliente</th><th>Origem</th><th>Comentário</th><th>Respondida</th></tr></thead>
+          <thead><tr><th scope="col">Nota</th><th scope="col">Cliente</th><th scope="col">Origem</th><th scope="col">Comentário</th><th scope="col">Respondida</th></tr></thead>
           <tbody>
             <tr><td><span class="nota n-d">3</span></td><td>Papelaria Ponto Azul</td><td class="origem">OS 0412</td><td class="coment">O banner chegou dois dias depois do combinado.</td><td class="mute">27/10 09:14</td></tr>
             <tr><td><span class="nota n-p">10</span></td><td>Clínica Bem Estar</td><td class="origem">Venda 1987</td><td class="coment">Atendimento rápido e a arte ficou ótima.</td><td class="mute">26/10 18:02</td></tr>

@@ -122,7 +122,7 @@ td.r, th.r { text-align: right; }
     </div>
     <div class="tw">
       <table>
-        <thead><tr><th>Cliente</th><th class="r">Última compra</th><th class="r">Compras no ano</th><th class="r">Valor no ano</th><th>Notas R F M</th></tr></thead>
+        <thead><tr><th scope="col">Cliente</th><th scope="col" class="r">Última compra</th><th scope="col" class="r">Compras no ano</th><th scope="col" class="r">Valor no ano</th><th scope="col">Notas R F M</th></tr></thead>
         <tbody id="lista"></tbody>
       </table>
     </div>

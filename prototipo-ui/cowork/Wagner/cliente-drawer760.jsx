@@ -531,7 +531,7 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
         {sub === "sales" && (own.length === 0
           ? <div className="cd-empty">Nenhuma venda registrada.</div>
           : <table className="cd-table">
-              <thead><tr><th>Nº</th><th>Item</th><th>Status</th><th className="num">Valor</th></tr></thead>
+              <thead><tr><th scope="col">Nº</th><th scope="col">Item</th><th scope="col">Status</th><th scope="col" className="num">Valor</th></tr></thead>
               <tbody>
                 {own.map((o) => {
               const pago = ["entregue", "faturado"].includes(o.stage);
@@ -552,7 +552,7 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
               <span>Pagamentos aparecem aqui quando as vendas forem quitadas.</span>
             </div>
           : <table className="cd-table">
-              <thead><tr><th>Data</th><th>Nº ref</th><th className="num">Valor</th><th>Método</th><th>Pago por</th><th></th></tr></thead>
+              <thead><tr><th scope="col">Data</th><th scope="col">Nº ref</th><th scope="col" className="num">Valor</th><th scope="col">Método</th><th scope="col">Pago por</th><th scope="col"></th></tr></thead>
               <tbody>
                 {pagamentos.map((p) =>
             <tr key={p.id}>
@@ -587,7 +587,7 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
               <button className="cd-btn ghost">Adicionar pessoa</button>
             </div>
             <table className="cd-table">
-              <thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Departamento</th><th>Cargo</th></tr></thead>
+              <thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Cargo</th></tr></thead>
               <tbody>
                 <tr>
                   <td>{client.contact || "—"}</td>
@@ -616,7 +616,7 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
                   <button className="cd-linkb" title="Abrir a assinatura na Cobrança Recorrente">abrir ›</button>
                 </div>
                 <table className="cd-table">
-                  <thead><tr><th>Vencimento</th><th className="num">Valor</th><th>Situação</th><th>NFS-e</th></tr></thead>
+                  <thead><tr><th scope="col">Vencimento</th><th scope="col" className="num">Valor</th><th scope="col">Situação</th><th scope="col">NFS-e</th></tr></thead>
                   <tbody>
                     {a.faturas.map((f) =>
                 <tr key={f.venc}>
