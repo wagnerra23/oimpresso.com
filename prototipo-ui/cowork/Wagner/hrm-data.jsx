@@ -140,7 +140,7 @@ const PAPEIS = {
   gestor: { l:"Gestor de equipe", d:"crud_all_leave · approve_leave · crud_all_attendance", pode:["ver_todos","aprovar","gerir_licenca","importar","marcar"] },
   colab:  { l:"Colaborador", d:"crud_own_leave · view_own_attendance · allow_users_for_attendance_from_web", pode:["marcar"] },
 };
-const ESTADOS = { normal:"Com dados", primeira:"Primeira vez", demo:"Demonstração" };
+const ESTADOS = { normal:"Com dados", primeira:"Primeira vez", demo:"Demonstração", erro:"Falha ao carregar", erro_salvar:"Falha ao salvar" };
 const ST_LIC = { pending:{ l:"Pendente", t:"warn" }, approved:{ l:"Aprovada", t:"ok" }, cancelled:{ l:"Cancelada", t:"danger" } };
 const ST_PAG = { paid:{ l:"Pago", t:"ok" }, partial:{ l:"Parcial", t:"warn" }, due:{ l:"A pagar", t:"danger" } };
 
