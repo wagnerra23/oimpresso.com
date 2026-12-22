@@ -77,7 +77,31 @@ last_run: "2026-12-21"
 - **Por que este caso existe, e por que ele pode sair vermelho:** o JSON `parts` guarda `variation_id` cru, e `saveParts` grava o que vier do formulário sem conferir de quem é a peça. Do outro lado, `JobSheet::getPartsUsed()` resolve os nomes com `Variation::whereIn('id', ...)` — e `variations` **não tem** `business_id` (o dono do tenant é `products`), nem escopo global (medido em `app/Variation.php`: zero `addGlobalScope`). Se o isolamento não estiver garantido por outra via, o nome do produto do vizinho aparece na tela.
 - **O que fazemos com o resultado:** este UC foi escrito para **medir**, não para presumir. Se o teste passar, o isolamento existe e fica travado. Se falhar, o `❌` **é o achado** — com recibo — e a correção é decisão [W], não conserto silencioso nesta sessão ([precedência Tier 0](../../../../../memory/proibicoes.md)).
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-05: peça de outro negócio não aparece na OS"*. Mede `getPartsUsed()`, que é a fonte exata do payload `parts` desta tela (o controller o chama e passa por `buildJobSheetPartsPayload`).
-- **Status: ❌** _ACHADO Tier 0 — a peça do negócio vizinho É exibida: `Expecting […] not to contain 134`_
+- **Consertado em 2026-12-21:** `getPartsUsed()` só resolve peça cujo produto é da empresa da OS. Entrou junto com a cobrança das peças (UC-JSP-08), que não pode cobrar nem baixar peça do vizinho; `VendaDaOsContratoTest` prova também esses dois lados.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+
+## UC-JSP-08 · A venda da OS cobra as peças e baixa o estoque `[V0]`
+- **Persona:** quem entrega o aparelho e espera que a cobrança já traga a peça trocada, sem lançar de novo.
+- **Aceite:** Dado uma OS com serviço de 150 e 3 peças de 20 · Quando ela chega a um status que conclui · Então a venda sai com total 210 (peças 60 nas linhas, serviço 150 no acréscimo "Serviço da OS") **e** o saldo da peça cai 3. OS sem peça segue com o valor de antes.
+- **Preço da peça:** o mesmo de "Adicionar fatura" (UC-S07): grupo de preço do cliente, senão o do local, senão o preço de venda. OS de garantia baixa a peça e não cobra por ela.
+- **Os dois formatos gravados valem:** o Blade grava por variação e esta tela grava uma lista. A lista era lida pela posição, e a OS mostrava outra peça ou nenhuma.
+- **Por que é assim:** decisão [W] 2026-12-21. A tela avisa que o custo estimado deve ter só o serviço, porque peça embutida nele seria cobrada duas vezes.
+- **Teste:** `Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php`, cinco testes *"UC-JSP-08: …"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+
+## UC-JSP-09 · Reabrir a OS desfaz a venda uma vez só `[V0]`
+- **Persona:** quem concluiu a OS por engano e volta o status.
+- **Aceite:** Dado uma OS concluída com peças · Quando volto para um status aberto · Então a venda é cancelada, as peças voltam ao saldo e o título é cancelado. Concluir de novo cria outra venda e baixa uma vez. Venda com dinheiro recebido fica de pé, sem devolver peça e sem duplicar.
+- **Regressão que defende:** antes a reabertura só marcava a venda e o título antigo seguia aberto; concluir de novo deixava o cliente com duas cobranças.
+- **Teste:** `VendaDaOsContratoTest`, dois testes *"UC-JSP-09: …"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+
+## UC-JSP-10 · Falta de saldo não impede a cobrança `[V0]`
+- **Persona:** quem usou uma peça que o sistema achava que não tinha.
+- **Aceite:** Dado saldo 1 e uma OS com 3 peças · Quando concluo · Então a venda sai com as 3 e o saldo fica −2; ao reabrir, volta a 1.
+- **Por que é assim:** a peça já está no aparelho do cliente. Travar ou cortar em zero esconderia o erro do estoque, e o estorno devolveria mais do que saiu.
+- **Teste:** `VendaDaOsContratoTest` — *"UC-JSP-10: falta de saldo não impede a cobrança, e reabrir volta ao saldo de antes"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
 
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
@@ -103,6 +127,7 @@ last_run: "2026-12-21"
 | 02 | `JobSheetAddPartsContratoTest` | contrato destrutivo da gravação |
 | 03, 05 | `JobSheetAddPartsContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 04 | `JobSheetAddPartsContratoTest` | permissão |
+| 05, 08, 09, 10 | `VendaDaOsContratoTest` | valor, estoque e isolamento da venda da OS |
 
 ## Onde estes casos são provados — e onde **não** são
 
@@ -120,6 +145,9 @@ a ignorá-la. Seguram este arquivo **dois** `[must]` provados vermelhos — o **
 negócio vizinho exibida, Tier 0 · ADR 0093). Consertar mexe no caminho de gravação de peças
 ⇒ **REGRA MESTRE** valor/estoque, decisão [W]. O irmão `Show` entrou (5/5, 29 assertions).
 Até lá, a prova destes UCs é só o CT 100.
+
+**Atualização 2026-12-21:** o UC-JSP-05 foi consertado e é provado pelo `VendaDaOsContratoTest`, que roda na
+`verticais-pest`. Só o UC-JSP-03 (500 no lugar de 404) ainda segura o `JobSheetAddPartsContratoTest` fora dela.
 
 Duas consequências que ficam ditas em vez de descobertas depois:
 

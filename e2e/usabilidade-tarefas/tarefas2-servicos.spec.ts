@@ -136,7 +136,7 @@ test('T27 · Oficina · concluir a OS do caminhão, faturar e achar o título no
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
-test('T28 · Reparo · da OS entregue à cobrança do serviço e à baixa (Repair → Financeiro)', async ({ page }) => {
+test('T28 · Reparo · da OS entregue à cobrança do serviço com a peça e à baixa (Repair → Financeiro)', async ({ page }) => {
   const m = new Medidor(page, 'T28', 'OS do aparelho entregue: chegar à cobrança sem redigitar cliente nem valor e dar baixa');
   const cliente = 'Cliente da Assistência Fictício UX98';
   const os = osReparo('UX98-COBRAR');
@@ -155,14 +155,14 @@ test('T28 · Reparo · da OS entregue à cobrança do serviço e à baixa (Repai
   });
 
   const vendaAntes = vendasDaOs(`OS-${os.id}`);
-  await m.passo('chegar à cobrança do serviço', async () => {
+  await m.passo('chegar à cobrança do serviço com a peça', async () => {
     expect(vendaAntes, 'a entrega da OS não gerou a venda (observer)').toHaveLength(1);
     const linha = await irAoTitulo(m, page, page.getByRole('main'), cliente, 'OS do reparo');
-    expect(await valorDaLinha(linha), 'o título na tela não vale 320,00').toBe(320);
+    expect(await valorDaLinha(linha), 'o título na tela não vale serviço 320,00 + peça 180,00').toBe(500);
   });
 
   await m.passo('dar baixa', async () => {
-    const linha = page.getByRole('row').filter({ hasText: cliente }).filter({ hasText: '320,00' }).first();
+    const linha = page.getByRole('row').filter({ hasText: cliente }).filter({ hasText: '500,00' }).first();
     await m.clicar(linha.getByRole('button', { name: /Recebi/i }));
     const confirmar = page.getByRole('button', { name: /Confirmar recebimento/i });
     await expect(confirmar).toBeVisible({ timeout: 20_000 });
@@ -170,15 +170,17 @@ test('T28 · Reparo · da OS entregue à cobrança do serviço e à baixa (Repai
     await expect(confirmar).toBeHidden({ timeout: 20_000 });
   });
 
-  await m.passo('banco: uma venda, 320,00, cliente certo e título quitado', async () => {
+  await m.passo('banco: uma venda de 500,00 com a peça na linha, cliente certo e título quitado', async () => {
     const vendas = vendasDaOs(`OS-${os.id}`);
     expect(vendas).toHaveLength(1);
-    expect([Number(vendas[0].final_total), vendas[0].contact_id]).toEqual([320, os.contact_id]);
+    expect([Number(vendas[0].final_total), vendas[0].contact_id]).toEqual([500, os.contact_id]);
+    const pecas = banco<{ quantity: string; preco: string }[]>(`DB::table('transaction_sell_lines')->where('transaction_id', ${vendas[0].id})->get(['quantity', 'unit_price_inc_tax as preco'])`);
+    expect(pecas.map((p) => [Number(p.quantity), Number(p.preco)])).toEqual([[1, 180]]);
     const titulos = titulosDaVenda(vendas[0].id);
     expect(titulos).toHaveLength(1);
-    expect([Number(titulos[0].valor_total), Number(titulos[0].valor_aberto), titulos[0].status, titulos[0].cliente_id]).toEqual([320, 0, 'quitado', os.contact_id]);
+    expect([Number(titulos[0].valor_total), Number(titulos[0].valor_aberto), titulos[0].status, titulos[0].cliente_id]).toEqual([500, 0, 'quitado', os.contact_id]);
     const baixas = banco<string[]>(`DB::table('fin_titulo_baixas')->where('business_id', 98)->where('titulo_id', ${titulos[0].id})->pluck('valor_baixa')`);
-    expect(baixas.map(Number)).toEqual([320]);
+    expect(baixas.map(Number)).toEqual([500]);
   });
 
   await finalizar(m);
@@ -263,7 +265,7 @@ test('QA T28 · erro · OS não entregue e OS sem valor dizem por que não há o
   expect(vendasDaOs(`OS-${aberta.id}`)).toHaveLength(0);
 
   await page.goto(`/repair/job-sheet/${osReparo('UX98-SEMVALOR').id}`);
-  await expect(cobranca).toContainText('sem valor de serviço', { timeout: 30_000 });
+  await expect(cobranca).toContainText('sem serviço nem peça a cobrar', { timeout: 30_000 });
   await expect(cobranca.getByRole('link')).toHaveCount(0);
 });
 
@@ -273,7 +275,7 @@ test('QA T28 · permissão · o atendente vê a OS, não vê o valor a receber n
   await entrar(page, `/repair/job-sheet/${os.id}`, USER_ATENDENTE);
   const cobranca = page.locator('[data-contract="jobsheet-cobranca"]');
   await expect(cobranca).toContainText('Só quem vê contas a receber abre o título.', { timeout: 30_000 });
-  await expect(cobranca).not.toContainText('320,00');
+  await expect(cobranca).not.toContainText('500,00');
   await expect(cobranca.getByRole('link')).toHaveCount(0);
   expect(await chamar(page, 'POST', `/financeiro/unificado/${titulo.id}/baixar`)).toBe(403);
   expect(titulosDaVenda(vendasDaOs(`OS-${os.id}`)[0].id)[0].valor_aberto).toBe(titulo.valor_aberto);

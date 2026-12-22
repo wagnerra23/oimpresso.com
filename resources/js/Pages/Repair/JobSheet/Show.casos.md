@@ -89,7 +89,7 @@ last_run: "2026-12-21"
 
 ## UC-JSS-09 · A OS mostra a cobrança que gerou e leva ao título `[V0]`
 - **Persona:** atendente que entregou o aparelho e vai receber.
-- **Aceite:** Dado uma OS que chegou a um status concluído · Então a folha mostra "Cobrança" com o valor e o link para o título no Financeiro. OS ainda aberta diz quando a cobrança nasce; OS sem valor diz que a cobrança ficou zerada. Quem não vê contas a receber não vê valor nem link.
+- **Aceite:** Dado uma OS que chegou a um status concluído · Então a folha mostra "Cobrança" com o valor (serviço mais peças) e o link para o título no Financeiro. OS ainda aberta diz quando a cobrança nasce; OS sem serviço nem peça diz que a cobrança ficou zerada. Quem não vê contas a receber não vê valor nem link.
 - **Regressão que defende:** a venda nascia na entrega e a folha não dizia nada: o atendente procurava o cliente de novo no Financeiro.
 - **Teste:** `JobSheetShowContratoTest` — *"UC-JSS-09: a OS que chega ao status concluído mostra a cobrança do valor dela"* · e2e `tarefas2-servicos.spec.ts` (T28).
 - **Status: 🧪**

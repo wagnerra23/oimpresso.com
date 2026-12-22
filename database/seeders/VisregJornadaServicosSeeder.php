@@ -103,9 +103,9 @@ class VisregJornadaServicosSeeder extends Seeder
     }
 
     /**
-     * T28: aparelho entregue ao cliente, com peça lançada e o valor do serviço na OS (320,00). A venda e
+     * T28: aparelho entregue ao cliente, com o serviço (320,00) e uma peça (180,00) na OS. A venda de 500,00 e
      * o título nascem do JobSheetObserver quando a etapa vira a de entregue. As outras duas são do QA:
-     * uma ainda no conserto (não há cobrança) e uma entregue sem valor.
+     * uma ainda no conserto (não há cobrança) e uma entregue sem serviço nem peça.
      */
     private function reparo(): void
     {
@@ -124,7 +124,7 @@ class VisregJornadaServicosSeeder extends Seeder
 
         $this->osDoReparo('UX98-COBRAR', $cliente, 320.00, $conserto, $entregue, $variacao);
         $this->osDoReparo('UX98-NOCONSERTO', $cliente, 210.00, $conserto, null, $variacao);
-        $this->osDoReparo('UX98-SEMVALOR', $cliente, null, $conserto, $entregue, $variacao);
+        $this->osDoReparo('UX98-SEMVALOR', $cliente, null, $conserto, $entregue, 0);
     }
 
     private function osDoReparo(string $serie, int $cliente, ?float $valor, int $inicio, ?int $fim, int $variacao): void
