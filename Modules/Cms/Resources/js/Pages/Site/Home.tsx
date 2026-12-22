@@ -4,6 +4,7 @@ import SiteLayout from '@/Layouts/SiteLayout';
 import Hero from '@/Components/Site/Hero';
 import SocialProof from '@/Components/Site/SocialProof';
 import FeatureGrid from '@/Components/Site/FeatureGrid';
+import JanaSection from '@/Components/Site/JanaSection';
 import Faqs from '@/Components/Site/Faqs';
 import Testimonials from '@/Components/Site/Testimonials';
 import { Button } from '@/Components/ui/button';
@@ -32,6 +33,8 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
       <Deferred data="statistics" fallback={<SocialProof statistics={null} />}>
         <SocialProof statistics={Array.isArray(statistics) ? statistics : null} />
       </Deferred>
+
+      <JanaSection />
 
       <Deferred data="page" fallback={<FeatureGrid page={null} />}>
         <FeatureGrid page={page} />

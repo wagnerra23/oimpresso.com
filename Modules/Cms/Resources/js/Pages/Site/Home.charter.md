@@ -27,6 +27,7 @@ charter_version: 1
 
 ## Goals — Features (faz)
 - Renderiza Hero, prova social (estatísticas), grade de features, depoimentos e FAQs a partir do CMS, com copy fallback hardcoded quando a prop não hidratou.
+- Apresenta a Jana como funcionária virtual (`JanaSection`, texto fixo com prova em TEXTOS-DE-VENDA §3.4), com link para `/c/page/Jana` e para o contato.
 - Cada seção CMS vem via `Inertia::defer` (per-key: `page`/`testimonials`/`faqs`/`statistics`) e hidrata em segundo turno dentro de `<Deferred>` com fallback shell.
 - CTA final fixo (não-CMS): `Começar grátis` → `/login` e `Falar com o time` → `/c/contact-us`.
 
