@@ -7,20 +7,20 @@ Padrão **Strangler Fig + Anticorruption Layer** (Evans 2003 / Fowler 2004) com
 
 ## Status
 
-🚧 **Fase 2 — POCs** (validação de pressupostos antes de investir em estrutura).
+**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
 
-Plano completo em conversa de planejamento (sessão 2026-05-09). Visão geral:
+Plano original (sessão 2026-05-09):
 
 | Fase | Entrega | Status |
 |---|---|---|
 | 0 | ADR `dominios/` + `clientes-legacy/` segregação | ⏳ pending |
 | 1 | Estrutura de conhecimento `memory/dominios/wr-comercial/` | ⏳ pending |
-| **2** | **POCs Python (parser + conexão Firebird)** | **🚧 atual** |
+| 2 | POCs Python (parser + conexão Firebird) | ✅ |
 | 3 | Schema baseline reconstruído | ⏳ pending |
 | 4 | MAPPING.md primeiro módulo (financeiro/contas bancárias) | ⏳ pending |
-| 5 | Importer Python — primeira entidade | ⏳ pending |
+| 5 | Importer Python — primeira entidade | ✅ |
 | 6 | Smoke test no banco do Wagner (`servidor-crm:Banco` → biz=1) | ⏳ pending |
-| 7 | Generalização (próxima entidade ou cliente) | ⏳ pending |
+| 7 | Generalização (próxima entidade ou cliente) | ✅ `migrar-tudo.py` |
 
 ## Onde roda
 

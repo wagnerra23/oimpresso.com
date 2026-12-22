@@ -103,6 +103,8 @@ import {
   tabelaAposCliente,
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
+import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
+import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
 import { buscarClientes, criarCliente } from './_components/v3/cliente-gravacao-api';
 import {
   Aviso,
@@ -146,6 +148,8 @@ type Item = {
   /* Medidas em número e funcionário (id), para gravar e reabrir (UC-V417/V419). */
   dimensoes?: Dimensoes | null;
   executanteId?: string | null;
+  /* Linha montada pelo cadastro de materiais (UC-V443): quantidade e unitário vêm da conta do servidor. */
+  composicao?: Composicao | null;
   /* Observação do item que sai no documento do cliente (UC-V433): grava em `sell_line_note`. */
   nota?: string;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
@@ -190,6 +194,8 @@ type Props = {
     clienteNome: string;
     /* Do usuário, não da cena (UC-V384). descontoMaximo null = sem teto. */
     permissoes: { editarPreco: boolean; editarDesconto: boolean; descontoMaximo: number | null; criarCliente: boolean; registrarPagamento: boolean };
+    /** Materiais da gráfica ligados a produtos (UC-V443); null ou ausente = m² como sempre foi. */
+    porMedida?: CatalogoPorMedida | null;
     /* Prazo do cliente padrão e configurações do business (UC-V386..V388). */
     prazo: PrazoDoCliente;
     config: ConfigVenda;
@@ -214,6 +220,9 @@ type Props = {
     /* Transformar em venda exige a alçada de criar venda (a do store). */
     podeConverter: boolean;
     base: Record<string, unknown>;
+    /* Acabou de gravar, e o que vai ao cliente (UC-V448). Opcionais: servidor antigo não manda. */
+    recemSalvo?: boolean;
+    envio?: EnvioDoOrcamento | null;
     inicio: {
       descTipo: 'percentual' | 'fixo';
       descVal: string;
@@ -297,6 +306,7 @@ function paraGravar(l: Item) {
     enableStock: l.ids?.enableStock ?? true,
     tipoProduto: l.ids?.tipoProduto ?? 'single',
     precoVenda: l.ids?.precoVenda ?? null,
+    ...(l.composicao ? { precoBase: l.composicao.preco_m2 } : {}),
     estoque: l.estoque,
     producao: producaoDaTela(l),
     nota: l.nota ?? '',
@@ -499,6 +509,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     !!gravacao &&
     ((campo === 'preco' && !gravacao.permissoes.editarPreco) || (campo === 'desc' && !gravacao.permissoes.editarDesconto));
 
+  /* UC-V443: na linha da gráfica, quantidade e unitário são da conta do servidor; mudar um deles
+     quebraria o total e a venda seria recusada ao gravar. O desconto segue livre. */
+  const linhaDaConta = (l: Item, campo: string) => !!l.composicao && (campo === 'qtd' || campo === 'preco');
+
   const invalidas = itens.filter((l) => parseBR(l.qtd) <= 0 || parseBR(l.preco) <= 0);
   const temInvalida = invalidas.length > 0;
 
@@ -549,19 +563,22 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         const achados = linhas.slice(0, 12);
         const resultado: ProdutoCatalogo[] = achados.map((l) => {
             const sku = l.sub_sku || String(l.variation_id);
+            /* UC-V443: o preço do m² é o do material; a tabela de preço do cliente, quando tem o produto, vence. */
+            const material = l.variation_group_price == null ? gravacao.porMedida?.materiais[l.product_id] : undefined;
+            const preco = material?.preco ?? precoDaBusca(l);
             idsPorSku.current.set(sku, {
               productId: l.product_id,
               variationId: l.variation_id,
               enableStock: Number(l.enable_stock) === 1,
               tipoProduto: l.type,
-              precoVenda: precoDaBusca(l),
+              precoVenda: preco,
               termo: l.name,
             });
             return {
               sku,
               nome: l.variation && l.variation !== 'DUMMY' ? `${l.name} - ${l.variation}` : l.name,
               un: l.unit ?? 'un',
-              preco: precoDaBusca(l),
+              preco,
               estoque: Number(l.enable_stock) === 1 ? Number(l.qty_available ?? 0) : null,
               tipo: Number(l.enable_stock) === 1 ? 'produto' : 'servico',
               ean: null,
@@ -608,8 +625,14 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       tabelaMontada.current = true;
       return;
     }
-    const linhas = itens.filter((l) => l.ids);
-    if (linhas.length === 0) return;
+    /* A linha da gráfica não troca de preço sozinha: o unitário dela leva perda e acabamento (UC-V443). */
+    const daGrafica = itens.filter((l) => l.composicao).length;
+    const avisoDaGrafica = daGrafica > 0 ? `${daGrafica} linha(s) de material mantiveram o preço: para usar a tabela nova, lance de novo.` : null;
+    const linhas = itens.filter((l) => l.ids && !l.composicao);
+    if (linhas.length === 0) {
+      setAvisoPreco(avisoDaGrafica);
+      return;
+    }
     let vivo = true;
     setReprecificando(true);
     void Promise.all(
@@ -630,15 +653,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       if (!vivo) return;
       const novos = new Map(pares.filter((x): x is readonly [number, number] => x !== null));
       const mantidas = linhas.filter((l) => !novos.has((l.ids as IdsDoCadastro).variationId)).length;
-      setAvisoPreco(mantidas > 0 ? `${mantidas} linha(s) mantiveram o preço anterior: a busca não devolveu o preço da tabela.` : null);
+      setAvisoPreco(mantidas > 0 ? `${mantidas} linha(s) mantiveram o preço anterior: a busca não devolveu o preço da tabela.` : avisoDaGrafica);
       setItens((s) => {
         const r = aplicarPrecos(
-          s.map((l) => ({ ...l, variationId: l.ids?.variationId ?? null })),
+          s.map((l) => ({ ...l, variationId: l.composicao ? null : (l.ids?.variationId ?? null) })),
           novos,
           fmtBR,
         );
         return r.itens.map(({ variationId, ...l }) => {
-          const preco = variationId ? novos.get(variationId) : undefined;
+          const preco = variationId && !l.composicao ? novos.get(variationId) : undefined;
           return preco !== undefined && l.ids ? { ...l, ids: { ...l.ids, precoVenda: preco } } : l;
         });
       });
@@ -746,6 +769,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         onStart: () => setGravando(true),
         onFinish: () => setGravando(false),
         onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'O orçamento não foi gravado.'),
+        preserveState: 'errors',
       });
       return;
     }
@@ -759,6 +783,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       onStart: () => setGravando(true),
       onFinish: () => setGravando(false),
       onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'A venda não foi gravada.'),
+      /* UC-V448: gravado, a resposta é esta mesma Page reaberta com o orçamento. Sem isto o estado
+         antigo ficaria (linhas sem `sellLineId`) e "Transformar em venda" duplicaria os itens. */
+      preserveState: 'errors',
     });
   };
 
@@ -835,6 +862,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         ...camposDeProducao(item),
         dimensoes: item.dimensoes ?? null,
         executanteId: item.executanteId ?? null,
+        composicao: item.composicao ?? null,
       },
     ]);
     setLancando(null);
@@ -860,6 +888,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     setHistorico((h) => [...h, { acao: atual.acao ?? '—', de: atual.key, para: prox.key }]);
     setEstagio(prox.key);
   };
+
+  /* UC-V443: material ligado ao produto que está sendo lançado. */
+  const graficaDoLancamento = useMemo(() => {
+    const productId = lancando ? idsPorSku.current.get(lancando.sku)?.productId : undefined;
+    const material = productId ? gravacao?.porMedida?.materiais[productId] : undefined;
+    return productId && material ? { productId, material, acabamentos: gravacao?.porMedida?.acabamentos ?? [] } : null;
+  }, [lancando, gravacao]);
 
   /* ─── COLUNA DE TRABALHO ───────────────────────────────────────────────── */
   const esquerda = (
@@ -1111,7 +1146,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                       }
                       if (ehEditavel(c.k)) {
                         const campo = c.k as 'qtd' | 'preco' | 'desc' | 'acr';
-                        const bloqueada = travada || cancelada || linhaSemPermissao(campo);
+                        const bloqueada = travada || cancelada || linhaSemPermissao(campo) || linhaDaConta(l, campo);
                         return (
                           <td key={c.k} className="border-b border-border/60 px-2 py-1">
                             <Inline gap={1} align="center">
@@ -1130,12 +1165,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                             )}
                             <input
                               value={l[campo] ?? '0'}
-                              readOnly={travada || cancelada || linhaSemPermissao(campo)}
+                              readOnly={bloqueada}
+                              title={linhaDaConta(l, campo) ? 'Vem do cadastro de materiais. Para mudar, remova o item e lance de novo.' : undefined}
                               inputMode="decimal"
                               aria-label={`${c.label} — ${l.nome}`}
                               onChange={(e) => setLinha(l.k, campo, e.target.value)}
                               onBlur={(e) => {
-                                if (!(travada || cancelada || linhaSemPermissao(campo))) ajustarCasas(l.k, campo, e.target.value);
+                                if (!bloqueada) ajustarCasas(l.k, campo, e.target.value);
                               }}
                               className={cn(
                                 // Mesma caixa do resto da tela (34,19px derivados). No protótipo
@@ -1143,7 +1179,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                                 // — a tabela NÃO tem campo menor; o que a compacta é o padding do
                                 // `<td>` (`4px 8px` lá, `px-2 py-1` aqui — já idênticos).
                                 'w-full min-w-0 rounded-md border border-input bg-background px-[10px] py-[7px] text-right font-mono text-[13px] leading-[1.4] tabular-nums outline-none focus:border-primary',
-                                (travada || cancelada || linhaSemPermissao(campo)) && 'cursor-default bg-muted',
+                                bloqueada && 'cursor-default bg-muted',
                               )}
                             />
                             </Inline>
@@ -1727,6 +1763,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
               </Button>
             )}
+            {edicao && <OrcamentoSalvo saleId={edicao.saleId} envio={edicao.envio ?? null} recemSalvo={!!edicao.recemSalvo} />}
             {avisoPreco && (
               <span role="status" className="block text-center text-[11.5px] leading-[1.35] text-warning-fg">
                 {avisoPreco}
@@ -1829,6 +1866,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         estoqueBloqueia={!!gravacao && !gravacao.config.venderSemEstoque}
         gravando={!!gravacao}
         casas={casas}
+        grafica={graficaDoLancamento}
         onFechar={() => setLancando(null)}
         onConfirmar={adicionarLancado}
       />
