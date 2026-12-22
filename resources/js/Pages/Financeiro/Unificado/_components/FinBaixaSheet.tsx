@@ -22,6 +22,7 @@ import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
 const CAMPOS_BAIXA: Array<[string, string]> = [
@@ -53,8 +54,6 @@ interface FinBaixaSheetProps {
   planos: PlanoConta[];
 }
 
-const hojeIso = () => new Date().toISOString().slice(0, 10);
-
 function brl(n: number): string {
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
 }
@@ -73,7 +72,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
     conta_bancaria_id: (contas[0]?.id ?? '') as number | '',
     meio_pagamento: formaPrevista,
     plano_conta_id: lancamento.plano_conta_id as number | null,
-    data_baixa: hojeIso(),
+    data_baixa: hojeLocal(),
   });
 
   // Reset ao trocar de lançamento.
@@ -83,7 +82,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
       conta_bancaria_id: (contas[0]?.id ?? '') as number | '',
       meio_pagamento: formaPrevista,
       plano_conta_id: lancamento.plano_conta_id as number | null,
-      data_baixa: hojeIso(),
+      data_baixa: hojeLocal(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lancamento.id, open]);

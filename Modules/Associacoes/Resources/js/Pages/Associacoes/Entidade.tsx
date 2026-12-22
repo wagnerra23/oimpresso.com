@@ -36,6 +36,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import { useConfirmar } from './_components/ConfirmarAcao';
 import { dataBR, nomeCurto, ondeFica, ordinal, rotuloContato, varianteContato, type EntidadeFicha } from './_components/entidades';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 type Aba = 'dados' | 'pesquisa' | 'documentos' | 'contatos' | 'ativar';
 interface NivelDef { titulo: string; permite: string; itens: Record<string, string> }
@@ -55,8 +56,6 @@ interface Props {
   temPacote: boolean | null;
   podeEditar: boolean;
 }
-
-const hojeISO = () => new Date().toISOString().slice(0, 10);
 
 function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
@@ -119,7 +118,7 @@ function EditarDados({ e, onClose }: { e: EntidadeFicha; onClose: () => void }) 
 
 /* ───────────── Registrar contato ───────────── */
 function RegistrarContato({ e, canais, resultados, onClose }: { e: EntidadeFicha; canais: Record<string, string>; resultados: Record<string, string>; onClose?: () => void }) {
-  const form = useForm({ data: hojeISO(), canal: 'whatsapp', resultado: 'enviada', texto: '', proximo_passo: '' });
+  const form = useForm({ data: hojeLocal(), canal: 'whatsapp', resultado: 'enviada', texto: '', proximo_passo: '' });
   const enviar = (ev: FormEvent) => {
     ev.preventDefault();
     form.post(`/associacoes/mapa/${e.id}/contatos`, { preserveScroll: true, onSuccess: () => { form.reset(); onClose?.(); } });
@@ -130,7 +129,7 @@ function RegistrarContato({ e, canais, resultados, onClose }: { e: EntidadeFicha
         <Grid cols={3} gap={3}>
           <Stack gap={1}>
             <Label htmlFor="ct-data">Data</Label>
-            <Input id="ct-data" type="date" value={form.data.data} max={hojeISO()} onChange={(ev) => form.setData('data', ev.target.value)} />
+            <Input id="ct-data" type="date" value={form.data.data} max={hojeLocal()} onChange={(ev) => form.setData('data', ev.target.value)} />
             <Erro msg={form.errors.data} />
           </Stack>
           <Stack gap={1}>
@@ -419,7 +418,7 @@ function AbaPesquisa({ entidade: e, niveis, utilidadePublica, cadastroEstadual, 
     cadastro_estadual: e.pesquisa.cadastro_estadual,
     recursos: e.pesquisa.recursos ?? '',
     quem_respondeu: e.pesquisa.quem_respondeu ?? e.lider ?? '',
-    data: e.pesquisa.data ?? hojeISO(),
+    data: e.pesquisa.data ?? hojeLocal(),
   });
   // Resultado ao vivo, na mesma regra do PesquisaDeNivel (servidor recalcula ao salvar).
   const avaliados = Object.entries(niveis).map(([n, def]) => {
@@ -511,7 +510,7 @@ function AbaPesquisa({ entidade: e, niveis, utilidadePublica, cadastroEstadual, 
                 </Stack>
                 <Stack gap={1}>
                   <Label htmlFor="pq-data">Data da pesquisa</Label>
-                  <Input id="pq-data" type="date" max={hojeISO()} value={form.data.data} disabled={!podeEditar} onChange={(ev) => form.setData('data', ev.target.value)} />
+                  <Input id="pq-data" type="date" max={hojeLocal()} value={form.data.data} disabled={!podeEditar} onChange={(ev) => form.setData('data', ev.target.value)} />
                   <Erro msg={form.errors.data} />
                 </Stack>
               </Stack>

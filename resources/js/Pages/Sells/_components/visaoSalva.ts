@@ -20,9 +20,5 @@ export function visaoInicial(get: (chave: string) => string, ids: readonly strin
   return ids.includes(antiga) ? antiga : 'hoje';
 }
 
-/** Data de hoje no fuso do navegador (AAAA-MM-DD). `toISOString()` daria o dia em UTC. */
-export function hojeLocal(agora: Date = new Date()): string {
-  const m = String(agora.getMonth() + 1).padStart(2, '0');
-  const d = String(agora.getDate()).padStart(2, '0');
-  return `${agora.getFullYear()}-${m}-${d}`;
-}
+/** Mora em `Lib/datetime-br` desde 2026-12-21, para as telas de outros módulos usarem a mesma conta. */
+export { hojeLocal } from '@/Lib/datetime-br';

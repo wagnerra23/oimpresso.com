@@ -17,8 +17,11 @@ import { FileText, RefreshCw } from 'lucide-react';
 import {
   brl,
   formatDoc,
+  notaRecusada,
   prazoCancel,
   prazoCCe,
+  sefazPill,
+  situacaoFinal,
   type SefazCodesMap,
 } from '../_lib/fiscal-helpers';
 
@@ -55,9 +58,6 @@ interface NotaDrawerProps {
   onClose: () => void;
 }
 
-/** Situações em que a SEFAZ não aceitou a nota: mostram o motivo em vermelho e oferecem Retransmitir. */
-const NOTA_RECUSADA = ['rejeitada', 'denegada', 'erro_envio'];
-
 export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProps) {
   // Carta de correção, Cancelar e Retransmitir: o mesmo código da gaveta da aba Notas fiscais.
   const acoes = useAcoesNota(
@@ -71,7 +71,11 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
 
   const cancel = prazoCancel(nota);
   const cce = prazoCCe(nota);
-  const sefaz = sefazCodes[nota.cstat] ?? { tone: 'warn', label: `Status ${nota.cstat}`, hint: '' };
+  const recusada = notaRecusada(nota.status);
+  // O mesmo selo da lista (UC-FNFE-03). Cancelada e inutilizada dispensam o cstat, que é de antes delas.
+  const final = situacaoFinal(nota.status);
+  const sefaz = sefazPill(nota, sefazCodes);
+  const oficial = sefazCodes[nota.cstat];
 
   return (
     <>
@@ -121,7 +125,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
               </Button>
             )}
             {/* Sem venda ligada o servidor recusa a retransmissão: o botão não aparece. */}
-            {NOTA_RECUSADA.includes(nota.status) && nota.transactionId && (
+            {recusada && nota.transactionId && (
               <Button
                 type="button"
                 {...btnProps('primary')}
@@ -141,7 +145,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
                 ("Autorizada · cstat 100"). O texto segue o oficial da SEFAZ, não o apelido do
                 protótipo (UC-FNFE-03). Até 2026-12-15 era código em destaque + rótulo. */}
             <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
-              {sefaz.label}{nota.cstat ? ` · cstat ${nota.cstat}` : ''}
+              {sefaz.label}{oficial && !final ? ` · cstat ${nota.cstat}` : ''}
             </span>
             {cancel && (
               <span className={`fx-timepill u-${cancel.urgency}`}>
@@ -156,16 +160,16 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
               </span>
             )}
           </div>
-          <p className="fx-drawer-hint">{sefaz.hint}</p>
+          <p className="fx-drawer-hint">{final ? sefaz.hint : oficial?.hint}</p>
           {/* Caixa vermelha só para nota recusada, como o `n.rejMsg` do protótipo. Na autorizada o
               `motivo` é o "Autorizado o uso da NF-e" da SEFAZ, e aparecia em vermelho como erro. */}
-          {nota.motivo && NOTA_RECUSADA.includes(nota.status) && (
+          {nota.motivo && recusada && (
             <div className="fx-drawer-rej">↳ {nota.motivo}</div>
           )}
         </section>
 
         {/* "Jana sugere": o que fazer quando a SEFAZ não aceitou a nota (UC-FNFE-95). */}
-        {NOTA_RECUSADA.includes(nota.status) && (
+        {recusada && (
           <JanaSugere
             cstat={nota.cstat}
             motivo={nota.motivo}
