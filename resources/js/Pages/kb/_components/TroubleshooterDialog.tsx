@@ -137,10 +137,14 @@ export default function TroubleshooterDialog({
           <ListView
             troubleshooters={troubleshooters}
             onPick={setActiveId}
-            onAskAI={() => {
-              onOpenChange(false);
-              onAskAI?.();
-            }}
+            onAskAI={
+              onAskAI
+                ? () => {
+                    onOpenChange(false);
+                    onAskAI();
+                  }
+                : undefined
+            }
           />
         ) : (
           <WizardView

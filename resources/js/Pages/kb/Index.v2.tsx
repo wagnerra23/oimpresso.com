@@ -21,11 +21,10 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import * as React from 'react';
+import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
-  Sparkles,
   Search,
-  Plus,
   Map as MapIcon,
   Wrench,
   HeartPulse,
@@ -121,8 +120,8 @@ function KbIndexV2(props: KbIndexProps) {
   const [pathsOpen, setPathsOpen] = React.useState(false);
   const [troubleOpen, setTroubleOpen] = React.useState(false);
   const [healthOpen, setHealthOpen] = React.useState(false);
-  const [aiOpen, setAiOpen] = React.useState(false); // TODO[CL]: ONDA 4 — AI dialog
-  const [composerOpen, setComposerOpen] = React.useState(false); // TODO[CL]: ONDA 3 — composer
+  // "Perguntar ao KB" e "Novo SOP" (composer) ficam fora até a decisão B9 de [W] sobre quais
+  // vistas do protótipo entram: o botão existia e não abria nada (charter §6, sem botão morto).
 
   // Mobile pane (cats | list | reader)
   const [mobileView, setMobileView] = React.useState<'cats' | 'list' | 'reader'>(
@@ -247,8 +246,6 @@ function KbIndexV2(props: KbIndexProps) {
     setPathsOpen(false);
     setTroubleOpen(false);
     setHealthOpen(false);
-    setAiOpen(false);
-    setComposerOpen(false);
   }, []);
 
   const pickByRef = React.useCallback(
@@ -279,14 +276,14 @@ function KbIndexV2(props: KbIndexProps) {
   useKbKeyboardNav({
     paletteOpen,
     troubleOpen,
-    aiOpen,
+    aiOpen: false,
     pathsOpen,
     healthOpen,
-    composerOpen,
+    composerOpen: false,
     onOpenPalette: () => setPaletteOpen(true),
     onFocusSearch: focusSearchInput,
     onCloseAll: () => {
-      if (paletteOpen || troubleOpen || aiOpen || pathsOpen || healthOpen || composerOpen) {
+      if (paletteOpen || troubleOpen || pathsOpen || healthOpen) {
         closeAllOverlays();
       } else if (activeNode) {
         closeNode();
@@ -307,8 +304,6 @@ function KbIndexV2(props: KbIndexProps) {
     onEnter: () => {
       if (!activeNode && filteredNodes[0]) openNode(filteredNodes[0].id);
     },
-    onNewArticle: () => setComposerOpen(true),
-    onOpenAI: () => setAiOpen(true),
     onToggleFav: () => {
       if (activeNode) {
         toggleFav(activeNode.id);
@@ -324,22 +319,34 @@ function KbIndexV2(props: KbIndexProps) {
     hasActiveNode: !!activeNode,
   });
 
-  // ── Ações com toast (V1 mock; ONDA 1 vira fetch real) ─────────
-  const voteHelpful = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{id}/vote {kind:'helpful'}
-    toast.success('Voto registrado — obrigado!');
-  };
-  const voteOutdated = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{id}/vote {kind:'outdated'}
-    toast.success('Marcado como possivelmente desatualizado');
-  };
-  const reverify = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{slug}/reverify (requer kb.write)
-    toast.success('Artigo re-verificado e marcado como fresco');
-  };
-  const attachToOS = (id: number) => {
-    // TODO[CL]: ONDA 6 — POST /kb/nodes/{slug}/attach-to-current-os
-    toast.success('Artigo anexado à OS ativa');
+  // ── Ações ─────────────────────────────────────────────────────
+  // Charter §6: NUNCA afirmar sucesso de ação que não aconteceu. Voto útil/desatualizado e
+  // anexar à OS não têm backend → não são renderizados (NodeReader esconde sem o handler).
+  // Re-verificar tem rota real (kb.nodes.reverify): o sucesso só aparece depois do 2xx.
+  const [reverifying, setReverifying] = React.useState(false);
+  const reverify = async (slug: string) => {
+    if (reverifying) return;
+    setReverifying(true);
+    try {
+      const csrf =
+        (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+      const res = await fetch(`/kb/nodes/${encodeURIComponent(slug)}/reverify`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': csrf,
+        },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      toast.success('Documento confirmado como válido hoje');
+      router.reload({ only: ['nodes'] });
+    } catch {
+      toast.error('Não foi possível re-verificar. Nada foi gravado.');
+    } finally {
+      setReverifying(false);
+    }
   };
   const summarizeAI = (id: number) => {
     // TODO[CL]: ONDA 4 — POST /kb/ai/summarize/{slug}
@@ -358,8 +365,7 @@ function KbIndexV2(props: KbIndexProps) {
     toast.info('Histórico de versões — em breve (ONDA 3)');
   };
   const onEdit = () => {
-    // TODO[CL]: ONDA 3 — composer
-    setComposerOpen(true);
+    // Composer depende da decisão B9 — só avisa, não muda estado.
     toast.info('Composer — em breve (ONDA 3)');
   };
 
@@ -385,17 +391,6 @@ function KbIndexV2(props: KbIndexProps) {
               <MapIcon size={13} className="mr-1.5" />
               Trilhas
             </Button>
-            {can.ai_ask && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs text-primary"
-                onClick={() => setAiOpen(true)}
-              >
-                <Sparkles size={13} className="mr-1.5" />
-                Perguntar ao KB
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="sm"
@@ -437,17 +432,6 @@ function KbIndexV2(props: KbIndexProps) {
               <kbd className="kb-kbd mr-1.5">⌘K</kbd>
               Buscar
             </Button>
-            {can.write && (
-              <Button
-                variant="default"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={() => setComposerOpen(true)}
-              >
-                <Plus size={13} className="mr-1" />
-                Novo SOP
-              </Button>
-            )}
           </div>
         }
       />
@@ -457,8 +441,10 @@ function KbIndexV2(props: KbIndexProps) {
           Mais lido + Recentemente atualizados + Precisam revisão ja sao
           cobertos pelos 4 quadrantes do HealthPanel; Pinados é menor. */}
 
-      {/* Search bar (always-on, separado do command palette ⌘K) */}
-      <div className="relative">
+      {/* Search bar (always-on, separado do command palette ⌘K) + empresa ativa (NOVO-A).
+          Rótulo de leitura: a troca de empresa vive no CompanyPicker da Sidebar. */}
+      <div className="flex items-center gap-3">
+      <div className="relative flex-1 min-w-0">
         <Search
           size={14}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
@@ -483,6 +469,16 @@ function KbIndexV2(props: KbIndexProps) {
             ×
           </button>
         )}
+      </div>
+      {props.business?.name ? (
+        <p
+          className="shrink-0 text-xs text-muted-foreground max-w-[40%] truncate m-0"
+          data-testid="kb-buscando-em"
+          title={`Buscando em ${props.business.name}`}
+        >
+          Buscando em <span className="font-medium text-foreground">{props.business.name}</span>
+        </p>
+      ) : null}
       </div>
 
       {/* Tri-pane */}
@@ -542,10 +538,10 @@ function KbIndexV2(props: KbIndexProps) {
           onPrev={() => prevNode && openNode(prevNode.id)}
           onNext={() => nextNode && openNode(nextNode.id)}
           onToggleFav={() => activeNode && toggleFav(activeNode.id)}
-          onVoteHelpful={() => activeNode && voteHelpful(activeNode.id)}
-          onVoteOutdated={() => activeNode && voteOutdated(activeNode.id)}
-          onReverify={() => activeNode && reverify(activeNode.id)}
-          onAttachToOS={() => activeNode && attachToOS(activeNode.id)}
+          onReverify={
+            can.write && !usingMock ? () => activeNode && reverify(activeNode.slug) : undefined
+          }
+          reverifying={reverifying}
           onSummarizeAI={() => activeNode && summarizeAI(activeNode.id)}
           onPresent={onPresent}
           onPrint={onPrint}
@@ -567,15 +563,6 @@ function KbIndexV2(props: KbIndexProps) {
         nodes={baseNodes}
         categories={categories}
         onPickNode={openNode}
-        onAskAI={
-          can.ai_ask
-            ? (q) => {
-                // TODO[CL]: ONDA 4 — passar query pra AI Dialog
-                setAiOpen(true);
-                toast.info(`Perguntando à IA: "${q}" (ONDA 4)`);
-              }
-            : undefined
-        }
       />
 
       <PathsDialog
@@ -591,7 +578,6 @@ function KbIndexV2(props: KbIndexProps) {
         onOpenChange={setTroubleOpen}
         troubleshooters={troubleshooters}
         onPickByRef={pickByRef}
-        onAskAI={can.ai_ask ? () => setAiOpen(true) : undefined}
       />
 
       <HealthPanel
@@ -601,8 +587,7 @@ function KbIndexV2(props: KbIndexProps) {
         onPickNode={openNode}
       />
 
-      {/* TODO[CL]: ONDA 4 — AI Dialog (Perguntar ao KB com citações) */}
-      {/* TODO[CL]: ONDA 3 — Composer modal */}
+      {/* Perguntar ao KB e Composer: aguardam a decisão B9 de [W] (vistas do protótipo). */}
     </div>
   );
 }

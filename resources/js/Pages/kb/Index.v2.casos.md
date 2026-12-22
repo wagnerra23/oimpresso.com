@@ -140,19 +140,26 @@ Até 2026-12-22 o diálogo de **Trilhas** caía em `MOCK_PATHS` e o **Troublesho
 
 **Pronto quando:** (a) o primeiro pedido de `GET /kb` não traz `paths` nem `decision_trees` (adiadas); (b) o pedido adiado traz só as **publicadas** da empresa — trilha com os passos e o nó de cada passo, árvore com os passos em ordem; (c) nada de outra empresa (teste: empresa 98 vê a sua, a da 99 não aparece) e rascunho não aparece; (d) na tela, enquanto a prop não chegou o diálogo diz *"Carregando…"*, e sem dado diz que a empresa ainda não tem trilha/troubleshooter — nunca cai em exemplo (`MOCK_*` só vale fora do controller, `usingMock`).
 
-## Backlog — decidido, não construído (vira UC quando ganhar teste)
+## UC-KBV2-10 — Nenhuma ação afirma sucesso sem gravar; nenhum botão que não abre nada `[must]`
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-10, 5 casos; roda no job *Frontend / Vite build* do `ci.yml`.)
 
-> **Por que estes NÃO são UCs numerados ainda** (padrão `[BACKLOG]` do projeto — [how-trabalhar.md](../../../memory/how-trabalhar.md) §"Pedido de tela"): um `## UC-XX` no casos.md é **contrato executável** e o `casos-gate` (required, ADR 0264 G-2) exige teste citando o id. Os três abaixo são **decididos por [W] e documentados no charter** (§4/§6/§7), mas o **código não existe** (indicador de empresa e filtro de categoria ainda não construídos; toasts esperam de-risk bloqueado). Escrever teste pra comportamento inexistente = teste vermelho ou tautológico. Então ficam **prosa visível sem gate** — viram `UC-KBV2-10/11/12` **no mesmo PR que entregar o código + teste**. Isto NÃO é esconder: a dívida está à vista, medida, com o file:line pronto pra quem for construir.
+Até 2026-12-22 quatro ações respondiam `toast.success` sem gravar nada (voto útil, voto desatualizado, re-verificar, anexar à OS), e "Perguntar ao KB" e "Novo SOP" mudavam estado sem abrir diálogo nenhum (charter §6 Anti-hook). Agora: **re-verificar** chama `POST /kb/nodes/{slug}/reverify` (`kb.nodes.reverify`), só para quem tem `kb.write`, e diz sucesso só depois do 2xx — em erro, diz que nada foi gravado. **Voto** e **anexar à OS** não aparecem enquanto não houver backend (o `NodeReader` esconde o botão sem handler). **Perguntar ao KB**, **Novo SOP** e os atalhos `a`/`n` ficam fora até a decisão B9 de [W] (quais vistas do protótipo entram). Os "em breve" (resumo IA, apresentar, imprimir, histórico, editar) seguem como `toast.info` — avisam, não afirmam.
 
-**[BACKLOG] Nenhuma ação afirma sucesso sem persistir** (charter §6 Anti-hook · de-risk §8-bis passo 3)
-4 ações mock respondem `toast.success` de conclusão sem gravar nada: `Index.v2.tsx:322 (verificado@d4afe95)` `voteHelpful` → *"Voto registrado"* · `:326` `voteOutdated` · `:330` `reverify` → *"…marcado como fresco"* · `:334` `attachToOS`. Os honestos de referência: `toggleFav` (`:307`) **persiste** (UC-07); `summarizeAI` (`:338`) usa `toast.info('… em breve')` — o padrão certo. **Vira UC quando:** o de-risk (`toast.success`→`toast.info` sob `usingMock`) + o teste (spy no `toast`) landarem — hoje bloqueado (a tela é mock atrás do gate visual; [#4365](https://github.com/wagnerra23/oimpresso.com/pull/4365) foi fechado).
+**Pronto quando:** com `can.write` e `can.ai_ask` verdadeiros, o cabeçalho não tem "Perguntar ao KB" nem "Novo SOP"; o leitor não tem Útil/Desatualizado/Anexar a OS e tem Re-verificar; clicar faz POST na rota real e o sucesso só aparece com resposta 2xx; resposta 500 → erro, nunca sucesso; sem `kb.write`, Re-verificar não aparece.
 
-**[BACKLOG] NOVO-A — indicador da empresa ativa ao lado da busca** (charter §2-bis/§4 Goal 9 · decidido [W] 2026-07-17)
-[W]: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar."* Ao lado da busca (`Index.v2.tsx:460 (verificado@d4afe95)`), **RÓTULO** "Buscando em: «empresa ativa»" — leitura, **não** seletor. O KB herda o tenant via `SetSessionData` → global scope de `KbNode`; a troca de empresa vive no `CompanyPicker` do rodapé da Sidebar (`resources/js/Components/cockpit/Sidebar.tsx` ~L342, campo `ativa`) — duplicar seria 2º oráculo. **Não é seletor de eixo** (medido: governança biz=1 `adr=498` não vaza pra biz=4 `adr=0`; ver charter §3 + UC-05 — não há eixo pra Larissa escolher). **Vira UC quando:** o componente ler `props.business.name` e o Controller injetar o nome da sessão + teste (`render` assere "Buscando em: {name}"; troca de business troca o rótulo).
+## UC-KBV2-11 — "Buscando em «empresa»" ao lado da busca (NOVO-A)
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-11. O nome vem de `business.name`, que o `indexV2` já injeta — V6 do `KbIndexV2ContractTest`.)
 
-**[BACKLOG] NOVO-B — categoria sem documento não aparece na lateral** (charter §4 Goal 10/§6 Anti-hook · decidido [W] 2026-07-17)
-Categoria fantasma promete conteúdo que o multi-tenant nunca deixa aparecer. **Gap de código medido:** `CategorySidebar.tsx:204 (verificado@d4afe95)` faz `categories.map(renderCat)` **sem filtrar** — `renderCat` (`:101`) computa `count` mas não pula `count===0` no nível de categoria (só a **sub**categoria pula, `:158`). Correção: `categories.filter((c) => (countByCat[c.slug] ?? 0) > 0)` antes do `.map` ("Todas" sempre visível). **Vira UC quando:** a mudança de código + teste que **conta os `<li>` RENDERIZADOS** (não a prop — é a prova contra "tela vazia passa verde"): categoria X sem nó ausente do DOM, Y com nó presente. Seed em **biz=99** fictício.
+[W] 2026-07-17: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar."* Rótulo de **leitura** ao lado da busca, lido de `props.business.name` (empresa ativa da sessão). Não é seletor: a troca de empresa vive no `CompanyPicker` da Sidebar (charter §2-bis/§6).
 
+**Pronto quando:** a tela mostra "Buscando em «nome da empresa»" e não renderiza nenhum seletor de empresa (`combobox`).
+
+## UC-KBV2-12 — Categoria sem documento não aparece na lateral (NOVO-B)
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-12; conta o que está **renderizado** na lateral, não a prop.)
+
+Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo de empresa nunca libera (charter §6). `CategorySidebar` agora filtra `count > 0` antes de renderizar; "Tudo" sempre fica. Com o `category_id` NULL na quase totalidade dos nós (charter §3), a lateral pode mostrar só "Tudo" — é o comportamento certo, não um defeito.
+
+**Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
 ---
 
 > **Decisão pendente (metabolismo — charter §7):**
