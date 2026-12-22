@@ -2207,8 +2207,19 @@ class HealthCheckCommand extends Command
             || stripos($message, 'command denied') !== false;
     }
 
-    /** Cota de armazenamento do DB no plano (MB). Override via config jana.db_quota_mb. */
-    public const DB_QUOTA_MB_DEFAULT = 6144;
+    /**
+     * Cota de armazenamento do DB no plano Hostinger (MB).
+     *
+     * Era 6144 (cota do plano em 2026-06). Em 2026-12-22 o banco bateu o limite
+     * de 2 GB do plano atual e o Hostinger cortou a escrita às 05:30 — com este
+     * check VERDE, porque media 2766 MB contra 6144 (45%). A chave
+     * `jana.db_quota_mb` nunca foi declarada em nenhum config, então o default
+     * aqui é o valor que vale em produção: troque-o quando o plano mudar.
+     */
+    public const DB_QUOTA_MB_DEFAULT = 2048;
+
+    /** 85% de 2048 MB = ~1741 MB: o alerta acende uns 300 MB antes do corte. */
+    public const DB_QUOTA_WARN_PCT_DEFAULT = 85;
 
     /**
      * Check 10c — DB storage quota (a CAUSA do incidente 2026-06-21).
@@ -2238,7 +2249,7 @@ class HealthCheckCommand extends Command
 
         try {
             $quotaMb = (int) config('jana.db_quota_mb', self::DB_QUOTA_MB_DEFAULT);
-            $warnPct = (int) config('jana.db_quota_warn_pct', 90);
+            $warnPct = (int) config('jana.db_quota_warn_pct', self::DB_QUOTA_WARN_PCT_DEFAULT);
             $usedMb = (float) (DB::selectOne(
                 'SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 1) mb
                    FROM information_schema.tables WHERE table_schema = DATABASE()'
@@ -2252,7 +2263,7 @@ class HealthCheckCommand extends Command
                 'value' => "{$usedMb}MB ({$pct}%)",
                 'threshold' => "< {$warnPct}% de {$quotaMb}MB",
                 'message' => $exceeded
-                    ? "ALERTA cota: DB em {$usedMb}MB ({$pct}% de {$quotaMb}MB) — ao bater 100% o Hostinger REVOGA INSERT/UPDATE e a escrita morre (incidente 2026-06-21). Liberar espaço / mover histórico pro CT 100."
+                    ? "ALERTA cota: DB em {$usedMb}MB ({$pct}% de {$quotaMb}MB) — ao bater 100% o Hostinger REVOGA INSERT/UPDATE e a escrita morre (incidentes 2026-06-21 e 2026-12-22). Liberar espaço / mover histórico pro CT 100; a maior tabela costuma ser mcp_cc_messages (ver team-mcp:retention-prune)."
                     : "DB em {$usedMb}MB ({$pct}% da cota {$quotaMb}MB)",
             ];
         } catch (\Throwable $e) {

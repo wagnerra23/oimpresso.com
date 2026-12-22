@@ -143,6 +143,14 @@ export const FIN_TROUBLES: TroubleTree[] = [
   },
 ];
 
+/** Tom de cada guia pelos tokens do DS, com par claro e escuro. */
+const TOM: Record<TroubleHue, string> = {
+  25: 'var(--color-destructive-fg)',
+  60: 'var(--color-warning-fg)',
+  145: 'var(--color-success-fg)',
+  240: 'var(--color-info-fg)',
+};
+
 interface FinTroubleshooterDialogProps {
   open: boolean;
   onClose: () => void;
@@ -213,7 +221,7 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
                 key={t.id}
                 type="button"
                 className="fin-trouble-card"
-                style={{ '--tr-hue': t.hue } as React.CSSProperties}
+                style={{ '--tr-tom': TOM[t.hue] } as React.CSSProperties}
                 onClick={() => { setActiveId(t.id); setStepIdx(0); setResolution(null); }}
               >
                 <div className="fin-trouble-card-h">
@@ -231,7 +239,7 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
           <div className="fin-trouble-flow">
             <div className="fin-trouble-flow-h">
               <button type="button" className="fin-trouble-back" onClick={handleBackToList}>← Voltar</button>
-              <h3 style={{ '--tr-hue': active.hue } as React.CSSProperties}>{active.title}</h3>
+              <h3 style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>{active.title}</h3>
               <small>Passo {stepIdx + 1} de {active.steps.length}</small>
             </div>
             <div className="fin-trouble-step">
@@ -248,10 +256,10 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
           <div className="fin-trouble-resolution">
             <div className="fin-trouble-flow-h">
               <button type="button" className="fin-trouble-back" onClick={handleBackToList}>← Lista</button>
-              <h3 style={{ '--tr-hue': active.hue } as React.CSSProperties}>{active.title}</h3>
+              <h3 style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>{active.title}</h3>
             </div>
             <div className="fin-trouble-fix">
-              <span className="fin-trouble-fix-ic" style={{ '--tr-hue': active.hue } as React.CSSProperties}>✓</span>
+              <span className="fin-trouble-fix-ic" style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>✓</span>
               <p>{resolution}</p>
             </div>
             <div className="fin-trouble-footer">

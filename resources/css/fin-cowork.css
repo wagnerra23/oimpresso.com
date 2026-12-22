@@ -59,7 +59,7 @@
   height: 28px;
   border-radius: 6px;
   border: 1px solid var(--fin-line);
-  background: white;
+  background: var(--surface);
   color: var(--fin-text);
   font-family: inherit;
   font-size: var(--fs-2);
@@ -68,8 +68,8 @@
   transition: all var(--t-1) var(--ease);
   white-space: nowrap;
 }
-.fin-cowork .fin-curadoria .fin-btn:hover { background: var(--fin-bg-soft); border-color: oklch(0.85 0.005 240); }
-.fin-cowork .fin-curadoria .fin-btn.on { background: oklch(0.95 0.04 240); border-color: oklch(0.55 0.13 240); color: oklch(0.36 0.13 240); }
+.fin-cowork .fin-curadoria .fin-btn:hover { background: var(--fin-bg-soft); border-color: var(--fin-line); }
+.fin-cowork .fin-curadoria .fin-btn.on { background: var(--color-info-soft); border-color: var(--color-info); color: var(--color-info-fg); }
 .fin-cowork .fin-curadoria .fin-btn.primary {
   background: var(--accent);
   color: white;
@@ -92,9 +92,9 @@
    - present (▶ Apresentar) → azul oklch 240 (read-only mode, antes 145 verde ❌) */
 /* Onda 12.4 (2026-05-19) — cores semânticas paridade canon EXATA via DOM
    forensics (chroma 0.13 não 0.18, ai hue 295 não 280): */
-.fin-cowork .fin-curadoria .fin-btn-ai { color: oklch(0.42 0.13 295); }
-.fin-cowork .fin-curadoria .fin-btn-trilha { color: oklch(0.42 0.13 145); }
-.fin-cowork .fin-curadoria .fin-btn-present { color: oklch(0.42 0.13 240); }
+.fin-cowork .fin-curadoria .fin-btn-ai { color: var(--color-primary); }
+.fin-cowork .fin-curadoria .fin-btn-trilha { color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-btn-present { color: var(--color-info-fg); }
 /* Onda 7c — badge inline no botão (ex: "📄 Imprimir 3★") */
 .fin-cowork .fin-curadoria .fin-btn-badge {
   display: inline-flex;
@@ -104,8 +104,8 @@
   padding: 0 5px;
   height: 16px;
   border-radius: 8px;
-  background: oklch(0.93 0.10 75);
-  color: oklch(0.42 0.13 75);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-fg);
   margin-left: 4px;
   line-height: 1;
 }
@@ -386,9 +386,9 @@
 .fin-cowork .fin-curadoria .fin-filter-toggle:hover { background: var(--fin-bg-soft); }
 .fin-cowork .fin-curadoria .fin-filter-toggle input { display: none; }
 .fin-cowork .fin-curadoria .fin-filter-toggle.on.warn {
-  background: oklch(0.96 0.07 60);
-  border-color: oklch(0.65 0.18 60);
-  color: oklch(0.42 0.18 60);
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning-fg);
   font-weight: 600;
 }
 /* Density (3-button toggle) */
@@ -452,28 +452,20 @@
  * background sólido + border-top sólida = sensação "barra colada".
  * ───────────────────────────────────────────────────────────── */
 .fin-cowork .fin-curadoria .fin-footer-tips {
-  /* Wagner 2026-05-20: era fixed left:0 right:0 ocupando largura inteira
-     (cobria sidebar). Canon real (erp-shell/financeiro-app.jsx:669):
-     'sticky bottom-0 mx-6 mb-4 mt-3 rounded-md border bg-white shadow-sm'.
-     Sticky no scroll parent (.main-body) respeita layout do AppShellV2. */
+  /* [W] 2026-12-22: a barra flutuava (bottom 16px + margem lateral) e as contas apareciam
+     por baixo e em volta dela. Agora encosta no fim da área rolável, de ponta a ponta. */
   position: sticky;
-  bottom: 16px;
-  margin: 12px 24px 16px;
+  bottom: 0;
+  margin: 12px 0 0;
   padding: 0 16px;
-  height: 48px;
-  /* Fidelidade [W] 2026-07-10 (fingerprint CLARO-NO-DARK): a barra rendia BRANCA
-     no dark (rgb 255,255,255 medido). Proto (financeiro-page.jsx FooterBar):
-     bg-[var(--surface)] + border var(--border) — faixa escura integrada no dark.
-     Light continua branco (--surface = #fff no tema claro). */
-  background: var(--surface, white);
-  border: 1px solid var(--fin-line);
-  border-radius: 6px;
-  box-shadow: var(--sh-1);
+  min-height: 48px;
+  background: var(--bg-2, var(--fin-bg-soft));
+  border-top: 1px solid var(--fin-line);
   font-size: var(--fs-3);
-  color: var(--fin-text-mute);
+  color: var(--color-muted-foreground);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
   flex-wrap: wrap;
   z-index: 30;
 }
@@ -494,6 +486,8 @@
   font-weight: 700;
   color: var(--fin-text);
 }
+.fin-cowork .fin-curadoria .fin-footer-tips .fin-footer-summary b.fin-num-pos { color: var(--pos, var(--color-success-fg)); }
+.fin-cowork .fin-curadoria .fin-footer-tips .fin-footer-summary b.fin-num-neg { color: var(--neg, var(--color-destructive-fg)); }
 .fin-cowork .fin-curadoria .fin-footer-tips .fin-footer-sep {
   color: var(--fin-text-mute);
   opacity: 0.55;
@@ -506,7 +500,7 @@
   padding: 1px 5px;
   border-radius: 3px;
   /* Proto usa var(--sunken) no kbd — equivalente cockpit é --bg-2 (theme-aware). */
-  background: var(--bg-2, oklch(0.965 0.004 90));
+  background: var(--surface);
   border: 1px solid var(--fin-line);
   color: var(--fin-text);
 }
@@ -773,27 +767,27 @@
    - specificity alta via .fin-curadoria .fin-toolbar .fin-filter-group (vence sem !important);
    - appearance:none → vira box plano que HONRA border/padding (input date nativo
      do Chrome não honrava do mesmo jeito que o <select> adjacente que usa appearance:none);
-   - cores LITERAIS (oklch, sem var, sem hex) → borda sempre visível. */
+   - cores por token do DS (2026-12-22): a caixa acompanha o tema claro e o escuro. */
 .fin-curadoria .fin-toolbar .fin-filter-group input[type="date"],
 .fin-curadoria .fin-toolbar input.fin-date-input,
 .fin-cowork .fin-toolbar input.fin-date-input {
   -webkit-appearance: none; appearance: none;
   display: inline-flex; align-items: center;
   height: 30px; padding: 4px 10px;
-  border: 1px solid oklch(0.80 0.01 80);
+  border: 1px solid var(--color-input);
   border-radius: 6px;
-  background: oklch(1 0 0);
-  color: oklch(0.40 0.01 80);
+  background: var(--surface);
+  color: var(--fin-text);
   font-size: var(--fs-2); font-weight: 500; font-family: inherit; line-height: 1.4;
   box-sizing: border-box; cursor: pointer; transition: border-color var(--t-1) var(--ease);
 }
 .fin-curadoria .fin-toolbar .fin-filter-group input[type="date"]:hover,
 .fin-curadoria .fin-toolbar input.fin-date-input:hover {
-  border-color: oklch(0.70 0.01 80);
+  border-color: var(--color-ring);
 }
 .fin-curadoria .fin-toolbar .fin-filter-group input[type="date"]:focus-visible,
 .fin-curadoria .fin-toolbar input.fin-date-input:focus-visible {
-  outline: 2px solid oklch(0.55 0.15 295); outline-offset: 1px;
+  outline: 2px solid var(--color-ring); outline-offset: 1px;
 }
 .fin-curadoria .fin-toolbar .fin-filter-group input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: .5; cursor: pointer; margin-left: 2px;
@@ -807,17 +801,17 @@
 .fin-curadoria .fin-toolbar select.fin-filter-select {
   -webkit-appearance: none; appearance: none;
   height: 30px; padding: 4px 28px 4px 10px;
-  border: 1px solid oklch(0.80 0.01 80);
+  border: 1px solid var(--color-input);
   border-radius: 6px;
-  background-color: oklch(1 0 0);
-  color: oklch(0.40 0.01 80);
+  background-color: var(--surface);
+  color: var(--fin-text);
   font-size: var(--fs-2); font-weight: 500; font-family: inherit; line-height: 1.4;
   box-sizing: border-box; cursor: pointer; transition: border-color var(--t-1) var(--ease);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='gray' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   background-repeat: no-repeat;
   background-position: right 9px center;
 }
-.fin-curadoria .fin-toolbar select.fin-filter-select:hover { border-color: oklch(0.70 0.01 80); }
+.fin-curadoria .fin-toolbar select.fin-filter-select:hover { border-color: var(--color-ring); }
 .fin-cowork .fin-toolbar .fin-date-sep {
   color: var(--text-mute); font-size: var(--fs-2); padding: 0 1px; user-select: none;
 }

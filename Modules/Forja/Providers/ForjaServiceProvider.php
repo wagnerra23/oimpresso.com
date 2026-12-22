@@ -7,6 +7,7 @@ use Modules\Forja\Console\Commands\BriefHealthCommand;
 use Modules\Forja\Console\Commands\RotateTokenCommand;
 use Modules\Forja\Console\Commands\HandoffIngestCommand;
 use Modules\Forja\Console\Commands\CcSecretSweepCommand;
+use Modules\Forja\Console\Commands\TeamMcpRetentionPruneCommand;
 use Modules\Forja\Console\Commands\ForjaHealthCommand;
 use Modules\Forja\Console\Commands\HandoffStaleAlertCommand;
 use Modules\Forja\Console\Commands\GenerateBriefCommand;
@@ -70,6 +71,9 @@ class ForjaServiceProvider extends ServiceProvider
                 // (paga a divida do UPDATE direto em prod de 2026-09-16 - regra
                 // Tier 0 mexeu-registra). Dry-run por padrao.
                 CcSecretSweepCommand::class,
+                // Retencao de mcp_cc_messages/mcp_cc_blobs (incidente 2026-12-22:
+                // banco passou de 2 GB no Hostinger). So conta com a flag desligada.
+                TeamMcpRetentionPruneCommand::class,
                 // Ex-Modules/Brief (ADR 0091) — absorvido em 2026-07-30. Os dois
                 // primeiros têm schedule em live (app/Console/Kernel.php):
                 // brief:generate 6x/dia e skills:tier-review trimestral. A
@@ -124,6 +128,14 @@ class ForjaServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(
             __DIR__ . '/../Config/brief-retention.php',
             'brief'
+        );
+
+        // Prazo de retencao do corpus MCP (retention-mcp.php). Ate 2026-12-22 o
+        // arquivo nao era carregado por ninguem: so o teste de LGPD o lia por
+        // require. Lido por team-mcp:retention-prune.
+        $this->mergeConfigFrom(
+            __DIR__ . '/../Config/retention-mcp.php',
+            'retention_mcp'
         );
 
         // Registro do ADS, recebido em 2026-07-31 JUNTO com as classes
