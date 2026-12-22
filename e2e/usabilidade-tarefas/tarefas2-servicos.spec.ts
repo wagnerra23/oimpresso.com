@@ -12,7 +12,7 @@ import { Medidor } from './medidor';
 //    a ação é crítica (is_critical no FSM) · ir ao título que a conclusão gerou (UC-OSH-09).
 //  T28 = 5: aba Concluídas (UC-JSIDX) · abrir a OS · ir ao título dela · "Recebi" · confirmar (baixa da T2/T20).
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
 /** VisregJornadaServicosSeeder::USER_ATENDENTE — vê as OS, não fatura e não abre o Financeiro. */

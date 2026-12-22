@@ -15,7 +15,7 @@ import { Medidor } from './medidor';
 //    (resolução antes da quantidade), UC-DVREG-19 (causa obrigatória), UC-DVREG-10/12 (vale) e UC-DVREG-23
 //    (abrir a venda da troca); o crédito se abate sozinho por Sells/Create.casos.md UC-SADI-02.
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
 const VENDA = 'UX98-TROCA';

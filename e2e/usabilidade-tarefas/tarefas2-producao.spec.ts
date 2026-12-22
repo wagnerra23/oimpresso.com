@@ -15,7 +15,7 @@ import { Medidor } from './medidor';
 //     (a emissão já aceita ?transaction_id=, US-NFSE-009).
 // NFS-e: só homologação e só até a prévia; o botão "Emitir NFSe" nunca é clicado.
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
 /** 98 sem os papéis: vê compras e OS da gráfica, não confere material, não aponta e não emite nota. */
