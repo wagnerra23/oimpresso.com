@@ -14,6 +14,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [Edit]
   divergence_from_blueprint: "form de edição completo (blueprint mostra apenas drawer-detail)"
+related_runbook: memory/requisitos/Repair/RUNBOOK-jobsheet-edit.md
 ---
 
 # Page Charter — /repair/job-sheet/{id}/edit

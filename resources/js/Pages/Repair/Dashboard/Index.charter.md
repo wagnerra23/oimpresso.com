@@ -9,6 +9,7 @@ parent_module: Repair
 parent_capterra: memory/requisitos/Repair/CAPTERRA-FICHA.md
 related_adrs: [101]
 tier: A
+related_runbook: memory/requisitos/Repair/RUNBOOK-repair-dashboard.md
 ---
 
 # Page Charter — /repair/dashboard

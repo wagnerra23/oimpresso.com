@@ -8,7 +8,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/repair/show.blade.php` |
-| Inertia branch | `RepairController::show($id)` linha ~862 (NOVO) |
+| Inertia branch | `RepairController::show($id)` linha 646 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) |
 | Flag | `MWART_REPAIR_SHOW` |
 
 ## F1 PLAN
