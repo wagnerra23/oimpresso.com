@@ -31,6 +31,13 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php` — `UC-EKBC-02 · …`
 - **Regressão que defende:** charter §Goals *"Para tipo `knowledge_base`: seletor Compartilhar com"* + Non-Goal *"NÃO cria nó em outro business"*.
 
+## UC-EKBC-03 · Sem acesso ao livro, criar item dentro dele é barrado `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colega fora da lista de acesso de um livro restrito.
+- **Aceite:** Dado um livro `only_with` e eu fora da lista · Quando abro `create?parent=` com a seção dele e envio `POST` com `parent_id` do livro · Então os dois respondem 403 e nada é criado · E um colega da lista cria a seção (controle), com tipo `section`.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBC-03 · …`
+- **Regressão que defende:** decisão [W] 2026-12-22 na B2 da auditoria do Essentials, *"Sim, barrar"*: o livro restrito barra também quem chega pelo link, com a mesma regra da lista (público, criado por mim ou eu na lista de acesso do livro de topo), mais o administrador da empresa.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

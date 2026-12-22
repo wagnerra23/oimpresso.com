@@ -31,6 +31,13 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php` — `UC-EKBE-02 · …`
 - **Regressão que defende:** charter Non-Goal *"NÃO edita nó de outro business"* (ADR 0093).
 
+## UC-EKBE-03 · Sem acesso ao livro, editar, salvar e apagar pelo link são barrados `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colega fora da lista de acesso de um livro restrito, que sabe o id de um nó dele.
+- **Aceite:** Dado um livro `only_with` com seção e artigo, e eu fora da lista · Quando abro a edição dos três, envio `PUT` no artigo e `DELETE` na seção · Então tudo responde 403, o título não muda e os três nós seguem no banco · E um colega da lista não apaga a seção que não escreveu (403) · E o administrador apaga o artigo e o autor apaga a seção (controle) · E num livro de outra empresa abrir, editar, salvar e apagar respondem 404 e o livro segue no banco.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBE-03 · …`
+- **Regressão que defende:** decisão [W] 2026-12-22 na B2 da auditoria do Essentials, *"Sim, barrar"*: o livro restrito barra também quem chega pelo link, com a mesma regra da lista (público, criado por mim ou eu na lista de acesso do livro de topo), mais o administrador da empresa.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
