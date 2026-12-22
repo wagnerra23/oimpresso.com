@@ -240,6 +240,7 @@ jobs:
             Modules/KB/Tests/Feature/CrossTenantIsolationTest.php \
             Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php \
             Modules/KB/Tests/Feature/KbAiAuditEnumContratoTest.php \
+            Modules/KB/Tests/Feature/KbAuditPiiEModeracaoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php \
