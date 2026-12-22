@@ -88,7 +88,7 @@ it('UC-FORJA-03 · a entry "Forja" chega ao shell.menu como link único do grupo
     $user = forjaSidebarUsuario();
     forjaSidebarInstalacaoDeProducao();
 
-    $resp = $this->actingAs($user)->get('/forja');
+    $resp = $this->actingAs($user)->get('/forja/triagem');
     $resp->assertOk();
 
     $menu = (array) data_get($resp->viewData('page'), 'props.shell.menu', []);
@@ -111,8 +111,8 @@ it('UC-FORJA-03 · a entry "Forja" chega ao shell.menu como link único do grupo
     expect($entry)->not->toHaveKey('ghosts');
     expect($entry)->not->toHaveKey('shortcut');
 
-    // "leva ao cockpit": o href resolve pra landing do hub, a Triagem.
-    expect(Route::getRoutes()->match(Request::create('/forja', 'GET'))->getName())->toBe('forja.triagem');
+    // O href resolve pra porta da Forja, que leva às Decisões do dia (UC-FORJA-20).
+    expect(Route::getRoutes()->match(Request::create('/forja', 'GET'))->getName())->toBe('forja.entrada');
 });
 
 it('UC-MOTOR-395 · quem cuida do financeiro acha "Conferir cobranças" no grupo Finanças e a tela abre', function () {
