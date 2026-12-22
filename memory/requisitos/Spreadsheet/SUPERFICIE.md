@@ -100,7 +100,7 @@ module: Spreadsheet
 - 12 em [Modules/Spreadsheet/Tests/Feature/](../../../Modules/Spreadsheet/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 36
+## Demais arquivos (manifestos, docs, assets e misc) — 37
 
 - [.gitkeep](../../../Modules/Spreadsheet/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Spreadsheet/Console/.gitkeep)
@@ -138,3 +138,4 @@ module: Spreadsheet
 - [composer.json](../../../Modules/Spreadsheet/composer.json)
 - [module.json](../../../Modules/Spreadsheet/module.json)
 - [SCOPE.md](../../../memory/requisitos/Spreadsheet/SCOPE.md)
+- [luckysheetCdn.ts](../../../resources/js/Pages/Spreadsheet/_components/luckysheetCdn.ts)
