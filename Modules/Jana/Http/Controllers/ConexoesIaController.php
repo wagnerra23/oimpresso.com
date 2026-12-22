@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -78,7 +79,7 @@ class ConexoesIaController extends Controller
                 'id'        => (int) $l->id,
                 'nome'      => (string) $l->name,
                 'pessoa'    => trim($l->first_name.' '.$l->last_name),
-                'usado_em'  => $l->last_used_at ? now()->parse($l->last_used_at)->toIso8601String() : null,
+                'usado_em'  => $l->last_used_at ? Carbon::parse($l->last_used_at)->toIso8601String() : null,
                 'vale_ate'  => $l->expires_at ? substr((string) $l->expires_at, 0, 10) : null,
                 'consultas' => (int) ($uso[$l->id] ?? 0),
             ])->values()->all(),
