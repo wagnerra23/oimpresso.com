@@ -159,6 +159,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/CaixaVendasFontesTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/EmpresaInteiraFontesTest.php
 # UC-MOTOR-499: mensalidade paga sem NFS-e vira cartão fiscal (tabelas sintéticas em sqlite, como as irmãs acima).
 Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php
+# UC-MOTOR-509: mensalidade que ficou sem boleto vira cartão do Financeiro (mesmas tabelas sintéticas).
+Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
 # Fase 3: ações com envio desligado, leitor de respostas, pesos entre empresas, relatório mensal, conversa.
 Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php

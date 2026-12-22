@@ -305,6 +305,7 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 - **Aceite:** Com as duas chaves ligadas, `rb:emitir-boletos` emite o boleto da fatura em aberto que vence
   de hoje a 10 dias, com o valor e o vencimento dela. Fatura que já teve cobrança (mesmo cancelada),
   vencida, longe do vencimento ou de assinatura pausada fica de fora. `--dry-run` não chama o banco.
+  A exceção é o boleto que **não saiu** (UC-RBFAT-27 e 28).
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-22`.
 - **Contrato:** US-RECURRINGBILLING-003 · régua de atraso (UC-CRREG-24).
 - **Status: 🧪**
@@ -315,6 +316,44 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 - **Aceite:** Sem a lista de empresas, sem a chave do boleto, ou pedindo uma empresa fora da lista, nada é
   emitido. As duas chaves nascem desligadas (ligar é decisão [W]: o banco cobra tarifa).
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-23`.
+- **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-27 · Boleto recusado pelo banco volta à fila, com limite · `must` `[V0]`
+- **Aceite:** Quando o banco lê o pedido e diz não, a cobrança fica com erro e guarda o motivo (sem o dado do
+  cliente que foi recusado). A rotina tenta de novo no dia seguinte e para depois de três recusas. O botão
+  "Gerar boleto" continua podendo.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-27`.
+- **Contrato:** US-RECURRINGBILLING-003 · muda em parte a regra que deixava a cobrança com erro de fora.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-28 · Banco sem resposta: pergunta antes de emitir outro · `must` `[V0]`
+- **Aceite:** Se o banco não respondeu, a próxima emissão pergunta a ele primeiro. O boleto saiu: a cobrança
+  recebe os dados dele e nenhum outro é pedido. Não saiu, com a lista inteira na mão: emite um. Na dúvida
+  (banco fora do ar, lista incompleta, dois iguais, valor diferente, pedido de menos de 15 minutos): não emite.
+  Só o Inter tem essa consulta; nos outros bancos a rotina não reemite.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-28`.
+- **Contrato:** US-RECURRINGBILLING-003.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-29 · Boleto cancelado não volta sozinho · `must` `[V0]`
+- **Aceite:** Cancelado por gente aqui ou direto no banco, a rotina não emite outro. Segunda via é ato de gente.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-29`.
+- **Contrato:** US-RECURRINGBILLING-003.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-30 · A recusa e o boleto de uma empresa não valem para a outra · `must` `[T0]`
+- **Aceite:** Recusas da empresa 99 não seguram a 98. Com as duas na mesma conta do banco, o boleto da 99 não é
+  adotado pela 98.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-30`.
 - **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
 - **Status: 🧪**
 

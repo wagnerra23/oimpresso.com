@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 645 arquivos em 16 papéis.
+**Total mapeado:** 647 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -73,7 +73,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 197
+## Services — 198
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -165,6 +165,7 @@ module: Forja
 - [FalhaDoEnvio.php](../../../Modules/Forja/Services/Motor/FalhaDoEnvio.php)
 - [ArteEsperandoAprovacaoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/ArteEsperandoAprovacaoFonte.php)
 - [AtrasoPrevistoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/AtrasoPrevistoFonte.php)
+- [BoletoDaMensalidadeFonte.php](../../../Modules/Forja/Services/Motor/Fontes/BoletoDaMensalidadeFonte.php)
 - [CertificadoVencendoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/CertificadoVencendoFonte.php)
 - [ClienteInsatisfeitoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/ClienteInsatisfeitoFonte.php)
 - [ClienteParadoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/ClienteParadoFonte.php)
@@ -542,11 +543,11 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 132
+## Testes (Pest) — 133
 
 - 77 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
 - 45 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
-- 6 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
+- 7 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 2 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
