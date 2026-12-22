@@ -119,7 +119,11 @@ class ImportacaoController extends Controller
             ]);
         }
 
-        $path = $arquivo->store("ponto/importacoes/{$businessId}", 'local');
+        // Disco PRIVADO (LGPD Art. 46) — o `local` deste app é public/uploads (UC-IMPCRE-04).
+        $path = $arquivo->store("ponto/importacoes/{$businessId}", Importacao::discoPrivado());
+        if ($path === false) {
+            return back()->withErrors(['arquivo' => 'Não foi possível guardar o arquivo. Tente de novo.']);
+        }
 
         $importacao = Importacao::create([
             'business_id'    => $businessId,
@@ -213,9 +217,21 @@ class ImportacaoController extends Controller
         ]);
     }
 
-    public function baixarOriginal(int $id)
+    /**
+     * Baixa o AFD original — só quem importa AFD (`ponto.importacoes.manage`), UC-IMPCRE-04.
+     * Filtro explícito por empresa além do global scope (ADR 0093): de outra empresa → 404.
+     */
+    public function baixarOriginal(Request $request, int $id)
     {
-        $importacao = Importacao::findOrFail($id);
-        return Storage::download($importacao->arquivo_path, $importacao->nome_arquivo);
+        $businessId = session('business.id') ?: $request->user()->business_id;
+        $importacao = Importacao::where('business_id', $businessId)->findOrFail($id);
+
+        $user = $request->user();
+        abort_unless($user->can('superadmin') || $user->can('ponto.importacoes.manage'), 403, 'Só quem importa AFD pode baixar o arquivo original.');
+
+        $disco = $importacao->discoDoArquivo();
+        abort_unless(Storage::disk($disco)->exists($importacao->arquivo_path), 404);
+
+        return Storage::disk($disco)->download($importacao->arquivo_path, $importacao->nome_arquivo);
     }
 }

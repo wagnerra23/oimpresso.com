@@ -102,7 +102,7 @@ class AfdParserService
             'iniciado_em' => now(),
         ]);
 
-        $caminho = Storage::path($importacao->arquivo_path);
+        $caminho = $importacao->caminhoAbsoluto(); // disco privado (lote 0.5)
         $handle = @fopen($caminho, 'r');
         if (!$handle) {
             $importacao->update([

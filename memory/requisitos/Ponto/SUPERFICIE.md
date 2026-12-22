@@ -103,9 +103,10 @@ module: Ponto
 - [ProcessarImportacaoAfdJob.php](../../../Modules/Ponto/Jobs/ProcessarImportacaoAfdJob.php)
 - [ReapurarDiaJob.php](../../../Modules/Ponto/Jobs/ReapurarDiaJob.php)
 
-## Console / Commands — 8
+## Console / Commands — 9
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
+- [AfdMoverPrivadoCommand.php](../../../Modules/Ponto/Console/Commands/AfdMoverPrivadoCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
 - [DemoRevisorCommand.php](../../../Modules/Ponto/Console/Commands/DemoRevisorCommand.php)
 - [DemoSmokeCommand.php](../../../Modules/Ponto/Console/Commands/DemoSmokeCommand.php)
