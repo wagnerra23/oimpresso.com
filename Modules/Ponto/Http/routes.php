@@ -39,13 +39,20 @@ Route::group(
         Route::get('/espelho/{colaborador}/imprimir', 'EspelhoController@imprimir')->whereNumber('colaborador')->name('ponto.espelho.imprimir');
 
         // 3. Aprovações
+        // Toda DECISÃO exige `ponto.aprovacoes.manage` ([W] 2026-12-22, "Sim, exigir"). Antes só
+        // o `recusarMobile` exigia; aprovar, rejeitar, lote e validar passavam com `ponto.access`
+        // e a permissão só escondia a aba. A lista segue com `ponto.access`.
         Route::get('/aprovacoes', 'AprovacaoController@index')->name('ponto.aprovacoes.index');
-        Route::post('/aprovacoes/{id}/aprovar', 'AprovacaoController@aprovar')->name('ponto.aprovacoes.aprovar');
-        Route::post('/aprovacoes/{id}/rejeitar', 'AprovacaoController@rejeitar')->name('ponto.aprovacoes.rejeitar');
-        Route::post('/aprovacoes/lote', 'AprovacaoController@aprovarEmLote')->name('ponto.aprovacoes.lote');
+        Route::post('/aprovacoes/{id}/aprovar', 'AprovacaoController@aprovar')
+            ->middleware('can:ponto.aprovacoes.manage')->name('ponto.aprovacoes.aprovar');
+        Route::post('/aprovacoes/{id}/rejeitar', 'AprovacaoController@rejeitar')
+            ->middleware('can:ponto.aprovacoes.manage')->name('ponto.aprovacoes.rejeitar');
+        Route::post('/aprovacoes/lote', 'AprovacaoController@aprovarEmLote')
+            ->middleware('can:ponto.aprovacoes.manage')->name('ponto.aprovacoes.lote');
         // Fila do gestor do REP-P (thread 06): validar = trilha · recusar = anulação (D3).
-        // Recusar tem efeito jurídico e exige `ponto.aprovacoes.manage` ([W] 2026-09-29).
-        Route::post('/aprovacoes/mobile/{id}/validar', [\Modules\Ponto\Http\Controllers\AprovacaoController::class, 'validarMobile'])->name('ponto.aprovacoes.mobile.validar');
+        Route::post('/aprovacoes/mobile/{id}/validar', [\Modules\Ponto\Http\Controllers\AprovacaoController::class, 'validarMobile'])
+            ->middleware('can:ponto.aprovacoes.manage')
+            ->name('ponto.aprovacoes.mobile.validar');
         Route::post('/aprovacoes/mobile/{id}/recusar', [\Modules\Ponto\Http\Controllers\AprovacaoController::class, 'recusarMobile'])
             ->middleware('can:ponto.aprovacoes.manage')
             ->name('ponto.aprovacoes.mobile.recusar');
@@ -88,10 +95,14 @@ Route::group(
             'edit'    => 'ponto.escalas.edit',
             'update'  => 'ponto.escalas.update',
             'destroy' => 'ponto.escalas.destroy',
-        ])->whereNumber('escala');
+        ])->whereNumber('escala')
+            // Criar, editar e remover escala exige `ponto.configuracoes.manage` ([W] 2026-12-22),
+            // a mesma permissão da aba no topnav. A lista segue com `ponto.access`.
+            ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:ponto.configuracoes.manage');
         // D-ESC-TURNOS ([W] 2026-09-14, escopo liberado em 2026-12-15): os turnos da escala
         // são editados na própria tela de edição; o PUT troca o conjunto inteiro de uma vez.
-        Route::put('/escalas/{id}/turnos', 'EscalaController@turnos')->whereNumber('id')->name('ponto.escalas.turnos');
+        Route::put('/escalas/{id}/turnos', 'EscalaController@turnos')->whereNumber('id')
+            ->middleware('can:ponto.configuracoes.manage')->name('ponto.escalas.turnos');
 
         // 7. Importações
         // `{id}` é numérico no router: sem isso `/importacoes/create` (a rota de criação é
@@ -119,7 +130,9 @@ Route::group(
 
         // 8. Relatórios
         Route::get('/relatorios', 'RelatorioController@index')->name('ponto.relatorios.index');
-        Route::get('/relatorios/{chave}', 'RelatorioController@gerar')->name('ponto.relatorios.gerar');
+        // Gerar/baixar relatório exige `ponto.relatorios.view` ([W] 2026-12-22). O catálogo segue aberto.
+        Route::get('/relatorios/{chave}', 'RelatorioController@gerar')
+            ->middleware('can:ponto.relatorios.view')->name('ponto.relatorios.gerar');
 
         // 8b. Conformidade CLT — somente leitura (ADR 0413 D0). FQCN: rule routes.md.
         Route::get('/conformidade', [\Modules\Ponto\Http\Controllers\ConformidadeController::class, 'index'])
@@ -128,7 +141,9 @@ Route::group(
         // 9. Colaboradores
         Route::get('/colaboradores', 'ColaboradorController@index')->name('ponto.colaboradores.index');
         Route::get('/colaboradores/{id}/editar', 'ColaboradorController@edit')->whereNumber('id')->name('ponto.colaboradores.edit');
-        Route::put('/colaboradores/{id}', 'ColaboradorController@update')->name('ponto.colaboradores.update');
+        // Gravar a configuração do colaborador exige `ponto.colaboradores.manage` ([W] 2026-12-22).
+        Route::put('/colaboradores/{id}', 'ColaboradorController@update')
+            ->middleware('can:ponto.colaboradores.manage')->name('ponto.colaboradores.update');
 
         // 10. Configurações
         Route::get('/configuracoes', 'ConfiguracaoController@index')->name('ponto.configuracoes.index');
@@ -137,7 +152,9 @@ Route::group(
             ->middleware('can:ponto.configuracoes.manage')
             ->name('ponto.configuracoes.update');
         Route::get('/configuracoes/reps', 'ConfiguracaoController@reps')->name('ponto.configuracoes.reps');
-        Route::post('/configuracoes/reps', 'ConfiguracaoController@storeRep')->name('ponto.configuracoes.reps.store');
+        Route::post('/configuracoes/reps', 'ConfiguracaoController@storeRep')
+            ->middleware('can:ponto.configuracoes.manage')
+            ->name('ponto.configuracoes.reps.store');
     }
 );
 
