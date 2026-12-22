@@ -91,6 +91,18 @@ describe('Super Admin com telas do módulo', () => {
     expect(sa.children!.map((c) => c.label)).toEqual(['Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']);
   });
 
+  it('"Módulos" como aba do Superadmin não repete a linha Módulos da sidebar', () => {
+    const menu: ShellMenuItem[] = COM_TELAS.map((i) => {
+      if (i.label === 'Módulos') return { ...i, href: '/modulos' };
+      if (i.label !== 'Super Admin') return i;
+      return { ...i, ghosts: [...(i.ghosts ?? []), { key: 'modulos', label: 'Módulos', href: '/modulos' }] };
+    });
+    const sa = aninharSuperadmin(menu).menu.find((i) => i.label === 'Super Admin')!;
+    const hrefs = [...sa.children!, ...sa.ghosts!].map((l) => l.href);
+    expect(hrefs.filter((h) => h === '/modulos')).toHaveLength(1);
+    expect(hrefs).toContain('/superadmin/business');
+  });
+
   it('uma só linha abre /superadmin e o número é o total de linhas', () => {
     render(<SidebarMenu items={aninharSuperadmin(COM_TELAS).menu} />);
     fireEvent.click(screen.getByText('PLATAFORMA'));

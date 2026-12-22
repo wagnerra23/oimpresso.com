@@ -27,6 +27,6 @@ return [
         ['label' => 'Pacotes',      'href' => '/superadmin/packages', 'icon' => 'Package',    'can' => 'superadmin'],
         ['label' => 'Comunicador',  'href' => '/superadmin/communicator', 'icon' => 'MessagesSquare', 'can' => 'superadmin'],
         ['label' => 'Configurações','href' => '/superadmin/settings', 'icon' => 'Settings',   'can' => 'superadmin'],
-        ['label' => 'Instalação',   'href' => '/superadmin/install',  'icon' => 'Wrench',     'can' => 'superadmin'],
+        ['label' => 'Módulos',      'href' => '/modulos',             'icon' => 'Wrench',     'can' => 'superadmin'],
     ],
 ];
