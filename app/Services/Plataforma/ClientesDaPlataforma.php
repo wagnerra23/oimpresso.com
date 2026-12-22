@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Officeimpresso\Entities\Licenca_Computador;
 
 /**
  * Quem são os clientes da plataforma e se eles USAM o sistema (desenho aprovado por [W] em 2026-12-22:
@@ -39,7 +40,7 @@ final class ClientesDaPlataforma
     {
         return DB::table('business')
             ->leftJoinSub(
-                DB::table('licenca_computador')->select('business_id', DB::raw('MAX(dt_ultimo_acesso) AS ultimo'))->groupBy('business_id'),
+                $this->licencas()->select('business_id', DB::raw('MAX(dt_ultimo_acesso) AS ultimo'))->groupBy('business_id'),
                 'up', 'up.business_id', '=', 'business.id'
             )
             ->leftJoinSub(
@@ -109,7 +110,7 @@ final class ClientesDaPlataforma
      */
     public function maquinas(array $ids): array
     {
-        return DB::table('licenca_computador')->whereIn('business_id', $ids)
+        return $this->licencas()->whereIn('business_id', $ids)
             ->orderByDesc('dt_ultimo_acesso')->orderByDesc('id')
             ->get(['business_id', 'versao_exe'])
             ->groupBy('business_id')
@@ -131,6 +132,18 @@ final class ClientesDaPlataforma
                 ->whereIn('type', ['customer', 'both'])->where('is_default', 0)->whereNull('deleted_at')->count()],
             default => null,
         };
+    }
+
+    /** Último acesso de qualquer máquina da empresa; `null` = nunca abriu o programa. */
+    public function ultimoPrograma(int $businessId): ?string
+    {
+        return $this->licencas()->where('business_id', $businessId)->max('dt_ultimo_acesso');
+    }
+
+    /** Único ponto de leitura das licenças, pelo model do módulo dono (Officeimpresso). */
+    private function licencas(): Builder
+    {
+        return Licenca_Computador::query()->toBase();
     }
 
     /** Data vazia ou zero do MySQL (`0000-00-00`) é "nunca". */
