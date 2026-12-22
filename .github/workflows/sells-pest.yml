@@ -57,6 +57,10 @@ on:
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
       - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
       - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+      - 'database/migrations/2026_12_21_100000_create_sell_parcelas_table.php'  # US-SELL-086 plano de parcelas (V3)
+      - 'Modules/Financeiro/Services/TituloAutoService.php'  # US-SELL-086 um título por parcela
+      - 'Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php'  # US-SELL-086
+      - 'app/Events/PlanoDeParcelasGravado.php'  # US-SELL-086
       - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
       - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
       - 'app/Support/BR/CasasDecimais.php'  # UC-V425
@@ -279,6 +283,10 @@ jobs:
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
               - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
               - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+              - 'database/migrations/2026_12_21_100000_create_sell_parcelas_table.php'  # US-SELL-086 plano de parcelas (V3)
+              - 'Modules/Financeiro/Services/TituloAutoService.php'  # US-SELL-086 um título por parcela
+              - 'Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php'  # US-SELL-086
+              - 'app/Events/PlanoDeParcelasGravado.php'  # US-SELL-086
               - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
               - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
               - 'app/Support/BR/CasasDecimais.php'  # UC-V425
@@ -701,6 +709,7 @@ jobs:
             tests/Feature/Sells/AppPagamentosEscritaContratoTest.php \
             tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
+            tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \

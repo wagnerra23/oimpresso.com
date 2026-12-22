@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services;
 
+use App\Contracts\Financeiro\AntecedenciaDoLembrete;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Multi-tenant Tier 0 (ADR 0093): `business_id` é argumento explícito.
  */
-class ReguaCobrancaConfig
+class ReguaCobrancaConfig implements AntecedenciaDoLembrete
 {
     public const CHAVE = 'financeiro_regua_cobranca';
 
@@ -32,6 +33,9 @@ class ReguaCobrancaConfig
 
     /** Etapa acima de um ano é digitação errada, não régua: fica de fora. */
     public const DIAS_MAXIMO = 365;
+
+    /** Teto da antecedência da fatura: o mesmo da janela do Pix Automático (10 dias). */
+    public const ANTECEDENCIA_MAXIMA = 10;
 
     /**
      * `dias` = etapas DEPOIS do vencimento (padrão 1/5/15). `dias_antes` = avisos ANTES do
@@ -146,6 +150,25 @@ class ReguaCobrancaConfig
         }
 
         return $etapas === [] ? null : $etapas;
+    }
+
+    /**
+     * Dias entre o primeiro lembrete e o vencimento ({@see AntecedenciaDoLembrete}). 0 com a régua
+     * desligada (o padrão) ou sem etapa `antes`. Passa do teto? Vale o teto: a fatura não nasce
+     * semanas antes por um número digitado errado.
+     */
+    public function antecedencia(int $businessId): int
+    {
+        $config = $this->de($businessId);
+        if (! $config['ativo']) {
+            return 0;
+        }
+        $etapas = $this->etapas($businessId);
+        $dias = $etapas === null
+            ? $config['dias_antes']
+            : array_column(array_filter($etapas, fn (array $e) => $e['fase'] === 'antes'), 'dias');
+
+        return $dias === [] ? 0 : min(self::ANTECEDENCIA_MAXIMA, max($dias));
     }
 
     /** Grava (ou, com null, apaga) as etapas. Não liga a régua: `ativo` segue em {@see self::definir()}. */

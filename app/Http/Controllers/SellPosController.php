@@ -853,6 +853,8 @@ class SellPosController extends Controller
                     // US-SELL-081 (UC-V417): medidas e produção de cada linha, antes do pipeline, que
                     // pode abrir a OS lendo-as.
                     app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
+                    // UC-V436: parcelas A RECEBER → um título por parcela. Não fecha no total = a venda volta.
+                    app(\App\Services\Sells\PlanoDeParcelasDaVenda::class)->gravar($transaction, $request->input('parcelas_plano'));
                     app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $user_id);
                 }
 
@@ -929,6 +931,9 @@ class SellPosController extends Controller
                 $msg = $e->getMessage();
             }
             if ($e instanceof \App\Services\Sells\IcmsStDivergenteException) {
+                $msg = $e->getMessage();
+            }
+            if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
                 $msg = $e->getMessage();
             }
 

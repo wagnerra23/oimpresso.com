@@ -301,6 +301,25 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 
 ---
 
+## UC-RBFAT-22 · O boleto da mensalidade sai sozinho a tempo do lembrete, uma vez só · `must` `[V0]`
+- **Aceite:** Com as duas chaves ligadas, `rb:emitir-boletos` emite o boleto da fatura em aberto que vence
+  de hoje a 10 dias, com o valor e o vencimento dela. Fatura que já teve cobrança (mesmo cancelada),
+  vencida, longe do vencimento ou de assinatura pausada fica de fora. `--dry-run` não chama o banco.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-22`.
+- **Contrato:** US-RECURRINGBILLING-003 · régua de atraso (UC-CRREG-24).
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-23 · Boleto automático só na empresa que ligou · `must` `[T0]`
+- **Aceite:** Sem a lista de empresas, sem a chave do boleto, ou pedindo uma empresa fora da lista, nada é
+  emitido. As duas chaves nascem desligadas (ligar é decisão [W]: o banco cobra tarifa).
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-23`.
+- **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
+- **Status: 🧪**
+
+---
+
 ## UC-RBFAT-18 · Fatura paga da mensalidade emite UMA NFS-e e ela aparece na ficha do cliente · `must` `[T0]`
 - **Aceite:** Dado a empresa na lista `fiscal.nfse_fatura_recorrente_business_ids` e a assinatura com
   nota `nfse`, serviço `1.05` e descrição `Licença de uso {mes}/{ano} — {cliente}` · Quando o boleto

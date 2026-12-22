@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 79 |
+| US no SPEC | 80 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 402 |
-| UC com teste que os cita | 395 |
+| UC declarados | 404 |
+| UC com teste que os cita | 397 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -106,6 +106,7 @@ authority: generated
 | US-SELL-072 | `desconhecido` | Venda com nota ou pagamento trava itens e valores — **P1** |
 | US-SELL-074 | `todo` | Cliente aprova o orçamento pelo link público, e a aprovação vira pedido |
 | US-SELL-085 | `desconhecido` | Fila de remessas: status de envio, entregador e romaneio (`/shipments`) |
+| US-SELL-086 | `desconhecido` | Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e |
 
 ## UC por status
 
@@ -320,6 +321,7 @@ authority: generated
 | UC-SIDX-15 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-16 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-17 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-18 | Index | 🧪 aguarda veredito da lane |
 | UC-SPRE-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-03 | Create | 🧪 aguarda veredito da lane |
@@ -448,6 +450,7 @@ authority: generated
 | UC-V433 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V434 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V435 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V436 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V440 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V441 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V442 | CreateV3 | 🧪 aguarda veredito da lane |

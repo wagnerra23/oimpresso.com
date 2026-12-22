@@ -588,7 +588,37 @@ class SellsV3Controller extends Controller
             'etapas' => self::etapasDaVenda($businessId),
             // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
             'funcionarios' => self::funcionarios($businessId),
+            // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
+            'contas' => self::contasDoFinanceiro($businessId),
         ];
+    }
+
+    /**
+     * Contas bancárias do Financeiro (`fin_contas_bancarias`) com o nome do cadastro de contas do
+     * núcleo. `id` é o que a parcela grava; `accountId` é o `accounts.id`, que vai no pagamento da
+     * parcela já recebida. Sem o módulo instalado, lista vazia. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, accountId: int|null, nome: string}>
+     */
+    public static function contasDoFinanceiro(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('fin_contas_bancarias')) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('fin_contas_bancarias as f')
+            ->leftJoin('accounts as a', function ($j) use ($businessId) {
+                $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $businessId);
+            })
+            ->where('f.business_id', $businessId)
+            ->whereNull('f.deleted_at')
+            ->orderBy('f.id')
+            ->get(['f.id', 'f.account_id', 'a.id as conta_nucleo', 'a.name'])
+            ->map(fn ($c) => [
+                'id' => (int) $c->id,
+                'accountId' => $c->conta_nucleo === null ? null : (int) $c->conta_nucleo,
+                'nome' => (string) ($c->name ?? 'Conta ' . $c->id),
+            ])->values()->all();
     }
 
     /**

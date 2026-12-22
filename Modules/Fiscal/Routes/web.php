@@ -6,6 +6,7 @@ use Modules\Fiscal\Http\Controllers\CockpitController;
 use Modules\Fiscal\Http\Controllers\ConfigController;
 use Modules\Fiscal\Http\Controllers\ContabilidadeController;
 use Modules\Fiscal\Http\Controllers\DasController;
+use Modules\Fiscal\Http\Controllers\TransporteController;
 use Modules\Fiscal\Http\Controllers\DfeController;
 use Modules\Fiscal\Http\Controllers\EventosController;
 use Modules\Fiscal\Http\Controllers\InstallController;
@@ -92,6 +93,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 
         // Apuração do DAS (US-FISCAL-030 fatia 2) — só leitura, atrás da flag por empresa useV2FiscalDas.
         Route::get('/das', [DasController::class, 'index'])->name('das');
+
+        // MDF-e · CT-e (US-FISCAL-029 fatia 1, ADR 0444) — lista e rascunho, NÃO transmite.
+        // Atrás da flag por empresa useV2FiscalTransporte (desligada → 404).
+        Route::get('/transporte', [TransporteController::class, 'index'])->name('transporte');
+        Route::post('/transporte/mdfe', [TransporteController::class, 'storeMdfe'])
+            ->middleware('throttle:20,1')->name('transporte.mdfe');
+        Route::post('/transporte/cte', [TransporteController::class, 'storeCte'])
+            ->middleware('throttle:20,1')->name('transporte.cte');
 
         // ─── PR #8 Wave: SPED Fiscal EFD-ICMS/IPI ────────────────────────
         // Download TXT layout CONFAZ v3.1.1 (perfil A) por ano+mês.

@@ -102,6 +102,16 @@ it('controle: com todas as permissões de tela aparecem todas as abas, na ordem 
         ->toBe(['/fiscal/nfe', '/fiscal/nfse', '/fiscal/eventos', '/fiscal/dfe', '/fiscal/config', '/nfe-brasil/tributacao', '/fiscal/sped']);
 });
 
+it('MDF-e · CT-e: com a flag da empresa ligada, fiscal.access basta e a aba vem depois da NFS-e; desligada, some', function () {
+    $u = $this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfse.view'], $this->b98);
+
+    config(['feature-flags.forced_on' => 'useV2FiscalTransporte']);
+    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe(['/fiscal/nfse', '/fiscal/transporte']);
+
+    config(['feature-flags.forced_on' => '']);
+    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe(['/fiscal/nfse']);
+});
+
 it('DAS: com a flag da empresa ligada, fiscal.access basta para ver a aba; desligada, some (a rota dá 404)', function () {
     $u = $this->usuarioComPermissoes(['fiscal.access'], $this->b98);
 

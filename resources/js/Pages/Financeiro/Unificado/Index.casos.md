@@ -808,6 +808,30 @@ e o % ainda não pagos até aquele dia (baixa estornada ou por perda não conta 
 
 Status: 🧪
 
+## UC-CRREG-22 · A mensalidade recebe o lembrete de D-3: a fatura nasce a tempo dele · `must`
+
+Fonte: pedido [W] 2026-12-21 (régua de atraso de mensalidade), sobre US-FIN-071 e US-RB-003.
+> Prova dos três: `Modules/Financeiro/Tests/Feature/ReguaDaMensalidadeContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada com etapa D-3 e uma assinatura ativa que vence dia 10 **Quando** o `rb:generate-invoices` e a
+régua rodam todo dia **Então** a fatura e o título nascem no dia 7, com vencimento no dia 10, o lembrete sai no dia 7, e
+o ciclo tem uma fatura só.
+
+Status: 🧪
+
+## UC-CRREG-23 · Sem régua, a fatura sai no próprio vencimento, como sempre · `must` Tier 0
+
+**Dado** a régua ligada na 98 e desligada na 99 **Quando** o gerador roda na 99 **Então** a fatura dela só sai no dia do
+vencimento. Régua só com etapas depois do vencimento também não adianta nada, e a antecedência tem teto de 10 dias.
+
+Status: 🧪
+
+## UC-CRREG-24 · O lembrete da mensalidade leva o Pix ou o boleto da fatura · `must`
+
+**Dado** a fatura da mensalidade com uma cobrança aberta, uma paga e uma de outra empresa com o mesmo número de fatura
+**Quando** o lembrete sai **Então** a mensagem leva só o Pix da cobrança aberta da própria empresa.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)

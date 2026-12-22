@@ -1797,6 +1797,27 @@ Valor: nenhum. Não entram em total nem em estoque.
 
 Valor: nenhum. Não entra em total, comissão nem estoque.
 
+## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
+
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
+
+- **Dado** a venda gravando e as contas do Financeiro da empresa na tela,
+- **Quando** o operador gera as parcelas,
+- **Então** a gaveta mostra "Caixa / conta de destino" com as contas da empresa e "Sem conta de destino"; a tabela e a edição da parcela mostram a conta; o plano de contas segue fora (UC-V408).
+- **Quando** grava uma venda cujo plano fecha no total, em centavos (pagamentos à vista + parcelas recebidas + parcelas a receber = total),
+- **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
+- **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
+- **E** pagamento que chega depois (pela tela da venda, ou baixa no título da venda) quita o título da venda e o que passar dele abate as parcelas seguintes, na ordem, sem perder os vencimentos; o estorno devolve o plano. Parcela que já recebeu baixa no Financeiro fica como está. Na venda de 156,23 em 52,08 · 52,08 · 52,07: a 2ª baixada no Financeiro e depois a 1ª paga pela venda deixam aberto só 52,07 (revisão do [L] no #12891).
+- **E** se o total da venda mudar depois (edição), o plano deixa de valer: o Financeiro volta ao título único, com o total menos o que as parcelas com baixa já levam, e cancela as parcelas sem baixa — a soma dos títulos vivos é sempre o total da venda.
+- **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
+- **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
+- **Então** a tela não grava e diz o motivo, como no UC-V381.
+- Sem as contas na tela (servidor de versão anterior), o plano segue recusado como no UC-V381.
+
+Valor: **sim — Tier 0.** Divide o recebível da venda em títulos. Venda sem parcelas segue byte a byte como antes.
+
 ## UC-V440 · Transformar o rascunho em venda lança o pagamento da tela `[V0]` `[must]`
 
 **Status:** 🧪 — `tests/js/medidas-linha-dominio.test.ts` (3 testes `UC-V440 …`, lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.

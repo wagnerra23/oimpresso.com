@@ -42,6 +42,24 @@ export const METODOS_PAGAMENTO = [
   'Fiado (a prazo)',
 ];
 
+/** Gravando (UC-V436): a parcela sem conta de destino. Não é conta nenhuma — grava nulo. */
+export const SEM_CONTA = 'Sem conta de destino';
+
+/**
+ * Forma da parcela (rótulo de `METODOS_PAGAMENTO`) → chave de `Titulo::FORMAS_PAGAMENTO` do
+ * Financeiro, que é o que o título a receber grava (UC-V436). "Fiado" não é meio de pagamento:
+ * vira `outro`, como o Financeiro já faz com o que não tem chave.
+ */
+export const FORMA_DA_PARCELA: Record<string, string> = {
+  Dinheiro: 'dinheiro',
+  PIX: 'pix',
+  'Cartão de crédito': 'cartao_credito',
+  'Cartão de débito': 'cartao_debito',
+  Boleto: 'boleto',
+  Cheque: 'cheque',
+  'Fiado (a prazo)': 'outro',
+};
+
 /** Teto de parcelas. 48 é o do protótipo; existe pra `n` digitado não virar laço infinito. */
 export const MAX_PARCELAS = 48;
 

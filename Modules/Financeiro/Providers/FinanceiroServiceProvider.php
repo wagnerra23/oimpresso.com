@@ -88,6 +88,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // (notify, cache, accounting). Não dispara em auto-criação observers.
         $events->listen(TituloCriado::class, [OnTituloCriadoLog::class, 'handle']);
 
+        // UC-V436 — plano de parcelas da Venda V3 gravado → um título por parcela. Síncrono.
+        $events->listen(\App\Events\PlanoDeParcelasGravado::class, [\Modules\Financeiro\Listeners\SincronizarTitulosDoPlanoDeParcelas::class, 'handle']);
+
         self::$paymentgatewayListenersRegisteredOn[$events] = true;
     }
 
@@ -147,6 +150,12 @@ class FinanceiroServiceProvider extends ServiceProvider
         );
         // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+
+        // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
+        $this->app->bind(
+            \App\Contracts\Financeiro\AntecedenciaDoLembrete::class,
+            \Modules\Financeiro\Services\ReguaCobrancaConfig::class
+        );
 
         // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
         // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
