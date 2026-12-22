@@ -138,7 +138,9 @@ jobs:
             Modules/Essentials/Tests/Feature/CrossTenantTodoLeaveTest.php \
             Modules/Essentials/Tests/Feature/EssentialsTenantIsolationTest.php \
             Modules/Essentials/Tests/Feature/EssentialsRotasCheckUserLoginTest.php \
+            Modules/Essentials/Tests/Feature/EssentialsBladeT1InertiaSmokeTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
+            Modules/Essentials/Tests/Feature/HasBusinessScopeAdoptionTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
             Modules/Essentials/Tests/Feature/HrmLicencaHistoricoPermissaoTest.php \
@@ -152,10 +154,19 @@ jobs:
             Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php \
             Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php \
             Modules/Essentials/Tests/Feature/LocalVerbaTipoDaEmpresaTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeIndexTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeXssSanitizationTest.php \
+            Modules/Essentials/Tests/Feature/MessagesIndexTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
+            Modules/Essentials/Tests/Feature/ScaffoldEssentialsTest.php \
+            Modules/Essentials/Tests/Feature/SecurityHardeningTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
+            Modules/Essentials/Tests/Feature/SmokeRoutesEssentialsTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/TodoTest.php \
+            Modules/Essentials/Tests/Feature/Wave18SaturationTest.php \
+            Modules/Essentials/Tests/Feature/Wave27PolishTest.php \
             tests/Feature/Calculo/CalculoValorPayrollTest.php \
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
