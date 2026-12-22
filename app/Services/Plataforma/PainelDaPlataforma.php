@@ -31,8 +31,10 @@ final class PainelDaPlataforma
         $hoje ??= now();
         // SUPERADMIN: agregado da plataforma — só COUNT, de todas as empresas-cliente (ADR 0469). O tipo de
         // cada empresa sai do MESMO espaço que decide o menu e a aba Clientes, e a operadora fica fora
-        // (como em Clientes): o Painel e a lista nunca discordam.
-        $ids = DB::table('business')->where('id', '!=', $this->suporte->operatorBusinessId())->pluck('id');
+        // (como em Clientes): o Painel e a lista nunca discordam. Vale para TODO número daqui, inclusive
+        // uso e semanas: cadastro feito na operadora não é uso de cliente.
+        $operadora = $this->suporte->operatorBusinessId();
+        $ids = DB::table('business')->where('id', '!=', $operadora)->pluck('id');
         $empresas = $ids->count();
         $associacoes = 0;
         $clinicas = 0;
@@ -47,7 +49,7 @@ final class PainelDaPlataforma
             $ini = $hoje->copy()->startOfWeek()->subWeeks($i);
             $semanas[] = [
                 'semana' => $ini->toDateString(),
-                'empresas_novas' => (int) DB::table('business')->whereBetween('created_at', [$ini, $ini->copy()->endOfWeek()])->count(),
+                'empresas_novas' => (int) DB::table('business')->where('id', '!=', $operadora)->whereBetween('created_at', [$ini, $ini->copy()->endOfWeek()])->count(),
             ];
         }
 
@@ -55,15 +57,15 @@ final class PainelDaPlataforma
             'empresas' => ['total' => $empresas, 'associacoes' => $associacoes, 'clinicas' => $clinicas,
                 'outras' => max(0, $empresas - $associacoes - $clinicas)],
             'associados' => [
-                'ativos' => Schema::hasTable('assoc_associadas') ? (int) DB::table('assoc_associadas')->where('situacao', 'ativa')->count() : 0,
+                'ativos' => Schema::hasTable('assoc_associadas') ? (int) DB::table('assoc_associadas')->where('business_id', '!=', $operadora)->where('situacao', 'ativa')->count() : 0,
             ],
             'clinicas' => [
                 'atendimentos_30d' => Schema::hasTable('clinica_atendimentos')
-                    ? (int) DB::table('clinica_atendimentos')->where('atendido_em', '>=', $hoje->copy()->subDays(30)->toDateString())->count() : 0,
+                    ? (int) DB::table('clinica_atendimentos')->where('business_id', '!=', $operadora)->where('atendido_em', '>=', $hoje->copy()->subDays(30)->toDateString())->count() : 0,
                 'consultas_30d' => Schema::hasTable('clinica_consultas')
-                    ? (int) DB::table('clinica_consultas')->where('situacao', 'marcada')->where('inicio', '>=', $hoje->copy()->subDays(30))->count() : 0,
+                    ? (int) DB::table('clinica_consultas')->where('business_id', '!=', $operadora)->where('situacao', 'marcada')->where('inicio', '>=', $hoje->copy()->subDays(30))->count() : 0,
                 'convites_aceitos' => Schema::hasTable('np_convites_profissional')
-                    ? (int) DB::table('np_convites_profissional')->whereNotNull('usado_em')->count() : 0,
+                    ? (int) DB::table('np_convites_profissional')->where('business_id', '!=', $operadora)->whereNotNull('usado_em')->count() : 0,
             ],
             'semanas' => $semanas,
         ];

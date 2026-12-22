@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use App\Facades\Menu;
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Services\Plataforma\PainelDaPlataforma;
 use App\Services\ShellMenuBuilder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -229,6 +230,46 @@ it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa, Acessos e Suporte do hub abrem
     $this->get('/suporte/log')->assertOk();
     $this->get('/suporte/empresas')->assertOk();
     $this->get('/suporte/empresas/'.$this->c['biz'])->assertOk();
+});
+
+it('U2-01 · UC-PLAHUB-04 · cadastro feito na empresa operadora não entra em nenhum número do painel; o dos clientes entra', function () {
+    $dono = (int) DB::table('business')->where('id', $this->b98)->value('owner_id');
+    $contato = (int) DB::table('assoc_associadas')->where('business_id', $this->b98)->value('contact_id');
+    // Um atendimento e uma consulta em cada empresa: a 98 (que vira a operadora) e a clínica (cliente).
+    foreach ([[$this->b98, $contato, $dono], [$this->c['biz'], $this->c['contato'], $this->rt->id]] as [$biz, $paciente, $quem]) {
+        DB::table('clinica_atendimentos')->insert(['business_id' => $biz, 'contact_id' => $paciente, 'user_id' => $quem,
+            'profissao' => 'medicina', 'atendido_em' => now()->toDateString(), 'evolucao' => 'fixture', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('clinica_consultas')->insert(['business_id' => $biz, 'contact_id' => $paciente, 'inicio' => now(),
+            'situacao' => 'marcada', 'marcada_por' => $quem, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    DB::table('business')->where('id', $this->b98)->update(['created_at' => now()]);
+
+    $numeros = function (int $operadora): array {
+        config(['constants.operator_business_id' => $operadora]);
+        $r = app(PainelDaPlataforma::class)->resumo();
+
+        return ['empresas' => $r['empresas']['total'], 'associados' => $r['associados']['ativos']] + $r['clinicas']
+            + ['novas' => end($r['semanas'])['empresas_novas']];
+    };
+    $todas = $numeros(0); // nenhuma empresa tem id 0: conta todas
+    $semOperadora = $numeros($this->b98);
+
+    // O que é da 98, contado direto nas tabelas.
+    $da98 = [
+        'empresas' => 1,
+        'associados' => DB::table('assoc_associadas')->where('business_id', $this->b98)->where('situacao', 'ativa')->count(),
+        'atendimentos_30d' => DB::table('clinica_atendimentos')->where('business_id', $this->b98)->where('atendido_em', '>=', now()->subDays(30)->toDateString())->count(),
+        'consultas_30d' => DB::table('clinica_consultas')->where('business_id', $this->b98)->where('situacao', 'marcada')->where('inicio', '>=', now()->subDays(30))->count(),
+        'convites_aceitos' => DB::table('np_convites_profissional')->where('business_id', $this->b98)->whereNotNull('usado_em')->count(),
+        'novas' => 1,
+    ];
+    foreach ($da98 as $numero => $quantos) {
+        expect($quantos)->toBeGreaterThan(0, "a fixture precisa de {$numero} na 98")
+            ->and($semOperadora[$numero])->toBe($todas[$numero] - $quantos, $numero);
+    }
+    // O uso da clínica cliente continua contado.
+    expect($semOperadora['atendimentos_30d'])->toBeGreaterThan(0)
+        ->and($semOperadora['consultas_30d'])->toBeGreaterThan(0);
 });
 
 it('U2-01 · UC-PLAHUB-02 · o painel da plataforma só conta: nenhuma coluna de pessoa, contato ou dado clínico no código', function () {
