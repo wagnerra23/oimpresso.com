@@ -278,3 +278,29 @@ test('pedido excluído que nunca virou venda é ignorado sem erro', function () 
     Log::shouldNotHaveReceived('emergency');
     expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
 });
+
+test('o mesmo pedido entregue de novo, e cruzado com o sync, termina com uma venda e uma baixa', function () {
+    $a = wooWhProduto($this->b98, $this->loc98, 10, random_int(300000, 399999));
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id, [wooWhLinha($a, 3, '30.00')], 'completed', '30.00');
+    $assinatura = wooWhAssinar(json_encode($pedido), $this->segredo98);
+
+    // Reentrega do webhook (a loja reenvia depois de timeout) e o cron syncOrders cruzando.
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    $empresa = \App\Business::findOrFail($this->b98);
+    $resultado = app(\Modules\Woocommerce\Utils\WoocommerceUtil::class)->createNewSaleFromOrder(
+        $this->b98, $empresa->owner_id, json_decode(json_encode($pedido)),
+        ['id' => $this->b98, 'accounting_method' => $empresa->accounting_method, 'location_id' => $this->loc98, 'business' => $empresa],
+    );
+
+    expect($resultado)->toBeTrue();
+    $vendas = DB::table('transactions')->where('woocommerce_order_id', $id)->pluck('id');
+    expect($vendas)->toHaveCount(1);
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $vendas[0])->sum('quantity'))->toEqual(3);
+    // Caminho 1: estoque do local lido do banco. Conta à mão: 10 - 3 (uma baixa, não duas).
+    expect(wooWhEstoque($a, $this->loc98))->toBe(7.0);
+    // Caminho 2: o mapeamento compra×venda (FIFO) consumiu 3 da compra inicial, não 6.
+    expect((float) DB::table('purchase_lines')->where('variation_id', $a['variacao'])->value('quantity_sold'))->toBe(3.0);
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $a['produto']))->toBe('7.00');
+});
