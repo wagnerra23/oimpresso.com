@@ -17,7 +17,7 @@ function siteSemExemploMigration(): object
     return require base_path('Modules/Cms/Database/Migrations/2026_12_22_090000_cms_site_sem_texto_de_exemplo.php');
 }
 
-it('o texto da migration é o mesmo dos componentes do site e do texto de venda', function () {
+it('UC-SHOME-03 · o texto da migration é o mesmo dos componentes do site e do texto de venda', function () {
     $m = siteSemExemploMigration();
     $grade = file_get_contents(base_path('resources/js/Components/Site/FeatureGrid.tsx'));
     $faqs = file_get_contents(base_path('resources/js/Components/Site/Faqs.tsx'));
@@ -33,7 +33,7 @@ it('o texto da migration é o mesmo dos componentes do site e do texto de venda'
     }
 });
 
-it('os componentes do site não trazem valor redigido, teste grátis nem fidelidade falsa', function () {
+it('UC-SHOME-03 · UC-SPRIC-03 · os componentes do site não trazem valor redigido, teste grátis nem fidelidade falsa', function () {
     foreach (glob(base_path('resources/js/Components/Site/*.tsx')) as $arquivo) {
         $src = file_get_contents($arquivo);
         foreach (['[redacted', 'Começar grátis', '14 dias', 'CT-e', 'nem fidelidade', 'ROTA LIVRE'] as $proibido) {
@@ -57,7 +57,7 @@ describe('com banco', function () {
 
     $pagina = fn (array $v) => DB::table('cms_pages')->insert($v + ['created_by' => 0, 'is_enabled' => 1, 'created_at' => now(), 'updated_at' => now()]);
 
-    it('desativa o depoimento de exemplo e traduz contato e perguntas', function () use ($pagina) {
+    it('UC-SHOME-03 · desativa o depoimento de exemplo e traduz contato e perguntas', function () use ($pagina) {
         $pagina(['type' => 'testimonial', 'title' => 'Krishna Watt', 'content' => '<p>We have used this for 9 months now. It has helped</p>']);
         $pagina(['type' => 'page', 'layout' => 'contact', 'title' => 'Contact Us', 'content' => '<p>x</p>']);
         DB::table('cms_site_details')->insert(['site_key' => 'faqs', 'site_value' => json_encode([['question' => 'Why should we switch to cloud-based software?', 'answer' => 'a']])]);
@@ -71,7 +71,7 @@ describe('com banco', function () {
             ->toBe(siteSemExemploMigration()::PERGUNTAS);
     });
 
-    it('não toca no que foi editado no painel', function () use ($pagina) {
+    it('UC-SHOME-03 · não toca no que foi editado no painel', function () use ($pagina) {
         $pagina(['type' => 'testimonial', 'title' => 'Krishna Watt', 'content' => '<p>Depoimento real</p>']);
         $pagina(['type' => 'page', 'layout' => 'contact', 'title' => 'Contato da loja', 'content' => '<p>editado</p>']);
         DB::table('cms_site_details')->insert(['site_key' => 'faqs', 'site_value' => json_encode([['question' => 'Minha pergunta', 'answer' => 'a']])]);

@@ -4,7 +4,7 @@ irmaos: Home.charter.md (lei) · Home.tsx (código) · Modules/Cms/Tests/Feature
 tecnica: Caso de uso = o que o visitante sem conta precisa receber + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a primeira impressão do produto; abrir sem login e trazer o conteúdo do CMS é o contrato, e o shell não pode esperar as seções
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Site/Home (`/`)
@@ -24,4 +24,10 @@ last_run: "2026-10-14"
 ## UC-SHOME-02 · Seções do CMS diferidas · `must`
 - **Fonte:** US-CMS-001 (props `testimonials`, `page`, `faqs`, `statistics`) · charter Goals ("cada seção CMS vem via `Inertia::defer` per-key e hidrata em segundo turno").
 - **Aceite:** Dado a primeira visita · Quando a página chega · Então as 4 seções estão declaradas como diferidas (o shell pinta sem esperá-las) · E quando o navegador pede essas 4 seções · Então as 4 chegam.
+- **Status:** 🧪
+
+## UC-SHOME-03 · Sem texto de exemplo nem promessa sem prova · `must`
+- **Fonte:** `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` §0 (regras 1 a 4 e 7) · tabela comercial aprovada por [W] em 2026-12-21.
+- **Aceite:** Dado o cadastro ainda com o texto de exemplo do instalador · Quando a atualização roda · Então depoimentos de exemplo ficam desativados, perguntas e contato passam ao português · E o que foi editado no painel fica intocado · E nenhum componente do site traz valor redigido, teste grátis ou depoimento inventado.
+- **Teste:** `Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php`.
 - **Status:** 🧪
