@@ -14,11 +14,10 @@ module: Essentials
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Essentials/**` + `resources/js/Pages/Essentials/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 327 arquivos em 18 papéis.
+**Total mapeado:** 312 arquivos em 17 papéis.
 
-## Controllers — 19
+## Controllers — 17
 
-- [AttendanceController.php](../../../Modules/Essentials/Http/Controllers/AttendanceController.php)
 - [DashboardController.php](../../../Modules/Essentials/Http/Controllers/DashboardController.php)
 - [DataController.php](../../../Modules/Essentials/Http/Controllers/DataController.php)
 - [DocumentController.php](../../../Modules/Essentials/Http/Controllers/DocumentController.php)
@@ -35,7 +34,6 @@ module: Essentials
 - [PayrollController.php](../../../Modules/Essentials/Http/Controllers/PayrollController.php)
 - [ReminderController.php](../../../Modules/Essentials/Http/Controllers/ReminderController.php)
 - [SalesTargetController.php](../../../Modules/Essentials/Http/Controllers/SalesTargetController.php)
-- [ShiftController.php](../../../Modules/Essentials/Http/Controllers/ShiftController.php)
 - [ToDoController.php](../../../Modules/Essentials/Http/Controllers/ToDoController.php)
 
 ## Requests (validação) — 11
@@ -89,10 +87,6 @@ module: Essentials
 - [Reminder.php](../../../Modules/Essentials/Entities/Reminder.php)
 - [Shift.php](../../../Modules/Essentials/Entities/Shift.php)
 - [ToDo.php](../../../Modules/Essentials/Entities/ToDo.php)
-
-## Jobs — 1
-
-- [ImportarPresencaJob.php](../../../Modules/Essentials/Jobs/ImportarPresencaJob.php)
 
 ## Console / Commands — 1
 
@@ -158,24 +152,12 @@ module: Essentials
 - [config.php](../../../Modules/Essentials/Config/config.php)
 - [retention.php](../../../Modules/Essentials/Config/retention.php)
 
-## Views (Blade) — 80
+## Views (Blade) — 68
 
 - [create.blade.php](../../../Modules/Essentials/Resources/views/allowance_deduction/create.blade.php)
 - [edit.blade.php](../../../Modules/Essentials/Resources/views/allowance_deduction/edit.blade.php)
-- [add_shift_users.blade.php](../../../Modules/Essentials/Resources/views/attendance/add_shift_users.blade.php)
-- [attendance_by_date.blade.php](../../../Modules/Essentials/Resources/views/attendance/attendance_by_date.blade.php)
-- [attendance_by_date_data.blade.php](../../../Modules/Essentials/Resources/views/attendance/attendance_by_date_data.blade.php)
-- [attendance_by_shift.blade.php](../../../Modules/Essentials/Resources/views/attendance/attendance_by_shift.blade.php)
-- [attendance_by_shift_data.blade.php](../../../Modules/Essentials/Resources/views/attendance/attendance_by_shift_data.blade.php)
-- [attendance_row.blade.php](../../../Modules/Essentials/Resources/views/attendance/attendance_row.blade.php)
 - [avail_shifts.blade.php](../../../Modules/Essentials/Resources/views/attendance/avail_shifts.blade.php)
-- [clock_in_clock_out_modal.blade.php](../../../Modules/Essentials/Resources/views/attendance/clock_in_clock_out_modal.blade.php)
-- [create.blade.php](../../../Modules/Essentials/Resources/views/attendance/create.blade.php)
 - [current_shift.blade.php](../../../Modules/Essentials/Resources/views/attendance/current_shift.blade.php)
-- [edit.blade.php](../../../Modules/Essentials/Resources/views/attendance/edit.blade.php)
-- [import_attendance.blade.php](../../../Modules/Essentials/Resources/views/attendance/import_attendance.blade.php)
-- [index.blade.php](../../../Modules/Essentials/Resources/views/attendance/index.blade.php)
-- [shift_modal.blade.php](../../../Modules/Essentials/Resources/views/attendance/shift_modal.blade.php)
 - [essentials_dashboard.blade.php](../../../Modules/Essentials/Resources/views/dashboard/essentials_dashboard.blade.php)
 - [holidays.blade.php](../../../Modules/Essentials/Resources/views/dashboard/holidays.blade.php)
 - [index.blade.php](../../../Modules/Essentials/Resources/views/document/index.blade.php)

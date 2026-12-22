@@ -5,7 +5,6 @@ will_extract_at_phase: 3.10
 purpose: "Infraestrutura interna compartilhada herdada do UltimatePOS: HRM sob /hrm/* (folgas, presença, folha, turnos, feriados, metas) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business."
 migracao_ui: "pendente — tem Blade servido, sem duvida de escopo; fila em module-surface --migracao"
 contains:
-  - "AttendanceController"
   - "DashboardController"
   - "DataController"
   - "DocumentController"
@@ -22,7 +21,6 @@ contains:
   - "PayrollController"
   - "ReminderController"
   - "SalesTargetController"
-  - "ShiftController"
   - "CalendarioDaEmpresaService — implementa App\\Contracts\\Rh\\CalendarioDaEmpresa: feriados da empresa e da loja (mesma regra do Ponto) e o expediente do turno fixo, para o prazo da produção em dias úteis (US-PCP-028 · UC-FLX-06)"
   - "ToDoController"
 not_contains:
