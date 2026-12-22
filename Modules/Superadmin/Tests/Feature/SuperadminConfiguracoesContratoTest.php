@@ -64,20 +64,6 @@ function cfgUsuario(string $username, bool $superadmin): User
     return $user;
 }
 
-/** Põe uma variável de ambiente onde o `env()` do Laravel lê, e devolve como desfazer. */
-function cfgEnv(string $chave, ?string $valor): void
-{
-    if ($valor === null) {
-        unset($_ENV[$chave], $_SERVER[$chave]);
-        putenv($chave);
-
-        return;
-    }
-    $_ENV[$chave] = $valor;
-    $_SERVER[$chave] = $valor;
-    putenv($chave . '=' . $valor);
-}
-
 /** Arquivo `.env` temporário + controller que grava nele. Devolve o caminho. */
 function cfgEnvTemporario(string $conteudo): string
 {
@@ -126,27 +112,29 @@ it('UC-SACFG-02 · admin de negócio é barrado enquanto o superadmin passa', fu
     $this->actingAs(cfgUsuario('cfg_superadmin_test', true))->get(ROTA_CFG)->assertOk();
 });
 
+/** O payload deferred `config`, como a tela o recebe. */
+function cfgPayload(): \Illuminate\Testing\TestResponse
+{
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+    return test()->actingAs(cfgUsuario('cfg_superadmin_test', true))->get(ROTA_CFG, [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => 'config',
+        'X-Inertia-Partial-Component' => 'superadmin/Configuracoes/Index',
+    ])->assertOk();
+}
+
 it('UC-SACFG-03 · o segredo nunca sai nas props, só o "definido"', function () {
-    $antes = env('MAIL_PASSWORD');
-    cfgEnv('MAIL_PASSWORD', SEGREDO_CFG);
+    $caminho = cfgEnvTemporario('MAIL_PASSWORD="' . SEGREDO_CFG . "\"\n");
+    $resposta = cfgPayload();
+    @unlink($caminho);
 
-    try {
-        $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-        $resposta = $this->actingAs(cfgUsuario('cfg_superadmin_test', true))->get(ROTA_CFG, [
-            'X-Inertia' => 'true',
-            'X-Inertia-Version' => (string) $versao,
-            'X-Inertia-Partial-Data' => 'config',
-            'X-Inertia-Partial-Component' => 'superadmin/Configuracoes/Index',
-        ]);
-        $resposta->assertOk();
-
-        // Âncora positiva: o payload deferred foi de fato calculado (senão o "não contém" passa por vácuo).
-        expect($resposta->json('props.config.segredos.MAIL_PASSWORD'))->toBeTrue();
-        expect($resposta->json('props.config.valores'))->not->toHaveKey('MAIL_PASSWORD');
-        expect($resposta->getContent())->not->toContain(SEGREDO_CFG);
-    } finally {
-        cfgEnv('MAIL_PASSWORD', $antes === null ? null : (string) $antes);
-    }
+    // Âncora positiva: o payload deferred foi de fato calculado (senão o "não contém" passa por vácuo).
+    expect($resposta->json('props.config.segredos.MAIL_PASSWORD'))->toBeTrue();
+    expect($resposta->json('props.config.segredos.STRIPE_SECRET_KEY'))->toBeFalse();
+    expect($resposta->json('props.config.valores'))->not->toHaveKey('MAIL_PASSWORD');
+    expect($resposta->getContent())->not->toContain(SEGREDO_CFG);
 });
 
 it('UC-SACFG-04 · segredo em branco mantém a senha gravada', function () {
@@ -184,4 +172,58 @@ it('UC-SACFG-06 · quebra de linha num valor não abre linha nova no .env', func
 
     expect(collect($linhas)->first(fn ($l) => str_starts_with((string) $l, 'MAIL_FROM_NAME=')))->not->toBeNull();
     expect(collect($linhas)->first(fn ($l) => str_starts_with((string) $l, 'INJETADO_UC_SACFG')))->toBeNull();
+});
+
+it('UC-SACFG-07 · a tela mostra o que está no arquivo mesmo quando env() não enxerga', function () {
+    $caminho = cfgEnvTemporario("MAIL_HOST=\"so-no-arquivo.local\"\nBACKUP_DISK=dropbox\n");
+
+    // Como em produção com config:cache: o valor existe no arquivo e não no ambiente do processo.
+    expect(env('MAIL_HOST'))->not->toBe('so-no-arquivo.local');
+    $valores = cfgPayload()->json('props.config.valores');
+    @unlink($caminho);
+
+    expect($valores['MAIL_HOST'])->toBe('so-no-arquivo.local');
+    expect($valores['BACKUP_DISK'])->toBe('dropbox');
+});
+
+it('UC-SACFG-08 · salvar o que a tela carregou não altera o .env, e mudar um campo muda só ele', function () {
+    $original = "# comentário\nAPP_NAME=\nMAIL_HOST=antigo.local\nMAIL_PORT=\"587\"\n"
+        . 'MAIL_PASSWORD="' . SEGREDO_CFG . "\"\nBACKUP_DISK=local\nBROADCAST_DRIVER=reverb\nALLOW_REGISTRATION=\"false\"\n";
+    $caminho = cfgEnvTemporario($original);
+    $carregado = cfgPayload()->json('props.config.valores');
+
+    // A tela manda as chaves liga/desliga como '1'/'0'.
+    cfgSalvar(['ALLOW_REGISTRATION' => '0'] + $carregado);
+    $semMudanca = (string) file_get_contents($caminho);
+
+    cfgSalvar(['ALLOW_REGISTRATION' => '0', 'MAIL_HOST' => 'novo.local'] + $carregado);
+    $comMudanca = (string) file_get_contents($caminho);
+    @unlink($caminho);
+
+    expect($semMudanca)->toBe($original);
+    expect($comMudanca)->toBe(str_replace('MAIL_HOST=antigo.local', 'MAIL_HOST="novo.local"', $original));
+});
+
+it('UC-SACFG-09 · mudar uma chave não sobrescreve outra linha que cita o nome dela', function () {
+    $caminho = cfgEnvTemporario("APP_NAME=\"Antigo\"\nMAIL_FROM_NAME=\"\${APP_NAME}\"\nVITE_PUSHER_APP_KEY=\"vite\"\nPUSHER_APP_KEY=\"a\"\n");
+
+    cfgSalvar(['APP_NAME' => 'Novo', 'PUSHER_APP_KEY' => 'b']);
+
+    $gravado = (string) file_get_contents($caminho);
+    @unlink($caminho);
+
+    expect($gravado)->toContain('APP_NAME="Novo"' . "\n" . 'MAIL_FROM_NAME="${APP_NAME}"' . "\n" . 'VITE_PUSHER_APP_KEY="vite"' . "\n" . 'PUSHER_APP_KEY="b"');
+    expect($gravado)->toContain('BROADCAST_DRIVER="pusher"');
+});
+
+it('UC-SACFG-10 · valor com cifrão e barra invertida é relido igual', function () {
+    $caminho = cfgEnvTemporario("MAIL_USERNAME=\"x\"\n");
+    $valor = 'a$' . chr(92) . 'b${APP_NAME}#c d';
+
+    cfgSalvar(['MAIL_USERNAME' => $valor]);
+
+    $relido = \Dotenv\Dotenv::parse((string) file_get_contents($caminho));
+    @unlink($caminho);
+
+    expect($relido['MAIL_USERNAME'])->toBe($valor);
 });

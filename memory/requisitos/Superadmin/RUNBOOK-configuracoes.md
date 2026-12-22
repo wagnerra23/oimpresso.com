@@ -5,7 +5,7 @@ module: Superadmin
 tela: superadmin/Configuracoes/Index
 owner: W
 status: ativo
-last_validated: "2026-10-01"
+last_validated: "2026-12-22"
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0
@@ -28,6 +28,8 @@ thread **Superadmin/05**, 2º dos 2 PRs (o 1º foi o Comunicador, #8342). A tela
 - **Segredos** (`SuperadminSettingsController::SEGREDOS`: senhas, chaves secretas, tokens) nunca saem do servidor. O Blade os imprimia em `<input type=text>` com o valor.
 - `update()` ignora segredo **vazio** (= manter o gravado) e só regrava quando preenchido. Antes, campo vazio gravava `KEY=""`.
 - `update()` tira `\r`, `\n` e `"` dos valores antes de escrever o `.env`: uma quebra de linha abriria uma linha nova com qualquer chave.
+- **2026-12-22:** `edit()` lê os valores do arquivo `.env` (`lerEnv()`), não de `env()`, que volta vazio com `config:cache`. `update()` compara com o arquivo e grava só o que mudou, trocando apenas a linha da própria chave; valida o arquivo novo antes de gravar. `BROADCAST_DRIVER=pusher` só entra quando uma credencial do Pusher é preenchida.
+- O que é gravado no `.env` só passa a valer quando o cache de configuração é refeito (`php artisan config:cache`, que o deploy roda).
 - `envPath()` isolado (protegido) para o teste gravar num arquivo temporário.
 
 ## 2. Tier 0 — invariantes

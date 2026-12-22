@@ -2,6 +2,10 @@
 
 Append-only. Cada PR mergeado que toca `Modules/Superadmin/` deve adicionar 1 linha na entrada do Wave/data.
 
+## 2026-12-22 — Configurações: ler e gravar o `.env` sem apagar valores
+
+- `SuperadminSettingsController` lê os valores do arquivo `.env` (com `config:cache`, `env()` voltava vazio e a tela aparecia em branco) e grava só as chaves que mudaram, na linha delas. Antes, um Salvar em produção apagaria o SMTP e trocaria o driver de broadcast (`SuperadminConfiguracoesContratoTest` UC-SACFG-07 a 10).
+
 ## 2026-11-18 — Decisão B5: excluir empresa só desativa
 
 - `BusinessController::destroy` deixa de apagar: antes removia as transações, o estoque por local e o registro da empresa (e deixava produtos, contatos e usuários órfãos); agora só põe `is_active = 0` e registra `negocio_desativado` (com `via: excluir`) em `activity_log`. As travas de `canDestroy` continuam. Decisão [W] 2026-11-18: num ERP não se apaga dado (`SuperadminRotasDestrutivasContratoTest` UC-SARD-05/08).
