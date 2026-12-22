@@ -149,8 +149,8 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
           <div className="kb-trouble-lib-body">
             {KB_TROUBLES.map(t => (
               <button key={t.id} className="kb-trouble-card" onClick={() => setActiveId(t.id)}
-                      style={{ borderLeftColor: `oklch(0.55 0.13 ${t.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${t.hue})` }}>
+                      style={{ borderLeftColor: window.kbTone(t.hue) }}>
+                <small style={{ color: window.kbToneText(t.hue) }}>
                   {t.equip !== "—" ? t.equip : "fiscal"}
                 </small>
                 <h4>{t.title}</h4>
@@ -165,8 +165,8 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
                 </div>
                 {(customTroubles || []).map(t => (
                   <button key={t.id} className="kb-trouble-card" onClick={() => setActiveId(t.id)}
-                          style={{ borderLeftColor: `oklch(0.55 0.13 ${t.hue})` }}>
-                    <small style={{ color: `oklch(0.42 0.13 ${t.hue})` }}>
+                          style={{ borderLeftColor: window.kbTone(t.hue) }}>
+                    <small style={{ color: window.kbToneText(t.hue) }}>
                       {t.equip !== "—" ? t.equip : "personalizado"}
                     </small>
                     <h4>{t.title}</h4>
@@ -225,7 +225,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
           {!fix ? (
             <React.Fragment>
               <div className="kb-trouble-step">
-                <span className="kb-trouble-n" style={{ background: `oklch(0.94 0.06 ${active.hue})`, color: `oklch(0.36 0.13 ${active.hue})` }}>
+                <span className="kb-trouble-n" style={{ background: window.kbToneSoft(active.hue), color: window.kbToneText(active.hue) }}>
                   {path.length + 1}
                 </span>
                 <p>{current.q}</p>
@@ -237,14 +237,14 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
               <div className="kb-trouble-path">
                 {active.steps.map((_, i) => (
                   <span key={i} className={"kb-trouble-dot" + (i <= step ? " on" : "")}
-                        style={i <= step ? { background: `oklch(0.55 0.13 ${active.hue})` } : null}/>
+                        style={i <= step ? { background: window.kbTone(active.hue) } : null}/>
                 ))}
               </div>
             </React.Fragment>
           ) : (
             <React.Fragment>
-              <div className="kb-trouble-fix" style={{ background: `oklch(0.97 0.025 ${active.hue})`, borderColor: `oklch(0.86 0.06 ${active.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${active.hue})` }}>Solução sugerida</small>
+              <div className="kb-trouble-fix" style={{ background: window.kbToneSoft(active.hue), borderColor: window.kbToneLine(active.hue) }}>
+                <small style={{ color: window.kbToneText(active.hue) }}>Solução sugerida</small>
                 <p>{kbLinkifyText(fix, onPickArticle)}</p>
               </div>
               <div className="kb-trouble-actions">

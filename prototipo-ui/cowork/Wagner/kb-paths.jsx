@@ -142,13 +142,13 @@ function KBPathsDialog({ articles, onPick, onClose }) {
             <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
           </header>
           <div className="kb-paths-detail">
-            <div className="kb-paths-detail-hero" style={{ background: `oklch(0.96 0.04 ${path.hue})` }}>
-              <small style={{ color: `oklch(0.36 0.13 ${path.hue})` }}>Trilha · {path.audience}</small>
+            <div className="kb-paths-detail-hero" style={{ background: window.kbToneSoft(path.hue) }}>
+              <small style={{ color: window.kbToneText(path.hue) }}>Trilha · {path.audience}</small>
               <h2>{path.title}</h2>
               <p>{path.desc}</p>
               <div className="kb-paths-progress">
                 <div className="kb-paths-pbar">
-                  <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: `oklch(0.52 0.13 ${path.hue})` }}/>
+                  <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: window.kbTone(path.hue) }}/>
                 </div>
                 <span className="mono">{p.done}/{p.total} · {p.pct}%</span>
               </div>
@@ -203,13 +203,13 @@ function KBPathsDialog({ articles, onPick, onClose }) {
             const p = pathProgress(path);
             return (
               <button key={path.id} className="kb-paths-card" onClick={() => setActivePath(path.id)}
-                      style={{ borderLeftColor: `oklch(0.52 0.13 ${path.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${path.hue})` }}>{path.audience}</small>
+                      style={{ borderLeftColor: window.kbTone(path.hue) }}>
+                <small style={{ color: window.kbToneText(path.hue) }}>{path.audience}</small>
                 <h4>{path.title}</h4>
                 <p>{path.desc}</p>
                 <div className="kb-paths-progress">
                   <div className="kb-paths-pbar">
-                    <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: `oklch(0.52 0.13 ${path.hue})` }}/>
+                    <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: window.kbTone(path.hue) }}/>
                   </div>
                   <span className="mono">{p.done}/{p.total}</span>
                 </div>
