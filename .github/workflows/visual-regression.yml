@@ -1147,6 +1147,17 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Fisio/DemaisTelasBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Crm, telas do dia a dia (NASCE ADVISORY) ──────
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Painel, Funil, Leads, Acompanhamentos e
+      # Chamadas não tinham teste de navegador nem axe. Cada tela mostra o dado do 98, não o do
+      # 99, sem erro de JS e sem violação axe crítica ou séria. Tenant 98 contra 99 (ADR 0358);
+      # sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Crm, telas do dia a dia (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-crm-comercial
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Crm/CrmTelasComercialBrowserTest.php
+
       # ── VEREDITO DOS ADVISORY DE BROWSER (visibilidade, NÃO enforcement) ─────────
       # NÃO lista o step de Purchase/Index · Etiquetas, e isso é deliberado: ele foi
       # promovido a ENFORCING em 2026-09-05 (flip [W]), logo NÃO tem `continue-on-error`
@@ -1207,6 +1218,7 @@ jobs:
           A_FISIO_CLINICA: ${{ steps.e2e-fisio-clinica.outcome }}
           A_FISIO_PORTAL: ${{ steps.e2e-fisio-portal.outcome }}
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
+          A_CRM_COMERCIAL: ${{ steps.e2e-crm-comercial.outcome }}
         run: |
           resumo="$(mktemp)"
           {
@@ -1264,6 +1276,7 @@ jobs:
           registrar "E2E de comportamento + axe · Fisio/Clínica" "$A_FISIO_CLINICA"
           registrar "E2E de comportamento + axe · Fisio/Portal" "$A_FISIO_PORTAL"
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
+          registrar "E2E de comportamento + axe · Crm, telas do dia a dia" "$A_CRM_COMERCIAL"
 
           {
             echo ""
