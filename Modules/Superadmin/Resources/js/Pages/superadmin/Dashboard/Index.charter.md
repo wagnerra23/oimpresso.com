@@ -29,7 +29,7 @@ related_runbook: memory/requisitos/Superadmin/RUNBOOK-dashboard.md
 > `config('constants.administrator_usernames')`; só depois o controller checa a permissão
 > Spatie `superadmin`. F1 registrada em
 > [`RUNBOOK-dashboard.md`](../../../../../../../memory/requisitos/Superadmin/RUNBOOK-dashboard.md).
-> Âncora de design: `ViewVisao()` em `prototipo-ui/cowork/Wagner/superadmin-page.jsx` (L599-757).
+> Âncora de design: `ViewVisao()` em `prototipo-ui/cowork/Wagner/superadmin-page.jsx` .
 
 ---
 
@@ -55,7 +55,7 @@ O que a tela entrega **hoje** (medido no smoke de 2026-08-19, não prometido):
   (este entrou na SA-O1b).
 - Tendência mensal de assinaturas — barra, último mês destacado, **série contínua**: mês sem
   assinatura aparece zerado em vez de sumir do eixo (SA-O1b).
-- Cadastros recentes — 5 linhas, com negócio, status da assinatura e data.
+- Cadastros recentes — 5 linhas, com negócio, status da assinatura (etiqueta) e data; "Ver todos" leva à lista de clientes.
 - Vocabulário PT-BR fechado: negócio, assinatura, pacote, MRR, trial. O enum do banco
   **nunca** aparece na tela (mapa no RUNBOOK §2).
 
@@ -126,6 +126,13 @@ ensina a ignorar o gate.
 > — o detector de frescor do espelho só olhava `.jsx/.html/.css/.js` ([#6019](https://github.com/wagnerra23/oimpresso.com/pull/6019)).
 > A onda foi construída de uma cópia colada no chat: as copy acima bateram por acerto, não por
 > contrato. Agora batem por contrato.
+
+---
+
+**Desenho desde 2026-12-22** (aprovado por [W] no protótipo): os quatro números ficam numa faixa só, e
+só o que pede ação ganha cor (`Sem assinatura` acima de zero, fonte do MRR indisponível). O gráfico mostra
+o mês em português e não desenha barra para mês zerado. "O que fazer primeiro", vencimentos, funil, churn e
+receita por pacote continuam só no protótipo, porque não têm query.
 
 ---
 
