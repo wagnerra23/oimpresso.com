@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1448,
-    "edges": 1960,
+    "nodes": 1449,
+    "edges": 1961,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 884,
+      "component": 885,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 893,
+      "hasComponent": 894,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -3550,6 +3550,13 @@
       "module": "ComunicacaoVisual",
       "name": "OsPosCalculoController + Services/PosCalculoDaOs",
       "desc": "US-COMVIS-005)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "desc": "só leitura, US-SELL-087 · UC-V443..445)"
     },
     {
       "id": "component:ComunicacaoVisual/ProtocoloInstalacaoPublicoController",
@@ -14370,6 +14377,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
     },
