@@ -121,3 +121,5 @@ edaf567a860a78952fb36814f70da9b0651461fd:.github/workflows/deploy.yml:curl-auth-
 3b917442303cdede3f539b187399b2251e17833b:Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php:generic-api-key:263
 # PR #12495 (driver C6): chave Pix EVP fictícia no teste = UUID de exemplo da RFC 4122 (123e4567-…). Nada a rotacionar.
 2f2473effdf7694f34003688c6a390d01ebd45da:Modules/PaymentGateway/Tests/Feature/C6DriverTest.php:generic-api-key:121
+# PR #12964 (flag:audit-compactar): nome de flag ficticio do teste, campo com "key" no nome e 10+ caracteres, no 1o commit do PR; o commit seguinte (88fb2d2307) encurtou o valor. Nada a rotacionar.
+d3dbb67e1656896f0ecb0b47a968f730133f372f:tests/Feature/Console/FlagAuditCompactarTest.php:generic-api-key:65

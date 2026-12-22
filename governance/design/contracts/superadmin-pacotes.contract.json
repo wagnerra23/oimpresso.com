@@ -3,15 +3,21 @@
   "_nota_recorte": "⚠️ 1 das 2 seções que o F1 §3 pede pra view `pacotes`. De fora: `form-pacote` (o FormDrawer novo/editar/duplicar, UC-SA-010/011) — é ESCRITA e escreve `price`, então depende da REGRA MESTRE de memory/proibicoes.md (prova por 2 caminhos + antes→depois com [W]) e da decisão sobre a assimetria medida no RUNBOOK-pacotes §5.1. Vai na SA-O4d.",
   "tela": "superadmin/Pacotes",
   "fonte": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-  "_nota_fonte": "Mesma âncora que o charter declara em `related_prototype` — `ViewPacotes()` (L1176).",
+  "_nota_fonte": "Mesma âncora que o charter declara em `related_prototype` — `ViewPacotes()`. Desde 2026-12-22 a view é uma LISTA (decisão [W]); o limite e as tags passaram para _components, por isso o alvo tem 3 arquivos.",
   "alvo": [
-    "Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/Index.tsx"
+    "Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/Index.tsx",
+    "Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/pacote.ts",
+    "Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/Visoes.tsx"
   ],
   "secoes": [
     {
       "id": "superadmin.pacotes.grid",
-      "_papel": "o grid de cards do F1. A copy travada aqui é a que carrega REGRA, não decoração: as 4 frases de limite existem pra impedir que `0` seja desenhado como zero (a convenção do UltimatePOS é `0` = sem teto), e as 3 tags são o vocabulário de visibilidade que separa esta tela da vitrine pública /pricing (R6 e R7 do F1).",
+      "_papel": "a grade comercial: lista, comparação e detalhe. A copy travada aqui é a que carrega REGRA, não decoração: as 4 frases de limite existem pra impedir que `0` seja desenhado como zero (a convenção do UltimatePOS é `0` = sem teto), e as 3 tags são o vocabulário de visibilidade que separa esta tela da vitrine pública /pricing (R6 e R7 do F1).",
       "copy": [
+        "Buscar pacote, cliente ou módulo",
+        "Comparar módulos",
+        "Contratos de cliente",
+        "Só diferenças",
         "locais ilimitados",
         "usuários ilimitados",
         "produtos ilimitados",
