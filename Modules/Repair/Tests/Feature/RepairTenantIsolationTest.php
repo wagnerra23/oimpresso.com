@@ -59,7 +59,8 @@ function rtiCenario(): array
     expect($biz98)->not->toBe($biz99);
 
     $user = Fx::usuario($biz98);
-    foreach (['access_all_locations', 'job_sheet.view_all'] as $perm) {
+    // job_sheet.edit: o /move passa a exigi-la antes de procurar a OS (lote 1.1, #13106).
+    foreach (['access_all_locations', 'job_sheet.view_all', 'job_sheet.edit'] as $perm) {
         $user->givePermissionTo(Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']));
     }
     Fx::sessao($biz98, (int) $user->id);
