@@ -45,6 +45,10 @@ on:
       - 'app/Http/Middleware/SetSessionData.php'
       - 'app/Http/Controllers/AccountController.php'
       - 'database/schema/mysql-schema.sql'
+      # Testes daqui leem estes CSS: sem eles o #12967 passou sem rodar nada (2026-12-22).
+      - 'resources/css/fin-*.css'
+      - 'resources/css/inertia.css'
+      - 'resources/css/cowork-financeiro-bundle.css'
       - '.github/workflows/financeiro-pest.yml'
       # CoworkBundleIntegralTest crava a string do glob DESTES arquivos; sem eles no
       # trigger, trocar o glob nao dispara o teste que o protege (LC-11/LC-13).
@@ -133,6 +137,10 @@ jobs:
               - 'app/Http/Middleware/SetSessionData.php'
               - 'app/Http/Controllers/AccountController.php'
               - 'database/schema/mysql-schema.sql'
+              # Testes daqui leem estes CSS: sem eles o #12967 passou sem rodar nada (2026-12-22).
+              - 'resources/css/fin-*.css'
+              - 'resources/css/inertia.css'
+              - 'resources/css/cowork-financeiro-bundle.css'
               - '.github/workflows/financeiro-pest.yml'
               # sem estas 2, PR que troca o glob do Inertia da skip-as-pass: verde
               # sem rodar o teste que crava a string (medido 2026-08-12).
