@@ -5,8 +5,9 @@
 //   permissao: nfse.view + nfse.cancel
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Download, FileText, XCircle, AlertTriangle, RefreshCw, ShoppingCart, User, Calendar, DollarSign } from 'lucide-react';
 
 import { Button } from '@/Components/ui/button';
@@ -113,7 +114,7 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
   const motivoLen = cancelForm.data.motivo.trim().length;
 
   return (
-    <AppShellV2 title={`NFSe ${nfse.numero ?? '#' + nfse.id}`}>
+    <>
       <Head title={`NFSe ${nfse.numero ?? '#' + nfse.id}`} />
       <NfseMoldura
         abasFiscal={abasFiscal}
@@ -358,6 +359,12 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
           )}
         </div>
       </NfseMoldura>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+NfseShow.layout = (page: ReactNode) => {
+  const { nfse } = dadosDaTela<Props>(page);
+  return <AppShellV2 title={`NFSe ${nfse.numero ?? '#' + nfse.id}`}>{page}</AppShellV2>;
+};

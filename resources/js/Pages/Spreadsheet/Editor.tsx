@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Head, router } from '@inertiajs/react'
 import { ArrowLeft, Download, FileUp, Save } from 'lucide-react'
 import AppShellV2 from '@/Layouts/AppShellV2'
+import { dadosDaTela } from '@/Lib/dados-da-tela'
 import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
 import { Inline } from '@/Components/layout'
@@ -151,10 +152,7 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
   const estado = sujo ? 'alterações não salvas' : planilha ? 'salva' : 'nunca salva'
 
   return (
-    <AppShellV2
-      title={planilha ? planilha.nome : 'Nova planilha'}
-      breadcrumbItems={[{ label: 'Planilhas', href: '/spreadsheet/sheets' }, { label: planilha ? planilha.nome : 'Nova planilha' }]}
-    >
+    <>
       <Head title={planilha ? planilha.nome : 'Nova planilha'} />
 
       <Inline wrap className="mb-3" data-contract="barra-editor">
@@ -197,6 +195,17 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
       {aviso && <p role="status" className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">{aviso}</p>}
 
       <div id={CONTAINER} className="relative h-[calc(100vh-14rem)] min-h-[420px] w-full rounded-md border" />
+    </>
+  )
+}
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+SpreadsheetEditor.layout = (page: ReactNode) => {
+  const { planilha } = dadosDaTela<Props>(page)
+  const nome = planilha ? planilha.nome : 'Nova planilha'
+  return (
+    <AppShellV2 title={nome} breadcrumbItems={[{ label: 'Planilhas', href: '/spreadsheet/sheets' }, { label: nome }]}>
+      {page}
     </AppShellV2>
   )
 }
