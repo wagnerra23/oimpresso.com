@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -16,7 +17,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * US-RECURRINGBILLING-003 · a fatura recorrente gera boleto pelo PaymentGateway.
- * UC-RBFAT-14..17 (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
+ * UC-RBFAT-14..17 e 22..23 (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
  *
  * O gateway é um dublê de `PaymentGatewayContract`: mede-se o que o RecurringBilling MANDA ao
  * banco (valor, vencimento, origem, chave) e o que ele grava na fatura, não o banco.
@@ -168,4 +169,61 @@ it('UC-RBFAT-17 [T0] fatura de outra empresa é 404 e o boleto de uma empresa n�
     $resp = app(InvoiceController::class)->boleto($request, $minha);
     expect($resp->getStatusCode())->toBe(403)
         ->and(count($this->capturado))->toBe(1);
+});
+
+/** Fatura ligada a uma assinatura no boleto, como o gerador grava. */
+function rb03DeAssinatura($t, int $biz, string $venc, array $sub = []): int
+{
+    $fatura = ($t->fatura)($biz, '149.90', 'open', $venc);
+    $assinatura = DB::table('rb_subscriptions')->insertGetId(array_merge(['business_id' => $biz, 'plan_id' => null,
+        'contact_id' => DB::table('rb_invoices')->where('id', $fatura)->value('contact_id'), 'status' => 'active',
+        'payment_method' => 'boleto', 'start_date' => '2031-02-20', 'next_due_date' => '2031-04-20',
+        'billing_anchor_date' => '2031-02-20', 'metadata' => json_encode(['valor' => '149.90', 'ciclo' => 'mensal']),
+        'created_at' => now(), 'updated_at' => now()], $sub));
+    DB::table('rb_invoices')->where('id', $fatura)->update(['subscription_id' => $assinatura]);
+
+    return $fatura;
+}
+
+it('UC-RBFAT-22 [V0] rb:emitir-boletos emite uma vez a fatura a vencer sem cobrança; já cobrada, cancelada, vencida, pausada ou longe fica de fora', function () {
+    Carbon::setTestNow('2031-03-17 05:00:00');
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->b98]]);
+    $alvo = rb03DeAssinatura($this, $this->b98, '2031-03-20');
+    ($this->cobranca)($this->b98, rb03DeAssinatura($this, $this->b98, '2031-03-20'));
+    ($this->cobranca)($this->b98, rb03DeAssinatura($this, $this->b98, '2031-03-20'), 'cancelada');
+    rb03DeAssinatura($this, $this->b98, '2031-03-16');
+    rb03DeAssinatura($this, $this->b98, '2031-03-28');
+    rb03DeAssinatura($this, $this->b98, '2031-03-20', ['status' => 'paused']);
+    rb03DeAssinatura($this, $this->b99, '2031-03-20'); // vizinho: fora da lista
+
+    Artisan::call('rb:emitir-boletos', ['--dry-run' => true]);
+    expect(count($this->capturado))->toBe(0);
+
+    expect(Artisan::call('rb:emitir-boletos'))->toBe(0);
+    expect(array_map(fn ($i) => $i->origemId, $this->capturado->getArrayCopy()))->toBe([$alvo])
+        ->and($this->capturado[0]->valorCentavos)->toBe(149 * 100 + 90)
+        ->and($this->capturado[0]->vencimento->format('Y-m-d'))->toBe('2031-03-20')
+        ->and($this->capturado[0]->businessId)->toBe($this->b98);
+
+    // O dublê não grava em `cobrancas`; com a linha que o gateway de verdade grava, não emite de novo.
+    ($this->cobranca)($this->b98, $alvo);
+    Artisan::call('rb:emitir-boletos');
+    expect(count($this->capturado))->toBe(1);
+    Carbon::setTestNow();
+});
+
+it('UC-RBFAT-23 [T0] sem as duas chaves nada é emitido, e pedir uma empresa fora da lista também não emite', function () {
+    Carbon::setTestNow('2031-03-17 05:00:00');
+    rb03DeAssinatura($this, $this->b98, '2031-03-20');
+    rb03DeAssinatura($this, $this->b99, '2031-03-20');
+
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => []]);
+    Artisan::call('rb:emitir-boletos');
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->b98]]);
+    Artisan::call('rb:emitir-boletos', ['--business' => (string) $this->b99]);
+    config(['recurringbilling.boleto_da_fatura' => false]);
+    Artisan::call('rb:emitir-boletos');
+
+    expect(count($this->capturado))->toBe(0);
+    Carbon::setTestNow();
 });

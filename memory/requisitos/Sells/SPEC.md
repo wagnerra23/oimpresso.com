@@ -1914,3 +1914,29 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - A OS por item leva medida e acabamentos, sem preço.
 - Produto sem material, ou empresa sem o pacote, segue como antes. Tier 0: 98 × 99 isolados.
 - Fora: editar medida de linha já lançada (remove e lança de novo); material por metro linear ou unidade.
+
+### US-SELL-086 · Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
+
+**Implementado em:** `app/Services/Sells/PlanoDeParcelasDaVenda.php` · `database/migrations/2026_12_21_100000_create_sell_parcelas_table.php` · `Modules/Financeiro/Services/TituloAutoService.php` (`aplicarPlanoDeParcelas`, `cancelarSeExistir`) · `app/Events/PlanoDeParcelasGravado.php` · `Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php` · `app/Http/Controllers/SellPosController.php` (ramo `origem_tela` do `store`) · `app/Http/Controllers/SellsV3Controller.php` (`contasDoFinanceiro`) · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` (`montarPlanoDeParcelas`) · `resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx`
+
+**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
+
+> owner: wagner · priority: p1 · estimate: 1d · type: story
+> blocked_by: —
+
+**Origem:** pedido do [L] (21/12/2026), item 3 da fila da V3: "conta de destino e tipo de pagamento das parcelas — hoje a V3 esconde esses campos porque ainda não são gravados". Escopo "gravar o plano" escolhido pelo [W] no mesmo dia: o plano inteiro era recusado ao gravar (UC-V381) e a venda virava um título só.
+
+**Problema:** a venda a prazo em 3 vezes chegava ao Financeiro como um título com o total e um vencimento. O contas a receber não mostrava as parcelas, os vencimentos, a forma combinada nem a conta onde o dinheiro cai.
+
+**Aceite:** (UC-V436 em `resources/js/Pages/Sells/CreateV3.casos.md`)
+- [x] Parcela A RECEBER vira título a receber com valor, vencimento, forma e conta; a recebida vai como pagamento da venda.
+- [x] Servidor confere em centavos: pago + plano = total, senão a venda volta com o motivo (REGRA MESTRE de valor).
+- [x] Pagamento que chega depois da venda abate as parcelas na ordem (não desfaz o plano); parcela com baixa no Financeiro fica fixa; estorno devolve o plano.
+- [x] Total da venda editado depois volta ao título único (total − parcelas com baixa); parcelas sem baixa são canceladas.
+- [x] Cancelar a venda cancela as parcelas.
+- [x] Tier 0: conta só da própria empresa (ADR 0093).
+- [ ] Plano de contas por parcela (segue fora, UC-V408).
+- [ ] Plano de parcelas na reabertura de orçamento e no orçamento.
+- [ ] Parcela recebida em PIX ou Boleto (o core ainda não grava esses meios pela V3).
+
+- Charter: [`CreateV3.charter.md`](../../../resources/js/Pages/Sells/CreateV3.charter.md) · RUNBOOK: [RUNBOOK-create-v3.md](RUNBOOK-create-v3.md) · casos: [`CreateV3.casos.md`](../../../resources/js/Pages/Sells/CreateV3.casos.md)

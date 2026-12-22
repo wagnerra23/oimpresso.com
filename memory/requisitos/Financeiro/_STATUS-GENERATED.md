@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 22 |
 | Telas com `casos.md` | 22 |
-| UC declarados | 330 |
-| UC com teste que os cita | 320 |
+| UC declarados | 333 |
+| UC com teste que os cita | 323 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -219,6 +219,9 @@ authority: generated
 | UC-CRREG-19 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CRREG-20 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CRREG-21 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-22 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-23 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-24 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-01 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-02 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-03 | ContasBancarias/Index | 📝 sem_teste |

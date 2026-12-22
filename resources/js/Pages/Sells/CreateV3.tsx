@@ -90,6 +90,7 @@ import {
   montarPayloadVenda,
   producaoDaTela,
   totalParaGravar,
+  type ContaDaParcela,
   type Dimensoes,
 } from './_components/v3/gravacao-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
@@ -207,6 +208,8 @@ type Props = {
     etapas?: { key: string; label: string }[];
     /** Usuários da empresa para o funcionário do serviço (UC-V417). Opcional: servidor antigo não manda. */
     funcionarios?: Executante[];
+    /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
+    contas?: ContaDaParcela[];
   };
   /* Orçamento reaberto em /sells/{id}/edit-v3 (US-SELL-081 · UC-V419/V420).
      Grava pelo PUT /pos/{id} de sempre; `base` é o BaseEdicaoVendaV3 (o que a tela não controla). */
@@ -748,6 +751,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       notas: { venda: notaVenda, interna: notaInterna },
       transporte,
       parcelas: parcelas.length,
+      // UC-V436: com as contas do Financeiro na tela, o plano grava; sem elas, recusa como antes.
+      ...(gravacao.contas ? { planoDeParcelas: parcelas, contas: gravacao.contas } : {}),
       beneficiarios: beneficiarios.length,
       creditoCliente: cliGravacao?.credito ?? 0,
     };
@@ -1913,6 +1918,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         onParcelasChange={setParcelas}
         documentoBase={gravacao ? '' : 'VD-2026'}
         gravando={!!gravacao}
+        contas={gravacao?.contas?.map((c) => c.nome)}
       />
 
       {/* Onda extra — consulta de clientes. `cena.clientes ?? [cli]` mantém a tela

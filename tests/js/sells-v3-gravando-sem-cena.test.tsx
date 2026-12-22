@@ -279,6 +279,25 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     }
   });
 
+  it('UC-V436 · gravando com as contas do Financeiro, a conta de destino aparece só com as contas da empresa; o plano de contas segue fora', () => {
+    const contas = [{ id: 7, accountId: 31, nome: 'Conta Empresa Teste' }];
+    render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={{ ...gravacao, contas }} />);
+    gerarParcelas();
+
+    expect(screen.getByText('Caixa / conta de destino')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Conta' })).toBeTruthy();
+    // Padrão: sem conta — nenhuma conta é escolhida pela tela.
+    expect(screen.getAllByText('Sem conta de destino').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Conta de destino e plano de contas ainda não são gravados pela nova venda.')).toBeNull();
+
+    editarPrimeiraParcela();
+    expect(screen.queryByText('Plano de contas')).toBeNull();
+    const texto = document.body.textContent ?? '';
+    for (const cena of ['Caixa financeiro', 'Banco Itaú', 'Banco Sicredi', 'Recebido em depósito']) {
+      expect(texto).not.toContain(cena);
+    }
+  });
+
   it('UC-V408 · controle: sem a gravação, as parcelas seguem com documento, conta e plano de contas da cena', () => {
     render(<SellsCreateV3 businessId={1} cena={cenaPreview} />);
     gerarParcelas();
