@@ -7,39 +7,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <!--
   Protótipo gerado no git (ADR 0438 D1) para US-CRM-097 (NPS) e US-CRM-096 (captura de lead).
-  Âncora no DS: prototipo-ui/design-system/colors_and_type.css (bloco .cockpit — tokens abaixo
-  copiados de lá, mesmos nomes). Padrões de tela: A = página pública avulsa (sem shell, celular),
+  Âncora no DS: prototipo-ui/design-system/colors_and_type.css (bloco .cockpit — tokens herdados
+  do shell, não copiados). Padrões de tela: A = página pública avulsa (sem shell, celular),
   B = PT-02 painel (KPIs em cima, lista embaixo), C = cartão do funil PT-05 (#9883) com a origem.
 -->
 <style>
 /* Layout: três quadros empilhados, cada um com o padrão de tela que vai virar .tsx. */
-:root{
-  --font-sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
-  --bg:oklch(0.985 0.003 90);--bg-2:oklch(0.965 0.004 90);--surface:#ffffff;
-  --border:oklch(0.90 0.004 90);--border-2:oklch(0.93 0.004 90);
-  --text:oklch(0.22 0.01 80);--text-dim:oklch(0.50 0.01 80);--text-mute:oklch(0.555 0.01 80);
-  --accent:oklch(0.55 0.15 295);--accent-soft:oklch(0.95 0.04 295);--accent-fg:#ffffff;
-  --pos:oklch(0.50 0.12 150);--pos-soft:oklch(0.95 0.075 150);
-  --neg:oklch(0.55 0.18 25);--neg-soft:oklch(0.955 0.055 25);
-  --warn:oklch(0.56 0.12 70);--warn-soft:oklch(0.955 0.072 75);
-  --radius:8px;--radius-sm:6px;--radius-lg:12px;
-  --shadow-soft:0 1px 2px rgba(0,0,0,.04);
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:oklch(0.26 0.006 240);--bg-2:oklch(0.23 0.006 240);--surface:oklch(0.30 0.008 240);
-  --border:oklch(0.34 0.008 240);--border-2:oklch(0.31 0.008 240);
-  --text:oklch(0.94 0.005 90);--text-dim:oklch(0.72 0.005 90);--text-mute:oklch(0.67 0.005 90);
-  --accent-soft:oklch(0.33 0.09 295);--pos:oklch(0.76 0.18 150);--pos-soft:oklch(0.33 0.06 150);
-  --neg:oklch(0.74 0.19 25);--neg-soft:oklch(0.33 0.07 25);--warn:oklch(0.82 0.16 75);--warn-soft:oklch(0.34 0.06 75);
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:oklch(0.26 0.006 240);--bg-2:oklch(0.23 0.006 240);--surface:oklch(0.30 0.008 240);
-  --border:oklch(0.34 0.008 240);--border-2:oklch(0.31 0.008 240);
-  --text:oklch(0.94 0.005 90);--text-dim:oklch(0.72 0.005 90);--text-mute:oklch(0.67 0.005 90);
-  --accent-soft:oklch(0.33 0.09 295);--pos:oklch(0.76 0.18 150);--pos-soft:oklch(0.33 0.06 150);
-  --neg:oklch(0.74 0.19 25);--neg-soft:oklch(0.33 0.07 25);--warn:oklch(0.82 0.16 75);--warn-soft:oklch(0.34 0.06 75);
-  color-scheme:dark}
+/* Tokens: nada redeclarado aqui. A tela monta numa shadow root dentro do shell (.cockpit) e herda
+   as variáveis do DS (prototipo-ui/design-system/colors_and_type.css), claro e escuro. */
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:13px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
