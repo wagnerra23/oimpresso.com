@@ -404,6 +404,7 @@ jobs:
             Modules/Ponto/Tests/Feature/MultiTenantAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Ponto/Tests/Feature/ObservabilityTest.php \
+            Modules/Ponto/Tests/Feature/PermissoesRotasContratoTest.php \
             Modules/Ponto/Tests/Feature/PontoDashboardContratoTest.php \
             Modules/Ponto/Tests/Feature/PresencaDoDiaContratoTest.php \
             Modules/Ponto/Tests/Feature/PrivacidadePublicaContratoTest.php \

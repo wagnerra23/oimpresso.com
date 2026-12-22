@@ -164,9 +164,11 @@ class DataController extends Controller
                 // HRM. `primary` e `ghosts` seguem aqui porque o `PontoSubNav` monta as abas das
                 // telas do Ponto a partir deles.
                 //
-                // Os ghosts herdam o gate de permissão que os filhos do dropdown tinham: sem ele,
-                // as abas mostravam Aprovações, Colaboradores e Configurações a quem não pode
-                // abrir essas telas.
+                // Os ghosts herdam o gate de permissão que os filhos do dropdown tinham: a aba some
+                // para quem não tem a permissão. Esconder a aba NÃO é a trava — quem barra é a
+                // rota (`routes.php`, `can:` por ação, [W] 2026-12-22): as decisões de Aprovações,
+                // gravar colaborador, criar/editar escala, gerar relatório e cadastrar REP exigem
+                // a permissão específica. As listas seguem abertas a `ponto.access`.
                 $pode = fn (string $perm) => auth()->user()->can('superadmin') || auth()->user()->can($perm);
 
                 // W9 ([W] 2026-09-28, ADR 0418): abas na ORDEM, RÓTULO e ÍCONE do protótipo

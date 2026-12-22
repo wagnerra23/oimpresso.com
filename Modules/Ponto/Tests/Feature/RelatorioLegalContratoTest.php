@@ -218,8 +218,11 @@ it('UC-RELIDX-08 · sem a identidade do REP-P configurada o AFD não sai: o gera
 
 it('UC-RELIDX-09 · GET do AFD: o próprio colaborador baixa o arquivo; o de outro empregador é 404; o AFDT não está no catálogo', function () {
     $u = User::query()->where('business_id', RLEG_BIZ)->first() ?? $this->markTestSkipped('Nenhum user no biz 98.');
-    Permission::firstOrCreate(['name' => 'ponto.access', 'guard_name' => 'web']);
-    $u->givePermissionTo('ponto.access');
+    // Gerar relatório exige `ponto.relatorios.view` desde 2026-12-22 ([W], lote 1.1).
+    foreach (['ponto.access', 'ponto.relatorios.view'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        $u->givePermissionTo($perm);
+    }
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     session(['user.business_id' => RLEG_BIZ, 'business.id' => RLEG_BIZ]);
     $this->actingAs($u);
@@ -335,8 +338,11 @@ it('UC-RELIDX-11 · AEJ com dado legal ausente é recusado com a contagem, nunca
 
 it('UC-RELIDX-12 · GET do AEJ traz só o empregador da sessão; o do outro empregador não entra (Tier 0)', function () {
     $u = User::query()->where('business_id', RLEG_BIZ)->first() ?? $this->markTestSkipped('Nenhum user no biz 98.');
-    Permission::firstOrCreate(['name' => 'ponto.access', 'guard_name' => 'web']);
-    $u->givePermissionTo('ponto.access');
+    // Gerar relatório exige `ponto.relatorios.view` desde 2026-12-22 ([W], lote 1.1).
+    foreach (['ponto.access', 'ponto.relatorios.view'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        $u->givePermissionTo($perm);
+    }
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     session(['user.business_id' => RLEG_BIZ, 'business.id' => RLEG_BIZ]);
     $this->actingAs($u);
