@@ -61,6 +61,9 @@ final class ReservaDaVendaObserver
             if (Schema::hasColumn('stock_reservations', 'pcp_ordem_id')) {
                 $q->whereNull('pcp_ordem_id');
             }
+            if (StockReservation::temTipoDoSujeito()) {
+                $q->whereNull('subject_type'); // só reserva de venda: OS e ordem de produção com o mesmo id ficam (lote 3.1 Repair)
+            }
             $q->update(['status' => StockReservation::STATUS_RELEASED, 'updated_at' => now()]);
         } catch (\Throwable $e) {
             report($e);
