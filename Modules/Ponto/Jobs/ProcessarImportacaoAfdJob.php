@@ -10,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Modules\Ponto\Entities\Importacao;
 use Modules\Ponto\Services\AfdParserService;
+use Modules\Ponto\Services\ApuracaoAutomaticaService;
 
 /**
  * Job assíncrono que processa um arquivo AFD previamente persistido em storage.
@@ -73,6 +74,17 @@ class ProcessarImportacaoAfdJob implements ShouldQueue
         }
 
         $parser->processar($importacao);
+
+        // Reapura uma vez cada (colaborador, dia) que o arquivo trouxe — desligado por padrão
+        // (pontowr2.apuracao.automatica). As marcações AFD não disparam uma a uma.
+        $dias = app(ApuracaoAutomaticaService::class)->depoisDaImportacao($this->businessId, $this->importacaoId);
+        if ($dias > 0) {
+            Log::info('ponto.afd.job.reapuracao_agendada', [
+                'business_id'   => $this->businessId,
+                'importacao_id' => $this->importacaoId,
+                'dias'          => $dias,
+            ]);
+        }
     }
 
     public function failed(\Throwable $e)

@@ -74,6 +74,23 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Ponto — apuração diária de ontem, empresa por empresa (auditoria 2026-12-22, P1-A).
+        // Sem ela, dia sem intercorrência aprovada ficava sem apuração, e Espelho, AEJ, folha e
+        // Conformidade saíam incompletos. Idempotente. Mexe em horas e banco de horas: só roda
+        // com PONTO_APURACAO_AUTOMATICA=true, que é decisão [W] com o `--dry-run` na mão.
+        // 02:30 BRT: depois do backup (01:00-01:30), antes dos health-checks (06:00+).
+        $schedule->command('ponto:apurar-dia')
+            ->dailyAt('02:30')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(120)
+            ->environments(['live'])
+            ->when(fn () => (bool) config('pontowr2.apuracao.automatica', false))
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:apurar-dia FALHOU — dias sem apuração; ver ponto.apuracao.diaria.falhou'
+                );
+            });
+
         // OficinaAuto — lembrete de revisão do veículo por km estimado ou data (US-AUTO-014, decisão [W]
         // 2026-10-26). Só cliente com opt-in; o envio é do Modules/Whatsapp pelo contrato AvisaClienteWhatsapp.
         // Desligado até OFICINA_LEMBRETE_REVISAO_ENABLED=true (manda WhatsApp a clientes reais).

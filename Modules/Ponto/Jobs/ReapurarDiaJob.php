@@ -15,11 +15,11 @@ use Modules\Ponto\Services\ApuracaoService;
 /**
  * Dispara recálculo da apuração diária para um colaborador+data.
  *
- * Gatilhos típicos:
- *   - Aprovação de intercorrência (IntercorrenciaService::aprovar)
- *   - Importação AFD concluída (processamento em lote chama por range)
- *   - Ajuste manual de banco de horas
- *   - Comando artisan de reapuração retroativa
+ * Gatilhos que existem (medido 2026-12-22):
+ *   - Aprovação de intercorrência (IntercorrenciaService::aprovar) — sempre
+ *   - Marcação gravada e importação AFD concluída — só com pontowr2.apuracao.automatica,
+ *     via ApuracaoAutomaticaService (que pula competência fechada e dia já decidido)
+ * O cron diário `ponto:apurar-dia` apura direto, sem este Job.
  */
 class ReapurarDiaJob implements ShouldQueue
 {
