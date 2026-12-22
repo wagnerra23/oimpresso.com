@@ -100,3 +100,17 @@ Status: 🧪
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLAN-10 · excluir pela tela React só apaga planilha que eu criei`.
 - **Regressão que defende:** a regra da Blade (excluir só quem criou) valer no endpoint chamado pela tela nova.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-11 · A árvore abre com as pastas abertas e mostra esqueleto enquanto carrega · `should`
+- **Persona:** quem abre a lista para achar uma planilha.
+- **Aceite:** Dado pastas com planilhas · Quando a lista termina de carregar · Então todas as pastas e "Sem pasta" vêm abertas, como no protótipo (`planilhas-page.jsx`, `abertas` inicial) · E enquanto `planilhas`/`pastas` não chegam aparece um esqueleto com o formato da árvore, anunciado como "Carregando planilhas".
+- **Teste:** `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-11`.
+- **Regressão que defende:** a lista abrir toda recolhida e esconder as planilhas atrás de um clique por pasta.
+- **Status: ⬜** — escrito e no `ci.yml`; sem run do CI ainda.
+
+## UC-PLAN-12 · Planilha recebida diz no menu por que não compartilho, movo nem excluo · `must`
+- **Persona:** quem recebeu a planilha por compartilhamento.
+- **Aceite:** Dado uma planilha recebida · Quando abro o menu "Ações de …" · Então "Compartilhar", "Mover" e "Excluir" vêm desabilitados com "— só quem criou" no próprio rótulo (o `title` não chega ao teclado nem ao leitor de tela) · E na minha planilha compartilhada o "Excluir" avisa que quem depende dela perde o acesso na hora.
+- **Teste:** `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-12`.
+- **Regressão que defende:** ação desabilitada sem motivo legível, e exclusão sem aviso de quem perde o acesso.
+- **Status: ⬜** — escrito e no `ci.yml`; sem run do CI ainda.
