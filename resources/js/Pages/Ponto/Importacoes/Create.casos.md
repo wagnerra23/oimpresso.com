@@ -34,6 +34,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-IMPCRE-01 | Reenviar arquivo já importado é recusado identificando o original | must | `CU-PONTO-10` + US-PONTO-002 | `ImportacaoCreateContratoTest` | ✅ verde na lane |
 | UC-IMPCRE-02 | O arquivo enviado fica guardado em área do meu empregador | must `[T0]` | Portaria 671 Anexo I + ADR 0093 | `ImportacaoCreateContratoTest` | ✅ verde na lane |
 | UC-IMPCRE-03 | Arrastar e soltar entrega o arquivo ao mesmo campo, e o envio travado diz o motivo | should | gap do scorecard (drag-and-drop) + PRE-MERGE-UI (botão travado com motivo) | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-IMPCRE-04 | O AFD enviado vai para disco privado e só quem importa AFD baixa o original | must `[T0]` | LGPD Art. 46 + ADR 0093 + `CU-PONTO-12` | `ImportacaoCreateContratoTest` | ⬜ nasce no lote 0.5 (2026-12-22) |
+| UC-IMPCRE-05 | Os AFD antigos saem da pasta pública por comando com dry-run e idempotente | must | LGPD Art. 46 | `ImportacaoCreateContratoTest` | ⬜ nasce no lote 0.5 (2026-12-22) |
 
 **[BACKLOG]:**
 
@@ -78,7 +80,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   caminho gravado aponta para a área do **meu** business.
 - **Teste:** `ImportacaoCreateContratoTest.php` — `UC-IMPCRE-02`.
 - **Contrato:** F7 (§5.3, *"`store()` em `local` sob `ponto/importacoes/{businessId}` — storage
-  segregado por tenant"*) · Portaria MTP 671/2021 Anexo I (rastreabilidade) ·
+  segregado por tenant"*; desde 2026-12-22 o disco é o privado, ver `UC-IMPCRE-04`, e a subpasta por
+  empregador continua) · Portaria MTP 671/2021 Anexo I (rastreabilidade) ·
   [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Regressão que defende:** o isolamento de **arquivo** é a única camada Tier 0 do módulo que
   **não** é defendida por global scope — é uma string de path montada à mão no controller. Trocar
@@ -92,6 +95,31 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
 
 ---
+
+## UC-IMPCRE-04 · O AFD enviado vai para disco privado e só quem importa AFD baixa o original · `must` `[T0]`
+
+- **Persona:** o RH que importa o AFD do relógio; o auditor que pede o arquivo original. O AFD traz
+  CPF, PIS e as batidas de todos os colaboradores.
+- **Aceite:** Dado que envio um AFD · Quando a importação é registrada · Então o arquivo fica no disco
+  privado do Ponto (`Importacao::discoPrivado()`, fora do webroot) e nada vai para `public/uploads`;
+  quem tem `ponto.importacoes.manage` baixa o arquivo íntegro pela rota
+  `GET /ponto/importacoes/{id}/original`; quem só acessa o Ponto abre o detalhe (200) e recebe 403 no
+  download; o AFD de **outro** empregador responde 404.
+- **Teste:** `ImportacaoCreateContratoTest.php` — os dois `UC-IMPCRE-04`.
+- **Contrato:** LGPD Art. 46 (segurança do dado pessoal) · ADR 0093 · `CU-PONTO-12` (404 para id alheio).
+- **Regressão que defende:** o disco `local` deste app aponta para `public_path('uploads')`
+  (`config/filesystems.php`), que o webserver serve sem login. Até 2026-12-22 o `store()` gravava lá.
+  O caso confere a raiz do disco **antes** do `Storage::fake`.
+- **Status: ⬜** — veredito pendente da lane.
+
+## UC-IMPCRE-05 · Os AFD antigos saem da pasta pública por comando com dry-run e idempotente · `must`
+
+- **Persona:** o [W], antes de rodar em produção.
+- **Aceite:** Dado um AFD antigo em `public/uploads` · Quando rodo `ponto:afd-mover-privado --dry-run`
+  · Então ele é listado e nada muda; sem `--dry-run`, vai para o disco privado com o mesmo conteúdo e
+  sai do público; rodar de novo não tem o que mover. O caminho gravado na importação não muda.
+- **Teste:** `ImportacaoCreateContratoTest.php` — `UC-IMPCRE-05`.
+- **Status: ⬜** — veredito pendente da lane. Em produção só depois de o [W] ver o dry-run.
 
 ## UC-IMPCRE-03 · Arrastar e soltar entrega o arquivo ao mesmo campo, e o envio travado diz o motivo · `should`
 
