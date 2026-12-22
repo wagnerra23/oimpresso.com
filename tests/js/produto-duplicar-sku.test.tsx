@@ -1,13 +1,11 @@
-// Defeito I-9 da revisão de QA (2026-12-22): duplicar produto pela tela React traz o SKU do original.
+// UC-PCAD-35 (Create.casos.md): duplicar produto começa com o SKU em branco, como no Blade.
 //
-// O formulário antigo (`create.blade.php`, `Form::text('sku', null)` num `Form::open` sem modelo)
-// abre a cópia com o SKU em BRANCO, e o servidor gera um novo (UC-PCAD-01). A tela React preenche o
-// SKU do original (`Create.tsx`, `sku: dup?.sku`), e o servidor recusa o salvar porque o SKU já existe
-// em outro produto da empresa (UC-PCAD-34, `CadastroProdutoSkuDuplicadoTest`). Resultado para quem
-// usa: "Duplicar" e "Salvar" sem mexer sempre dá erro no SKU.
-//
-// `it.fails` reproduz o defeito sem travar o CI: passa enquanto o defeito existe e fica VERMELHO
-// quando ele for corrigido, o que obriga trocar `it.fails` por `it` no mesmo PR do conserto.
+// Defeito I-9 da revisão de QA (2026-12-22): a tela React preenchia o SKU do original
+// (`sku: dup?.sku`) e o servidor recusava o salvar por SKU repetido (UC-PCAD-34,
+// `CadastroProdutoSkuDuplicadoTest`). O formulário antigo (`create.blade.php`,
+// `Form::text('sku', null)` num `Form::open` sem modelo) abre a cópia com o SKU em branco, e o
+// servidor gera um novo (UC-PCAD-01). Mordida: com `sku: dup?.sku ?? ''` de volta, o caso da cópia
+// fica vermelho.
 import { render, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 
@@ -89,14 +87,14 @@ const salvar = (container: HTMLElement) => {
   return enviado.payload as Record<string, unknown> | null
 }
 
-describe('I-9 · duplicar produto e o SKU', () => {
-  it('controle: o Novo sem duplicar começa com o SKU vazio e envia vazio', () => {
+describe('UC-PCAD-35 · duplicar produto e o SKU', () => {
+  it('UC-PCAD-35 · controle: o Novo sem duplicar começa com o SKU vazio e envia vazio', () => {
     const { container } = novo(null)
     expect(campoSku().value).toBe('')
     expect(salvar(container)?.sku).toBe('')
   })
 
-  it.fails('contrato do Blade: a cópia começa com o SKU vazio, para o servidor gerar um novo (hoje vem LON-440)', () => {
+  it('UC-PCAD-35 · a cópia começa com o SKU vazio e envia vazio, para o servidor gerar um novo', () => {
     const { container } = novo(original)
     expect(campoSku().value).toBe('')
     expect(salvar(container)?.sku).toBe('')

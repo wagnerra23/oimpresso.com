@@ -63,6 +63,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 | UC-PCAD-32 | Produto variável no Novo: a grade (modelo da empresa, formato do sub-SKU, um valor por linha com Enter abrindo a seguinte, os cinco preços de cada valor pela conta do produto simples); a tela recebe os modelos de variação da empresa (Cadastros → Variações) com os valores, e nenhum de outra empresa; ao salvar, o produto nasce com o modelo, os valores e os cinco preços de cada valor; valor digitado que não existe entra no modelo; modelo de outra empresa, valor de outro modelo, sem modelo ou sem valor é recusado e nada nasce | should `[T0]` `[V0]` | decisão do [F] 2026-11-17 (SDD §10.6) · paridade `variable_product_form_part.blade.php` e `ProductUtil::createVariableProductVariations` · ADR 0093 | `CadastroProdutoVariacaoTest` (Pest) + `produto-grade.test.tsx` (Vitest: a grade na tela, o envio e os preços iguais aos do produto simples) | 🧪 escrito, sem veredito |
 | UC-PCAD-33 | Grade do variável com o que o Blade tem: escolher o modelo traz as linhas com os valores dele (linhas já preenchidas ficam, sem repetir valor) e a pessoa tira o que o produto não tem; o sub-SKU de cada valor pode ser digitado (em branco o servidor gera pelo formato) e o servidor recusa o que se repete na grade ou já é SKU ou sub-SKU de outro produto da empresa, sem olhar outras empresas; a compra ou o lucro de uma linha vai para todas pelo botão "aplicar a todos", refazendo a venda de cada linha; cada valor leva fotos (só imagem, até 5 MB cada), enviadas no nome que o servidor lê pela posição do valor; as fotos não vão para o rascunho | should `[T0]` `[V0]` | pedido do [F] 2026-11-19 antes de ligar `useV2ProdutoCadastro` para todas as empresas · paridade `product.js` (`getVariationTemplate`, `.apply-all`, `validateVaritionSkus`), `product_variation_row.blade.php` e `ProductUtil::createVariableProductVariations` · ADR 0093 | `CadastroProdutoVariacaoTest` (Pest: sub-SKU gravado, repetido recusado, outra empresa não impede) + `produto-grade.test.tsx` (Vitest: valores do modelo, sub-SKU no envio, aplicar a todos com os números, fotos e o limite de 5 MB) | 🧪 escrito, sem veredito |
 | UC-PCAD-34 | SKU digitado no produto (simples, combo ou o SKU do variável) que já é SKU ou sub-SKU de outro produto da empresa é recusado no salvar com "O SKU X já existe em outro produto." embaixo do SKU e nada nasce; o mesmo SKU num produto de outra empresa não impede; no Editar só o SKU que mudou é conferido, sem contar o próprio produto; ao sair do campo a tela avisa, pela mesma rota do Blade | must `[T0]` | `CU-PROD-01` item 2 ("SKU digitado → validado duplicado") · paridade `product.js` (`/products/check_product_sku` ao sair do campo) · ADR 0093 | `CadastroProdutoSkuDuplicadoTest` (Pest) + `produto-sku-duplicado.test.tsx` (Vitest) | 🧪 escrito, sem veredito |
+| UC-PCAD-35 | Duplicar produto abre a cópia com o SKU em branco, como no Blade; ao salvar, o servidor gera um SKU novo e a cópia nasce (antes vinha o SKU do original e o salvar era recusado por SKU repetido) | must | `CU-PROD-07` · paridade `create.blade.php` (`Form::text('sku', null)`) · `UC-PCAD-34` | `produto-duplicar-sku.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local |
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
@@ -324,6 +325,16 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 
 ---
 
+## UC-PCAD-35 · Duplicar produto abre a cópia com o SKU em branco · `must`
+- **Persona:** quem duplica um produto parecido para cadastrar mais rápido. Antes, "Duplicar" e "Salvar" sem mexer dava "O SKU … já existe em outro produto." e a cópia não nascia.
+- **Aceite:** Dado `GET /products/create?d={id}` de um produto da minha empresa · Quando a tela abre · Então o SKU vem **vazio** (os outros campos vêm do original) · E ao salvar o envio leva o SKU vazio e o servidor gera um novo (`UC-PCAD-01`) · E sem duplicar o SKU também começa vazio.
+- **Teste:** [`produto-duplicar-sku.test.tsx`](../../../../tests/js/produto-duplicar-sku.test.tsx) — `UC-PCAD-35` (a cópia e o controle).
+- **Contrato:** `CU-PROD-07` + paridade com o `create.blade.php` (`Form::text('sku', null)` num `Form::open` sem modelo: a cópia do Blade sempre abriu sem SKU). O `UC-PCAD-34` (SKU repetido é recusado) continua valendo; era ele que barrava a cópia.
+- **Mordida (2026-12-22):** com `sku: dup?.sku ?? ''` de volta no `Create.tsx`, o caso da cópia fica vermelho.
+- **Status: 🧪** — Vitest verde local (57 testes em 4 arquivos do formulário); aguarda o job `Frontend / Vite build`.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão = violação nova no `casos-gate`.
@@ -332,7 +343,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
   do produto; o sub-SKU da grade é o `UC-PCAD-33`. _Texto original:_ `CU-PROD-01` item 2, segunda
   metade. O `UC-PCAD-01` cobre o SKU **vazio**; a validação de duplicado vive em `validateVaritionSkus`
   e é contrato do produto **variável** (`CU-PROD-02` item 2) — vira UC junto com o `casos.md` da grade/variação.
-- **Duplicar traz o SKU do original e o salvar falha (defeito, 2026-12-22)** — `CU-PROD-07`. O Blade abre a cópia com o SKU em branco (`create.blade.php`, `Form::text('sku', null)` sem modelo) e o servidor gera um novo (`UC-PCAD-01`); a tela React preenche o SKU do original (`Create.tsx`, `sku: dup?.sku`) e o `UC-PCAD-34` recusa o salvar. Reproduzido em [`produto-duplicar-sku.test.tsx`](../../../../tests/js/produto-duplicar-sku.test.tsx) com `it.fails`, que fica vermelho quando o defeito for corrigido. Vira UC no PR do conserto.
+- ~~**Duplicar traz o SKU do original e o salvar falha (defeito, 2026-12-22)**~~ — **virou o `UC-PCAD-35`** no mesmo PR (#13241): a cópia começa com o SKU em branco, como no Blade.
 - **Submit retorna `/products`** — `CU-PROD-01` item 6. É paridade de **navegação**, não de dado;
   o Pest vê o 302 mas o que importa (o operador chega na lista) é smoke da US-PROD-023.
 - **Natureza fiscal (mercadoria × serviço) no cadastro** — `CU-PROD-19`. A natureza existe (`nfe_naturezas_produto`) e é decidida pelo contador na Tributação. Desde 2026-10-21 o Editar a mostra (`UC-PEDIT-14` em `Edit.casos.md`); no Novo produto não há o que mostrar, porque o produto ainda não existe para o contador decidir. Falta a ficha.

@@ -122,7 +122,9 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
 
   const { data, setData, post, transform, processing, errors } = useForm({
     name: dup?.name ?? '',
-    sku: dup?.sku ?? '',
+    // UC-PCAD-35: a cópia começa com o SKU em branco, como no Blade, e o servidor gera outro. Com o
+    // SKU do original o salvar era recusado por SKU repetido (UC-PCAD-34).
+    sku: '',
     type: (dup?.type ?? 'single') as 'single' | 'variable' | 'combo',
     unit_id: dup?.unit_id ?? '',
     brand_id: dup?.brand_id ?? '',
