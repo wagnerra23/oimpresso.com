@@ -41,7 +41,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e
 - **Status: 🧪**
 
 ## UC-VOZ-04 · Ordem da fila
-- **Aceite:** Quando a Entrada abre · Então quem espera há mais tempo vem primeiro · Nas outras abas, o mais novo primeiro.
+- **Aceite:** Quando a Entrada abre · Então quem não consegue trabalhar vem primeiro, e depois o mais novo primeiro.
 - **Status: 🧪**
 
 ## UC-VOZ-07 · Relato anônimo

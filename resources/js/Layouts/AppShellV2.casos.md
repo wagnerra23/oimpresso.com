@@ -84,7 +84,7 @@ last_run: "2026-09-02"
   aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
   manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
   o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
-  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas.
+  aviso "Recebido. É o chamado <número>. A resposta aparece aqui." · Clicar duas vezes não vira duas linhas.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
 
 ## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪

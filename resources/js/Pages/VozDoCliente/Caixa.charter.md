@@ -44,7 +44,7 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 ## Goals
 
 - Três abas com número. Fila à esquerda (texto, empresa, quem, idade, selos) e chamado aberto à direita, com o texto
-  inteiro, as fotos, a tela, o pedido e a conversa com quem relatou. Na Entrada, quem espera há mais tempo vem primeiro.
+  inteiro, as fotos, a tela, o pedido e a conversa com quem relatou. Na Entrada, quem não consegue trabalhar vem primeiro.
 - O topo diz há quanto tempo espera o mais antigo.
 - Filtro por módulo e busca quando a fila é longa; 20 por vez.
 - Aceitar (vira a tarefa de mesmo número), perguntar, concluir com resposta, fechar sem fazer e reabrir, com Desfazer.
