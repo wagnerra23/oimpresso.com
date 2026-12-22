@@ -14,7 +14,7 @@ module: KB
 >
 > **O que isto é:** o inventário completo das raízes `Modules/KB/**` + `resources/js/Pages/kb/**` (namespace Inertia `kb`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `KB` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 181 arquivos em 18 papéis.
+**Total mapeado:** 182 arquivos em 18 papéis.
 
 ## Controllers — 14
 
@@ -174,7 +174,7 @@ module: KB
 - 12 em [Modules/KB/Tests/Unit/](../../../Modules/KB/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc) — 34
 
 - [KbCategoryFactory.php](../../../Modules/KB/Database/Factories/KbCategoryFactory.php)
 - [KbCommentFactory.php](../../../Modules/KB/Database/Factories/KbCommentFactory.php)
@@ -198,6 +198,7 @@ module: KB
 - [module.json](../../../Modules/KB/module.json)
 - [start.php](../../../Modules/KB/start.php)
 - [SCOPE.md](../../../memory/requisitos/KB/SCOPE.md)
+- [arvoreDeDecisao.ts](../../../resources/js/Pages/kb/_lib/arvoreDeDecisao.ts)
 - [graphLayout.ts](../../../resources/js/Pages/kb/_lib/graphLayout.ts)
 - [graphTypes.ts](../../../resources/js/Pages/kb/_lib/graphTypes.ts)
 - [helpers.ts](../../../resources/js/Pages/kb/_lib/helpers.ts)
