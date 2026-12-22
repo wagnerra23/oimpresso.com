@@ -8,9 +8,11 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Services\ForjaAprovacoesService;
+use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -236,8 +238,19 @@ class RoadmapGanttController extends Controller
     public function updateSchedule(Request $request, string $taskId): RedirectResponse
     {
         $data = $request->validate([
-            'due_date' => ['required', 'date'],
+            // O campo é `timestamp`: fora desta faixa o banco troca a data em silêncio.
+            'due_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2037-12-31'],
+        ], [
+            'due_date.required' => 'Informe o prazo.',
+            'due_date.date_format' => 'Prazo inválido.',
+            'due_date.after_or_equal' => 'O prazo precisa ficar entre 2000 e 2037.',
+            'due_date.before_or_equal' => 'O prazo precisa ficar entre 2000 e 2037.',
         ]);
+
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — mcp_tasks é repo-wide (ADR 0070/0093), sem tenant por design
+        if (! McpTask::where('task_id', $taskId)->orWhere('identifier', $taskId)->exists()) {
+            throw ValidationException::withMessages(['due_date' => 'Esta tarefa não existe mais. Recarregue a página.']);
+        }
 
         $user = $request->user();
 

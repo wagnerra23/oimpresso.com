@@ -561,12 +561,9 @@ class ForjaController extends Controller
         return McpProject::where('key', self::PROJECT_KEY)->value('id');
     }
 
+    /** Autor no histórico = quem está logado, nunca um nome enviado no pedido (UC-APROV-09). */
     protected function resolveAuthor(Request $request): string
     {
-        $explicit = trim((string) $request->input('author', ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
         $user = $request->user();
         if ($user) {
             return strtolower($user->username ?? $user->first_name ?? 'system');
