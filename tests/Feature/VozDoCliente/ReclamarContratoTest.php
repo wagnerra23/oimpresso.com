@@ -73,6 +73,14 @@ test('UC-SHELL-05 o botão aparece para todo usuário logado, sem pacote nem per
 
     // Sem empresa não há a quem pertencer o chamado: o botão some.
     expect($middleware->vozDoClienteAtivo(0, $semNada))->toBeFalse();
+
+    // E é isso que a tela recebe: a prop `shell.voz_do_cliente` numa visita Inertia de verdade.
+    $pagina = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $middleware->version(request()),
+        'X-Requested-With' => 'XMLHttpRequest',
+    ])->get('/home')->assertOk();
+    expect($pagina->json('props.shell.voz_do_cliente'))->toBeTrue();
 });
 
 test('UC-SHELL-05 erro ao decidir o botão esconde o botão e deixa rastro no log, sem nome da pessoa', function () {
@@ -97,7 +105,7 @@ test('UC-SHELL-05 erro ao decidir o botão esconde o botão e deixa rastro no lo
 test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio da sessão', function () {
     $user = reclamarEntrar($this, ['vozdocliente.reportar']);
 
-    $r = reclamarEnviar($this, ['business_id' => 99999])->assertCreated();
+    $r = reclamarEnviar($this, ['business_id' => 99])->assertCreated();
     expect($r->json('msg'))->toBe(SinalController::MSG_RECEBIDO)
         ->and($r->json('msg'))->toBe('Recebido. Obrigado — isso vai para a fila de melhorias.');
 
@@ -128,7 +136,11 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
     $outro = $this->seededSupportClientTenant();
     reclamarEntrar($this, ['vozdocliente.triar'], $outro);
 
-    expect(Sinal::query()->where('texto', 'relato da empresa de teste')->exists())->toBeFalse();
+    // Controle positivo: o relato da própria empresa 99 aparece para ela, no mesmo pedido.
+    reclamarEnviar($this, ['texto' => 'relato do cliente fictício'])->assertCreated();
+
+    expect(Sinal::query()->where('texto', 'relato da empresa de teste')->exists())->toBeFalse()
+        ->and(Sinal::query()->where('texto', 'relato do cliente fictício')->exists())->toBeTrue();
 
     $lista = $this->withHeaders([
         'X-Inertia' => 'true',
@@ -137,7 +149,8 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
     ])->get('/voz-do-cliente')->assertOk();
-    expect($lista->getContent())->not->toContain('relato da empresa de teste');
+    expect($lista->getContent())->not->toContain('relato da empresa de teste')
+        ->and($lista->getContent())->toContain('relato do cliente fictício');
 });
 
 test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {
@@ -190,8 +203,9 @@ test('UC-VOZ-17 outro módulo abre chamado pelo contrato, na empresa certa, sem 
     // O mesmo texto em outra empresa é outro chamado.
     expect($abrir->abrir((int) $this->business->id, 'sistema', 'o boleto não chegou')->id)->not->toBe($chamado->id);
 
-    // A caixa da empresa da sessão não mostra o chamado do cliente.
-    expect(Sinal::query()->where('texto', '  O boleto não chegou  ')->exists())->toBeFalse();
+    // A caixa da empresa da sessão não mostra o chamado do cliente, mas mostra o dela (controle positivo).
+    expect(Sinal::query()->where('texto', '  O boleto não chegou  ')->exists())->toBeFalse()
+        ->and(Sinal::query()->where('texto', 'o boleto não chegou')->exists())->toBeTrue();
 
     // Canal, tipo e empresa inválidos são recusados.
     expect(fn () => $abrir->abrir((int) $cliente->id, 'telegram', 'texto qualquer'))->toThrow(InvalidArgumentException::class);
