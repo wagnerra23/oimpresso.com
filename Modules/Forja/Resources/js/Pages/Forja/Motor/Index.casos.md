@@ -1387,3 +1387,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTe
 ## UC-MOTOR-527 · O cartão de pessoas nunca cai no grupo de controle
 O motor separa parte dos casos sem mostrar ao dono, para medir o ganho das ações. Aqui não: o cartão é o único aviso de um pedido que um funcionário espera, então os três tipos ficam fora do sorteio.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-528 · Os avisos da empresa e o pagamento a aprovar não caem no grupo de controle
+Estoque mínimo, furo de caixa, nota sem manifestação e vendas abaixo da meta usam uma chave só por empresa: sorteada para o controle, a empresa nunca veria aquele aviso. Pagamento esperando aprovação sumia para cerca de 1 em cada 10 títulos. Os cinco ficam fora do sorteio, e um caso de controle de outro dia não segura o cartão novo. Em troca, o motor deixa de medir o ganho deles contra o controle. Decisão [W] 2026-12-22.
+Status: 🧪 (`MotorIsolamentoTest.php`, `Fontes/CaixaVendasFontesTest.php`, `Fontes/EntregaMargemFiscalFontesTest.php`, `Fontes/OndaDProducaoFiscalPontoFontesTest.php`, `MotorSimAprovaPagamentoTest.php`)
