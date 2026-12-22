@@ -212,6 +212,8 @@ jobs:
           MWART_REPAIR_JOB_SHEET_SHOW_BIZ=98
           MWART_REPAIR_JOB_SHEET_ADD_PARTS=true
           MWART_REPAIR_JOB_SHEET_ADD_PARTS_BIZ=98
+          # T21 (usabilidade): a Venda V3 grava, como em produção (flag ligada para as empresas).
+          FEATURE_FLAGS_FORCED_ON=useV3SellsGravar
           # T20 (mensalidade): a NFS-e automática da fatura paga fica DESLIGADA (nada é transmitido).
           NFSE_FATURA_RECORRENTE_BIZ=
           EOF

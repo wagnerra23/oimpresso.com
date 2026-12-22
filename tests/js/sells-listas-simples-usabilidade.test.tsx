@@ -159,7 +159,16 @@ describe('Vendas · listas simples · PT-01', () => {
     fireEvent.keyDown(window, { key: 'j' });
     expect((document.activeElement as HTMLElement).dataset.linha).toBe('11');
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(visitas).toContain('/sells/11/edit');
+    expect(visitas).toContain('/sells/11/edit-v3');
+  });
+
+  it('UC-QUO-17 · "Editar" reabre a cotação na Venda V3, que guarda as medidas', async () => {
+    respostas = [{ ok: true, json: cotacoes }];
+    render(<Quotations {...(propsCotacoes as any)} />);
+    await screen.findByText('COT-001');
+    const destinos = screen.getAllByRole('link', { name: /Editar/ }).map((a) => a.getAttribute('href'));
+    expect(destinos.length).toBeGreaterThan(0);
+    expect(destinos.every((h) => /^\/sells\/\d+\/edit-v3$/.test(h ?? ''))).toBe(true);
   });
 
   it('UC-QUO-16 · a ação de PDF diz o que faz (imprimir), não "Enviar"', async () => {

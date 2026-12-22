@@ -45,6 +45,18 @@ import {
   unitarioLiquido,
 } from './calculo-item';
 import { brl, CASAS_PADRAO, fmtQtd, fmtUnit, num, parseBR, type Casas } from './numeros';
+import { AcabamentosDoItem, ResumoDaConta, SituacaoDaConta } from './ContaDaGrafica';
+import { useContaDaLinha } from './useContaDaLinha';
+import {
+  acabamentoSemQuantidade,
+  escolhasMarcadas,
+  pedidoDaConta,
+  valoresDaConta,
+  type AcabamentoDoCatalogo,
+  type AcabamentosMarcados,
+  type Composicao,
+  type MaterialDoProduto,
+} from './grafica-dominio';
 
 export type ProdutoCatalogo = {
   sku: string;
@@ -80,7 +92,12 @@ export type ItemLancado = {
   dimensoes?: { pecas: number; altura: number | null; largura: number | null; area: number | null } | null;
   /** Id do executante escolhido (usuário da empresa, gravando); grava como funcionário da linha. */
   executanteId?: string | null;
+  /** Conta do cadastro de materiais (UC-V443); ausente = linha comum. */
+  composicao?: Composicao | null;
 };
+
+/** Material ligado ao produto na Comunicação Visual; com ele quem faz a conta é o servidor (UC-V443). */
+export type GraficaDoLancamento = { productId: number; material: MaterialDoProduto; acabamentos: AcabamentoDoCatalogo[] };
 
 /**
  * Unidades DIMENSIONAIS e quais medidas cada uma pede.
@@ -114,6 +131,7 @@ export function LancarItem({
   estoqueBloqueia = false,
   gravando = false,
   casas = CASAS_PADRAO,
+  grafica = null,
   onFechar,
   onConfirmar,
 }: {
@@ -129,6 +147,8 @@ export function LancarItem({
   gravando?: boolean;
   /** Casas da empresa (UC-V425): quantidade e preço unitário. Sem elas, 2 e 2 como sempre. */
   casas?: Casas;
+  /** Material do produto (UC-V443); null = a linha de m² segue peças × medida × preço. */
+  grafica?: GraficaDoLancamento | null;
   onFechar: () => void;
   onConfirmar: (item: ItemLancado) => void;
 }) {
@@ -152,6 +172,7 @@ export function LancarItem({
   const [local, setLocal] = useState('');
   const [impressao, setImpressao] = useState('');
   const [adicionaisAbertas, setAdicionaisAbertas] = useState(false);
+  const [marcados, setMarcados] = useState<AcabamentosMarcados>({});
 
   /* Reset ao trocar de produto: sem isso o preço do item anterior vazaria pro
      próximo lançamento — e preço vazado é valor errado, não inconveniência. */
@@ -172,13 +193,35 @@ export function LancarItem({
     setLocal('');
     setImpressao('');
     setAdicionaisAbertas(false);
+    setMarcados({});
   }, [produto, executantes, casas.unitario]);
 
   /* ─── derivados (nunca em estado) ──────────────────────────────────────── */
   const nPecas = Math.max(parseBR(pecas), 0);
   const areaUn = produto ? areaUnitaria(produto.un, parseBR(altura), parseBR(largura), parseBR(esp)) : 0;
-  const qtd = quantidadeFaturada(!!dims, nPecas, areaUn, parseBR(qtdDireta));
-  const unitario = unitarioLiquido(parseBR(preco), parseBR(desc), parseBR(acr));
+  /* UC-V443: com material, a conta (área cobrada, perda, mínimo, emenda, acabamentos) vem do
+     servidor e "Valor unitário" vira o preço por m² do material. */
+  const porMaterial = unMedida === 'm²' ? grafica : null;
+  const semQuantidade = porMaterial ? acabamentoSemQuantidade(porMaterial.acabamentos, marcados) : null;
+  const escolhas = porMaterial ? escolhasMarcadas(porMaterial.acabamentos, marcados) : [];
+  const { conta, erro: erroDaConta, calculando } = useContaDaLinha(
+    porMaterial && produto && !semQuantidade
+      ? pedidoDaConta({
+          product_id: porMaterial.productId,
+          pecas: nPecas,
+          altura_m: parseBR(altura),
+          largura_m: parseBR(largura),
+          preco_m2: parseBR(preco),
+          acabamentos: escolhas,
+        })
+      : null,
+  );
+  const areaDasPecas = quantidadeFaturada(!!dims, nPecas, areaUn, parseBR(qtdDireta));
+  const qtd = porMaterial ? (conta?.quantidade ?? 0) : areaDasPecas;
+  const unitario = unitarioLiquido(porMaterial ? Number(conta?.unitario ?? 0) : parseBR(preco), parseBR(desc), parseBR(acr));
+  /* Quantidade e unitário da conta aparecem com as casas dela: arredondar mudaria o total. */
+  const casasQtd = porMaterial ? 3 : casas.quantidade;
+  const casasUnit = porMaterial ? 10 : casas.unitario;
   const total = totalDoItem(qtd, unitario);
 
   const abaixoDoPiso = !!produto && piso !== null && ehAbaixoDoPiso(parseBR(preco), produto.preco, piso);
@@ -200,8 +243,7 @@ export function LancarItem({
       nome: produto.nome,
       un: produto.un,
       medidas: medidasResumo,
-      qtd: fmtQtd(qtd, casas.quantidade),
-      preco: fmtUnit(parseBR(preco), casas.unitario),
+      ...(conta ? valoresDaConta(conta) : { qtd: fmtQtd(qtd, casas.quantidade), preco: fmtUnit(parseBR(preco), casas.unitario) }),
       desc: String(parseBR(desc)),
       acr: String(parseBR(acr)),
       estoque: produto.estoque,
@@ -210,11 +252,12 @@ export function LancarItem({
       obsProducao,
       local,
       impressao,
-      // A área é a quantidade faturada (peças × área da peça), a mesma conta do campo derivado.
+      // Área das peças. Sem material ela é a própria quantidade faturada; com material, a cobrada é outra.
       dimensoes: dims
-        ? { pecas: nPecas, altura: dims.includes('altura') ? parseBR(altura) : null, largura: parseBR(largura), area: qtd }
+        ? { pecas: nPecas, altura: dims.includes('altura') ? parseBR(altura) : null, largura: parseBR(largura), area: conta?.area_m2 ?? areaDasPecas }
         : null,
       executanteId: servico ? executante || null : null,
+      composicao: conta ? { ...conta, escolhas } : null,
     });
 
   return (
@@ -231,7 +274,9 @@ export function LancarItem({
         <DialogHeader>
           <DialogTitle className="text-[15px] leading-[1.3]">Lançar {produto.nome}</DialogTitle>
           <DialogDescription className="text-[11.5px] leading-[1.35]">
-            {dims
+            {porMaterial
+              ? `Preço do material ${porMaterial.material.nome}. A área cobrada e o total vêm do cadastro.`
+              : dims
               ? 'A quantidade faturada vem das medidas — não é digitada.'
               : 'Informe a quantidade e confira o valor antes de adicionar.'}
           </DialogDescription>
@@ -280,11 +325,24 @@ export function LancarItem({
                 <Inline gap={2} align="baseline" className="ml-auto">
                   <Lbl className="mb-0">Quantidade faturada</Lbl>
                   <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                    {fmtQtd(qtd, casas.quantidade)} {produto.un}
+                    {fmtQtd(qtd, casasQtd)} {produto.un}
                   </b>
                 </Inline>
               </Inline>
             </div>
+          )}
+
+          {/* ─── material e acabamentos da gráfica (UC-V443) ───────────────── */}
+          {porMaterial && (
+            <>
+              <AcabamentosDoItem catalogo={porMaterial.acabamentos} marcados={marcados} onChange={setMarcados} />
+              {conta && <ResumoDaConta conta={conta} />}
+              <SituacaoDaConta
+                falta={semQuantidade ? `Informe a quantidade de ${semQuantidade.nome}.` : null}
+                erro={erroDaConta}
+                calculando={calculando}
+              />
+            </>
           )}
 
           {/* ─── quantidade direta (não dimensional) ──────────────────────── */}
@@ -309,7 +367,7 @@ export function LancarItem({
             <Grid gap={3} className="sm:grid-cols-4">
               <MoneyInput label="Valor de tabela" value={fmtUnit(produto.preco, casas.unitario)} readOnly />
               <MoneyInput
-                label="Valor unitário"
+                label={porMaterial ? 'Preço por m²' : 'Valor unitário'}
                 value={preco}
                 onChange={setPreco}
                 readOnly={!podeEditarPreco}
@@ -325,12 +383,12 @@ export function LancarItem({
             <Inline gap={4} wrap align="baseline" className="mt-3 rounded-lg border border-border bg-muted p-3">
               <div>
                 <Lbl className="mb-0">Unitário líquido</Lbl>
-                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">{`R$ ${fmtUnit(unitario, casas.unitario)}`}</b>
+                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">{`R$ ${fmtUnit(unitario, casasUnit)}`}</b>
               </div>
               <div>
                 <Lbl className="mb-0">Quantidade</Lbl>
                 <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                  {fmtQtd(qtd, casas.quantidade)} {produto.un}
+                  {fmtQtd(qtd, casasQtd)} {produto.un}
                 </b>
               </div>
               <div className="ml-auto text-right">
@@ -364,7 +422,7 @@ export function LancarItem({
             {semEstoque && (
               <div className="mt-2">
                 <Aviso tom="destructive" titulo="Quantidade acima do estoque">
-                  Pedido de {fmtQtd(qtd, casas.quantidade)} {produto.un} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
+                  Pedido de {fmtQtd(qtd, casasQtd)} {produto.un} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
                   {estoqueBloqueia
                     ? 'esta empresa não vende sem estoque, e a venda não grava assim.'
                     : 'vai gerar saldo negativo ou pedido de compra.'}
@@ -528,7 +586,7 @@ export function LancarItem({
             <Button variant="outline" onClick={onFechar}>
               Cancelar
             </Button>
-            <Button onClick={confirmar} disabled={qtd <= 0}>
+            <Button onClick={confirmar} disabled={qtd <= 0 || (!!porMaterial && !conta)}>
               Adicionar à venda
             </Button>
           </Inline>

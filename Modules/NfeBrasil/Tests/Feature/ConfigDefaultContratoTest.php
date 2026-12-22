@@ -284,19 +284,19 @@ it('UC-NFCD-08 · chave da reforma grava por empresa, rejeita valor fora da list
         $this->markTestSkipped('coluna reforma_tributaria_modo ausente — rode as migrations do NfeBrasil.');
     }
 
-    // Vizinho (biz=2) com a chave ligada — tem de continuar assim.
+    // Vizinho (biz=2) com a chave desligada — tem de continuar assim.
     DB::table('nfe_business_configs')->insert([
         'business_id'             => NFCD_BIZ_OUTRO,
         'regime'                  => 'simples',
         'tributacao_default'      => json_encode(['cfop' => '5102', 'csosn' => '102']),
-        'reforma_tributaria_modo' => 'full',
+        'reforma_tributaria_modo' => 'legacy',
         'created_at'              => now(),
         'updated_at'              => now(),
     ]);
 
-    // (a) Sem config, a tela abre com a chave ligada ([W] 2026-12-17: ligado para todas).
+    // (a) Sem config, a tela abre com a chave desligada.
     $this->get(NFCD_URL)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'full'));
+        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'legacy'));
 
     // (b) Valor fora da lista é rejeitado e nada grava.
     $this->from(NFCD_URL)
@@ -304,14 +304,14 @@ it('UC-NFCD-08 · chave da reforma grava por empresa, rejeita valor fora da list
         ->assertSessionHasErrors('reforma_tributaria_modo');
     expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->count())->toBe(0);
 
-    // (c) Desligar grava só no biz=1 e a tela mostra de volta.
-    $this->post(NFCD_URL, nfcdPayloadValido(['reforma_tributaria_modo' => 'legacy']))->assertRedirect();
-    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('legacy');
-    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ_OUTRO)->value('reforma_tributaria_modo'))->toBe('full');
+    // (c) Ligar grava só no biz=1 e a tela mostra de volta.
+    $this->post(NFCD_URL, nfcdPayloadValido(['reforma_tributaria_modo' => 'full']))->assertRedirect();
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('full');
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ_OUTRO)->value('reforma_tributaria_modo'))->toBe('legacy');
     $this->get(NFCD_URL)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'legacy'));
+        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'full'));
 
-    // (d) Salvar sem mandar a chave não muda a escolha gravada.
+    // (d) Salvar sem mandar a chave não desliga o que estava ligado.
     $this->post(NFCD_URL, nfcdPayloadValido(['cfop_default' => '5101']))->assertRedirect();
-    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('legacy');
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('full');
 });

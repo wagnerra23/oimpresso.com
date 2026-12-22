@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Grafica\PrecoPorMedida;
 use App\Transaction;
 use App\TransactionSellLine;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,11 @@ use Illuminate\Support\Facades\Log;
  * transação da venda: se falhar, nada fica pela metade. Não mexe em valor nem em estoque — a
  * quantidade faturada continua sendo a de `transaction_sell_lines`.
  *
+ * Linha montada pelo cadastro da gráfica (US-SELL-087 · UC-V444): a entrada traz `composicao` (preço
+ * por m² e acabamentos escolhidos). O servidor refaz a conta e confere com a quantidade e o unitário
+ * que a venda gravou; se não fechar, recusa a venda inteira. O que guarda é o retrato que ELE calculou.
+ * Orçamento reaberto sem mexer na linha mantém o retrato do dia, mesmo que o cadastro tenha mudado.
+ *
  * A leitura (`daLinha`, `daVenda`) é o contrato com quem monta a OS da produção.
  *
  * Tier 0 (ADR 0093): `business_id` em toda escrita e em toda consulta; funcionário de outra empresa
@@ -33,6 +39,8 @@ class MedidasDaLinhaV3
     private const MEDIDA_MAXIMA = 100000.0;
 
     private const PECAS_MAXIMAS = 1000000;
+
+    public function __construct(private readonly PrecoPorMedida $precoPorMedida) {}
 
     /** @var array<int, bool> funcionário → é desta empresa (uma consulta por id em cada gravação) */
     private array $funcionarios = [];
@@ -55,12 +63,12 @@ class MedidasDaLinhaV3
         $vendaId = (int) $venda->id;
 
         // Só as linhas de topo: combo e modificador são filhos e não vêm em `products`.
-        $linhas = TransactionSellLine::where('transaction_id', $vendaId)
+        $gravadas = TransactionSellLine::where('transaction_id', $vendaId)
             ->whereNull('parent_sell_line_id')
             ->orderBy('id')
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+            ->get(['id', 'product_id', 'quantity', 'unit_price_before_discount', 'unit_price'])
+            ->keyBy('id');
+        $linhas = $gravadas->keys()->map(fn ($id): int => (int) $id)->all();
         $daVenda = array_flip($linhas);
 
         $listaProdutos = is_array($produtos) ? array_values($produtos) : [];
@@ -76,6 +84,7 @@ class MedidasDaLinhaV3
         // As linhas da venda que nenhum produto apontou são as novas, na ordem em que foram criadas.
         $novas = array_filter($linhas, fn (int $id): bool => ! isset($informadas[$id]));
 
+        $antes = self::daVenda($businessId, $vendaId);
         $agora = now();
         $registros = [];
         foreach ($listaProdutos as $i => $p) {
@@ -88,7 +97,9 @@ class MedidasDaLinhaV3
             if ($dados === null) {
                 continue;
             }
+            $composicao = $this->composicao($businessId, $gravadas[$sellLineId], $dados, $entradas[$i] ?? null, $antes[$sellLineId] ?? null);
             $registros[] = $dados + [
+                'composicao' => $composicao === null ? null : json_encode($composicao, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR),
                 'business_id' => $businessId,
                 'transaction_id' => $vendaId,
                 'transaction_sell_line_id' => $sellLineId,
@@ -104,9 +115,83 @@ class MedidasDaLinhaV3
     }
 
     /**
+     * O retrato do preço da linha montada pelo cadastro da gráfica, ou null na linha comum.
+     *
+     * @param  array<string, mixed>  $dados  medidas já normalizadas
+     * @param  array<string, mixed>|null  $antes  o que esta mesma linha tinha gravado
+     * @return array<string, mixed>|null
+     *
+     * @throws PrecoDaGraficaMudouException
+     */
+    private function composicao(int $businessId, TransactionSellLine $linha, array $dados, mixed $entrada, ?array $antes): ?array
+    {
+        $pedido = is_array($entrada) && is_array($entrada['composicao'] ?? null) ? $entrada['composicao'] : null;
+        if ($pedido === null) {
+            return null;
+        }
+        $escolhas = $this->escolhas($pedido['acabamentos'] ?? []);
+        $preco = $this->medida($pedido['preco_m2'] ?? null);
+        $quantidade = (float) $linha->getRawOriginal('quantity');
+        $unitario = (float) ($linha->getRawOriginal('unit_price_before_discount') ?? $linha->getRawOriginal('unit_price'));
+
+        $retrato = $antes['composicao'] ?? null;
+        if (is_array($retrato) && $this->mesmaLinha($retrato, $antes, $dados, $escolhas, $preco) && self::fecha($retrato, $quantidade, $unitario)) {
+            return $retrato;
+        }
+
+        $produto = (string) DB::table('products')->where('business_id', $businessId)->where('id', $linha->product_id)->value('name');
+        try {
+            $conta = $this->precoPorMedida->calcular($businessId, (int) $linha->product_id, [
+                'pecas' => $dados['pecas'], 'largura_m' => (float) $dados['largura'], 'altura_m' => (float) $dados['altura'],
+                'preco_m2' => $preco, 'acabamentos' => $escolhas,
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            throw new PrecoDaGraficaMudouException($produto, $e->getMessage());
+        }
+        if ($conta === null) {
+            throw new PrecoDaGraficaMudouException($produto, 'o material deste produto não está mais ativo na Comunicação Visual.');
+        }
+        if (! self::fecha($conta, $quantidade, $unitario)) {
+            throw new PrecoDaGraficaMudouException($produto, 'o preço do cadastro mudou ou não confere com o da tela.');
+        }
+
+        return $conta + ['escolhas' => $escolhas];
+    }
+
+    /** Quantidade igual (4 casas) e quantidade × unitário no centavo do total calculado. */
+    private static function fecha(array $conta, float $quantidade, float $unitario): bool
+    {
+        return abs($quantidade - (float) ($conta['quantidade'] ?? -1)) < 0.00005
+            && abs($quantidade * $unitario - (float) ($conta['total'] ?? -1)) < 0.005;
+    }
+
+    /** A linha reaberta é a mesma: mesmas medidas, mesmo preço por m² e mesmas escolhas de acabamento. */
+    private function mesmaLinha(array $retrato, array $antes, array $dados, array $escolhas, ?float $preco): bool
+    {
+        foreach (['pecas', 'altura', 'largura'] as $campo) {
+            if (abs((float) $antes[$campo] - (float) $dados[$campo]) > 0.00005) {
+                return false;
+            }
+        }
+
+        return abs((float) ($retrato['preco_m2'] ?? -1) - (float) $preco) < 0.005
+            && $this->escolhas($retrato['escolhas'] ?? []) == $escolhas;
+    }
+
+    /** @return list<array{acabamento_id:int, quantidade:float|null, metros:float|null}> */
+    private function escolhas(mixed $lista): array
+    {
+        return array_values(array_map(fn (array $a): array => [
+            'acabamento_id' => (int) ($a['acabamento_id'] ?? 0),
+            'quantidade' => $this->medida($a['quantidade'] ?? null),
+            'metros' => $this->medida($a['metros'] ?? null),
+        ], array_filter(is_array($lista) ? $lista : [], 'is_array')));
+    }
+
+    /**
      * Medidas de uma linha, ou null quando a linha não tem (item comum, venda fora da V3).
      *
-     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null
+     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}|null
      */
     public static function daLinha(int $businessId, int $sellLineId): ?array
     {
@@ -121,7 +206,7 @@ class MedidasDaLinhaV3
     /**
      * Medidas de todas as linhas de uma venda, pelo id da linha.
      *
-     * @return array<int, array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}>
+     * @return array<int, array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}>
      */
     public static function daVenda(int $businessId, int $transactionId): array
     {
@@ -139,7 +224,7 @@ class MedidasDaLinhaV3
     }
 
     /**
-     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}
+     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}
      */
     private static function comoArray(object $linha): array
     {
@@ -154,6 +239,7 @@ class MedidasDaLinhaV3
             'tipo_impressao' => $linha->tipo_impressao === null ? null : (string) $linha->tipo_impressao,
             'local_aplicacao' => $linha->local_aplicacao === null ? null : (string) $linha->local_aplicacao,
             'funcionario_id' => $linha->funcionario_id === null ? null : (int) $linha->funcionario_id,
+            'composicao' => is_array($retrato = json_decode((string) ($linha->composicao ?? ''), true)) ? $retrato : null,
         ];
     }
 

@@ -65,7 +65,7 @@ related_us:
 >
 > **Revisão 2026-11-10** (auditoria de 2026-11-05): o que era verdade em 2026-07-28 e deixou de ser
 > virou passado datado (§5.4), o fluxo ponta a ponta entrou em §5.5 e o inventário de §6.9 foi refeito.
-> Faturamento segue como lacuna (§5.5, passo 8).
+> Em 2026-12-07 o faturamento foi construído, desligado por padrão (§5.5, passo 8).
 
 ---
 
@@ -118,7 +118,7 @@ O vertical **ComunicacaoVisual** (CNAE 1813-0/01, impressão de material publici
 esse orçamento até a OS: salvar, mandar ao cliente por link, aprovar, entrar no quadro do PCP, agendar a
 instalação e comparar orçado com realizado. O fluxo completo está em §5.5.
 
-Um segundo serviço segue **sem tela**: o spool de plotter do próprio módulo (iniciar/finalizar/cancelar,
+Um segundo serviço fica na ficha da OS (`Ordem.tsx`): o spool de plotter do próprio módulo (iniciar/finalizar/cancelar,
 com duração e *drift* entre m² orçado e m² produzido). O apontamento que o operador faz de fato é por
 etapa, no `Modules/Producao`.
 
@@ -133,7 +133,7 @@ etapa, no `Modules/Producao`.
 | **API de roteiro padrão** | `GET`/`PUT /…/api/roteiro-padrao` | ✅ entregue |
 | **API de instalação** | `GET /…/api/instalacoes` · `POST /…/api/os/{os}/instalacao` | ✅ entregue |
 | **API de pós-cálculo** | `GET /…/api/os/{os}/pos-calculo` | 🟡 só JSON, atrás de `COMVIS_POS_CALCULO_ENABLED` (padrão desligada, `config/comunicacao-visual.php`) |
-| **API de apontamento (spool)** | `POST iniciar` · `POST {id}/finalizar` · `POST {id}/cancelar` · `GET` · `GET em-andamento` | ✅ entregue, **sem tela** |
+| **API de apontamento (spool)** | `POST iniciar` · `POST {id}/finalizar` · `POST {id}/cancelar` · `GET` · `GET em-andamento` | ✅ entregue, com tela na ficha da OS |
 | **Orçamento rápido do app** | `/api/app/orcamentos` (`AppOrcamentoRapidoController`) | ✅ entregue; grava pelo mesmo `OrcamentoGravador` |
 | **Install 1-clique** | `GET install` · `install/uninstall` · `install/update` | ✅ entregue ([ADR 0024](../../decisions/0024-instalacao-1-clique-modulos.md)) |
 | Substrato / catálogo de instalação / `cv_ordens_producao` | — | 🟡 **schema sem fluxo** (§5.4.5) |
@@ -239,7 +239,7 @@ ApontamentoController → ApontamentoTracker               spool sem tela; 1 abe
 | `pcp_programacoes` (Producao) | etapas da OS no quadro | `os_tipo = comvis_os`, cópia do roteiro no instante |
 | `cv_instalacoes` | agenda da instalação | janela, equipe e veículo por OS |
 | `cv_acabamentos` | acabamentos cobrados | preço do catálogo no dia, por tipo de base |
-| `comvis_apontamentos` | spool sem tela | `drift_percent` e `duracao_segundos` derivados no Service, nunca no cliente |
+| `comvis_apontamentos` | spool, na ficha da OS | `drift_percent` e `duracao_segundos` derivados no Service, nunca no cliente |
 | `cv_substratos` / `cv_instalacoes_catalogo` / `cv_ordens_producao` | schema sem fluxo | migrados, **sem controller nem rota** (§5.4.5) |
 
 ### 5.3 Fluxos críticos
@@ -360,12 +360,12 @@ Enquanto o módulo não tiver piloto isso é barato; no cutover vira obrigatóri
 | 5 | **Roteiro no PCP:** com roteiro padrão definido e `Modules/Producao` ligado, as etapas entram em `pcp_programacoes` e a OS aparece em `/producao/quadro`. Sem isso, a OS nasce fora do quadro. Trocar o roteiro de uma OS à mão ainda não existe | sistema | `RoteiroPadraoDaOs` · `App\Contracts\Producao\ProgramacaoDaOs` | UC-CVOS-09..11 |
 | 6 | **Produzir:** operador aponta por etapa e informa o m² impresso | operador | `Modules/Producao` (`ApontamentoOperadorService`) | casos do Producao |
 | 7 | **Instalação:** agenda equipe e veículo na OS, com bloqueio de conflito; o agendamento dispara `InstalacaoAgendada` e o `Modules/Whatsapp` avisa o cliente | coordenador | `Agenda.tsx` · `InstalacaoController` · `AgendaInstalacao` · `NotifyInstalacaoCvCustomer` | UC-CVINST |
-| 8 | **Faturamento: LACUNA, não é passo do fluxo.** Nenhum código liga `comvis_os` a venda, NF-e ou NFS-e: em `Services`, `Entities` e `Http` do módulo a única menção é `OrdemProducao.transaction_id`, entidade sem fluxo (§5.4.5). Se entra no roadmap é decisão [W] | — | — | — |
+| 8 | **Faturar (desligado por padrão):** a OS concluída vira uma venda do core, com material e serviço em linhas separadas, atrás de `comunicacao-visual.faturamento.ligado`. A natureza fiscal depende do contador (US-COMVIS-006) | sistema | `OsViraVenda` | US-COMVIS-008 |
 | 9 | **Pós-cálculo:** custo orçado × real e as duas margens, em JSON, para quem vê custo e com a flag ligada | gestor | `OsPosCalculoController` · `PosCalculoDaOs` · `App\Contracts\Producao\CustoRealDaOs` | UC-CVPOS-01..05 |
 
-**Três costuras abertas, descritas como estão:**
+**Costuras, descritas como estão:**
 
-- **Etapa da OS parada.** `status_etapa` nasce `arte` e nenhum código de produção a atualiza (`git grep -n "status_etapa" -- 'Modules/*.php' 'app/*.php'`: fora do seed de demonstração, só leituras). Por isso o `fechada` do pós-cálculo, que depende de `concluida`, não fica verdadeiro pelo fluxo. Quem avança a etapa e qual OS é a canônica são decisão [W] aberta.
+- **Etapa da OS.** `status_etapa` nasce `arte` e avança pela lista e pela ficha da OS (`OrdemController@avancar`) até `concluida`, que grava `data_conclusao` e deixa verdadeiro o `fechada` do pós-cálculo. Qual OS é a canônica segue decisão [W] aberta.
 - **Aviso de instalação.** Segue o opt-out por contato: `Contact::canReceiveWhatsappNotification()` trata `null` como permitido. O charter do módulo promete opt-in por OS; qual dos dois vale é decisão [W] aberta.
 - **Dono da OS por item.** A [ADR 0436](../../decisions/0436-os-por-item-producao-dona-da-os-do-pedido.md) segue `proposto`, e a US-COMVIS-003 já se apoia nela.
 
@@ -566,7 +566,7 @@ vêm preenchidos com o padrão de impresso publicitário — sem contador config
 | NFR-4 | **PII fora da telemetria** | ✅ `PiiRedactor` antes do span |
 | NFR-5 | `Inertia::defer` em prop cara | ✅ `recentes` é deferido. `materiais` é eager de propósito (§5.4.1) |
 | NFR-6 | **Feedback <2min no balcão** (SPEC §3) | 🟡 o preview é instantâneo; o ida-e-volta ao servidor é 1 request. **Nunca medido com usuário real** |
-| NFR-7 | **Mobile-first no apontamento** (DoD US-004) | 🟡 o apontamento por etapa é do `Modules/Producao`; o spool do módulo segue sem tela |
+| NFR-7 | **Mobile-first no apontamento** (DoD US-004) | 🟡 o apontamento por etapa é do `Modules/Producao`; o spool do módulo tem tela na ficha da OS |
 | NFR-8 | **Acessibilidade** | 🟡 `aria-label` nos controles densos; sem auditoria a11y da tela |
 
 ---
@@ -599,8 +599,8 @@ contrato do que já existe.
 | **D-6** | Sem `memory/dominio/comunicacao-visual.md` → módulo fora do `dominio-gate` (G-4, required) (§5.4.7) | 🟡 barato hoje, obrigatório no cutover | técnico |
 | **D-7** | Os `[T0]` não eram exercitados no PR em 2026-07-28 (§6). `MultiTenantTest` e `Tier0GuardTest` entraram na `verticais-pest.yml` | 🟡 conferir por arquivo no `test-lane-coverage.mjs` | lote de testes |
 | **D-8** | ✅ fechada: `minimo_m2` existe (§5.4.6) | — | — |
-| **D-9** | **Faturamento da OS não existe** (§5.5, passo 8) | 🟠 o fluxo termina sem nota | decisão [W] |
-| **D-10** | `status_etapa` da OS nunca avança (§5.5) | 🟠 etapa e `fechada` do pós-cálculo não refletem a produção | decisão [W] |
+| **D-9** | Faturamento da OS (§5.5, passo 8): construído em 2026-12-07, desligado | 🟡 depende das respostas do contador | decisão [W] para ligar |
+| **D-10** | ✅ fechada: a etapa da OS avança pela lista e pela ficha (§5.5) | — | — |
 
 ---
 
@@ -608,9 +608,9 @@ contrato do que já existe.
 
 Ordenado por **razão custo/risco**, não por tamanho. Nada aqui é promessa — é fila proposta.
 
-1. **Decidir faturamento e etapa da OS** (D-9, D-10): sem isso o fluxo não fecha. **Decisão [W].**
+1. **Ligar o faturamento da OS** (D-9): já construído; falta a resposta do contador. **Decisão [W].**
 2. **Seed tributária CNAE 1813** (CU-CV-10 item 2): barato, e é P0 no SPEC.
-3. **CRUD de materiais** (CU-CV-07 item 4): sem ele o catálogo só nasce por seeder.
+3. ~~**CRUD de materiais**~~ feito (`/comunicacao-visual/materiais`).
 4. **Decidir o destino do schema sem fluxo** (D-1): construir ou marcar como reservado.
 5. **`ANTI-REGRESSAO` + dicionário de domínio** (D-4/D-6): o pacote de cutover, quando a 1ª piloto for escolhida.
    quando a 1ª piloto for escolhida.

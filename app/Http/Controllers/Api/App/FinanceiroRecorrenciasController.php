@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Duas fontes, as que o ERP de fato tem:
  * - contratos a receber = assinaturas da Cobrança Recorrente (rb_subscriptions + rb_plans). Quem gera é o
- *   rb:generate-invoices, só para assinatura `active`, no dia do vencimento (lead-days 0 no schedule).
+ *   rb:generate-invoices, só para assinatura `active`, no dia do vencimento, ou antes dele na empresa com lembrete antes do vencimento na régua (US-FIN-071).
  * - contas fixas a pagar = despesas recorrentes do UltimatePOS (transactions type expense, is_recurring). Quem
  *   gera é o pos:generateRecurringExpense, que respeita recur_stopped_on.
  *

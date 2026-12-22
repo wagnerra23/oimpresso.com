@@ -469,3 +469,8 @@ fatura RB-1, R$ 100,00, paga há 40 horas
 # do fixture (150,00 + 480,00 + 360,00), não valor de cliente (ADR 0407).
 toContain('R$ 630,00')
 getAllByText('R$ 990,00')
+# Venda V3 por m² (US-SELL-087): vetores fictícios da conta à mão nos testes, tenant 98 (ADR 0407)
+R$ 143,25
+R$ 73,32
+R$ 216,57
+R$ 131,25

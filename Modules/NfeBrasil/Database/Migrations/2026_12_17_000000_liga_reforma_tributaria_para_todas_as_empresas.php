@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
+ * SUSPENSA por decisão [W] 2026-12-22 ("Segurar até março") — ver up().
+ *
  * Decisão [W] 2026-12-17: "Pode retirar essa trava e ligar para todos".
  *
  * Até aqui o grupo IBS/CBS (leiaute PL_010_V1) era opt-in por empresa do Simples/MEI
@@ -22,26 +22,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('nfe_business_configs')
-            || ! Schema::hasColumn('nfe_business_configs', 'reforma_tributaria_modo')) {
-            return;
-        }
-
-        DB::table('nfe_business_configs')
-            ->where(fn ($q) => $q->whereNull('reforma_tributaria_modo')->orWhere('reforma_tributaria_modo', 'legacy'))
-            ->update(['reforma_tributaria_modo' => 'full', 'updated_at' => now()]);
-
-        if (DB::connection()->getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE nfe_business_configs ALTER COLUMN reforma_tributaria_modo SET DEFAULT 'full'");
-        }
+        // [W] 2026-12-22: "Segurar até março". Esta migration virou no-op: onde ainda não rodou,
+        // não liga nada. Onde já rodou, a 2026_12_22_000000 desfaz o que ela fez.
     }
 
     public function down(): void
     {
-        if (DB::connection()->getDriverName() === 'mysql'
-            && Schema::hasTable('nfe_business_configs')
-            && Schema::hasColumn('nfe_business_configs', 'reforma_tributaria_modo')) {
-            DB::statement("ALTER TABLE nfe_business_configs ALTER COLUMN reforma_tributaria_modo SET DEFAULT 'legacy'");
-        }
+        // no-op (ver up()).
     }
 };

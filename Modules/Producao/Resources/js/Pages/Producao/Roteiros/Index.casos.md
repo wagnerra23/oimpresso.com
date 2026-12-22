@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: roteiro fora da regra vira OS com etapas que ninguém treina; roteiro de outra empresa visível é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -172,4 +172,14 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-PCROT-15 · A OS leva os acabamentos do item · `must`
+
+**Dado** uma linha da Venda V3 montada pelo cadastro de materiais (UC-V443) **Quando** a venda aprovada cria a OS
+**Então** a OS guarda, além de peças, altura, largura e área, os acabamentos em texto ("Ilhós 8 un"), sem preço
+(`pcp_ordens.acabamentos`). Linha sem acabamento deixa o campo vazio.
+Teste: `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (UC-V447, lane Sells · MySQL).
+
+Status: 🧪
+
+- 2026-12-21 · [CC] UC-PCROT-15 — acabamentos do item na OS (US-SELL-087).
 - 2026-12-13 · [CL] UC-PCROT-07..12 — núcleo da gráfica na Venda V3, frente F2 (US-SELL-082).

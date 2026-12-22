@@ -41,3 +41,14 @@ describe('UC-PCOSF-05 · FichaDaOs pede a aba sob demanda', () => {
     expect(carregar).not.toHaveBeenCalled();
   });
 });
+
+describe('UC-PCOSF-13 · medidas e acabamentos do item na ficha', () => {
+  it('mostra o que veio da venda e nada quando a OS não tem', () => {
+    const os = { ...ficha.os, medidas: '2 peças de 1,250 × 1,000 m', acabamentos: 'Ilhós 8 un' };
+    const { container, rerender } = render(<FichaDaOs ficha={{ ...ficha, os }} abas={{}} carregar={vi.fn()} recarregar={vi.fn()} />);
+    const item = container.querySelector('[data-contract="item"]');
+    expect(item?.textContent).toBe('Medidas: 2 peças de 1,250 × 1,000 mAcabamentos: Ilhós 8 un');
+    rerender(<FichaDaOs ficha={ficha} abas={{}} carregar={vi.fn()} recarregar={vi.fn()} />);
+    expect(container.querySelector('[data-contract="item"]')).toBeNull();
+  });
+});

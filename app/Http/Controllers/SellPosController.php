@@ -853,6 +853,8 @@ class SellPosController extends Controller
                     // US-SELL-081 (UC-V417): medidas e produção de cada linha, antes do pipeline, que
                     // pode abrir a OS lendo-as.
                     app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
+                    // UC-V436: parcelas A RECEBER → um título por parcela. Não fecha no total = a venda volta.
+                    app(\App\Services\Sells\PlanoDeParcelasDaVenda::class)->gravar($transaction, $request->input('parcelas_plano'));
                     app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $user_id);
                 }
 
@@ -928,7 +930,10 @@ class SellPosController extends Controller
             if ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable) {
                 $msg = $e->getMessage();
             }
-            if ($e instanceof \App\Services\Sells\IcmsStDivergenteException) {
+            if ($e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException) {
+                $msg = $e->getMessage();
+            }
+            if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
                 $msg = $e->getMessage();
             }
 
@@ -973,18 +978,14 @@ class SellPosController extends Controller
             }
             if ($input['status'] == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
-                    return redirect()
-                        ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                        ->with('status', $output);
+                    return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
                     return redirect()
                         ->action([\App\Http\Controllers\SellController::class, 'getDrafts'])
                         ->with('status', $output);
                 }
             } elseif ($input['status'] == 'quotation') {
-                return redirect()
-                    ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                    ->with('status', $output);
+                return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
             } elseif (isset($input['type']) && $input['type'] == 'sales_order') {
                 return redirect()
                     ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
@@ -1005,6 +1006,26 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
         }
+    }
+
+    /**
+     * Orçamento gravado pela Venda V3 fica aberto na própria V3, com o PDF e o envio à mão (UC-V448).
+     * As outras telas, a gravação que falhou e quem não altera venda voltam à lista de cotações.
+     */
+    private function depoisDeGravarOrcamento(Request $request, int $id, array $output)
+    {
+        if ($id > 0 && $output['success'] === 1
+            && $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM
+            && auth()->user()->can('direct_sell.update')) {
+            return redirect()
+                ->action([\App\Http\Controllers\SellsV3Controller::class, 'editar'], [$id])
+                ->with('status', $output)
+                ->with('orcamento_salvo', $id);
+        }
+
+        return redirect()
+            ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
+            ->with('status', $output);
     }
 
     /**
@@ -1982,7 +2003,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Sells\IcmsStDivergenteException)
+                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
@@ -1992,9 +2013,7 @@ class SellPosController extends Controller
         } else {
             if ($input['status'] == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
-                    return redirect()
-                        ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                        ->with('status', $output);
+                    return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
                     return redirect()
                         ->action([\App\Http\Controllers\SellController::class, 'getDrafts'])
