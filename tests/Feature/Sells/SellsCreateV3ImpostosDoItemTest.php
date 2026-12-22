@@ -11,8 +11,6 @@ use Modules\NfeBrasil\Events\FiscalRuleCreated;
 use Modules\NfeBrasil\Events\FiscalRuleDeleted;
 use Modules\NfeBrasil\Events\FiscalRuleUpdated;
 
-uses(Tests\TestCase::class);
-
 /**
  * Venda V3 · aba Tributação do detalhe do item, só leitura (UC-V407).
  *
