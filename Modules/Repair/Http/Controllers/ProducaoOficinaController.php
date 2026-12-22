@@ -134,10 +134,9 @@ class ProducaoOficinaController extends Controller
             return back()->with('error', "Coluna inválida: {$targetColumn}");
         }
 
-        $jobSheet = JobSheet::where('business_id', $businessId)->find($id);
-        if (! $jobSheet) {
-            return back()->with('error', 'OS não encontrada ou pertence a outro tenant.');
-        }
+        // OS de outra empresa (ou inexistente) é 404, como no resto do módulo — antes voltava
+        // 302 com mensagem, indistinguível de um move aceito para quem lê só o status.
+        $jobSheet = JobSheet::where('business_id', $businessId)->findOrFail($id);
 
         $statuses = RepairStatus::where('business_id', $businessId)
             ->orderBy('sort_order', 'asc')

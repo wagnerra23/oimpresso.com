@@ -91,7 +91,7 @@ it('mover card com job_sheet.edit troca o status e grava status_changed', functi
         ->exists())->toBeTrue();
 });
 
-it('mover card de OS de outra empresa não troca o status dela', function () {
+it('mover card de OS de outra empresa dá 404 e não troca o status dela', function () {
     $biz = (int) $this->seededTenant()->id;
     $vizinho = (int) $this->seededSupportClientTenant()->id;
     $donoVizinho = Fx::usuario($vizinho, superadmin: false);
@@ -102,7 +102,7 @@ it('mover card de OS de outra empresa não troca o status dela', function () {
 
     $this->actingAs($user)
         ->post("/repair/producao-oficina/{$fxVizinho['os']}/move", ['column' => 'recepcao'])
-        ->assertRedirect();
+        ->assertNotFound();
 
     expect((int) DB::table('repair_job_sheets')->where('id', $fxVizinho['os'])->value('status_id'))->toBe($fxVizinho['fim']);
 });
