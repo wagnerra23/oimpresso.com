@@ -1944,7 +1944,7 @@ Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a 
 - **E** tudo vai para a linha e daí em `producao_linhas[]`, e o servidor guarda em `sell_line_producao` (`MedidasDaLinhaV3`). Reaberto o orçamento (UC-V419), os campos voltam como foram gravados.
 - **E** posto ou local de outra empresa não grava (Tier 0); prioridade fora da lista e data inválida também não, e a tela avisa a data inválida antes de enviar.
 - **E** "Requisitar do estoque" é só instrução para a produção: **não reserva nem baixa estoque**. Nada disto sai no documento do cliente.
-- Não estão aqui: "Em produção" (a situação vem das etapas da venda) e "Anexar arquivo" (a venda ainda não guarda arquivo; só o caminho). A OS da produção ainda não copia estes campos: hoje copia só as medidas, a impressão, o local e o funcionário (UC-PCROT-09).
+- Não estão aqui: "Em produção" (a situação vem das etapas da venda) e "Anexar arquivo" (a venda ainda não guarda arquivo; só o caminho). Na empresa com Produção, a OS que nasce da venda aprovada copia estas instruções, menos a observação interna (UC-PCROT-16, em `ProducaoOsDaVendaV3ContratoTest`).
 
 Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o Pest, que o total do orçamento segue 130,00.
 

@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Medidas do item da venda que a OS carrega (US-SELL-082 · UC-PCROT-09): peças, altura, largura,
- * área, tipo de impressão, local de aplicação e o funcionário indicado no item.
+ * área, tipo de impressão, local de aplicação e o funcionário indicado no item. Com as colunas da
+ * UC-V449 nos dois lados, também as instruções de produção (UC-PCROT-16).
  *
  * Fonte: `sell_line_producao`, gravada pela Venda V3 (frente F1 do núcleo da gráfica). A tabela
  * pode não existir ainda (a F1 entra em outro merge): sem ela, nenhum item tem medida e a OS nasce
@@ -21,9 +22,12 @@ class MedidasDoItemDaVenda
 {
     public const TABELA = 'sell_line_producao';
 
+    /** Colunas das instruções de produção do item (UC-V449), lidas quando a venda e a OS já as têm. */
+    private const INSTRUCOES = ['acabamento', 'posto_id', 'prioridade', 'local_estoque_id', 'prazo_equipe', 'prazo_etapa', 'obs_producao', 'arquivo_arte'];
+
     /**
      * @param  list<int>  $linhaIds
-     * @return array<int, array{pecas:?int, altura:?string, largura:?string, area:?string, tipo_impressao:?string, local_aplicacao:?string, funcionario_id:?int, acabamentos?:?string}>
+     * @return array<int, array{pecas:?int, altura:?string, largura:?string, area:?string, tipo_impressao:?string, local_aplicacao:?string, funcionario_id:?int, acabamentos?:?string, equipamento?:?string, prioridade?:?string, requisitar_de?:?string, prazo_equipe?:?string, prazo_etapa?:?string, obs_producao?:?string, arquivo_arte?:?string}>
      *         id da linha da venda => medidas
      */
     public function daVenda(int $businessId, array $linhaIds): array
@@ -34,9 +38,10 @@ class MedidasDoItemDaVenda
 
         $medidas = [];
         $comComposicao = Schema::hasColumn(self::TABELA, 'composicao') && Schema::hasColumn('pcp_ordens', 'acabamentos');
+        $comInstrucoes = Schema::hasColumn(self::TABELA, 'acabamento') && Schema::hasColumn('pcp_ordens', 'prioridade');
         $linhas = DB::table(self::TABELA)->where('business_id', $businessId)->whereIn('transaction_sell_line_id', $linhaIds)
             ->orderBy('id')->get(['transaction_sell_line_id', 'pecas', 'altura', 'largura', 'area', 'tipo_impressao', 'local_aplicacao', 'funcionario_id',
-                ...($comComposicao ? ['composicao'] : [])]);
+                ...($comComposicao ? ['composicao'] : []), ...($comInstrucoes ? self::INSTRUCOES : [])]);
         // Funcionário de outra empresa não vai para a OS (Tier 0), mesmo que o item aponte para ele.
         $daEmpresa = DB::table('users')->where('business_id', $businessId)
             ->whereIn('id', $linhas->pluck('funcionario_id')->filter()->all())->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -50,6 +55,44 @@ class MedidasDoItemDaVenda
                 'local_aplicacao' => $this->texto($m->local_aplicacao, 160),
                 'funcionario_id' => in_array((int) $m->funcionario_id, $daEmpresa, true) ? (int) $m->funcionario_id : null,
             ] + ($comComposicao ? ['acabamentos' => $this->acabamentos($m->composicao)] : []);
+        }
+
+        return $comInstrucoes ? $this->comInstrucoes($businessId, $linhas, $medidas) : $medidas;
+    }
+
+    /**
+     * Instruções de produção do item (UC-V449 → UC-PCROT-16). Equipamento e local de estoque vão como NOME
+     * e só se forem da mesma empresa (Tier 0): um id de outra empresa no item fica de fora da OS. O
+     * acabamento escolhido na venda entra em `acabamentos` só quando a linha não tem composição, que já diz
+     * os acabamentos com a quantidade. A observação interna do item não vem (UC-V450).
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $linhas
+     * @param  array<int, array<string, mixed>>  $medidas
+     * @return array<int, array<string, mixed>>
+     */
+    private function comInstrucoes(int $businessId, $linhas, array $medidas): array
+    {
+        $postos = Schema::hasTable('pcp_postos')
+            ? DB::table('pcp_postos')->where('business_id', $businessId)->whereIn('id', $linhas->pluck('posto_id')->filter()->all())
+                ->get(['id', 'nome', 'setor'])->mapWithKeys(fn ($p) => [(int) $p->id => trim($p->nome.($p->setor ? ' · '.$p->setor : ''))])->all()
+            : [];
+        $locais = DB::table('business_locations')->where('business_id', $businessId)
+            ->whereIn('id', $linhas->pluck('local_estoque_id')->filter()->all())->pluck('name', 'id')->all();
+        $temAcabamentos = Schema::hasColumn('pcp_ordens', 'acabamentos');
+        foreach ($linhas as $m) {
+            $id = (int) $m->transaction_sell_line_id;
+            $medidas[$id] += [
+                'equipamento' => $this->texto($postos[(int) $m->posto_id] ?? null, 160),
+                'prioridade' => $this->texto($m->prioridade, 20),
+                'requisitar_de' => $this->texto($locais[(int) $m->local_estoque_id] ?? null, 160),
+                'prazo_equipe' => $m->prazo_equipe !== null ? substr((string) $m->prazo_equipe, 0, 10) : null,
+                'prazo_etapa' => $m->prazo_etapa !== null ? substr((string) $m->prazo_etapa, 0, 10) : null,
+                'obs_producao' => $this->texto($m->obs_producao, 1000),
+                'arquivo_arte' => $this->texto($m->arquivo_arte, 255),
+            ];
+            if ($temAcabamentos && ($medidas[$id]['acabamentos'] ?? null) === null && $this->texto($m->acabamento, 80) !== null) {
+                $medidas[$id]['acabamentos'] = $this->texto($m->acabamento, 80);
+            }
         }
 
         return $medidas;

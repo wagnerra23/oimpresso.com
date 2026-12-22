@@ -665,8 +665,8 @@ export default function ItemDetalhe({
                 </Inline>
               </Sec>
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                O funcionário vem do lançamento do item. Estas instruções ficam no item da venda; anexar o arquivo de
-                arte ainda não é possível por aqui.
+                O funcionário vem do lançamento do item. Na empresa com Produção, estas instruções vão para a ordem de
+                serviço quando a venda é aprovada; anexar o arquivo de arte ainda não é possível por aqui.
               </p>
             </Stack>
           )}
