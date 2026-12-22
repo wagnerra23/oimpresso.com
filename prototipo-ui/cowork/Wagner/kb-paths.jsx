@@ -105,6 +105,7 @@ window.KB_PATHS = KB_PATHS;
 // PATHS DIALOG — drawer lateral com progresso
 // ─────────────────────────────────────────────────────────────────
 function KBPathsDialog({ articles, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [activePath, setActivePath] = useState(null);
   const [progress, setProgress] = useState(() => {
     try { return JSON.parse(localStorage.getItem("oimpresso.kb.paths") || "{}"); }
@@ -135,10 +136,10 @@ function KBPathsDialog({ articles, onPick, onClose }) {
     return (
       <React.Fragment>
         <div className="kb-modal-back" onClick={onClose}/>
-        <aside className="kb-paths-drawer">
+        <aside className="kb-paths-drawer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Trilhas de aprendizado">
           <header className="kb-paths-h">
             <button className="kb-paths-back" onClick={() => setActivePath(null)}>‹ Trilhas</button>
-            <button className="kb-x" onClick={onClose}>×</button>
+            <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
           </header>
           <div className="kb-paths-detail">
             <div className="kb-paths-detail-hero" style={{ background: `oklch(0.96 0.04 ${path.hue})` }}>
@@ -189,13 +190,13 @@ function KBPathsDialog({ articles, onPick, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <aside className="kb-paths-drawer">
+      <aside className="kb-paths-drawer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Trilhas de aprendizado">
         <header className="kb-paths-h">
           <div>
             <small>Aprendizado guiado</small>
             <h3>Trilhas de conhecimento</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-paths-list">
           {KB_PATHS.map(path => {
@@ -295,7 +296,8 @@ function KBCommentBlock({ articleId, blockIdx, comments, onAdd, onRemove, childr
       <button
         className="kb-block-add"
         onClick={() => setOpen(o => !o)}
-        title="Comentar este parágrafo">
+        title="Comentar este parágrafo"
+        aria-label={open ? "Fechar comentário" : "Comentar este parágrafo"} aria-expanded={open}>
         {open ? "×" : "+"}
       </button>
 
@@ -306,7 +308,7 @@ function KBCommentBlock({ articleId, blockIdx, comments, onAdd, onRemove, childr
               <div className="kb-comment-h">
                 <b>{c.author}</b>
                 <span className="kb-comment-when">{c.when}</span>
-                <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover">×</button>
+                <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover" aria-label="Remover comentário">×</button>
               </div>
               <p>{c.text}</p>
             </div>
