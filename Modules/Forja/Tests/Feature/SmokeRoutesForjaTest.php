@@ -68,7 +68,7 @@ it('GET /forja/search (busca global do ⌘K) responde com status < 500', functio
 dataset('rotas revogadas', [
     'board vira o quadro da lista única'      => ['/project-mgmt/board',    '/forja/trabalho?visao=quadro'],
     'backlog vira a lista única'              => ['/project-mgmt/backlog',  '/forja/trabalho?visao=lista'],
-    'triagem virou aba do hub (D6)'           => ['/project-mgmt/triage',   '/forja'],
+    'triagem virou aba do hub (D6)'           => ['/project-mgmt/triage',   '/forja/triagem'],
     'my-work sem receptor (D5) cai na lista'  => ['/project-mgmt/my-work',  '/forja/trabalho'],
     'inbox sem receptor (D5) cai no hub'      => ['/project-mgmt/inbox',    '/forja'],
     'activity sem receptor (D1)'              => ['/project-mgmt/activity', '/forja/changelog'],

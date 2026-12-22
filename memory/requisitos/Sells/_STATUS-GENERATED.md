@@ -177,6 +177,7 @@ authority: generated
 | UC-PCLIB-04 | Index | 🧪 aguarda veredito da lane |
 | UC-PCLIB-08 | Create | 🧪 aguarda veredito da lane |
 | UC-PCPRZ-01 | Quotations | 🧪 aguarda veredito da lane |
+| UC-PCROT-09 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PCROT-15 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PCROT-16 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PIDX-53 | CreateV3 | 🧪 aguarda veredito da lane |

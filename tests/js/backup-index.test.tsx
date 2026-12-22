@@ -11,8 +11,16 @@ import { render, screen } from '@testing-library/react'
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
+  Link: ({ children, href, ...p }: { children?: React.ReactNode; href: string }) => <a href={href} {...p}>{children}</a>,
   Deferred: ({ children }: { children: React.ReactNode }) => children,
   router: { post: vi.fn(), get: vi.fn() },
+  usePage: () => ({
+    url: '/backup',
+    props: { shell: { menu: [{ label: 'Super Admin', href: '/superadmin', ghosts: [
+      { key: 'visao', label: 'Visão geral', href: '/superadmin' },
+      { key: 'backup', label: 'Backup', href: '/backup' },
+    ] }] } },
+  }),
 }))
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -80,5 +88,12 @@ describe('Backup/Index', () => {
     // Nome COMPUTADO pela mesma cadeia de accname que a tecnologia assistiva usa — não o
     // atributo que escrevemos (§5 2026-07-16: medir a propriedade resolvida).
     expect(screen.getByRole('table', { name: 'Backups no disco' })).not.toBeNull()
+  })
+
+  it('UC-BKP-12 · mostra as abas do Superadmin, com Backup marcada', () => {
+    render(<BackupIndex {...base} destino={{ disk: 's3', remoto: true, pasta: 'UltimatePOS' }} />)
+
+    expect(screen.getByRole('tab', { name: 'Visão geral' }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByRole('tab', { name: 'Backup' }).getAttribute('aria-selected')).toBe('true')
   })
 })

@@ -113,6 +113,7 @@
 .compras-root .pay-row .val{font-family:var(--cmp-mono);font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
 .compras-root .pay-row .val.due{color:var(--cmp-warn)}
 .compras-root .pay-row .val.paid{color:var(--cmp-ok)}
+.compras-root .pay-row .val.late{color:var(--cmp-err)}
 
 /* TIMELINE */
 

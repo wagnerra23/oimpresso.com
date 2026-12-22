@@ -47,8 +47,8 @@ name: Backup · Pest (MySQL)
 #     tenants: o dano alcançável é ler e sobretudo APAGAR arquivo de outro tenant (ADR 0093).
 #   - BackupJobTest (Onda 2) — o job vai pra fila `backups` (não `default`) E existe worker
 #     agendado drenando essa fila.
-#   - BackupInertiaTest (Onda 3) — o dual-render atrás da flag `mwart.backup_index`: com ela
-#     desligada a rota segue no Blade legado; ligada, nasce o componente Inertia com as props.
+#   - BackupInertiaTest (Onda 3) — /backup serve só o componente Inertia, com as props que a
+#     tela consome (cutover de 2026-12-22: sem flag e sem Blade).
 #
 # Estrutura copiada de acessos-pest.yml (mesmo setup MySQL, mesmo skip-as-pass, mesmo sumário
 # JUnit por assertions). Não é lane paralela a nada: é área que não tinha dono.

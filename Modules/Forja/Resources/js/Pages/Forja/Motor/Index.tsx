@@ -434,48 +434,49 @@ export default function MotorIndex({
 
   return (
     <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia' }]}>
+      <PageHeader
+        title="Decisões do dia"
+        subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
+        actions={
+          <>
+            {!emPausa && <BotaoPausar />}
+            <Button asChild variant="outline" size="sm" data-contract="link-conferencia">
+              <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
+            </Button>
+          </>
+        }
+        below={<ModuleTabs modulo="Jana" active="decisoes" />}
+      />
       <div className="mx-auto max-w-4xl p-4">
-        <PageHeader
-          title="Decisões do dia"
-          subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
-          actions={
-            <>
-              {!emPausa && <BotaoPausar />}
-              <Button asChild variant="outline" size="sm" data-contract="link-conferencia">
-                <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
-              </Button>
-            </>
-          }
-          below={<ModuleTabs modulo="Jana" active="decisoes" />}
-        />
-
         {emPausa && <AvisoDePausa />}
 
         <ResultadoDaSemana semana={semana} />
 
         <CartaoResumo resumo={resumo} />
 
-        <ValoresParaConfirmar pendentes={valoresParaConfirmar ?? []} />
-
-        <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
-
         {!envioLigado && (
           <p data-contract="aviso-envio" className="mt-3 text-sm text-muted-foreground">
             O envio ao cliente está desligado: aprovar registra a sua decisão e nada vai para o cliente. Para mandar, ligue
-            abaixo em "Mensagens ao cliente".
+            "Mensagens ao cliente", no fim desta página.
           </p>
         )}
 
         <JanelaDeDesfazer janelas={desfazer ?? []} />
 
-        <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
-        {envioPessoas && <EnvioAPessoas envio={envioPessoas} horario={envio.horario} />}
+        <DecisoesDoDia
+          objetivos={objetivos}
+          propostas={propostas}
+          decididas={decididas}
+          envioLigado={envioLigado}
+          motivosRecusa={motivosRecusa}
+          trabalhos={trabalhos}
+          alvo={alvo}
+          onAlvo={setAlvo}
+        />
 
-        <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
+        <ValoresParaConfirmar pendentes={valoresParaConfirmar ?? []} />
 
-        {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
-
-        <EmailEAgenda />
+        <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
 
         <section data-contract="caixa" className="mt-6 grid gap-3 sm:grid-cols-3">
           <Card>
@@ -515,18 +516,16 @@ export default function MotorIndex({
 
         <RelatorioMensal relatorio={relatorio} />
 
-        <DecisoesDoDia
-          objetivos={objetivos}
-          propostas={propostas}
-          decididas={decididas}
-          envioLigado={envioLigado}
-          motivosRecusa={motivosRecusa}
-          trabalhos={trabalhos}
-          alvo={alvo}
-          onAlvo={setAlvo}
-        />
-
         <RotinasDoDono rotinas={rotinas ?? []} />
+
+        <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+        {envioPessoas && <EnvioAPessoas envio={envioPessoas} horario={envio.horario} />}
+
+        <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
+
+        {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
+
+        <EmailEAgenda />
 
         <MemoriaDoDono />
         <JeitoDeEscrever />

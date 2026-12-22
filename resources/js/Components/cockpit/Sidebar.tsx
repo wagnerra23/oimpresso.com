@@ -98,6 +98,9 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   relatórios: BarChart3,
   reservas: Calendar,
   cocina: Utensils,
+  cozinha: Utensils,
+  mesas: LayoutGrid,
+  modificadores: ListChecks,
   pedidos: ClipboardList,
   'modelos de notificação': Bell,
   configurações: Settings,
@@ -173,6 +176,14 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   equipe: UsersRound,
   // Plataforma (PR U2): o hub do superadmin, só agregados.
   plataforma: Globe,
+  // Telas do Superadmin como itens da PLATAFORMA ([W] 2026-12-22): os mesmos ícones das abas.
+  assinaturas: Receipt,
+  pacotes: Package,
+  'usuário 360°': UserCog,
+  comunicador: MessageCircle,
+  'módulos': Wrench,
+  backup: Archive,
+  cms: LayoutGrid,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -209,6 +220,7 @@ const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
+  restaurante: Utensils,    // restaurante ([W] 2026-12-22)
   financas:  Wallet,        // dinheiro
   fiscal:    FileText,      // NF-e/NFSe/SPED (Wagner 2026-05-22)
   producao:  Factory,       // fábrica/produção
@@ -342,6 +354,15 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     ordem: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
+    // [W] 2026-12-22: "o Restaurante deve criar um grupo para essa vertical". O grupo é declarado no
+    // DataController do Restaurante, só com o pacote `restaurante_module`. Sem fallback por rótulo:
+    // "Pedidos" e "Reservas" são nomes comuns. Ordem = abas do protótipo; Modificadores (cadastro) no fim.
+    key: 'restaurante',
+    label: 'RESTAURANTE',
+    items: [],
+    ordem: ['Mesas', 'Reservas', 'Cozinha', 'Pedidos', 'Modificadores'],
+  },
+  {
     key: 'financas',
     label: 'FINANÇAS',
     // Wagner 2026-05-22: Fiscal SAI de FINANÇAS → vira grupo próprio FISCAL abaixo.
@@ -380,14 +401,14 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     key: 'producao',
     label: 'PRODUÇÃO',
     // Wagner 2026-05-22: Fabricação/Manufacturing/Produção MOVIDOS pra CADASTRO
-    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS + restaurant.
+    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS.
     // Wagner 2026-05-25: 'Oficina Auto' MOVIDO pra COMERCIAL — dedup 2026-05-31
     // (entry duplicada aqui era dead code; findGroupKey já resolvia p/ COMERCIAL
     // por vir antes na ordem canon). Removida da whitelist PRODUÇÃO.
-    items: ['Reservas', 'Cocina', 'Cozinha', 'Pedidos',
-            'Comunicação Visual', 'Reparar', 'Assistência técnica',
+    // Wagner 2026-12-22: Reservas/Cozinha/Pedidos foram para o grupo RESTAURANTE.
+    items: ['Comunicação Visual', 'Reparar', 'Assistência técnica',
             'Ordens de Serviço'],
-    // Protótipo `data.jsx`. Reservas/Cozinha/Pedidos (pacote restaurante) vão depois.
+    // Protótipo `data.jsx`.
     ordem: ['Painel de produção', 'Ordens de Serviço', 'Comunicação Visual', 'Assistência técnica'],
   },
   {
@@ -465,7 +486,11 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // PR U2: "Plataforma" (hub do superadmin: Painel · Clientes · Indicações · Leis e mapa ·
     // Acessos · Suporte, só agregados) abre o grupo.
     items: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
-    ordem: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
+    // [W] 2026-12-22: o submenu "Super Admin" saiu; as telas dele são itens do grupo, com
+    // "Visão geral" em primeiro, na ordem das abas do módulo (ver `abrirSuperadmin`).
+    ordem: ['Visão geral', 'Clientes', 'Assinaturas', 'Pacotes', 'Usuário 360°', 'Comunicador',
+            'Configurações', 'Módulos', 'Backup', 'CMS', 'Conector', 'Office Impresso',
+            'Forja', 'Plataforma', 'Suporte'],
   },
 ];
 
@@ -1180,7 +1205,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
   // Filtra superadmin + user-menu items (Gerenciamento de usuários,
   // Configurações) — todos vão pro user dropdown no rodapé via SidebarFooter.
   const principais = items.filter(
-    (i) => !isSuperadminMenu(i.label) && !isUserMenuItem(i.label)
+    (i) => (!isSuperadminMenu(i.label) || i.group === 'plataforma') && !isUserMenuItem(i.label)
   );
 
   // Agrupa principais por (1) item.group declarado pelo DataController OU

@@ -49,10 +49,6 @@ VIEW_COMPILED_PATH=storage/framework/views
 # DasRenderTest (2026-11-05, auditoria Fiscal lote 5).
 FEATURE_FLAGS_FORCED_ON=useV2NotificationTemplates,useV2FiscalDas
 MWART_CLIENTE_INDEX=true
-# MWART_BACKUP_INDEX=true: mesmo motivo do de cima — sem o flag, /backup serve o
-# Blade legado e a baseline nasceria da tela VELHA, que e pior que nao ter baseline.
-# Flag de ambiente pra tela poder ENTRAR no gate, nao pra mudar o que ela mostra.
-MWART_BACKUP_INDEX=true
 # MWART_CLIENTE_IMPORT/MAP: até 2026-10-27 o /contacts/import e o /contacts/map só
 # serviam React sob essas chaves. No cutover F5 de 2026-10-27 o ContactController
 # passou a servir só React, e as duas envs saíram daqui.
