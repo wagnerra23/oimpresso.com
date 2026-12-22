@@ -133,7 +133,9 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-essentials-junit.xml \
             Modules/Essentials/Tests/Feature/AttendanceImportMultiTenantTest.php \
+            Modules/Essentials/Tests/Feature/EssentialsBladeT1InertiaSmokeTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
+            Modules/Essentials/Tests/Feature/HasBusinessScopeAdoptionTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
             Modules/Essentials/Tests/Feature/HrmLicencaTest.php \
@@ -142,10 +144,19 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeIndexTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeXssSanitizationTest.php \
+            Modules/Essentials/Tests/Feature/MessagesIndexTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
+            Modules/Essentials/Tests/Feature/ScaffoldEssentialsTest.php \
+            Modules/Essentials/Tests/Feature/SecurityHardeningTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
+            Modules/Essentials/Tests/Feature/SmokeRoutesEssentialsTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/TodoTest.php \
+            Modules/Essentials/Tests/Feature/Wave18SaturationTest.php \
+            Modules/Essentials/Tests/Feature/Wave27PolishTest.php \
             tests/Feature/Calculo/CalculoValorPayrollTest.php \
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
