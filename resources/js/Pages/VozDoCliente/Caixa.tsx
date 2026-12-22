@@ -4,7 +4,7 @@
 //   stories: thread modulos-faltantes/playbook/03 (executa também telas-soltas/playbook/05)
 //   permissao: vozdocliente.triar ou superadmin (decisão PERM-VOZ) — checada no servidor antes da flag
 //
-// Caixa da Voz do Cliente: o que as pessoas relataram de dentro do sistema, com a tela em que
+// Chamados (módulo Voz do Cliente; nome da ADR 0495, [W] 2026-12-22): o que as pessoas relataram de dentro do sistema, com a tela em que
 // aconteceu. PT-01 Lista, variante read-mostly (Header + KPIs + chips de situação + Tabela).
 // Charter: ./Caixa.charter.md · Casos: ./Caixa.casos.md · RUNBOOK: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 // Âncora de design: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx → VozDoClientePage()
@@ -176,16 +176,16 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
     });
 
   const sub = contagem.total
-    ? `${contagem.total} relatos · ${contagem.pending} pendentes`
-    : 'nenhum relato ainda';
+    ? `${contagem.total} chamados · ${contagem.pending} pendentes`
+    : 'nenhum chamado ainda';
 
   return (
-    <AppShellV2 title="Voz do Cliente" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Voz do Cliente' }]}>
-      <Head title="Voz do Cliente" />
+    <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }]}>
+      <Head title="Chamados" />
 
       <div className="p-6 max-w-6xl mx-auto space-y-5">
         <div data-contract="cabecalho">
-          <PageHeader title="Voz do Cliente" subtitle={sub} />
+          <PageHeader title="Chamados" subtitle={sub} />
           <p className="mt-1 text-sm text-muted-foreground">
             o que as pessoas relataram — de dentro do sistema, com a tela em que aconteceu
             {todas_empresas && ' · todas as empresas'}
@@ -223,7 +223,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
         <div data-contract="lista">
           {contagem.total === 0 ? (
             <EmptyState
-              title="Nenhum relato ainda."
+              title="Nenhum chamado ainda."
               description="Quando alguém relatar um problema por dentro do sistema, ele aparece aqui — com a tela em que aconteceu."
             />
           ) : (
@@ -235,7 +235,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
                   columns={colunas}
                   data={linhas}
                   pagination={sinais}
-                  caption="Relatos da Voz do Cliente"
+                  caption="Chamados recebidos"
                   rowKey={(s) => s.id}
                   rowState={(s) =>
                     s.status === 'pending' && s.severidade !== null && s.severidade >= limiar_alta
@@ -251,8 +251,8 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
         </div>
 
         <p className="text-xs text-muted-foreground">
-          O relato entra por dentro do sistema e guarda a tela de origem; não abre chamado nem notifica ninguém. A
-          triagem é manual.
+          O chamado entra pelo botão "Reclamar ou sugerir" e guarda a tela de origem. A triagem é manual, e quem
+          relatou ainda não recebe resposta por aqui.
         </p>
       </div>
     </AppShellV2>
