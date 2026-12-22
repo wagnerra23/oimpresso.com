@@ -68,6 +68,9 @@ final class WhatsmeowReconciler
         }
 
         $remoteUsers = $this->listRemoteUsers();
+        if ($remoteUsers === null) {
+            return $this->naoMediu($channel, 'admin_users');
+        }
         $remoteUser = $this->findUserByName($remoteUsers, $userName);
 
         if ($remoteUser === null) {
@@ -102,6 +105,14 @@ final class WhatsmeowReconciler
 
         // 4. Consulta /session/status pra distinguir QR_PENDING / PAIRED / LOGGED_OUT
         $status = $this->fetchSessionStatus($userToken);
+        if ($status === null) {
+            // A lista de usuários também mede a sessão, quando traz os campos.
+            $listaMediu = array_intersect(['connected', 'Connected', 'loggedIn', 'LoggedIn'], array_keys($remoteUser)) !== [];
+            if (! $listaMediu) {
+                return $this->naoMediu($channel, 'session_status');
+            }
+            $status = ['Connected' => $remoteConnected, 'LoggedIn' => $remoteLoggedIn];
+        }
 
         $connected = (bool) ($status['Connected'] ?? $status['connected'] ?? false);
         $loggedIn = (bool) ($status['LoggedIn'] ?? $status['loggedIn'] ?? false);
@@ -325,7 +336,24 @@ final class WhatsmeowReconciler
         }
     }
 
-    private function listRemoteUsers(): array
+    /**
+     * A consulta falhou: não sabemos o estado do canal. DAEMON_UNREACHABLE é o estado que os
+     * health-probes ignoram; NOT_EXISTS ou PROVISION_PENDING marcariam o canal como caído.
+     */
+    private function naoMediu(Channel $channel, string $consulta): WhatsmeowState
+    {
+        Log::warning('whatsmeow.reconcile.nao_mediu', [
+            'event' => 'whatsmeow.reconcile.nao_mediu',
+            'channel_id' => $channel->id,
+            'business_id' => $channel->business_id,
+            'consulta' => $consulta,
+        ]);
+
+        return WhatsmeowState::DAEMON_UNREACHABLE;
+    }
+
+    /** @return array<int|string, mixed>|null null = a consulta falhou; [] = o daemon respondeu sem usuários */
+    private function listRemoteUsers(): ?array
     {
         $daemonUrl = (string) config('whatsapp.whatsmeow.daemon_url');
         $adminToken = (string) config('whatsapp.whatsmeow.api_key');
@@ -338,15 +366,15 @@ final class WhatsmeowReconciler
                 ->withHeaders(['Authorization' => $adminToken])
                 ->get('/admin/users');
 
-            if (! $r->successful()) {
-                return [];
+            $body = $r->json();
+            if (! $r->successful() || ! is_array($body)) {
+                return null;
             }
 
-            $body = $r->json();
             // WuzAPI envelopa em {code, data: [...], success} OU retorna array direto
-            return $body['data'] ?? (is_array($body) ? $body : []);
+            return is_array($body['data'] ?? null) ? $body['data'] : $body;
         } catch (\Throwable) {
-            return [];
+            return null;
         }
     }
 
@@ -368,7 +396,8 @@ final class WhatsmeowReconciler
         return null;
     }
 
-    private function fetchSessionStatus(string $userToken): array
+    /** @return array<string, mixed>|null null = a consulta falhou e o estado é desconhecido */
+    private function fetchSessionStatus(string $userToken): ?array
     {
         $daemonUrl = (string) config('whatsapp.whatsmeow.daemon_url');
         $timeout = (int) config('whatsapp.whatsmeow.request_timeout', 10);
@@ -381,14 +410,21 @@ final class WhatsmeowReconciler
                 ->get('/session/status');
 
             if (! $r->successful()) {
-                return ['Connected' => false, 'LoggedIn' => false];
+                // HTTP 500 "no session" é resposta, não falha: o daemon diz que não há sessão aberta.
+                return str_contains(strtolower($r->body()), 'no session')
+                    ? ['Connected' => false, 'LoggedIn' => false]
+                    : null;
             }
 
             $body = $r->json();
+            if (! is_array($body)) {
+                return null;
+            }
+
             // WuzAPI envelope: {code, data: {Connected, LoggedIn, Jid}, success}
-            return $body['data'] ?? $body ?? [];
+            return is_array($body['data'] ?? null) ? $body['data'] : $body;
         } catch (\Throwable) {
-            return ['Connected' => false, 'LoggedIn' => false];
+            return null;
         }
     }
 }
