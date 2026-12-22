@@ -47,7 +47,11 @@ class SendMediaJob implements ShouldQueue
     public function __construct(
         public int $businessId,
         public int $messageId,
-    ) {}
+    ) {
+        // Sem isto caía em `default`, sem worker em produção (só com o gate de backlog ligado).
+        // O envio leva até 30s de HTTP e cabe no limite de 60s do worker desta fila.
+        $this->onQueue(config('whatsapp.queue', 'whatsapp'));
+    }
 
     public function handle(): void
     {

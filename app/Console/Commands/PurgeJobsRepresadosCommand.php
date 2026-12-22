@@ -58,7 +58,7 @@ class PurgeJobsRepresadosCommand extends Command
      * `sales-import` (thread 05 de Vendas, D2) pelo mesmo motivo: worker não gated, e
      * purgar uma importação pendente sumiria com a planilha que o usuário já mandou.
      */
-    private const FILAS_PROTEGIDAS = ['whatsapp', 'whatsapp-history', 'attendance-import', 'sales-import'];
+    private const FILAS_PROTEGIDAS = ['whatsapp', 'whatsapp-history', 'whatsapp-audio', 'attendance-import', 'sales-import'];
 
     protected $signature = 'jobs:purge-represados
                             {--queue=* : Fila(s) alvo (default: todas as filas órfãs catalogadas)}

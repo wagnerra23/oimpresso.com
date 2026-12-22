@@ -42,7 +42,16 @@ class TranscribeAudioJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Fila própria, com worker no Kernel. A `whatsapp` não serve: o Whisper leva até 60s de HTTP,
+     * o worker dela corta em 60s, e a mensagem entrante esperaria atrás do áudio.
+     */
+    public const FILA = 'whatsapp-audio';
+
     public int $tries = 2;
+
+    /** Acima do HTTP de 60s do Whisper e abaixo do retry_after=90 da conexão database. */
+    public int $timeout = 75;
 
     public function backoff(): array
     {
@@ -52,7 +61,9 @@ class TranscribeAudioJob implements ShouldQueue
     public function __construct(
         public int $businessId,
         public int $messageId,
-    ) {}
+    ) {
+        $this->onQueue(self::FILA);
+    }
 
     /**
      * Quem decide é o CANAL de atendimento da conversa (`channels.transcreve_audio`), decisão [W]
