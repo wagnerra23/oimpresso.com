@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela abre o parque de máquinas dos clientes; máquina de outro negócio ou senha no payload é incidente Tier 0.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "O botão Cadastrar saiu com o formulário antigo: UC-OILIC-16 foi reescrito. Os outros casos não mudam de veredito."
 ---
 
 # Casos de Uso & Aceite — Licenças de computador (`/officeimpresso/licenca_computador`)

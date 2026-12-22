@@ -5,7 +5,8 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha mostra o cadastro da empresa e as máquinas do desktop, cujo registro guarda senha e serial; a visão é cross-empresa para a operadora, então escopo e payload são Tier 0.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "A flag e a Blade saíram: UC-EMP-01 foi reescrito e o cabeçalho perdeu o link da tela antiga. Os outros casos não mudam de veredito."
 ---
 
 # Casos de Uso & Aceite — Ficha da empresa licenciada
