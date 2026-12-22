@@ -22,7 +22,7 @@ class Simulacao(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         d = self.delphi = Banco(mysql=False)
         d.tabela("PESSOAS", ["CODIGO", "CNPJCPF", "ATIVO", "CODPRODUTO_TABELA"], [
-            ("55", "11.222.333/0001-81", "S", 1), ("56", None, "S", 1), ("57", None, "S", 2), ("58", "11444777000161", "S", 1)])
+            ("55", "11.222.333/0001-81", "S", 1), ("56", None, "S", 1), ("57", None, "S", 2), ("58", "11444777000161", "S", 1)])  # pii-allowlist (CNPJ fictício)
         d.tabela("RDB$RELATIONS", ["RDB$RELATION_NAME"])
         d.tabela("FINANCEIRO", ["CODIGO", "CODPEDIDO", "CODEMPRESA", "TIPO", "STATUS", "ATIVO", "VALOR", "EMISSAO",
                                 "VENCTO", "DATAPAGTO", "PESSOA_RESPONSAVEL_CODIGO"], [
@@ -56,7 +56,7 @@ class Simulacao(unittest.TestCase):
             o.tabela(t, ["id INTEGER PRIMARY KEY", *cols.split()])
         # Empresa 99 tem os mesmos códigos e documento: nada dela pode contar nem mudar.
         for n, biz in ((0, BIZ), (100, 99)):
-            o.con.execute("INSERT INTO contacts (id,business_id,legacy_id,tax_number) VALUES (?,?,?,?)", (n + 1, biz, "11222333000181", "11.222.333/0001-81"))
+            o.con.execute("INSERT INTO contacts (id,business_id,legacy_id,tax_number) VALUES (?,?,?,?)", (n + 1, biz, "11222333000181", "11.222.333/0001-81"))  # pii-allowlist (CNPJ fictício)
             o.con.execute("INSERT INTO contacts (id,business_id,legacy_id) VALUES (?,?,'PES:56')", (n + 2, biz))
             for i, sku in enumerate(("A1", "A2", "A3")):
                 o.con.execute("INSERT INTO products (id,business_id,sku,ncm) VALUES (?,?,?,'0')", (n + 10 + i, biz, sku))
