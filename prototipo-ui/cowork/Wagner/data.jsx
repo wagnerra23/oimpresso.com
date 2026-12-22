@@ -355,7 +355,7 @@ const SUPERADMIN_MENU = [
     { id: "cms-modulo",      icon: "plug",  label: "Módulo" },
   ]},
   { id: "connector",      icon: "plug",    label: "Conector (API)", ghosts: [
-    { id: "conn-docs",   icon: "book",   label: "Documentação da API" },
+    { id: "conn-docs",   icon: "book",   label: "Documentação" },
     { id: "conn-saude",  icon: "shield", label: "Saúde" },
     { id: "conn-modulo", icon: "cog",    label: "Módulo" },
   ]},
