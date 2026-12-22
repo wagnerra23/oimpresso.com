@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
+use Carbon\CarbonImmutable;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
+use Modules\Forja\Services\Motor\Celular\AvisoAoResponsavel;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -46,10 +50,13 @@ function rspMigrations(): array
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
         require $dir.'2026_12_12_400000_motor_fase4_conferencia.php',
+        require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
+        require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
         require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
         require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
         require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
         require $dir.'2026_12_21_100000_create_forja_motor_responsaveis_table.php',
+        require $dir.'2026_12_21_110000_forja_motor_tarefa_com_o_dono.php',
     ];
 }
 
@@ -72,6 +79,7 @@ function rspMontar(): void
     Schema::create('business', function ($t) {
         $t->increments('id');
         $t->string('name');
+        $t->string('time_zone')->nullable();
     });
     Schema::create('users', function ($t) {
         $t->increments('id');
@@ -322,6 +330,7 @@ beforeEach(function () {
 
 afterEach(function () {
     Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
     if (config('database.default') === 'sqlite') {
         rspDerrubar();
     }
@@ -503,13 +512,124 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 
     // A cobrança é do financeiro (com a pessoa 8); o atraso de produção segue com o dono; a da 99 não entra.
     expect($servico->comQuemEsta(98, [$cobranca, $atraso, $daOutra], $agora))
-        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false]]);
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false, 'pegou' => false]]);
 
     // Um dia depois sem resposta, volta para o dono, ainda dizendo com quem estava.
     expect($servico->comQuemEsta(98, [$cobranca], $agora->copy()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR)))
-        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true]]);
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true, 'pegou' => false]]);
 
     // Sem o Pro, tudo é do dono. O serviço recebe o plano no construtor: relê do container depois da troca.
     rspPlano([99]);
     expect(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+});
+
+it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    rspEscolher('financeiro', 8, rspDono());
+    $cobranca = rspCobranca();
+    $daOutra = rspCobranca(99);
+    $pegar = function (Tarefa $t, Autenticavel $u, int $biz = 98): ?string {
+        try {
+            app(MotorController::class)->pegar(rspReq('/forja/motor/'.$t->id.'/pegar', 'POST', [], $u, $biz), (int) $t->id);
+        } catch (HttpExceptionInterface $e) {
+            return 'HTTP '.$e->getStatusCode();
+        }
+
+        return null;
+    };
+    $paraOito = fn () => array_column(app(MotorController::class)->dadosDoResponsavel(rspReq('/ia/unica', 'GET', [], rspUsuario(8)))['propostas'] ?? [], 'id');
+    expect($paraOito())->toBe([(int) $cobranca->id]);
+
+    // Quem responde não pega para si; só o dono.
+    expect($pegar($cobranca, rspUsuario(8)))->toBe('HTTP 403')
+        ->and($cobranca->fresh()->com_o_dono_em)->toBeNull();
+
+    expect($pegar($cobranca, rspDono()))->toBeNull();
+    $pegada = $cobranca->fresh();
+    expect($pegada->com_o_dono_em)->not->toBeNull()
+        // Some da Jana da pessoa e ela não decide mais; o dono segue vendo com quem estava.
+        ->and($paraOito())->toBe([])
+        ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspUsuario(8), $pegada))->toBeFalse()
+        ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspDono(), $pegada))->toBeTrue()
+        ->and(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$pegada], Carbon::now()->addDays(2)))
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false, 'pegou' => true]]);
+
+    // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
+    $hora = (string) $pegada->com_o_dono_em;
+    Carbon::setTestNow(Carbon::parse('2026-12-21 12:00:00', 'UTC')); // uma hora depois, ainda na janela do resumo
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 12:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    $pegar($cobranca, rspDono());
+    $pegar($daOutra, rspDono());
+    expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
+        ->and(Tarefa::query()->withoutGlobalScopes()->find($daOutra->id)->com_o_dono_em)->toBeNull(); // SUPERADMIN: conferir a outra empresa no teste
+
+    // E não vai no aviso da manhã.
+    $canal = new class implements AvisaUsuarioWhatsapp
+    {
+        public int $vezes = 0;
+
+        public function avisarUsuario(int $businessId, int $userId, string $texto, string $gravado): array
+        {
+            $this->vezes++;
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    };
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    Politica::query()->updateOrCreate(['business_id' => 98], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '07:00']);
+    expect(app(AvisoAoResponsavel::class)->rodada(98, CarbonImmutable::now()))->toBe(['status' => 'feito', 'avisados' => 0])
+        ->and($canal->vezes)->toBe(0);
+    Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
+});
+
+it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
+    $canal = new class implements AvisaUsuarioWhatsapp
+    {
+        /** @var list<array{business_id: int, user_id: int, texto: string}> */
+        public array $chamadas = [];
+
+        public function avisarUsuario(int $businessId, int $userId, string $texto, string $gravado): array
+        {
+            $this->chamadas[] = ['business_id' => $businessId, 'user_id' => $userId, 'texto' => $texto];
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    };
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    config(['app.url' => 'https://oimpresso.test']);
+    Politica::query()->updateOrCreate(['business_id' => 98], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '07:00']);
+    rspEscolher('financeiro', 8, rspDono());
+    rspCobranca();
+    rspAtraso();
+    rspCobranca(99);
+    $aviso = app(AvisoAoResponsavel::class);
+    $agora = CarbonImmutable::now();
+
+    // A pessoa 8 recebe a cobrança da área dela; produção (com o dono) e a empresa 99 não entram.
+    expect($aviso->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 1])
+        ->and($canal->chamadas)->toBe([['business_id' => 98, 'user_id' => 8, 'texto' => 'Bom dia, Financeiro! 1 decisão de financeiro espera você na Jana: https://oimpresso.test/ia']]);
+
+    // Uma vez por dia.
+    $aviso->rodada(98, $agora->addMinutes(15));
+    expect($canal->chamadas)->toHaveCount(1);
+
+    // No dia seguinte a cobrança já voltou ao dono: nada vai à pessoa.
+    $aviso->rodada(98, $agora->addDay());
+    expect($canal->chamadas)->toHaveCount(1)
+        // Antes da hora do resumo, nada; e sem o aviso ligado na empresa, nada.
+        ->and($aviso->rodada(98, CarbonImmutable::parse('2026-12-21 09:00:00', 'UTC')))->toBe(['status' => 'fora_do_horario'])
+        ->and($aviso->rodada(99, $agora))->toBe(['status' => 'desligado_empresa']);
+
+    // Sem o Pro, ninguém responde por área: não avisa.
+    DB::table('forja_motor_avisos_dono')->delete();
+    rspPlano([99]);
+    // O aviso recebe o serviço (e o plano) no construtor: relê do container depois da troca.
+    expect(app(AvisoAoResponsavel::class)->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
+        ->and($canal->chamadas)->toHaveCount(1);
+    Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
 });
