@@ -33,7 +33,8 @@ function delphiProcessa(User $u, string $cnpj, string $hd)
     Passport::actingAs($u, [], 'api');
 
     return test()->postJson('/connector/api/processa-dados-cliente', [
-        ['NOME_TABELA' => 'EMPRESA', 'CNPJCPF' => $cnpj, 'RAZAOSOCIAL' => 'Empresa Ficticia'],
+        ['NOME_TABELA' => 'EMPRESA', 'CNPJCPF' => $cnpj, 'RAZAOSOCIAL' => 'Empresa Ficticia',
+            'UF' => 'SC', 'CIDADE' => 'Cidade Ficticia', 'CEP' => '00000-000', 'BAIRRO' => 'Centro', 'ENDERECO' => 'Rua Ficticia', 'NUMERO' => '1'],
         ['NOME_TABELA' => 'LICENCIAMENTO', 'HD' => $hd, 'DESCRICAO' => 'VINCULO'],
     ]);
 }
