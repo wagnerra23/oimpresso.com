@@ -1,5 +1,7 @@
 // atoms-settings.tsx — DriverChip · HealthBadge · Toggle · FileField
 import { type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { Button } from '@/Components/ui/button';
+import { Switch } from '@/Components/ui/switch';
 import { Upload } from 'lucide-react';
 import { DRIVERS, cn, type GatewayKey } from '../_lib/gateway-shared';
 import { HEALTH_STYLES, type HealthStatus } from '../_lib/gateway-shared';
@@ -19,7 +21,7 @@ export function HealthBadge({ status }: { status: HealthStatus }) {
 
 export function DriverChip({ driver, size = 'sm' }: { driver: string; size?: 'sm' | 'lg' }) {
   const d = DRIVERS[driver as GatewayKey];
-  if (!d) return <span className="text-stone-400">{driver}</span>;
+  if (!d) return <span className="text-muted-foreground">{driver}</span>;
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={cn(
@@ -27,9 +29,9 @@ export function DriverChip({ driver, size = 'sm' }: { driver: string; size?: 'sm
         size === 'lg' ? 'w-7 h-7 text-[12px]' : 'w-5 h-5 text-[10px]',
         d.dot,
       )}>{d.sigla}</span>
-      <span className={cn('font-medium', size === 'lg' ? 'text-[13px]' : 'text-[12px] text-stone-700')}>{d.nome}</span>
+      <span className={cn('font-medium', size === 'lg' ? 'text-[13px]' : 'text-[12px] text-foreground')}>{d.nome}</span>
       {d.deprecated && (
-        <span className="text-[9.5px] uppercase font-bold px-1 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn)]/30">deprecated</span>
+        <span className="text-[9.5px] uppercase font-bold px-1 py-0.5 rounded bg-warning-soft text-warning-fg border border-warning/20">descontinuado</span>
       )}
     </span>
   );
@@ -37,17 +39,13 @@ export function DriverChip({ driver, size = 'sm' }: { driver: string; size?: 'sm
 
 export function Toggle({ on, onConfirm, title, label }: { on: boolean; onConfirm: (newVal: boolean) => void; title?: string; label?: string }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={e => { e.stopPropagation(); onConfirm(!on); }}
+    <Switch
+      checked={on}
+      onCheckedChange={onConfirm}
+      onClick={e => e.stopPropagation()}
       title={title || (on ? 'Desativar' : 'Ativar')}
-      className={cn('inline-flex w-9 h-5 rounded-full p-0.5 transition cursor-pointer', on ? 'bg-success' : 'bg-[var(--border-2)]')}
       aria-label={label ?? 'Ativo'}
-    >
-      <span className={cn('w-4 h-4 rounded-full bg-white shadow-sm transition', on && 'translate-x-4')} />
-    </button>
+    />
   );
 }
 
@@ -67,12 +65,12 @@ export function FileField({
   const hasFile = !!selectedFileName;
   return (
     <label className="block cursor-pointer">
-      <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-1">{label}</div>
+      <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-1">{label}</div>
       <div className={cn(
         'h-8 border rounded flex items-center gap-2 px-2 text-[11.5px] transition',
         hasFile
           ? 'bg-success-soft border-success/30 text-success-fg'
-          : 'bg-white border-stone-300 border-dashed text-stone-500 hover:border-[var(--text-mute)]',
+          : 'bg-card border-input border-dashed text-muted-foreground hover:border-muted-foreground',
       )}>
         <Upload className="h-3 w-3" />
         <span className="truncate">{hasFile ? selectedFileName : `arrastar arquivo ${accept || ''} ou clicar`}</span>
@@ -83,7 +81,7 @@ export function FileField({
         className="hidden"
         onChange={e => onFile?.(e.target.files?.[0] ?? null)}
       />
-      {hint && <div className="text-[10.5px] text-stone-500 mt-1">{hint}</div>}
+      {hint && <div className="text-[10.5px] text-muted-foreground mt-1">{hint}</div>}
     </label>
   );
 }
@@ -91,7 +89,7 @@ export function FileField({
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-1">{label}</div>
+      <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-1">{label}</div>
       {children}
     </label>
   );
@@ -103,35 +101,13 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 // forma no mesmo PR. Migrar esta tela para Button/KpiCard/PageHeader do DS é trabalho dela.
 
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'outline' | 'ghost' | 'primary' | 'danger';
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'outline' | 'ghost' | 'primary' | 'destructive';
+  size?: 'xs' | 'sm';
 }
 
-export function Btn({ variant = 'default', size = 'sm', className, children, ...rest }: BtnProps) {
-  const sizes = {
-    xs: 'h-6 px-2 text-[11.5px]',
-    sm: 'h-7 px-2.5 text-[12px]',
-    md: 'h-8 px-3 text-[12.5px]',
-    lg: 'h-9 px-4 text-[13px]',
-  };
-  const variants = {
-    default: 'bg-stone-900 text-white hover:bg-stone-800',
-    outline: 'bg-white border border-stone-300 text-stone-800 hover:bg-stone-50',
-    ghost:   'text-stone-600 hover:bg-stone-100',
-    primary: 'bg-orange-500 text-white hover:bg-orange-600',
-    danger:  'text-destructive hover:bg-destructive-soft',
-  };
-  return (
-    <button
-      {...rest}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-md font-medium transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2',
-        sizes[size], variants[variant], className,
-      )}
-    >
-      {children}
-    </button>
-  );
+/** Button do DS com os nomes que esta tela já usava; `primary` é o botão principal. */
+export function Btn({ variant = 'default', size = 'sm', ...rest }: BtnProps) {
+  return <Button variant={variant === 'primary' ? 'default' : variant} size={size} {...rest} />;
 }
 
 interface KpiCardProps {
@@ -145,40 +121,40 @@ interface KpiCardProps {
 
 export function KpiCard({ label, value, sub, tone = 'default', icon, contextual }: KpiCardProps) {
   const tones = {
-    default: 'bg-white border-stone-200',
-    dark:    'bg-stone-900 text-white border-[var(--text)]',
-    emerald: 'bg-white border-stone-200',
-    rose:    'bg-white border-stone-200',
-    fuchsia: 'bg-fuchsia-50 border-fuchsia-200',
-    violet:  'bg-[var(--accent-soft)] border-[var(--accent)]/30',
+    default: 'bg-card border-border',
+    dark:    'bg-muted border-border',
+    emerald: 'bg-card border-border',
+    rose:    'bg-card border-border',
+    fuchsia: 'bg-primary/5 border-primary/20',
+    violet:  'bg-primary/5 border-primary/20',
   };
   const valueTone = {
-    default: 'text-stone-900',
-    dark:    'text-white',
-    emerald: 'text-[var(--pos)]',
-    rose:    'text-[var(--neg)]',
-    fuchsia: 'text-fuchsia-700',
-    violet:  'text-[var(--accent)]',
+    default: 'text-foreground',
+    dark:    'text-foreground',
+    emerald: 'text-success-fg',
+    rose:    'text-destructive-fg',
+    fuchsia: 'text-primary',
+    violet:  'text-primary',
   };
   return (
     <div className={cn('rounded-md border p-3.5 flex flex-col gap-1 relative', tones[tone])}>
       {contextual && (
-        <span className="absolute top-2 right-2 text-[9px] uppercase tracking-widest font-medium text-stone-400">contextual</span>
+        <span className="absolute top-2 right-2 text-[9px] uppercase tracking-widest font-medium text-muted-foreground">contextual</span>
       )}
       <div className="flex items-center gap-1.5">
-        {icon && <span className={tone === 'dark' ? 'text-stone-400' : 'text-stone-400'}>{icon}</span>}
+        {icon && <span className={'text-muted-foreground'}>{icon}</span>}
         <div className={cn(
           'text-[10px] uppercase tracking-widest font-medium',
-          tone === 'dark' ? 'text-stone-400' : 'text-stone-500',
+          'text-muted-foreground',
         )}>{label}</div>
       </div>
       <div className={cn(
         'text-[20px] font-semibold tabular-nums tracking-tight',
-        valueTone[tone] || 'text-stone-900',
+        valueTone[tone] || 'text-foreground',
       )}>{value}</div>
       {sub && <div className={cn(
         'text-[11px] tabular-nums',
-        tone === 'dark' ? 'text-stone-400' : 'text-stone-500',
+        'text-muted-foreground',
       )}>{sub}</div>}
     </div>
   );
@@ -190,10 +166,10 @@ export function PageHeader({ title, breadcrumb, right }: {
   right?: ReactNode;
 }) {
   return (
-    <header className="h-12 px-6 bg-white border-b border-stone-200 flex items-center gap-4 shrink-0">
+    <header className="h-12 px-6 bg-card border-b border-border flex items-center gap-4 shrink-0">
       <div className="min-w-0 flex-1 flex items-baseline gap-3">
         <div className="text-[15px] font-semibold tracking-tight whitespace-nowrap">{title}</div>
-        <div className="text-[11.5px] text-stone-500 whitespace-nowrap truncate">{breadcrumb}</div>
+        <div className="text-[11.5px] text-muted-foreground whitespace-nowrap truncate">{breadcrumb}</div>
       </div>
       <div className="flex items-center gap-2 shrink-0">{right}</div>
     </header>

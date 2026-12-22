@@ -1,20 +1,23 @@
 // DrawerGateway.tsx — drawer 4 tabs (Identificação · Credenciais · Webhook · Health)
 // Onda 5+ (2026-05-19): wiring backend PUT /settings/payment-gateways/{id}
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { router } from '@inertiajs/react';
 import {
   X, Copy, Shield, RefreshCw, Zap, Check, Trash2, History, Plus, Minus, ExternalLink,
 } from 'lucide-react';
 import { Btn, KpiCard } from './atoms-settings';
 import {
-  DriverChip, HealthBadge, Toggle, FileField, Field,
+  HealthBadge, Toggle, FileField, Field,
 } from './atoms-settings';
 import {
   DRIVERS, cn, fmtDate, type GatewayKey,
 } from '../_lib/gateway-shared';
 import type { SettingsGateway, Account } from '../_lib/gateway-shared';
-import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Input } from '@/Components/ui/input';
+import { Segmented } from '@/Components/ui/segmented';
+import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
+import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
 
 type Tab = 'identificacao' | 'credenciais' | 'webhook' | 'health' | 'historico';
 
@@ -65,11 +68,10 @@ interface Props {
 }
 
 export default function DrawerGateway({ gateway, accounts, onClose, onToggle, initialTab = 'identificacao' }: Props) {
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const devolverFoco = useDevolverFoco();
   const d = DRIVERS[gateway.driver as GatewayKey];
   const acct = accounts.find(a => a.id === gateway.account_id);
   const [tab, setTab] = useState<Tab>(initialTab);
-  useFocoNoDialogo(drawerRef);
 
   // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs); a aba escolhida recebe o foco.
   const moverAba = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -229,17 +231,6 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
     });
   }
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
   const testar = () => {
     setTestStatus('testando');
     // POST /settings/payment-gateways/{id}/health-check
@@ -258,69 +249,59 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
   if (!d) return null;
 
   return (
-    <div className="fixed inset-0 z-30 flex justify-end">
-      <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-stone-900/30" />
-      <div ref={drawerRef} role="dialog" aria-modal="true" aria-label={`Gateway ${gateway.nome}`} className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col">
+    <Sheet open onOpenChange={(aberta) => { if (!aberta) onClose(); }}>
+      <SheetContent side="right" className="w-full sm:max-w-[640px] gap-0 p-0" aria-describedby={undefined} onCloseAutoFocus={devolverFoco}>
+        <SheetTitle className="sr-only">{`Gateway ${gateway.nome}`}</SheetTitle>
 
-        <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
+        <div className="pl-5 pr-14 py-3 border-b border-border flex items-center gap-3">
           <span className={cn('w-9 h-9 rounded-md grid place-items-center text-white text-[12px] font-bold shrink-0', d.dot)}>{d.sigla}</span>
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Gateway #{gateway.id} · {d.nome}</div>
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Gateway #{gateway.id} · {d.nome}</div>
             <div className="text-[15px] font-semibold mt-0.5 truncate">{gateway.nome}</div>
           </div>
           <HealthBadge status={gateway.health} />
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-stone-100 inline-grid place-items-center text-stone-500" aria-label="Fechar (Esc)">
-            <X className="h-3.5 w-3.5" />
-          </button>
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-stone-200 bg-stone-50/40 px-5">
-          <div className="flex gap-1" role="tablist" aria-label="Seções do gateway">
+        <div className="border-b border-border bg-muted/40 px-5">
+          <div className="flex gap-1 overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Seções do gateway">
             {(ABAS).map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} role="tab" aria-selected={tab === t.id}
                 id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button" onKeyDown={moverAba}
                 className={cn(
                   'h-9 px-3 text-[12px] border-b-2 -mb-px transition',
-                  tab === t.id ? 'border-[var(--text)] text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-[var(--text)]',
+                  tab === t.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}>{t.label}</button>
             ))}
           </div>
         </div>
 
-        <div id="gw-painel" role="tabpanel" aria-labelledby={`gw-aba-${tab}`} tabIndex={0} className="flex-1 overflow-auto px-5 py-4 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40">
+        <div id="gw-painel" role="tabpanel" aria-labelledby={`gw-aba-${tab}`} tabIndex={0} className="flex-1 overflow-auto px-5 py-4 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
 
           {tab === 'identificacao' && (
             <div className="space-y-3">
               <Field label="Apelido">
-                <input
+                <Input
                   value={apelido}
                   onChange={e => setApelido(e.target.value)}
-                  className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px]"
+                  className="h-8 text-[12.5px]"
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Driver">
-                  <div className="h-8 bg-stone-50 border border-stone-300 rounded px-2 flex items-center gap-2 text-[12.5px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="Banco">
+                  <div className="h-8 bg-muted/40 border border-input rounded px-2 flex items-center gap-2 text-[12.5px]">
                     <span className={cn('w-2 h-2 rounded-sm', d.dot)} />
                     <span>{d.nome}</span>
-                    <span className="text-[10.5px] text-stone-400 ml-auto font-mono">{d.key}</span>
+                    <span className="text-[10.5px] text-muted-foreground ml-auto font-mono">{d.key}</span>
                   </div>
                 </Field>
                 <Field label="Ambiente">
-                  <div className="inline-flex bg-stone-100 rounded p-0.5 border border-stone-200">
-                    {d.ambientes.map(a => (
-                      <button
-                        key={a}
-                        type="button"
-                        onClick={() => setAmbiente(a as 'production' | 'sandbox')}
-                        className={cn(
-                          'h-7 px-3 rounded text-[11.5px] transition',
-                          ambiente === a ? 'bg-white shadow-sm font-medium' : 'text-stone-600',
-                        )}
-                      >{a === 'production' ? 'produção' : 'sandbox'}</button>
-                    ))}
-                  </div>
+                  <Segmented
+                    aria-label="Ambiente"
+                    value={ambiente}
+                    onValueChange={v => setAmbiente(v as 'production' | 'sandbox')}
+                    options={d.ambientes.map(a => ({ value: a, label: a === 'production' ? 'produção' : 'sandbox' }))}
+                  />
                 </Field>
               </div>
               <Field label="Conta destino">
@@ -337,12 +318,12 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                   </SelectContent>
                 </Select>
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Status"><Toggle on={gateway.ativo} onConfirm={onToggle} /></Field>
                 <Field label="Criado em"><div className="text-[12.5px] py-1">{gateway.created_at ? fmtDate(gateway.created_at) : '—'}</div></Field>
               </div>
               {acct && (
-                <div className="text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded p-2.5">
+                <div className="text-[11px] text-muted-foreground bg-muted/40 border border-border rounded p-2.5">
                   <strong>{acct.name}</strong>
                   {acct.banco && <> · {acct.banco}{acct.agencia ? ` · Ag ${acct.agencia}` : ''}{acct.conta ? ` · Cc ${acct.conta}` : ''}</>}
                 </div>
@@ -352,7 +333,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
           {tab === 'credenciais' && (
             <div className="space-y-3">
-              <div className="text-[10.5px] text-stone-500 bg-stone-50 border border-stone-200 rounded px-3 py-2 leading-snug">
+              <div className="text-[10.5px] text-muted-foreground bg-muted/40 border border-border rounded px-3 py-2 leading-snug">
                 {d.cred} <strong>Deixe em branco pra manter o valor atual</strong> — só campos preenchidos são atualizados.
               </div>
 
@@ -362,44 +343,44 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                   href={d.credentialSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start gap-2 bg-[var(--stage-blue)]/10 border border-[var(--stage-blue)]/30 rounded p-2.5 text-[11px] text-[var(--stage-blue)] hover:bg-[var(--stage-blue)]/15 hover:border-[var(--stage-blue)]/50 transition"
+                  className="flex items-start gap-2 bg-info-soft border border-info/20 rounded p-2.5 text-[11px] text-info-fg hover:border-info/50 transition"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">Onde gerar/rotacionar a credencial</div>
-                    <div className="text-[var(--stage-blue)]">{d.credentialSource.label}</div>
+                    <div className="text-info-fg">{d.credentialSource.label}</div>
                   </div>
                 </a>
               )}
               {d.key === 'inter' && (
                 <>
                   <Field label="Client ID (atualizar)">
-                    <input
+                    <Input
                       value={config.client_id ?? ''}
                       onChange={e => setConfigField('client_id', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                       placeholder="•••••• (digite novo pra trocar)"
                     />
                   </Field>
                   <Field label="Client Secret (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={config.client_secret ?? ''}
                       onChange={e => setConfigField('client_secret', e.target.value)}
                       placeholder="•••••••••••••••• (digite novo pra trocar)"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
                   <Field label="Webhook secret (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={config.webhook_secret ?? ''}
                       onChange={e => setConfigField('webhook_secret', e.target.value)}
                       placeholder="•••••• (opcional)"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FileField
                       label="Certificado .crt (substituir)"
                       accept=".crt,.pem,.cer"
@@ -420,22 +401,22 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               {d.key === 'c6' && (
                 <>
                   <Field label="Client ID (atualizar)">
-                    <input
+                    <Input
                       value={config.client_id ?? ''}
                       onChange={e => setConfigField('client_id', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
                   <Field label="Client Secret (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={config.client_secret ?? ''}
                       onChange={e => setConfigField('client_secret', e.target.value)}
                       placeholder="•••••••••••••••• (digite novo pra trocar)"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FileField
                       label="Certificado .crt (substituir)"
                       accept=".crt,.pem,.cer"
@@ -452,11 +433,11 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                     />
                   </div>
                   <Field label="Chave Pix aleatória (opcional)">
-                    <input
+                    <Input
                       value={config.pix_chave_evp ?? ''}
                       onChange={e => setConfigField('pix_chave_evp', e.target.value)}
                       placeholder="cadastrada no C6 · põe o Pix no boleto"
-                      className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
                   <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
@@ -466,14 +447,14 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               )}
               {d.key === 'cora' && <>
                 <Field label="Client ID (atualizar)">
-                  <input
+                  <Input
                     value={config.client_id ?? ''}
                     onChange={e => setConfigField('client_id', e.target.value)}
                     placeholder="int-…"
-                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                    className="h-8 text-[11.5px] font-mono"
                   />
                 </Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FileField
                     label="Certificado .pem"
                     accept=".pem,.crt,.cer"
@@ -491,88 +472,88 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                 </div>
                 <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
                   A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
-                  Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
+                  Depois de salvar, o suporte do oimpresso ativa o aviso de pagamento.
                 </div>
               </>}
               {d.key === 'sicredi_api' && <>
                 <Field label="X-API-Key (atualizar)">
-                  <input
+                  <Input
                     type="password"
                     value={config.x_api_key ?? ''}
                     onChange={e => setConfigField('x_api_key', e.target.value)}
                     placeholder="access token do Portal do Desenvolvedor"
-                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                    className="h-8 text-[11.5px] font-mono"
                   />
                 </Field>
                 <Field label="Código de acesso (atualizar)">
-                  <input
+                  <Input
                     type="password"
                     value={config.codigo_acesso ?? ''}
                     onChange={e => setConfigField('codigo_acesso', e.target.value)}
                     placeholder="gerado no Internet Banking"
-                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                    className="h-8 text-[11.5px] font-mono"
                   />
                 </Field>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Field label="Cooperativa (atualizar)">
-                    <input
+                    <Input
                       value={config.cooperativa ?? ''}
                       onChange={e => setConfigField('cooperativa', e.target.value.replace(/\D/g, ''))}
                       placeholder="4 dígitos"
                       inputMode="numeric"
-                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                      className="h-8 text-[12.5px] font-mono"
                     />
                   </Field>
                   <Field label="Posto (atualizar)">
-                    <input
+                    <Input
                       value={config.posto ?? ''}
                       onChange={e => setConfigField('posto', e.target.value.replace(/\D/g, ''))}
                       placeholder="2 dígitos"
                       inputMode="numeric"
-                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                      className="h-8 text-[12.5px] font-mono"
                     />
                   </Field>
                   <Field label="Código do beneficiário (atualizar)">
-                    <input
+                    <Input
                       value={config.codigo_beneficiario ?? ''}
                       onChange={e => setConfigField('codigo_beneficiario', e.target.value.replace(/\D/g, ''))}
                       placeholder="5 dígitos"
                       inputMode="numeric"
-                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                      className="h-8 text-[12.5px] font-mono"
                     />
                   </Field>
                 </div>
                 <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
                   O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking (Cobrança → Código de Acesso). Boleto híbrido, com Pix.
-                  O aviso de pagamento só existe em produção: depois de salvar, cadastre com <span className="font-mono">paymentgateway:sicredi:register-webhook</span>.
+                  O aviso de pagamento só existe em produção: depois de salvar, o suporte do oimpresso o ativa.
                 </div>
               </>}
               {d.key === 'asaas' && (
                 <Field label="API Key (atualizar)">
-                  <input
+                  <Input
                     type="password"
                     value={config.api_key ?? ''}
                     onChange={e => setConfigField('api_key', e.target.value)}
                     placeholder="$aact_••• (digite novo pra trocar)"
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                    className="h-8 text-[11.5px] font-mono"
                   />
                 </Field>
               )}
               {d.key === 'bcb_pix' && (
                 <>
-                  <div className="bg-[var(--accent-soft)] border border-[var(--accent)]/30 rounded p-3 text-[11px] text-[var(--accent)] mb-2 flex gap-2">
+                  <div className="bg-primary/5 border border-primary/20 rounded p-3 text-[11px] text-primary mb-2 flex gap-2">
                     <Shield className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                    <div><strong>Resolução BCB 380/2024:</strong> exige homologação prévia do CNPJ recebedor + certificado mTLS válido. Sandbox BCB libera o PSP testar antes da homologação production.</div>
+                    <div><strong>Resolução BCB 380/2024:</strong> exige homologar antes o CNPJ que recebe e um certificado válido. O sandbox permite testar antes disso.</div>
                   </div>
                   <Field label="CNPJ recebedor (atualizar)">
-                    <input
+                    <Input
                       value={config.cnpj_recebedor ?? ''}
                       onChange={e => setConfigField('cnpj_recebedor', e.target.value)}
                       placeholder="apenas números"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      className="h-8 text-[12.5px] font-mono"
                     />
                   </Field>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FileField
                       label="Certificado mTLS .crt (substituir)"
                       accept=".crt,.pem,.cer"
@@ -587,12 +568,12 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                     />
                   </div>
                   <Field label="Senha do certificado (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={certPassword}
                       onChange={e => setCertPassword(e.target.value)}
                       placeholder="••••••••••"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      className="h-8 text-[12.5px] font-mono"
                     />
                   </Field>
                 </>
@@ -600,21 +581,21 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               {d.key === 'pagarme' && (
                 <>
                   <Field label="Secret Key (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={config.secret_key ?? ''}
                       onChange={e => setConfigField('secret_key', e.target.value)}
                       placeholder="sk_test_••• ou sk_live_••• (digite novo pra trocar)"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
                   <Field label="Webhook Secret (atualizar)">
-                    <input
+                    <Input
                       type="password"
                       value={config.webhook_secret ?? ''}
                       onChange={e => setConfigField('webhook_secret', e.target.value)}
                       placeholder="whsec_••• (HMAC X-Hub-Signature-256)"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="h-8 text-[11.5px] font-mono"
                     />
                   </Field>
                 </>
@@ -624,42 +605,42 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
           {tab === 'webhook' && (
             <div className="space-y-3">
-              <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">URL pública</div>
-              <div className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded px-2.5 py-2">
-                <div className="font-mono text-[11.5px] flex-1 break-all text-stone-700">
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">URL pública</div>
+              <div className="flex items-center gap-2 bg-muted/40 border border-border rounded px-2.5 py-2">
+                <div className="font-mono text-[11.5px] flex-1 break-all text-foreground">
                   {window.location.origin}/paymentgateway/webhooks/{d.key.replace('_', '-')}/{`{businessId}`}
                 </div>
                 <Btn variant="outline" size="xs"><Copy className="h-3 w-3" />Copiar</Btn>
               </div>
-              <div className="text-[10.5px] text-stone-500">
-                Cole esta URL no painel {d.nome} → Integrações → Webhooks. Idempotência garantida via <code className="font-mono">gateway_webhook_events.external_id</code>.
+              <div className="text-[10.5px] text-muted-foreground">
+                Cole esta URL no painel {d.nome} → Integrações → Webhooks. Se o banco repetir um aviso, ele não conta duas vezes.
               </div>
 
               <div className="pt-2">
-                <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-1.5">Assinatura HMAC (verificação)</div>
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-1.5">Assinatura HMAC (verificação)</div>
                 <div className="flex gap-2">
-                  <input type={revealSecret ? 'text' : 'password'} placeholder="whsec_••••••••" className="flex-1 h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" />
+                  <Input type={revealSecret ? 'text' : 'password'} placeholder="whsec_••••••••" className="flex-1 h-8 text-[11.5px] font-mono" />
                   <Btn variant="outline" size="xs" onClick={() => setRevealSecret(s => !s)}>{revealSecret ? 'Ocultar' : 'Rotacionar'}</Btn>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-stone-200">
-                <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-2">Eventos recebidos (últimos 50)</div>
+              <div className="pt-3 border-t border-border">
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-2">Eventos recebidos (últimos 50)</div>
 
                 {webhookEventsLoading && (
-                  <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11.5px] text-stone-600 flex items-center gap-2">
+                  <div className="bg-muted/40 border border-border rounded p-3 text-[11.5px] text-muted-foreground flex items-center gap-2">
                     <RefreshCw className="h-3 w-3 animate-spin" /> Carregando eventos…
                   </div>
                 )}
 
                 {webhookEventsError && (
-                  <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
+                  <div className="bg-destructive-soft border border-destructive/20 rounded p-3 text-[11.5px] text-destructive-fg">
                     Erro ao carregar eventos: {webhookEventsError}
                   </div>
                 )}
 
                 {!webhookEventsLoading && !webhookEventsError && webhookEvents && webhookEvents.length === 0 && (
-                  <div className="bg-stone-50 border border-stone-200 rounded p-4 text-center text-[11.5px] text-stone-500">
+                  <div className="bg-muted/40 border border-border rounded p-4 text-center text-[11.5px] text-muted-foreground">
                     Nenhum evento recebido ainda. Quando o {d.nome} enviar webhook, aparecerá aqui.
                   </div>
                 )}
@@ -667,7 +648,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                 {!webhookEventsLoading && webhookEvents && webhookEvents.length > 0 && (
                   <ol className="space-y-1.5">
                     {webhookEvents.map((e) => (
-                      <li key={e.id} className="bg-white border border-stone-200 rounded px-2.5 py-1.5 text-[11.5px]">
+                      <li key={e.id} className="bg-card border border-border rounded px-2.5 py-1.5 text-[11.5px]">
                         <div className="flex items-center gap-2">
                           <span className={cn(
                             'inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[9px] shrink-0',
@@ -677,14 +658,14 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                           )} title={e.processed_at && !e.error_message ? 'Processado' : e.error_message ? 'Erro' : 'Pendente'}>
                             {e.processed_at && !e.error_message ? <Check className="h-2.5 w-2.5" /> : e.error_message ? <X className="h-2.5 w-2.5" /> : '·'}
                           </span>
-                          <span className="font-mono text-stone-900 truncate flex-1">{e.evento ?? '(unknown)'}</span>
+                          <span className="font-mono text-foreground truncate flex-1">{e.evento ?? '(sem nome)'}</span>
                           {!e.signature_valid && (
-                            <span className="text-[10px] bg-[var(--warn-soft)] text-[var(--warn)] px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
+                            <span className="text-[10px] bg-warning-soft text-warning-fg px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
                           )}
                           {e.cobranca_id && (
-                            <span className="text-[10px] text-stone-400 shrink-0 font-mono">cob #{e.cobranca_id}</span>
+                            <span className="text-[10px] text-muted-foreground shrink-0 font-mono">cob #{e.cobranca_id}</span>
                           )}
-                          <span className="text-[10px] text-stone-400 tabular-nums shrink-0" title={e.when_iso}>{e.when}</span>
+                          <span className="text-[10px] text-muted-foreground tabular-nums shrink-0" title={e.when_iso}>{e.when}</span>
                         </div>
                         {e.error_message && (
                           <div className="mt-1 ml-6 text-[10.5px] text-destructive-fg truncate" title={e.error_message}>
@@ -696,9 +677,6 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                   </ol>
                 )}
 
-                <div className="mt-2 text-[10px] text-stone-400">
-                  Replay individual em backlog Onda 4e.UI #3 — necessita orquestração de dispatch CobrancaPaga.
-                </div>
               </div>
             </div>
           )}
@@ -707,7 +685,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <KpiCard label="Último check" value={gateway.last_check ? gateway.last_check.slice(11, 16) : '—'} sub={gateway.last_check ? fmtDate(gateway.last_check.slice(0, 10)) : 'nunca testado'} icon={<RefreshCw className="h-3 w-3" />} />
-                <KpiCard label="Latência" value={gateway.latencia ? `${gateway.latencia}ms` : '—'} sub={gateway.latencia && gateway.latencia > 500 ? 'acima do SLA (<500ms)' : 'dentro do SLA'} tone={gateway.latencia && gateway.latencia > 500 ? 'rose' : 'emerald'} icon={<Zap className="h-3 w-3" />} />
+                <KpiCard label="Latência" value={gateway.latencia ? `${gateway.latencia}ms` : '—'} sub={gateway.latencia && gateway.latencia > 500 ? 'acima do esperado (500 ms)' : 'dentro do esperado'} tone={gateway.latencia && gateway.latencia > 500 ? 'rose' : 'emerald'} icon={<Zap className="h-3 w-3" />} />
                 <KpiCard label="Status" value={gateway.health} sub={gateway.warn || 'sem alertas'} tone={gateway.health === 'ok' ? 'emerald' : gateway.health === 'down' ? 'rose' : 'default'} icon={<Shield className="h-3 w-3" />} />
                 {/* Onda 4e gap #3 (audit 2026-05-23): cota mensal — limite per banco fica em follow-up */}
                 <KpiCard
@@ -733,16 +711,16 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
               <Btn variant="outline" onClick={testar} disabled={testStatus === 'testando'}>
                 {testStatus === 'testando' ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Shield className="h-3 w-3" />}
-                {testStatus === 'testando' ? 'Testando…' : 'Rodar health check agora'}
+                {testStatus === 'testando' ? 'Testando…' : 'Testar conexão agora'}
               </Btn>
               {testStatus === 'ok' && (
                 <div className="bg-success-soft border border-success/20 rounded p-3 text-[11.5px] text-success-fg flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5" /><strong>Conexão OK</strong> · driver respondeu corretamente
+                  <Check className="h-3.5 w-3.5" /><strong>Conexão OK</strong> · o banco respondeu
                 </div>
               )}
               {testStatus === 'fail' && (
-                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
-                  Falha no health check — verifique credenciais e tente novamente.
+                <div className="bg-destructive-soft border border-destructive/20 rounded p-3 text-[11.5px] text-destructive-fg">
+                  A conexão falhou. Confira as credenciais e tente de novo.
                 </div>
               )}
             </div>
@@ -750,51 +728,51 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
           {tab === 'historico' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[10.5px] text-stone-500">
+              <div className="flex items-center gap-2 text-[10.5px] text-muted-foreground">
                 <History className="h-3 w-3" />
-                Últimas 50 mudanças — quem editou o quê e quando (auditoria LGPD/PCI sem segredos).
+                Últimas 50 mudanças: quem mudou o quê e quando. Senhas e chaves nunca aparecem aqui.
               </div>
 
               {historyLoading && (
-                <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[12px] text-stone-600 flex items-center gap-2">
+                <div className="bg-muted/40 border border-border rounded p-3 text-[12px] text-muted-foreground flex items-center gap-2">
                   <RefreshCw className="h-3 w-3 animate-spin" /> Carregando histórico…
                 </div>
               )}
 
               {historyError && (
-                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
+                <div className="bg-destructive-soft border border-destructive/20 rounded p-3 text-[11.5px] text-destructive-fg">
                   Erro ao carregar histórico: {historyError}
                 </div>
               )}
 
               {!historyLoading && !historyError && historyEntries && historyEntries.length === 0 && (
-                <div className="bg-stone-50 border border-stone-200 rounded p-4 text-center text-[12px] text-stone-500">
-                  Sem mudanças registradas ainda. Auditoria começou em 2026-05 (Spatie LogsActivity).
+                <div className="bg-muted/40 border border-border rounded p-4 text-center text-[12px] text-muted-foreground">
+                  Nenhuma mudança registrada ainda.
                 </div>
               )}
 
               {!historyLoading && historyEntries && historyEntries.length > 0 && (
                 <ol className="space-y-2">
                   {historyEntries.map((e) => (
-                    <li key={e.id} className="bg-white border border-stone-200 rounded p-2.5 text-[12px]">
+                    <li key={e.id} className="bg-card border border-border rounded p-2.5 text-[12px]">
                       <div className="flex items-center gap-2">
                         <span className={cn(
                           'inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px]',
-                          e.event === 'created' ? 'bg-[var(--pos)]'
-                            : e.event === 'deleted' ? 'bg-[var(--neg)]'
-                            : 'bg-[var(--text-mute)]',
+                          e.event === 'created' ? 'bg-success'
+                            : e.event === 'deleted' ? 'bg-destructive'
+                            : 'bg-muted-foreground',
                         )}>
                           {e.event === 'created' ? <Plus className="h-3 w-3" />
                             : e.event === 'deleted' ? <Minus className="h-3 w-3" />
                             : <RefreshCw className="h-3 w-3" />}
                         </span>
-                        <span className="font-medium text-stone-900">{e.who}</span>
-                        <span className="text-stone-500">{e.action}</span>
-                        <span className="ml-auto text-[10.5px] text-stone-400 tabular-nums" title={e.when_iso}>{e.when}</span>
+                        <span className="font-medium text-foreground">{e.who}</span>
+                        <span className="text-muted-foreground">{e.action}</span>
+                        <span className="ml-auto text-[10.5px] text-muted-foreground tabular-nums" title={e.when_iso}>{e.when}</span>
                       </div>
                       {e.diff && (
-                        <div className="mt-1.5 ml-7 text-[11px] text-stone-600 font-mono">
-                          <span className="text-stone-400">{e.diff.field}:</span>{' '}
+                        <div className="mt-1.5 ml-7 text-[11px] text-muted-foreground font-mono">
+                          <span className="text-muted-foreground">{e.diff.field}:</span>{' '}
                           <span className="bg-destructive-soft text-destructive-fg px-1 rounded">{e.diff.from === null || e.diff.from === '' ? '∅' : String(e.diff.from)}</span>
                           {' → '}
                           <span className="bg-success-soft text-success-fg px-1 rounded">{e.diff.to === null || e.diff.to === '' ? '∅' : String(e.diff.to)}</span>
@@ -808,11 +786,11 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
           )}
         </div>
 
-        <div className="border-t border-stone-200 p-3 bg-stone-50/60">
+        <div className="border-t border-border p-3 bg-muted/40">
           {confirmDelete ? (
             <div className="flex items-center gap-2">
               <div className="text-[11.5px] text-destructive flex-1">
-                <strong>Excluir credencial #{gateway.id}?</strong> Apaga arquivos cert/key também. Cobranças vinculadas mantêm histórico (FK vira NULL).
+                <strong>Excluir credencial #{gateway.id}?</strong> O certificado e a chave também são apagados. As cobranças já emitidas continuam no histórico.
               </div>
               <Btn variant="outline" onClick={() => setConfirmDelete(false)} disabled={deleting}>Não</Btn>
               <button
@@ -828,7 +806,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               {saveError ? (
                 <div className="text-[11px] text-destructive flex-1 truncate">{saveError}</div>
               ) : (
-                <div className="text-[11px] text-stone-500 flex-1">Apenas campos preenchidos são atualizados.</div>
+                <div className="text-[11px] text-muted-foreground flex-1">Apenas campos preenchidos são atualizados.</div>
               )}
               <button
                 onClick={() => setConfirmDelete(true)}
@@ -845,7 +823,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
