@@ -167,14 +167,15 @@ class DataController extends Controller
 
     /**
      * Telas do superadmin, na ordem do menu e das abas. As de outros módulos (Conector, Indicações,
-     * Leis e mapa, Acessos) só entram quando a rota existe: módulo desligado não vira link morto.
+     * Leis e mapa, Acessos, as técnicas da Forja) só entram quando a rota existe: módulo desligado não vira
+     * link morto. A tela que pede permissão própria só entra para quem a tem: aba que responde 403 engana.
      *
      * @return array<int, array{area: string, key: string, label: string, href: string, icon: string}>
      */
     private function telasDaPlataforma(): array
     {
         $telas = [
-            // área, key, rótulo, endereço, ícone, rota exigida (null = sempre)
+            // área, key, rótulo, endereço, ícone, rota exigida (null = sempre), permissão além de superadmin
             ['Visão geral', 'visao', 'Visão geral', '/superadmin', 'layout-dashboard', null],
             ['Clientes', 'negocios', 'Clientes', '/superadmin/business', 'building-2', null],
             ['Clientes', 'assinaturas', 'Assinaturas', '/superadmin/superadmin-subscription', 'receipt-text', null],
@@ -188,11 +189,19 @@ class DataController extends Controller
             ['Manutenção', 'conector', 'Conector', '/connector/client', 'plug', 'connector.client.index'],
             ['Manutenção', 'configuracoes', 'Configurações', '/superadmin/settings', 'settings', null],
             ['Manutenção', 'acessos', 'Acessos', '/suporte/log', 'file-lock-2', 'suporte.log'],
+            // A parte técnica que era da Forja (ADR 0507): o trabalho da equipe ficou em "Equipe".
+            ['Manutenção', 'saude', 'Saúde do sistema', '/forja/saude', 'activity', 'forja.saude', 'jana.mcp.usage.all'],
+            ['Manutenção', 'mcp', 'MCP', '/forja/mcp', 'server', 'forja.mcp', 'jana.mcp.usage.all'],
+            ['Manutenção', 'integrador', 'Integrador', '/forja/integrador', 'git-merge', 'forja.integrador', 'jana.mcp.usage.all'],
+            ['Manutenção', 'acesso-mcp', 'Acesso ao MCP', '/team-mcp/team', 'key-round', 'team-mcp.team.index', 'jana.mcp.usage.all'],
+            ['Manutenção', 'sessoes', 'Sessões do Claude', '/team-mcp/cc-sessions', 'terminal', 'team-mcp.cc.index', 'jana.cc.read.team'],
         ];
 
         $saida = [];
-        foreach ($telas as [$area, $key, $label, $href, $icon, $rota]) {
-            if ($rota === null || Route::has($rota)) {
+        foreach ($telas as $tela) {
+            [$area, $key, $label, $href, $icon, $rota] = $tela;
+            $permissao = $tela[6] ?? null;
+            if (($rota === null || Route::has($rota)) && ($permissao === null || auth()->user()->can($permissao))) {
                 $saida[] = compact('area', 'key', 'label', 'href', 'icon');
             }
         }

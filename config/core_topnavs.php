@@ -99,16 +99,15 @@ return [
     // mora em Modules/Forja (absorção, não módulo novo).
     // Ref: memory/requisitos/TeamMcp/forja-cockpit-visual-comparison.md
     'Forja' => [
-        'label' => 'Chamados',
+        'label' => 'Equipe',
         'icon'  => 'Hammer',
         'items' => [
-            // ADR 0507 — as abas de Chamados que moram sob /forja, na mesma ordem de
-            // VozDoCliente\DataController::abas() (UC-FORJA-14 cruza as duas listas).
-            ['label' => 'Aprovar',      'href' => '/forja/aprovacoes',    'icon' => 'Gavel',     'can' => 'jana.mcp.usage.all'],
-            ['label' => 'Em andamento', 'href' => '/forja/trabalho',      'icon' => 'ListTodo',  'can' => 'jana.mcp.usage.all'],
-            ['label' => 'Concluídos',   'href' => '/forja/changelog',     'icon' => 'History',   'can' => 'jana.mcp.usage.all'],
-            ['label' => 'Planejamento', 'href' => '/forja/roadmap-gantt', 'icon' => 'GanttChart','can' => 'jana.mcp.tasks.read'],
-            ['label' => 'Técnico',      'href' => '/forja/saude',         'icon' => 'Wrench',    'can' => 'superadmin'],
+            // ADR 0507 — as abas da Equipe, na mesma ordem de
+            // VozDoCliente\DataController::abasDaEquipe() (UC-FORJA-14 cruza as duas listas).
+            ['label' => 'Lista', 'href' => '/forja/trabalho', 'icon' => 'ListTodo', 'can' => 'jana.mcp.usage.all'],
+            ['label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro', 'icon' => 'KanbanSquare', 'can' => 'jana.mcp.usage.all'],
+            ['label' => 'Planejamento', 'href' => '/forja/roadmap-gantt', 'icon' => 'GanttChart', 'can' => 'jana.mcp.tasks.read'],
+            ['label' => 'Entregas', 'href' => '/forja/changelog', 'icon' => 'History', 'can' => 'jana.mcp.usage.all'],
         ],
     ],
 ];

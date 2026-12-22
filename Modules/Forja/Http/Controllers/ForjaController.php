@@ -87,13 +87,13 @@ class ForjaController extends Controller
     }
 
     /**
-     * GET /forja — endereço antigo. Leva à primeira aba de Chamados que a pessoa abre (ADR 0507).
+     * GET /forja — endereço antigo. Leva a Chamados quem os lê e à Equipe quem não lê (ADR 0507).
      */
     public function entrada(Request $request): RedirectResponse
     {
         $ve = $request->user()->can('superadmin') || $request->user()->can('vozdocliente.triar');
 
-        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.aprovacoes.index');
+        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.trabalho');
     }
 
     public function triagem(): Response

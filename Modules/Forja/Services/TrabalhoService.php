@@ -83,17 +83,18 @@ class TrabalhoService
     public const FILTROS_ATALHO_GANTT = ['cycle', 'owner', 'priority', 'module'];
 
     /**
-     * Agrupamentos da Lista — os SEIS do protótipo (`FJ_GROUPS` em
-     * `prototipo-ui/cowork/Wagner/forja-page.jsx`), na mesma ordem. PARIDADE §11 Onda 4.
+     * Agrupamentos da Lista — os cinco do protótipo (`FJ_GROUPS` em
+     * `prototipo-ui/cowork/Wagner/forja-atomos.jsx`), na mesma ordem. PARIDADE §11 Onda 4.
+     * Situação entrou e Frente e Fase saíram no protótipo que [W] aprovou em 2026-12-22 (ADR 0507).
      *
      * Nenhum deles toca a consulta: agrupar é como se OLHA a mesma lista. Viajam
      * na query string pelo mesmo motivo de `visao`/`eixo` — compartilhar o link
      * leva a pessoa ao que se está vendo — e por isso saem da chave de cache.
      *
-     * `UC-TRAB-11` cruza esta lista com a do protótipo: se o Cowork mudar os
+     * `UC-TRAB-14` cruza esta lista com a do protótipo: se o Cowork mudar os
      * agrupamentos, o caso cai em vez de a tela divergir em silêncio.
      */
-    public const GRUPOS = ['onda', 'frente', 'fase', 'papel', 'prioridade', 'modulo'];
+    public const GRUPOS = ['status', 'onda', 'papel', 'prioridade', 'modulo'];
 
     /**
      * O KPI-filtro do protótipo (`healthFilter`): clicar o cartão recorta a lista.
@@ -140,12 +141,9 @@ class TrabalhoService
             // PARIDADE §11 Onda 4 — os três controles que o protótipo tem e a
             // tela não tinha. Nenhum entra na chave de cache (ver `build`).
             //
-            // `grupo` default = `frente`, NÃO `onda` como no protótipo. Os dois
-            // são [W] e não se contradizem: o protótipo oferece os seis, e o
-            // default é preferência — a de 2026-08-08 ("o recorte por projeto se
-            // faz agrupando por Frente") é a que vale, e o mock do Cowork tem
-            // onda em toda issue enquanto `forja_onda` em produção é raro.
-            'grupo'    => 'frente',
+            // `grupo` default = a situação, como no protótipo aprovado por [W] em
+            // 2026-12-22: a pergunta de quem abre é "em que pé está?". Era Frente.
+            'grupo'    => 'status',
             'saude'    => null,
             'papel'    => null,
         ];
