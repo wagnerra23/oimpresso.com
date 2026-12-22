@@ -58,7 +58,7 @@ const FALLBACK_FEATURES: Feature[] = [
     description: 'Veja quem está devendo e dê baixa em 2 cliques.',
   },
   {
-    icon: '🧑‍💼',
+    icon: '✨',
     title: 'Jana, sua funcionária virtual',
     description: 'Ela traz as decisões do dia; você aprova ou recusa.',
   },

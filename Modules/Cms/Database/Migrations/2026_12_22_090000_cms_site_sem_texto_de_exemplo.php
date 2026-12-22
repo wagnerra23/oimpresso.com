@@ -27,7 +27,7 @@ return new class extends Migration
         ['icon' => '🛒', 'title' => 'Venda de balcão', 'description' => 'Vários itens, desconto e pagamento em dinheiro e cartão na mesma venda.'],
         ['icon' => '📦', 'title' => 'Compras', 'description' => 'Lance a compra de material já recebida, com filial e fornecedor.'],
         ['icon' => '💳', 'title' => 'Contas a receber', 'description' => 'Veja quem está devendo e dê baixa em 2 cliques.'],
-        ['icon' => '🧑‍💼', 'title' => 'Jana, sua funcionária virtual', 'description' => 'Ela traz as decisões do dia; você aprova ou recusa.'],
+        ['icon' => '✨', 'title' => 'Jana, sua funcionária virtual', 'description' => 'Ela traz as decisões do dia; você aprova ou recusa.'],
     ];
 
     /** Cópia de FALLBACK_FAQS (resources/js/Components/Site/Faqs.tsx). */
