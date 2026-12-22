@@ -32,8 +32,8 @@ const RECURSOS = [
   { id: "box1",  label: "Box 1",      kind: "Box",      cls: "box" },
   { id: "box2",  label: "Box 2",      kind: "Box",      cls: "box" },
   { id: "box3",  label: "Box 3",      kind: "Box",      cls: "box" },
-  { id: "elev1", label: "Elevador 1", kind: "Elevador", cls: "elev" },
-  { id: "elev2", label: "Elevador 2", kind: "Elevador", cls: "elev" },
+  { id: "elev1", label: "Elevador 1", curto: "Elev. 1", kind: "Elevador", cls: "elev" },
+  { id: "elev2", label: "Elevador 2", curto: "Elev. 2", kind: "Elevador", cls: "elev" },
 ];
 
 // US-AUTO-008 — peças marcadas como compatíveis (marca/modelo em texto). `serve` casa pelo começo do veículo.
@@ -287,6 +287,12 @@ const parar = (fn) => (e) => { e.stopPropagation(); fn(); };
 // ── Aba 1 · Pátio ──
 const ACAO = { recepcao: "Iniciar diagnóstico", diagnostico: "Enviar orçamento", aprovacao: "Reenviar link", pecas: "Iniciar serviço", execucao: "Concluir serviço", pronto: "Entregar" };
 
+// Um traço por item da conferência da etapa; cheio = feito.
+function Progresso({ g }) {
+  const falta = g.total - g.done, txt = falta ? (falta === 1 ? "Falta 1 item" : "Faltam " + falta + " itens") : "Tudo certo para avançar";
+  return <span className={"ofm-progresso" + (falta ? "" : " cheio")} role="img" aria-label={txt} title={txt}>{g.items.map((it, i) => <i key={i} className={i < g.done ? "ok" : ""}/>)}</span>;
+}
+
 function Cartao({ os, st, foco, focado, arraste }) {
   const g = portaDe(os), falta = g.total - g.done;
   const box = recursoOf(os.recurso), ap = aprovacaoDe(os, st);
@@ -303,16 +309,15 @@ function Cartao({ os, st, foco, focado, arraste }) {
       <div className="ofm-cartao-topo"><Plate value={os.plate}/><span className="ofm-num">#{os.id}</span></div>
       <h4>{os.veh}</h4>
       <p className="ofm-servico">{os.symptom}</p>
-      <p className="ofm-cliente">{os.client}</p>
+      <div className="ofm-cartao-quem"><span>{os.client}</span>{foco !== "mecanico" && os.mech && <span className="ofm-ini" title={mechOf(os.mech).nome}>{mechOf(os.mech).ini}</span>}</div>
       {nota && <p className={"ofm-nota " + notaTom}>{nota}</p>}
       <div className="ofm-cartao-meta">
         <Prazo os={os}/>
-        {foco !== "mecanico" && (os.mech ? <span className="ofm-ini" title={mechOf(os.mech).nome}>{mechOf(os.mech).ini}</span> : null)}
-        {foco !== "box" && box && <span className="ofm-mudo">{box.label}</span>}
+        {foco !== "box" && box && <span className="ofm-mudo" title={box.label}>{box.curto || box.label}</span>}
       </div>
       <div className="ofm-cartao-pe">
-        <span className="ofm-mudo">{foco !== "etapa" ? <Etapa id={os.stage} curto/> : os.stage === "aprovacao" && ap.status !== "approved" ? "" : falta ? (falta === 1 ? "falta 1 item" : "faltam " + falta + " itens") : "tudo certo"}</span>
-        <button type="button" className={"os-btn sm " + (falta || os.stage === "aprovacao" && ap.status !== "approved" ? "ghost" : "primary")} onClick={parar(agir)}>{os.stage === "aprovacao" && ap.status === "approved" ? "Separar peças" : ACAO[os.stage]}</button>
+        {foco !== "etapa" ? <Etapa id={os.stage} curto/> : <Progresso g={g}/>}
+        <button type="button" className={"os-btn sm " + (falta || os.stage === "aprovacao" && ap.status !== "approved" ? "texto" : "primary")} onClick={parar(agir)}>{os.stage === "aprovacao" && ap.status === "approved" ? "Separar peças" : ACAO[os.stage]}</button>
       </div>
     </article>
   );
@@ -374,18 +379,19 @@ function Patio({ st }) {
 
   return (
     <>
+      <div className="ofm-topo">
       <div className="ofm-atencao" role="group" aria-label="Precisa de atenção agora">
         <span className="ofm-atencao-t">Agora</span>
         {ATENCAO.map(a => { const n = abertas.filter(a.f).length; return (
-          <button key={a.id} type="button" className={n ? a.tom : "zero"} disabled={!n} aria-pressed={so === a.id} onClick={() => setSo(so === a.id ? null : a.id)}><b>{n}</b>{a.label}</button>
+          <button key={a.id} type="button" className={n ? a.tom : "zero"} disabled={!n} aria-pressed={so === a.id} onClick={() => setSo(so === a.id ? null : a.id)}><b>{n}</b>{a.label}{so === a.id && <Ico.x size={11}/>}</button>
         ); })}
-        {so && <button type="button" className="limpar" onClick={() => setSo(null)}><Ico.x size={11}/>Mostrar todas</button>}
       </div>
       <div className="ofm-barra">
-        <Busca valor={busca} set={setBusca} dica="Buscar por placa, veículo, cliente, serviço ou número" campoRef={campo}/>
+        <Busca valor={busca} set={setBusca} dica="Placa, cliente, serviço ou número" campoRef={campo}/>
         {modo === "quadro" && <label className="ofm-escolha"><span>Colunas por</span>
           <select value={foco} onChange={e => setFoco(e.target.value)}><option value="etapa">Etapa</option><option value="box">Box</option><option value="mecanico">Mecânico</option></select></label>}
         <window.CliSeg options={[{ key: "quadro", label: "Quadro" }, { key: "fila", label: "Fila" }]} value={modo} onChange={setModo}/>
+      </div>
       </div>
       {!lista.length ? (
         <Vazio titulo="Nenhuma OS encontrada" acao={<button type="button" className="os-btn ghost" onClick={() => { setBusca(""); setSo(null); }}>Limpar busca e filtro</button>}>Confira a placa ou procure nas entregues, na aba Ordens de serviço.</Vazio>
@@ -446,8 +452,8 @@ function Ordens({ st }) {
             <tr key={o.id} {...linhaClique(() => acoes.abrir(o))}>
               <td className="c-num"><span className="ofm-num">#{o.id}</span></td>
               <td className="c-tit"><Plate value={o.plate}/><b>{o.veh}</b></td>
-              <td className="c-lin">{o.symptom}</td>
-              <td className="c-lin">{o.client}</td>
+              <td className="c-lin" title={o.symptom}>{o.symptom}</td>
+              <td className="c-lin" title={o.client}>{o.client}</td>
               <td className="c-etq"><Etapa id={o.stage}/></td>
               <td className="c-etq"><Prazo os={o}/></td>
               <td className="c-off"><Mec id={o.mech}/></td>
@@ -468,7 +474,7 @@ function Aprovacoes({ st }) {
   const parado = linhas.filter(o => aprovacaoDe(o, st).status === "pending").reduce((s, o) => s + soma(st.osItems[o.id]), 0);
   return (
     <>
-      <p className="ofm-frase">{linhas.length ? <><b>{BRL(parado)}</b> em orçamentos esperando resposta. O serviço só começa depois que o cliente aprova pelo link.</> : "Nenhum orçamento esperando resposta."}</p>
+      {linhas.length ? <div className="ofm-destaque"><b>{BRL(parado)}</b><p>em orçamentos esperando resposta. O serviço só começa depois que o cliente aprova pelo link.</p></div> : <p className="ofm-frase">Nenhum orçamento esperando resposta.</p>}
       {!!linhas.length && <ul className="ofm-lista">{linhas.map(o => {
         const ap = aprovacaoDe(o, st);
         return (
@@ -483,7 +489,7 @@ function Aprovacoes({ st }) {
             <div className="ofm-lista-acoes">
               {ap.status === "approved" ? <button type="button" className="os-btn primary" onClick={() => acoes.avancar(o)}>Separar peças</button>
                 : ap.status === "declined" ? <button type="button" className="os-btn ghost" onClick={() => { acoes.aprovacao(o, "reopen"); acoes.abrir(o); }}>Rever orçamento</button>
-                : <><button type="button" className="os-btn ghost" onClick={() => acoes.abrir(o, "cobranca")}>Registrar resposta</button><button type="button" className="os-btn primary" disabled={!!st.avisados[o.id]} onClick={() => acoes.aprovacao(o, "cobrar")}>Reenviar link</button></>}
+                : <><button type="button" className="os-btn texto" onClick={() => acoes.abrir(o, "cobranca")}>Registrar resposta</button><button type="button" className="os-btn ghost" disabled={!!st.avisados[o.id]} onClick={() => acoes.aprovacao(o, "cobrar")}>Reenviar link</button></>}
             </div>
           </li>
         );
@@ -532,7 +538,7 @@ function Agenda({ st }) {
               <span className="hora">{a.hora}</span><Plate value={a.plate}/><span className="tit"><b>{nomeVeic(v)}</b><small>{a.motivo}</small></span><span className="det">{v.client}</span>
               <span className={"sit " + (a.sit === "confirmado" ? "pos" : "")}>{a.sit === "confirmado" ? "Confirmado" : "Esperando confirmação"}</span>
             </button>
-            <div className="ofm-lista-acoes">{d.hoje ? <button type="button" className="os-btn primary" onClick={() => acoes.nova(a.plate)}>Chegou, abrir OS</button>
+            <div className="ofm-lista-acoes">{d.hoje ? <button type="button" className="os-btn ghost" onClick={() => acoes.nova(a.plate)}>Chegou, abrir OS</button>
               : <button type="button" className="os-btn ghost" disabled={a.sit === "confirmado"} onClick={() => { mudar(s => ({ agenda: s.agenda.map(x => x.id === a.id ? { ...x, sit: "confirmado" } : x) })); avisar("Entrada confirmada"); }}>Confirmar</button>}</div>
           </li>); })}</ul> : <Vazio titulo="Dia livre">Nenhum veículo marcado para {d.dia}.</Vazio>}
       </section>
@@ -622,8 +628,8 @@ function Revisoes({ st }) {
                 <span className={"sit " + (g === "vencida" ? "neg" : "warn")}>{v.prox}<small>ou {v.proxData}</small></span>
               </button>
               <div className="ofm-lista-acoes">{naOficina(v) ? <span className="ofm-mudo">Está na oficina</span> : <>
-                <button type="button" className="os-btn ghost" onClick={() => { mudar({ agendarPlaca: v.plate }); ir("ofi-agenda"); }}>Agendar</button>
-                <button type="button" className="os-btn primary" disabled={!!st.avisados[v.plate]} onClick={() => { mudar(s => ({ avisados: { ...s.avisados, [v.plate]: true } })); avisar("Lembrete enviado a " + v.client); }}>{st.avisados[v.plate] ? "Lembrete enviado" : "Enviar lembrete"}</button></>}</div>
+                <button type="button" className="os-btn texto" onClick={() => { mudar({ agendarPlaca: v.plate }); ir("ofi-agenda"); }}>Agendar</button>
+                <button type="button" className="os-btn ghost" disabled={!!st.avisados[v.plate]} onClick={() => { mudar(s => ({ avisados: { ...s.avisados, [v.plate]: true } })); avisar("Lembrete enviado a " + v.client); }}>{st.avisados[v.plate] ? "Lembrete enviado" : "Enviar lembrete"}</button></>}</div>
             </li>))}</ul></section>); })}
     </>
   );

@@ -106,6 +106,7 @@ function StageGate({ os, ctx, onAdvance, extra }) {
   return (
     <section className={"ofd-proximo" + (falta ? "" : " ok")}>
       <h3>{falta ? (falta === 1 ? "Falta 1 item para " : "Faltam " + falta + " itens para ") + gate.nextLabel.toLowerCase() : "Tudo certo para " + gate.nextLabel.toLowerCase()}</h3>
+      <div className="ofd-barra" aria-hidden="true">{items.map((it, i) => <i key={it.id} className={i < done ? "ok" : ""}/>)}</div>
       <ul>
         {items.map(it => (
           <li key={it.id} className={it.ok ? "ok" : ""}>
@@ -114,7 +115,7 @@ function StageGate({ os, ctx, onAdvance, extra }) {
           </li>
         ))}
       </ul>
-      <div className="ofd-linha"><button type="button" className="os-btn primary" disabled={!!falta} onClick={() => onAdvance?.(gate.next)}>{gate.nextLabel}</button>{extra}</div>
+      <div className="ofd-linha"><button type="button" className={"os-btn " + (falta ? "ghost" : "primary")} disabled={!!falta} onClick={() => onAdvance?.(gate.next)}>{gate.nextLabel}</button>{extra}</div>
     </section>
   );
 }
@@ -224,17 +225,17 @@ function ItemsEditor({ items, onChange, veiculo }) {
   const patch = (id, p) => onChange(items.map(it => it.id === id ? { ...it, ...p } : it));
   const remove = (id) => onChange(items.filter(it => it.id !== id));
 
-  const tipoLabel = { peca: "PEÇA", mao_obra: "M.O.", terceiro: "3º" };
+  const tipoLabel = { peca: "Peça", mao_obra: "Serviço", terceiro: "Terceiro" };
 
   return (
     <div className="ofc-items-editor">
       <div className="ofc-items-head">
-        <span>{items.length} {items.length === 1 ? "item" : "itens"} · {doneCount}/{items.length} feito{doneCount !== 1 ? "s" : ""} · total <b className="mono">{fmtBRL(total)}</b></span>
+        <span>{doneCount} de {items.length} {items.length === 1 ? "feito" : "feitos"}<b>{fmtBRL(total)}</b></span>
         {!adding && <button className="os-btn ghost sm" onClick={() => setAdding(true)}>{I.plus} Adicionar</button>}
       </div>
 
       {items.length === 0 && !adding && (
-        <div className="ofc-items-empty">— nenhum item lançado. <button className="link" onClick={()=>setAdding(true)}>Adicionar agora</button></div>
+        <div className="ofc-items-empty">Nenhum item lançado. <button className="link" onClick={()=>setAdding(true)}>Adicionar agora</button></div>
       )}
 
       <ul className="ofc-items-list">
@@ -253,7 +254,7 @@ function ItemsEditor({ items, onChange, veiculo }) {
                   <option value="warn">encomendada</option>
                   <option value="wait">a aprovar</option>
                 </select>
-              : <span className="ofc-items-stat ofc-items-stat-na">{it.tipo === "mao_obra" ? "serviço" : "terceiro"}</span>}
+              : <span/>}
             <button className="ofc-items-del" onClick={() => remove(it.id)} title="Remover">{I.trash}</button>
           </li>
         ))}

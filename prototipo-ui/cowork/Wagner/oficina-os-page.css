@@ -3,26 +3,27 @@
 .ofd-gaveta { width: 620px; max-width: 100vw; height: 100%; background: var(--bg); border-left: 1px solid var(--border); box-shadow: var(--shadow-pop); outline: none !important; }
 .ofd { display: flex; flex-direction: column; min-width: 0; color: var(--text); font-size: var(--fs-3); }
 .ofd-gaveta .ofd { height: 100%; }
-.ofd-topo { flex: none; padding: 16px 20px 12px; border-bottom: 1px solid var(--border-2); }
+.ofd-topo { flex: none; padding: 20px 24px 16px; border-bottom: 1px solid var(--border-2); }
 .ofd-tit { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .ofd-tit-acoes { flex: none; display: flex; align-items: center; gap: 6px; }
 .ofd-id { display: flex; align-items: center; gap: 9px; }
-.ofd h2 { margin: 8px 0 1px; font-size: var(--fs-6); font-weight: 600; line-height: 1.25; }
+.ofd h2 { margin: 10px 0 2px; font-size: var(--fs-7); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 .ofd-tit p { margin: 0; color: var(--text-dim); }
 .ofd-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text-dim); cursor: pointer; }
 .ofd-x:hover { background: var(--bg-2); color: var(--text); }
 
 .ofd-passos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 14px 0 0; padding: 0; list-style: none; }
 .ofd-passos li { min-width: 0; color: var(--text-mute); font-size: var(--fs-2); }
-.ofd-passos i { display: block; height: 4px; margin-bottom: 5px; border-radius: 2px; background: var(--border); }
+.ofd-passos i { display: block; height: 3px; margin-bottom: 7px; border-radius: 2px; background: var(--border); }
 .ofd-passos span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ofd-passos .feito i { background: var(--accent); opacity: .45; }
 .ofd-passos .atual { color: var(--text); font-weight: 600; } .ofd-passos .atual i { background: var(--accent); }
 
 .ofd-corpo { position: relative; flex: 1; min-height: 0; overflow-y: auto; }
-.ofd-lado { padding: 16px 20px 4px; }
-.ofd-proximo { padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); }
-.ofd-proximo.ok { background: var(--accent-soft); border-color: transparent; }
+.ofd-lado { padding: 18px 24px 4px; }
+.ofd-proximo { padding: 16px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.ofd-barra { display: flex; gap: 4px; margin-top: 12px; } .ofd-barra i { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in oklch, var(--text-mute) 38%, transparent); } .ofd-barra i.ok { background: var(--pos); }
+.ofd-proximo.ok { border-color: color-mix(in oklch, var(--pos) 45%, transparent); }
 .ofd-proximo h3 { margin: 0; font-size: var(--fs-4); font-weight: 600; }
 .ofd-proximo p { margin: 4px 0 0; color: var(--text-dim); }
 .ofd-proximo ul { margin: 10px 0 12px; padding: 0; list-style: none; }
@@ -30,19 +31,19 @@
 .ofd-proximo li label { cursor: pointer; }
 .ofd-proximo li.ok { color: var(--text-dim); }
 .ofd-proximo input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-.ofd-proximo i { flex: none; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--border); border-radius: 50%; }
+.ofd-proximo li i { flex: none; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--text-mute); border-radius: 50%; }
 .ofd-proximo li.ok i { border-color: var(--pos); color: var(--pos); }
 .ofd-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .ofd-fatos { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px 16px; margin: 16px 0 10px; }
 .ofd-fatos dt { margin-bottom: 3px; color: var(--text-mute); font-size: var(--fs-2); }
 .ofd-fatos dd { display: flex; align-items: center; min-height: 22px; margin: 0; }
-.ofd-total { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ofd-total { font-size: var(--fs-5); font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .ofd-veic { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--border-2); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ofd-veic small { display: block; margin-top: 2px; color: var(--text-mute); font-size: var(--fs-2); }
 .ofd-veic:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
-.ofd-centro { min-width: 0; padding: 0 20px 24px; }
-.ofd-sec { padding: 16px 0; border-bottom: 1px solid var(--border-2); }
+.ofd-centro { min-width: 0; padding: 0 24px 24px; }
+.ofd-sec { padding: 20px 0; border-bottom: 1px solid var(--border-2); }
 .ofd-sec:last-child { border-bottom: 0; }
 .ofd-sec h3 { margin: 0 0 8px; font-size: var(--fs-4); font-weight: 600; }
 .ofd-sec > p { margin: 0 0 10px; line-height: 1.5; }
@@ -65,14 +66,15 @@
 .ofd-ver figure { margin: 0; width: min(760px, 100%); padding: 12px; border-radius: 8px; background: var(--bg); }
 .ofd-ver img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 4px; }
 .ofd-ver figcaption { display: flex; gap: 8px; margin-top: 10px; } .ofd-ver input { flex: 1; min-width: 0; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
-.ofd-pe { flex: none; display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-2); }
+.ofd-pe { flex: none; display: flex; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--border-2); }
 
 /* Tela cheia: resumo fixo ao lado, trabalho no centro */
 .ofd-m-pagina .ofd-topo { padding: 0 0 16px; }
 .ofd-m-pagina .ofd-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; overflow: visible; }
 .ofd-m-pagina .ofd-centro { order: 1; padding: 8px 0 24px; }
 .ofd-m-pagina .ofd-lado { order: 2; position: sticky; top: 0; padding: 16px 0; }
-.ofd-m-pagina .ofd-fatos { grid-template-columns: 1fr 1fr; justify-content: stretch; }
+.ofd-m-pagina .ofd-fatos { display: block; margin: 14px 0 0; }
+.ofd-m-pagina .ofd-fatos > div { display: flex; align-items: center; justify-content: space-between; min-height: 40px; border-bottom: 1px solid var(--border-2); } .ofd-m-pagina .ofd-fatos dt { margin: 0; font-size: var(--fs-3); } .ofd-m-pagina .ofd-fatos > div:last-child { border-bottom: 0; }
 .ofd-painel { min-width: 0; }
 .ofm-fila > .ofd { min-height: 0; border-left: 1px solid var(--border-2); }
 
