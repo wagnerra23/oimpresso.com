@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Repair\Events\RepairStatusChanged;
 use Modules\Whatsapp\Console\Commands\AuditChannelAccessCommand;
@@ -98,6 +101,13 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
+
+        // Webhook do daemon whatsmeow: teto por empresa (uuid da rota), nunca por IP — o daemon é um
+        // IP só, e a empresa movimentada derrubava o recebimento das outras. A chave não usa o canal
+        // porque ele vem no corpo, antes da autenticação: variar o nome furaria o teto.
+        RateLimiter::for('whatsapp-webhook-whatsmeow', fn (Request $request) => Limit::perMinute(
+            max(1, (int) config('whatsapp.webhook.rate_limit_per_minute', 600)),
+        )->by('empresa:'.strtolower((string) $request->route('business_uuid'))));
 
         if ($this->app->runningInConsole()) {
             $this->commands([

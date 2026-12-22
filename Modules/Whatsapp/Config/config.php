@@ -218,6 +218,7 @@ return [
     'default_queue' => 'comercial',
 
     'webhook' => [
+        // Teto por EMPRESA no webhook whatsmeow (limiter `whatsapp-webhook-whatsmeow`).
         'rate_limit_per_minute' => 600,
     ],
 
