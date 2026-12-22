@@ -179,6 +179,7 @@ authority: generated
 | UC-PCPRZ-01 | Quotations | 🧪 aguarda veredito da lane |
 | UC-PCROT-09 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PCROT-15 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-PCROT-16 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PIDX-53 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-POS-01 | Pos/Index | 🧪 aguarda veredito da lane |
 | UC-POS-02 | Pos/Index | 🧪 aguarda veredito da lane |
