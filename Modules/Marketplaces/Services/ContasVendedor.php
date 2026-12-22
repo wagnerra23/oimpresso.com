@@ -11,6 +11,10 @@ use Modules\Marketplaces\Entities\Marketplace;
  * Grava os tokens de uma conta de vendedor (US-MKT-003). Uma linha por (empresa, marketplace,
  * vendedor): reconectar a mesma conta atualiza, outra conta cria linha nova (ADR 0117).
  * `business_id` sempre vem de quem chama (sessão ou job), nunca do marketplace.
+ *
+ * Conectar (`gravarTokens`, chamado pelo callback OAuth) deixa na trilha `activity_log`
+ * (`marketplaces.conta`, evento `conectada`) quem conectou, quando e a situação antes→depois.
+ * A renovação do token não é conexão e não gera esse registro.
  */
 class ContasVendedor
 {
@@ -22,6 +26,31 @@ class ContasVendedor
      */
     public function gravarTokens(int $businessId, int $marketplaceId, array $tokens): ContaVendedor
     {
+        $antes = null;
+        $conta = $this->salvarTokens($businessId, $marketplaceId, $tokens, $antes);
+
+        activity('marketplaces.conta')
+            ->performedOn($conta)
+            ->causedBy(auth()->user())
+            ->event('conectada')
+            ->withProperties([
+                'business_id' => $businessId,
+                'marketplace_id' => $marketplaceId,
+                'seller_id_external' => (string) $conta->seller_id_external,
+                'old' => ['status' => $antes],
+                'attributes' => ['status' => $conta->status],
+            ])
+            ->log($antes === null ? 'conta de marketplace conectada' : 'conta de marketplace reconectada');
+
+        return $conta;
+    }
+
+    /**
+     * @param  array{access_token: string, refresh_token: ?string, expires_in: ?int, user_id: string, scope: ?string}  $tokens
+     * @param  ?string  $statusAntes  situação antes de gravar; null = conta nova
+     */
+    private function salvarTokens(int $businessId, int $marketplaceId, array $tokens, ?string &$statusAntes = null): ContaVendedor
+    {
         if ($tokens['user_id'] === '') {
             throw new \RuntimeException('Resposta de token sem o id do vendedor.');
         }
@@ -32,6 +61,7 @@ class ContasVendedor
             'marketplace_id' => $marketplaceId,
             'seller_id_external' => $tokens['user_id'],
         ]);
+        $statusAntes = $conta->exists ? (string) $conta->status : null;
 
         $conta->fill([
             'access_token' => $tokens['access_token'],
@@ -80,7 +110,7 @@ class ContasVendedor
             throw $e;
         }
 
-        $atualizada = $this->gravarTokens((int) $conta->business_id, (int) $conta->marketplace_id, array_merge($tokens, ['user_id' => (string) $conta->seller_id_external]));
+        $atualizada = $this->salvarTokens((int) $conta->business_id, (int) $conta->marketplace_id, array_merge($tokens, ['user_id' => (string) $conta->seller_id_external]));
         $conta->setRawAttributes($atualizada->getAttributes(), true);
 
         return (string) $atualizada->access_token;
