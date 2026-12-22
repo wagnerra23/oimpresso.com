@@ -49,4 +49,26 @@ class Importacao extends Model
         if ($this->linhas_total == 0) return 0;
         return (int) round(($this->linhas_processadas / $this->linhas_total) * 100);
     }
+
+    /**
+     * O que dizer ao usuário logo depois do upload, pelo estado REAL da importação.
+     *
+     * Com a fila sync (Hostinger, sem worker), o job roda dentro do próprio request:
+     * quando o redirect sai, a importação já terminou. Dizer "enfileirado" era falso.
+     * Com fila assíncrona o estado ainda é PENDENTE/PROCESSANDO, e aí a frase é verdade.
+     *
+     * @return array{0: 'success'|'error', 1: string} chave do flash e mensagem
+     */
+    public function mensagemDoResultado(): array
+    {
+        $ok  = (int) ($this->linhas_sucesso ?? 0);
+        $err = (int) ($this->linhas_erro ?? 0);
+
+        return match ($this->estado) {
+            self::ESTADO_CONCLUIDA => ['success', "Arquivo importado: {$ok} linha(s) processada(s) sem erro."],
+            self::ESTADO_CONCLUIDA_COM_ERROS => ['error', "Arquivo importado com erros: {$ok} linha(s) aceita(s) e {$err} com erro. Veja o log abaixo."],
+            self::ESTADO_FALHOU => ['error', 'A importação falhou e nenhuma marcação foi confirmada. Veja o log abaixo.'],
+            default => ['success', 'Arquivo recebido. O processamento roda em segundo plano; esta página mostra o andamento.'],
+        };
+    }
 }
