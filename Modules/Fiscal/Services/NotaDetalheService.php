@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Fiscal\Services;
 
 use App\Contact;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use App\User;
 use DOMDocument;
 use DOMElement;
@@ -19,7 +20,8 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * Itens, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88), as três seções do
- * `FxNotaDrawer` do protótipo (fiscal-page.jsx) que a gaveta de produção não tinha.
+ * `FxNotaDrawer` do protótipo (fiscal-page.jsx) que a gaveta de produção não tinha, e a
+ * Cobrança da venda da nota (UC-FNFE-96).
  *
  * Só leitura. Recebe a nota JÁ resolvida pelo escopo da empresa (HasBusinessScope + `where`
  * explícito no controller): eventos e auditoria são filtrados por ela, não por id solto.
@@ -35,7 +37,7 @@ class NotaDetalheService
     }
 
     /**
-     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null}
+     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null, cobranca: array<string,mixed>|null}
      */
     public function detalhe(NfeEmissao $nota): array
     {
@@ -47,6 +49,7 @@ class NotaDetalheService
             'eventos'     => $this->eventos($nota),
             'auditoria'   => $this->auditoria($nota),
             'cliente'     => $this->cliente($nota),
+            'cobranca'    => $this->cobranca($nota),
         ];
     }
 
@@ -158,6 +161,23 @@ class NotaDetalheService
             'telefone' => $c->canReceiveWhatsappNotification() && trim((string) $c->mobile) !== '' ? trim((string) $c->mobile) : null,
             'email'    => $c->canReceiveEmailNotification() && trim((string) $c->email) !== '' ? trim((string) $c->email) : null,
         ];
+    }
+
+    /**
+     * UC-FNFE-96 · a cobrança da venda da nota, pelo mesmo contrato que a folha da OS usa
+     * (`CobrancaDasVendas`): só leitura, com a empresa da nota na consulta. Quem não vê contas a
+     * receber recebe "restrita", sem número nem valor. Sem o Financeiro, vale o contrato nulo
+     * ("sem_titulo"). Nota sem venda não tem cobrança a mostrar.
+     *
+     * @return array<string,mixed>|null
+     */
+    protected function cobranca(NfeEmissao $nota): ?array
+    {
+        if (! $nota->transaction_id) {
+            return null;
+        }
+
+        return app(CobrancaDasVendas::class)->das(auth()->user(), (int) $nota->business_id, [(int) $nota->transaction_id]);
     }
 
     /**

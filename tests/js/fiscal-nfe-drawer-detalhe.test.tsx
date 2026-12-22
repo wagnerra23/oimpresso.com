@@ -3,6 +3,7 @@
  * (`prototipo-ui/cowork/Wagner/fiscal-page.jsx`) que faltavam em produção (medido em 2026-12-17).
  *
  * @covers-us UC-FNFE-88
+ * @covers-us UC-FNFE-96
  *
  * Os dados vêm de GET /fiscal/nfe/{id}/detalhe quando a gaveta abre. O lado servidor (escopo da
  * empresa, XML × venda, permissão) está em `Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php`.
@@ -84,5 +85,51 @@ describe('UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível carregar itens, eventos e auditoria desta nota.');
     expect(screen.queryByRole('heading', { name: 'Itens' })).toBeNull();
+  });
+});
+
+describe('UC-FNFE-96 · Cobrança da venda na gaveta', () => {
+  const cobranca = { situacao: 'aberta', titulo: 'R-0042', valor: 84.8, aberto: 84.8, vencimento: '15/01/2027', href: '/financeiro/unificado?lente=receber&busca=R-0042' };
+
+  it('título em aberto: número com link para o Financeiro, vencimento e valor, entre Itens e Eventos', async () => {
+    responde({ ...detalhe, cobranca });
+    abrir();
+
+    await screen.findByRole('heading', { name: 'Cobrança' });
+    const titulos = [...document.querySelectorAll('.fx-drawer-sec h4')].map((h) => h.textContent);
+    expect(titulos).toEqual(['Destinatário e operação', 'Itens', 'Cobrança', 'Eventos SEFAZ', 'Auditoria']);
+    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · a receberR$ 84,80']);
+    expect(screen.getByRole('link', { name: 'Título R-0042' }).getAttribute('href')).toBe(cobranca.href);
+  });
+
+  it('recebida em parte mostra o que falta; quitada diz "recebido"', async () => {
+    responde({ ...detalhe, cobranca: { ...cobranca, aberto: 40 } });
+    const { unmount } = abrir();
+    await screen.findByRole('heading', { name: 'Cobrança' });
+    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · a receber R$ 40,00 de R$ 84,80R$ 84,80']);
+    unmount();
+
+    responde({ ...detalhe, cobranca: { ...cobranca, situacao: 'paga', aberto: 0 } });
+    abrir();
+    await screen.findByRole('heading', { name: 'Cobrança' });
+    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · recebidoR$ 84,80']);
+  });
+
+  it('quem não vê contas a receber lê só que a cobrança existe, sem número nem valor', async () => {
+    responde({ ...detalhe, cobranca: { situacao: 'restrita' } });
+    abrir();
+
+    expect(await screen.findByText('A venda tem cobrança no Financeiro. Só quem vê contas a receber abre o título.')).toBeTruthy();
+    expect(linhas('Cobrança')).toEqual([]);
+  });
+
+  it('sem título, sem venda ou de valor zero, a seção não aparece', async () => {
+    for (const c of [null, { situacao: 'sem_titulo' }, { situacao: 'sem_valor', valor: 0, aberto: 0 }]) {
+      responde({ ...detalhe, cobranca: c });
+      const { unmount } = abrir();
+      await screen.findByRole('heading', { name: 'Itens' });
+      expect(screen.queryByRole('heading', { name: 'Cobrança' })).toBeNull();
+      unmount();
+    }
   });
 });

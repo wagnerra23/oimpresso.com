@@ -170,7 +170,7 @@ a primeira linha da lista era autorizada, e o botão só aparece em nota rejeita
 | Eventos SEFAZ | ausente | **feito** (UC-FNFE-88): sem autor, como na tela Eventos |
 | Auditoria | ausente | **feito** (UC-FNFE-88): registro de alterações da nota |
 | Etapa ("O que pode acontecer daqui") | ausente | **DÍVIDA A FECHAR**: a NF-e não tem etapas no sistema (ADR 0435) e o painel não existe em React |
-| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro |
+| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro · **feito em 2026-12-22** (UC-FNFE-96): título, vencimento, situação e valor da venda, pelo contrato `CobrancaDasVendas` |
 | Arquivos · E-mails | ausente | **DÍVIDA A FECHAR**: não há registro de envio de e-mail por nota; download de XML/DANFE é Non-Goal do charter |
 
 Produção mostra a mais os prazos "cancelar em" e "CC-e em" ao lado do selo; o protótipo não mostra.

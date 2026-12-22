@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
+
+> **Revalidação `last_run` 2026-12-22 — Cobrança na gaveta (UC-FNFE-96):** a gaveta ganha a seção
+> "Cobrança" do protótipo, entre Itens e Eventos SEFAZ, lida no Financeiro pelo mesmo contrato da folha da OS.
+> O UC-FNFE-88 segue verde: as outras seções e a busca única do detalhe não mudam.
 
 > **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
 > smoke de produção, 9 notas já inutilizadas saíam em vermelho, com a recusa antiga e a etiqueta "ação": o topo
@@ -197,6 +201,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
+| UC-FNFE-96 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -1179,6 +1184,19 @@ a data do envio anterior, pede o reenvio. Quem só vê a lista não baixa nem en
 botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixas inutilizadas dos últimos 30
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
+
+## UC-FNFE-96 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
+
+Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-96 · …`, 1 caso pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 4 casos)
+
+Até 2026-12-22 a gaveta não tinha a seção "Cobrança" do `FxNotaDrawer` (comparação de 2026-12-17). **Dado** uma
+nota ligada a uma venda com título a receber no Financeiro, e um título da vizinha com o mesmo id de venda
+**Quando** o operador abre a gaveta **Então** a seção "Cobrança", entre Itens e Eventos SEFAZ, mostra o número
+do título com link para ele no Financeiro, o vencimento, a situação ("a receber", "a receber X de Y" quando
+recebida em parte, ou "recebido") e o valor, tudo só da empresa: o título da vizinha não soma. Quem não vê
+contas a receber lê só que a venda tem cobrança, sem número nem valor. Nota sem venda, venda sem título ou de
+valor zero não mostram a seção. A leitura é a do contrato `CobrancaDasVendas`, o mesmo da folha da OS da
+oficina e do reparo; nada aqui cobra nem dá baixa.
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
