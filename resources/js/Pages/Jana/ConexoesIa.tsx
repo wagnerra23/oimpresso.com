@@ -111,8 +111,8 @@ function CartaoDaEmpresa({ empresa: e, onCortar }: { empresa: Empresa; onCortar:
   return (
     <section aria-label={e.nome} className="rounded-lg border bg-card p-4">
       <Inline gap={3} wrap justify="between">
-        <div>
-          <h2 className="text-sm font-semibold">{e.nome}</h2>
+        <div className="min-w-0">
+          <h2 className="wrap-anywhere text-sm font-semibold">{e.nome}</h2>
           <p className="text-xs text-muted-foreground tabular-nums">
             {plural(e.conexoes.length, 'conexão', 'conexões')}, {consultas(total)} em 30 dias
           </p>
@@ -137,7 +137,7 @@ function CartaoDaEmpresa({ empresa: e, onCortar }: { empresa: Empresa; onCortar:
             <li>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium" title={c.nome}>{c.nome}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="wrap-anywhere text-xs text-muted-foreground">
                   {`${c.pessoa}. ${c.usado_em ? `Usado ${haQuanto(c.usado_em)}` : 'Nunca usado'}${c.vale_ate ? `, vale até ${fmtDataBr(c.vale_ate)}` : ''}`}
                 </p>
               </div>
