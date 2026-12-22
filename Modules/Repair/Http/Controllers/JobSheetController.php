@@ -1154,9 +1154,17 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try: OS de outra empresa (ou de outro técnico) é 404. Antes o findOrFail
+        // ficava dentro do try, o catch engolia o erro e o redirect usava $job_sheet
+        // indefinido → 500 (auditoria 2026-12-22, lote 1.4).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
+            // Peças e status juntos ou nada: antes, falha na troca de status deixava as
+            // peças gravadas e a resposta dizia sucesso. Os comandos e a ordem são os mesmos.
+            DB::beginTransaction();
+
             $parts = $request->input('parts');
-            $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
             $job_sheet->parts = ! empty($parts) ? $parts : null;
             $job_sheet->save();
 
@@ -1183,17 +1191,24 @@ class JobSheetController extends Controller
                 $request->session()->forget('repair_status_update_data');
             }
 
+            DB::commit();
+
             $output = ['success' => true,
                 'msg' => __('lang_v1.success'),
             ];
         } catch (\Exception $e) {
+            DB::rollBack();
             $this->logSafeEmergency('job_sheet', $e); // D7.a Wave 17 LGPD
+
+            // A resposta conta o que aconteceu: antes anunciava sucesso mesmo na falha.
+            $output = ['success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
         }
 
         return redirect()
                 ->action([\Modules\Repair\Http\Controllers\JobSheetController::class, 'show'], [$job_sheet->id])
-                ->with('status', ['success' => true,
-                    'msg' => __('lang_v1.success'), ]);
+                ->with('status', $output);
     }
 
     public function jobsheetPartRow(Request $request)

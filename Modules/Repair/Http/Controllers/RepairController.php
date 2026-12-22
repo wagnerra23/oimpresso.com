@@ -909,11 +909,15 @@ class RepairController extends Controller
             try {
                 $input = $request->only(['repair_id', 'repair_status_id_modal', 'update_note']);
 
+                // Confere venda E status da empresa ANTES de gravar: antes o status vindo da
+                // requisição era gravado e só depois conferido (status de outra empresa ficava
+                // gravado quando a conferência falhava). Auditoria 2026-12-22, lote 1.4.
                 $transaction = Transaction::where('business_id', $business_id)->findOrFail($input['repair_id']);
-                $transaction->repair_status_id = $input['repair_status_id_modal'];
-                $transaction->save();
-
                 $status = RepairStatus::where('business_id', $business_id)->findOrFail($input['repair_status_id_modal']);
+
+                DB::beginTransaction();
+                $transaction->repair_status_id = $status->id;
+                $transaction->save();
 
                 //Send repair updates
                 if (! empty($request->input('send_sms'))) {
@@ -934,10 +938,13 @@ class RepairController extends Controller
                 ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
                 ->log('status_changed');
 
+                DB::commit();
+
                 $output = ['success' => true,
                     'msg' => __('lang_v1.updated_success'),
                 ];
             } catch (\Exception $e) {
+                DB::rollBack();
                 $this->logSafeEmergency('repair', $e); // D7.a Wave 17 LGPD
 
                 $output = ['success' => false,
