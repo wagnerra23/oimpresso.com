@@ -121,7 +121,7 @@
             }).then((confirmed) => {
                 if (confirmed) {
                     $.ajax({
-                        method: 'GET',
+                        method: 'DELETE',
                         url: url,
                         dataType: 'json',
                         success: function(result) {

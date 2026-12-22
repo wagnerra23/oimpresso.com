@@ -981,6 +981,8 @@ class RepairController extends Controller
      */
     public function printLabel($transaction_id)
     {
+        $this->autorizarImpressao((int) request()->session()->get('user.business_id'), (int) $transaction_id);
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
@@ -1031,6 +1033,9 @@ class RepairController extends Controller
      */
     public function printCustomerCopy(Request $request, $transaction_id)
     {
+        // A cópia do cliente imprime nome, telefone e endereço (PII-LGPD.md §crítico 1).
+        $this->autorizarImpressao((int) $request->session()->get('user.business_id'), (int) $transaction_id);
+
         if (request()->ajax()) {
             try {
                 $output = [
@@ -1087,5 +1092,34 @@ class RepairController extends Controller
         $output['html_content'] = view('repair::repair.receipts.classic', compact('receipt_details'))->render();
 
         return $output;
+    }
+
+    /**
+     * Imprimir etiqueta ou cópia do cliente de uma venda de reparo = ver a venda: mesmas
+     * permissões do index (repair.view, ou repair.view_own só para a venda que o usuário
+     * criou) + repair_module. Antes bastava estar logado (auditoria 2026-12-22, M5).
+     */
+    private function autorizarImpressao(int $business_id, int $transaction_id): void
+    {
+        $user = auth()->user();
+        if ($user->can('superadmin')) {
+            return;
+        }
+
+        $pode = $this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')
+            && ($user->can('repair.view') || $user->can('repair.view_own'));
+        if (! $pode) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (! $user->can('repair.view')) {
+            $criouAVenda = Transaction::where('business_id', $business_id)
+                ->where('id', $transaction_id)
+                ->where('created_by', $user->id)
+                ->exists();
+            if (! $criouAVenda) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
     }
 }
