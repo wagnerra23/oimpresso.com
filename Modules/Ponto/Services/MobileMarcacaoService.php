@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Ponto\Services;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Modules\Ponto\Entities\Marcacao;
@@ -52,6 +54,14 @@ class MobileMarcacaoService
 
     /** Drift maximo permitido entre timestamp_device e server now (segundos). */
     public const TIMESTAMP_DRIFT_MAX_SEG = 30;
+
+    /**
+     * Janela de idempotência (segundos). Mesmo colaborador + mesmo tipo dentro dela = repetição
+     * (retry de rede, duplo toque), e devolve a marcação já gravada. A marcação é append-only
+     * (Portaria MTP 671/2021): gravar a segunda vira registro legal duplicado, que só sai por
+     * anulação. Ninguém bate ENTRADA duas vezes legitimamente em 30 segundos.
+     */
+    public const IDEMPOTENCIA_JANELA_SEG = 30;
 
     /** Raio default geofence biz (metros) — pode ser sobrescrito por config biz. */
     public const GEOFENCE_RAIO_DEFAULT_METROS = 1000.0;
@@ -123,19 +133,44 @@ class MobileMarcacaoService
             substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
         );
 
-        // Delega ao Service canonico — mantem append-only + hash + NSR + multi-tenant
-        $marcacao = $this->marcacaoService->registrar([
-            'business_id'           => $businessId,
-            'colaborador_config_id' => $funcionarioId,
-            'rep_id'                => null, // REP-P mobile sem hardware fisico
-            'momento'               => now(), // server-authoritative (anti-cheat)
-            'origem'                => Marcacao::ORIGEM_REP_P,
-            'tipo'                  => (string) $payload['tipo'],
-            'dispositivo_id'        => $dispositivoId,
-            'latitude'              => (float) $payload['lat'],
-            'longitude'             => (float) $payload['lng'],
-            'usuario_criador_id'    => (int) ($payload['usuario_criador_id'] ?? $funcionarioId),
-        ]);
+        // Idempotência: a consulta e a gravação ficam sob um lock por colaborador, senão dois
+        // toques simultâneos passam os dois pela consulta e gravam duas marcações.
+        $tipo = (string) $payload['tipo'];
+        try {
+            $marcacao = Cache::lock("ponto:marcar:{$businessId}:{$funcionarioId}", 10)->block(5, function () use ($businessId, $funcionarioId, $tipo, $dispositivoId, $payload) {
+                $repetida = $this->marcacaoRecente($businessId, $funcionarioId, $tipo);
+                if ($repetida) {
+                    Log::info('ponto.mobile.marcacao.repetida', [
+                        'business_id'    => $businessId,
+                        'funcionario_id' => $funcionarioId,
+                        'marcacao_id'    => (string) $repetida->id,
+                        'tipo'           => $tipo,
+                    ]);
+
+                    return $repetida;
+                }
+
+                // Delega ao Service canonico — mantem append-only + hash + NSR + multi-tenant
+                return $this->marcacaoService->registrar([
+                    'business_id'           => $businessId,
+                    'colaborador_config_id' => $funcionarioId,
+                    'rep_id'                => null, // REP-P mobile sem hardware fisico
+                    'momento'               => now(), // server-authoritative (anti-cheat)
+                    'origem'                => Marcacao::ORIGEM_REP_P,
+                    'tipo'                  => $tipo,
+                    'dispositivo_id'        => $dispositivoId,
+                    'latitude'              => (float) $payload['lat'],
+                    'longitude'             => (float) $payload['lng'],
+                    'usuario_criador_id'    => (int) ($payload['usuario_criador_id'] ?? $funcionarioId),
+                ]);
+            });
+        } catch (LockTimeoutException $e) {
+            throw new RuntimeException('Outra marcação está sendo gravada agora. Confira em Hoje antes de tentar de novo.');
+        }
+
+        if (! $marcacao->wasRecentlyCreated) {
+            return $marcacao;
+        }
 
         // Audit estruturado (sem PII — apenas IDs + hash truncado)
         Log::info('ponto.mobile.marcacao.registrada', [
@@ -203,6 +238,21 @@ class MobileMarcacaoService
     // ========================================================================
     // Helpers privados
     // ========================================================================
+
+    /**
+     * Marcação REP-P do mesmo colaborador e tipo gravada dentro da janela de idempotência.
+     * `business_id` explícito: na API não há sessão e o global scope não filtra (ADR 0093).
+     */
+    protected function marcacaoRecente(int $businessId, int $funcionarioId, string $tipo): ?Marcacao
+    {
+        return Marcacao::where('business_id', $businessId)
+            ->where('colaborador_config_id', $funcionarioId)
+            ->where('origem', Marcacao::ORIGEM_REP_P)
+            ->where('tipo', $tipo)
+            ->where('momento', '>=', now()->subSeconds(self::IDEMPOTENCIA_JANELA_SEG))
+            ->orderByDesc('nsr')
+            ->first();
+    }
 
     /** Valida estrutura minima do payload mobile. */
     protected function validarPayload(array $payload): void
