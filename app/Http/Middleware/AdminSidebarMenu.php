@@ -986,19 +986,11 @@ class AdminSidebarMenu
                 )->order(85);
             }
 
-            // PR U2: hub da PLATAFORMA (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte),
-            // só agregados. Mesmo gate da rota (`can('superadmin')`).
-            if (auth()->user()->can('superadmin')) {
-                $menu->url(url('/plataforma'), 'Plataforma', [
-                    'icon' => 'fa fa-globe',
-                    'active' => request()->segment(1) == 'plataforma',
-                    'group' => 'plataforma',
-                ])->order(89);
-            }
-
             // Modo Suporte (ADR 0305/0309): [W] 2026-12-21 "não quero suporte" — o item saiu da
             // sidebar. A tela segue em /suporte/empresas (rota `suporte.empresas`, mesmo gate
-            // SupportAccessService::isSupportAgent no controller) e na aba Suporte do hub Plataforma.
+            // SupportAccessService::isSupportAgent no controller), aberta pela ficha do cliente em
+            // /superadmin/business. O item "Plataforma" também saiu ([W] 2026-12-22): os números dele
+            // estão na Visão geral do Super Admin, e as telas, nas abas do módulo.
 
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.
             // Permissão própria (migration 2026_10_16_150000); grupo SISTEMA declarado,

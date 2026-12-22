@@ -5,7 +5,8 @@ irmaos: Log.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: a trilha de suporte é a prova de que o acesso cross-tenant é auditado (RF3) — quem a lê, e o que ela nunca mostra, é fronteira Tier 0.
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 ---
 
 # Casos de Uso & Aceite — Suporte / Log de acessos

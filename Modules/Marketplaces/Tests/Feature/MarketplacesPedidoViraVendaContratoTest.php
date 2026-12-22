@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Marketplaces\Entities\Anuncio;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
@@ -130,4 +131,60 @@ it('US-MKT-007 · SKU de produto de outra empresa não é usado (98 nunca vende 
 
     expect(app(PedidoParaVenda::class)->converter($pedido))->toStartWith('item MLB-SEM-VINCULO sem anúncio vinculado')
         ->and(($this->saldo)())->toBe(10.0);
+});
+
+it('US-MKT-007 · anúncio sem variação num produto com duas variações recusa o pedido e não baixa nenhuma', function () {
+    $variavel = EstoqueFixture::variableProduct($this->b98, 2);
+    EstoqueFixture::setStock($variavel, 0, $this->loc98, 5.0);
+    EstoqueFixture::setStock($variavel, 1, $this->loc98, 5.0);
+    // SUPERADMIN: fixture do anúncio ligado só ao produto (sem variation_id).
+    Anuncio::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'account_id' => $this->conta->id, 'marketplace_id' => $this->ml->id,
+        'product_id' => $variavel->productId, 'variation_id' => null, 'item_id_external' => 'MLB-VARIAVEL',
+    ]);
+    $pedido = ($this->pedido)(['raw_payload' => ['order_items' => [['item' => ['id' => 'MLB-VARIAVEL', 'seller_sku' => ''], 'quantity' => 2, 'unit_price' => 49.9]]]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toStartWith('anúncio MLB-VARIAVEL está ligado a um produto com mais de uma variação')
+        // SUPERADMIN: confere que o pedido segue sem venda.
+        ->and(PedidoMarketplace::withoutGlobalScopes()->find($pedido->id)->transaction_id)->toBeNull()
+        ->and(EstoqueFixture::currentStock($variavel, 0, $this->loc98))->toBe(5.0)
+        ->and(EstoqueFixture::currentStock($variavel, 1, $this->loc98))->toBe(5.0);
+});
+
+it('US-MKT-007 · anúncio sem variação num produto de variação única vira venda e baixa essa variação', function () {
+    // SUPERADMIN: fixture do anúncio ligado só ao produto de variação única.
+    Anuncio::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'account_id' => $this->conta->id, 'marketplace_id' => $this->ml->id,
+        'product_id' => $this->produto->productId, 'variation_id' => null, 'item_id_external' => 'MLB-UNICA',
+    ]);
+    $pedido = ($this->pedido)(['raw_payload' => ['order_items' => [['item' => ['id' => 'MLB-UNICA', 'seller_sku' => ''], 'quantity' => 2, 'unit_price' => 49.9]]]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK)
+        ->and(($this->saldo)())->toBe(8.0);
+});
+
+it('US-MKT-007 · SKU em dois cadastros da empresa recusa o pedido e não baixa nenhum', function () {
+    $outro = EstoqueFixture::singleProduct($this->b98);
+    EstoqueFixture::setStock($outro, 0, $this->loc98, 7.0);
+    DB::table('variations')->where('id', $outro->variations[0]['variation_id'])->update(['sub_sku' => $this->sku]);
+    $pedido = ($this->pedido)();
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toStartWith("SKU {$this->sku} está em mais de um cadastro")
+        ->and(($this->saldo)())->toBe(10.0)
+        ->and(EstoqueFixture::currentStock($outro, 0, $this->loc98))->toBe(7.0);
+});
+
+it('US-MKT-007 · a data da venda é a do pedido no ML convertida para o fuso da empresa', function () {
+    DB::table('business')->where('id', $this->b98)->update(['time_zone' => 'America/Sao_Paulo']);
+    // 10:00 em −04:00 = 14:00 UTC = 11:00 em São Paulo (−03:00, sem horário de verão desde 2019).
+    $pedido = ($this->pedido)(['raw_payload' => [
+        'date_created' => '2026-10-26T10:00:00.000-04:00',
+        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9]],
+    ]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK);
+    // SUPERADMIN: releitura da venda gravada.
+    $txId = (int) PedidoMarketplace::withoutGlobalScopes()->find($pedido->id)->transaction_id;
+
+    expect((string) DB::table('transactions')->where('id', $txId)->value('transaction_date'))->toBe('2026-10-26 11:00:00');
 });
