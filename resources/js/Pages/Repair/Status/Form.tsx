@@ -74,7 +74,7 @@ function Erro({ msg }: { msg?: string }) {
 
 export default function StatusForm({ status, job_sheets_count, tags }: Props) {
   const novo = status === null;
-  const { data, setData, post, put, processing, errors } = useForm({
+  const { data, setData, post, put, processing, errors, transform } = useForm({
     name: status?.name ?? '',
     color: status?.color ?? '#2563eb',
     sort_order: status?.sort_order == null ? '' : String(status.sort_order),
@@ -88,17 +88,17 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    const opcoes = {
-      transform: (d: typeof data) => ({
-        ...d,
-        is_completed_status: d.is_completed_status ? 1 : 0,
-        whatsapp_template_aviso: d.whatsapp_template_aviso === SEM_AVISO ? '' : d.whatsapp_template_aviso,
-      }),
-    };
+    // `transform` é método do useForm, não opção do envio: passado como opção, o Inertia ignora e o
+    // sentinela "não avisar" chegaria ao servidor.
+    transform((d) => ({
+      ...d,
+      is_completed_status: d.is_completed_status ? 1 : 0,
+      whatsapp_template_aviso: d.whatsapp_template_aviso === SEM_AVISO ? '' : d.whatsapp_template_aviso,
+    }));
     if (novo) {
-      post('/repair/status', opcoes);
+      post('/repair/status');
     } else {
-      put(`/repair/status/${status.id}`, opcoes);
+      put(`/repair/status/${status.id}`);
     }
   };
 
