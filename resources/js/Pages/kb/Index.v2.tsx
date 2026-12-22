@@ -18,6 +18,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import * as React from 'react';
@@ -444,7 +445,7 @@ function KbIndexV2(props: KbIndexProps) {
 
       {/* Search bar (always-on, separado do command palette ⌘K) + empresa ativa (NOVO-A).
           Rótulo de leitura: a troca de empresa vive no CompanyPicker da Sidebar. */}
-      <div className="flex items-center gap-3">
+      <Inline gap={3}>
       <div className="relative flex-1 min-w-0">
         <Search
           size={14}
@@ -480,7 +481,7 @@ function KbIndexV2(props: KbIndexProps) {
           Buscando em <span className="font-medium text-foreground">{props.business.name}</span>
         </p>
       ) : null}
-      </div>
+      </Inline>
 
       {/* Tri-pane */}
       <div
