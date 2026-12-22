@@ -269,6 +269,9 @@ jobs:
       - name: Produto — recusa do servidor visível no formulário (UC-PCAD-35, UC-PEDIT-38)
         run: npx vitest run tests/js/produto-erros-do-servidor.test.tsx
 
+      - name: Produto — preço na edição em massa (UC-PBULK-09)
+        run: npx vitest run tests/js/produto-edicao-em-massa-preco.test.tsx
+
       - name: Produto — avisos a conferir da migração (UC-PIDX-58)
         run: npx vitest run tests/js/produto-a-conferir.test.tsx
 

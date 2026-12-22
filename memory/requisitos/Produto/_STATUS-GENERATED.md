@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 271 |
-| UC com teste que os cita | 255 |
+| UC declarados | 272 |
+| UC com teste que os cita | 256 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -108,6 +108,7 @@ authority: generated
 | UC-PBULK-06 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-07 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-08 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-09 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PCAD-01 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-02 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-03 | Create | 🧪 aguarda veredito da lane |
