@@ -8,7 +8,7 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 ### Auditoria 2026-12-22, lote L3 (limpeza)
 
 - **REMOVE** `Config/retention.php` e `retention_days`/`retention_config` do `module.json`: anunciavam eliminação por prazo que nada executa e que a decisão [W] de 2026-07-27 proíbe.
-- **REMOVE** rota `GET /api/cms` (exemplo do gerador, sem consumidor) e a view órfã `page/show.blade.php`.
+- **REMOVE** rota `GET /api/cms` (exemplo do gerador, sem consumidor).
 
 ### Wave 28 governance FINAL — Cms polish 71-85 → ≥92 (+7pp) (2026-05-17)
 
