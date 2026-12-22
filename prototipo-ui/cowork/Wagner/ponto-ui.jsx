@@ -325,5 +325,52 @@ function PedirMotivo({ titulo, children, rotulo = "Motivo", confirmar = "Anular"
   );
 }
 
-window.PontoUI = { Pill, PillIntercorrencia, PillApuracao, PillImportacao, PillPrioridade, PillSimNao, Card, Kpi, Nota, Legal, Vazio, Tabela, Voltar, Min, Ic, usePagina, Pager, Btn, Campo, Escolha, Texto, Check, Barra, PedirMotivo };
+// Confirmação simples (sem campo) — Modal do DS no lugar do `window.confirm` nativo.
+function Confirmar({ titulo, children, confirmar = "Confirmar", onConfirmar, onCancelar }) {
+  const M = DS().Modal;
+  if (!M) return null;
+  return (
+    <M open onClose={onCancelar} title={titulo} width={480}
+      footer={<><Btn onClick={onCancelar}>Cancelar</Btn><Btn primary onClick={onConfirmar}>{confirmar}</Btn></>}>
+      {children}
+    </M>
+  );
+}
+
+// Situação da competência lida da fonte única (PONTO.situacao) e atualizada quando outra aba
+// fecha ou consolida o mês. Devolve "aberto" | "consolidado" | "fechado".
+function useSituacao(mes) {
+  const [s, setS] = React.useState(() => P().situacao(mes));
+  React.useEffect(() => {
+    setS(P().situacao(mes));
+    const on = (e) => { if (!e.detail || e.detail.mes === mes) setS(P().situacao(mes)); };
+    window.addEventListener("pt-situacao", on);
+    return () => window.removeEventListener("pt-situacao", on);
+  }, [mes]);
+  return s;
+}
+
+// Estados da TELA inteira (não de tabela): carregando, erro e sem permissão. Sempre POR QUE +
+// O QUE FAZER. O shell escolhe qual mostrar; a rota `pt-<aba>@<estado>` deixa ver cada um.
+const ESTADOS_TELA = {
+  carregando: null,
+  erro: { variante: "error", icon: "alert", titulo: "Não deu pra carregar o Ponto",
+    texto: "O servidor não respondeu. Nada foi perdido: as marcações ficam no REP-P e na fila até a apuração voltar." },
+  "sem-permissao": { variante: "no-perm", icon: "lock", titulo: "Você não tem acesso a esta tela",
+    texto: "A permissão desta área é dada pelo administrador da empresa em Usuários › Perfis. Peça a ele." },
+};
+function EstadoTela({ estado, onTentar }) {
+  const { Skeleton } = DS();
+  if (estado === "carregando") return (
+    <div aria-busy="true" aria-label="Carregando" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {Skeleton ? <><div className="pt-kpis">{[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="card" />)}</div><Skeleton variant="card" /></> : <p>Carregando…</p>}
+    </div>
+  );
+  const e = ESTADOS_TELA[estado];
+  if (!e) return null;
+  return <Vazio variante={e.variante} icon={e.icon} titulo={e.titulo}
+    acao={estado === "erro" && onTentar ? <Btn primary onClick={onTentar}>Tentar de novo</Btn> : null}>{e.texto}</Vazio>;
+}
+
+window.PontoUI = { Pill, PillIntercorrencia, PillApuracao, PillImportacao, PillPrioridade, PillSimNao, Card, Kpi, Nota, Legal, Vazio, Tabela, Voltar, Min, Ic, usePagina, Pager, Btn, Campo, Escolha, Texto, Check, Barra, PedirMotivo, Confirmar, useSituacao, EstadoTela };
 })();

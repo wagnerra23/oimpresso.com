@@ -116,14 +116,18 @@ const PASSOS = [
   { id: "arquivos", label: "AFD / AEJ — em Relatórios" },
 ];
 
-function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrencias }) {
+// `podeFechar` = permissão `ponto.fechar` (D1 [W] 2026-09-14: permissão própria). Quem não a tem
+// vê a pré-checagem e os totais, mas não consolida nem fecha.
+function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrencias, podeFechar = true }) {
   const D = P();
-  const { Card, Kpi, Tabela, Vazio, Nota, Legal, Pill, Ic } = U();
-  const chave = "oimpresso.ponto.fechamento." + mes;
-  const [estado, setEstado] = useState(() => { try { return localStorage.getItem(chave) || (mes === D.MES ? "aberto" : "fechado"); } catch (e) { return "aberto"; } });
+  const { Card, Kpi, Tabela, Vazio, Nota, Legal, Pill, Ic, Confirmar, useSituacao } = U();
+  // A situação vem da fonte única (PONTO.situacao): Espelho, Banco de horas e Intercorrências
+  // leem a mesma e travam a edição quando o mês fecha.
+  const estado = useSituacao(mes);
   const [excecoes, setExcecoes] = useState(0);
-  useEffect(() => { try { setEstado(localStorage.getItem(chave) || (mes === D.MES ? "aberto" : "fechado")); } catch (e) {} setExcecoes(0); }, [mes]);
-  const mudar = (e, msg, tom) => { setEstado(e); try { localStorage.setItem(chave, e); } catch (x) {} avisar(msg, tom); };
+  const [pergunta, setPergunta] = useState(null); // "aceitar" | "fechar" → Modal do DS
+  useEffect(() => { setExcecoes(0); setPergunta(null); }, [mes]);
+  const mudar = (e, msg, tom) => { D.definirSituacao(mes, e); setPergunta(null); avisar(msg, tom); };
 
   const comp = D.comp(mes);
   const daComp = (br) => { // "dd/mm/aaaa" ou "dd/mm/aaaa hh:mm" dentro da competência
@@ -166,25 +170,20 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
             </Pill>
           </div></div>
         
-        {estado === "aberto" && <>
+        {estado === "aberto" && podeFechar && <>
           {graves.length > 0 &&
             <window.PtBtn  title="Consolida registrando os bloqueios aceitos, com o seu nome e a data (não há assinatura digital — D2 [W] 2026-09-14)"
-              onClick={() => {
-                const n = graves.reduce((s, b) => s + b.n, 0);
-                if (!window.confirm("Consolidar " + comp.extenso + " aceitando " + n + " bloqueios?\n\nEles ficam registrados no fechamento com o seu nome e a data. NÃO há assinatura digital — caminho para quando o mês precisa fechar e a pendência será tratada depois.")) return;
-                setExcecoes(n);
-                mudar("consolidado", "Consolidada aceitando " + n + " bloqueios — ficam registrados no fechamento com nome e data.", "warn");
-              }}>Consolidar aceitando os bloqueios</window.PtBtn>}
+              onClick={() => setPergunta("aceitar")}>Consolidar aceitando os bloqueios</window.PtBtn>}
           <window.PtBtn primary disabled={graves.length > 0}
             title={graves.length ? "Resolva os bloqueios graves — ou consolide aceitando-os" : "Consolida a apuração do mês"}
             onClick={() => { setExcecoes(0); mudar("consolidado", "Apuração consolidada — dias passam a CONSOLIDADO e o espelho vira base do fechamento.", "ok"); }}>
             <Ic name="check" />Consolidar apuração
           </window.PtBtn>
         </>}
-        {estado === "consolidado" && <>
+        {estado === "consolidado" && podeFechar && <>
           {/* D1 ([W] 2026-09-14): "Reabrir" NÃO existe na v1 — reabrir competência tem consequência em
               fiscalização. Depois de consolidada, correção entra por anulação com trilha de auditoria. */}
-          <window.PtBtn primary onClick={() => { if (window.confirm("Fechar " + D.comp(mes).extenso + "? Depois disso a marcação só muda por anulação com trilha de auditoria.")) mudar("fechado", "Competência fechada — edição travada, só anulação com auditoria.", "ok"); }}>
+          <window.PtBtn primary onClick={() => setPergunta("fechar")}>
             <Ic name="lock" />Fechar competência
           </window.PtBtn>
         </>}
@@ -202,6 +201,21 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
         ))}
       </div>
 
+      {!podeFechar && estado !== "fechado" &&
+        <Nota tom="info" icon="lock" titulo="Você pode conferir, mas não fechar" contrato="fechamento-sem-permissao">
+          Consolidar e fechar a competência exige a permissão <b>Fechar competência</b> (<span className="mono">ponto.fechar</span>), dada em Usuários › Perfis.
+          A pré-checagem e os totais abaixo ficam visíveis para você resolver os bloqueios.
+        </Nota>}
+      {pergunta === "aceitar" &&
+        <Confirmar titulo={"Consolidar " + comp.extenso + " aceitando os bloqueios?"} confirmar="Consolidar assim mesmo" onCancelar={() => setPergunta(null)}
+          onConfirmar={() => { const n = graves.reduce((s, b) => s + b.n, 0); setExcecoes(n); mudar("consolidado", "Consolidada aceitando " + n + " bloqueios — ficam registrados no fechamento com nome e data.", "warn"); }}>
+          Os {graves.reduce((s, b) => s + b.n, 0)} bloqueios ficam registrados no fechamento com o seu nome e a data. <b>Não há assinatura digital</b> (D2): é o caminho para quando o mês precisa fechar e a pendência será tratada depois.
+        </Confirmar>}
+      {pergunta === "fechar" &&
+        <Confirmar titulo={"Fechar " + comp.extenso + "?"} confirmar="Fechar competência" onCancelar={() => setPergunta(null)}
+          onConfirmar={() => mudar("fechado", "Competência fechada — banco de horas e intercorrências do mês travados; marcação só por anulação com auditoria.", "ok")}>
+          A competência não reabre (D1). Depois disso, banco de horas e intercorrências do mês ficam travados, e a marcação só muda por <b>anulação + marcação nova</b>, que entram como ajuste pós-fechamento com autor e motivo.
+        </Confirmar>}
       {estado === "consolidado" && excecoes > 0 &&
         <Nota tom="warn" titulo={excecoes + (excecoes === 1 ? " bloqueio aceito na consolidação" : " bloqueios aceitos na consolidação")}>
           Registrados com o nome de Wagner Ramos e a data 20/08/2026 — <b>sem assinatura digital</b> (D2 [W] 2026-09-14).
@@ -209,7 +223,7 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
         </Nota>}
       {estado === "fechado" &&
         <Nota tom="ok" titulo={"Competência " + comp.extenso + " fechada"}>
-          Marcação, apuração e banco de horas do mês estão travados. Correção agora é <b>anulação + nova marcação</b>, com NSR próprio e registro de auditoria — nunca edição da original.
+          Apuração, banco de horas e intercorrências do mês estão travados. Marcação errada se corrige no espelho por <b>anulação + marcação nova</b>, com NSR próprio, autor e motivo: o dia passa a <b>Ajustado</b> e a competência não reabre (D1). A original nunca é editada.
         </Nota>}
 
       <div className="pt-cols-2">
