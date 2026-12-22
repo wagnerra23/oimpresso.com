@@ -1578,7 +1578,7 @@ function AttachOSDialog({ article, onPick, onClose }) {
             <small>Anexar artigo</small>
             <h3>Escolha a OS</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-composer-body">
           <label>
