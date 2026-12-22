@@ -1002,6 +1002,11 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])
         ->whereNumber('id')
         ->name('sells.create-v3.cliente-dados');
+    // Aba Tributação do detalhe do item (UC-V407): só lê a prévia dos impostos do produto do
+    // business da sessão, pela mesma montagem da NF-e. Não grava e não muda o total da venda.
+    Route::get('/sells/create-v3/produtos/{id}/impostos', [\App\Http\Controllers\SellsV3Controller::class, 'impostosDoItem'])
+        ->whereNumber('id')
+        ->name('sells.create-v3.impostos-do-item');
     // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
     // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
     // Sem flag: ligado para todas as empresas ([W] 2026-12-13).

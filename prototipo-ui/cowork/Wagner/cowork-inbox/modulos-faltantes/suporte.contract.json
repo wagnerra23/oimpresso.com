@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de Tela (ADR 0286) do Modo Suporte (ADR 0305/0308/0309). Três vistas: empresas · visão · log.",
   "tela": "Suporte/{Empresas,Visao,Log}",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/suporte-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/suporte-page.jsx",
   "alvo": [
     "resources/js/Pages/Suporte/Empresas.tsx",
     "resources/js/Pages/Suporte/Visao.tsx",
