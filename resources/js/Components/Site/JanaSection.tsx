@@ -2,7 +2,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 
 // Texto e provas em memory/requisitos/Cms/TEXTOS-DE-VENDA.md §3.4. Mudou aqui, muda lá.
-export const JANA_BENEFICIOS = [
+const JANA_BENEFICIOS = [
   'Resumo da manhã no celular, com as decisões do dia',
   'Lembrete de cobrança pronto, esperando o seu sim',
   'Mudou de ideia? Dá para desfazer',
@@ -24,7 +24,7 @@ export default function JanaSection() {
           <p className="mt-4 text-base text-muted-foreground">
             A Jana olha as contas e deixa o trabalho pronto. Quem decide é você.
           </p>
-          <ul role="list" className="mt-6 space-y-3 text-sm text-foreground">
+          <ul className="mt-6 space-y-3 text-sm text-foreground">
             {JANA_BENEFICIOS.map((b) => (
               <Inline key={b} asChild gap={3} align="start">
                 <li>
