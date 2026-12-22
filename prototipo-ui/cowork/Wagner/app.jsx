@@ -877,6 +877,8 @@ function App() {
   if (route === "oficina-aprovacao-publica") content = <window.OficinaAprovacaoPublica />;else
   // Cards novos da Nova compra/edição/detalhe (proposta de forma antes do cutover das Blades).
   if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
+  // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
+  if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
