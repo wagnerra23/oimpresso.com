@@ -33,19 +33,21 @@ import { cn } from '@/Lib/utils';
 import { Select, plural, tomDaAssinatura } from '../_components/assinatura';
 import {
   AvisoConferir,
-  linhasDeUso,
-  maquinasEVersao,
   SecaoOffice,
   SeloDoSistema,
   SituacaoDaAssinatura,
   SituacaoDaLicenca,
   SituacaoDeUso,
+} from './_components/SistemaDoCliente';
+import {
+  linhasDeUso,
+  maquinasEVersao,
   textoDePessoas,
   type Maquinas,
   type Pessoas,
   type Sinal,
   type Sistema,
-} from './_components/SistemaDoCliente';
+} from './_components/sistema';
 import {
   Linha,
   Secao,
