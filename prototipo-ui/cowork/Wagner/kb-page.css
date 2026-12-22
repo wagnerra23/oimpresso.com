@@ -2979,10 +2979,10 @@
 
 /* ── Estados do protótipo (lote 6.3 · auditoria KB 2026-12-22) ──
    Leitor sem papel de editor, toast de erro, conflito de versão, erro de imagem e conteúdo longo. */
-.kb-readonly { font-size: var(--fs-2); color: var(--text-mute); }
+.kb-readonly { font-size: var(--fs-3); color: var(--text-mute); }
 .kb-toast.bad { background: var(--neg); }
 .kb-conflict-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.kb-conflict-acts small { color: var(--text-mute); font-size: var(--fs-2); }
+.kb-conflict-acts small { color: var(--text-mute); font-size: var(--fs-3); }
 .kb-block-image-err { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; font-size: var(--fs-3);
   background: var(--neg-soft); color: var(--neg); }
 .kb-art-h h2, .kb-art-body, .kb-row h3 { overflow-wrap: anywhere; }
