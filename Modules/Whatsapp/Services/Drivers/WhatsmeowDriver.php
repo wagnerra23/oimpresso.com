@@ -556,6 +556,8 @@ class WhatsmeowDriver implements DriverInterface
         if ($response->successful()) {
             $messageId = $response->json('Id')
                 ?? $response->json('Data.Id')
+                ?? $response->json('data.Id') // envelope real do WuzAPI: {code, data: {...}, success}
+                ?? $this->idDeEnvio
                 ?? Str::uuid()->toString();
 
             return WhatsappSendResult::ok((string) $messageId);
