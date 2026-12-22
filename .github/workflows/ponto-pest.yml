@@ -399,6 +399,7 @@ jobs:
             Modules/Ponto/Tests/Feature/LicencaAbonaDiaContratoTest.php \
             Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php \
             Modules/Ponto/Tests/Feature/MarcacaoServiceTest.php \
+            Modules/Ponto/Tests/Feature/MarcacoesAppendOnlyTriggerTest.php \
             Modules/Ponto/Tests/Feature/ModuleManagerTest.php \
             Modules/Ponto/Tests/Feature/ModuleSpecBranchPresenceTest.php \
             Modules/Ponto/Tests/Feature/MultiTenantAppendOnlyTest.php \

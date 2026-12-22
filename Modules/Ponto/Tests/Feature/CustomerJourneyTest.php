@@ -47,24 +47,12 @@ beforeEach(function () {
     }
 });
 
-afterEach(function () {
-    // Cleanup append-only — drop trigger temporariamente se permitido
-    try {
-        DB::unprepared('DROP TRIGGER IF EXISTS trg_ponto_marcacoes_no_delete');
-        DB::table('ponto_marcacoes')->where('ip', PONTO_JOURNEY_MARKER)->delete();
-        DB::unprepared(<<<SQL
-            CREATE TRIGGER trg_ponto_marcacoes_no_delete
-            BEFORE DELETE ON ponto_marcacoes
-            FOR EACH ROW
-            BEGIN
-                SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'ponto_marcacoes e append-only (Portaria 671/2021).';
-            END;
-        SQL);
-    } catch (\Throwable $e) {
-        // Sem permissão DROP TRIGGER — deixa marker isolar
-    }
-});
+// Sem limpeza de `ponto_marcacoes`: a tabela é append-only por lei (Portaria MTP 671/2021) e
+// os triggers de imutabilidade não se derrubam em teste. Até 2026-12-22 havia aqui um
+// `afterEach` que fazia `DROP TRIGGER`, apagava e recriava dentro de um `try/catch` que
+// engolia a falha da recriação — se o CREATE falhasse, a base ficava sem a defesa, em
+// silêncio. As linhas levam o marcador de IP e os asserts usam os ids inseridos no caso.
+// Guard: MarcacoesAppendOnlyTriggerTest.
 
 // ============================================================================
 // Helpers
@@ -113,10 +101,11 @@ it('jornada funcionário — bate 4 marcações (entrada/almoço in/almoço out/
     $saidaId        = batePontoJourney(PONTO_BIZ_JOURNEY, $colabId, Marcacao::TIPO_SAIDA,         "{$hoje} 17:00:00");
 
     // Consulta "dashboard funcionário" — todas marcações do dia
+    // Pelos ids deste caso: sem limpeza, linhas com o marcador de runs anteriores ficam.
     $marcacoesHoje = DB::table('ponto_marcacoes')
         ->where('business_id', PONTO_BIZ_JOURNEY)
         ->where('colaborador_config_id', $colabId)
-        ->where('ip', PONTO_JOURNEY_MARKER)
+        ->whereIn('id', [$entradaId, $almocoInicioId, $almocoFimId, $saidaId])
         ->orderBy('momento')
         ->get();
 
