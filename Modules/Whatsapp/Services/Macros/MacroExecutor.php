@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Macros;
 
+use App\User;
 use App\Util\OtelHelper;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
@@ -252,6 +253,14 @@ class MacroExecutor
                     }
                     $assignTo = $assignTo !== null ? (int) $assignTo : null;
                     if ($assignTo !== null && $assignTo <= 0) {
+                        break;
+                    }
+                    // Tier 0: atendente deve pertencer ao mesmo business (paridade com InboxController::assign)
+                    if ($assignTo !== null && ! User::query()
+                        ->where('business_id', $businessId)
+                        ->whereNull('deleted_at')
+                        ->where('id', $assignTo)
+                        ->exists()) {
                         break;
                     }
                     $conversation->forceFill(['assigned_user_id' => $assignTo])->save();
