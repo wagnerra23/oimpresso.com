@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/integra-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Configuracao]
-  divergence_from_blueprint: "aceita troca das chaves (só administrador); sincronização automática só liga/desliga; sem testar conexão"
+  divergence_from_blueprint: "aceita troca das chaves (só quem tem a permissão woocommerce.access_woocommerce_api_settings); sincronização automática só liga/desliga; sem testar conexão"
 related_runbook: memory/requisitos/Woocommerce/RUNBOOK-configuracao.md
 ---
 
