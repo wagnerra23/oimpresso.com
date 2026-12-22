@@ -148,6 +148,7 @@ jobs:
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
             Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php \
             Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php \
+            Modules/Essentials/Tests/Feature/LocalVerbaTipoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
