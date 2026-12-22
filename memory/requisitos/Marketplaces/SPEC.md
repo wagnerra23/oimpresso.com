@@ -187,7 +187,7 @@ marketplace_id INT NOT NULL FK,
 order_id_external VARCHAR(255) NOT NULL,  -- ML order_id, Shopee ordersn, Amazon AmazonOrderId
 transaction_id INT NULL FK transactions,  -- vinculado ao registro UltimatePOS (criado por Listener)
 status_external VARCHAR(100),  -- 'paid', 'shipped', 'delivered', 'cancelled' (varia per marketplace)
-buyer_external JSON,  -- {nickname, email_hash, phone_hash} — PII REDACTED, hash em PR/log
+buyer_external LONGTEXT,  -- {id, nickname, documento, uf, destinatario} CIFRADO em repouso (APP_KEY); a NF-e precisa do documento, por isso não é hash. Nunca em PR/log/tela
 total_amount DECIMAL(15,4),
 total_fee DECIMAL(15,4),  -- taxa marketplace
 shipping_cost DECIMAL(15,4),
@@ -198,7 +198,7 @@ date_created_external DATETIME,
 date_closed_external DATETIME NULL,
 money_release_date DATETIME NULL,  -- ML: quando vendedor recebe split
 margin_real DECIMAL(15,4) GENERATED,  -- total - fee - shipping_cost - cost_of_goods
-raw_payload JSON,  -- snapshot completo webhook (audit trail)
+raw_payload LONGTEXT,  -- pedido inteiro do marketplace, CIFRADO em repouso (traz o comprador)
 processed_at DATETIME,
 created_at, updated_at,
 UNIQUE (business_id, marketplace_id, order_id_external),
