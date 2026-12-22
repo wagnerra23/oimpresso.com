@@ -25,8 +25,9 @@ use Spatie\Activitylog\Facades\LogBatch;
  *  - HITL escalation Wagner (severity=critical health narratives)
  *
  * Multi-tenant Tier 0 ([ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)):
- * O método `register()` sempre injeta `business_id` no event payload (auto-resolvido
- * via session ou param explícito pra jobs assíncronos).
+ * O método `register()` sempre injeta `business_id` no event payload. Quem chama passa a empresa
+ * explicitamente (NULL só para evento da plataforma); não há mais fallback para a sessão, que em
+ * fila e CLI gravava NULL em silêncio.
  *
  * Custo IA tracking ([ADR 0094](../../../memory/decisions/0094-constituicao-v2-7-camadas-8-principios.md) §4):
  * Eventos com `cost_brl_cents` viram entries em `jana_audit_log`/activitylog
@@ -39,16 +40,23 @@ class JanaAuditService
      *
      * @param  string  $eventKey   slug do evento (ex 'memoria.fato.esquecer', 'config.retention.changed')
      * @param  array<string, mixed>  $payload   shape arbitrário — viralizado em JSON
-     * @param  int|null  $businessId  override pra job assíncrono; default session()
+     * @param  int|null  $businessId  OBRIGATÓRIO. A empresa do evento; NULL só para evento da
+     *                               plataforma inteira (ex.: purge de entidade sem empresa).
+     *                               Não cai mais para session()/Auth: em fila e CLI não há sessão,
+     *                               e o fallback gravava business_id NULL em silêncio (auditoria
+     *                               Jana 2026-12-22, P4.2).
      * @param  string  $severity  info|warning|critical
      */
     public function register(
         string $eventKey,
-        array $payload = [],
-        ?int $businessId = null,
+        array $payload,
+        ?int $businessId,
         string $severity = 'info',
     ): void {
-        $bizId = $businessId ?? session()->get('user.business_id') ?? optional(Auth::user())->business_id;
+        if ($businessId !== null && $businessId <= 0) {
+            throw new \InvalidArgumentException("JanaAuditService: business_id inválido ({$businessId}) no evento {$eventKey}.");
+        }
+        $bizId = $businessId;
         $userId = Auth::id();
 
         $enriched = array_merge($payload, [
@@ -87,7 +95,7 @@ class JanaAuditService
     public function lgpdEliminacao(
         string $entidade,
         int $entityId,
-        ?int $businessId = null,
+        ?int $businessId,
         string $motivo = 'titular_request',
     ): void {
         $this->register('lgpd.eliminacao', [
@@ -105,7 +113,7 @@ class JanaAuditService
         int $tokensIn,
         int $tokensOut,
         float $custoBrl,
-        ?int $businessId = null,
+        ?int $businessId,
     ): void {
         $severity = $custoBrl >= 0.50 ? 'warning' : 'info';
 
@@ -122,8 +130,8 @@ class JanaAuditService
      */
     public function superadminOverride(
         string $acao,
-        array $contexto = [],
-        ?int $businessId = null,
+        array $contexto,
+        ?int $businessId,
     ): void {
         $this->register('superadmin.override', array_merge($contexto, [
             'acao' => $acao,
