@@ -92,13 +92,12 @@ describe('Onda 9 — CSS escopado', function () {
         expect($css)->toContain('.fin-resume-btn');
     });
 
-    it('Tom IA roxo (oklch hue 280) + estado "copied" verde', function () {
+    it('Tom IA na cor primária do DS + estado "copied" verde', function () {
         $css = file_get_contents(FIN_CSS_9);
-        // Hue 280 IA accent (consistent com .fin-btn-ai)
-        expect($css)->toContain('oklch(0.30 0.10 280)');
+        // Cor do DS, com par escuro, no lugar do roxo fixo (#12967).
+        expect($css)->toMatch('/\.fin-resume-h h2 \{[^}]*color: var\(--color-primary\);/');
         // Estado copied verde (feedback ok)
-        expect($css)->toContain('.fin-resume-btn.primary.copied');
-        expect($css)->toContain('oklch(0.42 0.18 145)');
+        expect($css)->toMatch('/\.fin-resume-btn\.primary\.copied \{\s*background: var\(--color-success\);/');
     });
 });
 
