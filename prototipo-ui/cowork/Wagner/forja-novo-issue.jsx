@@ -14,7 +14,7 @@ function ForjaNewIssue({ onCreate, onClose }) {
   const create = () => {
     if (!title.trim()) return;
     onCreate({
-      id: "FORJA-" + (143 + Math.floor(Math.random() * 50)),
+      id: "T-" + (143 + Math.floor(Math.random() * 50)),
       frescor: "inferido", titulo: title.trim(), tipo: val("tipo"), prio: "P2", fase: val("fase"), estado: "triagem",
       assignee: val("assignee"), onda: val("onda"), modulo: "Sistema", origem: "agente_mcp",
       vinculos: [], bloqueado_por: [], desc: "Proposto via auto-sugest — vai pra Triagem; analista enriquece, [W] aprova.",
@@ -38,10 +38,10 @@ function ForjaNewIssue({ onCreate, onClose }) {
   return (
     <div className="fj-pal-back" onClick={onClose}>
       <div className="fj-new" onClick={e => e.stopPropagation()}>
-        <div className="fj-new-head"><span className="fj-ia-spark">✦</span><b>Novo issue</b><span className="fj-new-note">auto-sugest revisável · IA propõe, você decide</span><button className="icon-btn" onClick={onClose}><I.x size={13}/></button></div>
+        <div className="fj-new-head"><span className="fj-ia-spark">✦</span><b>Nova tarefa</b><span className="fj-new-note">A IA sugere o resto, você confere</span><button className="icon-btn" onClick={onClose}><I.x size={13}/></button></div>
         <div className="fj-new-body">
           <input ref={inRef} className="fj-new-title" value={title} onChange={e => setTitle(e.target.value)}
-                 placeholder="Título do issue…  (ex.: 'gate de cor crua no e2e')" onKeyDown={e => e.key === "Enter" && create()}/>
+                 placeholder="O que precisa ser feito?" onKeyDown={e => e.key === "Enter" && create()}/>
           <Chip field="tipo" options={Object.entries(TYPES).map(([k, v]) => ({ k, label: v.label }))} render={o => o.label}/>
           <Chip field="fase" options={PHASES.map(p => ({ k: p.id, label: p.id }))} render={o => o.label}/>
           <Chip field="assignee" options={Object.keys(ACTORS).map(k => ({ k }))} render={o => "[" + o.k + "]"}/>

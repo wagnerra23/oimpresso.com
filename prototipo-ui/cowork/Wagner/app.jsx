@@ -990,7 +990,8 @@ function App() {
   if (route === "conn-docs") content = <window.ConnectorPage view="docs" />;else
   if (route === "conn-saude") content = <window.ConnectorPage view="saude" />;else
   if (route === "conn-modulo") content = <window.ConnectorPage view="modulo" />;else
-  if (route === "projects" || route === "teammcp") content = <window.ForjaPage />;
+  if (route === "projects" || route === "teammcp") content = <window.ForjaPage modo="equipe" />;else
+  if (route === "manutencao") content = <window.ForjaPage modo="manutencao" />;
   else if (route === "superadmin") content = <window.SuperadminPage view="visao" />;else
   if (route === "sa-negocios") content = <window.SuperadminPage view="negocios" />;else
   if (route === "sa-assinaturas") content = <window.SuperadminPage view="assinaturas" />;else

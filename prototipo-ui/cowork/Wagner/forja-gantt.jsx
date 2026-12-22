@@ -48,7 +48,7 @@ function FjGanttView({ issues, onOpen }) {
   }, [drag, issues, shift]);
   return (
     <div className="fj-gantt">
-      <p className="fj-quadro-ancora"><b>O que vence esta semana e o que está bloqueando o quê.</b> Barras por módulo, progresso pelo status; arraste a barra pra reagendar <b>o prazo</b> (só o prazo — início é do ciclo de vida). Clique abre o detalhe.</p>
+      <p className="fj-quadro-ancora">O que vence esta semana, por módulo. Arraste a barra para mudar o prazo; clique para abrir.</p>
       <div className="fj-g-scale"><span className="fj-g-lbl"/><div className="fj-g-days">{dias.map(x => <span key={x.k} className={"fj-g-day" + (x.dow === 0 || x.dow === 6 ? " fds" : "") + (x.dow === 1 ? " seg" : "") + (x.k === -FJ_G_INI ? " hoje" : "")} title={x.d.toLocaleDateString("pt-BR")}>{x.dd}</span>)}</div></div>
       <div className="fj-g-body">
         {grupos.map(([mod, list]) => {

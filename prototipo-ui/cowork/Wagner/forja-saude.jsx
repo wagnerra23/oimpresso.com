@@ -23,7 +23,7 @@ function FjSaudeView({ issues, onDrill, rules, onToggleRule }) {
   ];
   return (
     <div className="fj-saude">
-      <div className="fj-mcp-intro">Semáforo do loop, alimentado pelo que já existe (memory-health · baselines de gate · frescor). <b>Cada métrica linka a uma ação</b> — nada decorativo.</div>
+      <div className="fj-mcp-intro">Como está a oficina do sistema. Cada número abre a lista que explica ele.</div>
       <div className="fj-saude-grid">
         {metrics.map(m => (
           <div key={m.label} className={"fj-metric fj-metric-" + m.st}>

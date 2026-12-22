@@ -34,7 +34,7 @@ function FjListaView({ ctx }) {
                   {!isC && items.map(({ i: issue, sub }) => {
                     const idx = flat.indexOf(issue);
                     const kids = kidsOf[issue.id];
-                    return <FjIssueRow key={(sub ? "s-" : "") + issue.id} issue={issue} active={idx === sel} fav={fav.has(issue.id)} onFav={toggleFav}
+                    return <FjIssueRow semSituacao={groupBy === "status"} key={(sub ? "s-" : "") + issue.id} issue={issue} active={idx === sel} fav={fav.has(issue.id)} onFav={toggleFav}
                       selected={selected.has(issue.id)} onSelect={toggleSel} pinned={pin.has(issue.id)} onPin={togglePin}
                       rankWhy={pin.has(issue.id) ? "fixado no topo por você" : fjWhyRank(issue, blocksCount[issue.id])}
                       kids={sub ? null : kids} expanded={expanded.has(issue.id)} onExpand={toggleExpand} sub={sub}
@@ -45,7 +45,7 @@ function FjListaView({ ctx }) {
             })}
             {filtered.length === 0 && (
               <div className="fj-empty">
-                <p>Nenhum issue casa com o filtro.</p>
+                <p>Nenhuma tarefa com esse filtro.</p>
                 <button className="os-btn ghost" onClick={() => setIaPanel({ mode: "ask" })}><span className="fj-ia-spark">✦</span>Perguntar à memória sobre isso</button>
               </div>
             )}
@@ -69,11 +69,10 @@ function FjListaView({ ctx }) {
             </div>
           )}
           <div className="fj-totalbar">
-            <span><b>{totals.n}</b> issues</span>
-            <span><b>{totals.p0}</b> P0</span>
-            <span><b>{totals.blocked}</b> bloqueados</span>
-            <span className="fj-total-warn"><b>{totals.inferido}</b> não-verificados</span>
-            <span className="fj-total-rank" title="Score = prioridade × tempo parado × quantos issues destrava. Bloqueado desce. Fixado fura a fila.">ordem: automática{pin.size > 0 && <b> + {pin.size} fixado{pin.size > 1 ? "s" : ""}</b>}</span>
+            <span><b>{totals.n}</b> tarefas</span>
+            <span><b>{totals.p0}</b> urgentes</span>
+            <span><b>{totals.blocked}</b> paradas</span>
+            <span className="fj-total-rank" title="Sobe o que é mais urgente, está parado há mais tempo e destrava outras tarefas. O que você fixa fica no topo.">ordem: automática{pin.size > 0 && <b> + {pin.size} fixado{pin.size > 1 ? "s" : ""}</b>}</span>
             <span className="fj-total-hint"><kbd>j</kbd><kbd>k</kbd> navega · <kbd>↵</kbd> abre · <kbd>?</kbd> atalhos</span>
           </div>
         </React.Fragment>

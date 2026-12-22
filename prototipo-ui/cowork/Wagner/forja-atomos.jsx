@@ -7,6 +7,7 @@ const FJ_PRIO = {
   P2: { hue: 295, label: "P2" }, P3: { hue: 250, label: "P3" },
 };
 const FJ_GROUPS = [
+  { id: "status", label: "Situação" },
   { id: "onda", label: "Onda" }, { id: "frente", label: "Frente" }, { id: "fase", label: "Fase" },
   { id: "assignee", label: "Papel" }, { id: "prio", label: "Prioridade" },
   { id: "modulo", label: "Módulo" },
@@ -99,11 +100,12 @@ function FjStatusPill({ s }) {
 const FJ_AGENTES_NOME = ["claude-cc", "claude-code", "claude-design", "claude-a11y", "claude-analista"];
 function FjLockIco() { return <svg className="fj-lockico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-label="bloqueada"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>; }
 function FjOwnerSeal({ issue, showName }) {
-  if (issue.assignee && window.FORJA.ACTORS[issue.assignee]) return <FjRoleBadge role={issue.assignee} showName={showName}/>;
-  const o = issue.ownerNome;
-  if (!o) return <span className="fj-owner vazio">—</span>;
+  const papel = window.FORJA.ACTORS[issue.assignee];
+  if (papel && showName) return <FjRoleBadge role={issue.assignee} showName/>;
+  const o = papel ? (papel.kind === "agent" ? "claude-code" : "wagner") : issue.ownerNome;
+  if (!o) return <span className="fj-owner vazio">Sem dono</span>;
   const ag = FJ_AGENTES_NOME.includes(o);
-  return <span className={"fj-owner" + (ag ? " agente" : "")} title={(ag ? "Agente: " : "Humano: ") + o}>{ag ? <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg> : <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/></svg>}{o}</span>;
+  return <span className={"fj-owner" + (ag ? " agente" : "")} title={(ag ? "Agente: " : "Humano: ") + o}>{ag ? <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg> : <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/></svg>}{ag ? "Claude" : o.charAt(0).toUpperCase() + o.slice(1)}</span>;
 }
 function FjStar({ on, onClick }) {
   return <button className={"fj-star" + (on ? " on" : "")} onClick={(e) => { e.stopPropagation(); onClick(); }} title={on ? "Desfavoritar" : "Favoritar"} aria-label="Favoritar">
@@ -128,7 +130,7 @@ function FjEpicRoll({ kids }) {
   );
 }
 
-function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pinned, onPin, rankWhy, kids, expanded, onExpand, sub }) {
+function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pinned, onPin, rankWhy, kids, expanded, onExpand, sub, semSituacao }) {
   const prio = FJ_PRIO[issue.prio];
   return (
     <div className={"fj-row" + (active ? " active" : "") + (selected ? " sel" : "") + (pinned ? " pinned" : "") + (sub ? " sub" : "")} onClick={onClick}>
@@ -144,12 +146,10 @@ function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pi
       {(issue.tam || issue.estimate_h) && <span className="fj-tam" title="Esforço — tamanho relativo ou horas estimadas">{issue.tam || issue.estimate_h + "h"}</span>}
       {kids && kids.length > 0 && <FjEpicRoll kids={kids}/>}
       <span className="fj-row-mid">
-        {issue.vinculos.slice(0, 2).map((v, i) => <FjVincChip key={i} k={v.k} v={v.v}/>)}
         <span className="fj-mod">{issue.modulo}</span>
       </span>
       {(issue.bloqueado_por || []).length > 0 && <FjLockIco/>}
-      {issue.frescor && <FjFrescorPill issue={issue}/>}
-      {issue.fase ? <FjPhaseBadge fase={issue.fase}/> : <FjStatusPill s={issue.exec}/>}
+      {!semSituacao && <FjStatusPill s={issue.exec}/>}
       <FjOwnerSeal issue={issue}/>
       <FjPin on={pinned} onClick={() => onPin(issue.id)}/>
       <FjStar on={fav} onClick={() => onFav(issue.id)}/>

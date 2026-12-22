@@ -37,7 +37,7 @@ function FjKanbanView({ issues, eixo, onOpen, onMove, onMoveExec, fav, onFav }) 
     <div className="fj-quadro-wrap">
       <p className="fj-quadro-ancora">{fases
         ? <React.Fragment><b>O ciclo de vida de cada tela, do brief à acessibilidade.</b> Cada card avança da esquerda pra direita conforme o protocolo formaliza a fase (F0 → F3.5); no merge (F4) ele sai do quadro e vira entrada no changelog.{fora > 0 && <span> <b>{fora}</b> issue(s) sem fase (infra · gate · ADR) vivem no eixo Execução.</span>}</React.Fragment>
-        : <React.Fragment><b>Execução de todo o trabalho — visual ou não.</b> As 4 colunas ativas do canon (A fazer → Fazendo → Revisão → Concluído); Backlog e Bloqueada não são colunas — ficam na Lista, via KPI-filtro. Arraste = muda status (registra mcp_task_events).</React.Fragment>}</p>
+        : <React.Fragment>Arraste para mudar a situação. O que está parado ou ficou para depois aparece na Lista.</React.Fragment>}</p>
       <div className="fj-kanban">
         {cols.map(c => {
           const items = pool.filter(i => fases ? i.fase === c.id : (i.exec || "backlog") === c.id);

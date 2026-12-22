@@ -51,6 +51,8 @@
 .vdc-item.fechado .vdc-item-t{font-weight:400;color:var(--text-dim)}
 .vdc-item-m{display:block;margin-top:4px;font-size:12px;color:var(--text-dim)}
 .vdc-item-s{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.vdc-mod{padding:2px 8px;font-size:12px;line-height:1.5;color:var(--text-dim);background:var(--bg-2);border:1px solid var(--border);border-radius:6px}
+.vdc-item-s{align-items:center}
 .vdc-item-s:empty{display:none}
 .vdc-det{display:flex;flex-direction:column;gap:24px;padding:24px;min-width:0}
 .vdc-det-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -63,6 +65,9 @@
 .vdc-det-a{display:flex;gap:8px}
 .vdc-hist{display:flex;flex-direction:column;gap:8px;margin:0;padding:20px 0 0;list-style:none;border-top:1px solid var(--border);font-size:14px;color:var(--text)}
 .vdc-hist small{display:block;font-size:12px;color:var(--text-dim)}
+.vdc-resp{padding:16px;background:var(--bg-2);border-radius:8px}
+.vdc-resp h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.vdc-resp p{margin:0;max-width:65ch;font-size:14px;line-height:1.5;color:var(--text)}
 .vdc-motivo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
 .vdc-voltar{display:none}
 @media (max-width:1023px){
@@ -78,7 +83,9 @@
 .vdc-f span{font-size:11px;color:var(--text-mute)}
 /* as mesmas abas nas telas da equipe (forja-page.jsx) */
 .fj-abas{padding:10px 32px 0}
-.fj-abas .vdc-f .fj-tab-badge{margin-left:0;color:var(--surface)}
+.fj-page .os-page-h-r{flex:0 1 auto}
+.fj-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 32px}
+.fj-barra .fj-search{flex:1 1 220px;max-width:360px;margin-left:auto}
 .cqr-link{font-size:11px;color:var(--text-mute)}
 
 /* ── Suporte ── */

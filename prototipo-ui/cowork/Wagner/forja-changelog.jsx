@@ -6,7 +6,7 @@ function FjChangelogFeed() {
   const LOG = window.FORJA.CHANGELOG;
   const dot = { pr: "oklch(0.52 0.10 195)", adr: "oklch(0.55 0.16 270)", sessao: "oklch(0.60 0.13 60)", onda: "oklch(0.55 0.13 150)" };
   const filtered = filter === "all" ? LOG : LOG.filter(e => e.tipo === filter);
-  const tabs = [["all","Tudo"],["pr","PRs"],["adr","ADRs"],["sessao","Sessões"],["onda","Ondas"]];
+  const tabs = [["all","Tudo"],["pr","Mudanças"],["adr","Decisões"],["sessao","Sessões"],["onda","Etapas"]];
   return (
     <div className="fj-changelog">
       <div className="fj-clog-tabs">{tabs.map(([k, l]) => (<button key={k} className={"fj-clog-tab" + (filter === k ? " active" : "")} onClick={() => setFilter(k)}>{l}</button>))}</div>

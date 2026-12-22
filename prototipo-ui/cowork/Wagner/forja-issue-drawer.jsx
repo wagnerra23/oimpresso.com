@@ -115,7 +115,7 @@ function FjIssueDrawer({ issue, relations, following, onFollow, rules, onClose, 
           ) : (
           <div className="fj-dr-sec">
             <h3>Execução</h3>
-            <div className="fj-exec-row"><FjStatusPill s={issue.exec}/><span className="fj-exec-note">fora do pipeline de telas — infra, gate e ADR seguem o status canon (sem F1.5 Critique / F2 Screenshot)</span></div>
+            <div className="fj-exec-row"><FjStatusPill s={issue.exec}/></div>
           </div>
           )}
 
@@ -125,7 +125,7 @@ function FjIssueDrawer({ issue, relations, following, onFollow, rules, onClose, 
               <dt>Responsável</dt><dd><FjOwnerSeal issue={issue} showName/></dd>
               <dt>Módulo</dt><dd>{issue.modulo}</dd>
               <dt>Esforço</dt><dd className="mono">{issue.tam || (issue.estimate_h ? issue.estimate_h + "h" : "—")}</dd>
-              <dt>Origem</dt><dd className="mono">{issue.origem}</dd>
+              <dt>Origem</dt><dd>{issue.tipo === "chamado" ? "Chamados" : "Equipe"}</dd>
               <dt>Atualizado</dt><dd className="mono">{issue.atualizado}</dd>
               {issue.bloqueado_por.length > 0 && (
                 <React.Fragment><dt>Bloqueado por</dt><dd>{issue.bloqueado_por.map((b, i) => <FjVincChip key={i} k="issue" v={b} onClick={() => onLink(b)}/>)}</dd></React.Fragment>
@@ -216,7 +216,7 @@ function FjIssueDrawer({ issue, relations, following, onFollow, rules, onClose, 
               ))}
             </ul>
             <div className="fj-comment-box">
-              <input value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === "Enter" && submitComment()} placeholder="Comentar… use @CC @W pra mencionar"/>
+              <input value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === "Enter" && submitComment()} placeholder="Comentar"/>
               <button className="os-btn ghost" onClick={submitComment} disabled={!comment.trim()}><I.send size={11}/></button>
             </div>
           </div>
@@ -225,7 +225,7 @@ function FjIssueDrawer({ issue, relations, following, onFollow, rules, onClose, 
         <footer className="fj-dr-foot">
           <button className="os-btn ghost"><I.paperclip size={11}/>Anexar</button>
           <span className="fj-foot-spacer"/>
-          <span className="fj-foot-note">projeção do git · escrita = proposta</span>
+          {issue.tipo === "chamado" && <button className="os-btn ghost" onClick={() => { window.__chamadoAbrir = +issue.id.replace(/\D/g, ""); window.__go && window.__go("voz"); }}>Abrir o chamado</button>}
         </footer>
         {lightbox && <div className="fj-lightbox" onClick={(e) => { e.stopPropagation(); setLightbox(null); }}><img src={lightbox} alt="anexo"/></div>}
       </aside>
