@@ -1,4 +1,4 @@
-// UC-PCAD-35 (Create.casos.md): duplicar produto começa com o SKU em branco, como no Blade.
+// UC-PCAD-38 (Create.casos.md): duplicar produto começa com o SKU em branco, como no Blade.
 //
 // Defeito I-9 da revisão de QA (2026-12-22): a tela React preenchia o SKU do original
 // (`sku: dup?.sku`) e o servidor recusava o salvar por SKU repetido (UC-PCAD-34,
@@ -87,14 +87,14 @@ const salvar = (container: HTMLElement) => {
   return enviado.payload as Record<string, unknown> | null
 }
 
-describe('UC-PCAD-35 · duplicar produto e o SKU', () => {
-  it('UC-PCAD-35 · controle: o Novo sem duplicar começa com o SKU vazio e envia vazio', () => {
+describe('UC-PCAD-38 · duplicar produto e o SKU', () => {
+  it('UC-PCAD-38 · controle: o Novo sem duplicar começa com o SKU vazio e envia vazio', () => {
     const { container } = novo(null)
     expect(campoSku().value).toBe('')
     expect(salvar(container)?.sku).toBe('')
   })
 
-  it('UC-PCAD-35 · a cópia começa com o SKU vazio e envia vazio, para o servidor gerar um novo', () => {
+  it('UC-PCAD-38 · a cópia começa com o SKU vazio e envia vazio, para o servidor gerar um novo', () => {
     const { container } = novo(original)
     expect(campoSku().value).toBe('')
     expect(salvar(container)?.sku).toBe('')
