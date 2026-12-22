@@ -517,7 +517,12 @@ it('detalhe traz só as ações de avanço da etapa, com o gate; sem permissão 
 
 it('executar avança a OS pela FSM e devolve o detalhe já na etapa nova', function () {
     appOsComAcoes($this);
-    $os = appOsCriar((int) $this->biz->id, $this->etapas['pronto_retirada']);
+    // Com cliente: a OS sem ter de quem cobrar não conclui nem entrega (UC-OSH-27).
+    $cliente = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Cliente da entrega', 'mobile' => '0',
+        'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $os = appOsCriar((int) $this->biz->id, $this->etapas['pronto_retirada'], $cliente);
     // Entregar exige foto do serviço (US-OFICINA-047 · UC-FLX-22); sem trilha de execução, qualquer foto da OS conta.
     appOsFotoDaOs((int) $this->biz->id, $os);
 
