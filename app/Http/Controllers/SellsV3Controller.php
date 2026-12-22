@@ -200,8 +200,10 @@ class SellsV3Controller extends Controller
             ->get();
         ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
         $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
-        // Recém-gravado que a V3 não reabre vai para a lista, com o aviso de gravação (UC-V448).
-        $editorAtual = session('orcamento_salvo')
+        // Recém-gravado que a V3 não reabre vai para a lista, com o aviso de gravação (UC-V448). O aviso é
+        // deste orçamento e só enquanto for orçamento: outra venda aberta em seguida segue para o editor dela.
+        $recemSalvo = (int) session('orcamento_salvo') === (int) $venda->id;
+        $editorAtual = $recemSalvo && (string) $venda->getRawOriginal('status') === 'draft'
             ? redirect()->action([SellController::class, 'getQuotations'])->with('status', session('status'))
             : redirect()->action([SellController::class, 'edit'], [$id]);
         if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
@@ -256,7 +258,7 @@ class SellsV3Controller extends Controller
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
                 // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
-                'recemSalvo' => (bool) session('orcamento_salvo'),
+                'recemSalvo' => $recemSalvo,
                 'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
                 'inicio' => [
                     'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',

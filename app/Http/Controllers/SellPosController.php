@@ -1015,7 +1015,7 @@ class SellPosController extends Controller
             return redirect()
                 ->action([\App\Http\Controllers\SellsV3Controller::class, 'editar'], [$id])
                 ->with('status', $output)
-                ->with('orcamento_salvo', true);
+                ->with('orcamento_salvo', $id);
         }
 
         return redirect()

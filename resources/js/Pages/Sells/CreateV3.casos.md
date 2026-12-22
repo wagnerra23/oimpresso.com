@@ -1908,5 +1908,5 @@ Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a 
 - **Então** a tela passa a ser a do orçamento gravado (`/sells/{id}/edit-v3`), com "Orçamento salvo", o PDF, "Enviar por WhatsApp", "Copiar link", "Transformar em venda" e "Nova venda".
 - **E** o WhatsApp abre com o texto pronto (cliente, número, empresa, total gravado e o link); quem envia é o vendedor, o sistema não manda nada. Cliente sem celular: ele escolhe o contato. Cliente que não autorizou mensagem: o botão some e a tela diz por quê.
 - **E** o cliente abre `GET /quote/{token}/orcamento.pdf` sem login: o mesmo papel do UC-V446, contado no termômetro da proposta (US-SELL-070). O link vale enquanto for orçamento, como o `/quote/{token}`; depois de virar venda, leva à página da venda.
-- **E** quem não altera venda (`direct_sell.update`), as outras telas de venda e o orçamento que a V3 não reabre voltam à lista de Cotações, como antes.
+- **E** quem não altera venda (`direct_sell.update`), as outras telas de venda e o orçamento que a V3 não reabre voltam à lista de Cotações, como antes. O aviso vale só para o orçamento que acabou de ser gravado: outra venda aberta em seguida vai para o editor dela.
 - **E** token de outro orçamento não existe por id: quem não tem o link recebe 404.
