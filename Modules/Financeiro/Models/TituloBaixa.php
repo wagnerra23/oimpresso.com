@@ -37,7 +37,23 @@ class TituloBaixa extends Model
     public const MEIOS_SEM_CAIXA = [self::MEIO_COMPENSACAO, self::MEIO_PERDA];
 
     /**
-     * Restringe a consulta às baixas que movimentaram dinheiro (tira MEIOS_SEM_CAIXA). Serve para
+     * Desconto concedido (decisão [W] 2026-12-22): a parte do título que o cliente não pagou por
+     * desconto dado no recebimento (ex.: a sobra de centavos do desconto em % da venda). Quita o
+     * título e conta para a situação da venda (o cliente pagou o combinado), mas não é dinheiro:
+     * fica fora do caixa, do recebido, do DAS e da exportação contábil. Vai para a DRE como dedução
+     * "Descontos concedidos", no mês da baixa. Fora de MEIOS_SEM_CAIXA de propósito: essa lista é
+     * espelhada pela venda (PagamentoDaVendaPeloFinanceiro), e o desconto quita a venda.
+     */
+    public const MEIO_DESCONTO = 'desconto';
+
+    /** Baixas que não entram no caixa: as sem dinheiro + o desconto concedido. */
+    public const MEIOS_FORA_DO_CAIXA = [self::MEIO_COMPENSACAO, self::MEIO_PERDA, self::MEIO_DESCONTO];
+
+    /** Baixas que não são recebimento: tiradas por semPerda() (perda + desconto concedido). */
+    public const MEIOS_NAO_RECEBIDOS = [self::MEIO_PERDA, self::MEIO_DESCONTO];
+
+    /**
+     * Restringe a consulta às baixas que movimentaram dinheiro (tira MEIOS_FORA_DO_CAIXA). Serve para
      * Eloquent e Query Builder; `$coluna` vai qualificada quando há join/alias ("b.meio_pagamento").
      *
      * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
@@ -47,12 +63,12 @@ class TituloBaixa extends Model
      */
     public static function somenteComCaixa($query, string $coluna = 'meio_pagamento')
     {
-        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhereNotIn($coluna, self::MEIOS_SEM_CAIXA));
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhereNotIn($coluna, self::MEIOS_FORA_DO_CAIXA));
     }
 
     /**
-     * Tira só a perda. Para as consultas que já contavam a compensação como recebido/pago: a
-     * baixa por perda entra sem mudar o que elas mostravam antes (decisão [W] 2026-12-19 — mexer
+     * Tira a perda e o desconto concedido (MEIOS_NAO_RECEBIDOS). Para as consultas que já contavam a
+     * compensação como recebido/pago: a baixa por perda entra sem mudar o que elas mostravam antes (decisão [W] 2026-12-19 — mexer
      * na compensação não foi pedido e muda valor).
      *
      * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
@@ -62,7 +78,7 @@ class TituloBaixa extends Model
      */
     public static function semPerda($query, string $coluna = 'meio_pagamento')
     {
-        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, '!=', self::MEIO_PERDA));
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhereNotIn($coluna, self::MEIOS_NAO_RECEBIDOS));
     }
 
     public function getActivitylogOptions(): LogOptions
