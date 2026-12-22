@@ -184,6 +184,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 \Modules\RecurringBilling\Console\Commands\CriarEmpresaDeCobrancaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\ConfigurarNfseCobrancaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\LancarAssinaturasLegadoCommand::class,
+                \Modules\RecurringBilling\Console\Commands\EmitirBoletosDaFaturaCommand::class,
             ]);
         }
     }
@@ -209,6 +210,16 @@ class RecurringBillingServiceProvider extends ServiceProvider
                         'Schedule rb:generate-invoices FALHOU — assinaturas ativas não geraram fatura no ciclo. Verificar logs + rodar manual.'
                     );
                 });
+
+            // US-RECURRINGBILLING-003 — boleto da mensalidade a tempo do lembrete das 09:00. Desligado: só
+            // emite nas empresas listadas em fiscal.boleto_fatura_recorrente_business_ids.
+            $schedule->command('rb:emitir-boletos')
+                ->dailyAt('05:00')
+                ->timezone('America/Sao_Paulo')
+                ->when(fn () => (bool) config('recurringbilling.boleto_da_fatura', false)
+                    && config('fiscal.boleto_fatura_recorrente_business_ids', []) !== [])
+                ->withoutOverlapping()
+                ->environments(['live']);
 
             // US-RB-021 — Pix Automático BCB (decisão [W] 2026-10-26): cobra as faturas das assinaturas
             // com recorrência aprovada na janela de 10 a 2 dias. Só roda com a flag ligada.

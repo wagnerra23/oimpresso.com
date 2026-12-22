@@ -149,6 +149,12 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
 
+        // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
+        $this->app->bind(
+            \App\Contracts\Financeiro\AntecedenciaDoLembrete::class,
+            \Modules\Financeiro\Services\ReguaCobrancaConfig::class
+        );
+
         // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
         // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
         $this->app->tag([
