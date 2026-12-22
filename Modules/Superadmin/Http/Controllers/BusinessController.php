@@ -404,7 +404,7 @@ class BusinessController extends BaseController
             ->max('transaction_date');
 
         $clientes = app(ClientesDaPlataforma::class);
-        $ultimoPrograma = DB::table('licenca_computador')->where('business_id', $negocioId)->max('dt_ultimo_acesso');
+        $ultimoPrograma = $clientes->ultimoPrograma($negocioId);
 
         return [
             'id' => (int) $b->id,

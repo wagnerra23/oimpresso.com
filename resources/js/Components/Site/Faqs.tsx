@@ -11,24 +11,24 @@ interface FaqsProps {
 
 const FALLBACK_FAQS: Faq[] = [
   {
-    question: 'O oimpresso atende quais segmentos?',
+    question: 'O oimpresso atende quais ramos?',
     answer:
-      'Hoje rodam comunicação visual, gráficas, varejo, serviços e operações multi-loja. O núcleo é multi-tenant e os módulos verticais (Vestuário, ComVis, OficinaAuto) ligam recursos específicos por CNAE.',
+      'Comunicação visual e loja de roupa. Na demonstração você vê as telas do seu ramo.',
   },
   {
     question: 'Preciso instalar algo no computador?',
     answer:
-      'Não. Tudo roda na nuvem com SSL. Você abre no navegador (PC, notebook ou celular) — funciona desde o primeiro clique.',
+      'Não. Você abre no navegador do computador ou do celular.',
   },
   {
-    question: 'Emite NF-e, NFC-e e NFS-e?',
+    question: 'Já posso emitir nota fiscal?',
     answer:
-      'Sim. Emissão fiscal homologada pra todo o Brasil (SEFAZ-SP validado). NF-e e NFC-e com certificado A1, NFS-e Padrão Nacional + city-specific. CT-e e MDF-e inclusos.',
+      'Ainda não prometemos nota fiscal para cliente novo. Até a primeira nota de teste sair com o seu certificado, você continua emitindo onde emite hoje.',
   },
   {
-    question: 'Tem suporte humano em português?',
+    question: 'Quem coloca o sistema para funcionar?',
     answer:
-      'Sim. Atendimento WhatsApp e e-mail em português, durante horário comercial. Documentação e tutoriais 100% em PT-BR.',
+      'Nós. A implantação inclui o cadastro dos seus materiais e o treinamento da equipe.',
   },
 ];
 
