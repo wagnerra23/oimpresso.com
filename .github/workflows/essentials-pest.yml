@@ -134,6 +134,8 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-essentials-junit.xml \
             Modules/Essentials/Tests/Feature/AttendanceImportMultiTenantTest.php \
+            Modules/Essentials/Tests/Feature/AutoClockOutMultiTenantTest.php \
+            Modules/Essentials/Tests/Feature/CrossTenantTodoLeaveTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
