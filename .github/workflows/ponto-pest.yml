@@ -326,6 +326,9 @@ jobs:
         # EscalaIndexContratoTest + WelcomeContratoTest (2026-09-04): fecham as 2 últimas das 6
         # telas do Ponto que tinham charter e nenhum casos.md — o trio do módulo vai a 21/21.
         # UC-ESCIDX-01..02 e UC-PWEL-01. Recibo no CT 100: 3 passed · 9 assertions · 0 skipped.
+        # 2026-12-22: a tela Ponto/Welcome saiu (decisão W8 de [W], "Tirar a rota"). O
+        # WelcomeContratoTest segue na lane, mas agora prova o 404 de /ponto/react e o 405 do
+        # DELETE de intercorrência; o UC-PWEL-01 saiu junto com o casos.md da tela.
         # Bite-tests (cada mutação rodada isolada, com restauração conferida por `git status`):
         #   · `withCount('turnos')` removido do @index      → UC-ESCIDX-02 failed
         #   · prop de domínio no `Inertia::render` do hub   → UC-PWEL-01  failed
