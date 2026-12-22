@@ -37,7 +37,7 @@ import NodeList from './_components/NodeList';
 import NodeReader from './_components/NodeReader';
 import KbCommandPalette from './_components/KbCommandPalette';
 import PathsDialog from './_components/PathsDialog';
-import TroubleshooterDialog, { fromDecisionTree } from './_components/TroubleshooterDialog';
+import TroubleshooterDialog from './_components/TroubleshooterDialog';
 import HealthPanel from './_components/HealthPanel';
 
 import {
@@ -55,6 +55,7 @@ import type {
   KbIndexProps,
   KbNode,
 } from './_lib/types';
+import { fromDecisionTree } from './_lib/arvoreDeDecisao';
 import { findCategoryBySlug, fuzzyMatch, numBR } from './_lib/helpers';
 import { useKbFavorites } from './_lib/useKbFavorites';
 import { useKbRecent } from './_lib/useKbRecent';
