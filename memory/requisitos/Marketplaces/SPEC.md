@@ -3,7 +3,7 @@ id: requisitos-marketplaces-spec
 module: Marketplaces
 status: ativo
 version: "1.1"
-last_updated: "2026-10-26"
+last_updated: "2026-12-22"
 lifecycle: em-construcao
 piloto: ROTA LIVRE (Modules/Vestuario — sinal natural se Larissa ativar venda ML) OU 1º OfficeImpresso saudável com venda ML ativa (Vargas/Mhundo)
 piloto_previsao: depende de (a) Larissa confirmar interesse ML/Shopee OU (b) 1º cliente OfficeImpresso reportar "vendo em ML, quero integrar"
@@ -28,17 +28,17 @@ last_review: 2026-05-12
 owner: [W]
 ---
 
-# Especificação funcional — Marketplaces (planejado — não existe) (cross-vertical)
+# Especificação funcional — Marketplaces (cross-vertical)
 
 > **2026-10-26 — ativado por decisão [W]** ([ADR 0439](../../decisions/0439-ativacao-modulo-marketplaces-mercado-livre-primeiro.md), pela [ADR 0382](../../decisions/0382-remove-trava-de-sinal-para-trabalho-dirigido-por-w.md)): Mercado Livre primeiro, ordem do §11.2. Os textos abaixo que falam em "aguarda sinal" e "não codar" são o registro de antes da ativação (2026-05-12) e valem como história, não como estado.
 
 > Convenção do ID: `US-MKT-NNN` para user stories, `R-MKT-NNN` para regras Gherkin.
-> **Modulo NÃO existe em código.** SPEC **antecipatório** — formaliza contrato de construção SE/QUANDO (a) Larissa (ROTA LIVRE biz=4 ativa) reportar venda marketplace OU (b) 1+ OfficeImpresso saudável (Vargas/Extreme/Gold/Mhundo) confirmar "vendo em ML/Shopee, preciso integrar com NFe" ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) gatilho).
+> **Em código desde 2026-10-27** (`Modules/Marketplaces/` — estado por US nas linhas `**Implementado em:**` abaixo). _História (2026-05-12):_ o SPEC nasceu **antecipatório** — formalizava contrato de construção SE/QUANDO (a) Larissa (ROTA LIVRE biz=4 ativa) reportar venda marketplace OU (b) 1+ OfficeImpresso saudável (Vargas/Extreme/Gold/Mhundo) confirmar "vendo em ML/Shopee, preciso integrar com NFe" ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) gatilho).
 > Antes de scaffoldear (caso ativado), ler [Modules/Vestuario](../../../Modules/Vestuario) (vertical live referência) + [Modules/NfeBrasil SPEC](../NfeBrasil/SPEC.md) (NFe motor) + [ADR 0143](../../decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md) (FSM canon — integração obrigatória) + [ADR 0117](../../decisions/0117-multiplos-numeros-whatsapp-por-business.md) (padrão multi-canais per-business) e imitar ([ADR 0011](../../decisions/0011-alinhamento-padrao-jana.md)).
 
 ## 1. Visão
 
-`Marketplaces (planejado — não existe)` é o módulo **cross-vertical canônico** que permite **qualquer vertical** oimpresso (Vestuario / OficinaAuto / Autopecas / ComunicacaoVisual / futuras) vender via **marketplaces brasileiros** (Mercado Livre, Shopee, Amazon BR, Magalu Hub, Americanas, futuros) com:
+`Marketplaces` é o módulo **cross-vertical canônico** que permite **qualquer vertical** oimpresso (Vestuario / OficinaAuto / Autopecas / ComunicacaoVisual / futuras) vender via **marketplaces brasileiros** (Mercado Livre, Shopee, Amazon BR, Magalu Hub, Americanas, futuros) com:
 
 - **OAuth2 per-business** (cada `business_id` tem credenciais próprias — Tier 0 [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
 - **Webhooks orders → FSM canon stage `pedido_ml_recebido`** ([ADR 0143](../../decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md))
@@ -49,9 +49,9 @@ owner: [W]
 - **Disputas/claims workflow** (Mercado Livre claims, Shopee returns)
 - **Jana IA** responde "quantos pedidos ML hoje?" / "qual SKU mais vendido ML mês?"
 
-**Tese de entrada:** Brasil tem **gap concreto** entre ERPs especializados por vertical (oimpresso modular) e hubs marketplace generalistas (Tiny/Bling/Olist). Cliente oimpresso vertical (vestuário/auto/comvisual) que também vende ML hoje **sai do oimpresso pra Tiny** pra ter integração. Marketplaces (planejado — não existe) evita perda + entrega Jana IA + multi-tenant Tier 0 que nenhum hub atual tem.
+**Tese de entrada:** Brasil tem **gap concreto** entre ERPs especializados por vertical (oimpresso modular) e hubs marketplace generalistas (Tiny/Bling/Olist). Cliente oimpresso vertical (vestuário/auto/comvisual) que também vende ML hoje **sai do oimpresso pra Tiny** pra ter integração. Marketplaces evita perda + entrega Jana IA + multi-tenant Tier 0 que nenhum hub atual tem.
 
-**Status atual:** **NÃO em construção.** Sem sinal qualificado (Larissa ou 1º OfficeImpresso saudável), **viola ADR 0105**. Tiny/Bling cobrem ~95% do que o mercado pede — só faz sentido construir se cliente oimpresso reportar dor real.
+**Status atual:** **em construção** desde a ativação por [W] em 2026-10-26 ([ADR 0439](../../decisions/0439-ativacao-modulo-marketplaces-mercado-livre-primeiro.md), Mercado Livre primeiro; Nuvemshop pela [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-driver.md)). O estado de cada US está na linha `**Implementado em:**` dela. _História (2026-05-12):_ "NÃO em construção — sem sinal qualificado viola a ADR 0105"; a [ADR 0382](../../decisions/0382-remove-trava-de-sinal-para-trabalho-dirigido-por-w.md) tira essa trava de trabalho dirigido por [W].
 
 ## 2. Marketplaces cobertos (Brasil)
 
@@ -458,9 +458,9 @@ Driver pattern: classe `MarketplaceDriver` abstrata + `MercadoLivreDriver`, `Sho
 - Inicia FSM `venda_marketplace` stage `pedido_ml_recebido` (ADR 0143)
 - Pest: webhook payload sample → ordem criada com 5 linhas + tx vinculada + stage correto
 
-### US-MKT-008 · UI Page `Marketplaces/Orders/Index.tsx` (Cockpit V2) — **P0** · 6h
+### US-MKT-008 · UI Page `Marketplaces/Pedidos.tsx` (Cockpit V2) — **P0** · 6h
 
-**Implementado em:** _parcial_ · `resources/js/Pages/Marketplaces/Pedidos.tsx` · `Modules/Marketplaces/Http/Controllers/PedidosController.php` · `resources/js/Pages/Marketplaces/Pedidos.casos.md` — 2026-10-26: lista de pedidos da empresa (com a venda gerada), filtro com/sem venda, contas conectadas com o local de venda escolhido ali (decisão [W]) e botão de conectar; tela gerada do PT-01 pelo designer-agente (sem protótipo, ADR 0282/0438). Faltam o painel lateral `OrderSheet` e as ações em lote
+**Implementado em:** _parcial_ · `resources/js/Pages/Marketplaces/Pedidos.tsx` · `Modules/Marketplaces/Http/Controllers/PedidosController.php` · `resources/js/Pages/Marketplaces/Pedidos.casos.md` — 2026-10-26: lista de pedidos da empresa (com a venda gerada), filtro com/sem venda, contas conectadas com o local de venda escolhido ali (decisão [W]) e botão de conectar; tela gerada do PT-01 pelo designer-agente; desde 27/10 a fonte de design é o protótipo `prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx` (ADR 0438, apontado no charter em 2026-12-22). Faltam o painel lateral `OrderSheet` e as ações em lote
 
 **Testado em:** `Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php`
 
@@ -629,7 +629,7 @@ Fatia b da [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-
 
 ## 10. Riscos top
 
-1. **Tiny/Bling cobrem 95% do que mercado pede** — construir Marketplaces (planejado — não existe) sem sinal qualificado é desperdício. ADR 0105 enforcement crítico aqui
+1. **Tiny/Bling cobrem 95% do que mercado pede** — construir Marketplaces sem sinal qualificado é desperdício. ADR 0105 enforcement crítico aqui
 2. **API ML mudanças frequentes** — Mercado Livre faz 5-10 breaking changes/ano. Manter driver atualizado tem custo recorrente
 3. **Rate limit 1500/min mais agressivo do que parece** — bulk operations precisam queue + debounce; mass sync 5000 produtos em 1 click = bloqueio app
 4. **Mercado Pago split D+0 a D+60 cria descasamento caixa** — financeiro precisa modelar "recebível futuro garantido" sem inflar AR. Reconciliação errada gera relatório errado
@@ -662,7 +662,7 @@ Fatia b da [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-
 
 ### 11.3 Capacidade time
 
-WIP atual (~Q2/26): 5 pessoas com Vestuario live, ComVis em construção, OficinaAuto V0, MWART Financeiro. Marketplaces (planejado — não existe) ativa **só após** ComVis ter 1ª piloto verde + sinal Larissa/OfficeImpresso (Q4/26 estimado).
+WIP atual (~Q2/26): 5 pessoas com Vestuario live, ComVis em construção, OficinaAuto V0, MWART Financeiro. Marketplaces ativa **só após** ComVis ter 1ª piloto verde + sinal Larissa/OfficeImpresso (Q4/26 estimado).
 
 ### 11.4 ADR de ativação
 
@@ -734,4 +734,6 @@ D1-D8 detalhadas em [proposals/drafts/marketplaces-modulo-cross-vertical.md](../
 
 ---
 
-**Última atualização:** 2026-05-12 — SPEC criada **antecipatória** sem sinal qualificado confirmado. Status `feature-wish` lifecycle `aguarda-sinal-qualificado`. Não codar até gatilho §11 satisfeito. Revisar trimestralmente — se 12 meses sem sinal, considerar arquivar como `historical` ([ADR 0095](../../decisions/0095-skills-tiers-convencao-interna.md) lifecycle).
+**Última atualização:** 2026-12-22 — título, §1 e US-MKT-008 deixam de dizer que o módulo não existe e que a tela não tem protótipo; o charter de `Marketplaces/Pedidos` aponta para `marketplaces-pedidos-page.jsx`.
+
+_História:_ 2026-05-12 — SPEC criada **antecipatória** sem sinal qualificado confirmado. Status `feature-wish` lifecycle `aguarda-sinal-qualificado`. "Não codar até gatilho §11 satisfeito" (superado pela ativação de 2026-10-26, ADR 0439). Revisar trimestralmente — se 12 meses sem sinal, considerar arquivar como `historical` ([ADR 0095](../../decisions/0095-skills-tiers-convencao-interna.md) lifecycle).
