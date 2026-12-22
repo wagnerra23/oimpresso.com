@@ -18,7 +18,6 @@ not_contains:
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
-  - "Título a receber, baixa e cobrança → Modules/Financeiro (a folha da OS só lê a situação do título da venda que ela gerou)"
 trust_required: L3
 owner: wagner
 permission_prefix: repair.*

@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
-use Modules\Repair\Services\CobrancaDaOs;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\Repair\Concerns\LogsWithPiiRedactor;
 use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
@@ -591,7 +591,7 @@ class JobSheetController extends Controller
                     'print' => true,
                 ],
                 // Venda que a OS gerou (JobSheetObserver) → título no Financeiro (UC-JSS-09).
-                'cobranca' => app(CobrancaDaOs::class)->das(
+                'cobranca' => app(CobrancaDasVendas::class)->das(
                     auth()->user(),
                     (int) $business_id,
                     $job_sheet->getRelationValue('invoices')->where('business_id', $business_id)->pluck('id'),

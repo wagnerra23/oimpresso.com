@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\Privacy\PiiRedactor;
-use Modules\Repair\Services\CobrancaDaOs;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\OficinaAuto\Entities\OaInspectionItem;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
@@ -781,7 +781,7 @@ class ServiceOrderController extends Controller
      */
     private function cobrancaDaOs(ServiceOrder $order): array
     {
-        return app(CobrancaDaOs::class)->das(auth()->user(), (int) $order->business_id, [$order->transaction_id]) + [
+        return app(CobrancaDasVendas::class)->das(auth()->user(), (int) $order->business_id, [$order->transaction_id]) + [
             'concluida' => in_array($order->status, ['concluida', 'entregue'], true),
             'entregue' => $order->status === 'entregue',
             'tem_cliente' => $order->clienteDaCobranca() !== null,

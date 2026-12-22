@@ -168,7 +168,7 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 **Quero** ver na folha da OS a cobrança que ela gerou e ir direto ao título
 **Para** dar baixa sem procurar o cliente nem digitar o valor de novo
 
-**Implementado em:** `Modules/Repair/Services/CobrancaDaOs.php` · `Modules/Repair/Http/Controllers/JobSheetController.php` · `resources/js/Pages/Repair/_components/CobrancaDaOs.tsx`
+**Implementado em:** `Modules/Financeiro/Services/CobrancaDasVendas.php` · `Modules/Repair/Http/Controllers/JobSheetController.php` · `resources/js/Pages/Repair/_components/CobrancaDaOs.tsx`
 
 **Testado em:** `Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php` (UC-JSS-08, UC-JSS-09) — lane **Verticais · Pest (MySQL)** · `e2e/usabilidade-tarefas/tarefas2-servicos.spec.ts` (T28).
 

@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Repair\Services;
+namespace Modules\Financeiro\Services;
 
+use App\Contracts\Financeiro\CobrancaDasVendas as Contrato;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Financeiro\Models\Titulo;
 
@@ -12,10 +13,10 @@ use Modules\Financeiro\Models\Titulo;
  * endereço do título na Visão unificada. Só leitura: quem cria venda e título são os observers da OS e
  * da venda. Quem não vê contas a receber recebe "restrita", sem número nem valor.
  */
-final class CobrancaDaOs
+final class CobrancaDasVendas implements Contrato
 {
     /**
-     * @param  iterable<int|string|null>  $vendas  ids de `transactions` ligados à OS
+     * @param  iterable<int|string|null>  $vendas
      * @return array{situacao:string, titulo?:string, valor?:float, aberto?:float, href?:string}
      */
     public function das(?Authorizable $usuario, int $businessId, iterable $vendas): array

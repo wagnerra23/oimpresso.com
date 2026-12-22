@@ -145,6 +145,8 @@ class FinanceiroServiceProvider extends ServiceProvider
             \App\Contracts\Financeiro\AprovacaoDePagamento::class,
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
+        // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
 
         // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
         // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
