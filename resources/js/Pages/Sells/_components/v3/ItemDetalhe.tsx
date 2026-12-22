@@ -83,6 +83,8 @@ import { Lbl, Pill, Sec } from './primitivos';
 import { ResumoDaConta } from './ContaDaGrafica';
 import TributacaoDoCadastro from './TributacaoDoCadastro';
 import type { Composicao } from './grafica-dominio';
+import { dataParaEnvio } from './entrega-dominio';
+import type { InstrucoesDoItem } from './gravacao-dominio';
 import { useCockpit } from './cockpit-portal';
 
 export type LinhaDoItem = {
@@ -108,10 +110,23 @@ export type LinhaDoItem = {
   nota?: string;
   /** Ids do cadastro (a Page guarda na linha); a aba Tributação gravando lê o produto por eles. */
   ids?: { productId?: number } | null;
+  /** Instruções de produção e observação interna (UC-V449/V450); gravam em `sell_line_producao`. */
+  instrucoes?: InstrucoesDoItem | null;
 };
 
 /** O que o drawer devolve para a linha quando a gravação está ligada (UC-V433). */
-export type AlteracaoDoItem = { local?: string; impressao?: string; nota?: string };
+export type AlteracaoDoItem = { local?: string; impressao?: string; nota?: string; instrucoes?: InstrucoesDoItem };
+
+/* Prioridade da aba Produção gravando (UC-V449): rótulo da tela → valor gravado. */
+const PRIORIDADE_GRAVADA: Record<string, NonNullable<InstrucoesDoItem['prioridade']>> = {
+  Normal: 'normal',
+  Urgente: 'urgente',
+  Programada: 'programada',
+};
+const NAO_REQUISITA = 'Não requisita (serviço)';
+
+/** Prazo digitado que não é uma data dd/mm/aaaa válida: não grava, e a tela avisa. */
+const prazoInvalido = (v: string | null | undefined) => !!v && v.trim() !== '' && dataParaEnvio(v) === '';
 
 /* Gravando, as abas cujo dado a venda grava (UC-V433) e a Tributação só para conferir (UC-V407):
    ela vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
@@ -297,6 +312,8 @@ export default function ItemDetalhe({
   gravando = false,
   onAlterar,
   ufDestino = null,
+  postos = [],
+  locaisEstoque = [],
 }: {
   linha: LinhaDoItem | null;
   indice: number;
@@ -310,6 +327,10 @@ export default function ItemDetalhe({
   onAlterar?: (alteracao: AlteracaoDoItem) => void;
   /** UF do cliente da venda: a aba Tributação gravando estima os impostos para ela (UC-V407). */
   ufDestino?: string | null;
+  /** Gravando: postos da Produção ("Equipamento / setor"); vazio = campo escondido (UC-V449). */
+  postos?: { id: number; nome: string }[];
+  /** Gravando: locais de estoque da empresa ("Requisitar do estoque") (UC-V449). */
+  locaisEstoque?: { id: number; nome: string }[];
 }) {
   const cockpit = useCockpit();
   const [aba, setAba] = useState<Aba>(abaInicial);
@@ -328,6 +349,9 @@ export default function ItemDetalhe({
      A Tributação gravando não usa os valores fixos da cena (NCM 39199090, CFOP 5102, alíquota 18):
      mostra a prévia real do produto, só para leitura (UC-V407). "Impostos" abre nela. */
   const abaVisivel: Aba = gravando && !ABAS_GRAVANDO.includes(aba) ? 'geral' : aba;
+  /* Gravando (UC-V449/V450): as instruções vão inteiras para a linha, que faz merge raso. */
+  const ins: InstrucoesDoItem = linha?.instrucoes ?? {};
+  const alterarInstrucoes = (mudanca: Partial<InstrucoesDoItem>) => onAlterar?.({ instrucoes: { ...ins, ...mudanca } });
 
   /* fiscal */
   const [ncm, setNcm] = useState('39199090');
@@ -555,6 +579,17 @@ export default function ItemDetalhe({
                     onChange={(v) => onAlterar?.({ impressao: v === NAO_INFORMADO ? '' : v })}
                     options={opcoesCom(TIPOS_IMPRESSAO, linha.impressao)}
                   />
+                  {linha.composicao ? (
+                    <Texto label="Acabamento" value="Do cadastro de materiais" />
+                  ) : (
+                    <Escolha
+                      label="Acabamento"
+                      nomeAcessivel="Acabamento"
+                      value={ins.acabamento?.trim() || NAO_INFORMADO}
+                      onChange={(v) => alterarInstrucoes({ acabamento: v === NAO_INFORMADO ? null : v })}
+                      options={opcoesCom(ACABAMENTOS, ins.acabamento ?? undefined)}
+                    />
+                  )}
                   <Escolha
                     label="Local de aplicação"
                     nomeAcessivel="Local de aplicação"
@@ -562,12 +597,85 @@ export default function ItemDetalhe({
                     onChange={(v) => onAlterar?.({ local: v === NAO_INFORMADO ? '' : v })}
                     options={opcoesCom(LOCAIS_APLICACAO, linha.local)}
                   />
+                  {postos.length > 0 && (
+                    <Escolha
+                      label="Equipamento / setor"
+                      nomeAcessivel="Equipamento / setor"
+                      value={postos.find((p) => p.id === ins.postoId)?.nome ?? NAO_INFORMADO}
+                      onChange={(v) => alterarInstrucoes({ postoId: postos.find((p) => p.nome === v)?.id ?? null })}
+                      options={[NAO_INFORMADO, ...postos.map((p) => p.nome)]}
+                    />
+                  )}
+                  <Escolha
+                    label="Prioridade"
+                    nomeAcessivel="Prioridade"
+                    value={Object.keys(PRIORIDADE_GRAVADA).find((k) => PRIORIDADE_GRAVADA[k] === ins.prioridade) ?? NAO_INFORMADO}
+                    onChange={(v) => alterarInstrucoes({ prioridade: PRIORIDADE_GRAVADA[v] ?? null })}
+                    options={[NAO_INFORMADO, ...Object.keys(PRIORIDADE_GRAVADA)]}
+                  />
+                  <Campo label="Requisitar do estoque">
+                    <Select
+                      value={locaisEstoque.find((l) => l.id === ins.localEstoqueId)?.nome ?? NAO_REQUISITA}
+                      onValueChange={(v) => alterarInstrucoes({ localEstoqueId: locaisEstoque.find((l) => l.nome === v)?.id ?? null })}
+                    >
+                      <SelectTrigger className="w-full" aria-label="Requisitar do estoque">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[NAO_REQUISITA, ...locaisEstoque.map((l) => l.nome)].map((o) => (
+                          <SafeSelectItem key={o} value={o} className="text-[12.5px]">
+                            {o}
+                          </SafeSelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <span className="text-[11px] leading-snug text-muted-foreground">
+                      de onde a produção retira o material; não reserva nem baixa o estoque
+                    </span>
+                  </Campo>
+                  <Texto
+                    label="Prazo da equipe (produção)"
+                    value={ins.prazoEquipe ?? ''}
+                    onChange={(v) => alterarInstrucoes({ prazoEquipe: v })}
+                    placeholder="dd/mm/aaaa"
+                    erro={prazoInvalido(ins.prazoEquipe) ? 'Use dd/mm/aaaa; assim não é gravado.' : null}
+                  />
+                  <Texto
+                    label="Prazo da etapa"
+                    value={ins.prazoEtapa ?? ''}
+                    onChange={(v) => alterarInstrucoes({ prazoEtapa: v })}
+                    placeholder="dd/mm/aaaa"
+                    erro={prazoInvalido(ins.prazoEtapa) ? 'Use dd/mm/aaaa; assim não é gravado.' : null}
+                  />
                   <Texto label="Funcionário vinculado" value={linha.executante || '—'} />
                 </Grid>
+                <div className="mt-3">
+                  <AreaTexto
+                    label="Observação de produção (não sai no documento do cliente)"
+                    nomeAcessivel="Observação de produção"
+                    rows={3}
+                    value={ins.obsProducao ?? ''}
+                    onChange={(v) => alterarInstrucoes({ obsProducao: v })}
+                    placeholder="Sangria de 5cm. Cliente aprovou arte por e-mail em 27/07."
+                  />
+                </div>
+              </Sec>
+              <Sec title="Arquivo de arte">
+                <Inline gap={3} align="center" wrap>
+                  <span className="text-[12.5px] text-muted-foreground">Caminho do arquivo na rede</span>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      value={ins.arquivoArte ?? ''}
+                      onChange={(e) => alterarInstrucoes({ arquivoArte: e.target.value })}
+                      aria-label="Caminho do arquivo na rede"
+                      placeholder="servidor\arte\2026\07\lona-prefeitura-v3.pdf"
+                    />
+                  </div>
+                </Inline>
               </Sec>
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                O funcionário vem do lançamento do item. Acabamento, equipamento, prioridade, prazos e arquivo de
-                arte ainda não são gravados pela nova venda.
+                O funcionário vem do lançamento do item. Estas instruções ficam no item da venda; anexar o arquivo de
+                arte ainda não é possível por aqui.
               </p>
             </Stack>
           )}
@@ -582,8 +690,19 @@ export default function ItemDetalhe({
                 onChange={(v) => onAlterar?.({ nota: v })}
                 placeholder="Lona com 5cm de sangria em cada lado, ilhós a cada 50cm."
               />
+              <div className="mt-3">
+                <AreaTexto
+                  label="Observação interna (não sai no documento)"
+                  nomeAcessivel="Observação interna"
+                  rows={3}
+                  value={ins.obsInterna ?? ''}
+                  onChange={(v) => alterarInstrucoes({ obsInterna: v })}
+                  placeholder="Cliente reclamou da cor na última compra — conferir perfil ICC."
+                />
+              </div>
               <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted-foreground">
-                A observação interna do item ainda não é gravada pela nova venda.
+                Duas observações separadas de propósito: a do cliente vai para o documento, a interna fica só no item
+                da venda.
               </p>
             </Sec>
           )}

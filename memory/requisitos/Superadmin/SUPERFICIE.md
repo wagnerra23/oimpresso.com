@@ -14,7 +14,7 @@ module: Superadmin
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Superadmin/**` + `resources/js/Pages/superadmin/**` (namespace Inertia `superadmin`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `Superadmin` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 194 arquivos em 19 papéis.
+**Total mapeado:** 197 arquivos em 19 papéis.
 
 ## Controllers — 14
 
@@ -141,7 +141,7 @@ module: Superadmin
 - [Index.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Index.tsx)
 - [Show.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Show.tsx)
 
-## Componentes / apoio de tela — 8
+## Componentes / apoio de tela — 9
 
 - [AdicionarAssinatura.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/AdicionarAssinatura.tsx)
 - [Gaveta.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/Gaveta.tsx)
@@ -149,6 +149,7 @@ module: Superadmin
 - [SecoesDoDetalhe.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/SecoesDoDetalhe.tsx)
 - [SistemaDoCliente.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/SistemaDoCliente.tsx)
 - [PacoteForm.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/PacoteForm.tsx)
+- [Visoes.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/Visoes.tsx)
 - [SuperadminTabs.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/SuperadminTabs.tsx)
 - [assinatura.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/assinatura.tsx)
 
@@ -188,7 +189,7 @@ module: Superadmin
 - 1 em [Modules/Superadmin/Tests/Feature/Lgpd/](../../../Modules/Superadmin/Tests/Feature/Lgpd)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 47
+## Demais arquivos (manifestos, docs, assets e misc) — 49
 
 - [.gitkeep](../../../Modules/Superadmin/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Superadmin/Console/.gitkeep)
@@ -212,6 +213,8 @@ module: Superadmin
 - [app.js](../../../Modules/Superadmin/Resources/assets/js/app.js)
 - [app.scss](../../../Modules/Superadmin/Resources/assets/sass/app.scss)
 - [sistema.ts](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/sistema.ts)
+- [modulos.ts](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/modulos.ts)
+- [pacote.ts](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/pacote.ts)
 - [.gitkeep](../../../Modules/Superadmin/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Superadmin/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Superadmin/Resources/lang/ce/lang.php)

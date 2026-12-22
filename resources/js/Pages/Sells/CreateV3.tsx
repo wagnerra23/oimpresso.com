@@ -92,6 +92,7 @@ import {
   totalParaGravar,
   type ContaDaParcela,
   type Dimensoes,
+  type InstrucoesDoItem,
 } from './_components/v3/gravacao-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
@@ -152,6 +153,8 @@ type Item = {
   composicao?: Composicao | null;
   /* Observação do item que sai no documento do cliente (UC-V433): grava em `sell_line_note`. */
   nota?: string;
+  /* Instruções de produção e observação interna (UC-V449/V450): vão em `producao_linhas`. */
+  instrucoes?: InstrucoesDoItem | null;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
   sellLineId?: number;
 };
@@ -210,6 +213,9 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** Aba Produção do item (UC-V449): postos da Produção e locais de estoque da empresa. */
+    postos?: { id: number; nome: string }[];
+    locaisEstoque?: { id: number; nome: string }[];
   };
   /* Orçamento reaberto em /sells/{id}/edit-v3 (US-SELL-081 · UC-V419/V420).
      Grava pelo PUT /pos/{id} de sempre; `base` é o BaseEdicaoVendaV3 (o que a tela não controla). */
@@ -1906,6 +1912,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         abaInicial={abaDoItem}
         gravando={!!gravacao}
         ufDestino={cli.uf}
+        postos={gravacao?.postos ?? []}
+        locaisEstoque={gravacao?.locaisEstoque ?? []}
         onAlterar={(alteracao) =>
           setItens((s) => s.map((l, i) => (i === itemAberto ? { ...l, ...alteracao } : l)))
         }

@@ -217,8 +217,8 @@ class GrowthBookAdminService
             action: 'rule_upsert',
             flagKey: $key,
             environment: $env,
-            payloadBefore: ['rules' => $beforeRules],
-            payloadAfter: ['rules' => $rulesByEnv],
+            payloadBefore: self::ruleSnapshot($beforeRules, $ruleId),
+            payloadAfter: self::ruleSnapshot($rulesByEnv, $ruleId),
             summary: "Rule {$ruleId} setada (value={$newRule['value']})"
         );
 
@@ -254,8 +254,8 @@ class GrowthBookAdminService
             action: 'rule_remove',
             flagKey: $key,
             environment: $env,
-            payloadBefore: ['rules' => $beforeRules],
-            payloadAfter: ['rules' => $filtered],
+            payloadBefore: self::ruleSnapshot($beforeRules, $ruleId),
+            payloadAfter: self::ruleSnapshot($filtered, $ruleId),
             summary: "Rule {$ruleId} removida"
         );
 
@@ -468,6 +468,32 @@ class GrowthBookAdminService
         }
 
         return (array) $response->json('feature');
+    }
+
+    /**
+     * O que o audit guarda de uma mudança de regra: a regra `$ruleId` (ou null
+     * quando ela não existe) e quantas regras o environment tinha.
+     *
+     * Até 2026-12-22 o audit guardava a lista INTEIRA de regras antes e depois.
+     * Com uma regra `biz-{N}` por empresa, cada linha passou de ~31 KB, e ligar
+     * uma flag empresa por empresa custa O(n²): 3.140 linhas = 98 MB em dezembro,
+     * no banco da Hostinger que tem cota de 2 GB. As outras regras não mudam na
+     * operação, então não há o que auditar nelas.
+     *
+     * @param  array<int, array<string, mixed>>  $rules
+     * @return array{rule: array<string, mixed>|null, rules_count: int}
+     */
+    public static function ruleSnapshot(array $rules, string $ruleId): array
+    {
+        $rule = null;
+        foreach ($rules as $r) {
+            if (($r['id'] ?? null) === $ruleId) {
+                $rule = $r;
+                break;
+            }
+        }
+
+        return ['rule' => $rule, 'rules_count' => count($rules)];
     }
 
     /**

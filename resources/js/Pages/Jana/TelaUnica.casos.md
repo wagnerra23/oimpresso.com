@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
@@ -1051,7 +1051,9 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
+o superadmin. "Aprovações" (a mesa da equipe, `/forja/aprovacoes`) vem logo depois, só para quem tem
+`jana.mcp.usage.all`: o dono de uma empresa cliente não a vê ([W] 2026-12-22). Decisão [W] 2026-12-17 sobre a
+tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.

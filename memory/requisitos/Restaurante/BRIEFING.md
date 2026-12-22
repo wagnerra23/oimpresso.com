@@ -26,8 +26,8 @@ As telas de operação de restaurante: mesas, modificadores, reservas, cozinha e
 ## Estado atual
 
 - **Pronto:** esqueleto do módulo (pacote, permissão, instalação, conexão com a Jana) — [US-REST-001](SPEC.md).
-- **Pronto:** as 5 telas e os controllers moram no módulo, com as URLs de hoje, atrás do pacote; o menu virou um
-  item "Restaurante" com as telas ligadas em "Recursos do negócio", e as reservas no calendário da home vêm do
+- **Pronto:** as 5 telas e os controllers moram no módulo, com as URLs de hoje, atrás do pacote; o menu tem o
+  grupo RESTAURANTE (2026-12-22) com as telas ligadas em "Recursos do negócio", e as reservas no calendário da home vêm do
   módulo (US-REST-002). Sem o pacote, as telas respondem 403 e somem do menu.
 - **Próximo:** as Blades saem e a versão React vira a única (US-REST-003). Tabelas e dados não mudam.
 - **Uso medido em 2026-12-17 (90 dias, produção, só contagem):** zero reservas, zero vendas com mesa, garçom

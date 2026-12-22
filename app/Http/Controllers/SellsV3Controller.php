@@ -526,6 +526,8 @@ class SellsV3Controller extends Controller
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V449/V450: instruções de produção e observação interna, para reabrir e regravar.
+            'instrucoes' => self::instrucoesDaLinha($medida),
             // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
             'nota' => (string) ($l->sell_line_note ?? ''),
         ];
@@ -651,9 +653,64 @@ class SellsV3Controller extends Controller
             'etapas' => self::etapasDaVenda($businessId),
             // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
             'funcionarios' => self::funcionarios($businessId),
+            // Aba Produção do item (UC-V449): equipamento = posto da Produção; estoque = local da empresa.
+            'postos' => self::postosDaProducao($businessId),
+            'locaisEstoque' => collect(BusinessLocation::forDropdown($businessId))
+                ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
         ];
+    }
+
+    /**
+     * Instruções de produção e observação interna gravadas na linha (UC-V449/V450), no formato da
+     * tela; null quando a linha não tem nenhuma.
+     *
+     * @return array<string, int|string|null>|null
+     */
+    private static function instrucoesDaLinha(?array $medida): ?array
+    {
+        if ($medida === null) {
+            return null;
+        }
+        $i = [
+            'acabamento' => $medida['acabamento'] ?? null,
+            'postoId' => $medida['posto_id'] ?? null,
+            'prioridade' => $medida['prioridade'] ?? null,
+            'localEstoqueId' => $medida['local_estoque_id'] ?? null,
+            // A tela mostra dd/mm/aaaa (gravacao-dominio.ts converte de volta ao gravar).
+            'prazoEquipe' => self::dataDaTela($medida['prazo_equipe'] ?? null),
+            'prazoEtapa' => self::dataDaTela($medida['prazo_etapa'] ?? null),
+            'obsProducao' => $medida['obs_producao'] ?? null,
+            'arquivoArte' => $medida['arquivo_arte'] ?? null,
+            'obsInterna' => $medida['obs_interna'] ?? null,
+        ];
+
+        return array_filter($i, fn ($v) => $v !== null) === [] ? null : $i;
+    }
+
+    /** `aaaa-mm-dd` → `dd/mm/aaaa`; o resto, null. */
+    private static function dataDaTela(?string $iso): ?string
+    {
+        return $iso !== null && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $iso, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : null;
+    }
+
+    /**
+     * Postos da Produção (`pcp_postos`) ativos desta empresa, para o "Equipamento / setor" do item
+     * (UC-V449). Sem o módulo instalado, lista vazia e o campo não aparece. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    public static function postosDaProducao(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pcp_postos')) {
+            return [];
+        }
+
+        return DB::table('pcp_postos')->where('business_id', $businessId)->where('ativo', true)
+            ->orderBy('nome')->get(['id', 'nome', 'setor'])
+            ->map(fn (object $p) => ['id' => (int) $p->id, 'nome' => trim((string) $p->nome.($p->setor ? ' · '.$p->setor : ''))])
+            ->values()->all();
     }
 
     /**

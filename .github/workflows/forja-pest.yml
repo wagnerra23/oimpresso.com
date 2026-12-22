@@ -242,8 +242,8 @@ jobs:
             Modules/Forja/Tests/Feature/TasksAdminContratoTest.php \
             Modules/Forja/Tests/Feature/TasksFsmTransicaoTest.php \
             Modules/Forja/Tests/Feature/TeamEquipeContratoTest.php \
-            Modules/Forja/Tests/Feature/TeamScopesContratoTest.php \
             Modules/Forja/Tests/Feature/TeamMcpRetentionPruneTest.php \
+            Modules/Forja/Tests/Feature/TeamScopesContratoTest.php \
             Modules/Forja/Tests/Feature/TeamTenantTest.php \
             Modules/Forja/Tests/Feature/ToolsContratoTest.php \
             Modules/Forja/Tests/Feature/TrabalhoListaTest.php \

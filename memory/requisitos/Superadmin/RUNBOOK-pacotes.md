@@ -5,7 +5,7 @@ module: Superadmin
 tela: superadmin/Pacotes/Index
 owner: W
 status: ativo
-last_validated: "2026-08-20"
+last_validated: "2026-12-22"
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0
@@ -29,7 +29,20 @@ onda **SA-O4c**. A tela era `superadmin::packages.index` (Blade/AdminLTE, tabela
 
 ---
 
-## 1. Por que cards e não tabela
+## 1. Por que lista agrupada (desde 2026-12-22)
+
+Decisão [W]. O grid de cards supunha meia dúzia de pacotes. Medido em produção em 2026-12-22: 87,
+dos quais 81 são contratos de um cliente só, criados por `Connector\...\BusinessController` com o
+nome `Contrato <razão social>`, e 77 deles idênticos. A lista separa os dois grupos, junta os
+contratos iguais numa linha e leva o pacote inteiro para o detalhe ao lado. A comparação, que era
+o argumento dos cards, virou a vista "Comparar módulos".
+
+- Não há coluna que marque contrato: a tela reconhece pelo prefixo do nome (`ehContrato`).
+- Área e nome curto do módulo são da tela (`_components/modulos.ts`), por **chave**
+  (`modulo_chaves`). Chave sem linha no mapa cai em "Outros módulos" com o rótulo do próprio
+  módulo; chave que nenhum módulo instalado declara cai em "Sem nome no sistema".
+
+### Histórico: por que cards e não tabela (2026-08-20)
 
 Não é gosto. Um pacote tem **quatro limites** (locais · usuários · produtos · faturas), **três
 flags** de visibilidade (ativo · privado · avulso), uma lista de módulos liberados e uma
@@ -53,9 +66,9 @@ cadastro acima do teto. A tela diz isso; quem faz cumprir é o `ModuleUtil`, nã
 O F1 §2 cobra: `1 local / 2 locais` · `1 assinante / 2 assinantes` · `6 meses` (nunca "mêses").
 Intervalo tem mapa próprio (`mês → meses`, `ano → anos`) porque concatenar "s" erra nos dois.
 
-## 4. Assinantes por pacote — a contagem que decide se dá pra excluir
+## 4. Assinaturas por pacote — a contagem que decide se dá pra excluir
 
-O card mostra quantas assinaturas apontam para aquele pacote. É uma subquery agregada por
+A lista mostra quantas assinaturas apontam para aquele pacote. É uma subquery agregada por
 `package_id`, calculada em **uma** consulta para todos os pacotes — contar por card seria N+1
 numa tela que sempre lista o catálogo inteiro.
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // @covers-us US-REST-002
 
 use App\Contracts\Jana\ModuloConectado;
+use App\Facades\Menu;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -87,3 +88,27 @@ it('US-REST-002 · o menu mostra só as telas ligadas em Recursos do negócio qu
     // Reservas exige crud_*_bookings; Mesas e Modificadores não estão ligadas.
     expect(array_column($telas, 'href'))->toBe(['/modules/kitchen', '/modules/orders']);
 });
+
+it('US-REST-002 · UC-SB-26 · cada tela liberada é um item do grupo RESTAURANTE; sem o pacote, nenhum', function (bool $pacote, array $esperado) {
+    $util = Mockery::mock(ModuleUtil::class)->makePartial();
+    $util->shouldReceive('hasThePermissionInSubscription')->andReturnUsing(fn ($biz, $perm) => $pacote && $perm === RestauranteAcesso::PACOTE);
+    app()->instance(ModuleUtil::class, $util);
+
+    $this->actingAs($this->usuarioComPermissoes([RestauranteAcesso::PERMISSAO, 'sell.view', 'access_tables'], $this->seededTenant()));
+    session(['user.business_id' => $this->b98, 'business.enabled_modules' => ['kitchen', 'service_staff', 'tables', 'booking']]);
+
+    $itens = [];
+    $menu = Mockery::mock();
+    $menu->shouldReceive('url')->andReturnUsing(function ($url, $titulo, $attrs) use (&$itens) {
+        $itens[$titulo] = [parse_url($url, PHP_URL_PATH), $attrs['group'] ?? null];
+    });
+    Menu::shouldReceive('modify')->andReturnUsing(fn ($nome, $cb) => $cb($menu));
+
+    (new DataController)->modifyAdminMenu();
+
+    // Reservas está ligada, mas o usuário não tem crud_*_bookings.
+    expect($itens)->toBe($esperado);
+})->with([
+    'com o pacote' => [true, ['Cozinha' => ['/modules/kitchen', 'restaurante'], 'Pedidos' => ['/modules/orders', 'restaurante'], 'Mesas' => ['/modules/tables', 'restaurante']]],
+    'sem o pacote' => [false, []],
+]);

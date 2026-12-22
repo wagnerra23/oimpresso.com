@@ -24,10 +24,10 @@ import {
   MoreVertical,
   Power,
   Search,
-  Settings2,
   X,
 } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
+import { PageHeader } from '@/Components/PageHeader';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +49,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Switch } from '@/Components/ui/switch';
 import { cn } from '@/Lib/utils';
+import SuperadminTabs from '../../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/SuperadminTabs';
 
 interface ModuleRow {
   name: string;
@@ -215,32 +216,33 @@ export default function ModulesIndex({ modules }: Props) {
 
   return (
     <div className="flex-1 bg-muted/30">
+      {/* Mesmo cabeçalho e mesmas abas das telas irmãs do Superadmin ([W] 2026-12-22, "faltou as abas"). */}
+      <div className="bg-background" data-contract="modulos.header">
+        <PageHeader
+          below={<SuperadminTabs />}
+          title="Gerenciador de Módulos"
+          subtitle={
+            <>
+              {counts.total} módulos
+              {' · '}
+              {counts.active} ativos
+              {' · '}
+              {counts.inactive} inativos
+              {counts.errored > 0 && (
+                <>
+                  {' · '}
+                  <span className="text-destructive-fg">
+                    {counts.errored} com erro
+                  </span>
+                </>
+              )}
+            </>
+          }
+        />
+      </div>
       <div className="border-b border-border bg-background">
-        <div className="container mx-auto px-8 pt-6 pb-4 max-w-7xl">
-          <div className="flex items-start gap-4" data-contract="modulos.header">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2">
-                <Settings2 size={22} /> Gerenciador de Módulos
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1 leading-relaxed tabular-nums">
-                {counts.total} módulos
-                {' · '}
-                {counts.active} ativos
-                {' · '}
-                {counts.inactive} inativos
-                {counts.errored > 0 && (
-                  <>
-                    {' · '}
-                    <span className="text-destructive-fg">
-                      {counts.errored} com erro
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6" data-contract="modulos.kpis">
+        <div className="px-6 pt-4 pb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4" data-contract="modulos.kpis">
             <StatCard label="Total" value={counts.total} icon="Package" tone="muted" />
             <StatCard label="Ativos" value={counts.active} icon="CheckCircle2" tone="success" />
             <StatCard label="Inativos" value={counts.inactive} icon="Power" tone="muted" />
@@ -299,7 +301,7 @@ export default function ModulesIndex({ modules }: Props) {
         </div>
       </div>
 
-      <div className="container mx-auto px-8 py-6 max-w-7xl">
+      <div className="px-6 py-6">
         <div className="mb-4 flex items-center gap-2">
           <div className="relative flex-1 max-w-md" data-contract="modulos.busca">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />

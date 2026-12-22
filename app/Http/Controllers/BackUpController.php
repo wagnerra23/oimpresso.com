@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\RunBackupJob;
-use App\Services\FeatureFlagService;
 use App\Utils\Util;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
@@ -28,24 +27,6 @@ class BackUpController extends Controller
         $this->commonUtil = $commonUtil;
     }
 
-    /** Flag por empresa no GrowthBook (canario). Desconhecida no GrowthBook = desligada. */
-    private const FLAG_V2 = 'useV2BackupIndex';
-
-    private function usaTelaNova(): bool
-    {
-        if (request()->boolean('classico')) {
-            return false;
-        }
-
-        if (config('mwart.backup_index.enabled')) {
-            return true;
-        }
-
-        $business_id = (int) request()->session()->get('user.business_id');
-
-        return app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id]);
-    }
-
     /**
      * Display a listing of the resource.
      *
@@ -57,39 +38,9 @@ class BackUpController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Onda 3 — dual-render. A tela React vale para a empresa quando a flag do GrowthBook
-        // `useV2BackupIndex` estiver ligada para ela (canario por business_id) ou quando o .env
-        // ligar para todas (`MWART_BACKUP_INDEX`). `?classico=1` abre o Blade. Desligada: Blade.
-        if ($this->usaTelaNova()) {
-            return $this->renderInertia();
-        }
-
-        $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-
-        $files = $disk->files(config('backup.backup.name'));
-
-        $backups = [];
-        // make an array of backup files, with their filesize and creation date
-        foreach ($files as $k => $f) {
-            // only take the zip files into account
-            if (substr($f, -4) == '.zip' && $disk->exists($f)) {
-                $backups[] = [
-                    'file_path' => $f,
-                    'file_name' => str_replace(str_replace('\\', '/', config('backup.backup.name')).'/', '', $f),
-                    'file_size' => $disk->size($f),
-                    'last_modified' => $disk->lastModified($f),
-                ];
-            }
-        }
-        // reverse the backups, so the newest one would be on top
-        $backups = array_reverse($backups);
-
-        $cron_job_command = $this->commonUtil->getCronJobCommand();
-        
-        // $backup_clean_cron_job_command = $this->commonUtil->getBackupCleanCronJobCommand();
-
-        return view('backup.index')
-            ->with(compact('backups', 'cron_job_command'));
+        // Cutover (Onda 5, [W] 2026-12-22): a flag `useV2BackupIndex`, a env `MWART_BACKUP_INDEX`
+        // e o Blade `backup.index` saíram. Rollback = reverter o PR.
+        return $this->renderInertia();
     }
 
     /**
@@ -135,7 +86,6 @@ class BackUpController extends Controller
     private function listarParaTela()
     {
         $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-        $agendado = (int) config('backup.agendado_hora', 3);
 
         $linhas = [];
         foreach ($this->arquivosZip() as $f) {
@@ -146,8 +96,7 @@ class BackUpController extends Controller
                 'file_size' => $bytes,
                 'file_size_human' => humanFilesize($bytes),
                 'last_modified' => date('c', $ts),
-                // origem inferida do ARQUIVO (nao do config): rodou na hora do schedule = agendado.
-                'origem' => (int) date('H', $ts) === $agendado ? 'agendado' : 'manual',
+                'origem' => $this->ehAgendado($f, $ts) ? 'agendado' : 'manual',
             ];
         }
 
@@ -173,17 +122,31 @@ class BackUpController extends Controller
     private function agendadoRodouNaJanela()
     {
         $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-        $agendado = (int) config('backup.agendado_hora', 3);
         $limite = time() - (27 * 3600);
 
         foreach ($this->arquivosZip() as $f) {
             $ts = $disk->lastModified($f);
-            if ($ts >= $limite && (int) date('H', $ts) === $agendado) {
+            if ($ts >= $limite && $this->ehAgendado($f, $ts)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * O zip veio do agendamento? Vale a hora em que o backup COMEÇOU, que o spatie grava no nome
+     * (`2026-12-22-01-32-11.zip`). A data de modificação é a do FIM: em produção o de 01:30
+     * termina às 04:33, e por ela todo agendado virava "manual" e o painel, "parado"
+     * (medido 2026-12-22). Nome fora do padrão: resta a data de modificação.
+     */
+    private function ehAgendado(string $arquivo, int $modificadoEm): bool
+    {
+        $hora = preg_match('/^\d{4}-\d{2}-\d{2}-(\d{2})-\d{2}-\d{2}\.zip$/', basename($arquivo), $m) === 1
+            ? (int) $m[1]
+            : (int) date('H', $modificadoEm);
+
+        return $hora === (int) substr((string) config('backup.agendado_as', '01:30'), 0, 2);
     }
 
     /**
