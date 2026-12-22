@@ -234,6 +234,8 @@ export const SIDEBAR_GROUP_HUE: Record<string, number> = {
   rede: 115,         // verde-oliva — rede de associações e captação
   // ADR 0468 D3: JURÍDICO do escritório. Mesmo hue de REDE: os dois nunca aparecem na mesma empresa.
   juridico: 115,
+  // [W] 2026-12-22: RESTAURANTE. Mesmo laranja do atalho Atendimento, que não é grupo.
+  restaurante: 30,
 
   // ── Legacy v2 aliases (preservadas durante migração — removíveis na F9) ──
   vender: 55,        // → comercial

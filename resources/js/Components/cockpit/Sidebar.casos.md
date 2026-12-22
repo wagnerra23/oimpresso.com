@@ -253,3 +253,12 @@ last_run: "2026-12-14"
 - **Origem:** design-diff protótipo × produção, 2026-12-18 (pedido [W] "Sim e pode fazer"): o protótipo
   `sidebar.jsx` marca o chat; a produção não marcava nada em `/ia/unica`.
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
+
+### UC-SB-26 · O Restaurante tem grupo próprio no menu 🧪
+- **Aceite:** Dado a empresa com o pacote do Restaurante · Então o menu mostra o grupo RESTAURANTE, depois
+  de COMERCIAL e das outras verticais, com Mesas, Reservas, Cozinha, Pedidos e Modificadores. Cada item só
+  aparece se está ligado em "Recursos do negócio" e se a pessoa pode abrir a tela. Sem o pacote, o grupo não existe.
+- **Muda:** antes era um item só, "Restaurante", dentro de MAIS, e as abas das telas não apareciam.
+- **Origem:** pedido [W] 2026-12-22, "o Restaurante deve criar um grupo para essa vertical".
+- **Teste:** `tests/js/sidebar-restaurante.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
+  `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php`.
