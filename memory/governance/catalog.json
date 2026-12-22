@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1448,
-    "edges": 1960,
+    "nodes": 1449,
+    "edges": 1961,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 884,
+      "component": 885,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 893,
+      "hasComponent": 894,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -4761,6 +4761,13 @@
       "module": "Fiscal",
       "name": "SpedController",
       "desc": "sub-página 7 + gerar() download EFD-ICMS/IPI (atrás de fiscal.sped_simples_only_lock) + POST /sped/trava (bypass só na sessão do superadmin)"
+    },
+    {
+      "id": "component:Fiscal/TransporteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "TransporteController",
+      "desc": "MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
     },
     {
       "id": "component:Fisio/Agenda: tipos de atendimento, atendimentos, bloqueios, lista de espera e regras do agendamento pelo app",
@@ -16068,6 +16075,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/SpedController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
     },

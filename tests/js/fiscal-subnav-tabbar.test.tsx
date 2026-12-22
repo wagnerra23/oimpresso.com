@@ -67,12 +67,22 @@ describe('Fiscal · a barra de abas segue o modelo da Fabricação (PageHeaderTa
   it('Apuração do DAS: aparece por último quando o menu do Fiscal traz a rota; sem ela, some', () => {
     menuAtual = [{ label: 'Fiscal', ghosts: [{ key: 'das', href: '/fiscal/das' }] }];
     const com = abasFiscal('das');
-    expect(com.map(a => a.label)).toEqual(FX_PAGES.map(p => p.label));
+    expect(com.map(a => a.label)).toEqual(FX_PAGES.filter(p => !p.soComMenu || p.id === 'das').map(p => p.label));
     expect(com.at(-1)).toMatchObject({ label: 'Apuração do DAS', ativa: true });
 
     menuAtual = [{ label: 'Fiscal', ghosts: [{ key: 'nfe', href: '/fiscal/nfe' }] }];
     expect(abasFiscal('nfe').map(a => a.label)).not.toContain('Apuração do DAS');
     menuAtual = [];
+  });
+
+  it('MDF-e · CT-e: entra depois da NFS-e quando o menu do Fiscal traz a rota; sem ela, some', () => {
+    menuAtual = [{ label: 'Fiscal', ghosts: [{ key: 'transporte', href: '/fiscal/transporte' }] }];
+    const com = abasFiscal('transporte').map(a => a.label);
+    expect(com.indexOf('MDF-e · CT-e')).toBe(com.indexOf('NFS-e') + 1);
+    expect(com).not.toContain('Apuração do DAS');
+
+    menuAtual = [];
+    expect(abasFiscal('nfe').map(a => a.label)).not.toContain('MDF-e · CT-e');
   });
 
   it('não sobra chip próprio do Fiscal', () => {
