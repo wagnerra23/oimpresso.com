@@ -307,7 +307,7 @@ function KBCommentBlock({ articleId, blockIdx, comments, onAdd, onRemove, childr
                 <b>{c.author}</b>
                 <span className="kb-comment-when">{c.when}</span>
                 {(c.author === "você" || !window.kbPode || window.kbPode()) && (
-                  <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover">×</button>
+                  <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover" aria-label="Remover comentário">×</button>
                 )}
               </div>
               <p>{c.text}</p>
