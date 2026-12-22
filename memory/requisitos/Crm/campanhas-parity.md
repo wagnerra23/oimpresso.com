@@ -52,3 +52,16 @@ related_adrs:
 
 ## Fora de escopo da F3
 Criar, editar, excluir e enviar continuam na Blade até fatia própria.
+
+## Medição produção × protótipo — 2026-12-22 (design-diff, escuro, 1280px)
+
+- **Âncora:** `ancora.mjs Crm/Campanhas/Index` → `prototipo-ui/cowork/Wagner/crm-blade-telas.jsx`, rota `crm-campanhas` do `app.jsx` (override `governance/design/targets/roles/Crm--Campanhas--Index.json`).
+- **Vivo:** staging `345ac23a25`, usuário de teste do tenant 98. Sonda `design-diff --probe` igual nos dois lados (`design-diff-lote.mjs`), `--compare prod design --check` → rc=1. D0: a copy do contrato `crm-campanhas.contract.json` casou nos dois lados (a Blade usa os mesmos rótulos), mas no vivo não existe nenhuma seção `data-contract`.
+- **JSONs da sonda** (fora do repo, pasta de notas da sessão `crm-l7-medidas-2026-12-22/Crm--Campanhas--Index/`): prod `9b8e180320f8` · design `319712b3d026` (sha256, 12 primeiros). Método e canário: [chamadas-parity.md](chamadas-parity.md#método-e-canário-da-sonda-2026-12-22).
+
+| Item | Veredito | Produção | Protótipo |
+|---|---|---|---|
+| Tela Inertia | **não medido** | staging serve a Blade (`useV2CrmCampanhas` desligada) | — |
+| Título (só registro) | — | 32px / 700 (Blade) | 22px / 600 |
+
+A sonda acusou `SAÚDE render.prod` (folhas `app.css`/`vendor.css` do AdminLTE) e nenhuma seção do contrato no vivo: o que se mediu foi a Blade. Medir a tela Inertia exige a flag ligada no staging, que é decisão de [F]/[W] e escrita fora do escopo desta rodada.
