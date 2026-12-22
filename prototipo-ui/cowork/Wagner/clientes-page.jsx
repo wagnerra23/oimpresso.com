@@ -574,6 +574,39 @@ function clientStats(client, osList) {
   return { count: own.length, openCount: open.length, lateCount: late.length, totalValue, ownList: own };
 }
 
+// ════════════════════════════════════════════════════════════════════
+// ESTADOS DA TELA — seletor só do protótipo, no padrão do crm-portal.jsx
+// (dados · carregando · erro · vazio) + "sem permissão", que o portal não tem.
+// A tela real tira o estado da resposta do servidor; aqui ele se escolhe à mão.
+// Exportado em window para as telas irmãs (extrato, grupos, ficha) usarem o mesmo.
+// ════════════════════════════════════════════════════════════════════
+const CLI_ESTADOS = [["dados", "Com dados"], ["carregando", "Carregando"], ["erro", "Erro"], ["vazio", "Vazio"], ["sem-permissao", "Sem permissão"]];
+function CliSeletorEstado({ value, onChange }) {
+  return (
+    <div className="cli-previa" role="region" aria-label="Controles da prévia (só no protótipo)">
+      <b>Prévia</b>
+      <label>Estado
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          {CLI_ESTADOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+function CliEstadoTela({ estado, onTentar, vazio, permissao }) {
+  const { Skeleton, EmptyState, Button } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  if (estado === "carregando") {
+    return <div className="cli-estado" aria-busy="true" aria-label="Carregando">{Skeleton ? <Skeleton variant="row" count={6}/> : <p>Carregando…</p>}</div>;
+  }
+  const p = estado === "erro"
+    ? { variant: "error", title: "Não foi possível carregar", description: "Os dados estão guardados — foi a conexão. Tente de novo; se continuar, avise o suporte.", action: Button && <Button onClick={onTentar}>Tentar de novo</Button> }
+    : estado === "sem-permissao"
+      ? { variant: "no-perm", title: "Sem permissão", description: "Seu papel não tem “" + permissao + "”. Peça ao administrador para liberar em Funções e permissões." }
+      : { variant: "first", ...vazio };
+  return <div className="cli-estado" role="status">{EmptyState ? <EmptyState {...p}/> : <p>{p.title}</p>}{!EmptyState && p.action}</div>;
+}
+Object.assign(window, { CliSeletorEstado, CliEstadoTela });
+
 function CustomerView({ onResumo, papeisOutros = {} }) {
   const OS_DATA = window.OS_DATA || {};
   const OS_LIST = OS_DATA.OS_LIST || [];
@@ -602,6 +635,7 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
   const [cursor, setCursor] = useStateC(-1);
   const [ajuda, setAjuda] = useStateC(false);
   const [carregando, setCarregando] = useStateC(() => !cliAbriuNaRota("clientes"));
+  const [estado, setEstado] = useStateC("dados");
   const [favs, toggleFav] = useFavorites("clientes");
   const [statusOv, setStatusOv] = useStatusCadastro("clientes");
   const [creditos, lancarCredito] = useCreditos("clientes");
@@ -773,6 +807,8 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         <KpiHero l="Faturamento" v={fmtBRLshort(kpis.faturamento)} s={<>hoje · <span className="cli-kpihero-delta">+12%</span> vs ontem</>} icon={I.chart} dark/>
       </div>
 
+      <CliSeletorEstado value={estado} onChange={setEstado}/>
+
       <Toolbar searchRef={searchRef} q={q} setQ={setQ}
         unidade="cliente" placeholder="Buscar nome, CNPJ/CPF, contato, telefone, cidade…"
         filtersCount={activeF} onClear={limpar}
@@ -812,6 +848,8 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         ]}/>
       </Toolbar>
 
+      {estado !== "dados" ? <CliEstadoTela estado={estado} onTentar={() => setEstado("dados")} permissao="customer.view"
+        vazio={{ title: "Nenhum cliente cadastrado ainda", description: "Cadastre o primeiro cliente ou importe a planilha que você já tem.", action: <button className="os-btn primary" onClick={() => window.__go?.("cli-novo")}><I.plus size={13}/> Novo cliente</button> }}/> :
       <div className="os-table-wrap">
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
@@ -887,9 +925,9 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      {!carregando && ordenados.length > 0 && (
+      {estado === "dados" && !carregando && ordenados.length > 0 && (
         <div className="cli-pag">
           <div className="cli-pag-l">
             <button className="cli-pag-atalhos" onClick={() => setAjuda(true)} title="Atalhos de teclado">

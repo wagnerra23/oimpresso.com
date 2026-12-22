@@ -114,6 +114,15 @@ pre{font:12px/1.5 var(--font-mono);background:var(--bg-2);border:1px solid var(-
 .duas{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--border-2)}.colunas,.duas{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.escala button{transition:background .12s,border-color .12s}}
+/* Estados da tela (só no protótipo) — seletor no padrão do .cp-preview do crm-portal.css */
+.previa{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 12px;border:1px dashed var(--border);border-radius:6px;background:var(--surface);font-size:12.5px;color:var(--text-dim)}
+.previa b{color:var(--text);font-weight:600}
+.previa label{display:flex;align-items:center;gap:6px}
+.previa select{height:28px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.estado-tela{padding:32px 24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center}
+.estado-tela h2{margin:0 0 6px;font-size:15px;color:var(--text)}
+.estado-tela p{margin:0 0 12px;color:var(--text-dim)}
+.estado-tela button{font:600 13px var(--font-sans);height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
 </style>
 
 <div class="wrap">
@@ -121,6 +130,14 @@ pre{font:12px/1.5 var(--font-mono);background:var(--bg-2);border:1px solid var(-
     <h1>NPS pós-venda e captura de lead</h1>
     <p class="sub">Protótipo das telas de US-CRM-097 e US-CRM-096. Dados de exemplo da empresa fictícia "Gráfica Exemplo". Os três quadros viram três telas.</p>
   </header>
+
+  <div class="previa" role="region" aria-label="Controles da prévia (só no protótipo)">
+    <b>Prévia</b>
+    <label>Estado
+      <select id="estado-previa"><option value="dados">Com dados</option><option value="carregando">Carregando</option><option value="erro">Erro</option><option value="vazio">Vazio</option><option value="sem-permissao">Sem permissão</option></select>
+    </label>
+  </div>
+  <div id="estado-tela" class="estado-tela" role="status" hidden></div>
 
   <section aria-labelledby="qa">
     <div class="quadro-tit"><h2 id="qa">A · Resposta do cliente</h2><span class="tag">GET /nps/{token}</span><span>página pública, sem login, aberta pelo link do WhatsApp</span></div>
@@ -229,6 +246,32 @@ pre{font:12px/1.5 var(--font-mono);background:var(--bg-2);border:1px solid var(-
     this.hidden=true;document.getElementById('obrigado').hidden=false;
   });
   document.querySelectorAll('.filtros .chip-f').forEach(function(c,_,todos){c.addEventListener('click',function(){todos.forEach(function(x){x.setAttribute('aria-pressed',String(x===c))})})});
+})();
+</script>
+
+<script>
+/* Estados da tela (só no protótipo): troca o conteúdo pelos estados que a tela real precisa ter.
+   A tela real tira o estado da resposta do servidor; aqui ele se escolhe no seletor. */
+(function(){
+  var sel=document.getElementById('estado-previa'),caixa=document.getElementById('estado-tela');
+  var corpo=Array.prototype.slice.call(document.querySelectorAll('#estado-tela ~ section'));
+  var TXT={
+    carregando:['Carregando…','Buscando os dados desta tela.'],
+    erro:['Não foi possível carregar','Os dados estão guardados — foi a conexão. Tente de novo; se continuar, avise o suporte.'],
+    vazio:['Nenhuma resposta de NPS ainda','Quando o cliente responder a pesquisa pós-venda, a nota aparece aqui.'],
+    'sem-permissao':['Sem permissão','Seu papel não tem acesso a esta tela. Peça ao administrador para liberar em Funções e permissões.']
+  };
+  sel.addEventListener('change',function(){
+    var e=sel.value,dados=e==='dados';
+    corpo.forEach(function(s){s.hidden=!dados});
+    caixa.hidden=dados;caixa.setAttribute('aria-busy',String(e==='carregando'));
+    caixa.textContent='';
+    if(dados)return;
+    var h=document.createElement('h2');h.textContent=TXT[e][0];caixa.appendChild(h);
+    var p=document.createElement('p');p.textContent=TXT[e][1];caixa.appendChild(p);
+    if(e==='erro'){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Tentar de novo';
+      b.addEventListener('click',function(){sel.value='dados';sel.dispatchEvent(new Event('change'))});caixa.appendChild(b)}
+  });
 })();
 </script>
 `;

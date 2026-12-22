@@ -770,6 +770,18 @@ const SemPermissao = ({ o }) => {
     : <p className="pb-help">Sem permissão: {o}</p>;
 };
 
+// Estados da tela (só no protótipo) — mesmo seletor do crm-portal.jsx: dados · carregando · erro · vazio.
+// "Sem permissão" já sai do seletor de papel (PERMS/SemPermissao), por isso não se repete aqui.
+const ESTADOS = [["dados", "Com dados"], ["carregando", "Carregando"], ["erro", "Erro"], ["vazio", "Vazio"]];
+const EstadoTela = ({ estado, titulo, onTentar }) => {
+  const { Skeleton, EmptyState, Button } = DS();
+  if (estado === "carregando") return <div className="cb-estado" aria-busy="true" aria-label={"Carregando " + titulo}>{Skeleton ? <Skeleton variant="row" count={6} /> : <p className="pb-help">Carregando…</p>}</div>;
+  if (!EmptyState) return <p className="pb-help">{estado === "erro" ? "Não foi possível carregar." : "Nada em " + titulo.toLowerCase() + " ainda."}</p>;
+  return <div className="cb-estado" role="status">{estado === "erro"
+    ? <EmptyState variant="error" title="Não foi possível carregar" description="Os dados estão guardados — foi a conexão. Tente de novo; se continuar, avise o suporte." action={Button && <Button onClick={onTentar}>Tentar de novo</Button>} />
+    : <EmptyState variant="first" title={"Nada em " + titulo.toLowerCase() + " ainda"} description="Quando houver registro, ele aparece aqui." />}</div>;
+};
+
 function CrmBladePage({ view = "painel", dense = false, papel = "administrador" }) {
   const M = MP();
   const T = () => window.CrmBladeTelas || {};
@@ -777,6 +789,7 @@ function CrmBladePage({ view = "painel", dense = false, papel = "administrador" 
   const [tela, setTela] = useState(view);
   const [densa, setDensa] = useState(dense);
   const [quemSou, setQuemSou] = useState(() => window.__crmPapel || papel);
+  const [estado, setEstado] = useState("dados");
   const [sub, setSub] = useState(null);
   const [hora, setHora] = useState(() => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
   const [avisoNode, avisar] = M.useAviso ? M.useAviso() : [null, () => {}];
@@ -808,6 +821,7 @@ function CrmBladePage({ view = "painel", dense = false, papel = "administrador" 
   const corpoTela = () => {
     const p = PERM_DE[tela];
     if (!pode(p)) return <SemPermissao o={p} />;
+    if (estado !== "dados") return <EstadoTela estado={estado} titulo={TITULOS[tela] || tela} onTentar={() => setEstado("dados")} />;
     if (tela === "painel") return <TelaPainel avisar={avisar} />;
     if (tela === "leads") return <TelaLeads {...props} />;
     if (tela === "acompanhamentos") return <TelaAcompanhamentos {...props} />;
@@ -850,6 +864,9 @@ function CrmBladePage({ view = "painel", dense = false, papel = "administrador" 
             <div style={{ minWidth: 190 }}>
               {SelUI && <SelUI value={quemSou} onChange={(p) => { window.__crmPapel = p; setQuemSou(p); }} options={Object.keys(PERMS).map((k) => ({ id: k, name: PERMS[k].label }))} />}
             </div>
+            <label className="cb-estado-sel" title="Só no protótipo">Estado
+              <select value={estado} onChange={(e) => setEstado(e.target.value)}>{ESTADOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            </label>
             <button className="os-btn" onClick={() => window.__selectRoute && window.__selectRoute("crm-portal")}>Portal do contato</button>
             <button className="os-btn primary" onClick={() => onIr("leads")}><Ic name="plus" size={13} /> Adicionar lead</button>
           </>} />}
