@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 22 |
 | CU no SDD | 21 |
-| Telas (.tsx) | 26 |
-| Telas com `casos.md` | 26 |
-| UC declarados | 177 |
-| UC com teste que os cita | 176 |
+| Telas (.tsx) | 25 |
+| Telas com `casos.md` | 25 |
+| UC declarados | 181 |
+| UC com teste que os cita | 180 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -34,14 +34,8 @@ authority: generated
 | `CU-PONTO-19` sem UC | caso de uso que o exercite — Registrar a ciência do espelho de mês fechado, uma vez e sem alteração |
 | `CU-PONTO-20` sem UC | caso de uso que o exercite — Gerar AFD, AEJ e a exportação da folha só com o dado legal presente |
 | `CU-PONTO-21` sem UC | caso de uso que o exercite — Avisar férias vencidas antes do pagamento em dobro |
-| `US-PONTO-001` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Relogio web pra registrar entrada/saida (REP-P) |
 | `US-PONTO-005` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Apuracao automatica de jornada (Art. 66 + 71 CLT) |
-| `US-PONTO-011` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Fechar o append-only do ledger de banco de horas |
-| `US-PONTO-013` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Consertar as duas telas que nao persistem |
-| `US-PONTO-015` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Fechamento de competência (ADR 0413) |
-| `US-PONTO-016` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Painel de Conformidade CLT da competência (somente leitura) |
 | `US-PONTO-017` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Presença do dia lida por outro módulo (somente leitura) |
-| `US-PONTO-018` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Férias CLT: período aquisitivo, concessivo, dias de direito  |
 
 ### Backlog — NÃO é lacuna
 
@@ -135,6 +129,8 @@ authority: generated
 | UC-IMPCRE-01 | Importacoes/Create | 🧪 aguarda veredito da lane |
 | UC-IMPCRE-02 | Importacoes/Create | 🧪 aguarda veredito da lane |
 | UC-IMPCRE-03 | Importacoes/Create | 🧪 aguarda veredito da lane |
+| UC-IMPCRE-04 | Importacoes/Create | 🧪 aguarda veredito da lane |
+| UC-IMPCRE-05 | Importacoes/Create | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-01 | Importacoes/Index | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-02 | Importacoes/Index | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-03 | Importacoes/Index | 🧪 aguarda veredito da lane |
@@ -145,6 +141,7 @@ authority: generated
 | UC-IMPSH-04 | Importacoes/Show | 🧪 aguarda veredito da lane |
 | UC-IMPSH-05 | Importacoes/Show | 🧪 aguarda veredito da lane |
 | UC-IMPSH-06 | Importacoes/Show | 🧪 aguarda veredito da lane |
+| UC-IMPSH-07 | Importacoes/Show | 🧪 aguarda veredito da lane |
 | UC-INTCRE-01 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-02 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-03 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
@@ -153,6 +150,7 @@ authority: generated
 | UC-INTEDT-01 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-02 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-03 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
+| UC-INTEDT-04 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTIDX-01 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
 | UC-INTIDX-02 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
 | UC-INTIDX-03 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
@@ -178,6 +176,7 @@ authority: generated
 | UC-PAPR-07 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-08 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-09 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
+| UC-PAPR-10 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PCPNL-01 | Espelho/Index | 🧪 aguarda veredito da lane |
 | UC-PRIV-01 | Publico/Privacidade | 🧪 aguarda veredito da lane |
 | UC-PRIV-02 | Publico/Privacidade | 🧪 aguarda veredito da lane |
@@ -192,8 +191,6 @@ authority: generated
 | UC-PTF-07 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-08 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-09 | Fechamento/Index | 🧪 aguarda veredito da lane |
-| UC-PWEL-01 | Welcome | 🧪 aguarda veredito da lane |
-| UC-PWEL-02 | Welcome | 🧪 aguarda veredito da lane |
 | UC-RELIDX-01 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-02 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-03 | Relatorios/Index | 🧪 aguarda veredito da lane |
@@ -237,6 +234,7 @@ authority: generated
 | UC-REPP-22 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-23 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-24 | Mobile/Index | 🧪 aguarda veredito da lane |
+| UC-REPP-25 | Mobile/Index | 🧪 aguarda veredito da lane |
 
 ---
 
