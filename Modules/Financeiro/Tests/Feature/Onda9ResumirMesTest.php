@@ -92,13 +92,12 @@ describe('Onda 9 — CSS escopado', function () {
         expect($css)->toContain('.fin-resume-btn');
     });
 
-    it('Título no tom primário do tema + estado "copied" no verde de sucesso', function () {
+    it('Tom IA na cor primária do DS + estado "copied" verde', function () {
         $css = file_get_contents(FIN_CSS_9);
-        // Desde o #12967 as cores vêm dos tokens do tema (claro e escuro), não de oklch literal.
-        expect($css)->toMatch('/\.fin-resume-h h2\s*\{[^}]*color:\s*var\(--color-primary\)/');
+        // Cor do DS, com par escuro, no lugar do roxo fixo (#12967).
+        expect($css)->toMatch('/\.fin-resume-h h2 \{[^}]*color: var\(--color-primary\);/');
         // Estado copied verde (feedback ok)
-        expect($css)->toContain('.fin-resume-btn.primary.copied');
-        expect($css)->toMatch('/\.fin-resume-btn\.primary\.copied\s*\{[^}]*background:\s*var\(--color-success\)/');
+        expect($css)->toMatch('/\.fin-resume-btn\.primary\.copied \{\s*background: var\(--color-success\);/');
     });
 });
 
