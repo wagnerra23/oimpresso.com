@@ -112,6 +112,7 @@ jobs:
             --log-junit test-results/pest-spreadsheet-junit.xml \
             Modules/Spreadsheet/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetApiScaffoldRemovidaTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
             --colors=always
 
