@@ -15,6 +15,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
+use Modules\OficinaAuto\Services\SituacaoNoPatio;
 
 /**
  * ServiceOrderController — CRUD de Ordens de Serviço (Modules/OficinaAuto V0).
@@ -137,11 +138,16 @@ class ServiceOrderController extends Controller
 
         $orders = ServiceOrder::query()
             ->with([
-                'vehicle:id,plate,vehicle_type,mileage_at_entry',
+                // Sem lista de colunas: a conferência da etapa lê o contact_id do veículo, e marca e
+                // modelo só existem depois da migration de peças compatíveis.
+                'vehicle',
                 'contact:id,name',
                 'assignedUser:id,first_name,last_name,surname',
                 'dviInspectionItems',
                 'dviInspectionItems.arquivos',
+                // Conferência da etapa (SituacaoNoPatio): carregados em lote, sem consulta por OS.
+                'items',
+                'arquivos',
             ])
             ->where($boardMembership)
             // Filtro por mecânico (assigned_user_id) e/ou box (texto livre) — query (canon
@@ -151,11 +157,13 @@ class ServiceOrderController extends Controller
             ->when($q !== '', function ($qb) use ($q) {
                 $like = '%' . $q . '%';
                 $qb->where(function ($w) use ($like, $q) {
-                    if (ctype_digit($q)) {
-                        $w->orWhere('id', (int) $q);
+                    $numero = ltrim($q, '#');
+                    if (ctype_digit($numero)) {
+                        $w->orWhere('id', (int) $numero);
                     }
                     $w->orWhereHas('vehicle', fn ($v) => $v->where('plate', 'like', $like))
-                        ->orWhereHas('contact', fn ($c) => $c->where('name', 'like', $like));
+                        ->orWhereHas('contact', fn ($c) => $c->where('name', 'like', $like))
+                        ->orWhere('notes', 'like', $like);
                 });
             })
             ->orderByDesc('id')
@@ -169,6 +177,7 @@ class ServiceOrderController extends Controller
         $lastActivityByOsId = $this->buildLastActivityMap($orders->pluck('id')->all(), $businessId);
 
         // Agrupa cards por stage_key (null → coluna inicial).
+        $situacao = app(SituacaoNoPatio::class);
         $cardsByStage = [];
         foreach ($boardStages as $s) {
             $cardsByStage[$s->key] = [];
@@ -186,7 +195,7 @@ class ServiceOrderController extends Controller
                 $order,
                 $currentStageId !== null,
                 $lastActivityByOsId[$order->id] ?? null,
-            );
+            ) + $situacao->da($order, $stageKey, $currentStageId !== null, auth()->user());
         }
 
         $columns = $boardStages->map(fn ($s) => [
@@ -388,6 +397,7 @@ class ServiceOrderController extends Controller
             'in_pipeline'       => $inPipeline,
             'plate'             => $order->vehicle?->getAttribute('plate'),
             'vehicle_type'      => $order->vehicle?->getAttribute('vehicle_type'),
+            'veiculo'           => SituacaoNoPatio::nomeDoVeiculo($order->vehicle),
             'cliente_nome'      => $order->contact?->getAttribute('name'),
             'thumb_url'         => $thumbUrl,
             'dvi_done'          => $dviDone,

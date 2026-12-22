@@ -6,8 +6,8 @@ import { test, expect, type Page } from '@playwright/test';
 // /oficina-auto/producao-oficina sobrevive como REDIRECT permanente (menu antigo,
 // bookmarks, links em WhatsApp) e o goto daqui PROVA que ela segue viva.
 // Contrato: resources/js/Pages/OficinaAuto/ServiceOrders/Board.casos.md (re-ancorado Onda Q2).
-//   UC-01 (ver o pátio: 5 colunas de reparo) · UC-02 (KPIs) · UC-03 (busca) ·
-//   UC-04 (foco box/mecânico — mecanismo) · UC-05 (drawer documento vivo) ·
+//   UC-01 (ver o pátio: 6 etapas) · UC-02 (o que pede ação agora) · UC-03 (busca) ·
+//   UC-04 (colunas por box/mecânico — mecanismo) · UC-05 (drawer documento vivo) ·
 //   UC-06 (gate de etapa opina no drop) · UC-07 (CTA Nova OS) · UC-09 (sem scroll @1280).
 //
 // Locators RESILIENTES — aria-label/role/text que já EXISTEM no componente
@@ -15,14 +15,14 @@ import { test, expect, type Page } from '@playwright/test';
 // ZERO edição na tela viva (charter-protected): o teste lê o contrato visível, não muda nada.
 
 const ROUTE = '/oficina-auto/producao-oficina'; // redirect → Quadro de OS canônico
-const COLUNAS = ['Recepção', 'Diagnóstico', 'Aguardando peças', 'Em execução', 'Pronto p/ retirar'];
+const COLUNAS = ['Recepção', 'Diagnóstico', 'Aguardando aprovação', 'Aguardando peças', 'Em execução', 'Pronto p/ retirar'];
 
 test.beforeEach(async ({ page }) => {
   await page.goto(ROUTE);
   await page.waitForLoadState('networkidle');
 });
 
-test('UC-01 · ver o pátio num relance — as 5 colunas de reparo renderizam', async ({ page }) => {
+test('UC-01 · ver o pátio num relance — as 6 etapas do reparo renderizam', async ({ page }) => {
   for (const label of COLUNAS) {
     await expect(page.getByLabel(`Coluna ${label}`), `coluna "${label}" deve existir`).toBeVisible();
   }
@@ -30,25 +30,37 @@ test('UC-01 · ver o pátio num relance — as 5 colunas de reparo renderizam', 
   await expect(page.getByRole('heading', { name: /^Locada$/i })).toHaveCount(0);
 });
 
-test('UC-02 · os números do dia — os 6 KPIs renderizam', async ({ page }) => {
-  for (const kpi of ['Recepção', 'Aguardando peças', 'Em execução', 'Urgentes', 'Valor em curso']) {
-    await expect(page.getByText(kpi, { exact: false }).first()).toBeVisible();
+test('UC-02 · o que pede ação agora — a faixa conta e filtra', async ({ page }) => {
+  const agora = page.getByRole('group', { name: 'Precisa de atenção agora' });
+  for (const item of ['atrasadas', 'esperando o cliente', 'prontas a receber']) {
+    const botao = agora.getByRole('button', { name: new RegExp(`^\\d+\\s*${item}$`) });
+    await expect(botao, `"${item}" mostra o número`).toBeVisible();
+    // Zero não filtra nada: o botão fica desligado.
+    const n = Number.parseInt((await botao.innerText()).trim(), 10);
+    if (n === 0) {
+      await expect(botao).toBeDisabled();
+      continue;
+    }
+    await botao.click();
+    await expect(botao).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid^="so-card-"]:not([data-testid*="action"])')).toHaveCount(n);
+    await botao.click();
   }
 });
 
 test('UC-03 · achar uma OS na hora — a busca filtra', async ({ page }) => {
-  // Placeholder do Board canônico (workspace #2551): "Buscar OS, placa ou cliente…  ( / )".
-  const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
+  const busca = page.getByPlaceholder(/Placa, cliente, serviço ou número/i);
   await expect(busca).toBeVisible();
   await busca.fill('zzz-placa-inexistente-xyz');
-  // não quebra a tela; as colunas continuam presentes (resultado pode ficar vazio).
-  await expect(page.getByLabel('Coluna Recepção')).toBeVisible();
+  // Sem resultado a tela diz isso e oferece o caminho de volta para o quadro.
+  await expect(page.getByText('Nenhuma OS encontrada')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Limpar busca e filtro' }).click();
+  await expect(page.getByLabel('Coluna Recepção')).toBeVisible({ timeout: 15_000 });
 });
 
 // UC-06 · avançar de etapa sem furar a regra (D-01 gate).
-// No Board o veredito PREDITIVO durante o arrasto saiu (kanbanDrag.ts: "consumidores
-// que não usam o feedback (ex.: ServiceOrders/Board) ignoram o context"); o GATE opina
-// no DROP (Board.tsx handleDragMove): transição não-listada/backward = toast "Transição
+// Durante o arrasto só a coluna que pode receber se destaca ("Solte para avançar"). O GATE
+// opina no DROP (Board.tsx handleDragMove): transição não-listada/backward = toast "Transição
 // não permitida (from → to)" · OS fora do pipeline = toast "OS sem pipeline iniciado" ·
 // transição crítica = DragConfirmDialog. Provamos o lado que NUNCA avança: drop num
 // alvo INVÁLIDO tem que produzir veredito visível — o gate opina, o card não anda.
@@ -83,17 +95,14 @@ test('UC-06 · gate de etapa opina no drop inválido (não avança)', async ({ p
 // UC-04 · reorganizar por box ou mecânico — prova o MECANISMO do pivot (Onda Q2).
 // O seed mínimo biz=1 não tem mecânico/box cadastrado → o contrato honesto aqui é o
 // estado DESABILITADO das opções (o pivot populado é validado quando houver seed).
-test('UC-04 · foco das colunas oferece Etapa/Box/Mecânico (desabilitados sem cadastro)', async ({ page }) => {
-  await page.getByRole('button', { name: /Visão/i }).click();
-  // Radix ToggleGroup type=single: Root = role "group" (não radiogroup), itens = "radio"
-  // (verificado em node_modules/@radix-ui/react-toggle-group dist, run 27367221494).
-  const foco = page.getByRole('group', { name: 'Foco das colunas' });
-  await expect(foco).toBeVisible();
+test('UC-04 · "Colunas por" oferece Etapa/Box/Mecânico (desabilitados sem cadastro)', async ({ page }) => {
+  await page.getByRole('combobox', { name: 'Colunas por' }).click();
   for (const opcao of ['Etapa', 'Box', 'Mecânico']) {
-    await expect(foco.getByRole('radio', { name: opcao })).toBeAttached();
+    await expect(page.getByRole('option', { name: opcao })).toBeVisible();
   }
   // Sem mecânico/box no seed → opções honestamente desabilitadas; Etapa sempre ativa.
-  await expect(foco.getByRole('radio', { name: 'Etapa' })).toBeEnabled();
+  await expect(page.getByRole('option', { name: 'Etapa' })).toBeEnabled();
+  await page.keyboard.press('Escape');
 });
 
 // UC-05 · abrir a OS como documento vivo — card → drawer rico com as seções canônicas.

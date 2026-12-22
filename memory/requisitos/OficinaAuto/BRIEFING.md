@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-21"
+updated_at: "2026-12-22"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -34,6 +34,10 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
   `GuardsFsmTransitions` (#9840), então UPDATE direto em `current_stage_id` é barrado no Model.
+- **Pátio** (a tela do quadro, forma aprovada em 2026-12-22): faixa do que pede ação (atrasadas,
+  esperando o cliente, prontas a receber), colunas por etapa, box ou mecânico, e visões Quadro, Lista
+  e Fila. O cartão mostra a conferência da próxima etapa, a resposta do cliente e o pagamento
+  (`Services/SituacaoNoPatio.php`, só leitura); o botão só ganha destaque quando dá para avançar.
 - **Entrega com evidência**: a ação de entregar exige foto do serviço feito (#9660) e, por empresa,
   assinatura do cliente (#9711; liga/desliga em `php artisan oficina:entrega-assinatura`).
 - **DVI (vistoria digital)**: itens, decisão do cliente e foto por item; item reprovado vira linha de

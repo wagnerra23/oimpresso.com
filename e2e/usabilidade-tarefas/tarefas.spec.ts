@@ -221,11 +221,11 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       m.achado('T3: a tela da OS não mostra "Voltar" a 1280 px — o caminho de volta é o menu lateral.');
     }
     if (!/producao-oficina|board/.test(page.url())) {
-      const quadro = page.getByRole('link', { name: /Quadro|Produção/i }).first();
+      const quadro = page.getByRole('link', { name: /Pátio|Produção/i }).first();
       if ((await quadro.count()) > 0 && (await quadro.isVisible())) await m.clicar(quadro);
       else await m.contorno('/oficina-auto/producao-oficina', '"Voltar" da OS leva à lista, não ao Quadro onde se avança a etapa');
     }
-    const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
+    const busca = page.getByPlaceholder(/Placa, cliente, serviço ou número/i);
     await m.teclar(busca, 'busca no quadro', placa);
     const card = page.getByRole('button').filter({ hasText: new RegExp(placa, 'i') }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });

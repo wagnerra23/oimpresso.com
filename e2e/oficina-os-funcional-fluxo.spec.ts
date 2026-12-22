@@ -72,7 +72,7 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     // (ServiceOrders/Board.tsx — workspace unificado #2551); o goto prova o redirect.
     await page.goto('/oficina-auto/producao-oficina');
     await page.waitForLoadState('networkidle');
-    const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
+    const busca = page.getByPlaceholder(/Placa, cliente, serviço ou número/i);
     await expect(busca).toBeVisible();
     await busca.fill(PLACA);
 

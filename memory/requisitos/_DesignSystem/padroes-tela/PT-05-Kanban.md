@@ -43,6 +43,12 @@ Por que `Board.tsx` é o arquétipo Kanban:
 | **Transição validada** | mapping FSM FROM→TO ([Board.tsx:271-302](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) + `DragConfirmDialog` ([:946](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) antes do POST | POST direto sem confirmação |
 | **KPI/token** | `BoardKpiCard` com `kpiTone()` semântico + `rounded-lg` + `ring-primary` ([BoardKpiCard.tsx:41-55](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardKpiCard.tsx)) | `bg-blue-*` cru |
 
+> **2026-12-22 — o golden mudou de forma.** O Pátio da Oficina ([Board.tsx](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx))
+> trocou a faixa de KPIs (`BoardKpiCard`/`kpiTone`, removidos) por uma linha de itens clicáveis, usa o
+> `PageHeader` canônico, colunas de `minmax(186px,1fr)` que rolam por dentro e destaque só na coluna
+> que pode receber o cartão. As transições moram em `_components/board/etapas.ts`. Os números de linha
+> abaixo são da versão anterior; as regras R1 a R9 continuam valendo.
+
 ## Anatomia · 5 slots fixos
 
 ```

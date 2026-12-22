@@ -19,8 +19,8 @@ return [
     'label' => 'Oficina Auto',
     'icon'  => 'Wrench',
     'items' => [
-        ['label' => 'Quadro de OS',        'href' => '/oficina-auto/ordens-servico/board', 'icon' => 'KanbanSquare'],
-        ['label' => 'Veículos',            'href' => '/oficina-auto/veiculos',         'icon' => 'Truck'],
-        ['label' => 'Ordens de Serviço',  'href' => '/oficina-auto/ordens-servico',   'icon' => 'ClipboardList'],
+        ['label' => 'Pátio',              'href' => '/oficina-auto/ordens-servico/board', 'icon' => 'KanbanSquare'],
+        ['label' => 'Ordens de serviço',  'href' => '/oficina-auto/ordens-servico',   'icon' => 'ClipboardList'],
+        ['label' => 'Veículos',           'href' => '/oficina-auto/veiculos',         'icon' => 'Truck'],
     ],
 ];
