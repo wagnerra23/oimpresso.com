@@ -123,11 +123,11 @@ const irPara = (rota, ctx) => {
 window.PBIr = irPara;
 
 // ─────────── Peças ───────────
-function Widget({ titulo, nota, flush, contrato, children }) {
+function Widget({ titulo, nota, flush, contrato, acao, children }) {
   return (
     <section className="pb-widget" data-contract={contrato}>
-      {titulo && <h3>{titulo}{nota && <span className="n">{nota}</span>}</h3>}
-      <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>
+      {titulo && <h3 style={children ? undefined : { borderBottom: 0 }}>{titulo}{nota && <span className="n">{nota}</span>}{acao}</h3>}
+      {children && <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>}
     </section>
   );
 }
@@ -243,12 +243,10 @@ function Filtros({ f, setF }) {
   const [aberto, setAberto] = useState(true);
   const set = (k) => (val) => setF({ ...f, [k]: val });
   return (
-    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}>
-      <div className="pb-filters-h" style={{ marginBottom: aberto ? 12 : 0 }}>
-        <span className="pb-help">Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</span>
-        <button className="os-btn sm ghost" onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>
-      </div>
-      {aberto &&
+    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}
+      acao={<button className="os-btn sm ghost" style={{ marginLeft: "auto" }} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>}>
+      {aberto && <>
+        <p className="pb-help" style={{ margin: "0 0 12px" }}>Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</p>
         <div className="pb-grid c4">
           <Fld label="Tipo de produto"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
           <Fld label="Categoria"><Sel value={f.cat} onChange={set("cat")} options={CATEGORIES} vazio="Todas" /></Fld>
@@ -260,7 +258,7 @@ function Filtros({ f, setF }) {
           <div className="pb-fld" style={{ justifyContent: "flex-end" }}>
             <label className="pb-chk"><input type="checkbox" checked={f.nfs} onChange={(e) => setF({ ...f, nfs: e.target.checked })} /><b>Não para venda</b></label>
           </div>
-        </div>}
+        </div></>}
     </Widget>
   );
 }
