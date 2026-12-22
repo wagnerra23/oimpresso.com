@@ -60,6 +60,9 @@ on:
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/cockpit-sidebar-jsdom-gate.yml'
   push:
@@ -73,6 +76,9 @@ on:
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/setup.ts'
 
 concurrency:
@@ -118,6 +124,7 @@ jobs:
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
+            tests/js/shell-navegacao.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml
