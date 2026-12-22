@@ -14,7 +14,7 @@ module: Cms
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Cms/**` + `resources/js/Pages/Cms/**` + `resources/js/Pages/Admin/**` (namespaces Inertia `Cms`, `Admin`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Cms` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 167 arquivos em 17 papéis.
+**Total mapeado:** 165 arquivos em 17 papéis.
 
 ## Controllers — 5
 
@@ -80,12 +80,11 @@ module: Cms
 
 - [CmsDatabaseSeeder.php](../../../Modules/Cms/Database/Seeders/CmsDatabaseSeeder.php)
 
-## Config — 2
+## Config — 1
 
 - [config.php](../../../Modules/Cms/Config/config.php)
-- [retention.php](../../../Modules/Cms/Config/retention.php)
 
-## Views (Blade) — 45
+## Views (Blade) — 44
 
 - [chat_widget.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/chat_widget.blade.php)
 - [color-black.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/css/chat-widget-colors/color-black.blade.php)
@@ -122,7 +121,6 @@ module: Cms
 - [industries.blade.php](../../../Modules/Cms/Resources/views/page/partials/industries.blade.php)
 - [add.blade.php](../../../Modules/Cms/Resources/views/page/seo/add.blade.php)
 - [edit.blade.php](../../../Modules/Cms/Resources/views/page/seo/edit.blade.php)
-- [show.blade.php](../../../Modules/Cms/Resources/views/page/show.blade.php)
 - [index.blade.php](../../../Modules/Cms/Resources/views/settings/index.blade.php)
 - [application.blade.php](../../../Modules/Cms/Resources/views/settings/partials/application.blade.php)
 - [buttons.blade.php](../../../Modules/Cms/Resources/views/settings/partials/buttons.blade.php)
