@@ -189,7 +189,7 @@ it('U2-01 · UC-INICIO-05 · todo espaço declara no máximo 6 itens de menu (as
     expect(array_column((array) config('espacos.associacao.menu'), 'rotulo'))->toBe(['Início', 'Associados', 'Saúde', 'Direitos', 'Captação', 'Associação']);
 });
 
-it('U2-01 · UC-PLAHUB-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
+it('U2-01 · UC-PLAHUB-01 · UC-SANEG-17 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     config(['constants.administrator_usernames' => $wagner->username]);
     $this->actingAs($wagner);
@@ -198,16 +198,26 @@ it('U2-01 · UC-PLAHUB-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub
     $painel = u2Props($this, '/plataforma');
     expect($painel['resumo']['empresas']['clinicas'])->toBeGreaterThanOrEqual(1)
         ->and(json_encode($painel['resumo']))->not->toContain('Maria Fixture U2');
-    $clientes = u2Props($this, '/plataforma/clientes?busca='.rawurlencode(DB::table('business')->where('id', $this->c['biz'])->value('name')));
-    expect($clientes['clientes'][0]['tipo'])->toBe('clinica')
-        ->and($clientes['clientes'][0]['pessoas'])->toBeInt()
-        ->and(json_encode($clientes))->not->toContain('Maria Fixture U2');
+    // O endereço antigo leva à lista única, com a busca junto.
+    $this->get('/plataforma/clientes?busca=abc')->assertRedirect('/superadmin/business?q=abc');
 
-    // A empresa operadora não é cliente: fica fora da lista (o "Entrar com registro" daria 403 — ADR 0305).
+    // A ficha da clínica diz QUANTAS pessoas ela atende, nunca quem.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $pedir = fn (string $url, string $prop) => $this->get($url, [
+        'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Partial-Component' => 'superadmin/Negocios/Index',
+    ])->assertOk()->json('props.'.$prop);
+    $ficha = $pedir('/superadmin/business?negocio='.$this->c['biz'], 'detalhe');
+    expect($ficha['pessoas']['tipo'])->toBe('clinica')
+        ->and($ficha['pessoas']['total'])->toBeInt()->toBeGreaterThanOrEqual(1)
+        ->and(json_encode($ficha))->not->toContain('Maria Fixture U2');
+
+    // A empresa operadora não é cliente: fica fora da lista e a ficha dela não oferece o suporte (ADR 0305).
+    $achaA98 = fn () => array_column($pedir('/superadmin/business?q='.$this->b98, 'negocios')['linhas'], 'id');
+    expect($achaA98())->toContain($this->b98);
     config(['constants.operator_business_id' => $this->b98]);
-    $nome98 = (string) DB::table('business')->where('id', $this->b98)->value('name');
-    expect(array_column(u2Props($this, '/plataforma/clientes?busca='.rawurlencode($nome98))['clientes'], 'id'))->not->toContain($this->b98)
-        ->and(array_column(u2Props($this, '/plataforma/clientes')['clientes'], 'id'))->not->toContain($this->b98);
+    expect($achaA98())->not->toContain($this->b98)
+        ->and($pedir('/superadmin/business?negocio='.$this->b98, 'detalhe')['suporte'])->toBeFalse();
 
     // As abas: exatamente 6, na ordem do padrão.
     $abas = file_get_contents(base_path('resources/js/Components/shared/AbasDaPlataforma.tsx'));

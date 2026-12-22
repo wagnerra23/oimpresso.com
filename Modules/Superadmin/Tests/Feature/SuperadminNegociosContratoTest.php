@@ -42,6 +42,11 @@ beforeEach(function () {
 /** Tenant do teste. NUNCA biz=4 (ROTA LIVRE, produção) — ADR 0358. */
 const BIZ_NEG = 98;
 
+function negOperadora(): int
+{
+    return app(\App\Services\Support\SupportAccessService::class)->operatorBusinessId();
+}
+
 function negSuperadmin(): User
 {
     Business::firstOrCreate(['id' => BIZ_NEG], ['name' => 'Tenant fictício negócios', 'currency_id' => 1]);
@@ -117,9 +122,9 @@ it('UC-SANEG-02 · o total da lista bate com a contagem real de negócios', func
     $total = $resposta->json('props.negocios.total');
     $linhas = $resposta->json('props.negocios.linhas');
 
-    // Sem filtro, o total tem que ser a contagem CRUA de negócios. Se alguém reintroduzir um
+    // Sem filtro, o total tem que ser a contagem CRUA de clientes (toda empresa menos a operadora). Se alguém reintroduzir um
     // join 1-para-N sem subquery, o número infla e este caso cai.
-    expect($total)->toBe(DB::table('business')->count());
+    expect($total)->toBe(DB::table('business')->where('id', '!=', negOperadora())->count());
 
     // E a página não repete negócio — a assinatura entra pela mais recente, não por todas.
     $ids = collect($linhas)->pluck('id');
@@ -151,19 +156,21 @@ it('UC-SANEG-04 · a lista cobre negócio de todos os business, não só o do us
 
     // Cross-tenant é INTENCIONAL aqui (ADR 0093 §exceções). Este caso impede que alguém
     // "conserte" a tela aplicando escopo de tenant: com escopo, o total cairia pra 1.
-    expect($resposta->json('props.negocios.total'))->toBe(DB::table('business')->count())
-        ->and(DB::table('business')->count())->toBeGreaterThanOrEqual(2);
+    expect($resposta->json('props.negocios.total'))->toBe(DB::table('business')->where('id', '!=', negOperadora())->count())
+        ->and($resposta->json('props.negocios.total'))->toBeGreaterThanOrEqual(2);
 });
 
 // ── UC-SANEG-05 · filtro fora da lista não chega na query ───────────────────
 
 it('UC-SANEG-05 · valor de filtro fora da lista é descartado', function () {
     $this->actingAs(negSuperadmin())
-        ->get('/superadmin/business?assinatura=DROP&status=qualquer')
+        ->get('/superadmin/business?sistema=DROP&contrato=qualquer&uso=x&ordem=id')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('filtros.assinatura', null)
-            ->where('filtros.status', null)
+            ->where('filtros.sistema', null)
+            ->where('filtros.contrato', null)
+            ->where('filtros.uso', null)
+            ->where('filtros.ordem', 'uso')
         );
 });
 
@@ -444,5 +451,124 @@ it('UC-SANEG-14 · adicionar assinatura grava no negocio com o preco do pacote; 
         $offlineAntes === null
             ? DB::table('system')->where('key', 'enable_offline_payment')->delete()
             : DB::table('system')->where('key', 'enable_offline_payment')->update(['value' => $offlineAntes]);
+    }
+});
+
+// ── UC-SANEG-15 a 18 · Office e online (lista única, [W] 2026-12-22) ─────────
+
+/** Props deferidas, como o navegador pede. */
+function negProps($t, string $url, string $props): array
+{
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+    return (array) $t->actingAs(negSuperadmin())->get($url, [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => $props, 'X-Inertia-Partial-Component' => 'superadmin/Negocios/Index',
+    ])->assertOk()->json('props');
+}
+
+/** Roda o caso com a empresa 98 sem máquina e sem venda, e desfaz tudo no fim (a base do CT 100 persiste). */
+function negSemRastro(callable $caso): void
+{
+    negSuperadmin();
+    DB::beginTransaction();
+    try {
+        DB::table('licenca_computador')->where('business_id', BIZ_NEG)->delete();
+        DB::table('transactions')->where('business_id', BIZ_NEG)->where('type', 'sell')->update(['type' => 'draft_neg']);
+        DB::table('business')->where('id', BIZ_NEG)->update(['is_officeimpresso' => 0, 'officeimpresso_bloqueado' => 0, 'is_active' => 1]);
+        $caso();
+    } finally {
+        DB::rollBack();
+    }
+}
+
+function negMaquina(int $dias, string $versao): void
+{
+    DB::table('licenca_computador')->insert([
+        'business_id' => BIZ_NEG, 'hd' => 'NEG-'.$dias, 'versao_exe' => $versao,
+        'dt_ultimo_acesso' => now()->subDays($dias), 'bloqueado' => 0,
+    ]);
+}
+
+/** A linha da empresa 98 na lista com esses filtros, ou null se ela não veio. */
+function negLinha($t, string $filtros = ''): ?array
+{
+    return collect(negProps($t, '/superadmin/business?q='.BIZ_NEG.$filtros, 'negocios')['negocios']['linhas'])->firstWhere('id', BIZ_NEG);
+}
+
+it('UC-SANEG-15 · Office e online sao listas separadas, e as contagens das abas batem com o banco', function () {
+    negSemRastro(function () {
+        expect(negLinha($this, '&sistema=online'))->not->toBeNull()
+            ->and(negLinha($this, '&sistema=office'))->toBeNull();
+
+        DB::table('business')->where('id', BIZ_NEG)->update(['is_officeimpresso' => 1]);
+        expect(negLinha($this, '&sistema=office')['sistema'])->toBe('office')
+            ->and(negLinha($this, '&sistema=online'))->toBeNull();
+
+        $c = negProps($this, '/superadmin/business', 'contagens')['contagens'];
+        $clientes = fn () => DB::table('business')->where('id', '!=', negOperadora());
+        expect($c['office']['total'])->toBe($clientes()->where('is_officeimpresso', 1)->count())
+            ->and($c['todos']['total'])->toBe($clientes()->count())
+            ->and($c['office']['total'] + $c['online']['total'])->toBe($c['todos']['total'])
+            ->and($c['todos']['em_uso'])->toBe(negProps($this, '/superadmin/business?uso=em', 'negocios')['negocios']['total']);
+    });
+});
+
+it('UC-SANEG-16 · o uso do Office vem do programa e o do online vem da venda; online que abre o programa vai para conferir', function () {
+    negSemRastro(function () {
+        // Office sem venda online nenhuma, com o programa aberto no 30º dia: em uso. No 31º, não.
+        DB::table('business')->where('id', BIZ_NEG)->update(['is_officeimpresso' => 1]);
+        negMaquina(31, '1.0.0.1');
+        expect(negLinha($this)['uso']['em_uso'])->toBeFalse()
+            ->and(negLinha($this, '&uso=sem'))->not->toBeNull()
+            ->and(negLinha($this, '&uso=em'))->toBeNull();
+
+        negMaquina(30, '2.0.0.2');
+        $linha = negLinha($this, '&uso=em');
+        expect($linha['uso'])->toBe(['em_uso' => true, 'conferir' => false, 'programa' => 30, 'venda' => null])
+            // A versão é a da máquina que abriu por último.
+            ->and($linha['maquinas'])->toBe(['total' => 2, 'versao' => '2.0.0.2'])
+            ->and(negLinha($this, '&uso=conferir'))->toBeNull();
+
+        // A mesma empresa marcada online: o uso do programa vira aviso de marcação.
+        DB::table('business')->where('id', BIZ_NEG)->update(['is_officeimpresso' => 0]);
+        expect(negLinha($this, '&uso=conferir')['uso']['conferir'])->toBeTrue();
+
+        // Quem nunca usou nada não some: aparece em "sem uso".
+        DB::table('licenca_computador')->where('business_id', BIZ_NEG)->delete();
+        expect(negLinha($this, '&uso=sem')['uso'])->toBe(['em_uso' => false, 'conferir' => false, 'programa' => null, 'venda' => null]);
+    });
+});
+
+it('UC-SANEG-18 · o filtro de contrato e do sistema do cliente: licenca no Office, assinatura no online', function () {
+    negSemRastro(function () {
+        DB::table('subscriptions')->where('business_id', BIZ_NEG)->delete();
+        expect(negLinha($this, '&contrato=sem')['assinatura'])->toBe('Sem assinatura')
+            ->and(negLinha($this, '&contrato=liberado'))->toBeNull();
+
+        DB::table('business')->where('id', BIZ_NEG)->update(['is_officeimpresso' => 1, 'officeimpresso_bloqueado' => 1]);
+        expect(negLinha($this, '&contrato=bloqueado')['bloqueado'])->toBeTrue()
+            ->and(negLinha($this, '&contrato=liberado'))->toBeNull()
+            // Cliente do Office sem assinatura online não é "sem assinatura".
+            ->and(negLinha($this, '&contrato=sem'))->toBeNull();
+    });
+});
+
+it('UC-SANEG-19 · o cadastro novo grava se o cliente e do Office ou do online', function () {
+    negSuperadmin();
+    foreach (['office' => 1, 'online' => 0] as $sistema => $marca) {
+        DB::beginTransaction();
+        try {
+            $sufixo = $sistema.'_'.uniqid();
+            $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
+                'sistema' => $sistema, 'name' => 'Cliente '.$sufixo, 'currency_id' => DB::table('currencies')->value('id'),
+                'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => 'neg_'.$sufixo, 'email' => $sufixo.'@test.local',
+                'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+            ])->assertSessionHasNoErrors();
+            $criado = DB::table('business')->where('name', 'Cliente '.$sufixo)->first();
+            expect($criado)->not->toBeNull()->and((int) $criado->is_officeimpresso)->toBe($marca);
+        } finally {
+            DB::rollBack();
+        }
     }
 });

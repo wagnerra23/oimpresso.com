@@ -142,7 +142,7 @@ class DataController extends Controller
                     // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
                     'ghosts' => [
                         ['key' => 'visao',         'label' => 'Visão geral',     'href' => '/superadmin',                         'icon' => 'layout-dashboard'],
-                        ['key' => 'negocios',      'label' => 'Negócios',        'href' => '/superadmin/business',                'icon' => 'building-2'],
+                        ['key' => 'negocios',      'label' => 'Clientes',        'href' => '/superadmin/business',                'icon' => 'building-2'],
                         ['key' => 'assinaturas',   'label' => 'Assinaturas',     'href' => '/superadmin/superadmin-subscription', 'icon' => 'receipt-text'],
                         ['key' => 'pacotes',       'label' => 'Pacotes',         'href' => '/superadmin/packages',                'icon' => 'package'],
                         ['key' => 'usuarios',      'label' => 'Usuário 360°',    'href' => '/superadmin/usuarios',                'icon' => 'user-search'],
