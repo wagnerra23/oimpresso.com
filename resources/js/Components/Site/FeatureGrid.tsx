@@ -24,51 +24,43 @@ interface FeatureGridProps {
 const FALLBACK_FEATURES: Feature[] = [
   {
     icon: '📐',
-    title: 'Orçamento por m² (com. visual)',
-    description:
-      'Cálculo automático por m² com tabelas próprias por substrato, acabamento e instalação. Adeus planilha.',
+    title: 'Orçamento por m²',
+    description: 'O preço sai pela medida, com o material e o acabamento do seu catálogo.',
+  },
+  {
+    icon: '✅',
+    title: 'Aprovação pelo link',
+    description: 'O cliente abre o link no celular e aprova, sem senha.',
   },
   {
     icon: '🏭',
-    title: 'Ordem de produção (OP)',
-    description:
-      'Do orçamento aprovado direto pra OP. Acompanha produção em tempo real, alerta atraso e fecha entrega.',
+    title: 'Ordem de serviço por etapas',
+    description: 'Da arte à instalação, um clique por etapa.',
+  },
+  {
+    icon: '📅',
+    title: 'Agenda de instalação',
+    description: 'Marque o instalador e abra a instalação pela ordem de serviço.',
   },
   {
     icon: '🛒',
-    title: 'PDV completo',
-    description:
-      'Frente de caixa rápida, com leitor de código de barras, múltiplas formas de pagamento e impressão direta.',
+    title: 'Venda de balcão',
+    description: 'Vários itens, desconto e pagamento em dinheiro e cartão na mesma venda.',
   },
   {
     icon: '📦',
-    title: 'Estoque em tempo real',
-    description:
-      'Controle multi-loja com lotes, validade, transferência entre filiais e relatórios de giro.',
-  },
-  {
-    icon: '🧾',
-    title: 'NF-e, NFC-e e NFS-e',
-    description:
-      'Emissão fiscal homologada para todo o Brasil. CT-e, MDF-e e devoluções incluídos.',
-  },
-  {
-    icon: '⏱️',
-    title: 'Ponto e RH',
-    description:
-      'Marcação digital, espelho de ponto, escala e folha simplificada — pronto pra fiscalização.',
+    title: 'Compras',
+    description: 'Lance a compra de material já recebida, com filial e fornecedor.',
   },
   {
     icon: '💳',
-    title: 'Financeiro & boletos',
-    description:
-      'Contas a pagar, a receber, conciliação bancária e geração de boletos em mais de 20 bancos.',
+    title: 'Contas a receber',
+    description: 'Veja quem está devendo e dê baixa em 2 cliques.',
   },
   {
-    icon: '📊',
-    title: 'BI & dashboards',
-    description:
-      'Veja o que importa em segundos. Vendas, margem, ticket médio, ruptura — tudo num lugar.',
+    icon: '🧑‍💼',
+    title: 'Jana, sua funcionária virtual',
+    description: 'Ela traz as decisões do dia; você aprova ou recusa.',
   },
 ];
 
@@ -140,11 +132,11 @@ export default function FeatureGrid({ page }: FeatureGridProps) {
             Tudo num lugar
           </span>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {destaques?.titulo ?? 'Oito módulos. Uma plataforma.'}
+            {destaques?.titulo ?? 'Do orçamento à instalação, num lugar só.'}
           </h2>
           <p className="mt-4 text-base text-muted-foreground">
             {destaques?.descricao ??
-              'Pare de pular entre 5 sistemas pra fechar o mês. Do orçamento à entrega — o oimpresso integra a operação de ponta a ponta.'}
+              'O pedido segue da medida ao recebimento sem trocar de sistema.'}
           </p>
         </div>
 

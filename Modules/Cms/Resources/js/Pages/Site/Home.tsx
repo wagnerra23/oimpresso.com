@@ -56,11 +56,11 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
             Pronto pra ver o oimpresso rodando?
           </h2>
           <p className="mt-4 text-base text-primary-foreground/80">
-            Sem cartão de crédito. Suporte em português desde o primeiro clique.
+            Em 30 minutos você vê o caminho do orçamento à instalação, com atendimento em português.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button size="lg" variant="secondary" asChild>
-              <a href="/login">Começar grátis</a>
+              <a href="/c/contact-us">Agendar demonstração</a>
             </Button>
             <Button
               size="lg"
@@ -68,7 +68,7 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
               asChild
               className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             >
-              <a href="/c/contact-us">Falar com o time</a>
+              <a href="/c/contact-us">Tirar uma dúvida</a>
             </Button>
           </div>
         </div>

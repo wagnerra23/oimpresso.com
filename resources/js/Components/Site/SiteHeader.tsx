@@ -73,7 +73,7 @@ export default function SiteHeader() {
             Entrar
           </a>
           <Button asChild className="h-11 md:h-9">
-            <a href="/login">Começar grátis</a>
+            <a href="/c/contact-us">Agendar demonstração</a>
           </Button>
           <button
             ref={botaoRef}
@@ -120,7 +120,7 @@ export default function SiteHeader() {
             </ul>
           </Stack>
           <Button asChild className="h-11 w-full">
-            <a href="/login">Começar grátis</a>
+            <a href="/c/contact-us">Agendar demonstração</a>
           </Button>
         </nav>
       )}

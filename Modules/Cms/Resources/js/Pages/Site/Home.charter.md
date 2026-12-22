@@ -21,14 +21,14 @@ charter_version: 1
 ---
 
 ## Mission
-É a porta de entrada pública do produto. O visitante (prospect não-logado) chega aqui pra entender o que o oimpresso faz e ser conduzido a `Começar grátis` (`/login`) ou `Falar com o time` (`/c/contact-us`). Conteúdo (Hero, estatísticas, depoimentos, FAQs) vem do CMS (`CmsPage`/`CmsSiteDetail`) mas cada seção tem fallback hardcoded pra pintar imediato — SEO + conversão são o objetivo, não gestão de dados.
+É a porta de entrada pública do produto. O visitante (prospect não-logado) chega aqui pra entender o que o oimpresso faz e ser conduzido a `Agendar demonstração` ou `Tirar uma dúvida` (as duas em `/c/contact-us`). Conteúdo (Hero, estatísticas, depoimentos, FAQs) vem do CMS (`CmsPage`/`CmsSiteDetail`) mas cada seção tem fallback hardcoded pra pintar imediato — SEO + conversão são o objetivo, não gestão de dados.
 
 ---
 
 ## Goals — Features (faz)
 - Renderiza Hero, prova social (estatísticas), grade de features, depoimentos e FAQs a partir do CMS, com copy fallback hardcoded quando a prop não hidratou.
 - Cada seção CMS vem via `Inertia::defer` (per-key: `page`/`testimonials`/`faqs`/`statistics`) e hidrata em segundo turno dentro de `<Deferred>` com fallback shell.
-- CTA final fixo (não-CMS): `Começar grátis` → `/login` e `Falar com o time` → `/c/contact-us`.
+- CTA final fixo (não-CMS): `Agendar demonstração` e `Tirar uma dúvida` → `/c/contact-us`. Sem depoimento ou número no cadastro, a seção some: o site não inventa cliente nem número.
 
 ---
 

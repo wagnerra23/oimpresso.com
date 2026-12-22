@@ -14,7 +14,6 @@ last_run: "2026-10-14"
 > (Non-Goal: não exige login; Automation hook: `Package::listPackages(true)`) +
 > [RUNBOOK-pacotes](../../../../../../memory/requisitos/Superadmin/RUNBOOK-pacotes.md) ("Pacote privado não
 > vaza" — R7 do F1). **Não** o `.tsx`.
-> **Fora daqui:** o toggle mensal/anual é estado client-side (charter) — sem contrato de servidor.
 > **Status:** ✅ passa · 🧪 teste cita o UC, veredito pendente da lane · ⬜ não verificado · ❌ quebrou.
 > Teste: `Modules/Superadmin/Tests/Feature/SitePricingContratoTest.php`, lane `verticais-pest` (MySQL).
 
