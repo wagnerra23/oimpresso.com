@@ -33,7 +33,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-PAPR-06 | Fila do REP-P mostra só marcação do celular fora da área, do meu empregador | must `[T0]` | thread 06 §C + ADR 0383 (geofence sinaliza) | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
 | UC-PAPR-07 | Validar registra na trilha e não toca a marcação | must | thread 30 PR 3 + [W] 2026-09-29 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
 | UC-PAPR-08 | Recusar grava anulação nova; a original fica, e não se decide duas vezes | must | D3 da ata 2026-09-14 + Portaria 671/2021 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
-| UC-PAPR-09 | Recusar exige `ponto.aprovacoes.manage`; validar não | must | [W] 2026-09-29 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-PAPR-09 | Decidir (recusar, validar, aprovar, rejeitar, lote) exige `ponto.aprovacoes.manage` | must | [W] 2026-09-29 + [W] 2026-12-22 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
@@ -157,12 +157,15 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Teste:** `RepPFilaGestorContratoTest` — `UC-PAPR-08`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
-## UC-PAPR-09 · Recusar exige `ponto.aprovacoes.manage`; validar não · `must`
+## UC-PAPR-09 · Decidir (recusar, validar, aprovar, rejeitar, lote) exige `ponto.aprovacoes.manage` · `must`
 
 - **Contrato:** [W] 2026-09-29 — *"recusar exige ponto.aprovacoes.manage"* (recusar grava anulação, ato com efeito jurídico).
+  Ampliado por [W] em 2026-12-22 (auditoria do Ponto, lote 1.1): *"Sim, exigir"* — toda decisão da tela exige a permissão.
+  Até essa data o aceite dizia "validar segue funcionando" sem a permissão; fica registrado como o fato de 2026-09-29.
 - **Aceite:** Dado gestor só com `ponto.access` · Quando abro Aprovações · Então `pode_recusar_mobile` é falso
-  (a tela não mostra Recusar) e `POST …/recusar` → **403**, sem anulação gravada; validar segue funcionando.
-- **Teste:** `RepPFilaGestorContratoTest` — `UC-PAPR-09`.
+  (a tela não mostra Recusar), `POST …/recusar` → **403** sem anulação gravada, e `POST …/validar` → **403** com a
+  marcação ainda pendente. Aprovar, rejeitar e aprovar em lote também → **403**. Controle: com a permissão, validar passa.
+- **Teste:** `RepPFilaGestorContratoTest` — `UC-PAPR-09` (recusar e validar) · `PermissoesRotasContratoTest` (as 4 decisões).
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — erro de carga da fila com "Tentar de novo". Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

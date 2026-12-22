@@ -112,7 +112,8 @@ it('UC-PAPR-06: a fila do REP-P traz só a marcação do celular FORA da área, 
 it('UC-PAPR-07: validar registra na trilha do meu empregador e não toca a marcação', function () {
     $m = rpfMarcar(RPF_BIZ, rpfColaborador(RPF_BIZ), RPF_FORA);
     $antes = rpfLinha((string) $m->id);
-    $this->actingAs(rpfGestor());
+    // Validar exige `ponto.aprovacoes.manage` desde 2026-12-22 ([W], lote 1.1).
+    $this->actingAs(rpfGestor(true));
 
     $this->post("/ponto/aprovacoes/mobile/{$m->id}/validar")->assertRedirect();
 
@@ -154,7 +155,9 @@ it('UC-PAPR-06: marcação de OUTRO empregador não é decidível daqui — 404,
     expect(DB::table('ponto_marcacoes')->where('marcacao_anulada_id', $alheia->id)->count())->toBe(0);
 });
 
-it('UC-PAPR-09: recusar exige ponto.aprovacoes.manage — sem ela, 403 e nada gravado; validar segue livre ([W] 2026-09-29)', function () {
+it('UC-PAPR-09: recusar e validar exigem ponto.aprovacoes.manage — sem ela, 403 e nada gravado ([W] 2026-12-22)', function () {
+    // Até 2026-12-22 validar era livre ([W] 2026-09-29). Na auditoria do Ponto (lote 1.1) [W]
+    // decidiu "Sim, exigir": toda decisão da fila pede a permissão.
     $m = rpfMarcar(RPF_BIZ, rpfColaborador(RPF_BIZ), RPF_FORA);
     $this->actingAs(rpfGestor());
 
@@ -162,6 +165,12 @@ it('UC-PAPR-09: recusar exige ponto.aprovacoes.manage — sem ela, 403 e nada gr
     $this->post("/ponto/aprovacoes/mobile/{$m->id}/recusar")->assertForbidden();
     expect(DB::table('ponto_marcacoes')->where('marcacao_anulada_id', $m->id)->count())->toBe(0);
 
+    $this->post("/ponto/aprovacoes/mobile/{$m->id}/validar")->assertForbidden();
+    $this->inertiaPartialGet('/ponto/aprovacoes', ['mobile'], 'Ponto/Aprovacoes/Index')
+        ->assertJsonPath('props.mobile.0.estado', 'PENDENTE');
+
+    // Controle: com a permissão, validar passa — o 403 acima é da permissão.
+    $this->actingAs(rpfGestor(true));
     $this->post("/ponto/aprovacoes/mobile/{$m->id}/validar")->assertRedirect();
     $this->inertiaPartialGet('/ponto/aprovacoes', ['mobile'], 'Ponto/Aprovacoes/Index')
         ->assertJsonPath('props.mobile.0.estado', 'VALIDADA');

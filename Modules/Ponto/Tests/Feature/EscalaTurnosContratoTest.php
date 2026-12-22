@@ -85,7 +85,8 @@ beforeEach(function () {
         'username'    => 'esct-adm-' . uniqid(),
         'allow_login' => 1,
     ]);
-    foreach (['ponto.access'] as $perm) {
+    // Editar turnos exige `ponto.configuracoes.manage` desde 2026-12-22 ([W], lote 1.1).
+    foreach (['ponto.access', 'ponto.configuracoes.manage'] as $perm) {
         Permission::findOrCreate($perm, 'web');
         $u->givePermissionTo($perm);
     }
