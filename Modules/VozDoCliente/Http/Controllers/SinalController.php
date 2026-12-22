@@ -165,7 +165,8 @@ class SinalController extends Controller
         try {
             return back()->with('status', ['success' => 1, 'msg' => $acao($quem)]);
         } catch (DomainException $e) {
-            return back()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            // Como erro de campo: a janela continua aberta com o que a pessoa escreveu.
+            return back()->withErrors(['acao' => $e->getMessage()]);
         }
     }
 
