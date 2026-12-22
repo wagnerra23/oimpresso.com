@@ -89,9 +89,11 @@ function cvCatalogoPagina($t, \App\User $user, ?string $parcial = null): array
 }
 
 /** O limite de produtos do pacote é do Superadmin; aqui só importa a resposta dele. */
-function cvCotaDeProdutos($t, bool $cabe): void
+function cvCotaDeProdutos(bool $cabe): void
 {
-    $t->partialMock(\App\Utils\ModuleUtil::class, fn ($m) => $m->shouldReceive('isQuotaAvailable')->andReturn($cabe));
+    $util = Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial(); // partialMock() do TestCase é protegido: não abre daqui
+    $util->shouldReceive('isQuotaAvailable')->andReturn($cabe);
+    app()->instance(\App\Utils\ModuleUtil::class, $util);
 }
 
 it('UC-CVMAT-01 · cria material com preço, mínimo, perda e emenda, e a lista só traz os da empresa', function () {
@@ -205,7 +207,7 @@ it('UC-CVCAT-02 · superadmin navegando não semeia a empresa dele; o catálogo 
         ->and(array_column($sugestao['materiais'], 'nome'))->not->toContain('Lona alheia '.$this->sufixo);
 
     $corpo = ['materiais' => array_map(fn ($m) => ['nome' => $m['nome'], 'preco' => $m['preco']], $sugestao['materiais']), 'acabamentos' => []];
-    cvCotaDeProdutos($this, true);
+    cvCotaDeProdutos(true);
     expect(cvCatalogo($this, $super, 'catalogoPronto', $corpo)->getData(true)['materiais'])->toBe(count($sugestao['materiais']));
     expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe(count($sugestao['materiais']))
         ->and(DB::table('comvis_materiais')->where('business_id', $this->outra->id)->count())->toBe($outraAntes);
@@ -282,7 +284,7 @@ it('UC-CVCAT-04 · catálogo pronto cria material, acabamento e produto em m² l
         ->and($porNome->keys())->not->toContain('PS 2mm Branco')
         ->and(array_column($sugestao['acabamentos'], 'nome'))->not->toContain('Ilhós');
 
-    cvCotaDeProdutos($this, true);
+    cvCotaDeProdutos(true);
     $corpo = ['materiais' => [['nome' => 'Lona Front 280g', 'preco' => 42.9], ['nome' => 'ACM 3mm Branco', 'preco' => 210],
         ['nome' => 'Lona alheia '.$this->sufixo, 'preco' => 1]], 'acabamentos' => [['nome' => 'Bainha', 'preco' => 3.5]]];
     $r = cvCatalogo($this, $gestor, 'catalogoPronto', $corpo);
@@ -328,7 +330,7 @@ it('UC-CVCAT-04 · sem criar produto o material nasce solto e o motivo aparece; 
     expect($r)->toMatchArray(['materiais' => 1, 'produtos' => 0, 'sem_produto' => ['Lona Front 280g']])->and($r['motivo'])->toContain('não cria produto');
 
     $gestor = $this->usuarioComPermissoes(['comvis.material.manage', 'product.create'], $this->biz);
-    cvCotaDeProdutos($this, false);
+    cvCotaDeProdutos(false);
     expect(cvCatalogo($this, $gestor, 'catalogoPronto', $um('Lona Front 280g', 35))->getData(true)['motivo'])->toContain('limite de produtos');
     expect($produtos())->toBe($antes);
 
