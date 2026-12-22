@@ -87,6 +87,8 @@ function KBAIDialog({ mode, article, articles, initialQuery, onClose }) {
     else if (mode === "ask") setTimeout(() => inputRef.current && inputRef.current.focus(), 80);
   }, []);
 
+  const dlgRef = window.useKBDialog(onClose);
+
   const run = async (q) => {
     setLoading(true); setErr(null); setResult("");
     try {
@@ -120,14 +122,14 @@ function KBAIDialog({ mode, article, articles, initialQuery, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-ai" role="dialog">
+      <div className="kb-modal kb-ai" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Perguntar à IA">
         <header className="kb-modal-h">
           <div>
             <small>IA · {mode === "summarize" ? "resumir artigo" : "consultar KB"}</small>
             <h3>{title}</h3>
             {subtitle && <p className="kb-ai-sub">{subtitle}</p>}
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-ai-body">
@@ -292,9 +294,9 @@ function KBBlockEditor({ blocks, onChange }) {
               </select>
             )}
             <span className="kb-block-spacer"/>
-            <button onClick={() => move(i, -1)} disabled={i === 0} title="Subir">↑</button>
-            <button onClick={() => move(i, +1)} disabled={i === blocks.length - 1} title="Descer">↓</button>
-            <button onClick={() => del(i)} title="Remover">×</button>
+            <button onClick={() => move(i, -1)} disabled={i === 0} title="Subir" aria-label="Subir bloco">↑</button>
+            <button onClick={() => move(i, +1)} disabled={i === blocks.length - 1} title="Descer" aria-label="Descer bloco">↓</button>
+            <button onClick={() => del(i)} title="Remover" aria-label="Remover bloco">×</button>
           </div>
 
           {b.kind === "para" && (
@@ -327,7 +329,7 @@ function KBBlockEditor({ blocks, onChange }) {
                   <button onClick={() => {
                     const next = b.items.filter((_, idx) => idx !== j);
                     update(i, { items: next.length ? next : [""] });
-                  }}>×</button>
+                  }} aria-label={"Remover item " + (j + 1)}>×</button>
                 </div>
               ))}
               <button className="kb-block-add-item" onClick={() => update(i, { items: [...b.items, ""] })}>
@@ -365,6 +367,7 @@ function KBBlockEditor({ blocks, onChange }) {
 
 // ─── Full Composer (com block editor + meta) ────────────────────
 function KBComposer({ initial, onClose, onSave }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [draft, setDraft] = useState(() => initial || {
     title: "", excerpt: "", cat: "producao", nivel: "iniciante", equip: "—",
     tags: "", body: [],
@@ -397,13 +400,13 @@ function KBComposer({ initial, onClose, onSave }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-composer kb-composer-full" role="dialog">
+      <div className="kb-modal kb-composer kb-composer-full" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Editor de artigo">
         <header className="kb-modal-h">
           <div>
             <small>{initial ? "Editar artigo" : "Novo artigo"}</small>
             <h3>{draft.title || "Sem título"}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-composer-body kb-composer-full-body">
@@ -460,7 +463,7 @@ function KBComposer({ initial, onClose, onSave }) {
                   <div className="kb-composer-ai-applied">✓ Sugestões aplicadas — revise antes de publicar</div>
                 )}
                 {aiErr && (
-                  <div className="kb-ai-err" style={{marginTop:6, fontSize:11.5}}>{aiErr}</div>
+                  <div className="kb-ai-err" style={{marginTop:6, fontSize: "var(--fs-3)"}}>{aiErr}</div>
                 )}
               </div>
             )}

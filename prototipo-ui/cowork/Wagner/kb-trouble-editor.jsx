@@ -10,6 +10,7 @@ const { useState, useEffect, useMemo, useRef } = React;
 // O editor mostra um fluxograma visual com cards conectados.
 
 function KBTroubleEditor({ initial, onSave, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [meta, setMeta] = useState(() => initial ? {
     id: initial.id, title: initial.title, equip: initial.equip, hue: initial.hue, when: initial.when,
   } : {
@@ -65,13 +66,13 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble-editor" role="dialog">
+      <div className="kb-modal kb-trouble-editor" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Editor de troubleshoot">
         <header className="kb-modal-h">
           <div>
             <small>{initial ? "Editar troubleshoot" : "Novo troubleshoot"}</small>
             <h3>{meta.title || "Sem título"}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-te-body">
@@ -122,7 +123,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
                       placeholder="Pergunta diagnóstica..."
                       onFocus={() => setEditingStep(i)}/>
                     {steps.length > 1 && (
-                      <button className="kb-te-del" onClick={() => removeStep(i)} title="Remover">×</button>
+                      <button className="kb-te-del" onClick={() => removeStep(i)} title="Remover" aria-label={"Remover passo " + (i + 1)}>×</button>
                     )}
                   </div>
 
@@ -260,6 +261,7 @@ function useKBVersions() {
 window.useKBVersions = useKBVersions;
 
 function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const article = articles.find(a => a.id === articleId);
   const [selected, setSelected] = useState(null);
   const [confirming, setConfirming] = useState(false);
@@ -305,13 +307,13 @@ function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose })
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-versions" role="dialog">
+      <div className="kb-modal kb-versions" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Histórico de versões">
         <header className="kb-modal-h">
           <div>
             <small>Histórico do artigo</small>
             <h3>{article.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-versions-body">

@@ -113,6 +113,7 @@ window.kbLinkifyText = kbLinkifyText;
 // TROUBLESHOOTER DIALOG (com biblioteca + seletor)
 // ─────────────────────────────────────────────────────────────────
 function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTroubles }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [activeId, setActiveId] = useState(null);
   const [step, setStep] = useState(0);
   const [fix, setFix] = useState(null);
@@ -137,13 +138,13 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
     return (
       <React.Fragment>
         <div className="kb-modal-back" onClick={onClose}/>
-        <div className="kb-modal kb-trouble kb-trouble-lib" role="dialog">
+        <div className="kb-modal kb-trouble kb-trouble-lib" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Biblioteca de troubleshoot">
           <header className="kb-modal-h">
             <div>
               <small>Diagnóstico guiado</small>
               <h3>Troubleshooter — escolha o problema</h3>
             </div>
-            <button className="kb-x" onClick={onClose}>×</button>
+            <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
           </header>
           <div className="kb-trouble-lib-body">
             {KB_TROUBLES.map(t => (
@@ -159,7 +160,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
             ))}
             {(customTroubles || []).length > 0 && (
               <React.Fragment>
-                <div style={{margin: "8px 0 4px", fontSize: 10, fontWeight: 700, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: "0.06em"}}>
+                <div style={{margin: "8px 0 4px", fontSize: "var(--fs-3)", fontWeight: 700, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: "0.06em"}}>
                   Criados pela sua equipe
                 </div>
                 {(customTroubles || []).map(t => (
@@ -179,7 +180,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
           <footer className="kb-trouble-foot-lib" style={{display:"flex", alignItems:"center", justifyContent:"space-between", gap:8}}>
             <small>Não achou seu caso? <button className="kb-link-btn" onClick={onClose}>Perguntar à IA →</button></small>
             {onCreateNew && (
-              <button className="os-btn primary" onClick={() => { onClose(); onCreateNew(); }} style={{fontSize:11.5}}>
+              <button className="os-btn primary" onClick={() => { onClose(); onCreateNew(); }} style={{fontSize: "var(--fs-3)"}}>
                 + Criar troubleshoot
               </button>
             )}
@@ -194,7 +195,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble" role="dialog">
+      <div className="kb-modal kb-trouble" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Troubleshoot passo a passo">
         <header className="kb-modal-h">
           <div>
             <small>
@@ -203,7 +204,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
             </small>
             <h3>{active.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-trouble-body">
@@ -287,6 +288,7 @@ function buildSlides(article) {
 }
 
 function KBPresenter({ article, onClose, onPickArticle }) {
+  const dlgRef = window.useKBDialog(onClose);
   const slides = useMemo(() => buildSlides(article), [article]);
   const [idx, setIdx] = useState(0);
   const total = slides.length;
@@ -314,7 +316,7 @@ function KBPresenter({ article, onClose, onPickArticle }) {
   const s = slides[idx];
 
   return (
-    <div className="kb-pres" role="dialog" aria-label="Modo apresentação">
+    <div className="kb-pres" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Modo apresentação">
       <div className="kb-pres-stage">
         {s.kind === "cover" && (
           <div className="kb-pres-cover">
