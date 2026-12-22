@@ -349,6 +349,10 @@ jobs:
         # permite_banco_horas da escala. Tenant 98 x 99, transação revertida por caso.
         # FeriadoApuracaoContratoTest (2026-10-08, issue #8200 · D5 da ADR 0014): o Ponto le o
         # feriado do HRM. Tenant 98 x 99, limpeza por id coletado (sem RefreshDatabase).
+        # ApuracaoRegrasCltContratoTest (2026-12-22, lote 3.2 da auditoria do Ponto): interjornada
+        # (Art. 66), adicional noturno (Art. 73) e o aviso he_acima_limite (Art. 59), que nao
+        # tinham teste. Tenant 98 x 99, transacao revertida por caso. CT 100: 13 passed, 21
+        # assertions; cada uma das 4 mutacoes de borda no ApuracaoService reprovou 1 caso.
         run: |
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
@@ -361,6 +365,7 @@ jobs:
             Modules/Ponto/Tests/Feature/AppOAuthClienteContratoTest.php \
             Modules/Ponto/Tests/Feature/AppPontoAprovacoesApiContratoTest.php \
             Modules/Ponto/Tests/Feature/AppTarefasApiContratoTest.php \
+            Modules/Ponto/Tests/Feature/ApuracaoRegrasCltContratoTest.php \
             Modules/Ponto/Tests/Feature/AprovacaoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasIndexContratoTest.php \
