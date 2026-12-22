@@ -37,7 +37,7 @@ function Folha() {
       const e = H.emp(emp);
       return { id:900 + i, ref:`${H.CFG.payroll_ref_no_prefix}${String(20 + i).padStart(4, "0")}`, emp, mes:comp, lote:id, base:e.salario, ganhos:[["Vale-refeição", 660]], deducoes:e.cargo.includes("Estag") ? [] : [["Vale-transporte", Math.round(e.salario * 0.06)]], pagamento:"due", horas:0, faltas:0 };
     });
-    setLotes((ls) => [{ id, nome:`Folha ${comp} — ${local}`, mes:comp, local, status:"draft", pagamento:"due", bruto:novos.reduce((s, f) => s + H.totalFolha(f), 0), criadoPor:"Eliana Pereira", criadoEm:"21/08/2026", itens:novos.length }, ...ls]);
+    setLotes((ls) => [{ id, nome:`Folha ${comp} — ${local}`, mes:comp, local, status:"draft", pagamento:"due", bruto:novos.reduce((s, f) => s + H.totalFolha(f), 0), criadoPor:"Denise Prado", criadoEm:"21/08/2026", itens:novos.length }, ...ls]);
     setFolha((fs) => [...novos, ...fs]);
     setGerar(false);
     setAviso(H.plural(novos.length, `1 contracheque gerado em rascunho para ${comp}.`, `{n} contracheques gerados em rascunho para ${comp}.`));
