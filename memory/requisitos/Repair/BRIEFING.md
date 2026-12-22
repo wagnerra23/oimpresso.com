@@ -3,8 +3,8 @@ id: requisitos-repair-briefing
 module: Repair
 status: shared-infra
 updated_at: "2026-12-21"
-distilled_at: "2026-12-14"
-distilled_by: "agente (2026-12-14: re-leitura das 7 telas tocadas no #12352 — JobSheet/Edit, ProducaoOficina, Index, Show, JobSheet/Show, JobSheet/Create, JobSheet/AddParts; antes, 2026-12-06: re-leitura das telas tocadas no #12028 — Settings, JobSheet/Index, JobSheet/Show, Repair/Show, DeviceModels; antes, 2026-10-19: re-leitura manual restrita aos 15 PRs de Repair entre 2026-10-02 e 2026-10-05 — #8483 #8500 #8482 #8524 #8529 #8527 #8554 #8426 #8576 #8447 #8528 #8531 #8533 #8642 #8658 — e ao #9601; antes, 2026-10-01: re-leitura manual restrita ao contrato de `JobSheet/Index` — #8322 e #8386; antes, 2026-09-23: re-leitura manual restrita ao que o #7780 mudou em `DeviceModels/Index`; antes, 2026-09-15: re-leitura manual dos docs novos do módulo; `jana:distill-module-truth` não rodou — PHP indisponível no ambiente do agente e a execução dele segue gate [W]/CT100, ADR 0291 D-E)"
+distilled_at: "2026-12-21"
+distilled_by: "agente (2026-12-21: re-leitura restrita ao que mudou no módulo desde 12-14 — #12699, #12858, #12867, #12885 e a cobrança da OS —, mais a OS de garantia do #12169, que faltava aqui; antes, 2026-12-14: re-leitura das 7 telas tocadas no #12352 — JobSheet/Edit, ProducaoOficina, Index, Show, JobSheet/Show, JobSheet/Create, JobSheet/AddParts; antes, 2026-12-06: re-leitura das telas tocadas no #12028 — Settings, JobSheet/Index, JobSheet/Show, Repair/Show, DeviceModels; antes, 2026-10-19: re-leitura manual restrita aos 15 PRs de Repair entre 2026-10-02 e 2026-10-05 — #8483 #8500 #8482 #8524 #8529 #8527 #8554 #8426 #8576 #8447 #8528 #8531 #8533 #8642 #8658 — e ao #9601; antes, 2026-10-01: re-leitura manual restrita ao contrato de `JobSheet/Index` — #8322 e #8386; antes, 2026-09-23: re-leitura manual restrita ao que o #7780 mudou em `DeviceModels/Index`; antes, 2026-09-15: re-leitura manual dos docs novos do módulo; `jana:distill-module-truth` não rodou — PHP indisponível no ambiente do agente e a execução dele segue gate [W]/CT100, ADR 0291 D-E)"
 ---
 
 # BRIEFING — Repair (verdade destilada)
@@ -17,6 +17,8 @@ Ordens de serviço como infraestrutura compartilhada entre verticais (`OficinaAu
 - Kanban com colunas fixas (Recepção, Diagnóstico, Aguardando peças, Em execução, Pronto) e `repair_statuses` configuráveis por business; drag-and-drop (US-REPAIR-PROD-4).
 - Venda derivada da OS: faturamento pelo POS a partir do JobSheet (`sub_type=repair&job_sheet_id=`), com card `VendaDerivadaCard` no Kanban.
 - FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`).
+- OS de garantia aberta pela devolução de venda (`Services/OsDeGarantiaDaDevolucao.php`, #12169).
+- Telas React ligadas por empresa (flag GrowthBook) ou por `.env`; `?classico=1` abre a tela Blade enquanto a React está em canary (`TelaReactPorEmpresa`, #12699).
 - Vocabulário genérico multi-vertical com personalização por negócio.
 - Fila de vendas de reparo `/repair/repair` (`Repair/Index`, React): voltou a abrir com entrega preenchida (#8483), mostra data da venda e de entrega (#8500) e não exibe mais chips de status vazios (#8529). "Editar" de venda fora do prazo volta ao detalhe em vez de entrar em loop (#8482); editar pela lista de vendas não apaga mais entrega e conclusão do reparo (UC-SEDIT-11, #8554).
 - `JobSheet/Index` com recorte em abas **Pendentes / Concluídas / Entrega vencida / Todas** (decisão [W] 2026-10-02), pelo parâmetro opcional `recorte` no endpoint que já existia (#8533). Títulos de `Repair/Index` e `JobSheet/Index` no PageHeader canon, 22px (#8531).
@@ -31,7 +33,7 @@ Ordens de serviço como infraestrutura compartilhada entre verticais (`OficinaAu
 - O `base_path()` fora do bootstrap que quebrava o `Wave18RepairSaturationTest` foi corrigido em #6240 (2026-08-25); `SPEC.md` US-REPA-002 ainda diz `_pendente_` — SPEC atrás do código (precedência: teste > SPEC), correção pendente.
 
 ## Última mudança
-2026-12-21 — da OS entregue à cobrança: `JobSheet/Show` ganhou a seção "Cobrança", com a situação e o caminho até o título (`CobrancaDaOs`, UC-JSS-08/09), e os links da lista voltaram a abrir a OS (iam a `/undefined`, UC-JSIDX-11). Aberto, decisão [W]: a venda da OS não soma as peças nem baixa o estoque, e a OS sem valor gera título zerado.
+2026-12-21 — da OS entregue à cobrança: `JobSheet/Show` ganhou a seção "Cobrança", com a situação e o caminho até o título (`CobrancaDaOs`, UC-JSS-08/09), e os links da lista voltaram a abrir a OS (iam a `/undefined`, UC-JSIDX-11). No mesmo dia (#12885), a abertura e a edição da OS passaram a aceitar o defeito como texto livre e a exigir o tipo de atendimento. Aberto: a venda da OS não soma as peças nem baixa o estoque (decidido pelo [W] em 2026-12-21, sai no #12936), e a OS sem valor gera título zerado.
 
 2026-12-14 (#12352) — usabilidade onda 2, só apresentação (payload, endpoints, peças/valor/quantidade e FSM intactos): `JobSheet/Edit` 71→78 (seções no SubNav do DS fora do form, resumo da recusa com link ao campo, aba do 1º erro abre sozinha — UC-JSE-07/08); `ProducaoOficina` 74→77 (card operável por teclado, Alt+setas move pelo mesmo POST do arrasto — UC-RPOE-06 invertido; drawer deixou de mostrar sintoma/fotos/peças/linha do tempo fictícios e leva à folha da OS — UC-RPOE-07); `Index` 78→78 (Badge do DS com tokens, cabeçalho fixo); `Repair/Show` 76→77 (pagamento em PT-BR — UC-RSHW-09); `JobSheet/Show` 85→86; `JobSheet/Create` 78→80; `JobSheet/AddParts` 77→78. Ficou para backend: busca de cliente no Edit, dados reais no drawer do kanban, link venda↔folha, defer/ordenação no Index, contagem de OS por status, valores formatados no Show.
 
