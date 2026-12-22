@@ -14,6 +14,8 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 
 # Casos de Uso & Aceite — Registrar intercorrência
 
+> **Cobre:** US-PONTO-013 (UC-INTCRE-01 — o `store()` que não gravava).
+
 > **Âncora:** `CU-PONTO-05` (§6.2) e `CU-PONTO-12` (§6.5) do
 > [SDD](../../../../memory/requisitos/Ponto/SDD-espelho-e-jornada-v1.0.md) + **US-PONTO-003**
 > (estados canon) · fluxo **F4** (§5.3). Fonte 4 (Delphi) **ausente** — SDD §0.1.

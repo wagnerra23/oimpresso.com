@@ -11,6 +11,8 @@ last_run_ci: "2026-09-29 (PR #8113, forma igual ao render do protótipo medida p
 
 # Casos de Uso & Aceite — Extrato de banco de horas
 
+> **Cobre:** US-PONTO-011, camada do ORM (UC-BHSHOW-01); a camada do banco (trigger) ainda não tem UC.
+
 > **Âncora:** `CU-PONTO-08`, `CU-PONTO-09` e `CU-PONTO-12` do
 > [SDD §6.3/§6.5](../../../../memory/requisitos/Ponto/SDD-espelho-e-jornada-v1.0.md) + **US-PONTO-004**
 > e **US-PONTO-008** (append-only) · **CLT Art. 59 §5º**. Fonte 4 (Delphi) **ausente** — SDD §0.1.
