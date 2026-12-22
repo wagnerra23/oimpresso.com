@@ -17,6 +17,7 @@ uses(Tests\TestCase::class);
  * persiste entre runs. Tenant canônico 98 (ADR 0358), nunca biz=4. MySQL-only.
  *
  * @covers-us US-OI-008
+ * @covers-us US-OI-017
  * @covers-us US-OI-009
  * @see Modules\Officeimpresso\Http\Controllers\LicencaComputadorController::index
  * @see Modules\Officeimpresso\Http\Controllers\LicencaComputadorController::toggleBlock (PR-b, UC-OILIC-10..15)
