@@ -192,6 +192,12 @@ function WooCommercePage() {
   };
 
   const pedidos = pedidosLoja();
+  // "Aguardando pagamento" = pedido ainda "pending" na loja (nada pago). Antes lia STATUS_LOJA.due,
+  // constante que nunca existiu: com pedido online no mock, a aba Pedidos derrubava a tela.
+  const aguardando = pedidos.filter((p) => p.st === "pending").length;
+  // A rota pode montar antes de produto-blade (PBUI) e catchup-shared terminarem de carregar:
+  // sem esta espera o primeiro render quebrava em "Element type is invalid" e o boundary piscava.
+  if (!Widget || !Grade) return <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce"><p className="cu-nota">Carregando…</p></div>;
   return (
     <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce" ref={boxRef}>
       {M.Header &&
@@ -253,7 +259,7 @@ function WooCommercePage() {
             <Kpis itens={[
               { l: "Pedidos importados", v: String(pedidos.length), n: "viraram venda de origem Online" },
               { l: "Valor na loja", v: brl(pedidos.reduce((a, p) => a + p.total, 0)), n: "mesmo total das vendas no ERP" },
-              { l: "Aguardando pagamento", v: String(pedidos.filter((p) => p.status === STATUS_LOJA.due).length), tom: pedidos.filter((p) => p.status === STATUS_LOJA.due).length ? "warn" : "pos", n: "pedido não pago não libera produção" },
+              { l: "Aguardando pagamento", v: String(aguardando), tom: aguardando ? "warn" : "pos", n: "pedido não pago não libera produção" },
             ]} />
             <Widget flush titulo={<><Ic name="orders" size={13} /> Pedidos da loja</>} nota={pedidos.length + " pedido(s)"}>
               <Grade densa={densa} columns={colsPed} altura={240} onRowClick={(r) => setSel({ k: "ped", d: (r.cells || r)._o })} rows={pedidos.map((p) => ({
