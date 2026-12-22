@@ -53,6 +53,13 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/Feature/Essentials/DocumentoTarefaDonoTest.php` — `UC-ETDS-05 · …` (2 casos)
 - **Regressão que defende:** auditoria Essentials 2026-12-22 (D13). O `viewSharedDocs` buscava `ToDo` só por `business_id`; agora usa o mesmo `scopedQueryForUser` do `show`.
 
+## UC-ETDS-06 · Anexo novo de tarefa fica fora do webroot e só sai para quem enxerga a tarefa `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — anexa um arquivo à tarefa; quem não participa dela não abre o anexo por URL.
+- **Aceite:** Dado uma tarefa criada por A no tenant 98 · Quando A envia um anexo por `POST /essentials/todo/upload-document` · Então ele grava em `media/` no disco `essentials_privado`, e não no `local`; A baixa por `GET /essentials/todo/anexo/{id}` e o colega C (nem criador nem atribuído) recebe 404. Anexo de tarefa de outro tenant é 404 mesmo para quem a criou.
+- **Teste:** `tests/Feature/Essentials/UploadPrivadoEssentialsTest.php` — `UC-ETDS-06 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A5). O anexo ia para `public/uploads/media` e a tela linkava a URL pública. Agora a tela linka a rota nova, que também serve o anexo antigo (fallback).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

@@ -52,8 +52,9 @@ module: Essentials
 - [ToDoUploadDocumentRequest.php](../../../Modules/Essentials/Http/Requests/ToDoUploadDocumentRequest.php)
 - [UpdateReminderRequest.php](../../../Modules/Essentials/Http/Requests/UpdateReminderRequest.php)
 
-## Services — 10
+## Services — 11
 
+- [ArquivoPrivadoService.php](../../../Modules/Essentials/Services/ArquivoPrivadoService.php)
 - [AttendanceImportService.php](../../../Modules/Essentials/Services/AttendanceImportService.php)
 - [CalendarioDaEmpresaService.php](../../../Modules/Essentials/Services/CalendarioDaEmpresaService.php)
 - [LeaveAuditService.php](../../../Modules/Essentials/Services/LeaveAuditService.php)
