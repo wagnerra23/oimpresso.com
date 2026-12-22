@@ -171,6 +171,20 @@ export interface NotaParaPilula {
  * O `hint` (tooltip) prefere sempre o `motivo` gravado na própria nota: é o texto que a SEFAZ
  * respondeu para AQUELA emissão, com o item citado (ex.: "Informado NCM inexistente [nItem:1]").
  */
+/**
+ * O motivo da SEFAZ, só quando diz algo além do selo (UC-FNFE-96). "Rejeicao: NFC-e com formato de
+ * DANFE invalido" ao lado do selo "NFC-e com formato de DANFE inválido" é a mesma frase duas vezes;
+ * "Informado NCM inexistente [nItem:1]" diz qual item é, e continua.
+ */
+export function motivoAlemDoSelo(selo: string, motivo: string | null | undefined): string | null {
+  const texto = motivo?.trim();
+  if (!texto) return null;
+  const chave = (t: string) =>
+    t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/^rejeicao\s*:?\s*/, '').replace(/[\s.]+$/, '').trim();
+  return chave(texto) === chave(selo) ? null : texto;
+}
+
 export function sefazPill(nota: NotaParaPilula, mapa: SefazCodesMap): SefazCodeMeta {
   if (situacaoFinal(nota.status)) {
     const resposta = nota.motivo?.trim();

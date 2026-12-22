@@ -12,11 +12,13 @@ import { Link } from '@inertiajs/react';
 import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
 import { FileText, RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 
 import {
   brl,
   formatDoc,
+  motivoAlemDoSelo,
   notaRecusada,
   prazoCancel,
   prazoCCe,
@@ -28,6 +30,7 @@ import {
 import DrawerBase from './_shared/DrawerBase';
 import { useAcoesNota } from './AcoesNota';
 import JanaSugere from './JanaSugere';
+import { enviarLote } from '../_lib/lote-saida';
 import { useNotaDetalhe } from '../_lib/nota-detalhe';
 import NotaDrawerDetalhe from './NotaDrawerDetalhe';
 
@@ -67,6 +70,10 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
   // Uma busca por nota aberta, repartida entre as seções de detalhe e a sugestão da Jana.
   const detalhe = useNotaDetalhe(nota ? nota.id : null);
 
+  // Recusa do download (sem permissão, sem arquivo): a frase do servidor, na própria gaveta.
+  const [avisoXml, setAvisoXml] = useState<string | null>(null);
+  useEffect(() => setAvisoXml(null), [nota?.id]);
+
   if (!nota) return null;
 
   const cancel = prazoCancel(nota);
@@ -97,8 +104,25 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
           /* Rótulos, ordem e tons do rodapé do protótipo: botões claros, "Cancelar nota" com
              texto vermelho e "Retransmitir" no roxo. As ações seguem as mesmas de antes. */
           <>
-            <Button type="button" {...btnProps('ghost')} disabled title="Download XML — em breve">Baixar XML</Button>
-            <Button type="button" {...btnProps('ghost')} disabled title="Download DANFE — em breve">Baixar DANFE</Button>
+            {/* Os mesmos downloads da linha da lista (UC-FNFE-96). Eram dois botões desligados com a
+                dica "em breve", embora o arquivo já saísse pela lista. */}
+            {nota.status === 'autorizada' ? (
+              <>
+                <Button
+                  type="button"
+                  {...btnProps('ghost')}
+                  onClick={() => { void enviarLote('zip', [nota.id]).then(setAvisoXml); }}
+                >
+                  Baixar XML
+                </Button>
+                <Button asChild {...btnProps('ghost')}>
+                  <a href={`/nfe-brasil/emissoes/${nota.id}/danfe-pdf`} target="_blank" rel="noopener">Baixar DANFE</a>
+                </Button>
+                {avisoXml && <span role="status" className="fx-drawer-hint">{avisoXml}</span>}
+              </>
+            ) : (
+              <span className="fx-drawer-hint">XML e DANFE: só em nota autorizada.</span>
+            )}
             {nota.status === 'autorizada' && cce && (
               <Button
                 type="button"
@@ -163,7 +187,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
           <p className="fx-drawer-hint">{final ? sefaz.hint : oficial?.hint}</p>
           {/* Caixa vermelha só para nota recusada, como o `n.rejMsg` do protótipo. Na autorizada o
               `motivo` é o "Autorizado o uso da NF-e" da SEFAZ, e aparecia em vermelho como erro. */}
-          {nota.motivo && recusada && (
+          {recusada && motivoAlemDoSelo(sefaz.label, nota.motivo) && (
             <div className="fx-drawer-rej">↳ {nota.motivo}</div>
           )}
         </section>
