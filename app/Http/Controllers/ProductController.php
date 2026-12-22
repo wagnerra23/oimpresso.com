@@ -2026,8 +2026,10 @@ class ProductController extends Controller
     {
         $erros = [];
         foreach (self::VINCULOS_DA_EMPRESA as $campo => [$tabela, $mensagem]) {
-            $id = (int) $request->input($campo);
-            if ($id > 0 && $id !== (int) $atual?->getAttribute($campo) && $this->temIdDeOutraEmpresa($tabela, [$id], $business_id)) {
+            $valor = $request->input($campo);
+            $id = is_scalar($valor) ? (int) $valor : 0;
+            // Texto no lugar do id ("abc") não é "sem vínculo": o id 0 não existe, então é recusado.
+            if (! empty($valor) && ($id === 0 || $id !== (int) $atual?->getAttribute($campo)) && $this->temIdDeOutraEmpresa($tabela, [$id], $business_id)) {
                 $erros[$campo] = $mensagem;
             }
         }
