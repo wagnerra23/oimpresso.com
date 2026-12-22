@@ -363,7 +363,7 @@ class ToDoController extends Controller
         $arquivos = app(ArquivoPrivadoService::class);
         $nomes = [];
         foreach ((array) $request->file('documents', []) as $arquivo) {
-            $nome = $arquivos->guardar($arquivo, 'media', time().'_'.mt_rand());
+            $nome = $arquivos->guardar($arquivo, 'media', time().'_'.\Illuminate\Support\Str::random(10));
             if ($nome !== null) {
                 $nomes[] = $nome;
             }
