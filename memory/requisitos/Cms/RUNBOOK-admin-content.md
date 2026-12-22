@@ -34,6 +34,7 @@ US-CMS-004 do [SPEC](SPEC.md).
 | **3** | `destroy` recusa `layout` preenchido no servidor (UC-CMS-09) + exclusão livre logada (UC-CMS-10) | — | #7879 · o whitelist `type` saiu antes, no #7869 (decisão [W] 2026-09-23) |
 | **4a** | Detalhes do site em Inertia: Aplicação · Contato · Redes · Integrações + validação corrigida + UC-CMSD-01/02/07/09 | — (Blade segue em `?legado=1`) | este PR |
 | 4b | Estatísticas · Perguntas frequentes · Chat · Botões; fim do `?legado=1` | `settings/index` + 8 partials | pendente |
+| 5a | `create`/`edit` levam à lista com o drawer aberto + UC-CMS-26 | `page/index`, `page/create`, `page/edit`, `partials/*`, `seo/*` (com a edição de segmentos `industry`, que só a home antiga `/old` lê) | 2026-12-22 [W] |
 | 5 | Cutover: apagar Blades órfãs + charter `live` com screenshot [W2] | todas acima | pendente |
 
 ## Fase 1 — o que muda e o que NÃO muda
