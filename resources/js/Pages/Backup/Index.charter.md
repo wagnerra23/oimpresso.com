@@ -7,7 +7,7 @@ related_runbook: memory/requisitos/Backup/RUNBOOK-index.md
 parent_module: Backup
 owner: wagner
 status: draft
-last_validated: "2026-08-20"
+last_validated: "2026-12-22"
 tier: B
 charter_version: 1
 related_adrs:
@@ -60,7 +60,8 @@ arquivo do dia ou pedir um novo.
 ## Layout (Cockpit V2 · PT-01 simplificado)
 
 ```
-[PageHeader: Backup — N de 5 · último há X h · Y GB]      [Gerar backup agora]
+[PageHeader: Backup — N arquivos · último há X h · Y GB]   [Gerar backup agora]
+[Abas do Superadmin — Backup marcada (só com o item "Super Admin" no menu)]
 [KPI row: guardados · último backup · espaço · agendamento]
 [Alert: destino local  (só quando destino.remoto = false)]
 [Alert: agendado não rodou  (só quando o cron falhou na janela)]

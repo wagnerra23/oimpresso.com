@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-us UC-BKP-01 UC-BKP-02 UC-BKP-09
+// @covers-us UC-BKP-01 UC-BKP-02 UC-BKP-09 UC-BKP-12
 
 use App\User;
 use Carbon\Carbon;
@@ -13,13 +13,9 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * ONDA 3 (F3) — o render Inertia da tela Backup/Index, atras da flag `mwart.backup_index`.
+ * O render Inertia da tela Backup/Index (Onda 3; cutover na Onda 5, 2026-12-22).
  *
  * Roda NO CT 100 contra o MySQL real, NUNCA local nem sqlite (proibicoes.md secao Ambiente).
- *
- * O dual-render e o contrato aqui: com a flag DESLIGADA a rota segue no Blade legado; com ela
- * LIGADA nasce o componente Inertia com as props que a tela consome. Testar os dois lados e o
- * que impede a onda de virar troca-por-baixo-do-pano.
  */
 
 uses(DatabaseTransactions::class);
@@ -43,24 +39,16 @@ beforeEach(function () {
 
     Storage::fake('local');
     config(['backup.backup.destination.disks' => ['local']]);
-    config(['mwart.backup_index.enabled' => true]);
 
     $this->pasta = str_replace(chr(92), '/', (string) config('backup.backup.name'));
-    // o de 03:00 e "agendado"; o das 15:00 e "manual" — e o mais NOVO e o de 19/08.
+    // O agendado COMECA 01:30 (hora no nome, gravada pelo spatie) e TERMINA horas depois
+    // (mtime): o par 01:30 -> 04:33 e o medido em producao em 2026-12-22. A `origem` sai da hora
+    // de inicio; a ordem, do mtime. Sem carimbar o mtime, o `put()` cria os dois no mesmo
+    // instante e a ordem fica indefinida (run 33912981922).
     //
-    // ⚠️ O NOME DO ARQUIVO NAO DECIDE NADA AQUI, e e esse justamente o contrato que estes casos
-    // defendem: `listarParaTela()` ordena por `last_modified` e deriva `origem` de
-    // `date('H', $ts)` — os dois vindos do `$disk->lastModified()`, o mtime REAL. Sem carimbar o
-    // mtime, o `put()` cria os dois no MESMO instante (agora), e ai a ordem fica indefinida e a
-    // `origem` passa a depender da hora em que o CI rodou. Medido no run 33912981922: veio
-    // '2026-08-18-15-00-04.zip' na posicao 0, e os 2 casos nao tinham como passar em ambiente
-    // nenhum. Carimbar o mtime e o que torna o teste deterministico E fiel ao UC-BKP-01.
-    //
-    // Carbon (nao strtotime) pra respeitar o timezone do app: `date('H')` le o tz do app, e o
-    // runner do CI e UTC — a hora tem de ser a mesma dos dois lados, senao 'agendado' vira
-    // 'manual' por acidente de fuso.
+    // Carbon (nao strtotime) pra respeitar o timezone do app.
     $arquivos = [
-        '2026-08-19-03-00-04.zip' => ['conteudo' => 'zip-agendado', 'quando' => '2026-08-19 03:00:04'],
+        '2026-08-19-01-30-06.zip' => ['conteudo' => 'zip-agendado', 'quando' => '2026-08-19 04:33:23'],
         '2026-08-18-15-00-04.zip' => ['conteudo' => 'zip-manual', 'quando' => '2026-08-18 15:00:04'],
     ];
     foreach ($arquivos as $nome => $dados) {
@@ -142,16 +130,16 @@ test('UC-BKP-01 · a lista vem do mais novo pro mais velho e ignora quem nao e z
     $backups = backupListaDeferida($this);
 
     expect($backups)->toHaveCount(2);
-    expect($backups[0]['file_name'])->toBe('2026-08-19-03-00-04.zip');
+    expect($backups[0]['file_name'])->toBe('2026-08-19-01-30-06.zip');
     expect(collect($backups)->pluck('file_name')->every(fn ($n) => str_ends_with($n, '.zip')))->toBeTrue();
 });
 
 // UC-BKP-01 — a origem sai do ARQUIVO, nao do config (anti-hook do charter)
-test('UC-BKP-01 · origem e derivada da hora do arquivo, nao do cron parseado', function () {
+test('UC-BKP-01 · origem sai da hora em que o backup comecou, nao da hora em que terminou', function () {
     $backups = backupListaDeferida($this);
 
     $porNome = collect($backups)->keyBy('file_name');
-    expect($porNome['2026-08-19-03-00-04.zip']['origem'])->toBe('agendado');
+    expect($porNome['2026-08-19-01-30-06.zip']['origem'])->toBe('agendado');
     expect($porNome['2026-08-18-15-00-04.zip']['origem'])->toBe('manual');
 });
 
@@ -174,55 +162,27 @@ test('em demo as acoes vem desabilitadas com motivo e o cron fica vazio', functi
     expect($page['props']['cron'])->toBe('');
 });
 
-// o dual-render precisa continuar servindo o Blade com a flag desligada
-test('com a flag desligada a rota segue no Blade legado', function () {
-    config(['mwart.backup_index.enabled' => false]);
-    backupFlagPorEmpresa(null);
-
-    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => backupInertiaVersion()])->get('/backup');
-
-    $r->assertOk();
-    expect($r->headers->get('x-inertia'))->toBeNull();   // Blade nao responde como Inertia
+// UC-BKP-12 — cutover: a rota serve so a tela React, sem flag e sem fuga para o Blade.
+test('UC-BKP-12 · /backup abre a tela React sem flag, inclusive com ?classico=1', function () {
+    foreach (['/backup', '/backup?classico=1'] as $url) {
+        $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => backupInertiaVersion()])->get($url);
+        $r->assertOk();
+        expect($r->json('component'))->toBe('Backup/Index');
+    }
 });
 
-/**
- * Stub do FeatureFlagService: liga `useV2BackupIndex` so para a empresa indicada (null = nenhuma).
- * Isola o teste do GrowthBook real, que no CI pode estar acessivel e responder outra coisa.
- */
-function backupFlagPorEmpresa(?int $biz): void
-{
-    app()->instance(\App\Services\FeatureFlagService::class, new class($biz) extends \App\Services\FeatureFlagService
-    {
-        public function __construct(private ?int $biz) {}
+// UC-BKP-01 — o agendado de 01:30 termina de madrugada (04:33 em producao) e segue "agendado".
+test('UC-BKP-01 · o agendamento aparece em dia mesmo quando o zip termina horas depois', function () {
+    Carbon::setTestNow();
+    $inicio = now()->setTime(1, 30, 6);
+    if ($inicio->isFuture()) {
+        $inicio->subDay();
+    }
+    $fim = $inicio->copy()->addHours(3);
+    $nome = $inicio->format('Y-m-d-H-i-s').'.zip';
+    Storage::disk('local')->put($this->pasta.'/'.$nome, 'zip-de-hoje');
+    touch(Storage::disk('local')->path($this->pasta.'/'.$nome), min($fim->timestamp, time()));
 
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === 'useV2BackupIndex' && $this->biz !== null
-                && (int) ($attrs['business_id'] ?? 0) === $this->biz;
-        }
-    });
-}
-
-// Canario por empresa: o .env desligado, a flag do GrowthBook ligada SO para a empresa do usuario.
-test('a flag por empresa liga a tela React so para a empresa dela', function () {
-    config(['mwart.backup_index.enabled' => false]);
-    backupFlagPorEmpresa($this->biz->id);
-
-    $page = backupPage($this);
-    expect($page['component'])->toBe('Backup/Index');
-
-    // outra empresa na flag: esta segue no Blade
-    backupFlagPorEmpresa($this->biz->id + 100000);
-    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => backupInertiaVersion()])->get('/backup');
-    $r->assertOk();
-    expect($r->headers->get('x-inertia'))->toBeNull();
-});
-
-// Rota de fuga: `?classico=1` abre o Blade mesmo com a tela React ligada.
-test('com ?classico=1 a rota abre o Blade mesmo com a tela ligada', function () {
-    config(['mwart.backup_index.enabled' => true]);
-
-    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => backupInertiaVersion()])->get('/backup?classico=1');
-    $r->assertOk();
-    expect($r->headers->get('x-inertia'))->toBeNull();
+    expect(backupPage($this)['props']['agendado_ok'])->toBeTrue();
+    expect(collect(backupListaDeferida($this))->firstWhere('file_name', $nome)['origem'])->toBe('agendado');
 });

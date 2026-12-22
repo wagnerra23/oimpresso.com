@@ -48,7 +48,7 @@ class Kernel extends ConsoleKernel
             //Scheduling backup, specify the time when the backup will get cleaned & time when it will run.
             
             $schedule->command('backup:clean')->daily()->at('01:00');
-            $schedule->command('backup:run')->daily()->at('01:30');
+            $schedule->command('backup:run')->daily()->at(config('backup.agendado_as', '01:30'));
 
 
             //Schedule to create recurring invoices
