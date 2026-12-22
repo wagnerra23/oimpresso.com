@@ -42,6 +42,18 @@ class Marcacao extends Model
                 $model->{$model->getKeyName()} = (string) Str::uuid();
             }
         });
+
+        // O override de update()/delete() abaixo NÃO cobre `save()`: em registro existente,
+        // `Model::save()` chama `performUpdate()` direto. Sem isto `$m->momento = X; $m->save()`
+        // só era barrado pelo trigger MySQL — uma camada. `updating` (não `saving`) porque o
+        // INSERT é legítimo. Closure, não Observer (hotfix #639). Mesmo padrão do
+        // BancoHorasMovimento (US-PONTO-011).
+        static::updating(function () {
+            throw new RuntimeException(
+                'Marcações são append-only (Portaria 671/2021) — nem por save(). '
+                . 'Para corrigir, use Marcacao::anular($usuarioId, $motivo) e crie nova.'
+            );
+        });
     }
 
     protected $fillable = [
