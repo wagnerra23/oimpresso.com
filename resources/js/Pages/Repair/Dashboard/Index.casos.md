@@ -174,6 +174,19 @@ last_run: "2026-11-06"
 - **Teste:** `Modules/Repair/Tests/Feature/RepairDashboardIndicadoresContratoTest.php`
 - **Status: ⬜**
 
+## UC-RDSH-12 · O painel monta no navegador e cabe em 1280
+- **Persona:** [W] abrindo o painel no monitor de 1280.
+- **Aceite:** Dado um usuário autenticado do negócio · Quando abre `/repair/dashboard` em 1280 e em 1440 · Então vê o título e os três KPIs (Folhas pendentes, Concluídas, Entrega vencida), sem scroll horizontal e sem erro de console.
+- **Regressão que defende:** o painel ligado por empresa sem ninguém abri-lo num navegador. Paga o GUARD `renders at 1280px without horizontal scroll` do rodapé.
+- **Teste:** `tests/Browser/Repair/DashboardIndexTest.php`
+- **Status: ⬜** _(Pest Browser é só CI; o step nasce advisory em `visual-regression.yml`)_
+
+## UC-RDSH-13 · O painel não tem violação axe CRITICAL
+- **Persona:** quem usa leitor de tela.
+- **Aceite:** Dado o painel montado · Quando roda o axe · Então zero violação CRITICAL (`assertNoAccessibilityIssues(level: 0)`, o mesmo piso do UC-RPOE-05).
+- **Teste:** `tests/Browser/Repair/DashboardIndexTest.php`
+- **Status: ⬜**
+
 ---
 
 ## Contrato ainda sem UC (prosa honesta, sem gate)
@@ -186,8 +199,8 @@ last_run: "2026-11-06"
 
 - **[BACKLOG]** `renders under 800ms p95` — alvo de performance; exige medição no CT 100, não asserção
   de unidade. Um teste que cronometra um `get()` mede a máquina, não a tela.
-- **[BACKLOG]** `renders at 1280px without horizontal scroll` — é Pest Browser (viewport real), não
-  teste de Feature. A tela hoje tem **E2E 0** no `screen-coverage-map`.
+- ~~**[BACKLOG]** `renders at 1280px without horizontal scroll`~~ — virou UC-RDSH-12 em 2026-12-22
+  (Pest Browser, `tests/Browser/Repair/DashboardIndexTest.php`).
 - **[BACKLOG]** `shows PT-BR empty state on every list` — os cinco `emptyMsg` estão no `.tsx`; cobrir
   é teste de componente (vitest) ou Browser.
 - **[BACKLOG]** `contains exactly 2 KPIs and 4 lists` — o charter diz **4** listas e o `.tsx` renderiza

@@ -1024,6 +1024,19 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Repair/ProducaoOficinaIndexTest.php
 
+      # ── E2E de render — Repair/Dashboard e Repair/JobSheet (NASCE ADVISORY) ─────────
+      # Duas das tres telas do Repair ligadas em producao por empresa nao tinham E2E (2026-12-22).
+      # Cobre render em 1280/1440 sem scroll horizontal, a lista de OS saindo do carregando sem
+      # cair no estado de erro, e axe CRITICAL. NAO semeia nada e NAO tira screenshot. O painel
+      # precisa de MWART_REPAIR_DASHBOARD_INDEX=true (visreg-ci-setup.sh). Status/Index entra
+      # depois do conserto do Novo/Editar status (lote 0 da auditoria do Repair).
+      # Promocao = remover o `continue-on-error` apos 2 verdes que EXECUTARAM; e flip [W].
+      - name: E2E de render · Repair/Dashboard e JobSheet (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-repair-painel-folhas
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Repair/DashboardIndexTest.php tests/Browser/Repair/JobSheetIndexTest.php
+
       # ── E2E DE COMPORTAMENTO — OficinaAuto (NASCE ADVISORY) ─────────────────────────
       # Aprovação pública, Quadro de OS e detalhe da OS em Chromium real, com axe (critical e
       # serious). Auditoria OficinaAuto 2026-11-05, pendência 6: nenhuma tela do módulo tinha
@@ -1188,6 +1201,7 @@ jobs:
           A_RECIPES: ${{ steps.e2e-recipes.outcome }}
           A_VISAO_GERAL: ${{ steps.e2e-visao-geral.outcome }}
           A_REPAIR_PRODUCAO: ${{ steps.e2e-repair-producao.outcome }}
+          A_REPAIR_PAINEL_FOLHAS: ${{ steps.e2e-repair-painel-folhas.outcome }}
           A_OFICINA_AUTO: ${{ steps.e2e-oficina-auto.outcome }}
           A_COMUNICACAO_VISUAL: ${{ steps.e2e-comunicacao-visual.outcome }}
           A_PRODUCAO: ${{ steps.e2e-producao.outcome }}
@@ -1245,6 +1259,7 @@ jobs:
           registrar "E2E de render · Manufacturing/Recipes" "$A_RECIPES"
           registrar "E2E de render · Home/Visao geral" "$A_VISAO_GERAL"
           registrar "E2E de render · Repair/ProducaoOficina" "$A_REPAIR_PRODUCAO"
+          registrar "E2E de render · Repair/Dashboard e JobSheet" "$A_REPAIR_PAINEL_FOLHAS"
           registrar "E2E de comportamento · OficinaAuto" "$A_OFICINA_AUTO"
           registrar "E2E de comportamento · ComunicacaoVisual" "$A_COMUNICACAO_VISUAL"
           registrar "E2E de comportamento · Producao" "$A_PRODUCAO"
