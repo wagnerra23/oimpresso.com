@@ -347,3 +347,49 @@ test('UC-VOZ-38 a fila mostra 20 por vez, filtra por módulo, busca, e o link ab
     expect($aberto['filtro']['situacao'])->toBe('triaged');
     expect($aberto['sinais']['itens'][0]['id'])->toBe($velho);
 });
+
+test('UC-VOZ-39 o canal Chamados da Jana é só do superadmin, e quem deixa de ser não o vê mais', function () {
+    $assuntos = app(Modules\Jana\Services\AssuntosDaJana::class);
+    $canal = fn ($quem) => collect($assuntos->daPessoa($this->business->id, $quem->id))->where('nome', 'Chamados')->values();
+
+    $this->dono = $this->usuarioComPermissoes(['superadmin', 'jana.access'], $this->business);
+    convSer($this, $this->dono);
+    expect($canal($this->dono))->toHaveCount(1);
+    $conversa = $canal($this->dono)[0]['conversa_id'];
+    expect($assuntos->daConversa($this->business->id, $this->dono->id, $conversa))
+        ->toMatchArray(['nome' => 'Chamados', 'meu' => false, 'perguntas' => ['Quais chamados ainda ninguém pegou?']]);
+    $this->get('/ia/unica?canal=chamados')->assertRedirect("/ia/unica?conversa={$conversa}");
+
+    $equipe = $this->usuarioComPermissoes(['vozdocliente.triar'], $this->business);
+    convSer($this, $equipe);
+    expect($canal($equipe))->toHaveCount(0);
+    // A lista do dono, pedida por outra pessoa, não traz o canal.
+    expect($canal($this->dono))->toHaveCount(0);
+});
+
+test('UC-VOZ-39 quem já tinha um assunto chamado chamados fica com o dela, sem erro', function () {
+    convSer($this, $this->dono);
+    DB::table('jana_assuntos')->where('user_id', $this->dono->id)->delete();
+    $assuntos = app(Modules\Jana\Services\AssuntosDaJana::class);
+    $conversa = Modules\Jana\Entities\Conversa::create(['business_id' => $this->business->id, 'user_id' => $this->dono->id, 'titulo' => 'x', 'status' => 'assunto', 'iniciada_em' => now()]);
+    Modules\Jana\Entities\Assunto::create(['business_id' => $this->business->id, 'user_id' => $this->dono->id, 'conversa_id' => $conversa->id, 'nome' => 'chamados', 'modulo' => null, 'criado_pela_pessoa' => true]);
+
+    expect(collect($assuntos->daPessoa($this->business->id, $this->dono->id))->where('nome', 'chamados'))->toHaveCount(1);
+    expect($assuntos->conversaDosChamados($this->business->id, $this->dono->id))->toBeNull();
+});
+
+test('UC-VOZ-40 a Manutenção traz as telas técnicas só para quem as abre', function () {
+    App\System::addProperty('superadmin_version', '4.0');
+    $telas = function (array $permissoes): array {
+        convSer($this, $this->usuarioComPermissoes($permissoes, $this->business));
+        App\Facades\Menu::create('admin-sidebar-menu', fn ($m) => $m->url('/home', 'Visão geral'));
+        app(Modules\Superadmin\Http\Controllers\DataController::class)->modifyAdminMenu();
+        $user = auth()->user();
+        $item = collect(app(App\Services\ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $user)))->firstWhere('label', 'Super Admin');
+
+        return collect($item['ghosts'])->where('area', 'Manutenção')->pluck('href')->all();
+    };
+
+    expect($telas(['superadmin', 'jana.mcp.usage.all', 'jana.cc.read.team']))
+        ->toContain('/forja/saude', '/forja/mcp', '/forja/integrador', '/team-mcp/team', '/team-mcp/cc-sessions');
+});

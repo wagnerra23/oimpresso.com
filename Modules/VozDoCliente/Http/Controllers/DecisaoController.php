@@ -58,7 +58,9 @@ class DecisaoController extends Controller
                 'entrega'  => array_filter(
                     array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_intersect_key($entrega, array_flip(self::ENTREGA)))
                 ),
-                'resposta' => is_string($entrega['resposta'] ?? null) ? $entrega['resposta'] : null,
+                // O que quem relatou vai receber: o cartão mostra este texto e o Aprovar envia o mesmo.
+                'resposta' => is_string($entrega['resposta'] ?? null) && trim($entrega['resposta']) !== ''
+                    ? mb_substr(trim($entrega['resposta']), 0, 500) : TriarChamado::RESPOSTA_PADRAO,
             ];
         })->values()]);
     }
