@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-PG-003
 
 declare(strict_types=1);
 

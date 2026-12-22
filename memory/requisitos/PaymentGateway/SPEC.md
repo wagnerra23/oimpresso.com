@@ -86,7 +86,7 @@ protected $casts = [
 
 **Implementado em:** _parcial_ · `Modules/PaymentGateway/Routes/web.php` · `Modules/PaymentGateway/Tests/Feature/InterWebhookTest.php` · `Modules/PaymentGateway/Tests/Feature/WebhookSignatureValidationTest.php` — limite de 300/min por IP nas rotas de webhook, resposta única 401 `unauthorized` (não revela quem tem gateway) e credencial inativa recusada no Inter PIX. Ficou em 300, e não nos 120 do rascunho abaixo, para caber a rajada de reenvio dos bancos. Faltam a janela de timestamp e o nonce
 
-> owner: — · priority: p0 · estimate: 4h · status: todo · type: story
+> owner: — · priority: p0 · estimate: 4h · type: story
 > blocked_by: —
 
 **VULN P0-#3:** Webhook routes `Modules/PaymentGateway/Routes/web.php:88-112` usam apenas `['web']`. Sem throttle, sem timestamp window, sem nonce-replay-cache. Vulnerável a (a) DoS 10k req/s aproveitando UNIQUE contention; (b) replay de webhook legítimo capturado em sniff.
@@ -105,7 +105,7 @@ if ($timestamp && abs(now()->timestamp - Carbon::parse($timestamp)->timestamp) >
 }
 ```
 
-**Acceptance:**
+**Aceite:**
 - [x] Throttle nos webhook routes (300/min por IP)
 - [ ] Timestamp window 5min (Stripe-standard)
 - [ ] Nonce-cache pra prevenção replay
