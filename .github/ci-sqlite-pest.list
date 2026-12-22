@@ -1058,3 +1058,32 @@ Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
 Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php
 tests/Feature/Services/GrowthBookAuditRuleSnapshotTest.php
 tests/Feature/Console/FlagAuditCompactarTest.php
+
+# ── Jana: destrutivos (dropIfExists em schema sintético), auditoria L10 (2026-12-22) ──
+# Estavam no bloco D de .github/jana-pest-quarantine.list (ou, o MensalidadesNaConversaTest,
+# em lugar nenhum): o jana-pest os barra por dropIfExists e a guarda era-sqlite os pula no
+# MySQL, então não executavam em ambiente nenhum. Aqui cada teste tem o próprio :memory:.
+# Medição: CT 100, sqlite :memory:, os 28 de uma vez, sem --filter: todos estes passam.
+Modules/Jana/Tests/Feature/Ai/Clarify/ClarifyCascadeServiceTest.php
+Modules/Jana/Tests/Feature/BriefDiarioServiceTest.php
+Modules/Jana/Tests/Feature/DsrServiceTest.php
+Modules/Jana/Tests/Feature/HealthSnapshotServiceTest.php
+Modules/Jana/Tests/Feature/HitTrackerServiceTest.php
+Modules/Jana/Tests/Feature/LgpdEsquecerTitularToolTest.php
+Modules/Jana/Tests/Feature/Mcp/AutomationRegistryMigrationTest.php
+Modules/Jana/Tests/Feature/Mcp/AutomationRegistrySyncTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffDiffToolTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffDraftToolTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffFetchSummarizedToolTest.php
+Modules/Jana/Tests/Feature/Mcp/InboxAutoCleanupJobTest.php
+Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestCommandTest.php
+Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestEmailTest.php
+Modules/Jana/Tests/Feature/Mcp/KbAnswerToolTest.php
+Modules/Jana/Tests/Feature/Mcp/MyInboxToolTest.php
+Modules/Jana/Tests/Feature/Mcp/TaskParserPreservaEstadoVivoTest.php
+Modules/Jana/Tests/Feature/Mcp/WeeklyDigestFetchToolTest.php
+Modules/Jana/Tests/Feature/McpMemoryHistoryWriteCapTest.php
+Modules/Jana/Tests/Feature/Memoria/Freshness/StalenessDetectorTest.php
+Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php
+Modules/Jana/Tests/Feature/ProfileDistillCommandTest.php
+Modules/Jana/Tests/Feature/Summarizer/AutoSummarizerServiceTest.php
