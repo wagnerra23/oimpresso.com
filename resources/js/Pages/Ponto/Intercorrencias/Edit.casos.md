@@ -35,6 +35,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-INTEDT-01 | Só rascunho é editável | must | `CU-PONTO-05` + F4 | `IntercorrenciaEditContratoTest` | ✅ verde na lane |
 | UC-INTEDT-02 | O form abre com os valores atuais do rascunho | must | paridade `_form.blade.php` | `IntercorrenciaEditContratoTest` | ✅ verde na lane |
 | UC-INTEDT-03 | Rascunho de outro empregador não abre | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `IntercorrenciaEditContratoTest` | ✅ verde na lane |
+| UC-INTEDT-04 | Salvar (PUT) intercorrência fora de rascunho é recusado com 403 | must | `CU-PONTO-05` + `Edit.charter.md` Anti-hooks | `IntercorrenciaEditContratoTest` | ⬜ contrato nasce no PR do lote 0.2 |
 
 **[BACKLOG]:**
 
@@ -45,21 +46,9 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - `[BACKLOG]` A Blade `intercorrencias/edit.blade.php` virou fóssil (a 26ª do módulo) e
   **segue no repo de propósito**, como contrato de paridade desta migração. Limpar os
   fósseis é escopo próprio, não carona.
-- `[BACKLOG]` **O guard de estado parece existir só no caminho de LEITURA.** `@edit`
-  (`IntercorrenciaController:180-184`) tem `abort_unless($i->estado === RASCUNHO, 403)`;
-  `@update` (`:245-253`) é `findOrFail` + `update($request->validated())` — sem guard e sem
-  passar pelo `IntercorrenciaService`, que tem `abort_unless` em `:46`, `:57` e `:124`.
-  **Cinco camadas medidas, todas vazias:** middleware `ponto.access` (`CheckPontoAccess:14-31`
-  — auth + `business.id` + permissão, zero estado) · `boot()` da entity (só `creating` p/ UUID
-  — compare com `BancoHorasMovimento:92`, que **tem** `static::updating`, ou seja o módulo
-  conhece o padrão) · Observer/Policy (`IntercorrenciaPolicy` não existe no repo) ·
-  `IntercorrenciaRequest::authorize()` (`$this->user() !== null`) · teste (`git grep` de
-  `put(`/`patch(` em rota de intercorrência → **rc=1**; controle positivo `post(` → 1 hit).
-  Os três UC acima são **todos `->get(...)`**, então o caminho de escrita não tem um único
-  teste. Se confirmado, um PUT alcança intercorrência já submetida — contra `CU-PONTO-05` e
-  contra o próprio charter (`Edit.charter.md:56`, *"o backend responde 403"*), num módulo
-  regido pela Portaria MTP 671/2021. **Não vira UC até existir o teste vermelho** — achado
-  sem teste é hipótese ([proibicoes §5 2026-07-15](../../../../memory/proibicoes.md)).
+- ~~`[BACKLOG]` **O guard de estado parece existir só no caminho de LEITURA.**~~ —
+  **RESOLVIDO 2026-12-22** (lote 0.2 da auditoria do Ponto): confirmado e virou `UC-INTEDT-04`.
+  O `update()` passa a ter o mesmo `abort_unless(RASCUNHO, 403)` do `edit()`, com teste do PUT.
   Vizinhos medidos na mesma varredura: `'estado'` está no `$fillable` (superfície armada se
   o FormRequest um dia validar o campo), e `Route::resource` registra
   `ponto.intercorrencias.destroy` sem método `destroy` no controller.
@@ -127,3 +116,18 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 sem veredito.**
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+## UC-INTEDT-04 · Salvar (PUT) intercorrência fora de rascunho é recusado com 403 · `must`
+
+- **Persona:** quem tem acesso ao Ponto e monta o PUT à mão, ou uma aba antiga do formulário
+  aberta antes de a intercorrência ser submetida.
+- **Aceite:** Dado uma intercorrência `PENDENTE` ou `APROVADA` · Quando envio o PUT de edição com
+  um corpo válido · Então recebo **403** e nada da intercorrência muda. O mesmo PUT num
+  `RASCUNHO` grava (controle no mesmo caso).
+- **Teste:** `Modules/Ponto/Tests/Feature/IntercorrenciaEditContratoTest.php` — `UC-INTEDT-04`.
+- **Contrato:** `CU-PONTO-05` (SDD §6.2) · `Edit.charter.md` Anti-hooks (*"o backend responde 403"*).
+- **Regressão que defende:** a mesma do `UC-INTEDT-01`, no caminho de escrita. O bloqueio só no
+  GET deixava o PUT reescrever o que o RH já aprovou.
+- **Armadilha medida:** o FormRequest roda antes do controller; com corpo inválido a resposta é
+  302 de validação, não 403. O caso usa corpo válido para medir o estado.
+- **Status: ⬜** — contrato nasce no PR do lote 0.2 (2026-12-22); veredito pendente da lane.
