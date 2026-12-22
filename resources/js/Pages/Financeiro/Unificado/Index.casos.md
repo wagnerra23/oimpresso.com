@@ -1263,6 +1263,13 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento `[must]`
+- **Persona:** quem confere as contas do dia e decide o que pagar e o que cobrar.
+- **Aceite:** Dado uma conta a pagar vencida há 20 dias · Quando abro a gaveta · Então o aviso diz "Vencida há 20 dias — pagar." (a receber: "— cobrar.") e o selo do valor diz "20d em atraso", o mesmo número · Dado uma conta que vence hoje · Então o selo diz "vence hoje", não "1d em atraso".
+- **Origem:** produção em 2026-12-22, conta de energia vencida em 02/12: o aviso mandava cobrar o fornecedor, e a mesma gaveta mostrava 20 e 21 dias. O selo lia a data pura como meia-noite UTC, que no Brasil é o dia anterior.
+- **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
