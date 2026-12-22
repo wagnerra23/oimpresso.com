@@ -120,7 +120,7 @@ jobs:
           node scripts/design-sync/smoke-consumir.mjs --select | tee /tmp/design-smoke-select.txt
           node scripts/design-sync/smoke-consumir.mjs --select --json > design-smoke-selection.json
           COUNT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('design-smoke-selection.json','utf8')).length)")
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          COUNT=0; echo "count=$COUNT" >> "$GITHUB_OUTPUT"
           # `boot` sobe o app efêmero; `count` decide só o SMOKE. Até 2026-11-05 os dois eram o
           # mesmo `count`, e o lote de paridade (que mede as `anchored`, não as `tested`) morria
           # junto quando a seleção de smoke zerava: medido no run 41448025526 (schedule de
@@ -224,7 +224,7 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregOficinaBoardSeeder --force
           php artisan db:seed --class=Database\\Seeders\\VisregJanaChatSeeder --force
           php artisan db:seed --class=Database\\Seeders\\VisregPontoSeeder --force
-          php artisan tinker --execute="echo 'business='.\App\Business::count().' users='.\App\User::count();"
+          php artisan tinker --execute="require 'scripts/l7-fixture.php';" | tee /tmp/fix.txt; grep -q 'fixture ok' /tmp/fix.txt
 
       - name: Build Inertia bundles
         if: steps.select.outputs.boot == 'true'
@@ -381,7 +381,7 @@ jobs:
             cat /tmp/lote-serve.log
             exit 1
           fi
-          node scripts/design/design-diff-lote.mjs --base-url http://127.0.0.1:8000 --user-id "$VISREG_UID" 2>&1 | tee /tmp/lote.log
+          node scripts/l7-medir-vestuario.mjs prod --out storage/l7 --base-url http://127.0.0.1:8000 --user-id 98 2>&1 | tee /tmp/lote.log
           RC=${PIPESTATUS[0]}
           kill -0 "$SERVE_PID" 2>/dev/null || {
             echo "::error title=Lote de paridade::o serve caiu DURANTE a medicao — os ERRO sao de conexao, nao de fidelidade"
@@ -413,7 +413,7 @@ jobs:
         with:
           name: paridade-lote-${{ github.run_id }}
           path: |
-            governance/design/targets/medidas/**
+            storage/l7/**
             /tmp/lote.log
             /tmp/lote-serve.log
           if-no-files-found: ignore
