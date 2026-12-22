@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Ai\Tools\BriefDiario;
 
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -41,7 +42,9 @@ class TicketsTopTool implements Tool, DeclaraPermissao
         $service = new BriefDiarioService($this->businessId);
         $data = $service->ticketsPriorizados();
 
-        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        // L1 auditoria Jana (P5.4): a saída da tool vai ao provedor externo; a tela
+        // do Pro lê o mesmo service direto e segue vendo o dado sem máscara.
+        return json_encode(app(PiiRedactor::class)->redactArray($data), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**
