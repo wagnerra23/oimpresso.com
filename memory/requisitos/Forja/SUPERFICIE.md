@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 643 arquivos em 16 papéis.
+**Total mapeado:** 645 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -301,7 +301,7 @@ module: Forja
 - [RetransmitirNfeJob.php](../../../Modules/Forja/Jobs/Motor/RetransmitirNfeJob.php)
 - [TrabalhoLongoJob.php](../../../Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php)
 
-## Console / Commands — 20
+## Console / Commands — 21
 
 - [BriefHealthCommand.php](../../../Modules/Forja/Console/Commands/BriefHealthCommand.php)
 - [CcSecretSweepCommand.php](../../../Modules/Forja/Console/Commands/CcSecretSweepCommand.php)
@@ -323,6 +323,7 @@ module: Forja
 - [RotateTokenCommand.php](../../../Modules/Forja/Console/Commands/RotateTokenCommand.php)
 - [SeedActorsCommand.php](../../../Modules/Forja/Console/Commands/SeedActorsCommand.php)
 - [SkillTierReviewCommand.php](../../../Modules/Forja/Console/Commands/SkillTierReviewCommand.php)
+- [TeamMcpRetentionPruneCommand.php](../../../Modules/Forja/Console/Commands/TeamMcpRetentionPruneCommand.php)
 
 ## Providers — 1
 
@@ -541,9 +542,9 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 131
+## Testes (Pest) — 132
 
-- 76 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
+- 77 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
 - 45 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 6 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)

@@ -11,34 +11,15 @@ interface TestimonialsProps {
   testimonials?: Testimonial[] | null;
 }
 
-const FALLBACK_TESTIMONIALS: Testimonial[] = [
-  {
-    title: 'ROTA LIVRE',
-    content:
-      'Antes a gente fechava o mês com 3 planilhas e 2 sistemas. Hoje é tudo no oimpresso — venda, NF-e, financeiro e estoque em um lugar só.',
-  },
-  {
-    title: 'Operação multi-loja',
-    content:
-      'Controlar estoque entre filiais era pesadelo. Transferência rápida e relatório de giro me mostraram onde tava o problema de ruptura.',
-  },
-  {
-    title: 'Comunicação visual',
-    content:
-      'Cálculo por m² automático economiza meia hora por orçamento. Adeus calculadora — bati o competidor em proposta tempo de resposta.',
-  },
-];
-
 function stripHtml(html?: string | null): string {
   if (!html) return '';
   return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function normalizeTestimonials(input: TestimonialsProps['testimonials']): Testimonial[] {
-  if (!input || !Array.isArray(input) || input.length === 0) return FALLBACK_TESTIMONIALS;
+  if (!input || !Array.isArray(input) || input.length === 0) return [];
 
-  const valid = input.filter((item) => (item?.title ?? '').toString().trim() !== '');
-  return valid.length > 0 ? valid : FALLBACK_TESTIMONIALS;
+  return input.filter((item) => (item?.title ?? '').toString().trim() !== '');
 }
 
 function avatarFor(testimonial: Testimonial): string {
@@ -50,6 +31,9 @@ function avatarFor(testimonial: Testimonial): string {
 export default function Testimonials({ testimonials }: TestimonialsProps) {
   const reduceMotion = useReducedMotion();
   const list = normalizeTestimonials(testimonials);
+
+  // Sem depoimento autorizado no cadastro, a seção não aparece: o site não inventa cliente.
+  if (list.length === 0) return null;
 
   return (
     <section className="border-t border-border bg-muted/10 py-20 sm:py-24">

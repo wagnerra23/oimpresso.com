@@ -19,13 +19,13 @@ interface HeroProps {
 }
 
 const FALLBACK_HERO = {
-  badge: 'Comunicação visual · Varejo · Serviços · Multi-loja',
+  badge: 'Comunicação visual · Loja de roupa',
   title_top: 'O ERP pra quem',
   title_mid: 'orça, imprime, monta',
   title_bottom: 'e entrega.',
   subtitle:
-    'Cálculo automático por m², ordem de produção em tempo real e fechamento fiscal sem retrabalho. PDV, NF-e, estoque, ponto, financeiro e BI integrados — em uma plataforma só.',
-  cta_primary: 'Começar grátis',
+    'Orçamento por m², aprovação do cliente pelo celular, ordem de serviço por etapas, instalação agendada e contas a receber num lugar só.',
+  cta_primary: 'Agendar demonstração',
   cta_secondary: 'Ver recursos',
 };
 
@@ -97,7 +97,7 @@ export default function Hero({ page }: HeroProps) {
             className="mt-8 flex flex-col gap-3 sm:flex-row"
           >
             <Button size="lg" asChild>
-              <a href="/login">{hero.cta_primary}</a>
+              <a href="/c/contact-us">{hero.cta_primary}</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <a href="#recursos">{hero.cta_secondary}</a>
@@ -105,7 +105,7 @@ export default function Hero({ page }: HeroProps) {
           </motion.div>
 
           <div className="mt-4 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-3">
-            <span>Sem cartão de crédito · Suporte humano em português.</span>
+            <span>Demonstração de 30 minutos · Atendimento em português.</span>
             <a
               href="/c/contact-us"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline"

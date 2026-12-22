@@ -109,12 +109,12 @@ function situacaoPagamento(p) {
 const podeDevolver = (p) => ["recebido", "conferido", "pago"].includes(etapa(p)) && p.items > 0;
 
 // Perfis de permissão — a produção esconde cada ação conforme a permissão (purchase.view/create/
-// update/delete; view_own_purchase só vê as próprias). Aqui é um seletor de simulação no rodapé.
+// update/delete/payments; view_own_purchase só vê as próprias). Aqui é um seletor de simulação no rodapé.
 const PERFIS = {
-  admin:   { l: "Administrador",          view: true,  create: true,  update: true,  delete: true },
-  comprador:{ l: "Comprador (sem excluir)", view: true,  create: true,  update: true,  delete: false },
-  consulta:{ l: "Só consulta",            view: true,  create: false, update: false, delete: false },
-  proprias:{ l: "Só as próprias, sem detalhe", view: false, create: true,  update: false, delete: false },
+  admin:   { l: "Administrador",          view: true,  create: true,  update: true,  delete: true,  payments: true },
+  comprador:{ l: "Comprador (sem excluir)", view: true,  create: true,  update: true,  delete: false, payments: true },
+  consulta:{ l: "Só consulta",            view: true,  create: false, update: false, delete: false, payments: false },
+  proprias:{ l: "Só as próprias, sem detalhe", view: false, create: true,  update: false, delete: false, payments: false },
 };
 
 // ─── Colunas configuráveis (espelha VisibilidadeColunas do git) ───
@@ -489,6 +489,64 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
   );
 }
 
+// ─── Registrar pagamento (aba Pagamentos da gaveta) ───
+// Mesmos campos e regras do diálogo já desenhado em compras-cards-novos.jsx (DetalheCompra): valor
+// começa no saldo e não passa dele. Pagar não muda a etapa: são coisas separadas (ADR 0434).
+const CMP_FORMAS = [["pix", "PIX"], ["boleto", "Boleto"], ["dinheiro", "Dinheiro"], ["transferencia", "Transferência"]];
+const CMP_CONTAS = [["", "Sem conta"], ["bb", "Banco do Brasil"], ["caixa", "Caixa da loja"]];
+const CMP_FORMA_SELO = { pix: "PIX", boleto: "BL", dinheiro: "R$", transferencia: "TR" };
+const centavos = (n) => Math.round(n * 100) / 100;
+// "1.180,50", "1180,50" e "1180.50" valem 1180,50. Ponto só é milhar com 3 dígitos depois dele.
+const lerValor = (txt) => {
+  const v = String(txt).trim();
+  if (/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/.test(v)) return Number(v.replace(/\./g, "").replace(",", "."));
+  return /^\d+\.\d{1,2}$/.test(v) ? Number(v) : NaN;
+};
+function registrarPagamento(p, pg) {
+  p.pagamentos = [...(p.pagamentos || []), pg];
+  p.paid = centavos(p.paid + pg.valor);
+  p.due = centavos(p.due - pg.valor);
+}
+function RegistrarPagamento({ p, onCancelar, onRegistrar }) {
+  const { Modal, Button, Input, Textarea, DatePicker } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const [valor, setValor] = useState(() => p.due.toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
+  const [forma, setForma] = useState("pix");
+  const [data, setData] = useState(CMP_HOJE);
+  const [conta, setConta] = useState("");
+  const [obs, setObs] = useState("");
+  // A gaveta embaixo também ouve Esc: capturar aqui fecha só o que está por cima dela — primeiro
+  // a lista ou o calendário aberto, depois o diálogo.
+  useEffect(() => {
+    const onEsc = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      const aberto = document.querySelector('.cmp-rp [aria-expanded="true"]');
+      if (aberto) { aberto.click(); aberto.focus(); } else onCancelar();
+    };
+    window.addEventListener("keydown", onEsc, true);
+    return () => window.removeEventListener("keydown", onEsc, true);
+  }, [onCancelar]);
+  if (!Modal) return null;
+  const n = lerValor(valor);
+  const erro = !(n > 0) ? "Informe um valor maior que zero, como 1.180,50."
+    : n > p.due ? "O valor passa do saldo da compra (" + fmt(p.due) + ")." : "";
+  const opcoes = (l) => l.map(([value, label]) => ({ value, label }));
+  return (
+    <Modal open onClose={onCancelar} title="Registrar pagamento" width={460}
+      footer={<><Button variant="ghost" onClick={onCancelar}>Cancelar</Button>
+        <Button variant="primary" disabled={!!erro || !data} onClick={() => onRegistrar({ valor: n, forma, data: isoLocal(data), conta, obs: obs.trim() })}>Registrar</Button></>}>
+      <div className="cmp-rp">
+        <p className="cmp-rp-sub">Compra {p.id} · {(SUPPLIERS[p.supplier] || {}).name} · saldo {fmt(p.due)}</p>
+        <Input label="Valor (R$)" value={valor} error={erro} onChange={(e) => setValor(e.target.value)} />
+        <DatePicker label="Data" value={data} onChange={setData} />
+        <CmpSelect id="rp-forma" label="Forma de pagamento" value={forma} onChange={setForma} options={opcoes(CMP_FORMAS)} />
+        <CmpSelect id="rp-conta" label="Conta" value={conta} onChange={setConta} options={opcoes(CMP_CONTAS)} />
+        <div className="cmp-rp-obs"><Textarea label="Observação" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
+      </div>
+    </Modal>
+  );
+}
+
 function ComprasPage() {
   const MP = window.ModuloPadrao || {};
   // Pedido do painel de Compras na Visão geral: abrir uma compra, um card ou uma etapa. Vale só
@@ -517,6 +575,7 @@ function ComprasPage() {
   const [f, setF] = useState({ filial: "", fornecedor: "", estagio: pedido.estagio || "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
   const [alvoExclusao, setAlvoExclusao] = useState(null);
+  const [alvoPagamento, setAlvoPagamento] = useState(null);
 
   const base = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -730,7 +789,16 @@ function ComprasPage() {
           onConfirmar={() => { avisar("Compra " + alvoExclusao.id + " excluída — no protótipo nada sai da lista.", "ok"); setAlvoExclusao(null); }} />}
 
       {/* DRAWER — overlay lateral (padrão venda) */}
-      {selected && <DrawerView key={selected.id} p={selected} tab={tab} setTab={setTab} stageIdx={stageIdx} close={() => setSel(null)} />}
+      {selected && <DrawerView key={selected.id} p={selected} tab={tab} setTab={setTab} stageIdx={stageIdx} close={() => setSel(null)}
+        perm={perm} avisar={avisar} onRegistrarPagamento={() => setAlvoPagamento(selected)} />}
+      {alvoPagamento &&
+        <RegistrarPagamento p={alvoPagamento} onCancelar={() => setAlvoPagamento(null)}
+          onRegistrar={(pg) => {
+            registrarPagamento(alvoPagamento, pg);
+            setVersaoEtapa((n) => n + 1); // lista, cards e filtro de pagamento leem o novo saldo
+            setAlvoPagamento(null);
+            avisar("Pagamento de " + fmt(pg.valor) + " registrado na compra " + alvoPagamento.id + ".", "ok");
+          }} />}
       {avisoNode}
     </div>
   );
@@ -798,9 +866,12 @@ function QualidadeTab({ p }) {
   );
 }
 
-function DrawerView({ p, tab, setTab, stageIdx, close }) {
+function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrarPagamento }) {
   const { Drawer, DrawerSection, Button, StatusBadge, FsmStepper, Timeline, Alert, TabBar } = CMP_DS();
   const s = SUPPLIERS[p.supplier];
+  const ir = (rota) => { close(); if (window.__selectRoute) window.__selectRoute(rota); };
+  const novos = p.pagamentos || [];
+  const pagoAntes = centavos(p.paid - novos.reduce((t, g) => t + g.valor, 0));
   const idx = stageIdx(etapa(p));
   const subtotal = p.products ? p.products.reduce((s, i) => s + i.total, 0) : p.total;
   const [modo, setModo] = useState(null);   // null | "receber" | "regras"
@@ -920,27 +991,35 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
               Chave de acesso <span className="cmp-chave">{p.xmlChave}</span>
             </Alert>
             <div className="cmp-drw-botoes">
-              <Button size="sm" variant="ghost">↓ XML</Button>
-              <Button size="sm" variant="ghost">↓ DANFE PDF</Button>
-              <Button size="sm" variant="ghost">Manifestar destinatário</Button>
+              <Button size="sm" variant="ghost" onClick={() => avisar("Baixa o XML da " + p.ref + ".")}>↓ XML</Button>
+              <Button size="sm" variant="ghost" onClick={() => avisar("Baixa o DANFE da " + p.ref + " em PDF.")}>↓ DANFE PDF</Button>
+              {/* A manifestação é definitiva e mora no Fiscal; aqui só se chega até ela. */}
+              <Button size="sm" variant="ghost" onClick={() => ir("fiscal-dfe")}>Ver no Manifesto DF-e</Button>
             </div>
           </DrawerSection>
           <DrawerSection title="Manifesto destinatário">
             <Alert tone="success" title="Confirmação da operação">Manifestada em 08/05/26 09:18 · protocolo 135260012345</Alert>
           </DrawerSection>
         </> : <DrawerSection title="NF-e de entrada">
-          {cmpVazio("Nenhuma NF-e vinculada", "Importe o XML ou cole a chave de 44 dígitos.", <Button size="sm" variant="primary">↓ Importar XML</Button>)}
+          {cmpVazio("Nenhuma NF-e vinculada", "Importe o XML ou cole a chave de 44 dígitos.", <Button size="sm" variant="primary" onClick={() => ir("cmp-entrada-xml")}>↓ Importar XML</Button>)}
         </DrawerSection>)}
 
         {tab === "pagamentos" && (
           <DrawerSection title="Pagamentos">
-            {p.paid > 0 && (
+            {pagoAntes > 0 && (
               <div className="pay-row">
                 <div className="pay-icon" style={{ background: "var(--cmp-ok-soft)", color: "var(--cmp-ok)" }}>PIX</div>
                 <div><b>Pagamento à vista</b><small>05/05/26 14:23 · Banco do Brasil · doc 8842</small></div>
-                <span className="val paid">{fmt(p.paid)}</span>
+                <span className="val paid">{fmt(pagoAntes)}</span>
               </div>
             )}
+            {novos.map((g, i) => (
+              <div className="pay-row" key={i}>
+                <div className="pay-icon" style={{ background: "var(--cmp-ok-soft)", color: "var(--cmp-ok)" }}>{CMP_FORMA_SELO[g.forma]}</div>
+                <div><b>{CMP_FORMAS.find(([k]) => k === g.forma)[1]}</b><small>{[g.data.split("-").reverse().join("/"), CMP_CONTAS.find(([k]) => k === g.conta)[1], g.obs].filter(Boolean).join(" · ")}</small></div>
+                <span className="val paid">{fmt(g.valor)}</span>
+              </div>
+            ))}
             {p.due > 0 && (
               <div className="pay-row">
                 <div className="pay-icon" style={{ background: "var(--cmp-warn-soft)", color: "var(--cmp-warn)" }}>BL</div>
@@ -951,8 +1030,8 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
             {p.paid === 0 && p.due === 0 && cmpVazio("Sem pagamentos lançados", "Esta compra ainda não tem valor a pagar nem pagamento registrado.")}
             {p.due > 0 && (
               <div className="cmp-drw-botoes">
-                <Button size="sm" variant="primary">+ Registrar pagamento</Button>
-                <Button size="sm" variant="ghost">Agendar no financeiro</Button>
+                {perm.payments && <Button size="sm" variant="primary" onClick={onRegistrarPagamento}>+ Registrar pagamento</Button>}
+                <Button size="sm" variant="ghost" onClick={() => ir("fin-pagar")}>Agendar no financeiro</Button>
               </div>
             )}
           </DrawerSection>

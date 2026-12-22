@@ -49,9 +49,11 @@ return [
     |                     (last_used_at, name) tem rastro temporal — limpar pós-1y.
     | mcp_cc_sessions   : 180d (6 meses) — sessões Claude Code completas;
     |                     contém project_path (pode revelar org structure).
-    | mcp_cc_messages   : 90d (3 meses) — mensagens Claude Code; content pode
-    |                     ter PII colada em prompts (CPFs, emails de tickets).
-    | mcp_cc_blobs      : 90d (3 meses) — conteúdo grande dedup; mesma janela
+    | mcp_cc_messages   : 30d — mensagens Claude Code; content pode ter PII
+    |                     colada em prompts (CPFs, emails de tickets). Era 90d;
+    |                     [W] encurtou em 2026-12-22 porque 90d de mensagens
+    |                     (~1 GB) não cabem no plano de 2 GB da Hostinger.
+    | mcp_cc_blobs      : 30d — conteúdo grande dedup; mesma janela
     |                     de mensagens (FK orphan cleanup).
     | mcp_audit_log     : 730d (2 anos) — audit calls MCP; user_id + tool nome,
     |                     PII baixo mas usado pra forensics; alinha LGPD janela.
@@ -60,8 +62,8 @@ return [
         'mcp_actors'        => 1825,   // 5 anos (Identity Mesh histórico)
         'mcp_tokens'        => 365,    // 1 ano (metadata pós-revoke)
         'mcp_cc_sessions'   => 180,    // 6 meses
-        'mcp_cc_messages'   => 90,     // 3 meses (PII alta — prompts)
-        'mcp_cc_blobs'      => 90,     // 3 meses (FK orphan cascade)
+        'mcp_cc_messages'   => 30,     // 30 dias (PII alta + cota de 2 GB do banco)
+        'mcp_cc_blobs'      => 30,     // 30 dias (mesma janela das mensagens)
         'mcp_audit_log'     => 730,    // 2 anos (forensics)
     ],
 

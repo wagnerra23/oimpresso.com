@@ -33,15 +33,15 @@ export default function DashboardMockup() {
           {/* KPI cards */}
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: 'Vendas hoje', value: 'R$ [redacted Tier 0]' },
-              { label: 'NF-e emitidas', value: '38' },
-              { label: 'A receber', value: 'R$ [redacted Tier 0]' },
+              { label: 'Vendas hoje' },
+              { label: 'Orçamentos' },
+              { label: 'A receber' },
             ].map((kpi) => (
               <div key={kpi.label} className="rounded-lg border border-border bg-background p-3">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   {kpi.label}
                 </div>
-                <div className="mt-1 text-sm font-bold text-foreground">{kpi.value}</div>
+                <div className="mt-2 h-3 w-16 rounded bg-foreground/80" aria-hidden />
                 <div className="mt-2 h-1.5 w-full rounded-full bg-muted">
                   <div className="h-full w-3/4 rounded-full bg-primary/80" />
                 </div>
@@ -102,13 +102,10 @@ export default function DashboardMockup() {
       {/* Floating mini-card pra dar profundidade */}
       <div className="absolute -bottom-6 -left-6 hidden rounded-xl border border-border bg-card px-4 py-3 shadow-xl sm:block">
         <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          Boletos hoje
+          Orçamento aprovado
         </div>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-lg font-bold text-foreground">R$ [redacted Tier 0]</span>
-          <span className="rounded-full bg-green-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
-            +12%
-          </span>
+          <span className="text-sm font-semibold text-foreground">pelo celular do cliente</span>
         </div>
       </div>
     </div>

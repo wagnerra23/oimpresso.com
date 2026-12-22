@@ -1,12 +1,10 @@
 import { Button } from '@/Components/ui/button';
 import { motion, useReducedMotion } from 'framer-motion';
 
-type Billing = 'monthly' | 'annual';
-
 interface Tier {
   name: string;
   tagline: string;
-  price: { monthly: string; annual: string };
+  price: string;
   priceSuffix: string;
   cta: { label: string; href: string };
   highlighted?: boolean;
@@ -31,59 +29,38 @@ interface PackageRow {
 }
 
 interface PricingTiersProps {
-  billing: Billing;
   packages?: PackageRow[] | null;
 }
 
+// Usado enquanto não há plano público no cadastro de pacotes. O valor nunca fica no código:
+// ele vem do pacote, em Superadmin › Pacotes.
 const FALLBACK_TIERS: Tier[] = [
   {
     name: 'Essencial',
-    tagline: 'Pra começar a operar com o básico bem feito.',
-    price: { monthly: 'R$ [redacted Tier 0]', annual: 'R$ [redacted Tier 0]' },
-    priceSuffix: '/mês',
-    cta: { label: 'Começar grátis', href: '/login' },
+    tagline: 'Para organizar do orçamento ao recebimento.',
+    price: 'Sob consulta',
+    priceSuffix: '',
+    cta: { label: 'Agendar demonstração', href: '/c/contact-us' },
     ctaVariant: 'outline',
     features: [
-      'PDV completo (1 caixa)',
-      'Estoque + cadastro de produtos',
-      'NF-e e NFC-e',
-      'Até 2 usuários',
-      'Suporte por chat',
+      'Orçamento por m², com PDF e aprovação pelo link',
+      'Ordem de serviço, agenda e comprovante de instalação',
+      'Vendas, estoque e contas a receber',
+      'Até 3 usuários, 1 CNPJ',
     ],
   },
   {
     name: 'Profissional',
-    tagline: 'Pra gráfica, varejo ou serviço que precisa de tudo, sem gambiarra.',
-    price: { monthly: 'R$ [redacted Tier 0]', annual: 'R$ [redacted Tier 0]' },
-    priceSuffix: '/mês',
-    cta: { label: 'Começar 14 dias grátis', href: '/login' },
+    tagline: 'Para a equipe inteira, com a Jana junto.',
+    price: 'Sob consulta',
+    priceSuffix: '',
+    cta: { label: 'Agendar demonstração', href: '/c/contact-us' },
     highlighted: true,
     features: [
       'Tudo do Essencial',
-      'Cálculo automático por m² (gráficas e com. visual)',
-      'Ordem de produção em tempo real',
-      'Multi-loja + transferência entre filiais',
-      'Financeiro, boletos e conciliação',
-      'Ponto eletrônico + folha simplificada',
-      'BI e dashboards',
-      'Até 10 usuários',
-      'Suporte prioritário',
-    ],
-  },
-  {
-    name: 'Enterprise',
-    tagline: 'Pra operações grandes ou com regras específicas.',
-    price: { monthly: 'Sob consulta', annual: 'Sob consulta' },
-    priceSuffix: '',
-    cta: { label: 'Falar com o time', href: '/c/contact-us' },
-    ctaVariant: 'outline',
-    features: [
-      'Tudo do Profissional',
-      'Usuários ilimitados',
-      'Integrações sob medida (ERP, CRM, e-commerce)',
-      'SLA dedicado e onboarding guiado',
-      'Treinamento da equipe',
-      'Gerente de conta dedicado',
+      'Jana, sua funcionária virtual',
+      'WhatsApp da empresa numa caixa só',
+      'Usuários sem limite, 1 CNPJ',
     ],
   },
 ];
@@ -152,9 +129,9 @@ function tiersFromPackages(packages: PackageRow[]): Tier[] {
     return {
       name: pkg.name,
       tagline: (pkg.description ?? '').toString().split('\n')[0] || '',
-      price: { monthly: priceMonthly, annual: priceMonthly },
+      price: priceMonthly,
       priceSuffix: priceMonthly === 'Grátis' || priceMonthly === 'Sob consulta' ? '' : suffix,
-      cta: { label: 'Começar agora', href: '/register' },
+      cta: { label: 'Agendar demonstração', href: '/c/contact-us' },
       highlighted: idx === 1 && packages.length >= 3,
       features: features.length > 0 ? features : ['Recursos sob medida'],
       ctaVariant: idx === 1 && packages.length >= 3 ? 'default' : 'outline',
@@ -169,7 +146,7 @@ function prettifyPermissionKey(key: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export default function PricingTiers({ billing, packages }: PricingTiersProps) {
+export default function PricingTiers({ packages }: PricingTiersProps) {
   const reduceMotion = useReducedMotion();
   const tiers =
     packages && Array.isArray(packages) && packages.length > 0
@@ -179,7 +156,7 @@ export default function PricingTiers({ billing, packages }: PricingTiersProps) {
   return (
     <section className="py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className={`grid gap-6 ${tiers.length === 2 ? 'mx-auto max-w-4xl lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
           {tiers.map((tier, idx) => {
             const isHighlighted = tier.highlighted;
             return (
@@ -201,7 +178,7 @@ export default function PricingTiers({ billing, packages }: PricingTiersProps) {
               >
                 {isHighlighted && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground">
-                    Mais escolhido
+                    Equipe completa
                   </span>
                 )}
 
@@ -214,15 +191,12 @@ export default function PricingTiers({ billing, packages }: PricingTiersProps) {
 
                 <div className="mt-6 flex items-baseline gap-2">
                   <span className="text-4xl font-bold tracking-tight text-foreground">
-                    {tier.price[billing]}
+                    {tier.price}
                   </span>
                   {tier.priceSuffix && (
                     <span className="text-sm text-muted-foreground">{tier.priceSuffix}</span>
                   )}
                 </div>
-                {billing === 'annual' && tier.priceSuffix && (
-                  <p className="mt-1 text-xs text-muted-foreground">cobrado anualmente</p>
-                )}
 
                 <ul role="list" className="mt-7 space-y-3 text-sm">
                   {tier.features.map((feature) => (
@@ -262,7 +236,7 @@ export default function PricingTiers({ billing, packages }: PricingTiersProps) {
         </div>
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          Preços em reais (R$). Não cobramos setup nem fidelidade. Cancele quando quiser.
+          Contrato de 12 meses, com implantação feita pela nossa equipe. A proposta traz a mensalidade e a implantação.
         </p>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import SiteLayout from '@/Layouts/SiteLayout';
 import { Button } from '@/Components/ui/button';
 import PricingTiers from '@/Components/Site/PricingTiers';
@@ -11,8 +11,6 @@ interface SitePricingProps {
 }
 
 function SitePricing({ packages }: SitePricingProps) {
-  const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
-
   return (
     <>
       {/* Hero compact */}
@@ -24,54 +22,26 @@ function SitePricing({ packages }: SitePricingProps) {
         <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8 lg:py-24">
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-            Planos transparentes · Sem fidelidade
+            Dois planos · Implantação com a nossa equipe
           </span>
           <h1 className="mt-5 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             Pague só pelo que sua operação <span className="text-primary">realmente usa.</span>
           </h1>
           <p className="mt-5 text-base text-muted-foreground sm:text-lg">
-            Comece grátis. Suba de plano quando o negócio pedir. Sem multa pra cancelar.
+            Mostramos o sistema com um orçamento seu e mandamos a proposta.
           </p>
-
-          <div className="mt-8 inline-flex items-center rounded-full border border-border bg-card p-1 text-sm">
-            <button
-              type="button"
-              onClick={() => setBilling('monthly')}
-              className={`rounded-full px-4 py-1.5 font-medium transition-colors ${
-                billing === 'monthly'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Mensal
-            </button>
-            <button
-              type="button"
-              onClick={() => setBilling('annual')}
-              className={`rounded-full px-4 py-1.5 font-medium transition-colors ${
-                billing === 'annual'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Anual
-              <span className="ml-2 rounded-full bg-success/20 px-1.5 py-0.5 text-[10px] font-semibold text-success">
-                −20%
-              </span>
-            </button>
-          </div>
         </div>
       </section>
 
-      <PricingTiers billing={billing} packages={packages} />
+      <PricingTiers packages={packages} />
 
       {/* Confidence row */}
       <section className="border-y border-border bg-muted/20 py-10">
         <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 text-center sm:grid-cols-3 sm:px-6 lg:px-8">
           {[
-            { icon: '🇧🇷', title: 'Suporte humano', desc: 'Em português, do mesmo fuso.' },
-            { icon: <Lock className="mx-auto h-7 w-7" strokeWidth={1.75} />, title: 'Seus dados, seus', desc: 'Backup diário. LGPD compliant.' },
-            { icon: '↩️', title: 'Cancela quando quiser', desc: 'Sem multa, sem fidelidade.' },
+            { icon: '🇧🇷', title: 'Atendimento em português', desc: 'Com quem faz o sistema.' },
+            { icon: <Lock className="mx-auto h-7 w-7" strokeWidth={1.75} />, title: 'Seus dados separados', desc: 'Cada empresa vê só o que é dela.' },
+            { icon: '🤝', title: 'Implantação acompanhada', desc: 'Cadastro dos materiais e treinamento.' },
           ].map((item) => (
             <div key={item.title}>
               <div className="text-2xl" aria-hidden>{item.icon}</div>
@@ -95,7 +65,7 @@ function SitePricing({ packages }: SitePricingProps) {
           </p>
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button size="lg" variant="secondary" asChild>
-              <a href="/login">Começar grátis</a>
+              <a href="/c/contact-us">Agendar demonstração</a>
             </Button>
             <Button
               size="lg"
@@ -103,7 +73,7 @@ function SitePricing({ packages }: SitePricingProps) {
               asChild
               className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             >
-              <a href="/c/contact-us">Falar com o time</a>
+              <a href="/c/contact-us">Tirar uma dúvida</a>
             </Button>
           </div>
         </div>
