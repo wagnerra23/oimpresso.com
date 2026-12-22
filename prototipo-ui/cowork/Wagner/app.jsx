@@ -894,6 +894,7 @@ function App() {
   if (route === "exportar-dados") content = <window.ExportarDadosPage />;else
   if (route === "atendimento-canais") content = <window.CanaisPage />;else
   if (route === "backup") content = <window.BackupPage destino={tweaks.bkpDestino} estado={tweaks.bkpEstado} permissao={tweaks.bkpPermissao} />;else
+  if (route === "conectar-claude") content = <window.ConectarClaudePage />;else
   if (route === "modulos") content = <window.ModulosPage />;else
   if (route === "os") content = <window.OsListPage />;else
   if (route === "clientes") content = <window.CliListPage />;else

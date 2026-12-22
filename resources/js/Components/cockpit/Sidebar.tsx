@@ -457,7 +457,7 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             'Superadmin'],
     // Protótipo `data.jsx`, grupo SISTEMA ([W] 2026-11-04 "alinha o app").
     ordem: ['Auditoria', 'Fluxos e regras', 'Voz do Cliente', 'Usuários', 'Preferências',
-            'Configurações', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
+            'Configurações', 'Conectar meu Claude', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
   },
   {
     key: 'plataforma',
