@@ -4,6 +4,12 @@ name: Teste de vaga do CT100 para o deploy
 # deploy (DEPLOY_RUNNER, #12947): a vaga alcança a Hostinger? O build das telas cabe nela?
 # Não publica nada: sem chave SSH, sem login no servidor, sem artefato. Do servidor só lê a
 # página pública de login e a saudação da porta SSH.
+#
+# RESULTADO (2026-12-22, run 51077837770, vaga ct100-leve-11): passou.
+#   • Rota: 10 de 10 GETs com HTTP 200 (1,1 a 1,7 s) e 6 de 6 na porta SSH (0,4 s), antes e depois do build.
+#   • Build: 94 s de checkout a CSS (instalar 13 s, telas 61 s), contra 82 s no ubuntu-latest (run 51055993081).
+#   • Pico: 6,2 GB dos 8 GB de memória e 2,2 GB dos 4 GB do _work. Nenhuma ferramenta do deploy falta.
+#   • Não testado: entrar no servidor com a chave.
 on:
   push:
     branches: [claude/teste-vaga-ct100]
