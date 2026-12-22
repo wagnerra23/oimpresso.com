@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que guarda as senhas do SMTP e dos gateways da plataforma inteira. Segredo vazando nas props sai no HTML de qualquer superadmin; segredo vazio tratado como "apagar" derruba o e-mail e a cobrança de todos os negócios num clique de Salvar.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 ---
 
@@ -53,5 +53,33 @@ Status: 🧪
 
 **Dado** um valor com quebra de linha seguida de `CHAVE=valor` **Quando** salvo **Então** nenhuma
 linha nova com essa chave aparece no arquivo.
+
+Status: 🧪
+
+## UC-SACFG-07 · A tela mostra o que está gravado no `.env`, mesmo com a configuração em cache · `must` `[T0]`
+
+**Dado** um valor gravado no `.env` que o ambiente do processo não enxerga (produção com
+`config:cache`) **Quando** abro a tela **Então** o campo mostra o valor do arquivo, não vazio.
+
+Status: 🧪
+
+## UC-SACFG-08 · Salvar grava só o que mudou · `must` `[T0]`
+
+**Dado** a tela carregada **Quando** salvo sem mudar nada **Então** o `.env` fica idêntico, inclusive
+o driver de broadcast; **e quando** mudo um campo, só a linha dele muda.
+
+Status: 🧪
+
+## UC-SACFG-09 · Mudar uma chave não sobrescreve outra linha que cita o nome dela · `must` `[T0]`
+
+**Dado** `MAIL_FROM_NAME="${APP_NAME}"` no arquivo **Quando** mudo o nome da aplicação **Então** só a
+linha `APP_NAME=` muda. Preencher credencial do Pusher é o que escolhe o driver `pusher`.
+
+Status: 🧪
+
+## UC-SACFG-10 · Valor com cifrão ou barra invertida é relido igual · `must`
+
+**Dado** um valor com `$` e barra invertida **Quando** salvo **Então** a leitura do `.env` devolve o
+mesmo valor, e o arquivo continua válido.
 
 Status: 🧪

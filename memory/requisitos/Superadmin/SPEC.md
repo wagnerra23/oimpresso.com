@@ -102,7 +102,7 @@ related_adrs:
 - Tela: `superadmin/Configuracoes/Index` (Inertia, #8361). `superadmin_settings/edit.blade.php` foi apagada no L5 (#10967)
 - Controller: `SuperadminSettingsController`
 - Tabela: `system` (key/value)
-**Aceite:** a tela responde Inertia (UC-SACFG-01) e barra admin de negócio (UC-SACFG-02); segredo nunca sai nas props, só "definido" (UC-SACFG-03); segredo em branco mantém o gravado e preenchido é regravado (UC-SACFG-04, UC-SACFG-05); quebra de linha num valor não abre linha nova no `.env` (UC-SACFG-06).
+**Aceite:** a tela responde Inertia (UC-SACFG-01) e barra admin de negócio (UC-SACFG-02); segredo nunca sai nas props, só "definido" (UC-SACFG-03); segredo em branco mantém o gravado e preenchido é regravado (UC-SACFG-04, UC-SACFG-05); quebra de linha num valor não abre linha nova no `.env` (UC-SACFG-06); a tela mostra o que está no arquivo mesmo com a configuração em cache (UC-SACFG-07) e salvar grava só o que mudou (UC-SACFG-08 a UC-SACFG-10).
 
 ### US-SUPER-009 — Pricing público (`/pricing`)
 **Como** visitante anônimo, **quero** ver planos disponíveis com preço/limite/feature comparison, **pra** decidir contratar.
