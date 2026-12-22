@@ -5,6 +5,7 @@ import AppShellV2 from '@/Layouts/AppShellV2'
 import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
 import { Inline } from '@/Components/layout'
+import { carregarEditor, type Janela } from './_components/luckysheetCdn'
 
 /**
  * Editor de planilha — /spreadsheet/sheets/create e /spreadsheet/sheets/{id} (thread telas-soltas/04b).
@@ -21,59 +22,7 @@ import { Inline } from '@/Components/layout'
 type Planilha = { id: number; nome: string; dados: unknown[] | null; minha: boolean }
 type Props = { planilha: Planilha | null; pasta_id: number | null; pode_gravar: boolean; voltar: string }
 
-type Lucky = {
-  create: (opts: Record<string, unknown>) => void
-  destroy: () => void
-  getAllSheets: () => unknown[]
-}
-type LuckyExcelApi = {
-  transformExcelToLucky: (f: File, cb: (json: { sheets?: unknown[]; info?: { name?: string } }) => void) => void
-}
-type Janela = { luckysheet?: Lucky; LuckyExcel?: LuckyExcelApi }
-
-// Os mesmos arquivos de `Modules/Spreadsheet/Resources/views/layouts/app.blade.php`.
-const CDN = 'https://cdn.jsdelivr.net/npm'
-const CSS = [
-  `${CDN}/luckysheet/dist/plugins/css/pluginsCss.css`,
-  `${CDN}/luckysheet/dist/plugins/plugins.css`,
-  `${CDN}/luckysheet/dist/css/luckysheet.css`,
-  `${CDN}/luckysheet/dist/assets/iconfont/iconfont.css`,
-]
-const JS = [
-  `${CDN}/luckysheet@latest/dist/plugins/js/plugin.js`,
-  `${CDN}/luckysheet@2.1.12/dist/luckysheet.umd.min.js`,
-  `${CDN}/luckyexcel/dist/luckyexcel.umd.js`,
-]
 const CONTAINER = 'oi-luckysheet'
-
-function carregarCss(href: string) {
-  if (document.querySelector(`link[href="${href}"]`)) return
-  const l = document.createElement('link')
-  l.rel = 'stylesheet'
-  l.href = href
-  document.head.appendChild(l)
-}
-
-function carregarJs(src: string): Promise<void> {
-  const ja = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`)
-  if (ja?.dataset.pronto === '1') return Promise.resolve()
-  return new Promise((resolve, reject) => {
-    const s = ja ?? document.createElement('script')
-    s.addEventListener('load', () => { s.dataset.pronto = '1'; resolve() })
-    s.addEventListener('error', () => reject(new Error(`não carregou: ${src}`)))
-    if (!ja) {
-      s.src = src
-      document.head.appendChild(s)
-    }
-  })
-}
-
-/** Carrega o Luckysheet uma vez por página, na ordem da Blade (plugin → luckysheet → luckyexcel). */
-async function carregarEditor(): Promise<Janela> {
-  CSS.forEach(carregarCss)
-  for (const src of JS) await carregarJs(src)
-  return window as unknown as Janela
-}
 
 export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, voltar }: Props) {
   const [nome, setNome] = useState(planilha?.nome ?? 'Planilha sem título')
