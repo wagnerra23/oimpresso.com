@@ -86,7 +86,7 @@ function Painel({ lic }) {
           </div>
         </Card>
 
-        <Card title="Minhas licenças" sub="Larissa Andrade">
+        <Card title="Minhas licenças" sub={H.emp(eu).nome}>
           <div className="hrm-list">
             {minhas.map((l) => (
               <div className="hrm-row" key={l.id}>
@@ -163,7 +163,8 @@ function Licencas({ lic, setLic }) {
     if (fSt !== "all" && l.status !== fSt) return false;
     if (fTipo !== "all" && String(l.tipo) !== fTipo) return false;
     if (!q) return true;
-    return [l.ref, H.emp(l.emp).nome, tipoNome(l.tipo), l.motivo].join(" ").toLowerCase().includes(q.toLowerCase());
+    // O motivo fica fora da busca: buscar por texto que a lista não mostra revelaria o motivo (LGPD art. 11).
+    return [l.ref, H.emp(l.emp).nome, tipoNome(l.tipo)].join(" ").toLowerCase().includes(q.toLowerCase());
   });
   const pg = usePagina(filtradas, 8);
   const diasMes = lic.filter((l) => l.status === "approved" && l.ini >= "2026-08-01").reduce((s, l) => s + H.dias(l.ini, l.fim), 0);
@@ -202,7 +203,6 @@ function Licencas({ lic, setLic }) {
     { key:"tipo", label:"Tipo", sortable:true },
     { key:"quem", label:"Colaborador", sortable:true },
     { key:"periodo", label:"Período", sortable:true, sortValue:(r) => r.raw.ini },
-    { key:"motivo", label:"Motivo" },
     { key:"status", label:"Situação", sortable:true, sortValue:(r) => r.raw.status },
     { key:"acao", label:"", width:"160px", resizable:false },
   ];
@@ -215,7 +215,6 @@ function Licencas({ lic, setLic }) {
         tipo:tipoNome(l.tipo),
         quem:{ primary:e.nome, sub:`${e.cargo} · ${e.setor}` },
         periodo:{ primary:`${H.dt(l.ini)} – ${H.dt(l.fim)}`, sub:H.plural(H.dias(l.ini, l.fim), "1 dia", "{n} dias") },
-        motivo:<span className="hrm-meta hrm-clamp">{l.motivo}</span>,
         status:<Badge tone={H.ST_LIC[l.status].t}>{H.ST_LIC[l.status].l}</Badge>,
         acao:l.status === "pending" && A.pode("aprovar")
           ? <span className="hrm-acoes" onClick={(e2) => e2.stopPropagation()}>
@@ -240,7 +239,7 @@ function Licencas({ lic, setLic }) {
 
       {subview === "lic" && <>
         <div className="hrm-toolbar">
-          <Busca value={q} onChange={setQ} inputRef={buscaRef} placeholder="Buscar por referência, colaborador, tipo ou motivo…"/>
+          <Busca value={q} onChange={setQ} inputRef={buscaRef} placeholder="Buscar por referência, colaborador ou tipo…"/>
           <select className="hrm-sel" value={fSt} onChange={(e) => setFSt(e.target.value)} aria-label="Filtrar por situação">
             <option value="all">Todas as situações</option>
             {Object.entries(H.ST_LIC).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}
@@ -264,7 +263,7 @@ function Licencas({ lic, setLic }) {
               acao={<button className="os-btn primary" disabled={A.demo} onClick={() => setForm(true)}>Registrar o primeiro pedido</button>}/>
           : <Vazio variante="no-results"
           titulo={q ? `Nada casa com “${q}”` : "Nenhuma licença nesse filtro"}
-          desc={q ? "A busca cobre referência, colaborador, tipo e motivo." : "Ajuste situação e tipo, ou registre o primeiro pedido."}
+          desc={q ? "A busca cobre referência, colaborador e tipo." : "Ajuste situação e tipo, ou registre o primeiro pedido."}
           acao={<button className="os-btn ghost" onClick={() => { setQ(""); setFSt("all"); setFTipo("all"); }}>Limpar busca e filtros</button>}/>}
 
         <p className="hrm-card-sub" style={{ marginTop:10 }}>Pedir licença hoje <b>não valida nada</b> no servidor: fim antes do início passa, e o limite do tipo não é conferido (achados A2 e A3). O formulário desta tela recusa os dois.</p>
@@ -321,7 +320,10 @@ function Licencas({ lic, setLic }) {
             ? <><button className="os-btn ghost" onClick={() => mudar([sel.id], "cancelled")}>Cancelar licença</button><button className="os-btn primary" onClick={() => mudar([sel.id], "approved")}>Aprovar</button></>
             : <button className="os-btn ghost" onClick={() => setSel(null)}>Fechar</button>}>
           <Sec title="Pedido">
-            <KV pairs={[["Colaborador", `${e.nome} — ${e.cargo}`], ["Setor", e.setor], ["Situação", H.ST_LIC[sel.status].l], ["Motivo", sel.motivo], ["Observação do RH", sel.nota || "—"]]}/>
+            {/* Motivo pode trazer dado de saúde (LGPD art. 11): só o próprio colaborador e quem aprova o leem. */}
+            <KV pairs={[["Colaborador", `${e.nome} — ${e.cargo}`], ["Setor", e.setor], ["Situação", H.ST_LIC[sel.status].l],
+              ["Motivo", sel.emp === A.eu || A.pode("aprovar") ? sel.motivo : "Restrito — visível ao colaborador e a quem aprova"],
+              ["Observação do RH", sel.emp === A.eu || A.pode("aprovar") ? (sel.nota || "—") : "Restrito"]]}/>
           </Sec>
           <Sec title="Saldo do tipo">
             <div className="hrm-list">
