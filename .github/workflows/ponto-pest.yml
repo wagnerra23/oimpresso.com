@@ -391,6 +391,7 @@ jobs:
             Modules/Ponto/Tests/Feature/ImportacaoIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php \
             Modules/Ponto/Tests/Feature/ImportacaoTest.php \
+            Modules/Ponto/Tests/Feature/ImutabilidadeBancoHorasMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaAIClassifierTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaEditContratoTest.php \

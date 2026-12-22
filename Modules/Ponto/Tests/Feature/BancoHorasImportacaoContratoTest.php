@@ -56,8 +56,18 @@ uses(PontoTestCase::class);
 
 const BHIMP_MARCADOR = 'SDD-BH-IMP-CONTRATO';
 
+// Cada caso roda numa transação desfeita no fim. O ledger de banco de horas é
+// append-only também no banco (trigger BEFORE DELETE, CLT Art. 59 §5º), então
+// nem o teste consegue apagar movimento: o rollBack é a única limpeza dele.
+beforeEach(function () {
+    DB::beginTransaction();
+});
+
 afterEach(function () {
-    bhimpLimparFixtures();
+    while (DB::transactionLevel() > 0) {
+        DB::rollBack();
+    }
+    bhimpLimparFixtures(); // rede de segurança para o que tenha sido gravado fora da transação
     $this->removerBizAlheio(); // depois do cleanup: FK sem CASCADE (ver PontoTestCase)
 });
 
@@ -69,9 +79,8 @@ function bhimpLimparFixtures(): void
             ->pluck('id');
 
         if ($ids->isNotEmpty()) {
-            // Ledger é append-only via Eloquent — no cleanup de teste usamos
-            // DB::table de propósito (jamais em código de produção).
-            DB::table('ponto_banco_horas_movimentos')->whereIn('colaborador_config_id', $ids)->delete();
+            // Movimentos não são apagados aqui: o trigger recusa DELETE, e o
+            // rollBack do afterEach já os desfez.
             DB::table('ponto_banco_horas_saldo')->whereIn('colaborador_config_id', $ids)->delete();
             Colaborador::withoutGlobalScopes()->whereIn('id', $ids)->forceDelete();
         }

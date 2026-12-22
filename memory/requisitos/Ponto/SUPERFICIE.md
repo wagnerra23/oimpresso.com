@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 289 arquivos em 18 papéis.
+**Total mapeado:** 290 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -118,7 +118,7 @@ module: Ponto
 
 - [PontoServiceProvider.php](../../../Modules/Ponto/Providers/PontoServiceProvider.php)
 
-## Migrations (schema) — 16
+## Migrations (schema) — 17
 
 - [2026_04_18_000001_create_ponto_colaborador_config_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000001_create_ponto_colaborador_config_table.php)
 - [2026_04_18_000002_create_ponto_reps_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000002_create_ponto_reps_table.php)
@@ -136,6 +136,7 @@ module: Ponto
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
 - [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
+- [2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php](../../../Modules/Ponto/Database/Migrations/2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php)
 
 ## Seeders — 2
 
@@ -255,16 +256,15 @@ module: Ponto
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
 - [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
-## Testes (Pest) — 79
+## Testes (Pest) — 80
 
-- 77 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
+- 78 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
 - 2 em [Modules/Ponto/Tests/Unit/](../../../Modules/Ponto/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 19
+## Demais arquivos (manifestos, docs, assets e misc) — 18
 
 - [.gitignore](../../../Modules/Ponto/.gitignore)
-- [test_write.tmp](../../../Modules/Ponto/Database/Migrations/test_write.tmp)
 - [ColaboradorFactory.php](../../../Modules/Ponto/Database/factories/ColaboradorFactory.php)
 - [EscalaFactory.php](../../../Modules/Ponto/Database/factories/EscalaFactory.php)
 - [EscalaTurnoFactory.php](../../../Modules/Ponto/Database/factories/EscalaTurnoFactory.php)
