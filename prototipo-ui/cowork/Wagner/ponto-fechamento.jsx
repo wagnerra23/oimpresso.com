@@ -1,7 +1,8 @@
 // ponto-fechamento.jsx — Onda 3: o fechamento da competência como FLUXO (não existe no Blade,
 // que só tem telas soltas) + painel de conformidade CLT apurado dos próprios dados.
-// Regras vindas de Modules/Ponto/Config/config.php: interjornada Art. 66, intrajornada Art. 71,
-// limite de HE Art. 59, tolerância Art. 58 §1º, sequência de NSR (Portaria 671/2021 Anexo I).
+// Regras vindas de Modules/Ponto/Config/config.php: interjornada Art. 66, intrajornada Art. 71
+// (60 min acima de 6h; 15 min entre 4h e 6h, §1º), limite de HE Art. 59, hora noturna Art. 73,
+// descanso semanal Art. 67, tolerância Art. 58 §1º, sequência de NSR (Portaria 671/2021 Anexo I).
 // Expõe window.PontoFechamento = { Fechamento, Conformidade, achados }.
 (() => {
 const { useState, useMemo, useEffect } = React;
@@ -14,12 +15,21 @@ const hm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; 
 function achados(mes) {
   const D = P();
   const C = D.CONFIG.clt;
-  const out = { interjornada: [], intrajornada: [], he: [], nsr: [], impar: [], sem_pis: [] };
+  const out = { interjornada: [], intrajornada: [], he: [], noturno: [], dsr: [], nsr: [], impar: [], sem_pis: [] };
+  // Minutos entre 22:00 e 05:00 (Art. 73 §2º) num intervalo do mesmo dia ou que vira a meia-noite.
+  const noturnos = (ini, fim) => {
+    let a = hm(ini), b = hm(fim); if (b < a) b += 24 * 60;
+    const faixa = (x, y) => Math.max(0, Math.min(b, y) - Math.max(a, x));
+    return faixa(0, 5 * 60) + faixa(22 * 60, 29 * 60) + faixa(46 * 60, 53 * 60);
+  };
   D.COLABORADORES.filter((c) => c.controla_ponto && !c.desligamento).forEach((c) => {
     if (!c.pis) out.sem_pis.push({ colab: c, detalhe: "PIS não cadastrado — a linha do AFD é rejeitada na importação" });
     const dias = D.dias(mes, c.id);
     let ultimoNsr = null;
+    let seguidos = 0; // dias seguidos com marcação — o 7º sem 24h de descanso viola o Art. 67
     dias.forEach((d, i) => {
+      seguidos = d.marcacoes.length ? seguidos + 1 : 0;
+      if (seguidos === 7) out.dsr.push({ colab: c, dia: d.dia, valor: "7 dias seguidos", limite: "1 folga de 24h a cada 7 dias", detalhe: "sem descanso semanal desde o dia " + (d.dia - 6) + " — conceder folga ou pagar o dia em dobro (Lei 605/1949)" });
       if (d.folga) return;
       // interjornada: saída do dia anterior → entrada de hoje
       const ant = [...dias.slice(0, i)].reverse().find((x) => !x.folga && x.realizada_saida);
@@ -28,10 +38,17 @@ function achados(mes) {
         const dist = (d.dia - ant.dia - 1) * 24 * 60 + gap;
         if (dist < C.interjornada_minima_horas * 60) out.interjornada.push({ colab: c, dia: d.dia, valor: D.fmtMin(dist), limite: C.interjornada_minima_horas + "h", detalhe: "saiu " + ant.realizada_saida + " dia " + ant.dia + ", entrou " + d.realizada_entrada });
       }
-      // intrajornada: 2ª → 3ª marcação
-      if (d.marcacoes.length >= 3) {
+      // intrajornada: 2ª → 3ª marcação. O mínimo depende da jornada (Art. 71): acima de 6h, o da
+      // configuração (60 min); acima de 4h e até 6h, 15 min (§1º); até 4h, não há intervalo obrigatório.
+      const minimo = d.trabalhado > 360 ? C.intrajornada_minima_minutos : d.trabalhado > 240 ? 15 : 0;
+      if (d.marcacoes.length >= 3 && minimo > 0) {
         const almoco = hm(d.marcacoes[2].hora) - hm(d.marcacoes[1].hora);
-        if (almoco < C.intrajornada_minima_minutos) out.intrajornada.push({ colab: c, dia: d.dia, valor: D.fmtMin(almoco), limite: C.intrajornada_minima_minutos + " min", detalhe: d.marcacoes[1].hora + " → " + d.marcacoes[2].hora });
+        if (almoco < minimo) out.intrajornada.push({ colab: c, dia: d.dia, valor: D.fmtMin(almoco), limite: minimo + " min (jornada " + D.fmtMin(d.trabalhado) + ")", detalhe: d.marcacoes[1].hora + " → " + d.marcacoes[2].hora });
+      }
+      // hora noturna: trabalho entre 22h e 5h sem adicional apurado (Art. 73)
+      if (d.realizada_entrada && d.realizada_saida) {
+        const n = noturnos(d.realizada_entrada, d.realizada_saida);
+        if (n > 0 && !d.adicional_noturno) out.noturno.push({ colab: c, dia: d.dia, valor: D.fmtMin(n) + " noturnos", limite: "adicional " + C.adicional_noturno_percentual + "% e hora de 52'30\"", detalhe: "saída " + d.realizada_saida + " — a apuração não aplicou adicional nem hora reduzida" });
       }
       // limite de HE diária
       const he = d.he_diurna + d.he_noturna;
@@ -53,8 +70,10 @@ function achados(mes) {
 const REGRAS = [
   { id: "impar", icon: "alert", titulo: "Jornada sem fechamento", lei: "marcação ímpar / falta sem justificativa", tom: "warn" },
   { id: "interjornada", icon: "shield", titulo: "Interjornada abaixo do mínimo", lei: "Art. 66 CLT — 11h entre jornadas", tom: "danger" },
-  { id: "intrajornada", icon: "clock", titulo: "Intrajornada abaixo do mínimo", lei: "Art. 71 CLT — 60 min acima de 6h", tom: "danger" },
+  { id: "intrajornada", icon: "clock", titulo: "Intrajornada abaixo do mínimo", lei: "Art. 71 CLT — 60 min acima de 6h; 15 min entre 4h e 6h", tom: "danger" },
   { id: "he", icon: "chart", titulo: "Hora extra acima do limite diário", lei: "Art. 59 CLT — 2h/dia", tom: "warn" },
+  { id: "noturno", icon: "clock", titulo: "Trabalho noturno sem adicional", lei: "Art. 73 CLT — 22h às 5h, adicional de 20%", tom: "danger" },
+  { id: "dsr", icon: "calendar", titulo: "Sem descanso semanal", lei: "Art. 67 CLT — 24h seguidas a cada 7 dias", tom: "danger" },
   { id: "nsr", icon: "receipt", titulo: "NSR fora de sequência", lei: "Portaria 671/2021 Anexo I", tom: "danger" },
   { id: "sem_pis", icon: "database", titulo: "Colaborador sem PIS", lei: "bloqueia AFD e eSocial S-2230", tom: "warn" },
 ];
@@ -67,16 +86,16 @@ function Conformidade({ mes, onVerColaborador }) {
   const comp = D.comp(mes);
   const [regra, setRegra] = useState(REGRAS.find((r) => a[r.id].length)?.id || "impar");
   const total = REGRAS.reduce((n, r) => n + a[r.id].length, 0);
-  const bloqueantes = a.interjornada.length + a.intrajornada.length + a.nsr.length;
+  const bloqueantes = a.interjornada.length + a.intrajornada.length + a.noturno.length + a.dsr.length + a.nsr.length;
   const sel = REGRAS.find((r) => r.id === regra);
 
   return (
     <>
       {total === 0
-        ? <Nota tom="ok" titulo="Competência limpa">Nenhuma violação apurada nas seis verificações. O AFD sai fiel e o eSocial não trava.</Nota>
+        ? <Nota tom="ok" titulo="Competência limpa">Nenhuma violação apurada nas {REGRAS.length} verificações. O AFD sai fiel e o eSocial não trava.</Nota>
         : <Nota tom={bloqueantes ? "danger" : "warn"} titulo={total + (total === 1 ? " apontamento na competência" : " apontamentos na competência")}>
             {bloqueantes > 0
-              ? <>{bloqueantes === 1 ? "Um é de regra dura" : bloqueantes + " são de regra dura"} (interjornada, intrajornada, NSR) — fechar assim expõe a empresa em fiscalização. O resto é conferência.</>
+              ? <>{bloqueantes === 1 ? "Um é de regra dura" : bloqueantes + " são de regra dura"} (interjornada, intrajornada, hora noturna, descanso semanal, NSR) — fechar assim expõe a empresa em fiscalização. O resto é conferência.</>
               : <>Nenhum apontamento de regra dura; o que resta é conferência de jornada aberta e hora extra.</>}
           </Nota>}
 
@@ -140,7 +159,7 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
   const divergentes = D.COLABORADORES.filter((c) => c.controla_ponto && !c.desligamento)
     .map((c) => ({ c, n: D.totaisEspelho(D.dias(mes, c.id)).divergencias })).filter((x) => x.n > 0);
   const importando = D.IMPORTACOES.filter((i) => (i.estado === "PROCESSANDO" || i.estado === "PENDENTE") && daComp(i.created_at));
-  const duro = a.interjornada.length + a.intrajornada.length + a.nsr.length;
+  const duro = a.interjornada.length + a.intrajornada.length + a.noturno.length + a.dsr.length + a.nsr.length;
 
   const plural = (n, s, p) => n + " " + (n === 1 ? s : p);
   const bloqueios = [
@@ -148,7 +167,7 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
     { id: "interc", grave: true, titulo: plural(pendentes.length, "intercorrência em aberto", "intercorrências em aberto"), sub: "rascunho ou pendente — decidir antes de consolidar, senão a correção fica fora do mês", acao: "Abrir fila", ir: () => onIr("aprovacoes"), n: pendentes.length },
     { id: "pis", grave: false, titulo: plural(a.sem_pis.length, "colaborador sem PIS", "colaboradores sem PIS"), sub: "o AFD rejeita a linha e o eSocial S-2230 não sobe", acao: "Configurar", ir: () => onIr("colaboradores"), n: a.sem_pis.length },
     { id: "import", grave: false, titulo: plural(importando.length, "importação em andamento", "importações em andamento"), sub: "esperar o worker terminar para não fechar com marcação faltando", acao: "Ver importações", ir: () => onIr("importacoes"), n: importando.length },
-    { id: "clt", grave: true, titulo: plural(duro, "violação de regra dura da CLT", "violações de regra dura da CLT"), sub: "interjornada, intrajornada e NSR — o painel de conformidade lista caso a caso", acao: "Conformidade", ir: () => onIr("conformidade"), n: duro },
+    { id: "clt", grave: true, titulo: plural(duro, "violação de regra dura da CLT", "violações de regra dura da CLT"), sub: "interjornada, intrajornada, hora noturna, descanso semanal e NSR — o painel de conformidade lista caso a caso", acao: "Conformidade", ir: () => onIr("conformidade"), n: duro },
   ];
   const abertos = bloqueios.filter((b) => b.n > 0);
   const graves = abertos.filter((b) => b.grave);

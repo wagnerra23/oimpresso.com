@@ -1,6 +1,8 @@
 ---
 sessao: "05"
-titulo: Painel de Conformidade CLT — BLOQUEADA (depende de 04 e W1)
+titulo: Painel de Conformidade CLT — ENTREGUE (era bloqueada por 04 e W1)
+estado: entregue
+recibo: _saida-05.md
 dono: "[W]"
 base: e86130722de1
 prefixo: nenhum até 04 fechar. Depois: Services/ConformidadeService.php (novo) · resources/js/Pages/Ponto/Conformidade/** · Tests/Feature/ConformidadeContratoTest.php
@@ -8,6 +10,9 @@ nao_toca: ApuracaoService (só lê) · Colaborador (só lê PIS) · escalas (só
 depende: thread 04 · W1
 ---
 # 05 · Conformidade — bloqueada
+
+> **Estado (2026-12-22): ENTREGUE.** Destravada pela ADR 0413 D0 (Conformidade somente leitura) e entregue em 3 PRs (#7988 serviço · #7994 tela · recibo). Recibo: [`_saida-05.md`](_saida-05.md). O nome do arquivo ainda diz `bloqueada` porque o índice e o recibo apontam para ele; o estado vale pelo recibo, não pelo nome. O texto abaixo é o pedido original, mantido como histórico.
+
 
 ## Por quê
 As 6 verificações do painel (Art. 66 · Art. 71 · Art. 59 · NSR · jornada aberta · ativo sem PIS) só têm sentido **por competência** — sem o estado da competência (W1) não há "mês a apontar". Por isso espera a 04.
