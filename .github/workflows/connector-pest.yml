@@ -183,6 +183,7 @@ jobs:
             Modules/Connector/Tests/Feature/ObservabilityTest.php \
             Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php \
             Modules/Connector/Tests/Feature/SmokeApiRoutesTest.php \
+            Modules/Connector/Tests/Feature/UserRegistrationPapelTenantTest.php \
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
             Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
             Modules/Connector/Tests/Feature/Wave28PolishTest.php \
