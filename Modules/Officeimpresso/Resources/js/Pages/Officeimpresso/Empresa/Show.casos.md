@@ -20,12 +20,11 @@ last_run: "2026-12-21"
 > tenant 98 × 99.
 > Status: 🧪 escrito e na allowlist, veredito ainda não emitido.
 
-## UC-EMP-01 · Flag decide a tela; `?legacy=1` volta à Blade · `must`
+## UC-EMP-01 · As duas rotas abrem a ficha React, sem caminho antigo · `must`
 
-**Dado** a flag `useV2OfficeimpressoEmpresa` desligada **Quando** o suporte abre qualquer das duas rotas
-**Então** recebe a Blade `licenca_computador.computadores` **E** com a flag ligada recebe
-`Officeimpresso/Empresa/Show`, com `computadores` e `assinatura` adiadas **E** com `?legacy=1` volta à
-Blade, a rota de fuga até o cutover.
+**Dado** o suporte com acesso **Quando** abre `/officeimpresso/computadores` ou a ficha de uma empresa
+**Então** recebe `Officeimpresso/Empresa/Show`, com `computadores` e `assinatura` adiadas **E** o mesmo com
+`?legacy=1`: a Blade e a flag `useV2OfficeimpressoEmpresa` saíram em 2026-12-22 ([W], RUNBOOK-empresa §F5).
 
 Status: 🧪
 

@@ -320,17 +320,17 @@ it('operador · usuário da operadora com licencas.gerenciar bloqueia máquina d
     expect((int) DB::table('licenca_computador')->where('id', $id)->value('bloqueado'))->toBe(1);
 });
 
-it('UC-OILIC-16 · Cadastrar: quem gerencia recebe o atalho e abre o formulário; quem só vê, não', function () {
+it('UC-OILIC-16 · o endereço antigo de cadastro leva quem gerencia à lista; quem só vê recebe 403', function () {
     $operador = $this->seededTenant();
 
-    // Só ver: a lista abre, mas a tela não oferece Cadastrar e o formulário recusa.
+    // Só ver: a lista abre, mas o endereço antigo recusa.
     $this->actingAs(oiLicUser($this, (int) $operador->id, 'officeimpresso.access'));
     $this->get('/officeimpresso/licenca_computador')
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
             ->where('permissions.pode_gerenciar', false));
     $this->get('/officeimpresso/licenca_computador/create')->assertForbidden();
 
-    // Gerenciar (operadora): o atalho aparece e o formulário Blade abre.
+    // Gerenciar (operadora): o endereço antigo leva à lista.
     $gestor = oiLicUser($this, (int) $operador->id, 'officeimpresso.access');
     Permission::firstOrCreate(['name' => 'officeimpresso.licencas.gerenciar', 'guard_name' => 'web']);
     $gestor->givePermissionTo('officeimpresso.licencas.gerenciar');
@@ -338,7 +338,7 @@ it('UC-OILIC-16 · Cadastrar: quem gerencia recebe o atalho e abre o formulário
     $this->get('/officeimpresso/licenca_computador')
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
             ->where('permissions.pode_gerenciar', true));
-    $this->get('/officeimpresso/licenca_computador/create')->assertOk();
+    $this->get('/officeimpresso/licenca_computador/create')->assertRedirect('/officeimpresso/licenca_computador');
 });
 
 // ── Helpers (prefixo oiLic — o LogsBaselineTest roda no mesmo processo) ──────
