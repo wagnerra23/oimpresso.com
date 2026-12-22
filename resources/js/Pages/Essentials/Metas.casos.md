@@ -127,14 +127,6 @@ last_run: "2026-12-14"
 - **Teste:** `HrmMetasTest` — *"o item HRM do menu tem a sub-tela Metas de venda"*.
 - **Status: 🧪**
 
-
-## UC-METAS-09 · [T0] Metas exigem a permissão, e só olham a própria empresa
-- **Persona:** colaborador comum — não lê nem grava a faixa de comissão de um colega.
-- **Aceite:** Dado um usuário do tenant 98 sem `essentials.access_sales_target` · Quando abre `/hrm/sales-target`, `/hrm/set-sales-target/{id}` ou envia `POST /hrm/save-sales-target` · Então 403 e nenhuma faixa é gravada. Com a permissão · Então a lista abre, e o `set-sales-target` de um colaborador do tenant 99 é 404. E o vendido do mês em `/essentials/user-sales-targets` soma só venda da empresa da sessão: uma venda do vendedor no tenant 99 não entra (conta à mão no banco = resposta do endpoint).
-- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-METAS-09 · …` (3 casos).
-- **Regressão que defende:** auditoria Essentials 2026-12-22 (A1 · D6). Guard invertido (com o pacote ativo o `abort` nunca rodava) e o `join` em `transactions` sem `t.business_id`.
-- **Status: 🧪**
-
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

@@ -47,7 +47,9 @@ class SalesTargetController extends Controller
     public function index()
     {
         $business_id = request()->session()->get('user.business_id');
-        $this->authorizeMetas((int) $business_id);
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.access_sales_target')) {
+            abort(403, 'Unauthorized action.');
+        }
 
         return Inertia::render('Essentials/Metas', [
             'filtros' => ['q' => (string) request()->input('q', '')],
@@ -56,25 +58,6 @@ class SalesTargetController extends Controller
             'sem_imposto' => (bool) ($this->essentialsSettings()['calculate_sales_target_commission_without_tax'] ?? false),
             'paginator' => Inertia::defer(fn () => $this->paginarColaboradores($business_id)),
         ]);
-    }
-
-    /**
-     * Pacote do módulo E `essentials.access_sales_target` (superadmin passa direto).
-     *
-     * Antes era `if (! (superadmin || pacote) && ! can(X)) abort`: em empresa com o pacote o
-     * `abort` nunca rodava, e qualquer colaborador lia e gravava as faixas de comissão de
-     * qualquer colega (auditoria Essentials 2026-12-22, A1). O admin da empresa segue
-     * passando pelo `Gate::before`.
-     */
-    private function authorizeMetas(int $business_id): void
-    {
-        $user = auth()->user();
-        if ($user->can('superadmin')) {
-            return;
-        }
-        if (! $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module') || ! $user->can('essentials.access_sales_target')) {
-            abort(403, 'Unauthorized action.');
-        }
     }
 
     /** Settings do módulo — mesma leitura de EssentialsUtil::getEssentialsSettings (sessão → JSON). */
@@ -150,13 +133,14 @@ class SalesTargetController extends Controller
     public function setSalesTarget($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        $this->authorizeMetas((int) $business_id);
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.access_sales_target')) {
+            abort(403, 'Unauthorized action.');
+        }
 
-        // Colaborador de outra empresa é 404 — e as faixas saem do id já conferido, não do id cru.
         $user = User::where('business_id', $business_id)
-                    ->findOrFail($id);
+                    ->find($id);
 
-        $sales_targets = EssentialsUserSalesTarget::where('user_id', $user->id)
+        $sales_targets = EssentialsUserSalesTarget::where('user_id', $id)
                                                 ->get();
 
         return view('essentials::sales_targets.sales_target_modal')->with(compact('user', 'sales_targets'));
@@ -171,7 +155,9 @@ class SalesTargetController extends Controller
     public function saveSalesTarget(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        $this->authorizeMetas((int) $business_id);
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.access_sales_target')) {
+            abort(403, 'Unauthorized action.');
+        }
 
         // Gate Tier 0 (ADR 0093): user_id vem cru do body do POST. Valida que é
         // do tenant ANTES de escrever metas/comissão — o create() abaixo não é

@@ -65,6 +65,14 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-05 · arquivos: …` e `UC-EDOC-05 · memos …`; formato da coluna em `tests/js/essentials-documents-tamanho.test.tsx`
 - **Regressão que defende:** tamanho fabricado (zero) para arquivo perdido, e leitura de disco fora de `documents/` (nome com `/` ou `..` devolve `null`, sem tocar o disco).
 
+
+## UC-EDOC-08 · Arquivo novo fica fora do webroot e só sai pelo download que confere o acesso `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — envia RG, contrato ou CNH de funcionário; o arquivo não pode abrir por URL de `public/uploads` sem login.
+- **Aceite:** Dado um usuário do tenant 98 · Quando envia um arquivo por `POST /essentials/document` · Então ele grava em `documents/` no disco `essentials_privado` (`storage/app/essentials-privado`) e **não** no `local` (`public/uploads`); o autor baixa pelo `download` e um colega sem compartilhamento recebe 403. Dado um arquivo antigo que ficou no `local` · Quando o autor baixa · Então recebe o conteúdo (fallback).
+- **Teste:** `tests/Feature/Essentials/UploadPrivadoEssentialsTest.php` — `UC-EDOC-08 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A5). O `uploadFile` gravava no disco `local`, cuja raiz é `public/uploads`: a checagem de dono do `download` era contornada pela URL direta. Os arquivos já existentes **não** foram movidos (decisão do [W]).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

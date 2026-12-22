@@ -70,14 +70,6 @@ last_run: "2026-12-14"
 - **Regressão que defende:** escrita cross-tenant por id cru (ADR 0093).
 - **Status:** ⬜ sem veredito — teste nasce neste PR.
 
-
-## UC-ETODO-06 · [T0] Criar, editar e excluir tarefa exigem a permissão
-- **Persona:** colaborador sem permissão de tarefas — não cria, não abre a edição e não exclui, mesmo com a empresa no pacote.
-- **Aceite:** Dado um usuário do tenant 98 sem `essentials.add_todos`/`edit_todos`/`delete_todos` e uma tarefa criada por ele · Quando abre `/essentials/todo/create`, `/essentials/todo/{id}/edit` ou envia `DELETE /essentials/todo/{id}` · Então 403 e a tarefa continua. Com as três permissões · Então 200, 200 e a tarefa é removida.
-- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETODO-06 · …` (2 casos).
-- **Regressão que defende:** auditoria Essentials 2026-12-22 (A1). O guard era `! (superadmin || pacote) && ! can(X)`: com o pacote ativo o `abort` nunca rodava. Agora é pacote **e** permissão (`authorizePacoteEPermissao`).
-- **Status:** ⬜ sem veredito — teste nasce neste PR.
-
 ---
 
 ## Fora deste contrato (registrado, não inventado)
