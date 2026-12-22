@@ -1111,6 +1111,18 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/RecurringBilling/TelasRecurringBillingBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Woocommerce, 3 telas (NASCE ADVISORY) ──────────
+      # Painel, Configuração e Log no Chromium real, com a flag useV2WoocommercePainel ligada só
+      # no teste: cada tela cita um UC do casos.md, o dado do 99 não chega ao 98, os segredos da
+      # loja não chegam ao HTML, axe CRITICAL. Auditoria Woocommerce 2026-12-22, lote 3: nenhuma
+      # das 3 tinha Browser nem axe. Tenant 98 / adversário 99 (ADR 0358); sem pixel (ADR 0445).
+      # Promover = remover o `continue-on-error` depois de 2 verdes que EXECUTARAM; é flip [W].
+      - name: E2E de comportamento + axe · Woocommerce (3 telas) (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-woocommerce
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Woocommerce/TelasWoocommerceBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Fisio/Portal, portal do paciente (NASCE ADVISORY) ──
       # Auditoria do Fisio 2026-11-05, d18 / lote 9: nenhuma tela do Fisio abria num browser
       # nem passava por axe. Link válido pede PIN sem dado clínico, link adulterado = "Link
@@ -1218,6 +1230,7 @@ jobs:
           A_FISIO_CLINICA: ${{ steps.e2e-fisio-clinica.outcome }}
           A_FISIO_PORTAL: ${{ steps.e2e-fisio-portal.outcome }}
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
+          A_WOO: ${{ steps.e2e-woocommerce.outcome }}
         run: |
           resumo="$(mktemp)"
           {
@@ -1276,6 +1289,7 @@ jobs:
           registrar "E2E de comportamento + axe · Fisio/Clínica" "$A_FISIO_CLINICA"
           registrar "E2E de comportamento + axe · Fisio/Portal" "$A_FISIO_PORTAL"
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
+          registrar "E2E de comportamento + axe · Woocommerce (3 telas)" "$A_WOO"
 
           {
             echo ""
