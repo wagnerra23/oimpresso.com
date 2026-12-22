@@ -37,6 +37,10 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         Route::delete('todo/delete-document/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'deleteDocument']);
         Route::post('todo/upload-document', [Modules\Essentials\Http\Controllers\ToDoController::class, 'uploadDocument'])
             ->middleware('throttle:30,1');
+        // Anexo de tarefa sai por aqui (confere o acesso), nao por URL de public/uploads (A5).
+        Route::get('todo/anexo/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'baixarAnexo'])
+            ->whereNumber('id')
+            ->middleware('throttle:60,1');
         Route::get('view-todo-{id}-share-docs', [Modules\Essentials\Http\Controllers\ToDoController::class, 'viewSharedDocs']);
 
         //reminder controller
