@@ -40,6 +40,12 @@ return [
             'risk'     => 'medium',
             'requires' => ['jana.access'],
         ],
+        [
+            'key'      => 'jana.acoes.aprovar',
+            'label'    => 'Jana: aprovar ações sugeridas (cobrança, aviso ao cliente)',
+            'risk'     => 'medium',
+            'requires' => ['jana.access'],
+        ],
 
         // ── Plataforma (Wagner / superadmin) ────────────────────────────
         [
