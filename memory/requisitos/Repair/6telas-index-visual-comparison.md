@@ -252,6 +252,21 @@ do outro. O "IGUAL" da ProducaoOficina era falso por construção.
 
 A rodada semanal do CI de 2026-12-21 (run 50798976988) já sai com uma aba por tela (md5 distintos),
 mas registra **não medida** nas 6: tema pela metade, identidade da view não provada, e o app
-efêmero serve o Blade nas telas com flag. A medida refeita (aba certa, tema escuro nos dois lados,
-telas React ligadas) entra no PR do lote 5.1; até ela chegar, a coluna **Forma** das tabelas
-acima vale **não medida**.
+efêmero serve o Blade nas telas com flag. A medida refeita está no PR #13228 (run [51091782676](https://github.com/wagnerra23/oimpresso.com/actions/runs/51091782676),
+`design-diff-lote.mjs --tema dark`, uma aba por tela, telas React ligadas no app efêmero). Canário
+(`design-diff.mjs --canario`): a régua morde nos dois lados de Dashboard, Status e JobSheet e
+**falha no lado vivo da ProducaoOficina**. Medido em 2026-12-22.
+
+| Tela | Igual | Diferente | Não medida (motivo) |
+|---|---|---|---|
+| Dashboard | cor (D6) | margem da página: 40px × 24px, largura máxima 1280 × sem limite (D7) | KPI (D2/D8): a sonda não reconhece o KPI do protótipo do Repair, então os 2 "bugs" do resultado são da sonda |
+| DeviceModels | cor (D6) | margem da página (D7), como no Dashboard | KPI (D2/D8), mesmo motivo; tabela (catálogo vazio no tenant do CI) |
+| Repair/Index | — | — | tudo: o D0 não provou a identidade da view (tenant do CI sem OS, a copy do contrato não aparece) |
+| JobSheet | layout, tipografia, cor, alinhamento (D2/D4/D6/D8) | margem da página (D7) | tabela: lista vazia no tenant do CI |
+| Status | layout, tipografia, cor, alinhamento (D2/D4/D6/D8) | margem da página (D7) | lista: tenant sem status cadastrado |
+| ProducaoOficina | — | — | tudo: o canário falha no vivo (sonda sem título) e o vivo está no fallback mock |
+
+A margem 40 × 24 é a mesma nas 5 telas medidas: vem do contêiner do shell, não de cada tela, e
+fica para classificar. Para medir tabela e lista falta semear OS e status no tenant do lote.
+Formulário e detalhe (Show, JobSheet Show/Create/Edit/AddParts, DeviceModels Create/Edit) e
+Settings: **não medidas** — não têm âncora (`n/a`), e promover âncora é decisão do [W].
