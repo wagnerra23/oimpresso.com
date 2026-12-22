@@ -168,3 +168,25 @@ Modules/Jana/Tests/Feature/Memoria/Freshness/StalenessDetectorTest.php  # dropIf
 Modules/Jana/Tests/Feature/NarrarSaudeEcosistemaJobTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
 Modules/Jana/Tests/Feature/ProfileDistillCommandTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
 Modules/Jana/Tests/Feature/Summarizer/AutoSummarizerServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
+#
+# ═════════════════════════════════════════════════════════════════════════════
+# E) RAIZ tests/ COM O NOME ANTIGO (Copiloto) — vermelhos medidos em sqlite (11)
+#
+#    Desde 2026-12-22 (auditoria L10) a lane também varre tests/Feature/Modules/Copiloto
+#    e tests/Feature/Copiloto. Antes, esses 18 arquivos não rodavam em lane nenhuma.
+#    Medição: CT 100, sqlite :memory:, os 18 de uma vez, sem --filter. 6 passaram
+#    inteiros e foram para .github/ci-sqlite-pest.list; o TenancyLeakTest foi reescrito
+#    para MySQL e roda aqui. Os 11 abaixo falham. Não medi em MySQL: a base do CT 100 é
+#    clone de produção e estes testes não escrevem dentro de transação.
+#
+tests/Feature/Copiloto/InstallControllerTest.php  # CT100 2026-12-22 sqlite: 8 tests, 2 passed, 5 failed, 1 errors, 8 assertions
+tests/Feature/Modules/Copiloto/ChatCopilotoAgentContextoNegocioTest.php  # CT100 2026-12-22 sqlite: 8 tests, 7 passed, 1 failed, 0 errors, 23 assertions
+tests/Feature/Modules/Copiloto/Mcp/FlagToolsTest.php  # CT100 2026-12-22 sqlite: 12 tests, 0 passed, 0 failed, 12 errors, 0 assertions
+tests/Feature/Modules/Copiloto/Mcp/McpAuthHealthTest.php  # CT100 2026-12-22 sqlite: 5 tests, 0 passed, 1 failed, 4 errors, 4 assertions
+tests/Feature/Modules/Copiloto/Mcp/McpSchemaTest.php  # CT100 2026-12-22 sqlite: 11 tests, 2 passed, 2 failed, 7 errors, 18 assertions
+tests/Feature/Modules/Copiloto/Mcp/McpServerTest.php  # CT100 2026-12-22 sqlite: 11 tests, 8 passed, 3 failed, 0 errors, 13 assertions
+tests/Feature/Modules/Copiloto/MeilisearchDriverHybridTest.php  # CT100 2026-12-22 sqlite: 2 tests, 1 passed, 1 failed, 0 errors, 7 assertions
+tests/Feature/Modules/Copiloto/MemoriaContratoTest.php  # CT100 2026-12-22 sqlite: 11 tests, 9 passed, 2 failed, 0 errors, 21 assertions
+tests/Feature/Modules/Copiloto/MemoriaControllerTest.php  # CT100 2026-12-22 sqlite: 5 tests, 4 passed, 1 failed, 0 errors, 10 assertions
+tests/Feature/Modules/Copiloto/MemoriaMetricaTest.php  # CT100 2026-12-22 sqlite: 7 tests, 5 passed, 2 failed, 0 errors, 25 assertions
+tests/Feature/Modules/Copiloto/SemanticCacheServiceTest.php  # CT100 2026-12-22 sqlite: 15 tests, 0 passed, 0 failed, 15 errors, 0 assertions
