@@ -32,7 +32,6 @@ class KnowledgeBase extends Model
      * (procedimento RH cite nome). Caller deve redact via PiiRedactor antes
      * de logar mudanças em `description` se necessário.
      *
-     * @see Modules\Essentials\Config\retention.php
      */
     public function getActivitylogOptions(): LogOptions
     {

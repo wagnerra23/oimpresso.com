@@ -98,7 +98,7 @@
 	            }
 	        });
 		});
-		var chat_refresh_interval = "{{config('essentials::config.chat_refresh_interval', 20)}}";
+		var chat_refresh_interval = "{{config('essentials.chat_refresh_interval', 20)}}";
 		chat_refresh_interval = parseInt(chat_refresh_interval) * 1000;
 		setInterval(function(){ getNewMessages() }, chat_refresh_interval);
 	});

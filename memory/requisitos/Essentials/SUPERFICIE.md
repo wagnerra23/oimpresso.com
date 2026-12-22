@@ -14,7 +14,7 @@ module: Essentials
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Essentials/**` + `resources/js/Pages/Essentials/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 327 arquivos em 18 papéis.
+**Total mapeado:** 326 arquivos em 18 papéis.
 
 ## Controllers — 19
 
@@ -153,10 +153,9 @@ module: Essentials
 
 - [EssentialsDatabaseSeeder.php](../../../Modules/Essentials/Database/Seeders/EssentialsDatabaseSeeder.php)
 
-## Config — 2
+## Config — 1
 
 - [config.php](../../../Modules/Essentials/Config/config.php)
-- [retention.php](../../../Modules/Essentials/Config/retention.php)
 
 ## Views (Blade) — 80
 
