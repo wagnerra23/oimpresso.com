@@ -1,4 +1,7 @@
-/** Conectar meu Claude: UC-CLAUDE-01 e UC-CLAUDE-03 em Pages/Jana/ConectarClaude.casos.md. */
+/**
+ * @covers-us US-COPI-155
+ * Conectar meu Claude: UC-CLAUDE-01, 03 e 05 em Pages/Jana/ConectarClaude.casos.md.
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 

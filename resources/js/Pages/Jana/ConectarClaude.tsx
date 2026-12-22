@@ -182,14 +182,14 @@ export default function ConectarClaude({ conexoes, maximo }: Props) {
           <Cartao data-contract="claude-limites" titulo="O que o Claude pode">
             <ul className="space-y-2 text-sm text-muted-foreground">
               {PODE.map((p) => (
-                <li key={p} className="flex items-center gap-2">
+                <Inline key={p} gap={2} asChild><li>
                   <Check aria-hidden className="size-4 text-success" /><span className="sr-only">Pode: </span>{p}
-                </li>
+                </li></Inline>
               ))}
               {NAO_PODE.map((p) => (
-                <li key={p} className="flex items-center gap-2">
+                <Inline key={p} gap={2} asChild><li>
                   <X aria-hidden className="size-4 text-destructive" /><span className="sr-only">Não pode: </span>{p}
-                </li>
+                </li></Inline>
               ))}
             </ul>
           </Cartao>
@@ -235,7 +235,7 @@ function ListaConexoes({ conexoes, maximo, onDesligar }: {
     <>
       <ul className="divide-y">
         {conexoes.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+          <Inline key={c.id} gap={3} wrap asChild className="py-3"><li>
             <Laptop aria-hidden className="size-5 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium" title={c.nome}>{c.nome}</p>
@@ -243,7 +243,7 @@ function ListaConexoes({ conexoes, maximo, onDesligar }: {
             </div>
             {c.usado_em && <Badge variant="secondary">Ligado</Badge>}
             <Button size="sm" variant="outline" aria-label={`Desligar ${c.nome}`} onClick={() => onDesligar(c)}>Desligar</Button>
-          </li>
+          </li></Inline>
         ))}
       </ul>
       {conexoes.length >= maximo && (
