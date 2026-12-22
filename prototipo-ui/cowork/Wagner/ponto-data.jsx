@@ -211,6 +211,10 @@ const IMPORTACOES = [
   { id: 38, nome_arquivo: "AFD_00000000000191_20260701.txt", tipo: "AFD", tamanho_bytes: 1440902, estado: "CONCLUIDA", usuario: "Wagner Ramos", created_at: "01/07/2026 07:55", iniciado_em: "01/07/2026 07:55", concluido_em: "01/07/2026 07:58", hash_arquivo: "aa11bb22cc33dd44ee55ff6677889900aabbccddeeff00112233445566778899", linhas_total: 4655, linhas_processadas: 4655, linhas_sucesso: 4655, linhas_erro: 0, log: "Cabeçalho tipo 1 validado. Trailer conferido. Nenhum erro.", erros_amostra: [] },
 ];
 
+// ── Empregador (identificação no espelho e no comprovante do REP-P) ──
+// CNPJ fictício que NÃO passa no dígito verificador — mock nunca carrega documento real.
+const EMPRESA = { razao_social: "Empresa Exemplo Comunicação Visual Ltda", cnpj: "12.345.678/0001-00", local: "Matriz — Rua Exemplo, 100" };
+
 // ── REPs cadastrados (ponto_reps) ──
 const REPS = [
   { id: 1, tipo: "REP_C", identificador: "20240115083012001", descricao: "Relógio da recepção (biométrico)", local: "Recepção matriz", cnpj: "00000000000191" },
@@ -219,10 +223,12 @@ const REPS = [
 ];
 
 // ── Catálogo de relatórios (RelatorioController@index — inclui a flag `disponivel`) ──
+// W7 ([W] 2026-09-24, ADR 0413): AFD → AEJ, um por PR (entregues — thread 12, _saida-12). O AFDT sai
+// do catálogo de exportação (formato da Portaria 1510/2009, substituído pelo AEJ); a IMPORTAÇÃO de
+// AFDT legado continua em Importações.
 const RELATORIOS = [
-  { chave: "afd", titulo: "AFD (Portaria 671/2021)", descricao: "Arquivo Fonte de Dados", icone: "receipt", disponivel: false },
-  { chave: "afdt", titulo: "AFDT", descricao: "Arquivo Fonte de Dados Tratados", icone: "receipt", disponivel: false },
-  { chave: "aej", titulo: "AEJ", descricao: "Apuração Eletrônica de Jornada", icone: "list", disponivel: false },
+  { chave: "afd", titulo: "AFD (Portaria 671/2021)", descricao: "Arquivo Fonte de Dados", icone: "receipt", disponivel: true, legal: true },
+  { chave: "aej", titulo: "AEJ (Portaria 671/2021)", descricao: "Arquivo Eletrônico de Jornada", icone: "list", disponivel: true, legal: true },
   { chave: "espelho", titulo: "Espelho de Ponto", descricao: "PDF mensal por colaborador", icone: "calendar", disponivel: true },
   { chave: "he", titulo: "Horas Extras", descricao: "Relatório consolidado do mês", icone: "clock", disponivel: false },
   { chave: "banco-horas", titulo: "Banco de Horas", descricao: "Saldos e movimentações", icone: "coins", disponivel: false },
@@ -268,7 +274,7 @@ window.PONTO = {
   MES, MES_EXTENSO, HOJE, MESES, DIA_SEMANA,
   TIPOS_INTERC, ESTADOS_INTERC, ORIGENS_MARCACAO, ESTADOS_APURACAO, TIPOS_ESCALA, TIPOS_MARCACAO,
   ESCALAS, COLABORADORES, APURACOES, INTERCORRENCIAS, BH_SALDOS, BH_MOVIMENTOS,
-  IMPORTACOES, REPS, RELATORIOS, CONFIG, ATIVIDADE, KPIS,
+  IMPORTACOES, REPS, RELATORIOS, CONFIG, ATIVIDADE, KPIS, EMPRESA,
   fmtMin, totaisEspelho,
   dias: (mes, id) => (APURACOES[mes] || APURACOES[MES])[id] || [],
   comp: (mes) => MESES.find((m) => m.key === mes) || MESES[MESES.length - 1],

@@ -307,5 +307,23 @@ function Barra({ children, contrato }) {
 }
 window.PtCheck = Check; window.PtBarra = Barra;
 
-window.PontoUI = { Pill, PillIntercorrencia, PillApuracao, PillImportacao, PillPrioridade, PillSimNao, Card, Kpi, Nota, Legal, Vazio, Tabela, Voltar, Min, Ic, usePagina, Pager, Btn, Campo, Escolha, Texto, Check, Barra };
+// Anular/recusar marcação pede MOTIVO (D3 [W] 2026-09-14: anulação apontando a original, com autor
+// e motivo). O autor é quem está logado; o motivo vai junto com o registro de anulação.
+// Modal do DS — o `window.confirm` nativo não tem campo e deixava a trilha sem motivo.
+function PedirMotivo({ titulo, children, rotulo = "Motivo", confirmar = "Anular", onConfirmar, onCancelar, minimo = 5 }) {
+  const M = DS().Modal;
+  const [motivo, setMotivo] = React.useState("");
+  const ok = motivo.trim().length >= minimo;
+  if (!M) return null;
+  return (
+    <M open onClose={onCancelar} title={titulo} width={480}
+      footer={<><Btn onClick={onCancelar}>Cancelar</Btn><Btn danger disabled={!ok} title={ok ? "" : "Informe o motivo (mínimo " + minimo + " caracteres)"} onClick={() => onConfirmar(motivo.trim())}>{confirmar}</Btn></>}>
+      <div style={{ marginBottom: 10 }}>{children}</div>
+      <Texto label={rotulo} req wide maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)}
+        help={<>{motivo.length}/500 · mínimo {minimo} caracteres · fica gravado com o seu nome e a hora</>} />
+    </M>
+  );
+}
+
+window.PontoUI = { Pill, PillIntercorrencia, PillApuracao, PillImportacao, PillPrioridade, PillSimNao, Card, Kpi, Nota, Legal, Vazio, Tabela, Voltar, Min, Ic, usePagina, Pager, Btn, Campo, Escolha, Texto, Check, Barra, PedirMotivo };
 })();
