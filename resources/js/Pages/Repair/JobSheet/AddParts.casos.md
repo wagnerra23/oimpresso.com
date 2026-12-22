@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "salvar peça não baixa estoque" e "a lista é substituída, não mesclada" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Peças da OS
@@ -186,3 +186,7 @@ para comparar a lista de chaves, e re-medido — voltou a acusar. É a família 
 ## Revalidação — 2026-12-14 (usabilidade, só apresentação)
 
 Cabeçalho migrado para o `@/Components/PageHeader` canônico e o "Salvar peças" mostra spinner + "Salvando…". Só apresentação: linhas, quantidade, subtotal/total, payload e endpoint **intactos** (REGRA MESTRE — nada de cálculo tocado); o Status de cada UC segue o do último run no CT 100.
+
+## Revalidação — 2026-12-22 (aviso da cobrança, #12936)
+
+Na tela mudou só o aviso abaixo da lista: linhas, quantidade, total, payload e endpoint intactos. Rodaram com o código do #12936: UC-JSP-05, 08, 09 e 10 na lane `Verticais · MySQL`, e UC-JSP-07 no vitest. **Não rodaram de novo** UC-JSP-01 a 04 e 06, que estão fora da lane: o Status deles segue o do último run no CT 100.
