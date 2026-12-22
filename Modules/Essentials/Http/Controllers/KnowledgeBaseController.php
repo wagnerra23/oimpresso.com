@@ -8,6 +8,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Essentials\Entities\KnowledgeBase;
@@ -96,13 +97,26 @@ class KnowledgeBaseController extends Controller
 
         $validated = $request->validated();
 
+        // Lote 2.2 (auditoria 2026-12-22, D21): o tipo sai do pai, nunca do cliente. Antes o
+        // `kb_type` do request era gravado como veio, e dava para criar um 4º nível
+        // (filho de artigo) ou um livro pendurado em seção. Regra do charter Create.
+        $parentId = $validated['parent_id'] ?? null;
+        $kbType = $this->tipoDoFilho($parentId === null ? null
+            : KnowledgeBase::where('business_id', $businessId)->findOrFail($parentId)->kb_type);
+
+        if ($kbType === null) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Um artigo não pode ter itens dentro dele.',
+            ]);
+        }
+
         $data = [
             'business_id' => $businessId,
             'created_by'  => $request->user()->id,
             'title'       => $validated['title'],
             'content'     => $validated['content'] ?? null,
-            'kb_type'     => $validated['kb_type'] ?? 'knowledge_base',
-            'parent_id'   => $validated['parent_id'] ?? null,
+            'kb_type'     => $kbType,
+            'parent_id'   => $parentId,
             'share_with'  => $validated['share_with'] ?? null,
         ];
 
@@ -261,6 +275,17 @@ class KnowledgeBaseController extends Controller
                 ])->values()
                 : [],
         ];
+    }
+
+    /** Livro → seção → artigo. Abaixo de artigo não há nível: devolve null. */
+    protected function tipoDoFilho(?string $tipoDoPai): ?string
+    {
+        return match ($tipoDoPai) {
+            null             => 'knowledge_base',
+            'knowledge_base' => 'section',
+            'section'        => 'article',
+            default          => null,
+        };
     }
 
     protected function dropdownUsers(int $businessId): array
