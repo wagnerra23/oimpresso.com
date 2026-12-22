@@ -77,7 +77,7 @@ class ForjaController extends Controller
         // Saúde — view `saude` do protótipo (PARIDADE §11 Onda 7). Até 2026-09-02 a
         // pílula apontava pro /team-mcp/scorecard; agora tem tela própria, e o
         // Scorecard vira o destino do drill "ver →" em vez do destino da aba.
-        'saude'      => ['label' => 'Saúde',      'subtitle' => 'Semáforo do loop: chamadas e devs no MCP, movimentação das tasks, WIP por fase, aging do backlog e os checks do scorecard.'],
+        'saude'      => ['label' => 'Saúde',      'subtitle' => 'O que está certo, o que falhou e o que parou no sistema e na equipe.'],
     ];
 
     public function __construct()

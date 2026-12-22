@@ -84,6 +84,8 @@ A regra dura, e é o que separa este UC de "tem 4 cards bonitos": **o sparkline 
 - **"Gates de CI por fase"** vira **"Checks do MCP"**: mesmo markup (`fj-gate-health`), dado real (`buildChecks()`), porque não há fonte de runtime pro estado verde/âmbar/vermelho dos gates de CI;
 - o **custo em BRL** que `buildFacts()` traz **não entra nesta tela** — o cockpit é a superfície que mais recebe screenshot e smoke, e valor monetário nesses artefatos é proibição Tier 0.
 
+**Textos simples (2026-12-22, [W]):** os rótulos citados acima mudaram na tela, sem mudar o dado. "Chamadas MCP" é "Uso das ferramentas", "Movimentações" é "Tarefas movidas", "Devs ativos" é "Pessoas ativas", "Checks verdes" é "Testes certos" e "Checks do MCP" é "Testes do sistema". O nome técnico e o custo de cada teste ficam só no `/team-mcp/scorecard`.
+
 **Pronto quando:** a rota responde 200 com `tab=saude`; os 4 cards mostram número vindo de query real; o card sem série não tem `<svg class="fj-spark">`; e a comparação medida com o protótipo (`design-diff --compare --check`, tema dark nos dois lados) dá **0 `DIVERGE(bug)`** em D2/D4/D6/D8 — o critério de fechamento da Onda 7 no [PARIDADE §11](../../../../memory/requisitos/Forja/PARIDADE-area-forja-diagnostico-e-ondas.md).
 
 ### Alvo medido (§3.7 do pacote de export) × produção — 2026-09-03
