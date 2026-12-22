@@ -78,7 +78,7 @@ last_run: "2026-12-21"
 - **O que fazemos com o resultado:** este UC foi escrito para **medir**, não para presumir. Se o teste passar, o isolamento existe e fica travado. Se falhar, o `❌` **é o achado** — com recibo — e a correção é decisão [W], não conserto silencioso nesta sessão ([precedência Tier 0](../../../../../memory/proibicoes.md)).
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-05: peça de outro negócio não aparece na OS"*. Mede `getPartsUsed()`, que é a fonte exata do payload `parts` desta tela (o controller o chama e passa por `buildJobSheetPartsPayload`).
 - **Consertado em 2026-12-21:** `getPartsUsed()` só resolve peça cujo produto é da empresa da OS. Entrou junto com a cobrança das peças (UC-JSP-08), que não pode cobrar nem baixar peça do vizinho; `VendaDaOsContratoTest` prova também esses dois lados.
-- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
 ## UC-JSP-08 · A venda da OS cobra as peças e baixa o estoque `[V0]`
 - **Persona:** quem entrega o aparelho e espera que a cobrança já traga a peça trocada, sem lançar de novo.
@@ -87,21 +87,21 @@ last_run: "2026-12-21"
 - **Os dois formatos gravados valem:** o Blade grava por variação e esta tela grava uma lista. A lista era lida pela posição, e a OS mostrava outra peça ou nenhuma.
 - **Por que é assim:** decisão [W] 2026-12-21. A tela avisa que o custo estimado deve ter só o serviço, porque peça embutida nele seria cobrada duas vezes.
 - **Teste:** `Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php`, cinco testes *"UC-JSP-08: …"*.
-- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
 ## UC-JSP-09 · Reabrir a OS desfaz a venda uma vez só `[V0]`
 - **Persona:** quem concluiu a OS por engano e volta o status.
 - **Aceite:** Dado uma OS concluída com peças · Quando volto para um status aberto · Então a venda é cancelada, as peças voltam ao saldo e o título é cancelado. Concluir de novo cria outra venda e baixa uma vez. Venda com dinheiro recebido fica de pé, sem devolver peça e sem duplicar.
 - **Regressão que defende:** antes a reabertura só marcava a venda e o título antigo seguia aberto; concluir de novo deixava o cliente com duas cobranças.
 - **Teste:** `VendaDaOsContratoTest`, dois testes *"UC-JSP-09: …"*.
-- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
 ## UC-JSP-10 · Falta de saldo não impede a cobrança `[V0]`
 - **Persona:** quem usou uma peça que o sistema achava que não tinha.
 - **Aceite:** Dado saldo 1 e uma OS com 3 peças · Quando concluo · Então a venda sai com as 3 e o saldo fica −2; ao reabrir, volta a 1.
 - **Por que é assim:** a peça já está no aparelho do cliente. Travar ou cortar em zero esconderia o erro do estoque, e o estorno devolveria mais do que saiu.
 - **Teste:** `VendaDaOsContratoTest` — *"UC-JSP-10: falta de saldo não impede a cobrança, e reabrir volta ao saldo de antes"*.
-- **Status: 🧪** _conferido em MySQL local, em transação revertida; a prova automática é a lane Verticais_
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
