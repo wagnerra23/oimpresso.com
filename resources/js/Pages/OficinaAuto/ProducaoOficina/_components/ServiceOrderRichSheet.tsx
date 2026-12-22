@@ -62,6 +62,8 @@ import ServiceOrderItemRow, {
 } from '../../ServiceOrders/_components/ServiceOrderItemRow';
 import ServiceOrderItemFormSheet from '../../ServiceOrders/_components/ServiceOrderItemFormSheet';
 import { Plus } from 'lucide-react';
+import { CobrancaOficina } from '../../ServiceOrders/_components/CobrancaOficina';
+import type { CobrancaDaOficina } from '../../ServiceOrders/_components/avisoDaCobranca';
 
 type OrderType = 'manutencao' | 'mecanica' | null;
 
@@ -125,6 +127,7 @@ interface ServiceOrderDetail {
   laudo_photos?: LaudoPhoto[];
   approval?: ApprovalInfo | null;
   venda_derivada?: VendaDerivada | null;
+  cobranca?: CobrancaDaOficina;
   urls?: {
     edit?: string | null;
     show?: string | null;
@@ -231,6 +234,16 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, onOrderChanged }
     setFsmRefresh((n) => n + 1);
     onOrderChanged?.();
   }, [fetchData, onOrderChanged]);
+
+  // "Abrir #venda" do card avisa por evento, e só a lista de Vendas escutava: aqui não fazia nada.
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const id = (e as CustomEvent<{ venda_id?: number }>).detail?.venda_id;
+      if (id) router.visit(`/sells/${id}`);
+    };
+    window.addEventListener('oimpresso:open-venda', abrir);
+    return () => window.removeEventListener('oimpresso:open-venda', abrir);
+  }, []);
 
   const handleItemAdd = useCallback(() => {
     setEditingItem(null);
@@ -357,6 +370,13 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, onOrderChanged }
               {data.venda_derivada && (
                 <div className="-mx-5">
                   <VendaDerivadaCard venda={data.venda_derivada} />
+                </div>
+              )}
+
+              {/* Cobrança da OS (UC-OSH-27): só quando já há venda, ou quando fechou sem gerar uma. */}
+              {data.cobranca && (data.cobranca.concluida || data.cobranca.situacao !== 'sem_venda') && (
+                <div className="rounded-[10px] border border-border px-[18px] py-4" data-contract="os-cobranca">
+                  <CobrancaOficina cobranca={data.cobranca} />
                 </div>
               )}
 

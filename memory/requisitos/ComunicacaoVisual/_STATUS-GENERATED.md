@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 7 |
 | Telas com `casos.md` | 7 |
-| UC declarados | 184 |
-| UC com teste que os cita | 184 |
+| UC declarados | 190 |
+| UC com teste que os cita | 190 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -102,6 +102,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVCAT-01 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCAT-02 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCAT-03 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVCAT-04 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCEL-01 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-02 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-03 | Instalacao | 🧪 aguarda veredito da lane |
@@ -157,6 +158,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVMAT-03 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVMAT-04 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVMAT-05 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMAT-06 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVMENU-01 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVMENU-02 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVMRG-01 | Index | 🧪 aguarda veredito da lane |
@@ -186,6 +188,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVOSF-07 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSF-08 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSF-09 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVOSF-10 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVOSL-01 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVOSL-02 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVOSL-03 | Ordens | 🧪 aguarda veredito da lane |
@@ -220,6 +223,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVSAL-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-07 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-08 | Index | 🧪 aguarda veredito da lane |
+| UC-CVSAL-09 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-03 | Index | 🧪 aguarda veredito da lane |
@@ -235,8 +239,10 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JUNICA-38 | Ordem | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-308 | Index | 🧪 aguarda veredito da lane |
+| UC-NFSEM-08 | Ordem | 🧪 aguarda veredito da lane |
 | UC-PCV-25 | Agenda | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | Ordem | 🧪 aguarda veredito da lane |
+| UC-V443 | Materiais | 🧪 aguarda veredito da lane |
 
 ---
 

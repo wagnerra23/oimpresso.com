@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Product;
-use App\Utils\ProductUtil;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 
 /**
@@ -37,9 +35,9 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 final class ProdutosDoFaturamento
 {
     /** Campos fiscais do produto que nascem vazios: pendência do contador, não código inventado. */
-    public const CAMPOS_FISCAIS_VAZIOS = ['ncm', 'cfop_interno', 'cfop_externo'];
+    public const CAMPOS_FISCAIS_VAZIOS = ProdutoSemEstoque::CAMPOS_FISCAIS_VAZIOS;
 
-    public function __construct(private readonly ProductUtil $productUtil) {}
+    public function __construct(private readonly ProdutoSemEstoque $novo) {}
 
     /**
      * @return list<array{papel: string, sku: string, product_id: int, criado: bool, controla_estoque: bool, natureza: string|null}>
@@ -90,35 +88,9 @@ final class ProdutosDoFaturamento
         $criado = false;
 
         if ($produto === null) {
-            $produto = DB::transaction(function () use ($businessId, $dono, $sku, $nome) {
-                $dados = [
-                    'name' => $nome,
-                    'business_id' => $businessId,
-                    'created_by' => $dono,
-                    'type' => 'single',
-                    'unit_id' => DB::table('units')->where('business_id', $businessId)->whereNull('deleted_at')->orderBy('id')->value('id'),
-                    'tax_type' => 'inclusive',
-                    'enable_stock' => 0,
-                    'sku' => $sku,
-                    'barcode_type' => 'C128',
-                ];
-                foreach (self::CAMPOS_FISCAIS_VAZIOS as $campo) {
-                    if (Schema::hasColumn('products', $campo)) {
-                        $dados[$campo] = '';
-                    }
-                }
-                $produto = Product::create($dados);
-
-                $locais = DB::table('business_locations')->where('business_id', $businessId)
-                    ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
-                if ($locais !== []) {
-                    $produto->product_locations()->sync($locais);
-                }
-                // Sem preço: cada linha da venda leva o valor do orçamento aceito.
-                $this->productUtil->createSingleProductVariation($produto->id, $sku, 0, 0, 0, 0, 0);
-
-                return $produto;
-            });
+            $unidade = DB::table('units')->where('business_id', $businessId)->whereNull('deleted_at')->orderBy('id')->value('id');
+            // Sem preço: cada linha da venda leva o valor do orçamento aceito.
+            $produto = DB::transaction(fn () => $this->novo->criar($businessId, $dono, $nome, $sku, $unidade === null ? null : (int) $unidade));
             $criado = true;
         }
 

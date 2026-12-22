@@ -6,6 +6,8 @@ namespace Modules\Financeiro\Jobs;
 
 use App\Contact;
 use App\Contracts\Crm\AgendaDeTarefas;
+use App\Contracts\Financeiro\ClientesSemCobranca;
+use App\Contracts\Financeiro\Nulo\CobraTodosOsClientes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -44,6 +46,9 @@ use Modules\Financeiro\Services\ReguaCobrancaConfig;
  *     o follow-up) para o vendedor da venda de origem; sem vendedor, para o dono do business.
  *     Uma tarefa por etapa, não por canal.
  *
+ * Com etapas declaradas (`ReguaCobrancaConfig::etapas()`, ausente por padrão) a régua segue a lista
+ * delas em vez de `dias`/`dias_antes` — {@see self::porEtapas()}. Sem etapas, tudo acima vale igual.
+ *
  * Fora desta entrega (follow-up no SPEC): estado "em cobrança" no título, tela de configuração
  * com permissão.
  */
@@ -68,6 +73,12 @@ class ReguaCobrancaJob implements ShouldQueue
         }
 
         $hoje = Carbon::parse($this->hoje ?? now()->toDateString())->startOfDay();
+        $etapas = $configs->etapas($this->businessId);
+        if ($etapas !== null) {
+            $this->porEtapas($etapas, $hoje);
+
+            return;
+        }
         $ultima = max($config['dias']);
         $etapaPorData = [];
         foreach ($config['dias'] as $d) {
@@ -170,7 +181,172 @@ class ReguaCobrancaJob implements ShouldQueue
         }
     }
 
-    private function corpo(object $titulo, string $fase, Contact $contato): string
+    /**
+     * Régua por etapas declaradas (atraso de mensalidade): cada etapa diz o canal, o texto e a ação.
+     *
+     *  - `aviso`: manda pelos canais da etapa que o cliente aceita (`CanaisDeCobranca`: quem prefere
+     *    e-mail não recebe WhatsApp e vice-versa; o e-mail de reserva de quem prefere WhatsApp só sai
+     *    se a etapa também tem e-mail). Modelo `conversar` oferece falar com o financeiro.
+     *  - `tarefa_ligar`: tarefa para `responsavel_user_id` (se for da empresa), senão a regra de
+     *    sempre (vendedor, depois o dono). Nenhuma mensagem ao cliente.
+     *  - `caso_dono`: tarefa de decisão para o dono do business. Nenhuma mensagem ao cliente.
+     *
+     * Cliente com a regra do dono "não cobrar" (contrato `ClientesSemCobranca`) não recebe nada e não
+     * gera tarefa: fica uma linha `regra_dono` / `nao_cobrar` por etapa, para a auditoria.
+     * Idempotência: a mesma linha única (título, fase, etapa, canal) da régua; a tarefa usa canal `tarefa`.
+     *
+     * @param  list<array{fase: string, dias: int, canais: list<string>, modelo: string, acao: string, responsavel_user_id: ?int}>  $etapas
+     */
+    private function porEtapas(array $etapas, Carbon $hoje): void
+    {
+        $temFase = Schema::hasColumn('fin_titulo_lembretes', 'fase');
+        $etapaPorData = [];
+        foreach ($etapas as $e) {
+            if ($e['fase'] === 'antes' && ! $temFase) {
+                continue;
+            }
+            $data = $e['fase'] === 'antes' ? $hoje->copy()->addDays($e['dias']) : $hoje->copy()->subDays($e['dias']);
+            $etapaPorData[$data->toDateString()] = $e;
+        }
+
+        $titulos = DB::table('fin_titulos')
+            ->where('business_id', $this->businessId)
+            ->where('tipo', 'receber')
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->where('valor_aberto', '>', 0)
+            ->whereNull('deleted_at')
+            ->whereIn('vencimento', array_keys($etapaPorData))
+            ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
+
+        $semCobranca = app()->bound(ClientesSemCobranca::class) ? app(ClientesSemCobranca::class) : new CobraTodosOsClientes();
+        foreach ($titulos as $titulo) {
+            $e = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
+            if ($titulo->cliente_id && $semCobranca->naoCobrar($this->businessId, (int) $titulo->cliente_id)) {
+                if ($this->novaLinha($titulo, $e['fase'], $e['dias'], 'regra_dono')) {
+                    $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'regra_dono', 'nao_enviado', 'nao_cobrar', null);
+                }
+
+                continue;
+            }
+            $contato = $titulo->cliente_id
+                ? Contact::withoutGlobalScopes() // SUPERADMIN: job sem session; business_id explícito abaixo
+                    ->where('business_id', $this->businessId)
+                    ->find($titulo->cliente_id)
+                : null;
+
+            $e['acao'] === 'aviso' ? $this->avisarNaEtapa($titulo, $e, $contato) : $this->tarefaDaEtapa($titulo, $e, $contato);
+        }
+    }
+
+    /** @param  array{fase: string, dias: int, canais: list<string>, modelo: string}  $e */
+    private function avisarNaEtapa(object $titulo, array $e, ?Contact $contato): void
+    {
+        $extra = $e['modelo'] === 'conversar'
+            ? "\n\nSe estiver com alguma dificuldade para pagar, responda esta mensagem: o nosso financeiro conversa com você para combinar a melhor forma de acertar."
+            : '';
+        $corpo = $contato !== null ? $this->corpo($titulo, $e['fase'], $contato, $extra) : '';
+        $canais = app(CanaisDeCobranca::class);
+        $whatsappFalhou = false;
+
+        foreach ($canais->para($contato, true) as $canal) {
+            $soSeFalhar = $canal === CanaisDeCobranca::EMAIL_SE_WHATSAPP_FALHAR;
+            $canal = $soSeFalhar ? 'email' : $canal;
+            if (! in_array($canal, $e['canais'], true) || ($soSeFalhar && ! $whatsappFalhou)) {
+                continue;
+            }
+            if (! $this->novaLinha($titulo, $e['fase'], $e['dias'], $canal)) {
+                continue; // já processado nesta etapa e canal — idempotência
+            }
+
+            [$status, $motivo] = $canal === 'whatsapp'
+                ? $canais->whatsapp($this->businessId, $contato, $corpo)
+                : $this->enviarEmail($titulo, $e['fase'], $e['dias'], $contato, $corpo);
+            if ($canal === 'whatsapp') {
+                $whatsappFalhou = $status !== 'enviado';
+            } elseif ($soSeFalhar && $status === 'enviado') {
+                $motivo = CanaisDeCobranca::MOTIVO_FALLBACK;
+            }
+            $this->fecharLinha($titulo, $e['fase'], $e['dias'], $canal, $status, $motivo, null);
+        }
+    }
+
+    /** @param  array{fase: string, dias: int, acao: string, responsavel_user_id: ?int}  $e */
+    private function tarefaDaEtapa(object $titulo, array $e, ?Contact $contato): void
+    {
+        if (! $this->novaLinha($titulo, $e['fase'], $e['dias'], 'tarefa')) {
+            return; // uma tarefa por título e etapa
+        }
+        if (! app()->bound(AgendaDeTarefas::class)) {
+            $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'tarefa', 'nao_enviado', 'sem_agenda', null);
+
+            return;
+        }
+
+        $dono = (int) DB::table('business')->where('id', $this->businessId)->value('owner_id');
+        $responsavel = $e['acao'] === 'tarefa_ligar'
+            ? ($this->usuarioDaEmpresa($e['responsavel_user_id']) ?? $this->vendedor($titulo) ?? $dono)
+            : $dono;
+        $nome = $contato !== null ? (string) $contato->name : 'cliente sem cadastro';
+        [$assunto, $descricao] = $e['acao'] === 'tarefa_ligar'
+            ? ["Ligar para {$nome} — título {$titulo->numero} vencido há {$e['dias']} dias",
+                'Régua de cobrança: ligar para combinar o pagamento. Nesta etapa nenhuma mensagem vai ao cliente.']
+            : ["Decidir: {$nome} em atraso há {$e['dias']} dias (título {$titulo->numero})",
+                'Régua de cobrança: o título segue em aberto. Decida o próximo passo com o cliente. Nesta etapa nenhuma mensagem vai ao cliente.'];
+
+        $tarefa = $responsavel ? app(AgendaDeTarefas::class)->criarTarefa(
+            $this->businessId,
+            $responsavel,
+            $assunto,
+            $descricao,
+            $contato?->id,
+            $titulo->origem === 'venda' && $titulo->origem_id ? (int) $titulo->origem_id : null,
+            now(),
+        ) : null;
+
+        $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'tarefa', $tarefa ? 'enviado' : 'nao_enviado', $tarefa ? null : 'sem_responsavel', $tarefa);
+    }
+
+    private function usuarioDaEmpresa(?int $userId): ?int
+    {
+        if (! $userId) {
+            return null;
+        }
+
+        return DB::table('users')->where('business_id', $this->businessId)->where('id', $userId)->exists() ? $userId : null;
+    }
+
+    /** Reserva a linha (título, fase, etapa, canal). False = já existia: nada a fazer. */
+    private function novaLinha(object $titulo, string $fase, int $etapa, string $canal): bool
+    {
+        $linha = [
+            'business_id' => $this->businessId, 'titulo_id' => $titulo->id, 'etapa_dias' => $etapa, 'canal' => $canal,
+            'status' => 'nao_enviado', 'motivo' => 'pendente', 'created_at' => now(), 'updated_at' => now(),
+        ];
+        if ($fase === 'antes') {
+            $linha['fase'] = 'antes';
+        }
+
+        return DB::table('fin_titulo_lembretes')->insertOrIgnore($linha) > 0;
+    }
+
+    private function fecharLinha(object $titulo, string $fase, int $etapa, string $canal, string $status, ?string $motivo, ?int $tarefa): void
+    {
+        DB::table('fin_titulo_lembretes')
+            ->where('business_id', $this->businessId)
+            ->where('titulo_id', $titulo->id)
+            ->where('etapa_dias', $etapa)
+            ->where('canal', $canal)
+            ->when(Schema::hasColumn('fin_titulo_lembretes', 'fase'), fn ($q) => $q->where('fase', $fase))
+            ->update([
+                'status' => $status,
+                'motivo' => $motivo,
+                'enviado_em' => $status === 'enviado' ? now() : null,
+                'tarefa_id' => $tarefa,
+                'updated_at' => now(),
+            ]);
+    }
+
+    private function corpo(object $titulo, string $fase, Contact $contato, string $extra = ''): string
     {
         $vencimento = Carbon::parse($titulo->vencimento)->format('d/m/Y');
         $corpo = $fase === 'antes'
@@ -180,7 +356,7 @@ class ReguaCobrancaJob implements ShouldQueue
                 .'segue em aberto. Se já pagou, desconsidere esta mensagem.';
         $meioDePagar = app(MeioDePagarDoTitulo::class);
 
-        return $corpo.$meioDePagar->paragrafo($meioDePagar->de($this->businessId, $titulo));
+        return $corpo.$extra.$meioDePagar->paragrafo($meioDePagar->de($this->businessId, $titulo));
     }
 
     /** @return array{0: string, 1: ?string} */

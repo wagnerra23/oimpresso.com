@@ -196,18 +196,48 @@ class JobSheet extends Model
         return $this->media()->get();
     }
 
+    /**
+     * Peças da OS por variação. `parts` chega em dois formatos: o Blade grava `[variação => [quantity]]`
+     * e a tela React grava uma lista de `[variation_id, quantity]`. Lendo a posição da lista como se
+     * fosse a variação, a OS mostrava (e a venda cobraria) outra peça, ou nenhuma.
+     *
+     * @return array<int, float>
+     */
+    public function quantidadesDasPecas(): array
+    {
+        $saida = [];
+        foreach ((array) $this->parts as $chave => $peca) {
+            $variacao = (int) ($peca['variation_id'] ?? $chave);
+            $quantidade = self::quantidadeDigitada($peca['quantity'] ?? 0);
+            if ($variacao > 0 && $quantidade > 0) {
+                $saida[$variacao] = ($saida[$variacao] ?? 0.0) + $quantidade;
+            }
+        }
+
+        return $saida;
+    }
+
+    /** O Blade manda "1.500,50"; o React manda 1500.5. Vírgula é decimal, a não ser em "1,500.50". */
+    private static function quantidadeDigitada(mixed $valor): float
+    {
+        $texto = trim((string) $valor);
+        if (str_contains($texto, ',')) {
+            $texto = strrpos($texto, '.') > strrpos($texto, ',')
+                ? str_replace(',', '', $texto)
+                : str_replace(',', '.', str_replace('.', '', $texto));
+        }
+
+        return is_numeric($texto) ? (float) $texto : 0.0;
+    }
+
     public function getPartsUsed()
     {
         $parts = [];
-        if (! empty($this->parts)) {
-            $variation_ids = [];
-            $job_sheet_parts = $this->parts;
-
-            foreach ($job_sheet_parts as $key => $value) {
-                $variation_ids[] = $key;
-            }
-
-            $variations = Variation::whereIn('id', $variation_ids)
+        $quantidades = $this->quantidadesDasPecas();
+        if ($quantidades !== []) {
+            // Tier 0 (ADR 0093): `variations` não tem business_id; o dono é o produto.
+            $variations = Variation::whereIn('id', array_keys($quantidades))
+                                ->whereIn('product_id', fn ($q) => $q->select('id')->from('products')->where('business_id', $this->business_id))
                                 ->with(['product_variation', 'product', 'product.unit'])
                                 ->get();
 
@@ -216,7 +246,7 @@ class JobSheet extends Model
                 $parts[$variation->id]['variation_name'] = $variation->full_name;
                 $parts[$variation->id]['unit'] = $variation->product->unit->short_name;
                 $parts[$variation->id]['unit_id'] = $variation->product->unit->id;
-                $parts[$variation->id]['quantity'] = $job_sheet_parts[$variation->id]['quantity'];
+                $parts[$variation->id]['quantity'] = $quantidades[$variation->id];
             }
         }
 

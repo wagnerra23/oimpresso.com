@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Console\Commands;
 
 use App\Business;
+use App\Contracts\Financeiro\AntecedenciaDoLembrete;
 use Illuminate\Console\Command;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 
@@ -45,7 +46,7 @@ class GenerateInvoicesCommand extends Command
     protected $signature = 'rb:generate-invoices
         {--business= : business_id (default: todos businesses ativos)}
         {--date= : Y-m-d pra simular "hoje" (default: hoje real)}
-        {--lead-days=0 : antecipação em dias (default: 0)}
+        {--lead-days= : antecipação em dias (default: a do primeiro lembrete da régua da empresa; 0 com a régua desligada)}
         {--dry-run : não escreve nada — só reporta o que faria}
         {--detail : log detalhado por subscription processada}';
 
@@ -55,7 +56,7 @@ class GenerateInvoicesCommand extends Command
     {
         $businessOpt = $this->option('business');
         $date        = $this->option('date');
-        $leadDays    = (int) ($this->option('lead-days') ?? 0);
+        $leadOpt     = $this->option('lead-days');
         $dryRun      = (bool) $this->option('dry-run');
         $detail      = (bool) $this->option('detail');
 
@@ -70,6 +71,8 @@ class GenerateInvoicesCommand extends Command
         $rows = [];
 
         foreach ($bizIds as $bizId) {
+            // US-FIN-071: com lembrete antes do vencimento, a fatura (e o título) nasce a tempo dele.
+            $leadDays = $leadOpt !== null && $leadOpt !== '' ? (int) $leadOpt : $this->antecedenciaDaRegua($bizId);
             $stats = $service->run($bizId, $date !== null && $date !== '' ? (string) $date : null, $dryRun, $leadDays);
             $totals['generated'] += $stats['generated'];
             $totals['skipped']   += $stats['skipped'];
@@ -104,5 +107,13 @@ class GenerateInvoicesCommand extends Command
         ));
 
         return $totals['errors'] > 0 ? 1 : 0;
+    }
+
+    /** Financeiro ausente ou régua desligada = 0: a fatura sai no próprio vencimento. */
+    private function antecedenciaDaRegua(int $businessId): int
+    {
+        return app()->bound(AntecedenciaDoLembrete::class)
+            ? app(AntecedenciaDoLembrete::class)->antecedencia($businessId)
+            : 0;
     }
 }

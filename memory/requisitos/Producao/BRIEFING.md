@@ -3,7 +3,7 @@ id: requisitos-pcp-briefing
 module: Producao
 status: em-construcao
 status_nota: "PCP construído desde a ADR 0431 (2026-10-15): tabelas pcp_*, 7 telas Inertia (6 abas + Ficha da OS) e contratos Pest; nasce desligado (pacote producao_module default false) e sem cliente piloto ligado"
-updated_at: "2026-11-16"
+updated_at: "2026-12-21"
 ---
 
 # BRIEFING — Produção (PCP) · em construção
@@ -44,6 +44,8 @@ donos da OS; as ordens deles aparecem no quadro da Produção.
   isolamento entre empresas nas tabelas que faltavam (lote 5.1, #10653); vitest das regras de
   tela (filtro, link da Ficha, quantidade no apontamento, erro do Painel) no job Frontend
   (lote 5.2, #10716).
+- **Da compra ao consumo (2026-12-21):** a Ficha da OS ganhou "Conferir material" (papel do PCP) e
+  "Apontar esta OS" (UC-PCOSF-14); antes a rota de conferir existia e nenhuma tela a chamava.
 - **Requisitos:** o [SPEC](SPEC.md) teve as âncoras reconciliadas com o código em 2026-11-05
   (lote 6a). Operação (chaves, fila, comandos) no [RUNBOOK](RUNBOOK.md).
 - **Ligado para quem:** ninguém por padrão. O pacote `producao_module` nasce `default => false`

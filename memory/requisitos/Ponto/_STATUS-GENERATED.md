@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 20 |
+| US no SPEC | 22 |
 | CU no SDD | 14 |
 | Telas (.tsx) | 26 |
 | Telas com `casos.md` | 26 |
-| UC declarados | 168 |
-| UC com teste que os cita | 167 |
+| UC declarados | 177 |
+| UC com teste que os cita | 176 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -68,6 +68,10 @@ authority: generated
 | UC-CFGIDX-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-CFGIDX-04 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-CFGIDX-05 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-CFGIDX-06 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-CFGIDX-07 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGREP-01 | Configuracoes/Reps | 🧪 aguarda veredito da lane |
 | UC-CFGREP-02 | Configuracoes/Reps | 🧪 aguarda veredito da lane |
 | UC-CFGREP-03 | Configuracoes/Reps | 🧪 aguarda veredito da lane |
@@ -81,6 +85,7 @@ authority: generated
 | UC-COLIDX-03 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-04 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-05 | Colaboradores/Index | 🧪 aguarda veredito da lane |
+| UC-COLIDX-06 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-CONF-01 | Conformidade | 🧪 aguarda veredito da lane |
 | UC-CONF-02 | Conformidade | 🧪 aguarda veredito da lane |
 | UC-CONF-03 | Conformidade | 📝 sem_teste |
@@ -94,6 +99,9 @@ authority: generated
 | UC-ESCF-01 | Escalas/Form | 🧪 aguarda veredito da lane |
 | UC-ESCF-02 | Escalas/Form | 🧪 aguarda veredito da lane |
 | UC-ESCF-03 | Escalas/Form | 🧪 aguarda veredito da lane |
+| UC-ESCF-04 | Escalas/Form | 🧪 aguarda veredito da lane |
+| UC-ESCF-05 | Escalas/Form | 🧪 aguarda veredito da lane |
+| UC-ESCF-06 | Escalas/Form | 🧪 aguarda veredito da lane |
 | UC-ESCIDX-01 | Escalas/Index | 🧪 aguarda veredito da lane |
 | UC-ESCIDX-02 | Escalas/Index | 🧪 aguarda veredito da lane |
 | UC-ESCIDX-03 | Escalas/Index | 🧪 aguarda veredito da lane |
@@ -134,6 +142,7 @@ authority: generated
 | UC-INTCRE-02 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-03 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-04 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
+| UC-INTCRE-05 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTEDT-01 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-02 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-03 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |

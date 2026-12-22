@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 30 |
 | CU no SDD | 16 |
-| Telas (.tsx) | 8 |
-| Telas com `casos.md` | 10 |
-| UC declarados | 235 |
-| UC com teste que os cita | 229 |
+| Telas (.tsx) | 9 |
+| Telas com `casos.md` | 11 |
+| UC declarados | 245 |
+| UC com teste que os cita | 239 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -53,7 +53,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | US-FISCAL-026 | `todo` | IBS/CBS na DPS da NFS-e nacional — **Legal** |
 | US-FISCAL-027 | `todo` | NFS-e em município fora do padrão nacional — **Legal** |
 | US-FISCAL-028 | `todo` | SPED EFD-ICMS/IPI blocos D e K — **P2** |
-| US-FISCAL-029 | `todo` | MDF-e e CT-e no módulo novo — **P2** |
 | US-FISCAL-031 | `todo` | Split payment (LC 214/2025) e EFD-Reinf — **P3** |
 
 ## UC por status
@@ -288,6 +287,16 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FSPED-15 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSPED-16 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSPED-17 | Sped | 🧪 aguarda veredito da lane |
+| UC-FTX-01 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-02 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-03 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-04 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-10 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-11 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-12 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-13 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-14 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-15 | Transporte | 🧪 aguarda veredito da lane |
 | UC-MOTOR-377 | Dfe | 🧪 aguarda veredito da lane |
 | UC-TRB-05 | Nfe | 📝 sem_teste |
 | UC-TRB-13 | Nfe | 📝 sem_teste |

@@ -34,12 +34,14 @@ import ServiceOrderItemRow, {
 } from './_components/ServiceOrderItemRow';
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
+import CampoCliente, { type ClienteOpcao } from './_components/CampoCliente';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 /** Rótulo de cada campo, na ordem do formulário — alimenta o resumo de erros do topo. */
 const ROTULOS_CAMPOS: Record<string, string> = {
   vehicle_id: 'Veículo',
+  contact_id: 'Cliente',
   status: 'Status',
   mileage_at_service: 'KM na entrada',
   entered_at: 'Entrada',
@@ -53,6 +55,7 @@ const ROTULOS_CAMPOS: Record<string, string> = {
 interface ServiceOrder {
   id: number;
   vehicle_id: number;
+  contact_id: number | null;
   transaction_id: number | null;
   status: string;
   mileage_at_service: number | null;
@@ -78,6 +81,7 @@ interface Props {
   order: ServiceOrder;
   vehicles: Vehicle[];
   statuses: Record<string, string>;
+  contacts?: ClienteOpcao[];
 }
 
 function toLocalInput(value: string | null): string {
@@ -100,7 +104,7 @@ function formatBRL(value: number | string | null | undefined): string {
   return toFloat(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) {
+export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts = [] }: Props) {
   // OS no fluxo de etapas e ainda não concluída: concluir só pela ação do fluxo (UC-OED-16).
   const concluirSoPeloFluxo = order.current_stage_id != null && order.status !== 'concluida';
   // Sheet abre por default (rota /edit dedicada); fechar volta pra Show ou Producao
@@ -108,6 +112,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
 
   const { data, setData, put, processing, errors, isDirty } = useForm({
     vehicle_id: String(order.vehicle_id),
+    contact_id: order.contact_id ? String(order.contact_id) : '',
     transaction_id: order.transaction_id ? String(order.transaction_id) : '',
     mileage_at_service: order.mileage_at_service?.toString() ?? '',
     fuel_level_at_entry: order.fuel_level_at_entry?.toString() ?? '',
@@ -293,6 +298,15 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
                 <p className="text-sm text-destructive mt-1">{errors.vehicle_id}</p>
               )}
             </div>
+
+            {order.transaction_id === null && contacts.length > 0 && (
+              <CampoCliente
+                clientes={contacts}
+                valor={data.contact_id}
+                erro={errors.contact_id}
+                onEscolher={(id) => setData('contact_id', id)}
+              />
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div>

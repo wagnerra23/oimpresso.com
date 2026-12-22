@@ -425,3 +425,51 @@ it('UC-DVREG-23 a tela de registrar traz o cliente da venda e o prazo da troca; 
     DB::table('transactions')->where('id', $this->venda['transaction_id'])->update(['transaction_date' => now()->subDays(7)]);
     expect($pagina()['vencido'])->toBeFalse();
 });
+
+it('UC-DVREG-23 a venda da troca abre no balcão só com o caixa aberto; senão em /sells/create; sem poder vender, não abre', function () {
+    $url = function (array $permissoes, ?int $caixaNaEmpresa) {
+        $user = dstUsuario($this->bizId, array_merge(['access_sell_return', 'access_all_locations'], $permissoes));
+        if ($caixaNaEmpresa !== null) {
+            DB::table('cash_registers')->insert([
+                'business_id' => $caixaNaEmpresa, 'user_id' => $user->id, 'status' => 'open',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        dstComo($this, $user);
+        $manifest = public_path('build-inertia/manifest.json');
+        $res = $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->get("/vendas/devolucoes/venda/{$this->venda['transaction_id']}");
+        $res->assertStatus(200);
+
+        return json_decode($res->getContent(), true)['props']['troca']['venda_url'];
+    };
+
+    expect($url(['sell.create', 'direct_sell.access'], $this->bizId))->toBe('/pos/create')
+        ->and($url(['sell.create', 'direct_sell.access'], null))->toBe('/sells/create')
+        // Tier 0: caixa aberto noutra empresa não conta.
+        ->and($url(['sell.create', 'direct_sell.access'], $this->outroBizId))->toBe('/sells/create')
+        ->and($url(['sell.create'], null))->toBeNull()
+        ->and($url([], null))->toBeNull();
+});
+
+it('UC-DVREG-28 a lista de vendas diz se o usuário pode devolver; sem a permissão o registro é 403', function () {
+    $linha = function (array $permissoes) {
+        dstComo($this, dstUsuario($this->bizId, array_merge(['direct_sell.view', 'access_all_locations'], $permissoes)));
+        $res = $this->withHeaders(dstJson())->get('/sells-list-json?per_page=100');
+        $res->assertStatus(200);
+
+        return collect($res->json('data'))->firstWhere('id', (int) $this->venda['transaction_id']);
+    };
+
+    expect($linha(['access_sell_return'])['pode_devolver'])->toBeTrue()
+        ->and($linha(['access_own_sell_return'])['pode_devolver'])->toBeTrue()
+        ->and($linha([])['pode_devolver'])->toBeFalse();
+
+    // Ainda como quem não pode: a rota recusa e nada é gravado.
+    $antes = DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count();
+    dstConcluir($this, [dstDevolver($this->linhaP, 1)])->assertStatus(403);
+    expect(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count())->toBe($antes);
+});

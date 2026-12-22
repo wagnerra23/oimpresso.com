@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 owner: wagner
 related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
 last_run: "2026-12-21"
-last_run_ci: "revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
+last_run_ci: "2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
 # Casos de Uso & Aceite — Emitir NFS-e (`/nfse/emitir`)
@@ -108,6 +108,21 @@ Nunca biz=4.
 - **Fonte:** Anexo VII da NFS-e Nacional (AnexoVII-IndOp_IBSCBS, documentação RTC em gov.br/nfse): grupo 0301, serviço prestado fisicamente sobre a pessoa (LC 214/2025, art. 11, III); 030101 no estabelecimento do prestador, 030102 fora dele (decisão de [W] para o Fisio). XSD v1.01 (`TSRTCCodIndOp`).
 - **Aceite:** Dado a empresa com cIndOp padrão 030101 · Quando emite marcando "Atendimento domiciliar" (tela ou `atendimento_domiciliar=true` em `POST /nfse/transactions/{tx}/emitir`) · Então a DPS sai com cIndOp 030102, válida no XSD oficial, e a configuração da empresa continua 030101; sem marcar, sai 030101. Com cIndOp fora do grupo 0301 ou sem classificação RTC, o interruptor não aparece e o flag não muda nada.
 - **Teste:** `Modules/NFSe/Tests/Feature/NfseAtendimentoDomiciliarTest.php` (sem banco) · `Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php` (`montarPayload`, MySQL)
+- **Status: 🧪**
+
+## UC-NFSEM-08 · A prévia da NFS-e traz só a parte de serviço da venda · `must` `[V0]` `[T0]`
+
+- **Persona:** financeiro da gráfica, com a OS entregue: a peça sai em NF-e e a instalação em NFS-e.
+- **Fonte:** US-NFE-069 · UC-FLX-27 (venda separada) — a mesma `parteServico` que `POST /nfse/transactions/{tx}/emitir`
+  já usa com `separada=true`.
+- **Aceite:** Dado a venda de 650,00 de peça + 350,00 de instalação · Quando abre
+  `/nfse/emitir?transaction_id=X&separada=1` · Então valor 350,00, descrição e código LC 116 vêm do serviço, e o painel
+  mostra o total da venda e a parte que vai na nota · Quando a parte não pode sair (sem serviço, natureza a decidir,
+  códigos diferentes, NFS-e já existente) · Então a tela diz por quê, o valor fica em branco e o Emitir trava ·
+  Sem `separada=1`, o valor segue sendo o total da venda · Venda da 99 na URL não traz cliente nem valor.
+  Abrir a tela não grava nada.
+- **Teste:** `tests/Feature/Modules/NFSe/NfseEmitirParteServicoTest.php` (lane `nfse-pest`) · `tests/js/cv-ordem-nfse.test.tsx` ·
+  `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).
 - **Status: 🧪**
 
 ## Fora do contrato por enquanto

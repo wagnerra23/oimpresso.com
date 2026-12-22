@@ -14,7 +14,7 @@ module: Repair
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Repair/**` + `resources/js/Pages/Repair/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 225 arquivos em 18 papéis.
+**Total mapeado:** 228 arquivos em 18 papéis.
 
 ## Controllers — 11
 
@@ -39,11 +39,12 @@ module: Repair
 - [StoreJobSheetRequest.php](../../../Modules/Repair/Http/Requests/StoreJobSheetRequest.php)
 - [UpdateJobSheetRequest.php](../../../Modules/Repair/Http/Requests/UpdateJobSheetRequest.php)
 
-## Services — 3
+## Services — 4
 
 - [IndicadoresOsService.php](../../../Modules/Repair/Services/IndicadoresOsService.php)
 - [KanbanProductionService.php](../../../Modules/Repair/Services/KanbanProductionService.php)
 - [OsDeGarantiaDaDevolucao.php](../../../Modules/Repair/Services/OsDeGarantiaDaDevolucao.php)
+- [VendaDaOs.php](../../../Modules/Repair/Services/VendaDaOs.php)
 
 ## Models / Entities — 3
 
@@ -167,8 +168,9 @@ module: Repair
 - [Show.tsx](../../../resources/js/Pages/Repair/Show.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Status/Index.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela — 2
 
+- [CobrancaDaOs.tsx](../../../resources/js/Pages/Repair/_components/CobrancaDaOs.tsx)
 - [TimelineAtividades.tsx](../../../resources/js/Pages/Repair/_components/TimelineAtividades.tsx)
 
 ## Charters (lei da tela) — 14
@@ -205,9 +207,9 @@ module: Repair
 - [Show.casos.md](../../../resources/js/Pages/Repair/Show.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Status/Index.casos.md)
 
-## Testes (Pest) — 43
+## Testes (Pest) — 44
 
-- 42 em [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
+- 43 em [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
 - 1 em [Modules/Repair/Tests/Support/](../../../Modules/Repair/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

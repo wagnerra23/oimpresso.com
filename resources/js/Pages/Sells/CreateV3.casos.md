@@ -315,6 +315,7 @@ Origem: em 2026-11-03, com a flag ligada na empresa 1, a venda OS00135 gravou co
 - **Então** a tela posta em `/pos` o mesmo payload com `status: 'quotation'` (como o `Sells/Create.tsx` manda o orçamento), e o store grava `status` `draft`, `sub_status` `quotation`, `is_quotation` 1, com o mesmo total — 156,23 na fixture do UC-V380.
 - O orçamento vai sem pagamento e sem conferir estoque, porque o store não lança pagamento nem baixa estoque de orçamento: o saldo fica em 10. Meio de pagamento que a venda não grava (PIX) não impede o orçamento.
 - A venda nasce em `quote_sent` ("Orçamento enviado"), o estágio do resolver para cotação, com a linha de início no histórico.
+- Gravado, o orçamento fica aberto na própria V3, com PDF e envio (UC-V448).
 - Sem a gravação (preview das outras empresas), o botão só avança o estágio em memória, como antes.
 
 ## UC-V402 · Venda pelo `/pos` sem a marca da V3 continua sem pipeline
@@ -1644,6 +1645,20 @@ Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 
 
 Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a ser arredondados nas casas da empresa ao lançar (antes, sempre 2). Na nota, só muda o número de casas escrito (ex.: qCom "2.0000" vira "2.00" numa empresa de 2 casas); o valor e os totais são os mesmos.
 
+## UC-V426 · "Consultar produto… F3" mostra a categoria do cadastro, gravando
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (render, verde local em 2026-12-17) e `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "completar o F3 (dados reais nessas colunas e um filtro por categoria) e depois tirar o Procurar na lista". Coluna "Categoria" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e uma busca de produto com 2 letras ou mais,
+- **Quando** a busca do `/products/list` devolve os produtos,
+- **Então** a tela pede a categoria desses produtos a `GET /sells/create-v3/categorias-de-produtos` (só leitura, só do business da sessão) e a coluna "Categoria" do F3 mostra o nome do cadastro.
+- **E** produto sem categoria, ou de outra empresa, fica com travessão; a rota não devolve nada de outro business (Tier 0).
+- **E** EAN e código de fábrica seguem com travessão: o cadastro guarda os dois em campos personalizados configurados por empresa, e escolher qual campo é qual depende de decisão de produto.
+
+Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`, que não muda (a tela viva também o usa).
+
 ## UC-V427 · O prazo de pagamento começa no do cliente e o vendedor troca só nesta venda
 
 **Status:** 🧪 — `tests/js/sells-v3-prazo-editavel.test.tsx` (domínio e tela, verde local em 2026-12-17). Sem veredito no manifesto ainda.
@@ -1783,6 +1798,27 @@ Valor: nenhum. Não entram em total nem em estoque.
 
 Valor: nenhum. Não entra em total, comissão nem estoque.
 
+## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
+
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
+
+- **Dado** a venda gravando e as contas do Financeiro da empresa na tela,
+- **Quando** o operador gera as parcelas,
+- **Então** a gaveta mostra "Caixa / conta de destino" com as contas da empresa e "Sem conta de destino"; a tabela e a edição da parcela mostram a conta; o plano de contas segue fora (UC-V408).
+- **Quando** grava uma venda cujo plano fecha no total, em centavos (pagamentos à vista + parcelas recebidas + parcelas a receber = total),
+- **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
+- **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
+- **E** pagamento que chega depois (pela tela da venda, ou baixa no título da venda) quita o título da venda e o que passar dele abate as parcelas seguintes, na ordem, sem perder os vencimentos; o estorno devolve o plano. Parcela que já recebeu baixa no Financeiro fica como está. Na venda de 156,23 em 52,08 · 52,08 · 52,07: a 2ª baixada no Financeiro e depois a 1ª paga pela venda deixam aberto só 52,07 (revisão do [L] no #12891).
+- **E** se o total da venda mudar depois (edição), o plano deixa de valer: o Financeiro volta ao título único, com o total menos o que as parcelas com baixa já levam, e cancela as parcelas sem baixa — a soma dos títulos vivos é sempre o total da venda.
+- **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
+- **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
+- **Então** a tela não grava e diz o motivo, como no UC-V381.
+- Sem as contas na tela (servidor de versão anterior), o plano segue recusado como no UC-V381.
+
+Valor: **sim — Tier 0.** Divide o recebível da venda em títulos. Venda sem parcelas segue byte a byte como antes.
+
 ## UC-V440 · Transformar o rascunho em venda lança o pagamento da tela `[V0]` `[must]`
 
 **Status:** 🧪 — `tests/js/medidas-linha-dominio.test.ts` (3 testes `UC-V440 …`, lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
@@ -1825,3 +1861,73 @@ Valor: a conta do UC-V440. A camisa com 5% em vez de 5,00 em reais daria 142,50 
 - **E** o que a V3 ainda não edita (combo, subunidade, modificador) a própria rota manda para o editor atual, como no UC-V419.
 
 Valor: nenhum além do UC-V440 e do UC-V441.
+
+## UC-V443 · Lançar item pelo cadastro de materiais e acabamentos `[V0]` `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`) e `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-21: *"A V3 deve usar esse cadastro no preço da linha."* O cadastro já existia (`/comunicacao-visual/materiais`, US-COMVIS-002); a V3 multiplicava peças × medida × preço do produto e ignorava mínimo, perda, emenda e acabamento.
+
+- **Dado** um produto em m² ligado a um material ativo da empresa (campo "Produto da venda" do material, UC-CVMAT-06),
+- **Quando** o vendedor lança o item com peças, altura e largura e marca os acabamentos,
+- **Então** o preço por m² sugerido é o do material e a conta vem do servidor (`POST /comunicacao-visual/api/venda/preco-da-linha`), pela mesma `OrcamentoCalculator` do orçamento da Comunicação Visual: área cobrada (perda e mínimo por peça), emenda, acabamentos e total.
+- **E** a janela mostra a conta em português, com área em 3 casas; "Lançar" espera a conta terminar e recusa acabamento sem quantidade.
+- **E** a tabela de preço do cliente, quando tem o produto, vence o preço do material.
+- **E** produto sem material ligado, ou empresa sem o pacote da Comunicação Visual, segue como antes (UC-V417).
+- **E** produto, material e acabamento da empresa 99 não aparecem na 98 nem entram na conta (404 e 422).
+
+Valor (REGRA MESTRE), conta à mão com números fictícios: 2 peças de 1,250 × 1,000 m a 50,00/m² com perda de 5% = 2,625 m² → 131,25; 8 ilhoses a 1,50 = 12,00; linha 143,25; unitário 54,5714 (2,625 × 54,5714 = 143,25).
+
+## UC-V444 · O servidor refaz a conta da linha ao gravar `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`) e `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** uma linha montada pelo cadastro,
+- **Quando** a venda é gravada (`POST /pos` ou `PUT /pos/{id}`, os caminhos de sempre),
+- **Então** o servidor recalcula com a medida, o preço por m² e os acabamentos enviados e confere com a quantidade e o unitário gravados; se não fechar no centavo, a venda inteira volta atrás com o nome do item e o motivo.
+- **E** a linha guarda o retrato da conta (`sell_line_producao.composicao`), o que o servidor calculou, não o que a tela mandou.
+- **E** o piso de preço mínimo compara o preço por m², não o unitário com perda e acabamento.
+
+Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a regra da V3 em m²).
+
+## UC-V445 · O orçamento reaberto mantém o preço do dia `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`) e `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um orçamento gravado e o preço do material alterado depois,
+- **Quando** ele é reaberto em `/sells/{id}/edit-v3` ou vira venda sem mexer na linha,
+- **Então** a linha mantém o preço do dia; só o que é lançado de novo usa o cadastro atual.
+- **E** quantidade e unitário da linha ficam travados, com o motivo no campo (mudar um deles desfaria a conta); o desconto continua livre. Para mudar medida ou acabamento, remove e lança de novo.
+- **E** o detalhe do item mostra a conta (material, área cobrada, acabamentos).
+
+## UC-V446 · PDF do orçamento da venda `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`); o link na tela, em `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** um orçamento (ou rascunho) gravado e reaberto na V3,
+- **Quando** o vendedor clica "PDF do orçamento salvo",
+- **Então** abre `GET /sells/{id}/orcamento.pdf` com cliente, itens, peças, medida e área em 3 casas, acabamentos pelo nome e quantidade, desconto, frete e total, só com valores gravados.
+- **E** o papel não mostra preço por m², perda, mínimo, custo nem a nota interna.
+- **E** venda já fechada, orçamento de outra empresa ou fora do alcance de quem pede dão 404. Nada é enviado ao cliente.
+
+## UC-V447 · Do cadastro à OS, o valor é um só `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** a empresa de teste 98 no modelo de fluxo "gráfica", com dois materiais, dois acabamentos e um roteiro padrão,
+- **Quando** o orçamento é gravado, impresso, reaberto e vira venda,
+- **Então** a conta à mão fecha em todas as etapas: linha 1 = 143,25; linha 2 (3 peças de 0,777 × 0,333 m com mínimo de 0,500 m²) = 1,500 m² × 40,00 + bainha de 6,660 m × 2,00 = 73,32; venda 216,57.
+- **E** o estoque baixa 2,625 e 1,500 m² só quando vira venda; nasce uma OS por item, com medida e acabamentos (UC-PCROT-15).
+- **E** nenhuma nota nasce e nada sai para fora (HTTP, e-mail e notificação conferidos em zero).
+
+## UC-V448 · Orçamento salvo fica na tela, com PDF e envio `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`), `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`) e a T21 da régua. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** a V3 com um orçamento montado,
+- **Quando** o vendedor clica "Salvar como orçamento",
+- **Então** a tela passa a ser a do orçamento gravado (`/sells/{id}/edit-v3`), com "Orçamento salvo", o PDF, "Enviar por WhatsApp", "Copiar link", "Transformar em venda" e "Nova venda".
+- **E** o WhatsApp abre com o texto pronto (cliente, número, empresa, total gravado e o link); quem envia é o vendedor, o sistema não manda nada. Cliente sem celular: ele escolhe o contato. Cliente que não autorizou mensagem: o botão some e a tela diz por quê.
+- **E** o cliente abre `GET /quote/{token}/orcamento.pdf` sem login: o mesmo papel do UC-V446, contado no termômetro da proposta (US-SELL-070). O link vale enquanto for orçamento, como o `/quote/{token}`; depois de virar venda, leva à página da venda.
+- **E** quem não altera venda (`direct_sell.update`), as outras telas de venda e o orçamento que a V3 não reabre voltam à lista de Cotações, como antes. O aviso vale só para o orçamento que acabou de ser gravado: outra venda aberta em seguida vai para o editor dela.
+- **E** token de outro orçamento não existe por id: quem não tem o link recebe 404.

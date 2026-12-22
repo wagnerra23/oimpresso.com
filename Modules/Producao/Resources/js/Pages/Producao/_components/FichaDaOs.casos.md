@@ -5,7 +5,7 @@ irmaos: FichaDaOs.charter.md (lei) · FichaDaOs.tsx (conteúdo, no painel do Qua
 tecnica: Caso de uso = narrativa do PCP + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS por item só tinha rota JSON para Liberar, Refazer e Cancelar; sem tela, a OS de empresa sem sinal mínimo ficava parada em Aguardando liberação.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar o ProducaoFichaOsContratoTest."
 ---
 
@@ -179,6 +179,18 @@ Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-P
 
 Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
 
+## UC-PCOSF-14 · Conferir o material e ir apontar, pela Ficha · `must`
+
+**Dado** uma OS em Aguardando material **Quando** o PCP (`producao.liberar`) toca em "Conferir material" **Então** o
+servidor confere o saldo (UC-PCAGM-04): com o material, a OS vai para Na fila e a Ficha diz "Material conferido"; sem,
+a OS fica e a Ficha diz o que ainda falta e quanto · quem não tem o papel não vê o botão, e a rota recusa (403) ·
+com a OS na fila ou em execução, quem tem etapa aberta nela vê "Apontar esta OS", que abre o Apontamento.
+Até 2026-12-21 a rota existia e nenhuma tela a chamava: a OS só saía da espera por fora do sistema.
+Teste: `tests/js/producao-passagem-material.test.tsx` · `ProducaoFichaOsContratoTest` (`UC-PCOSF-14 …`) ·
+`ProducaoAguardandoMaterialContratoTest` (UC-PCAGM-04) · `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T25).
+
+Status: 🧪 — veredito vem das lanes.
+
 ## UC-PCOSF-12 · A OP aberta ao lado da conversa · `should`
 
 **Dado** uma OS da empresa **Quando** a Jana (ou a pessoa) abre o link da
@@ -192,11 +204,20 @@ Teste: `tests/Browser/Producao/ProducaoTelasBrowserTest.php` (`UC-PCOSF-12 …`,
 
 Status: ⬜ — medição na primeira rodada do CI.
 
+## UC-PCOSF-13 · A Ficha mostra a medida e os acabamentos do item · `must`
+
+**Dado** a OS nascida de uma linha com medida e acabamentos (UC-PCROT-15) **Quando** a Ficha abre **Então** o topo mostra
+peças, altura × largura em 3 casas, área e os acabamentos com a quantidade, sem preço. OS sem esses dados não mostra o bloco.
+Teste: `tests/js/producao-ficha-componente.test.tsx` (vitest) e `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane Sells · MySQL).
+
+Status: 🧪 — vitest passou em 2026-12-21; a parte do servidor ainda sem run.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Refugo e Histórico da OS — fora do lote 3.
 
 ## Trilha do tempo
+- 2026-12-21 · [CC] Medida e acabamentos do item no topo da Ficha (UC-PCOSF-13, US-SELL-087).
 - 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-02 (portões e isolamento da Ficha). O bloco dos cartões do gerente da onda D ficou como estava.
 - 2026-12-14 · [C] O cartão do gerente aparece na Ficha e decide ali mesmo (UC-PCOSF-11, onda D do gerente). Rota nova `producao.ordens.cartoes-do-gerente`.
 - 2026-11-17 · [M+C] `/producao/ordens/{id}` passa a levar ao Quadro com a Ficha aberta no painel (UC-PCOSF-10), com os portões de antes. Os testes da Ficha leem os dados pelo painel do Quadro.

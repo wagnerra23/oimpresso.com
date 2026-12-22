@@ -39,6 +39,8 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - Click pill faz `scrollToSection(id)` smooth scroll + scroll-spy via IntersectionObserver marca pill ativa
 - 4 KPIs gigantes (Itens / Total venda / Pago / Status pgto) com tone semântico rose/emerald/amber
 - 8 campos sempre visíveis: Cliente / Data / Status / Local + Produtos + Pagamentos + Desconto + Notas
+- Cliente novo cadastrado sem sair da venda (painel lateral; botão ou Enter) e já escolhido; a opção some para quem não pode cadastrar, quando o servidor informa (`permissions.criarCliente`) (UC-SCLI-01/02)
+- Cliente que chega pelo link traz crédito, prazo e tabela de preço, como o escolhido na busca (UC-SADI-02)
 - 11 campos colapsáveis em `<details>` "Mais opções" (o 11º é o sinal para liberar a produção, P-026, que vem do cliente) com persist localStorage `oimpresso.sells.create.advanced.open`
 - ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols)
 - PaymentRow split de pagamento + indicador saldo (falta/troco/exato)

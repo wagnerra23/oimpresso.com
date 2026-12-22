@@ -80,6 +80,8 @@ import {
   UNIDADES,
 } from './item-fiscal-dominio';
 import { Lbl, Pill, Sec } from './primitivos';
+import { ResumoDaConta } from './ContaDaGrafica';
+import type { Composicao } from './grafica-dominio';
 import { useCockpit } from './cockpit-portal';
 
 export type LinhaDoItem = {
@@ -94,6 +96,8 @@ export type LinhaDoItem = {
   /** UC-V441: % (padrão) ou R$ por unidade. */
   descTipo?: 'percentual' | 'fixo';
   acr: string;
+  /* Linha montada pelo cadastro de materiais (UC-V445). */
+  composicao?: Composicao | null;
   /* Gravando (UC-V433): o que a linha guarda e o drawer mostra ou edita. */
   dimensoes?: { pecas: number; altura: number | null; largura: number | null; area: number | null } | null;
   executante?: string | null;
@@ -518,8 +522,15 @@ export default function ItemDetalhe({
                   <Texto label="Total deste item" value={brl(totalDaLinha)} />
                 </Grid>
               </Sec>
+              {linha.composicao && (
+                <Sec title="Conta do material e dos acabamentos">
+                  <ResumoDaConta conta={linha.composicao} />
+                </Sec>
+              )}
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                Medidas, quantidade e valores se trocam no lançamento e na tabela de itens.
+                {linha.composicao
+                  ? 'O preço desta linha vem do cadastro de materiais. Para mudar medida, preço ou acabamento, remova o item e lance de novo.'
+                  : 'Medidas, quantidade e valores se trocam no lançamento e na tabela de itens.'}
               </p>
             </Stack>
           )}

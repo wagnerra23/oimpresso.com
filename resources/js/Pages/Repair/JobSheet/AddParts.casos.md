@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "salvar peça não baixa estoque" e "a lista é substituída, não mesclada" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Peças da OS
@@ -77,7 +77,31 @@ last_run: "2026-12-14"
 - **Por que este caso existe, e por que ele pode sair vermelho:** o JSON `parts` guarda `variation_id` cru, e `saveParts` grava o que vier do formulário sem conferir de quem é a peça. Do outro lado, `JobSheet::getPartsUsed()` resolve os nomes com `Variation::whereIn('id', ...)` — e `variations` **não tem** `business_id` (o dono do tenant é `products`), nem escopo global (medido em `app/Variation.php`: zero `addGlobalScope`). Se o isolamento não estiver garantido por outra via, o nome do produto do vizinho aparece na tela.
 - **O que fazemos com o resultado:** este UC foi escrito para **medir**, não para presumir. Se o teste passar, o isolamento existe e fica travado. Se falhar, o `❌` **é o achado** — com recibo — e a correção é decisão [W], não conserto silencioso nesta sessão ([precedência Tier 0](../../../../../memory/proibicoes.md)).
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-05: peça de outro negócio não aparece na OS"*. Mede `getPartsUsed()`, que é a fonte exata do payload `parts` desta tela (o controller o chama e passa por `buildJobSheetPartsPayload`).
-- **Status: ❌** _ACHADO Tier 0 — a peça do negócio vizinho É exibida: `Expecting […] not to contain 134`_
+- **Consertado em 2026-12-21:** `getPartsUsed()` só resolve peça cujo produto é da empresa da OS. Entrou junto com a cobrança das peças (UC-JSP-08), que não pode cobrar nem baixar peça do vizinho; `VendaDaOsContratoTest` prova também esses dois lados.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
+
+## UC-JSP-08 · A venda da OS cobra as peças e baixa o estoque `[V0]`
+- **Persona:** quem entrega o aparelho e espera que a cobrança já traga a peça trocada, sem lançar de novo.
+- **Aceite:** Dado uma OS com serviço de 150 e 3 peças de 20 · Quando ela chega a um status que conclui · Então a venda sai com total 210 (peças 60 nas linhas, serviço 150 no acréscimo "Serviço da OS") **e** o saldo da peça cai 3. OS sem peça segue com o valor de antes.
+- **Preço da peça:** o mesmo de "Adicionar fatura" (UC-S07): grupo de preço do cliente, senão o do local, senão o preço de venda. OS de garantia baixa a peça e não cobra por ela.
+- **Os dois formatos gravados valem:** o Blade grava por variação e esta tela grava uma lista. A lista era lida pela posição, e a OS mostrava outra peça ou nenhuma.
+- **Por que é assim:** decisão [W] 2026-12-21. A tela avisa que o custo estimado deve ter só o serviço, porque peça embutida nele seria cobrada duas vezes.
+- **Teste:** `Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php`, cinco testes *"UC-JSP-08: …"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
+
+## UC-JSP-09 · Reabrir a OS desfaz a venda uma vez só `[V0]`
+- **Persona:** quem concluiu a OS por engano e volta o status.
+- **Aceite:** Dado uma OS concluída com peças · Quando volto para um status aberto · Então a venda é cancelada, as peças voltam ao saldo e o título é cancelado. Concluir de novo cria outra venda e baixa uma vez. Venda com dinheiro recebido fica de pé, sem devolver peça e sem duplicar.
+- **Regressão que defende:** antes a reabertura só marcava a venda e o título antigo seguia aberto; concluir de novo deixava o cliente com duas cobranças.
+- **Teste:** `VendaDaOsContratoTest`, dois testes *"UC-JSP-09: …"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
+
+## UC-JSP-10 · Falta de saldo não impede a cobrança `[V0]`
+- **Persona:** quem usou uma peça que o sistema achava que não tinha.
+- **Aceite:** Dado saldo 1 e uma OS com 3 peças · Quando concluo · Então a venda sai com as 3 e o saldo fica −2; ao reabrir, volta a 1.
+- **Por que é assim:** a peça já está no aparelho do cliente. Travar ou cortar em zero esconderia o erro do estoque, e o estorno devolveria mais do que saiu.
+- **Teste:** `VendaDaOsContratoTest` — *"UC-JSP-10: falta de saldo não impede a cobrança, e reabrir volta ao saldo de antes"*.
+- **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
@@ -85,6 +109,13 @@ last_run: "2026-12-14"
 - **Por que é assim:** o charter declara *"Sem FSM (action não-transitiva)"*; quem transiciona é o `ExecuteStageActionService`, e a trait `GuardsFsmTransitions` bloqueia UPDATE direto em `current_stage_id` ([ADR 0143](../../../../../memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md)).
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-06: salvar peças não altera o estágio FSM da OS"*.
 - **Status: 🧪** _passou no CT 100_
+
+## UC-JSP-07 · Linha sem produto não barra o salvar
+- **Persona:** o técnico que abre a tela, clica "Adicionar peça" e preenche só a linha nova.
+- **Aceite:** Dado a tela com uma linha sem produto · Quando salvo · Então a linha vazia é ignorada e as peças são enviadas, sem o aviso "Selecione um produto.". E: sem nenhuma peça escolhida, o salvar envia a lista vazia (UC-JSP-02).
+- **Por que é assim:** a tela já abre com uma linha vazia e o submit descarta linha sem produto; a validação barrava essa linha e o técnico ficava preso (E2E T19, 2026-12-21).
+- **Teste:** `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx` — *"UC-JSP-07 · linhas sem produto são ignoradas e não barram o salvar"*.
+- **Status: 🧪** _passou no vitest_
 
 ---
 
@@ -96,6 +127,7 @@ last_run: "2026-12-14"
 | 02 | `JobSheetAddPartsContratoTest` | contrato destrutivo da gravação |
 | 03, 05 | `JobSheetAddPartsContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 04 | `JobSheetAddPartsContratoTest` | permissão |
+| 05, 08, 09, 10 | `VendaDaOsContratoTest` | valor, estoque e isolamento da venda da OS |
 
 ## Onde estes casos são provados — e onde **não** são
 
@@ -113,6 +145,9 @@ a ignorá-la. Seguram este arquivo **dois** `[must]` provados vermelhos — o **
 negócio vizinho exibida, Tier 0 · ADR 0093). Consertar mexe no caminho de gravação de peças
 ⇒ **REGRA MESTRE** valor/estoque, decisão [W]. O irmão `Show` entrou (5/5, 29 assertions).
 Até lá, a prova destes UCs é só o CT 100.
+
+**Atualização 2026-12-21:** o UC-JSP-05 foi consertado e é provado pelo `VendaDaOsContratoTest`, que roda na
+`verticais-pest`. Só o UC-JSP-03 (500 no lugar de 404) ainda segura o `JobSheetAddPartsContratoTest` fora dela.
 
 Duas consequências que ficam ditas em vez de descobertas depois:
 
@@ -151,3 +186,7 @@ para comparar a lista de chaves, e re-medido — voltou a acusar. É a família 
 ## Revalidação — 2026-12-14 (usabilidade, só apresentação)
 
 Cabeçalho migrado para o `@/Components/PageHeader` canônico e o "Salvar peças" mostra spinner + "Salvando…". Só apresentação: linhas, quantidade, subtotal/total, payload e endpoint **intactos** (REGRA MESTRE — nada de cálculo tocado); o Status de cada UC segue o do último run no CT 100.
+
+## Revalidação — 2026-12-22 (aviso da cobrança, #12936)
+
+Na tela mudou só o aviso abaixo da lista: linhas, quantidade, total, payload e endpoint intactos. Rodaram com o código do #12936: UC-JSP-05, 08, 09 e 10 na lane `Verticais · MySQL`, e UC-JSP-07 no vitest. **Não rodaram de novo** UC-JSP-01 a 04 e 06, que estão fora da lane: o Status deles segue o do último run no CT 100.

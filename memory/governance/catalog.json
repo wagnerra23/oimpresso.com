@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1448,
-    "edges": 1960,
+    "nodes": 1450,
+    "edges": 1962,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 884,
+      "component": 886,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 893,
+      "hasComponent": 895,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -3412,11 +3412,11 @@
       "desc": "cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
     },
     {
-      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "component",
       "module": "ComunicacaoVisual",
-      "name": "CatalogoController + Services/CatalogoInicial",
-      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+      "name": "CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-pronto, US-COMVIS-002 · UC-CVMAT-01..06, UC-CVCAT-01..04)"
     },
     {
       "id": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
@@ -3550,6 +3550,13 @@
       "module": "ComunicacaoVisual",
       "name": "OsPosCalculoController + Services/PosCalculoDaOs",
       "desc": "US-COMVIS-005)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "desc": "só leitura, US-SELL-087 · UC-V443..445)"
     },
     {
       "id": "component:ComunicacaoVisual/ProtocoloInstalacaoPublicoController",
@@ -4761,6 +4768,13 @@
       "module": "Fiscal",
       "name": "SpedController",
       "desc": "sub-página 7 + gerar() download EFD-ICMS/IPI (atrás de fiscal.sped_simples_only_lock) + POST /sped/trava (bypass só na sessão do superadmin)"
+    },
+    {
+      "id": "component:Fiscal/TransporteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "TransporteController",
+      "desc": "MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
     },
     {
       "id": "component:Fisio/Agenda: tipos de atendimento, atendimentos, bloqueios, lista de espera e regras do agendamento pelo app",
@@ -14255,7 +14269,7 @@
     },
     {
       "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14370,6 +14384,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16068,6 +16088,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/SpedController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
     },

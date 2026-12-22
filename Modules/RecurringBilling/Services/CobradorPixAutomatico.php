@@ -43,8 +43,8 @@ class CobradorPixAutomatico
     {
         $hoje = Carbon::parse($hoje ?? now()->toDateString())->startOfDay();
 
-        // O `rb:generate-invoices` agendado gera a fatura no próprio vencimento (antecedência 0):
-        // ela nunca cairia na janela de 10 a 2 dias. Só as assinaturas com recorrência aprovada
+        // O `rb:generate-invoices` agendado gera a fatura no vencimento, ou só a tempo do lembrete da régua:
+        // ela pode não cair na janela de 10 a 2 dias. Só as assinaturas com recorrência aprovada
         // têm a fatura gerada antes, aqui — as de boleto seguem no calendário de sempre.
         $comMandato = DB::table('rb_subscriptions')
             ->where('business_id', $businessId)

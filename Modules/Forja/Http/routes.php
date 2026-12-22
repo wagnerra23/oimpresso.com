@@ -446,6 +446,9 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // "Decidir eu mesmo" (UC-JUNICA-86): o dono tira a tarefa de quem responde pela área.
+        Route::post('/{tarefa}/pegar', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'pegar'])
+            ->whereNumber('tarefa')->name('forja.motor.pegar');
         // Quem responde por cada área (ADR 0506): só o dono escolhe; a pessoa passa a decidir as tarefas da área.
         Route::post('/responsaveis', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'responsaveis'])
             ->name('forja.motor.responsaveis');

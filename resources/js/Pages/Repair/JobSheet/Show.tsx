@@ -34,6 +34,7 @@ import { Icon } from '@/Components/Icon';
 import EmptyState from '@/Components/shared/EmptyState';
 import { TimelineAtividades } from '../_components/TimelineAtividades';
 import { Inline } from '@/Components/layout';
+import { CobrancaDaOs, type Cobranca } from '@/Pages/Repair/_components/CobrancaDaOs';
 
 interface FsmStage {
   key: string;
@@ -109,6 +110,8 @@ interface Props {
     delete: boolean;
     print: boolean;
   };
+  /** Venda que a entrega gerou → título no Financeiro (UC-JSS-09). */
+  cobranca?: Cobranca & { concluida: boolean };
 }
 
 // Nome de cor que a etapa traz do seed FSM → token semântico do DS (sem paleta crua). Cores sem
@@ -445,7 +448,7 @@ function JobSheetFsmPanel({ jobSheetId, endpoints, inPipelineInitial }: {
   );
 }
 
-export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexos, activities }: Props) {
+export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexos, activities, cobranca }: Props) {
   const statusBadge =
     job_sheet.status && job_sheet.status.name
       ? stageBadge({
@@ -594,6 +597,19 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
                 inPipelineInitial={fsm.in_pipeline}
               />
             </section>
+            {cobranca && (
+              <section className="rounded-lg border bg-card p-4" data-contract="jobsheet-cobranca">
+                <CobrancaDaOs
+                  cobranca={cobranca}
+                  semVenda={
+                    cobranca.concluida
+                      ? 'Esta OS foi concluída e não gerou cobrança.'
+                      : 'A cobrança nasce quando a OS chega ao status de concluída.'
+                  }
+                  semValor="A OS foi concluída sem serviço nem peça a cobrar: a cobrança ficou zerada."
+                />
+              </section>
+            )}
           </aside>
         </div>
       </div>

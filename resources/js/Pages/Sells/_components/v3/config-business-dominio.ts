@@ -126,17 +126,18 @@ export function descontoInicial(config: ConfigVenda): string {
   return config.descontoPadrao.toFixed(2).replace('.', ',');
 }
 
-export type LinhaComPrecoDeVenda = { nome: string; preco: string; precoVenda?: number | null };
+export type LinhaComPrecoDeVenda = { nome: string; preco: string; precoVenda?: number | null; precoBase?: number };
 
 /**
  * Preço mínimo (UC-V390). Com `enable_msp` o Blade valida o preço unitário da linha contra o
  * preço de venda do cadastro (row_edit_product_price_modal.blade.php:14,
  * `data-rule-min-value = pos_unit_price`); sem a regra não há piso nenhum. O desconto da
- * linha é campo à parte e não entra na comparação, como no Blade.
+ * linha é campo à parte e não entra na comparação, como no Blade. Na linha da gráfica (UC-V443) o
+ * unitário leva acabamento e perda, então o que se compara é o preço por m² (`precoBase`).
  */
 export function abaixoDoPrecoMinimo(config: ConfigVenda, itens: LinhaComPrecoDeVenda[]): string | null {
   if (!config.precoMinimo) return null;
-  const abaixo = itens.find((l) => l.precoVenda != null && centavos(parseBR(l.preco)) < centavos(l.precoVenda));
+  const abaixo = itens.find((l) => l.precoVenda != null && centavos(l.precoBase ?? parseBR(l.preco)) < centavos(l.precoVenda));
   return abaixo ? `${abaixo.nome} está abaixo do preço mínimo de venda desta empresa.` : null;
 }
 

@@ -57,6 +57,10 @@ on:
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
       - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
       - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+      - 'database/migrations/2026_12_21_100000_create_sell_parcelas_table.php'  # US-SELL-086 plano de parcelas (V3)
+      - 'Modules/Financeiro/Services/TituloAutoService.php'  # US-SELL-086 um título por parcela
+      - 'Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php'  # US-SELL-086
+      - 'app/Events/PlanoDeParcelasGravado.php'  # US-SELL-086
       - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
       - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
       - 'app/Support/BR/CasasDecimais.php'  # UC-V425
@@ -126,6 +130,10 @@ on:
       - 'Modules/ComunicacaoVisual/Http/Controllers/AppOrcamentoRapidoController.php'  # orçamento rápido (PR 16 propostas-app)
       - 'Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php'
       - 'Modules/ComunicacaoVisual/Services/OrcamentoGravador.php'
+      - 'Modules/ComunicacaoVisual/Services/Venda/**'  # preço da linha da Venda V3 (OrcamentoPorM2JornadaTest)
+      - 'Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php'
+      - 'Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php'
+      - 'app/Contracts/Grafica/**'
       - 'Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php'
       - 'app/Http/Controllers/Api/App/FinanceiroController.php'
       - 'app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php'
@@ -279,6 +287,10 @@ jobs:
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
               - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
               - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+              - 'database/migrations/2026_12_21_100000_create_sell_parcelas_table.php'  # US-SELL-086 plano de parcelas (V3)
+              - 'Modules/Financeiro/Services/TituloAutoService.php'  # US-SELL-086 um título por parcela
+              - 'Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php'  # US-SELL-086
+              - 'app/Events/PlanoDeParcelasGravado.php'  # US-SELL-086
               - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
               - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
               - 'app/Support/BR/CasasDecimais.php'  # UC-V425
@@ -398,6 +410,10 @@ jobs:
               - 'Modules/ComunicacaoVisual/Http/Controllers/AppOrcamentoRapidoController.php'  # orçamento rápido (PR 16 propostas-app)
               - 'Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php'
               - 'Modules/ComunicacaoVisual/Services/OrcamentoGravador.php'
+              - 'Modules/ComunicacaoVisual/Services/Venda/**'  # preço da linha da Venda V3 (OrcamentoPorM2JornadaTest)
+              - 'Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php'
+              - 'Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php'
+              - 'app/Contracts/Grafica/**'
               - 'Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php'
               - 'app/Http/Controllers/Api/App/FinanceiroController.php'
               - 'app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php'
@@ -661,6 +677,7 @@ jobs:
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
+            tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
@@ -701,7 +718,9 @@ jobs:
             tests/Feature/Sells/AppPagamentosEscritaContratoTest.php \
             tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
+            tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
+            tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \
             tests/Feature/Sells/SellsProdutoRepetidoTravaTest.php \
             tests/Feature/Sells/SellsShowItensTextoContratoTest.php \

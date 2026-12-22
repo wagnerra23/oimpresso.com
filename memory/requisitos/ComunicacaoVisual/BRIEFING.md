@@ -17,6 +17,8 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 
 **Capacidades REAIS (existem no código):**
 - **Calculadora de orçamento por m²** (`Index.tsx`): catálogo do business no seletor de material (desde 2026-09-24, #7870), mínimo por peça, perda, emenda e acabamentos no cálculo do servidor (#9852, 2026-10-26), salvar e reabrir, anexar arquivo, custo e margem por peça para quem gerencia materiais.
+- **Cadastro de materiais e acabamentos por empresa** (US-COMVIS-002, tela `/comunicacao-visual/materiais`, 2026-12-06): preço e custo por m², mínimo por peça, perda, bobina e emenda; acabamento por metro, unidade, m² ou fixo. O "Catálogo pronto" cria de uma vez materiais, acabamentos e os produtos em m² ligados; a gráfica só confere os preços (UC-CVCAT-04).
+- **O mesmo cadastro na Venda V3** (US-SELL-087, 2026-12-21): o material ligado a um produto dá o preço da linha, com a conta desta calculadora; o orçamento salvo fica na tela com PDF e WhatsApp do vendedor, e a OS leva medida e acabamentos (UC-V443..V448).
 - **Mandar ao cliente** (US-COMVIS-023, #9860): "Enviar no WhatsApp" gera o link de aceite (7 dias, uma resposta) e abre o WhatsApp do próprio vendedor, já no número do cliente escolhido no orçamento, com a mensagem pronta. O sistema não envia nada. O PDF do orçamento sai na calculadora e pelo link do cliente (UC-CVPDF-01/02).
 - **Aceite pelo link** (`AceitePublico.tsx`): o cliente vê itens e totais gravados, sem custo nem margem, e aceita ou pede ajuste. Aceitar cria a OS; ajuste volta o orçamento a rascunho com o comentário.
 - **OS sem redigitar** (US-COMVIS-020): por "Aprovar e criar OS" ou pelo aceite do cliente, `OrcamentoViraOs` cria `comvis_os` com itens, arquivos e o total do orçamento, sem recalcular.
@@ -26,7 +28,6 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **Pós-cálculo da OS** (US-COMVIS-005, #9994, 2026-10-28): custo orçado × real e as duas margens, em JSON, para quem vê custo. Atrás de `COMVIS_POS_CALCULO_ENABLED`, desligada por padrão. Sem tela.
 - **Apontamento de plotter** (US-COMVIS-004): iniciar/finalizar/cancelar com drift de m², na ficha da OS (`/comunicacao-visual/ordens/{id}`). O pós-cálculo não o usa.
 - **Lista e ficha das OS da gráfica** (`/comunicacao-visual/ordens`): quem opera avança a etapa até "Entregue", que grava a data de conclusão (UC-CVOSL-01..05).
-- **Cadastro de materiais e acabamentos** (US-COMVIS-002, `/comunicacao-visual/materiais`), com botão que carrega o catálogo padrão (UC-CVMAT-01..05, UC-CVCAT-01..03).
 - **Orçamento rápido do app das lojas** (`/api/app/orcamentos`): grava pelo mesmo `OrcamentoGravador` da web.
 - **Multi-tenant Tier 0**: toda Entity com escopo de `business_id`; os serviços que rodam fora de sessão (link público, app, fila) passam a empresa explícita. Em que lane cada teste roda: `node scripts/governance/test-lane-coverage.mjs`.
 
@@ -62,7 +63,7 @@ Medido no código de `origin/main` em 2026-12-06, lendo os arquivos (não houve 
 | 0 | Ligar o módulo para a empresa | ✅ | Pacote `comunicacao_visual_module` em Superadmin › Pacotes (`DataController::superadmin_package`, default desligado); toda rota do grupo exige o pacote (`Http/Middleware/ComunicacaoVisualLiberado.php`). Seis permissões `comvis.*` no perfil (`DataController::user_permissions`). Para a OS entrar no quadro, o pacote `producao_module` também precisa estar ligado (`Modules/Producao/.../DataController.php:29`), e o Producao não tem piloto. |
 | 0b | Menu | ✅ | Orçamento, Ordens, Agenda e Materiais no menu e nas abas (`Http/Controllers/DataController.php`). |
 | 1 | Cadastro do cliente | ✅ | O contato do core serve, e a calculadora escolhe o cliente e grava `contato_id` (UC-CVCLI). |
-| 2 | Catálogo (materiais, acabamentos, máquinas) | ✅ | Tela `/comunicacao-visual/materiais`, com botão para carregar o catálogo padrão na empresa (`CatalogoController`). A empresa nova começa vazia até alguém clicar. Máquina e custo da hora vêm dos postos do `Modules/Producao`. |
+| 2 | Catálogo (materiais, acabamentos, máquinas) | ✅ | Tela `/comunicacao-visual/materiais` desde 2026-12-06 (`CatalogoController`); a empresa recebe os 5 materiais padrão na primeira abertura (UC-CVCAT-01). Desde 2026-12-21 o material se liga ao produto da Venda V3 (UC-CVMAT-06). Máquina/custo da hora vem dos postos do `Modules/Producao`. |
 | 3 | Orçamento por m² | 🟡 | Cálculo no servidor com mínimo por peça, perda e emenda (`OrcamentoCalculator.php:19-26`); salvar, reabrir e anexar arte. Desde 2026-12-11 a tela escolhe acabamentos do catálogo por peça e tem instalação e entrega em campos próprios; o servidor calcula e a tela mostra a área cobrada e a emenda (UC-CVACB-01..05). Altura/NR-35 não existe no orçamento; só aparece como tipo em `OrdemProducao.php:141-142`, tabela que nada grava. |
 | 4 | Aprovação do cliente | 🟡 | Link de aceite sem login, 7 dias, uma resposta (rotas `orcamento-cv/*`, `AceitePublico.tsx`). O botão abre `wa.me` no número do cliente; sem cliente ou sem celular válido, abre sem número (`resources/js/Lib/whatsapp.ts`). PDF do orçamento existe desde 2026-12-11, na calculadora e pelo link do cliente (UC-CVPDF-01/02). |
 | 5 | OS e produção | 🟡 | "Aprovar e criar OS" ou o aceite criam `comvis_os` com itens e arquivos (`Services/OrcamentoViraOs.php`). Com roteiro padrão e o Producao ligado, a OS entra no quadro do PCP. A etapa avança pela lista e pela ficha da OS; o apontamento de plotter fica na ficha. A aprovação de arte por link existe só para a OS do PCP, não para a da CV. |
@@ -84,7 +85,7 @@ Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agen
 | # | Lacuna | Esforço | Dono |
 |---|---|---|---|
 | B1 | ~~Escolher e construir o faturamento da OS~~ construído em 2026-12-07 (#12020), desligado; ligar depende do contador (checklist abaixo) | — | **B** + **C** |
-| B2 | ~~Tela de materiais e acabamentos da empresa~~ feita (UC-CVMAT, UC-CVCAT); o catálogo padrão entra por um botão, não sozinho ao liberar o pacote | — | A |
+| B2 | ~~Tela de materiais e acabamentos da empresa~~ feita (UC-CVMAT, UC-CVCAT); os 5 materiais padrão entram na primeira abertura do módulo (UC-CVCAT-01) e o "Catálogo pronto" entra por um botão (UC-CVCAT-04) | — | A |
 | B3 | ~~Campo de cliente na calculadora e WhatsApp no número dele~~ feito (UC-CVCLI) | — | A |
 | B4 | ~~Fechar a OS e lista das OS da CV~~ feito (UC-CVOSL-01..05) | — | A |
 | B5 | Certificado A1 do cliente e cadastro na prefeitura para a NFS-e de instalação, no município de cada gráfica | fora do sistema | **C** (com B) |

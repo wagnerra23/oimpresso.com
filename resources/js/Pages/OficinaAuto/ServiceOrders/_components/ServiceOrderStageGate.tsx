@@ -14,14 +14,18 @@
 //   - manual → conferência humana (checkbox persistido local). Advisory, não bloqueia.
 //   - `assinatura` (entrega, só quando a empresa exige — US-OFICINA-048) → pendente, abre o
 //     quadro de assinatura abaixo da lista; salvar recarrega o gate.
+//   - `cliente` (etapa que cobra, só quando falta) → leva a Editar OS; nem o gerente libera.
 //
 // CRÍTICO React 19 — useCallback nos handlers. Multi-tenant Tier 0 [ADR 0093]: backend escopa.
 
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from '@inertiajs/react';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline } from '@/Components/layout';
+import { ConfirmarAcaoDialog } from '../../_components/ConfirmarAcaoDialog';
+import { avisoDaCobranca, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 import ServiceOrderSignaturePad from './ServiceOrderSignaturePad';
 
 interface GateRequirement {
@@ -37,6 +41,8 @@ interface ForwardAction {
   label: string;
   is_critical: boolean;
   target_stage: { key: string; name: string; color: string | null } | null;
+  /** Preenchida quando a etapa gera a venda: o avanço pede confirmação com valor e cliente. */
+  cobranca?: PrevisaoDeCobranca | null;
 }
 
 interface GateResponse {
@@ -84,6 +90,8 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
   const [error, setError] = useState<string | null>(null);
   const [executing, setExecuting] = useState(false);
   const [manual, setManual] = useState<Record<string, boolean>>({});
+  // Avanço que cobra o cliente esperando o "sim" (guarda se foi com override).
+  const [aConfirmar, setAConfirmar] = useState<{ override: boolean } | null>(null);
 
   const fetchGate = useCallback(async () => {
     setLoading(true);
@@ -201,6 +209,9 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
   const doneDisplay = items.filter((i) => i.displayOk).length;
   const pct = total > 0 ? Math.round((doneDisplay / total) * 100) : 100;
   const ready = data.satisfied; // só requisitos BLOQUEANTES contam pro servidor
+  const previsao = forward.cobranca ?? null;
+  const avancar = (override: boolean) =>
+    previsao ? setAConfirmar({ override }) : void advance(forward.key, override);
 
   return (
     <div
@@ -295,6 +306,15 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
             ))}
           </ul>
 
+          {items.some((i) => i.key === 'cliente' && !i.ok) && (
+            <Link
+              href={`/oficina-auto/ordens-servico/${serviceOrderId}/edit`}
+              className="mt-2 inline-block text-[11.5px] font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Informar o cliente da OS
+            </Link>
+          )}
+
           {items.some((i) => i.key === 'assinatura' && !i.ok) && (
             <ServiceOrderSignaturePad serviceOrderId={serviceOrderId} onSaved={() => void fetchGate()} />
           )}
@@ -306,7 +326,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
         <button
           type="button"
           disabled={executing}
-          onClick={() => forward && advance(forward.key, false)}
+          onClick={() => avancar(false)}
           className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-success text-sm font-medium text-white transition-colors hover:bg-success/90 disabled:opacity-60"
         >
           {executing ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
@@ -331,7 +351,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
             <button
               type="button"
               disabled={executing}
-              onClick={() => forward && advance(forward.key, true)}
+              onClick={() => avancar(true)}
               className="mt-1.5 inline-flex w-full items-center justify-center gap-1 text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline disabled:opacity-60"
             >
               {executing ? <Loader2 size={12} className="animate-spin" /> : null}
@@ -339,6 +359,22 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
             </button>
           )}
         </>
+      )}
+
+      {previsao && (
+        <ConfirmarAcaoDialog
+          largo
+          aberto={aConfirmar !== null}
+          titulo={`${forward.label}?`}
+          descricao={avisoDaCobranca(previsao)}
+          confirmar={rotuloDaConfirmacao(forward.label)}
+          onConfirmar={() => {
+            const override = aConfirmar?.override ?? false;
+            setAConfirmar(null);
+            void advance(forward.key, override);
+          }}
+          onFechar={() => setAConfirmar(null)}
+        />
       )}
     </div>
   );

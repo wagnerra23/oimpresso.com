@@ -36,7 +36,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20'];
+export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20', 'T21', 'T22'];
 /** Menor caminho com fonte (doc §3): T1 = JTBD da Larissa; nas demais, o mínimo lógico.
  *  T8–T17 = semana da gráfica; a fonte de cada meta está na tabela "T8+" do doc dono.
  *  T18–T20 = jornadas entre telas (tabela "T18+" do doc dono; mapa na §11 do doc dono). */
@@ -44,6 +44,7 @@ export const META_CLIQUES = {
   T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1, T7: 1,
   T8: 8, T9: 2, T10: 2, T11: 4, T12: 5, T13: 8, T14: 1, T15: 1, T16: 5, T17: 4,
   T18: 4, T19: 17, T20: 7,
+  T21: 6, T22: 2, // orçamento por m² na Venda V3 e catálogo pronto (e2e/usabilidade-tarefas/venda-m2-v3.spec.ts)
 };
 export const META_NOTA = 9.75;
 export const QUEDA_MAX = 0.25;
@@ -52,6 +53,12 @@ export const HISTORICO_PADRAO = 'governance/usabilidade-historico.json';
 const MARCA_INI = '<!-- usabilidade-historico:inicio (seção GERADA por scripts/governance/usabilidade-historico.mjs --write-doc; não edite à mão) -->';
 const MARCA_FIM = '<!-- usabilidade-historico:fim -->';
 const MAX_EXECUCOES = 400;
+
+/** T23–T28 = jornadas entre telas de Vendas, Produção e Serviços (tabela "T23+" na §11 do doc dono).
+ *  Bloco à parte: a lista de cima é editada por mais de uma frente ao mesmo tempo. */
+const JORNADAS_TELAS = { T23: 5, T24: 10, T25: 7, T26: 3, T27: 4, T28: 5 };
+Object.assign(META_CLIQUES, JORNADAS_TELAS);
+TAREFAS.push(...Object.keys(JORNADAS_TELAS));
 
 const contar = (v) => (Array.isArray(v) ? v.length : Number(v) || 0);
 const arred = (n) => Math.round(n * 100) / 100;

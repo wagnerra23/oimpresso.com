@@ -5,7 +5,7 @@ title: "BRIEFING — Modules/Compras"
 type: briefing
 module: Compras
 status: em-construcao
-updated_at: "2026-12-17"
+updated_at: "2026-12-21"
 version: 0.4
 owner: W
 ---
@@ -50,6 +50,7 @@ owner: W
 | Teste de cálculo custo/total/estoque (Tier 0) | ✅ E2E na lane de PR, no tenant 98 | `PurchaseCalculoValorEstoqueE2ETest` (US-COM-011) |
 | Isolamento entre empresas no caminho de compra e pedido | ✅ auditoria 2026-11-05, lote 0 | #10425, #10451, #10464, #10476, #10481 |
 | Despesas adicionais e imposto sem alíquota na edição e no detalhe da compra | ✅ editar devolve e soma as 4 despesas (antes salvar as zerava); o detalhe mostra "Impostos da nota" e as despesas | `PurchaseController` + `Purchase/Edit.tsx` + `Purchase/Show.tsx` (UC-PUREDT-09, UC-PURSHW-15) |
+| Da compra à OS que espera o material | ✅ a gaveta da compra lista "OS que usam este material", com link para a Ficha | contrato `OrdensDoMaterial` (UC-CMP-15) |
 
 ## Flags e chaves de ativação
 

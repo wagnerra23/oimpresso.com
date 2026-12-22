@@ -127,10 +127,29 @@ const TOM_DOMINIO: Record<string, SefazTone> = {
   autorizada: 'ok',
   rejeitada: 'bad',
   denegada: 'bad',
-  cancelada: 'ok',
+  // Vermelha como no protótipo (`fxTone`, fiscal-page.jsx): a nota não vale mais.
+  cancelada: 'bad',
   inutilizada: 'warn',
   erro_envio: 'bad',
 };
+
+/**
+ * Situações em que a SEFAZ não aceitou a nota e alguém precisa agir: motivo em vermelho, "ação" na
+ * lista, "Jana sugere" e Retransmitir na gaveta. O mesmo conjunto que o servidor conta em "requerem
+ * ação" (`NfeCockpitController::STATUS_REQUER_ACAO`).
+ */
+const NOTA_RECUSADA = ['rejeitada', 'denegada', 'erro_envio'];
+
+export const notaRecusada = (status: string): boolean => NOTA_RECUSADA.includes(status);
+
+/**
+ * Situações finais: o `cstat` gravado é o de antes delas e não descreve mais a nota. Cancelar só troca
+ * o `status` (o `cstat` segue 100) e inutilizar também (segue o da recusa), então pelo código a
+ * cancelada sairia "Autorizado o uso da NF-e" e a inutilizada, a recusa antiga.
+ */
+const SITUACAO_FINAL = ['cancelada', 'inutilizada'];
+
+export const situacaoFinal = (status: string): boolean => SITUACAO_FINAL.includes(status);
 
 export interface NotaParaPilula {
   cstat: number;
@@ -141,7 +160,9 @@ export interface NotaParaPilula {
 /**
  * Resolve a pílula SEFAZ de uma nota. NUNCA devolve rótulo vazio ou genérico.
  *
- * Ordem de resolução, da mais específica para a mais geral:
+ * Nota cancelada ou inutilizada mostra a própria situação, seja qual for o `cstat` (`situacaoFinal`).
+ *
+ * Nas demais, a ordem vai da mais específica para a mais geral:
  *  1. `cstat` traduzido pela tabela oficial da SEFAZ (prop `sefazCodes`, servida pelo backend);
  *  2. `cstat` presente mas fora da tabela — mostra o status de domínio e mantém o número visível,
  *     para o operador poder buscar o código sem que a tela finja saber o que ele significa;
@@ -151,6 +172,17 @@ export interface NotaParaPilula {
  * respondeu para AQUELA emissão, com o item citado (ex.: "Informado NCM inexistente [nItem:1]").
  */
 export function sefazPill(nota: NotaParaPilula, mapa: SefazCodesMap): SefazCodeMeta {
+  if (situacaoFinal(nota.status)) {
+    const resposta = nota.motivo?.trim();
+    return {
+      tone: TOM_DOMINIO[nota.status] ?? 'warn',
+      label: STATUS_DOMINIO[nota.status] ?? nota.status,
+      hint: nota.status === 'cancelada'
+        ? 'Nota cancelada: não vale mais.'
+        : `Este número não será mais usado.${resposta ? ` Antes disso, a SEFAZ respondeu: ${resposta}` : ''}`,
+    };
+  }
+
   const oficial = nota.cstat > 0 ? mapa[nota.cstat] : undefined;
   const hint = nota.motivo?.trim() || oficial?.hint || '';
 

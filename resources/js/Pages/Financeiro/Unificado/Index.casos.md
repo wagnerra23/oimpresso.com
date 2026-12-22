@@ -10,6 +10,9 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-FUNI-20; os demais UCs não mudam. -->
+
 > ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (G-6) — rascunho da Jana na "Nova conta a pagar".**
 > O [#12700](https://github.com/wagnerra23/oimpresso.com/pull/12700) faz a tela aceitar `?rascunho={id}`: a "Nova conta a pagar" abre preenchida com o que a Jana leu da foto da nota (fornecedor, valor, vencimento, observação), e o Salvar de sempre grava e fecha o rascunho da própria pessoa. Sem `?rascunho` a tela é a mesma de antes. O comportamento é coberto pelo UC-JUNICA-65 (`Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php`), no casos da Tela única da Jana.
 > **Nenhum UC desta tela foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
@@ -763,6 +766,72 @@ e o título de A tem uma tarefa só (com o Crm ligado), não uma por canal.
 
 Status: 🧪
 
+## UC-CRREG-17 · Régua de atraso por etapas: D-3, D+1, D+7, D+15 ligar, D+30 caso do dono · `must`
+
+Fonte: pedido [W] 2026-12-21 (régua de atraso de mensalidade) sobre US-FIN-071/US-FIN-033.
+> Prova: `Modules/Financeiro/Tests/Feature/ReguaAtrasoEtapasContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada com etapas declaradas em `common_settings.financeiro_regua_etapas` (D-3 WhatsApp+e-mail,
+D+1 só WhatsApp, D+7 os dois com o texto que oferece conversar com o financeiro, D+15 `tarefa_ligar` para uma pessoa,
+D+30 `caso_dono`) e um título em aberto **Quando** o job roda duas vezes por dia, de D-10 a D+35 **Então** saem 3
+WhatsApp e 2 e-mails, só nos dias das etapas; em D+15 nasce uma tarefa para a pessoa escolhida e em D+30 uma tarefa
+"Decidir: …" para o dono, nenhuma mensagem ao cliente nelas; nada se repete. Sem etapas declaradas, a régua é a de sempre.
+
+Status: 🧪
+
+## UC-CRREG-18 · Pagou no meio da régua: as etapas seguintes não acontecem · `must`
+
+**Dado** a régua por etapas e o título quitado em D+5 **Quando** o job segue rodando **Então** só ficam D-3 e D+1;
+D+7, D+15 e D+30 não mandam nada nem criam tarefa.
+
+Status: 🧪
+
+## UC-CRREG-19 · Cliente com a regra do dono "não cobrar" fica fora da régua · `must`
+
+**Dado** a régua por etapas e um cliente com a regra do dono "não cobrar" (Forja, contrato `ClientesSemCobranca`)
+**Quando** o job roda **Então** nenhuma mensagem sai, nenhuma tarefa nasce, e cada etapa deixa uma linha `regra_dono`
+`nao_enviado` com motivo `nao_cobrar`, uma vez só.
+
+Status: 🧪
+
+## UC-CRREG-20 · Régua por etapas de uma empresa não toca a outra · `must` Tier 0
+
+**Dado** a mesma régua e o mesmo vencimento na 98 e na 99 **Quando** o job roda só para uma delas **Então** os títulos
+da outra ficam sem nenhuma linha e o WhatsApp só é chamado com a empresa que rodou.
+
+Status: 🧪
+
+## UC-CRREG-21 · `financeiro:regua-medir` mostra quanto segue em aberto em D+10 e D+30 · `must`
+
+**Dado** títulos a receber com vencimento na janela, pagos em dias conhecidos (um estornado, um cancelado, um de outra
+empresa) **Quando** roda `financeiro:regua-medir {business}` **Então** a saída dá, para D+10 e D+30, o número de títulos
+e o % ainda não pagos até aquele dia (baixa estornada ou por perda não conta como pago), sem gravar nada e sem valor.
+
+Status: 🧪
+
+## UC-CRREG-22 · A mensalidade recebe o lembrete de D-3: a fatura nasce a tempo dele · `must`
+
+Fonte: pedido [W] 2026-12-21 (régua de atraso de mensalidade), sobre US-FIN-071 e US-RB-003.
+> Prova dos três: `Modules/Financeiro/Tests/Feature/ReguaDaMensalidadeContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada com etapa D-3 e uma assinatura ativa que vence dia 10 **Quando** o `rb:generate-invoices` e a
+régua rodam todo dia **Então** a fatura e o título nascem no dia 7, com vencimento no dia 10, o lembrete sai no dia 7, e
+o ciclo tem uma fatura só.
+
+Status: 🧪
+
+## UC-CRREG-23 · Sem régua, a fatura sai no próprio vencimento, como sempre · `must` Tier 0
+
+**Dado** a régua ligada na 98 e desligada na 99 **Quando** o gerador roda na 99 **Então** a fatura dela só sai no dia do
+vencimento. Régua só com etapas depois do vencimento também não adianta nada, e a antecedência tem teto de 10 dias.
+
+Status: 🧪
+
+## UC-CRREG-24 · O lembrete da mensalidade leva o Pix ou o boleto da fatura · `must`
+
+**Dado** a fatura da mensalidade com uma cobrança aberta, uma paga e uma de outra empresa com o mesmo número de fatura
+**Quando** o lembrete sai **Então** a mensagem leva só o Pix da cobrança aberta da própria empresa.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
@@ -1177,6 +1246,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
   em `visual-regression.yml`), it("UC-FUNI-19 · …").
 - **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
 - **Status: ⬜** — medição na primeira rodada do CI.
+
+## UC-FUNI-20 · Depois das 21h, a baixa e o título novo usam a data de hoje `[V0]` `[must]`
+- **Persona:** quem fecha o caixa à noite e dá baixa sem mexer na data sugerida.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a baixa ou crio um título · Então a data da baixa, a emissão e o vencimento sugeridos são 20/12.
+- **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { USER_98, USER_FINANCEIRO_98, apareceu, banco, brl, cpfFicticio, entrar, finalizar } from './comum';
 import { Medidor } from './medidor';
 
 // TESTE DE USABILIDADE POR TAREFA REAL — 6 tarefas de cliente, executadas como o usuário faria
@@ -27,54 +27,8 @@ import { Medidor } from './medidor';
 test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
-const USER_98 = 98;
-
-/** Alguém do financeiro da empresa 98 que NÃO é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO). */
-const USER_FINANCEIRO_98 = 98002;
-
-async function entrar(page: Page, destino: string, usuario: number = USER_98): Promise<void> {
-  await page.goto(`/_visreg-login/${usuario}?to=${encodeURIComponent(destino)}`);
-  await page.waitForLoadState('networkidle').catch(() => {});
-  // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
-  const cookies = page.getByRole('button', { name: 'Só essenciais' });
-  if (await cookies.isVisible().catch(() => false)) await cookies.click();
-}
-
-async function finalizar(m: Medidor): Promise<void> {
-  m.concluir();
-  const r = m.gravar();
-  expect(r.concluiu, `${m.id} travou em "${m.travouEm}": ${m.erro}`).toBe(true);
-}
-
-/** CPF fictício gerado com dígitos verificadores válidos (nenhum literal de documento no código). */
-function cpfFicticio(base = '123456789'): string {
-  const dv = (s: string) => {
-    const soma = s.split('').reduce((t, d, i) => t + Number(d) * (s.length + 1 - i), 0);
-    const r = soma % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  const d1 = dv(base);
-  const d2 = dv(base + d1);
-  return `${base}${d1}${d2}`;
-}
-
-/**
- * Espera REAL por um elemento e devolve se ele apareceu. `locator.isVisible({ timeout })` NÃO espera:
- * o Playwright ignora esse timeout e lê a tela na hora (foi assim que a T6 leu a lista antes do
- * `fetch('/sells-list-json')` voltar). Use isto sempre que a decisão do teste depender de algo que
- * carrega depois do clique.
- */
-async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
-  return expect(alvo).toBeVisible({ timeout }).then(
-    () => true,
-    () => false,
-  );
-}
-
 /** Link de aceite gerado na T4; a T7 o abre como o cliente (CI roda com 1 worker, na ordem do arquivo). */
 let linkAceiteT4: string | null = null;
-
-const brl = (s: string | null) =>Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto (Sells/Create)', async ({ page }) => {
@@ -1082,12 +1036,6 @@ test('T17 · Gráfica · financeiro muda o valor e o dono confirma no celular (F
 // NO BANCO (o registro mudou de etapa, a fila esvaziou, a fatura ficou paga) além da tela, e mede o
 // que se perde na passagem: redigitação, contexto perdido e volta (medidor.ts).
 
-/** Lê o banco do runner (php artisan tinker), como o e2e do portal da associada. Só leitura. */
-function banco<T = unknown>(php: string): T {
-  const saida = execFileSync('php', ['artisan', 'tinker', `--execute=echo json_encode(${php});`], { encoding: 'utf8' });
-  return JSON.parse(saida.trim().split('\n').pop() ?? 'null') as T;
-}
-
 // T18 — DECISÕES DO DIA na tela única da Jana (/ia, 1280, o dono). Ela abre com a decisão na conversa,
 // uma por vez (TelaUnica.casos.md UC-JUNICA-11). O dono aprova a 1ª e recusa a 2ª (Depois → Não fazer
 // → motivo) e confere que as duas saíram da fila. Envio desligado (padrão): aprovar só prepara a
@@ -1186,7 +1134,6 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
   const cliente = 'Cliente do Reparo Fictício UX98';
   const serie = `UX98-${Date.now().toString().slice(-6)}`;
   let osId = 0;
-  let osNo = '';
 
   const escolher = async (gatilho: string, opcao: RegExp) => {
     await m.clicar(page.locator(gatilho));
@@ -1231,7 +1178,6 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
       await expect(pecas, 'a OS não salvou nem depois de corrigir').toBeVisible({ timeout: 20_000 });
     }
     osId = Number(page.url().match(/add-parts\/(\d+)/)?.[1] ?? 0);
-    osNo = ((await page.getByRole('heading', { name: /Adicionar peças — OS #/ }).innerText()).match(/#\s*(\S+)/)?.[1]) ?? '';
     await m.conferirContexto('o cliente da OS (a tela de peças não diz de quem é a OS)', page.getByText(cliente));
     await m.clicar(page.getByRole('button', { name: 'Adicionar peça' }));
     const peca = page.getByPlaceholder(/Buscar produto por nome ou SKU/i).last();
@@ -1242,7 +1188,12 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
   });
 
   const coluna = (rotulo: RegExp) => page.locator('section').filter({ has: page.getByRole('heading', { name: rotulo }) }).first();
-  const card = () => page.locator('article').filter({ hasText: osNo || serie }).first();
+  // O cartão do quadro mostra o `code` = nº de série (cai no nº da OS só sem série) —
+  // contrato do ProducaoOficinaController::buildCard. A série é única por execução.
+  // O cartão é um <div draggable role="button"> com aria-label "<code> · <item> · …",
+  // não um <article> (ProducaoOficina/Index.tsx).
+  const noQuadro = (raiz: Page | Locator) => raiz.getByRole('button', { name: new RegExp(`^${serie} · `) });
+  const card = () => noQuadro(page).first();
 
   await m.passo('levar a OS ao quadro e mudar de etapa', async () => {
     const quadro = page.getByRole('link', { name: /Produção|Quadro|Oficina/i }).first();
@@ -1251,14 +1202,14 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
     await expect(card(), 'a OS nova não aparece no quadro').toBeVisible({ timeout: 20_000 });
     const etapaAntes = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
     await m.arrastar(card(), coluna(/diagn/i));
-    await expect(coluna(/diagn/i).locator('article').filter({ hasText: osNo || serie })).toBeVisible({ timeout: 20_000 });
+    await expect(noQuadro(coluna(/diagn/i))).toBeVisible({ timeout: 20_000 });
     const etapaDepois = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
     expect(etapaDepois, 'arrastar no quadro não mudou a etapa no banco').not.toBe(etapaAntes);
   });
 
   await m.passo('entregar ao cliente', async () => {
     await m.arrastar(card(), coluna(/pronto/i));
-    await expect(coluna(/pronto/i).locator('article').filter({ hasText: osNo || serie })).toBeVisible({ timeout: 20_000 });
+    await expect(noQuadro(coluna(/pronto/i))).toBeVisible({ timeout: 20_000 });
     const os = banco<{ concluida: number; pecas: string | null } | null>(
       `DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', 98)`
       + `->where('j.id', ${osId})->select('s.is_completed_status as concluida', 'j.parts as pecas')->first()`,
@@ -1398,7 +1349,8 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
     await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
     if (!(await page.locator('#tomador_nome').inputValue())) await m.digitar(page.locator('#tomador_nome'), 'tomador', cliente);
     if (!(await page.locator('#descricao').inputValue())) await m.digitar(page.locator('#descricao'), 'descrição do serviço', `Mensalidade de suporte UX98 — fatura ${fatura?.numero ?? ''}`);
-    if (!(await page.locator('#valor_servicos').inputValue())) await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '150,00');
+    // O campo é type=number: aceita só ponto decimal (a vírgula o navegador recusa).
+    if (!(await page.locator('#valor_servicos').inputValue())) await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '150.00');
     await expect(page.getByText('Valor líquido', { exact: true })).toBeVisible({ timeout: 10_000 });
     const emitir = page.locator('form button[type="submit"]').filter({ hasText: /Emitir NFSe/i }).first();
     if (await emitir.isEnabled()) m.achado('T20: "Emitir NFSe" está LIGADO neste ambiente — o teste parou na prévia, sem transmitir.');

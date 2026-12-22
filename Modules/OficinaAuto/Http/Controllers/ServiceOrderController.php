@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\Privacy\PiiRedactor;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\OficinaAuto\Entities\OaInspectionItem;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
@@ -477,13 +478,7 @@ class ServiceOrderController extends Controller
         // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
         // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
         // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
-        $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $contacts = \App\Contact::where('contacts.business_id', $businessId)
-            ->onlyCustomers()
-            ->active()
-            ->orderBy('contacts.name')
-            ->limit(500)
-            ->get(['contacts.id', 'contacts.name']);
+        $contacts = $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0));
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
             'vehicles' => $vehicles,
@@ -493,6 +488,17 @@ class ServiceOrderController extends Controller
             // endpoint JSON do quick-add da venda — ADR 0251). Lista estática, sem consulta.
             'vehicleTypes' => VehicleController::vehicleTypes(),
         ]);
+    }
+
+    /** Clientes ativos da empresa para o combobox da Nova OS e da edição (business_id explícito). */
+    private function clientes(int $businessId): \Illuminate\Support\Collection
+    {
+        return \App\Contact::where('contacts.business_id', $businessId)
+            ->onlyCustomers()
+            ->active()
+            ->orderBy('contacts.name')
+            ->limit(500)
+            ->get(['contacts.id', 'contacts.name']);
     }
 
     public function store(StoreServiceOrderRequest $request): RedirectResponse
@@ -723,6 +729,7 @@ class ServiceOrderController extends Controller
                     && (int) $order->transaction->getAttribute('business_id') === (int) $order->business_id
                     ? $this->shapeVendaDerivada($order->transaction)
                     : null,
+                'cobranca' => $this->cobrancaDaOs($order),
                 'urls' => [
                     'show' => '/oficina-auto/ordens-servico/' . $order->id,
                     'edit' => '/oficina-auto/ordens-servico/' . $order->id . '/edit',
@@ -762,7 +769,23 @@ class ServiceOrderController extends Controller
                 'items'     => $itemsPayload,
                 'dvi_items' => $dviPayload,
             ]),
+            'cobranca' => $this->cobrancaDaOs($order),
         ]);
+    }
+
+    /**
+     * Cobrança que a conclusão gerou (UC-OSH-27) e o que falta para existir uma: OS fechada e com
+     * cliente (o da OS ou o dono do veículo, a mesma regra do ServiceOrderObserver).
+     *
+     * @return array<string, mixed>
+     */
+    private function cobrancaDaOs(ServiceOrder $order): array
+    {
+        return app(CobrancaDasVendas::class)->das(auth()->user(), (int) $order->business_id, [$order->transaction_id]) + [
+            'concluida' => in_array($order->status, ['concluida', 'entregue'], true),
+            'entregue' => $order->status === 'entregue',
+            'tem_cliente' => $order->clienteDaCobranca() !== null,
+        ];
     }
 
     public function edit(ServiceOrder $order): Response
@@ -796,6 +819,7 @@ class ServiceOrderController extends Controller
             ]),
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
+            'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
         ]);
     }
 

@@ -60,6 +60,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 // ────────────────────────────────────────────────────────────────
 // TIPOS — espelham SubscriptionIndexPresenter (PHP)
@@ -1439,9 +1440,9 @@ function NewSubscriptionDrawer({
   const defaultNext = useMemo(() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
+    return hojeLocal(d);
   }, []);
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayStr = useMemo(() => hojeLocal(), []);
   // UC-RBSUB-14: com rascunho da Jana, o estado inicial vem dele; sem rascunho, os padrões de sempre.
   const [inicial] = useState(() => formDoRascunho(rascunho, { semPlano: NO_PLAN, dataProxima: defaultNext, hoje: todayStr }));
 

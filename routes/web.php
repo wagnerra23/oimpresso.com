@@ -635,6 +635,10 @@ Route::middleware(['setData'])->group(function () {
     Route::get('/quote/{token}', [SellPosController::class, 'showInvoice'])
         ->middleware('throttle:30,1')
         ->name('show_quote');
+    // UC-V448: o mesmo link do orçamento, no PDF com medidas e acabamentos.
+    Route::get('/quote/{token}/orcamento.pdf', [\App\Http\Controllers\Sells\OrcamentoPdfController::class, 'paraCliente'])
+        ->middleware('throttle:30,1')
+        ->name('show_quote_pdf');
 
     Route::get('/pay/{token}', [SellPosController::class, 'invoicePayment'])
         ->middleware('throttle:30,1')
@@ -989,6 +993,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Ver app/Http/Controllers/SellsV3Controller.php pro racional completo.
     Route::get('/sells/create-v3', [\App\Http\Controllers\SellsV3Controller::class, 'create'])
         ->name('sells.create-v3');
+    // Consulta F3 da V3 (UC-V426): só lê a categoria dos produtos que a busca achou, do business
+    // da sessão. A busca segue no /products/list de sempre, que a tela viva também usa.
+    Route::get('/sells/create-v3/categorias-de-produtos', [\App\Http\Controllers\SellsV3Controller::class, 'categoriasDosProdutos'])
+        ->name('sells.create-v3.categorias');
     // Detalhe do destinatário da V3 (UC-V428): só lê os dados fiscais de um cliente do business
     // da sessão. A busca de clientes segue no /contacts/customers de sempre.
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])
@@ -1033,6 +1041,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sells/{id}/orcamento-link', [\App\Http\Controllers\Sells\OrcamentoAceiteLinkController::class, 'gerar'])
         ->whereNumber('id')
         ->name('sells.orcamento-link');
+    // US-SELL-087 — o orçamento em PDF, com medidas e acabamentos de cada peça. Só leitura.
+    Route::get('/sells/{id}/orcamento.pdf', \App\Http\Controllers\Sells\OrcamentoPdfController::class)
+        ->whereNumber('id')
+        ->name('sells.orcamento-pdf');
     // ADR 0192 Onda 2 follow-up — Editor UI do split de comissão (mecânico/balcão).
     // Endpoint dedicado pra preservar SoC (não cruza com SellPosController::update).
     Route::patch('/sells/{id}/commission-split', [\App\Http\Controllers\SellCommissionSplitController::class, 'update'])
@@ -1093,7 +1105,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class);
+    Route::resource('pos', SellPosController::class)->middlewareFor(['store', 'update'], \App\Http\Middleware\VendaSoDaPropriaEmpresa::class);
 
     Route::resource('roles', RoleController::class);
 

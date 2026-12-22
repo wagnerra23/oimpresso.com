@@ -5,6 +5,7 @@ namespace Modules\Fiscal\Http\Controllers;
 use App\Services\FeatureFlagService;
 use App\Utils\ModuleUtil;
 use Modules\Fiscal\Http\Controllers\DasController;
+use Modules\Fiscal\Http\Controllers\TransporteController;
 use Illuminate\Routing\Controller;
 use Menu;
 
@@ -124,6 +125,13 @@ class DataController extends Controller
             ['business_id' => (int) session('user.business_id')]
         );
 
+        //   /fiscal/transporte → TransporteController::index → fiscal.access + flag da empresa
+        //     (US-FISCAL-029; desligada → 404, então a aba também some)
+        $ver_transporte = (bool) app(FeatureFlagService::class)->isOn(
+            TransporteController::FLAG,
+            ['business_id' => (int) session('user.business_id')]
+        );
+
         $ver_sped = $pode('fiscal.sped.export');
 
         // [W] 2026-12-21: "Fiscal vira uma entrada só com abas" — como no protótipo (`data.jsx`,
@@ -140,6 +148,7 @@ class DataController extends Controller
         $abas = array_values(array_filter([
             $ver_notas ? ['key' => 'nfe', 'label' => 'NF-e · NFC-e', 'href' => '/fiscal/nfe'] : null,
             $ver_nfse ? ['key' => 'nfse', 'label' => 'NFS-e', 'href' => '/fiscal/nfse'] : null,
+            $ver_transporte ? ['key' => 'transporte', 'label' => 'MDF-e · CT-e', 'href' => '/fiscal/transporte'] : null,
             //   /fiscal/eventos → EventosController → fiscal.nfe.view
             $ver_notas ? ['key' => 'fiscal_eventos', 'label' => 'Eventos', 'href' => '/fiscal/eventos'] : null,
             $ver_dfe ? ['key' => 'dfe', 'label' => 'Manifesto DF-e', 'href' => '/fiscal/dfe'] : null,

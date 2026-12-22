@@ -56,6 +56,7 @@ import { brl, fmtBR, parseBR, submitSafe } from './numeros';
 import {
   CONDICOES,
   CONTAS,
+  SEM_CONTA,
   LANCAMENTOS,
   PLANOS,
   dataISO,
@@ -123,6 +124,7 @@ export default function ParcelasDrawer({
   onParcelasChange,
   documentoBase,
   gravando = false,
+  contas,
 }: {
   aberto: boolean;
   onFechar: () => void;
@@ -134,13 +136,19 @@ export default function ParcelasDrawer({
    *  empresa os alimenta, então conta de destino e plano de contas não aparecem nem entram na
    *  parcela. O plano de parcelas inteiro segue recusado na gravação (UC-V381). */
   gravando?: boolean;
+  /** Gravando (UC-V436): nomes das contas do Financeiro da empresa. Com a lista, a conta de destino
+   *  aparece e grava na parcela; sem ela, segue escondida como no UC-V408. */
+  contas?: string[];
 }) {
   const cockpit = useCockpit();
   const [condicao, setCondicao] = useState('18');
   const [quantidade, setQuantidade] = useState('2');
   const [intervalo, setIntervalo] = useState('30');
   const [porMes, setPorMes] = useState(true);
-  const [conta, setConta] = useState(CONTAS[0] ?? '');
+  /* Gravando, só contas reais da empresa; "Sem conta" grava a parcela sem conta de destino. */
+  const comConta = !gravando || contas !== undefined;
+  const opcoesConta = gravando ? [SEM_CONTA, ...(contas ?? [])] : CONTAS;
+  const [conta, setConta] = useState(opcoesConta[0] ?? '');
   const [primeiroVenc, setPrimeiroVenc] = useState(() => dataISO(new Date()));
 
   const cond = useMemo(() => CONDICOES.find((c) => c.id === condicao) ?? CONDICOES[0]!, [condicao]);
@@ -176,7 +184,7 @@ export default function ParcelasDrawer({
         tipo: cond.tipo,
         lanc: LANCAMENTOS[0]!,
         plano: gravando ? '' : PLANOS[0]!,
-        conta: gravando ? '' : conta,
+        conta: conta === SEM_CONTA ? '' : conta,
         /* Gravando (UC-V408) não há número de documento antes de a venda existir: a parcela
            fica só "1/3". O "VD-2026" da cena não era o número de venda nenhuma. */
         doc: documentoBase ? `${documentoBase} ${i + 1}/${qtd}` : `${i + 1}/${qtd}`,
@@ -300,14 +308,14 @@ export default function ParcelasDrawer({
                 </span>
               </label>
             </Inline>
-            {gravando ? (
+            {comConta ? (
+              <div className="min-w-[220px] flex-1">
+                <Escolha label="Caixa / conta de destino" value={conta} onChange={setConta} options={opcoesConta} />
+              </div>
+            ) : (
               <span className="min-w-[220px] flex-1 text-[11.5px] leading-snug text-muted-foreground">
                 Conta de destino e plano de contas ainda não são gravados pela nova venda.
               </span>
-            ) : (
-              <div className="min-w-[220px] flex-1">
-                <Escolha label="Caixa / conta de destino" value={conta} onChange={setConta} options={CONTAS} />
-              </div>
             )}
             <Button type="button" onClick={gerar} className="mt-4">
               Gerar parcelas
@@ -350,7 +358,7 @@ export default function ParcelasDrawer({
                     <th className="border-b border-border px-3 py-2 font-semibold">Valor</th>
                     <th className="border-b border-border px-3 py-2 font-semibold">Vencimento</th>
                     <th className="border-b border-border px-3 py-2 font-semibold">Tipo</th>
-                    {!gravando && <th className="border-b border-border px-3 py-2 font-semibold">Conta</th>}
+                    {comConta && <th className="border-b border-border px-3 py-2 font-semibold">Conta</th>}
                     <th className="border-b border-border px-3 py-2 font-semibold">Documento</th>
                     <th className="border-b border-border px-3 py-2 font-semibold">Situação</th>
                     <th className="w-10 px-3 py-2" />
@@ -382,7 +390,7 @@ export default function ParcelasDrawer({
                         </Inline>
                       </td>
                       <td className="px-3 py-1.5">{p.tipo}</td>
-                        {!gravando && <td className="px-3 py-1.5 text-[11.5px] text-muted-foreground">{p.conta}</td>}
+                        {comConta && <td className="px-3 py-1.5 text-[11.5px] text-muted-foreground">{p.conta || SEM_CONTA}</td>}
                       <td className="px-3 py-1.5 font-mono">{p.doc}</td>
                       <td className="px-3 py-1.5">
                         {/* "recebida 12/08" > "RECEBIDA": a data é o que responde "isso já
@@ -576,19 +584,22 @@ export default function ParcelasDrawer({
               </div>
             </Stack>
 
-            {!gravando && (
+            {comConta && (
               <Stack gap={3}>
-                <Escolha
-                  label="Plano de contas"
-                  value={emEdicao.plano}
-                  onChange={(v) => setEmEdicao({ ...emEdicao, plano: v })}
-                  options={PLANOS}
-                />
+                {/* O plano de contas segue fora da gravação (UC-V408); a conta grava (UC-V436). */}
+                {!gravando && (
+                  <Escolha
+                    label="Plano de contas"
+                    value={emEdicao.plano}
+                    onChange={(v) => setEmEdicao({ ...emEdicao, plano: v })}
+                    options={PLANOS}
+                  />
+                )}
                 <Escolha
                   label="Conta"
-                  value={emEdicao.conta}
-                  onChange={(v) => setEmEdicao({ ...emEdicao, conta: v })}
-                  options={CONTAS}
+                  value={emEdicao.conta || (gravando ? SEM_CONTA : '')}
+                  onChange={(v) => setEmEdicao({ ...emEdicao, conta: v === SEM_CONTA ? '' : v })}
+                  options={opcoesConta}
                 />
               </Stack>
             )}

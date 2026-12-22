@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 47 |
+| US no SPEC | 51 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 28 |
 | Telas com `casos.md` | 28 |
-| UC declarados | 262 |
-| UC com teste que os cita | 261 |
+| UC declarados | 288 |
+| UC com teste que os cita | 287 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -30,13 +30,16 @@ authority: generated
 | `US-ASSOC-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel da associação — **P1** |
 | `US-ASSOC-016` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Associação como empresa própria: dossiê só dela — **P1** |
 | `US-ASSOC-017` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Entrada com a marca VivaFibro — **P1** |
-| `US-ASSOC-018` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Cobrança dos planos VivaFibro — **P1** |
+| `US-ASSOC-018` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Cobrança dos planos VivaFibro — **P1** |
 | `US-ASSOC-019` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Portal do associado: carteirinha e laudo em 6 etapas — **P2* |
+| `US-ASSOC-023` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Dossiê de cada profissão: o paciente visto pela equipe clíni |
 | `US-ASSOC-033` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Vender sozinho: cadastro, cobrança, contratos e segurança (P |
 | `US-ASSOC-040` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Meus exercícios do fisioterapeuta — **P1** |
 | `US-ASSOC-041` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Documentos pela foto e Meus remédios — **P1** |
 | `US-ASSOC-042` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do exame digitado pela pessoa — **P2** |
 | `US-ASSOC-043` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Relatório para a consulta, linha do tempo e meu histórico —  |
+| `US-ASSOC-050` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Colar a tabela de preços do parceiro de uma vez — **P1** |
+| `US-ASSOC-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Descontos agrupados por parceiro — **P2** |
 
 ### Backlog — NÃO é lacuna
 
@@ -51,7 +54,6 @@ authority: generated
 | US-ASSOC-020 | `planned` | Dossiê do paciente na associação: tela, duas camadas e dados que já existem — ** |
 | US-ASSOC-021 | `cancelled` | Atendimentos no dossiê — **P1** |
 | US-ASSOC-022 | `cancelled` | Aposentadoria no dossiê pela LC 142/2013 — **P2** |
-| US-ASSOC-023 | `planned` | Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** |
 
 ## UC por status
 
@@ -119,11 +121,24 @@ authority: generated
 | UC-AMB-62 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-63 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-64 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-65 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-66 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-67 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-68 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-69 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-70 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-71 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-75 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-76 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-77 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-78 | ParaOAssociado | 🧪 aguarda veredito da lane |
 | UC-AMDOC-01 | Public/MeusDocumentos | 🧪 aguarda veredito da lane |
 | UC-AMDOC-02 | Public/MeusDocumentos | 🧪 aguarda veredito da lane |
 | UC-AMDOC-03 | Public/MeusDocumentos | 🧪 aguarda veredito da lane |
 | UC-AMEXT-01 | Public/DaAssociacao | 🧪 aguarda veredito da lane |
 | UC-AMEXT-02 | Public/DaAssociacao | 🧪 aguarda veredito da lane |
+| UC-AMEXT-03 | Public/DaAssociacao | 🧪 aguarda veredito da lane |
+| UC-AMEXT-04 | Public/DaAssociacao | 🧪 aguarda veredito da lane |
 | UC-AMPROF-01 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
 | UC-AMPROF-02 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
 | UC-AMPROF-03 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
@@ -151,6 +166,7 @@ authority: generated
 | UC-ASSOCA-07 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCA-08 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCA-09 | Atividades | 🧪 aguarda veredito da lane |
+| UC-ASSOCA-10 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-00 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-01 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-02 | Documentos | 🧪 aguarda veredito da lane |
@@ -187,6 +203,7 @@ authority: generated
 | UC-ASSOCG-11 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCG-12 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCG-13 | Assembleias | 🧪 aguarda veredito da lane |
+| UC-ASSOCG-14 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-00 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-01 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-02 | Associadas | 🧪 aguarda veredito da lane |
@@ -258,6 +275,7 @@ authority: generated
 | UC-ENT-10 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENT-11 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENT-12 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-13 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-00 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-01 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-02 | EntidadeDossie | 🧪 aguarda veredito da lane |
@@ -285,6 +303,7 @@ authority: generated
 | UC-INICIO-30 | Inicio | 🧪 aguarda veredito da lane |
 | UC-LEIS-01 | Leis | 🧪 aguarda veredito da lane |
 | UC-LEIS-02 | Leis | 🧪 aguarda veredito da lane |
+| UC-LEIS-03 | Leis | 🧪 aguarda veredito da lane |
 | UC-MAPA-01 | Mapa | 🧪 aguarda veredito da lane |
 | UC-MAPA-02 | Mapa | 🧪 aguarda veredito da lane |
 | UC-MAPA-03 | Mapa | 🧪 aguarda veredito da lane |
@@ -319,6 +338,15 @@ authority: generated
 | UC-PARAAS-01 | ParaOAssociado | 🧪 aguarda veredito da lane |
 | UC-PARAAS-02 | ParaOAssociado | 🧪 aguarda veredito da lane |
 | UC-PARAAS-03 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-04 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-05 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-06 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-07 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-08 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-09 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-10 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-11 | ParaOAssociado | 🧪 aguarda veredito da lane |
+| UC-PARAAS-12 | ParaOAssociado | 🧪 aguarda veredito da lane |
 
 ---
 

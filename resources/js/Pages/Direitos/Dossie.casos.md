@@ -5,10 +5,13 @@ irmaos: Dossie.charter.md (lei) · Dossie.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe da associação que acompanha os pedidos do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido que pula etapa perde o protocolo; aviso de perícia sem data ou de negativa sem prazo e sem orientação jurídica faz a pessoa perder o direito; aviso mandado sem o paciente pedir é invasão.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DireitosDossieTelaContratoTest e DireitosPedidosContratoTest."
 related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-008, US-DIREITOS-009]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-DRD-11; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Dossiê de direitos (`/meus-direitos/planos/{id}`)
 
@@ -76,6 +79,12 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-008,
 - **Aceite:** Dado o paciente com plano numa empresa com o pacote · Quando abre as autorizações do app · Então vê a autorização do Direitos, desligada até ele ligar. Sem plano ou sem o pacote · Então ela não aparece e não grava. Finalidade desconhecida não grava. Aceite na 98 não vale na 99, e o plano da 99 é 404 para a 98.
 - **Teste:** `DireitosExportacaoContratoTest` — `UC-DRD-10`.
 - **Status: 🧪**
+
+## UC-DRD-11 · Depois das 21h, protocolo e decisão usam a data de hoje `[must]`
+- **Persona:** a equipe que registra o protocolo à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando mudo a situação para protocolado ou decidido · Então a data sugerida e a máxima são 20/12, e é ela que vai no envio.
+- **Teste:** `tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx` — `UC-DRD-11` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

@@ -114,6 +114,16 @@ return [
         explode(',', (string) env('NFSE_FATURA_RECORRENTE_BIZ', ''))
     ))),
 
+    /**
+     * US-RECURRINGBILLING-003 · boleto automático da mensalidade (`rb:emitir-boletos`): empresas em que
+     * a fatura em aberto recebe boleto sem ninguém clicar. Lista VAZIA = desligada em TODAS, e também
+     * exige `recurringbilling.boleto_da_fatura`. Ligar é decisão [W]: o banco cobra tarifa por boleto.
+     */
+    'boleto_fatura_recorrente_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('RB_BOLETO_AUTOMATICO_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

@@ -35,8 +35,9 @@ Editar Ordem de Servico existente em **modo FOCO** (sem SubNav, Wave 5 PR #1631 
 ## Goals
 
 - **G1.** PageHeader sem tabs ("Editar OS #{id}") em modo FOCO — `subtitle="Atualizar status, datas, observacoes"` + acao `Voltar` ghost.
-- **G2.** Form com 9 campos pre-preenchidos via `useForm`:
+- **G2.** Form com 10 campos pre-preenchidos via `useForm`:
   - `vehicle_id` select (opcoes vindas de `vehicles` prop com plate + secondary_plate + vehicle_type)
+  - `contact_id` combobox de cliente (o mesmo da Nova OS), so enquanto a OS nao tem venda (UC-OED-19)
   - `status` select (opcoes vindas de `statuses` prop FSM canon)
   - `mileage_at_service` input number (KM na entrada)
   - 4 datetime-local: `entered_at`, `expected_completion`, `completed_at`, `delivered_at`
@@ -56,6 +57,7 @@ Editar Ordem de Servico existente em **modo FOCO** (sem SubNav, Wave 5 PR #1631 
 - NAO editar items em batch — uma operacao por vez via Sheet.
 - NAO mudar `vehicle_id` apos OS ter `started_at` registrado (FSM lock — validado server-side, Edit nao impede mas backend rejeita).
 - NAO editar FSM `status` fora do `PipelineStage` (este Edit eh status livre legacy V0 — opera com `statuses` prop generica, nao com FSM transitions oficiais ADR 0143).
+- NAO trocar o cliente depois de faturada: a OS e a cobranca ficariam em nomes diferentes (UC-OED-19).
 - NAO editar `transaction_id` — read-only, auto-faturado pelo `ServiceOrderObserver` ([ADR 0192](../../../../../memory/decisions/0192-auto-faturar-os-venda-jobsheet-observer.md)).
 - NAO adicionar DVI (Digital Vehicle Inspection) inline — DVI vive no drawer `ProducaoOficina`, nao no Edit fullpage.
 - NAO permitir upload de fotos no Edit fullpage — Gap 1 futuro via `HasArquivos` trait dentro do drawer.

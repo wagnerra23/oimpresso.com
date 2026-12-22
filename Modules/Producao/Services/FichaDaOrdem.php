@@ -33,7 +33,7 @@ final class FichaDaOrdem
             ->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'po.transaction_id')->on('t.business_id', '=', 'po.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 't.contact_id')->on('c.business_id', '=', 'po.business_id'))
             ->where('po.business_id', $businessId)->where('po.id', $ordemId)
-            ->first(['po.quantidade', 'po.prazo_prometido', 'p.name as produto', 't.invoice_no', 'c.name as cliente']);
+            ->first(['po.*', 'p.name as produto', 't.invoice_no', 'c.name as cliente']);
 
         $progs = DB::table('pcp_programacoes as pg')
             ->leftJoin('pcp_postos as ps', fn ($j) => $j->on('ps.id', '=', 'pg.posto_id')->on('ps.business_id', '=', 'pg.business_id'))
@@ -62,11 +62,29 @@ final class FichaDaOrdem
             'os' => [
                 'id' => (int) $ordem->id, 'numero' => 'OP '.$ordem->id, 'produto' => $cab?->produto, 'cliente' => $cab?->cliente,
                 'venda' => $cab?->invoice_no, 'quantidade' => $cab?->quantidade,
+                'medidas' => $this->medidas($cab), 'acabamentos' => $cab?->acabamentos ?? null,
+                'tipo_impressao' => $cab?->tipo_impressao ?? null, 'local_aplicacao' => $cab?->local_aplicacao ?? null,
                 'prazo' => $cab?->prazo_prometido !== null ? substr((string) $cab->prazo_prometido, 0, 10) : null,
                 'situacao' => $ordem->currentStage?->key, 'situacao_nome' => $ordem->currentStage?->name,
             ],
             'etapas' => $etapas,
         ];
+    }
+
+    /** "2 peças · 1,000 × 1,250 m (altura × largura) · 2,500 m²", ou null sem medida (UC-PCOSF-13). */
+    private function medidas(?object $cab): ?string
+    {
+        if ($cab === null || ($cab->largura ?? null) === null) {
+            return null;
+        }
+        $n = fn ($v) => number_format((float) $v, 3, ',', '.');
+        $pecas = max(1, (int) $cab->pecas);
+
+        return implode(' · ', array_filter([
+            $pecas.($pecas === 1 ? ' peça' : ' peças'),
+            $cab->altura !== null ? $n($cab->altura).' × '.$n($cab->largura).' m (altura × largura)' : $n($cab->largura).' m',
+            $cab->area !== null && $cab->altura !== null ? $n($cab->area).' m²' : null,
+        ]));
     }
 
     /** @return array{itens: list<array<string, mixed>>, falta: list<array<string, mixed>>} */

@@ -89,25 +89,28 @@ Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/
 
 | Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
 |---|---|---|---|---|---|---|
-| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,4 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 6,1 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
 | T2 | **10** | 9,75 | ✓ | 2 (2) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T3 | **6,75** | 9,75 | 3 | 21 (16) | 12,1 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
-| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 1,9 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 9,3 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T6 | **10** | 9,75 | ✓ | 1 (1) | 0,9 s | → 9 → 9 → 9 → 10 → 10 |
-| T7 | **10** | 9,75 | ✓ | 1 (1) | 2,3 s | → 10 → 10 → 10 → 10 → 10 |
-| T8 | **10** | 9,75 | ✓ | 8 (8) | 2,4 s | → 10 → 10 → 10 → 10 → 10 |
+| T3 | **6,75** | 9,75 | 3 | 21 (16) | 17,6 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
+| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 2,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 9,4 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T6 | **10** | 9,75 | ✓ | 1 (1) | 0,9 s | → 10 → 10 → 10 → 10 → 10 |
+| T7 | **10** | 9,75 | ✓ | 1 (1) | 2,5 s | → 10 → 10 → 10 → 10 → 10 |
+| T8 | **10** | 9,75 | ✓ | 8 (8) | 2,6 s | → 10 → 10 → 10 → 10 → 10 |
 | T9 | **10** | 9,75 | ✓ | 2 (2) | 1,5 s | → 10 → 10 → 10 → 10 → 10 |
 | T10 | **10** | 9,75 | ✓ | 2 (2) | 1,4 s | → 10 → 10 → 10 → 10 → 10 |
 | T11 | **10** | 9,75 | ✓ | 4 (4) | 3,1 s | → 10 → 10 → 10 → 10 → 10 |
-| T12 | **10** | 9,75 | ✓ | 5 (5) | 3,7 s | → 10 → 10 → 10 → 10 → 10 |
-| T13 | **10** | 9,75 | ✓ | 6 (8) | 5,5 s | → 10 → 10 → 10 → 10 → 10 |
-| T14 | **10** | 9,75 | ✓ | 1 (1) | 1,4 s | → 10 → 10 → 10 → 10 → 10 |
-| T15 | **10** | 9,75 | ✓ | 1 (1) | 0,1 s | → 10 → 10 → 10 → 10 → 10 |
-| T16 | **10** | 9,75 | ✓ | 5 (5) | 5,3 s | → 10 → 10 → 10 → 10 → 10 |
-| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 7,5 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T12 | **10** | 9,75 | ✓ | 5 (5) | 4,3 s | → 10 → 10 → 10 → 10 → 10 |
+| T13 | **10** | 9,75 | ✓ | 6 (8) | 5,7 s | → 10 → 10 → 10 → 10 → 10 |
+| T14 | **10** | 9,75 | ✓ | 0 (1) | 0,1 s | → 10 → 10 → 10 → 10 → 10 |
+| T15 | **10** | 9,75 | ✓ | 1 (1) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
+| T16 | **10** | 9,75 | ✓ | 5 (5) | 6,7 s | → 10 → 10 → 10 → 10 → 10 |
+| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 8,5 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T18 | **9,25** | 9,75 | 0,5 | 5 (4) | 15,8 s | → 9,25 → 9,25 → 9,25 → 9,25 → 9,25 |
+| T19 | **4** (não concluiu) | 9,75 | 5,75 | 9 (17) | 41,7 s | → 4 → 4 → 4 → 4 → 4 |
+| T20 | **4** (não concluiu) | 9,75 | 5,75 | 2 (7) | 47,1 s | → 4 → 4 → 4 → 4 → 4 |
 
-Última execução registrada: 2026-12-20T14:50:07Z · `64b9b12af7` · run 50639786931 (schedule) · 367 execução(ões) na série. Distância somada até 9,75: 3,5.
+Última execução registrada: 2026-12-21T19:04:41Z · `03c61fe800` · run 50876270345 (push) · 400 execução(ões) na série. Distância somada até 9,75: 15,5.
 
 Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
 
@@ -367,23 +370,23 @@ de algo **lido na tela**, nunca de uma suposição.
 | Persona | Jornada de ponta a ponta | Passagem | Coberta por |
 |---|---|---|---|
 | Balcão (Larissa, 1280) | cadastra o cliente → vende → consulta a venda e reimprime → recebe o fiado | cadastro do cliente | ✅ T5 |
-| | | cliente recém-cadastrado → venda, sem redigitar | ❌ |
+| | | cliente recém-cadastrado → venda, sem redigitar | ✅ **T23** |
 | | | venda com pagamento misto | ✅ T1 |
 | | | venda → consulta e reimpressão | ✅ T6 |
 | | | venda a prazo → título no Financeiro → baixa do **mesmo** título | ❌ (a T2 baixa um título do seeder, não o da T1) |
-| | | troca ou devolução da venda | ❌ |
+| | | troca ou devolução da venda | ✅ **T24** |
 | Gráfica: vendedor | orçamento → aceite do cliente → OS | orçamento com catálogo | ✅ T4, T8 |
 | | | aceite público → OS aparece para o vendedor | ✅ T7 |
 | Gráfica: PCP e operador | arte → prova → impressão → etapas → instalação | prova da arte → libera a impressão | ✅ T9 → T10 |
 | | | OS etapa por etapa | ✅ T11 |
 | | | ficha da OS → agenda da instalação | ✅ T12 |
-| | | compra de material → consumo na OS | ❌ (a T13 lança a compra, ninguém liga à OS) |
-| Gráfica: financeiro | OS entregue → NFS-e → cobrança | OS entregue → NFS-e da OS, sem redigitar | ❌ (a T14 abre a emissão em branco) |
+| | | compra de material → consumo na OS | ✅ **T25** |
+| Gráfica: financeiro | OS entregue → NFS-e → cobrança | OS entregue → NFS-e da OS, sem redigitar | ✅ **T26** (até a prévia) |
 | | | título vencido → botão de cobrança | ✅ T15 |
 | Oficina (Martinho) | OS do caminhão → peças e mão de obra → etapa → faturar | abrir OS e avançar etapa | ✅ T3 |
-| | | OS concluída → venda ou título | ❌ |
+| | | OS concluída → venda ou título | ✅ **T27** |
 | Reparo (assistência técnica) | recebe o aparelho → abre a OS → registra a peça → muda de etapa → entrega | da recepção à entrega no quadro | ✅ **T19** |
-| | | OS entregue → cobrança do serviço | ❌ |
+| | | OS entregue → cobrança do serviço | ✅ **T28** |
 | Dono decidindo o dia | abre o dia → vê o que espera por ele → decide → confere que saiu da fila | no celular, pelo gerente | ✅ T16 |
 | | | no computador, pela Jana (tela única) | ✅ **T18** |
 | | | valor mudado pelo financeiro espera o dono | ✅ T17 |
@@ -391,10 +394,8 @@ de algo **lido na tela**, nunca de uma suposição.
 | Financeiro: mensalidade | assinatura → fatura → título → baixa → fatura paga → NFS-e da fatura | a jornada inteira, contando redigitação e contexto perdido | ✅ **T20** |
 | | | boleto da fatura → enviado ao cliente | ❌ (nada é enviado em teste) |
 
-**Passagens sem T (9):** cliente novo → venda · venda a prazo → baixa do próprio título · troca ou
-devolução · compra → consumo na OS · OS da gráfica → NFS-e · OS da oficina → faturar · OS do reparo →
-cobrança · decisão aprovada → efeito · boleto → envio. As duas últimas dependem de envio real e ficam
-fora por segurança. As outras sete são candidatas a T.
+**Passagens sem T (3, eram 9):** venda a prazo → baixa do próprio título · decisão aprovada → efeito ·
+boleto → envio. As duas últimas dependem de envio real e ficam fora por segurança.
 
 ### As tarefas novas
 
@@ -403,6 +404,8 @@ fora por segurança. As outras sete são candidatas a T.
 | T18 | Dono (1280) | abrir o dia na Jana, aprovar uma decisão, recusar outra com o motivo, e conferir que as duas saíram da fila (no banco: `aprovada` e `recusada`) | 4 — aprovar 1 + Depois 1 + Não fazer 1 + motivo 1 | `Jana/TelaUnica.casos.md` UC-JUNICA-11 (decidir na conversa, uma por vez) | medido no CI |
 | T19 | Recepção e técnico do reparo (1280) | abrir a OS do aparelho, registrar a peça, levar ao diagnóstico e a pronto no quadro, e conferir na folha que foi entregue | 17 — Nova OS 1 + cliente 1 + marca 2 + aparelho 2 + modelo 2 + salvar 1 + peça 3 + quadro 1 + arrastar ao diagnóstico 1 + arrastar a pronto 1 + abrir o card 1 + abrir a folha 1 | `Repair/JobSheet/Create.casos.md` UC-JSC-03 · `AddParts.casos.md` UC-JSP-01/06 · `ProducaoOficina/Index.casos.md` UC-RPOE-06/07 | medido no CI |
 | T20 | Financeiro (1280) | da assinatura do mensalista à fatura, ao título, à baixa, à fatura paga e à NFS-e da fatura **só até a prévia** | 7 — assinatura 1 + faturas 1 + título 1 + Recebi 1 + Confirmar 1 + voltar à fatura 1 + NFS-e 1 | `RecurringBilling/Index.casos.md` UC-RBSUB-05 · `Faturas/Index.casos.md` UC-RBFAT-08 · US-RB-066 (fatura paga pelo título) | medido no CI |
+| T21 | Vendedor de gráfica (1280) | na Venda V3, orçar lona por medida com ilhós, abrir o PDF, conferir o envio (sem clicar) e virar venda (no banco: total, área de 3 casas e situação) | 6 — produto 1 + ilhós 1 + adicionar 1 + salvar orçamento 1 + PDF 1 + transformar em venda 1 | `Sells/CreateV3.casos.md` UC-V443/V446/V448/V420 | medido no CI |
+| T22 | Gerente de gráfica (1280) | montar o catálogo pronto trocando um preço (no banco: material, produto em m² ligado e o preço digitado) | 2 — abrir 1 + criar 1 | `ComunicacaoVisual/Materiais.casos.md` UC-CVCAT-04 | medido no CI |
 
 **Travas de segurança.** A T18 aprova só o que **não** envia ("Sim, aprovar" ou "Sim, guardar o
 rascunho"): se o botão disser "mandar", o teste para. A T20 nunca clica em "Emitir NFSe", e confere no
@@ -415,6 +418,25 @@ estão ligadas no CI **só para o 98**.
 peças da OS, a fatura `paid` e zero NFS-e. O teste de isolamento passou a abrir também a Jana, o quadro
 do reparo e as faturas com o admin do 99, e confere no banco que o 99 não tem OS, fatura nem decisão
 "UX98".
+
+### Vendas, Produção e Serviços (T23–T28)
+
+Specs em `e2e/usabilidade-tarefas/tarefas2-{vendas,producao,servicos}.spec.ts`; cada frente tem o seu seeder
+(`VisregJornada{Vendas,Producao,Servicos}Seeder`). "Antes" é a 1ª medição, com a tela como estava no `main`.
+
+| # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Antes | Depois |
+|---|---|---|---|---|---|---|
+| T23 | Balcão (1280) | cadastrar a cliente dentro da venda e vender, sem redigitar o nome | 5 — cadastrar 1 + cadastrar e usar 1 + produto 1 + restante em dinheiro 1 + salvar 1 | `Sells/Create.casos.md` UC-S09 | 10 | 10 |
+| T24 | Balcão (1280) | devolver 1 de 5 peças e levar outra com o vale | 10 — ações 1 + devolução 1 + resolução 2 + causa 2 + vale 1 + concluir 1 + produto 1 + salvar 1 | `SellReturn/Ocorrencias/Registrar.casos.md` UC-DVREG-10/12/13/19/23 · UC-SADI-02 | 4 (travou) | 10 |
+| T25 | Compras e produção (1280) | da lona comprada até o consumo lançado na OS que esperava por ela | 7 — compra 1 + OS 1 + conferir material 1 + apontar 1 + etapa 1 + material 1 + baixar 1 | UC-PCAGM-02/04 · UC-FLX-18 | 4 (travou) | 10 |
+| T26 | Financeiro da gráfica (1280) | da OS entregue à NFS-e **só até a prévia**, sem redigitar | 3 — entregues 1 + OS 1 + emitir NFS-e 1 | UC-CVOSL-01 · UC-CVOSF-01 · US-NFSE-009 | 7 | 10 |
+| T27 | Oficina (1280) | concluir a OS do caminhão, gerar a venda e abrir o título | 4 — card 1 + concluir 1 + confirmar 1 + título 1 | `ServiceOrders/Show.casos.md` UC-OSH-09/26 | 7,5 | 10 |
+| T28 | Reparo (1280) | da OS entregue à baixa do título | 5 — concluídas 1 + OS 1 + título 1 + Recebi 1 + confirmar 1 | `Repair/JobSheet/Show.casos.md` UC-JSS-09 | 4 (travou) | 10 |
+
+Notas medidas em ambiente local (mesma máquina do CI: spec, `Medidor`, `calcularNota`); a do CI é a que vale.
+
+**QA de cada uma:** erro, permissão e isolamento 98 × 99, sempre conferindo o banco. A T26 nunca clica em
+"Emitir NFSe". Nada é enviado: sem boleto, PIX, mensagem ou nota.
 
 ### Proposta para [W] decidir (não aplicada)
 
@@ -442,3 +464,5 @@ Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-14 — T17 (valor mudado pelo financeiro espera o dono confirmar no celular, decisão [W]): tarefa nova na semana da gráfica, meta 4 cliques; o financeiro entra com um usuário próprio que não é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO).
 
 2026-12-21 — §11 jornadas entre telas: mapa das jornadas por persona (9 passagens sem T), T18 (decisões do dia na Jana), T19 (reparo da recepção à entrega), T20 (mensalidade até a NFS-e em prévia); medidor conta redigitação, contexto perdido e voltas; proposta (a) T obrigatória para tela nova e (b) catraca a required após 30 runs estáveis (falso-vermelho medido 4,1%, todo da T6/fuso).
+
+2026-12-21 — T21 (orçamento por m² na Venda V3, da medida à venda), em arquivo próprio (`venda-m2-v3.spec.ts`); meta 6 cliques, porque o orçamento salvo fica aberto com PDF e envio. T22 (catálogo pronto da gráfica), meta 2 cliques, no mesmo arquivo. A flag `useV3SellsGravar` passa a ligada na lane, como em produção.

@@ -4,7 +4,7 @@ irmaos: Quotations.charter.md (lei) · Quotations.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: cotação é proposta ao cliente que divide a tabela `transactions` com o rascunho e se distingue só por `sub_status = quotation` — quem vê qual cotação, e de qual empresa, não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 last_run_ci: "UC-QUO-01 3/3 verde no CT 100 (19 assertions, 2026-10-06) — veredito da lane PHP / Pest (Sells · MySQL) pendente deste PR"
 ---
 
@@ -178,6 +178,19 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-QUO-17 · Editar a cotação abre a Venda V3, com as medidas · `must`
+
+**Dado** uma cotação na lista
+**Quando** clico em "Editar" (ou `Enter` na linha)
+**Então** ela abre em `/sells/{id}/edit-v3`, a mesma tela que gravou as medidas e a conta do m²
+**E** o que a V3 ainda não edita, a própria rota manda para o editor atual (como já é no rascunho, UC-V442).
+
+- **Âncora:** US-SELL-081 (o orçamento volta com as medidas) · US-SELL-087 (preço por m² pelo cadastro).
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-QUO-17 …`; no navegador, a T21 de `e2e/usabilidade-tarefas/venda-m2-v3.spec.ts`.
+- **Regressão que defende:** a lista levava ao editor antigo, que não mostra medida nem acabamento e deixava trocar o preço sem refazer a conta.
+
+Status: 🧪
+
 ## Aprovação do orçamento pelo link (US-SELL-074)
 
 Fatia 1: o vendedor gera o link e o serviço monta o que o cliente vê. A página pública, a decisão
@@ -260,3 +273,4 @@ Status: ⬜ (sem verde ainda — o 1º run da lane Sells caiu por fixture do tes
 - 2026-12-06 · [CL] usabilidade PT-01 (lote ux-vendas): esqueleto, erro com retry, cabeçalhos ordenáveis, `/` + J/K/Enter. Casos novos neste arquivo; os UCs anteriores não mudam (mesmos endpoints, mesmos dados).
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), e o corpo da tela saiu do `container mx-auto` (ficava estreito e centralizado; agora usa a largura toda, como as outras telas de Vendas). Só espaçamento; nenhum UC muda. PR #12201.
 - 2026-12-11 · [L+C] revalidação G-6: o cabeçalho da tabela ganhou a faixa `--bg-2` do protótipo (`prototipo-ui/cowork/Wagner/styles.css`, `.vd-aplus-table thead th`), a mesma nas 9 telas de Vendas; antes era da cor das linhas. Só cor de fundo; nenhum UC muda.
+- 2026-12-21 · [W+C] UC-QUO-17: "Editar" e `Enter` abrem `/sells/{id}/edit-v3` (antes `/sells/{id}/edit`). UC-QUO-15 segue valendo com o novo destino.

@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-05-15"
 parent_module: Repair
 related_adrs: [104, 93]
+related_us: [US-REPA-007]
 tier: A
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/os-page.jsx"
@@ -27,6 +28,7 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 - Tabela peças (add/remove rows)
 - Variation lookup (select async)
 - Submit POST → `saveParts`
+- Avisar que as peças entram na venda e saem do estoque quando a OS conclui
 
 ## Non-Goals
 
@@ -49,7 +51,7 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 
 ## Automation Anti-hooks
 
-- ❌ NÃO consome estoque ao salvar parts (consumo via FSM action)
+- ❌ NÃO consome estoque ao salvar parts (a baixa é na conclusão da OS, `VendaDaOs`)
 - ❌ NÃO chama LLM
 
 ## Histórico
@@ -57,3 +59,4 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | Agent W3-E | Inicial |
+| 2026-12-21 | [W+C] | Decisão [W]: a venda da OS soma as peças e baixa o estoque; a tela avisa |

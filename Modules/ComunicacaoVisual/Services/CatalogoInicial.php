@@ -18,7 +18,7 @@ use Modules\ComunicacaoVisual\Database\Seeders\MaterialSeeder;
  *   - roda quando a empresa abre o módulo pela primeira vez (hub ou tela de materiais) com o pacote
  *     ligado — o middleware ComunicacaoVisualLiberado já barrou quem não tem o pacote;
  *   - não roda para o superadmin navegando: ele passa no pacote de qualquer empresa e semearia a
- *     dele "por engano". Para a própria empresa, ele usa o botão "Carregar materiais padrão";
+ *     dele "por engano". Para a própria empresa, ele usa o catálogo pronto (`CatalogoPronto`);
  *   - é idempotente pela HISTÓRIA da empresa: se ela já teve qualquer material (até desativado ou
  *     apagado), nada é recriado. Quem apagou o catálogo padrão não o vê voltar sozinho.
  *

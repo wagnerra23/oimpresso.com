@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 22 |
 | Telas com `casos.md` | 22 |
-| UC declarados | 323 |
-| UC com teste que os cita | 313 |
+| UC declarados | 333 |
+| UC com teste que os cita | 323 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -166,6 +166,7 @@ authority: generated
 | UC-COB-17 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-18 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-19 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-20 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
@@ -213,6 +214,14 @@ authority: generated
 | UC-CRREG-14 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CRREG-15 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CRREG-16 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-17 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-18 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-19 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-20 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-21 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-22 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-23 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-24 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-01 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-02 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-03 | ContasBancarias/Index | 📝 sem_teste |
@@ -405,6 +414,7 @@ authority: generated
 | UC-FUNI-17 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-18 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-19 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-20 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |

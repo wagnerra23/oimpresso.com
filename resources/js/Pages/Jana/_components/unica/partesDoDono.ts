@@ -49,12 +49,13 @@ export function soDoAssunto(p: PartesDoDono, tipos: readonly string[]): PartesDo
   return { ...p, propostas: p.propostas.filter((c) => tipos.includes(c.acao)) };
 }
 
-/** Está com quem responde pela área e ainda não voltou (UC-JUNICA-86). */
-export const comAEquipe = (c: Cartao) => !!c.comQuem && !c.comQuem.voltou;
+/** Está com quem responde pela área: não voltou e o dono não pegou para si (UC-JUNICA-86). */
+export const comAEquipe = (c: Cartao) => !!c.comQuem && !c.comQuem.voltou && !c.comQuem.pegou;
 
 /**
  * O que a Jana mostra ao dono como dele: tira o que está com a equipe, menos o que ele pegou para
- * decidir. O servidor manda tudo (o dono segue vendo tudo, em Tarefas › Com a equipe).
+ * decidir. O servidor manda tudo (o dono segue vendo tudo, em Tarefas › Com a equipe). `pegadas` é
+ * o que ele acabou de pegar, enquanto o servidor grava; depois vem em `comQuem.pegou`.
  */
 export function paraODono(p: PartesDoDono, pegadas: ReadonlySet<number>): PartesDoDono {
   return { ...p, propostas: p.propostas.filter((c) => !comAEquipe(c) || pegadas.has(c.id)) };

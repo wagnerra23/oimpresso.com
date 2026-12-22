@@ -2,11 +2,11 @@
 
 namespace Modules\OficinaAuto\Entities;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\OficinaAuto\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -56,6 +56,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 class Vehicle extends Model
 {
+    use EscopoPorNegocioDaSessao; // Tier 0 ADR 0093
     use LogsActivity; // D7.b LGPD audit trail (Wave 14)
     use SoftDeletes;
 
@@ -99,13 +100,7 @@ class Vehicle extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope('business_id', function (Builder $query) {
-            $businessId = session('user.business_id') ?? session('business.id');
-            if ($businessId !== null) {
-                $query->where('vehicles.business_id', $businessId);
-            }
-        });
-
+        // Escopo por empresa: trait EscopoPorNegocioDaSessao (mesmo filtro, movido para trait).
         static::creating(function (Vehicle $row) {
             if ($row->business_id === null) {
                 $row->business_id = session('user.business_id') ?? session('business.id') ?? 0;

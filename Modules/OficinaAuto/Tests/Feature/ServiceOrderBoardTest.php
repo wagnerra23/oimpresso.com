@@ -333,6 +333,12 @@ it('7. smoke resiliente — fluxo feliz recepcao → pronto_retirada (5 transiç
     $allActions->flatMap(fn ($a) => $a->roles->pluck('role_name'))->unique()
         ->each(fn ($rn) => $u->assignRole($rn));
 
+    // Concluir fatura, e sem cliente a OS não conclui: o dono do veículo é o cliente.
+    Vehicle::withoutGlobalScopes()->whereKey($os->vehicle_id)->update(['contact_id' => DB::table('contacts')->insertGetId([
+        'business_id' => BIZ_BOARD, 'type' => 'customer', 'name' => 'Dono Board Teste', 'mobile' => '',
+        'created_by' => $u->id, 'created_at' => now(), 'updated_at' => now(),
+    ])]);
+
     $service = new ExecuteStageActionService;
     $flow = [
         'iniciar_diagnostico' => 'em_diagnostico',

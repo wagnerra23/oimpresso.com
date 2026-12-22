@@ -88,6 +88,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // (notify, cache, accounting). Não dispara em auto-criação observers.
         $events->listen(TituloCriado::class, [OnTituloCriadoLog::class, 'handle']);
 
+        // UC-V436 — plano de parcelas da Venda V3 gravado → um título por parcela. Síncrono.
+        $events->listen(\App\Events\PlanoDeParcelasGravado::class, [\Modules\Financeiro\Listeners\SincronizarTitulosDoPlanoDeParcelas::class, 'handle']);
+
         self::$paymentgatewayListenersRegisteredOn[$events] = true;
     }
 
@@ -144,6 +147,14 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Contracts\Financeiro\AprovacaoDePagamento::class,
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
+        );
+        // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+
+        // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
+        $this->app->bind(
+            \App\Contracts\Financeiro\AntecedenciaDoLembrete::class,
+            \Modules\Financeiro\Services\ReguaCobrancaConfig::class
         );
 
         // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
@@ -208,6 +219,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\DdaSyncCommand::class,
                 // US-FIN-071 · UC-FLX-29 — régua de cobrança D+1/D+5/D+15 (default OFF por business).
                 \Modules\Financeiro\Console\Commands\ReguaCobrancaCommand::class,
+                // Régua de atraso — % dos títulos ainda em aberto em D+10/D+30, só leitura.
+                \Modules\Financeiro\Console\Commands\ReguaMedirCommand::class,
                 // US-FIN-079 — confirma no banco os pagamentos de título aguardando e baixa os pagos.
                 \Modules\Financeiro\Console\Commands\PagamentosBancoSyncCommand::class,
                 // US-FIN-074 — extrato Pluggy (Open Finance) → fin_extrato_lancamentos.

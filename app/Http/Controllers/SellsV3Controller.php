@@ -8,6 +8,7 @@ use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Sells\AcessoEdicaoVenda;
 use App\Services\Sells\BaseEdicaoVendaV3;
+use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
 use App\BusinessLocation;
@@ -78,6 +79,51 @@ class SellsV3Controller extends Controller
         }
 
         return Inertia::render('Sells/CreateV3', $props);
+    }
+
+    /**
+     * Categoria dos produtos que a busca da venda encontrou — coluna "Categoria" do
+     * "Consultar produto… F3" (UC-V426).
+     *
+     * Só leitura e só do business da sessão. A busca de produtos continua sendo o `/products/list`
+     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa a
+     * categoria, que o `ProductUtil::filterProduct` não seleciona. O `/products/list` não é
+     * editado porque a tela viva (`Create.tsx`) também o usa.
+     *
+     * Entrada: `ids[]` (ids de produto, no máximo 50). Saída: `{ categorias: { <id>: <nome> } }`,
+     * só com os produtos do business que têm categoria; produto de outro business não aparece.
+     */
+    public function categoriasDosProdutos()
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $ids = collect((array) request()->query('ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all();
+
+        if ($businessId <= 0 || $ids === []) {
+            return response()->json(['categorias' => (object) []]);
+        }
+
+        $categorias = DB::table('products')
+            ->join('categories', function ($join) use ($businessId) {
+                $join->on('categories.id', '=', 'products.category_id')
+                    ->where('categories.business_id', '=', $businessId)
+                    ->whereNull('categories.deleted_at');
+            })
+            ->where('products.business_id', $businessId)
+            ->whereIn('products.id', $ids)
+            ->pluck('categories.name', 'products.id');
+
+        return response()->json(['categorias' => (object) $categorias->all()]);
     }
 
     /**
@@ -154,7 +200,12 @@ class SellsV3Controller extends Controller
             ->get();
         ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
         $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
-        $editorAtual = redirect()->action([SellController::class, 'edit'], [$id]);
+        // Recém-gravado que a V3 não reabre vai para a lista, com o aviso de gravação (UC-V448). O aviso é
+        // deste orçamento e só enquanto for orçamento: outra venda aberta em seguida segue para o editor dela.
+        $recemSalvo = (int) session('orcamento_salvo') === (int) $venda->id;
+        $editorAtual = $recemSalvo && (string) $venda->getRawOriginal('status') === 'draft'
+            ? redirect()->action([SellController::class, 'getQuotations'])->with('status', session('status'))
+            : redirect()->action([SellController::class, 'edit'], [$id]);
         if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
             || $temFilhas || $linhas->isEmpty()
             || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
@@ -206,6 +257,9 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
+                'recemSalvo' => $recemSalvo,
+                'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
                 'inicio' => [
                     'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',
                     'descVal' => self::decimalBR($venda->getRawOriginal('discount_amount'), 2),
@@ -372,7 +426,7 @@ class SellsV3Controller extends Controller
      * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
      * medidas de `sell_line_producao`.
      *
-     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null  $medida
+     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}|null  $medida
      * @param  array<string, string>  $nomes  funcionário (id em texto) → nome
      * @return array<string, mixed>
      */
@@ -392,6 +446,7 @@ class SellsV3Controller extends Controller
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
+        $composicao = $medida['composicao'] ?? null;
 
         return [
             'k' => (int) $l->id,
@@ -411,11 +466,14 @@ class SellsV3Controller extends Controller
                 'variationId' => (int) $l->variation_id,
                 'enableStock' => (bool) $produto->enable_stock,
                 'tipoProduto' => (string) $produto->type,
-                'precoVenda' => (float) ($variacao->default_sell_price ?? 0),
+                // Na linha da gráfica o piso é o preço por m² com que ela foi orçada, não o do produto.
+                'precoVenda' => (float) ($composicao['preco_m2'] ?? $variacao->default_sell_price ?? 0),
                 'termo' => $sku !== '' ? $sku : (string) $produto->name,
             ],
             'sellLineId' => (int) $l->id,
             'dimensoes' => $dimensoes,
+            // UC-V445: o retrato do preço da linha da gráfica; com ele a linha não se edita célula a célula.
+            'composicao' => $composicao,
             'executante' => $funcionario !== null ? ($nomes[(string) $funcionario] ?? null) : null,
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
@@ -531,6 +589,8 @@ class SellsV3Controller extends Controller
                 // Seção de pagamento: o Blade só a mostra com sell.payments (sell/create.blade.php:775).
                 'registrarPagamento' => (bool) $user->can('sell.payments'),
             ],
+            // Material da gráfica ligado ao produto (US-SELL-087); null = a linha de m² segue como era.
+            'porMedida' => app(\App\Contracts\Grafica\PrecoPorMedida::class)->catalogo($businessId),
             // Prazo do cliente padrão: o Blade preenche pay_term com o do cliente (sell/create.blade.php:181).
             'prazo' => [
                 'numero' => $cliente['pay_term_number'] ?? null,
@@ -543,7 +603,37 @@ class SellsV3Controller extends Controller
             'etapas' => self::etapasDaVenda($businessId),
             // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
             'funcionarios' => self::funcionarios($businessId),
+            // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
+            'contas' => self::contasDoFinanceiro($businessId),
         ];
+    }
+
+    /**
+     * Contas bancárias do Financeiro (`fin_contas_bancarias`) com o nome do cadastro de contas do
+     * núcleo. `id` é o que a parcela grava; `accountId` é o `accounts.id`, que vai no pagamento da
+     * parcela já recebida. Sem o módulo instalado, lista vazia. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, accountId: int|null, nome: string}>
+     */
+    public static function contasDoFinanceiro(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('fin_contas_bancarias')) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('fin_contas_bancarias as f')
+            ->leftJoin('accounts as a', function ($j) use ($businessId) {
+                $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $businessId);
+            })
+            ->where('f.business_id', $businessId)
+            ->whereNull('f.deleted_at')
+            ->orderBy('f.id')
+            ->get(['f.id', 'f.account_id', 'a.id as conta_nucleo', 'a.name'])
+            ->map(fn ($c) => [
+                'id' => (int) $c->id,
+                'accountId' => $c->conta_nucleo === null ? null : (int) $c->conta_nucleo,
+                'nome' => (string) ($c->name ?? 'Conta ' . $c->id),
+            ])->values()->all();
     }
 
     /**
