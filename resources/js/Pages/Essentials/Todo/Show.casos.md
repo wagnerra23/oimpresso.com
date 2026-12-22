@@ -45,6 +45,14 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php` — `UC-ETDS-04 · …`
 - **Regressão que defende:** exclusão por GET + busca de `Media`/`ToDo` sem `business_id` no `deleteDocument` (ADR 0093).
 
+
+## UC-ETDS-05 · "Docs compartilhados" só abre tarefa minha ou atribuída a mim `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — abre o diálogo de planilhas compartilhadas da tarefa; tarefa de colega que não envolve ele não abre trocando o id.
+- **Aceite:** Dado uma tarefa criada por A e atribuída a B · Quando A ou B pedem `GET /essentials/view-todo-{id}-share-docs` · Então recebem `task_id` e `sheets`. Quando o colega C (nem criador, nem atribuído, sem papel de admin) pede o mesmo id · Então 404. Quando pede o id de uma tarefa de outro tenant criada por ele mesmo · Então 404.
+- **Teste:** `tests/Feature/Essentials/DocumentoTarefaDonoTest.php` — `UC-ETDS-05 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (D13). O `viewSharedDocs` buscava `ToDo` só por `business_id`; agora usa o mesmo `scopedQueryForUser` do `show`.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

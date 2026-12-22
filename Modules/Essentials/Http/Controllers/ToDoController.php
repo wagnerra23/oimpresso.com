@@ -402,12 +402,13 @@ class ToDoController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        $todo = ToDo::where('business_id', $businessId)->findOrFail($id);
+        // Mesmo escopo do show: criador, atribuído ou admin (auditoria Essentials 2026-12-22, D13).
+        $todo = $this->scopedQueryForUser($businessId)->findOrFail($id);
 
         $moduleData = $this->moduleUtil->getModuleData('getSharedSpreadsheetForGivenData', [
             'business_id' => $businessId,
             'shared_with' => 'todo',
-            'shared_id'   => $id,
+            'shared_id'   => $todo->id,
         ]);
 
         $sheets = [];

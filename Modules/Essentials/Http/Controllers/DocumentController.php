@@ -92,6 +92,11 @@ class DocumentController extends Controller
         $this->authorizeAccess($businessId);
 
         $memo = Document::where('business_id', $businessId)->findOrFail($id);
+        // Mesma regra do download: só o autor ou quem recebeu o compartilhamento lê o
+        // corpo do memo (auditoria Essentials 2026-12-22, D4).
+        if (! $this->podeAcessar($memo)) {
+            abort(403);
+        }
 
         return response()->json([
             'id'          => $memo->id,
@@ -143,23 +148,9 @@ class DocumentController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        $userId = auth()->user()->id;
-        $roleId = optional(User::find($userId)->roles()->first())->id;
-
         $document = Document::where('business_id', $businessId)->findOrFail($id);
-        $creator  = $document->user_id;
 
-        $hasShareAccess = DocumentShare::where('document_id', $id)
-            ->where(function ($query) use ($userId, $roleId) {
-                $query->where(function ($q) use ($userId) {
-                    $q->where('value_type', 'user')->where('value', $userId);
-                })->orWhere(function ($q) use ($roleId) {
-                    $q->where('value_type', 'role')->where('value', $roleId);
-                });
-            })
-            ->exists();
-
-        if ($userId !== $creator && ! $hasShareAccess) {
+        if (! $this->podeAcessar($document)) {
             abort(403);
         }
 
@@ -170,6 +161,33 @@ class DocumentController extends Controller
     }
 
     // ------------------------------------------------------------------------
+
+    /**
+     * Autor do documento, ou usuário/papel com quem ele foi compartilhado. Regra única de
+     * `show` (corpo do memo) e `download` (arquivo); o `$document` já vem da empresa da sessão.
+     */
+    protected function podeAcessar(Document $document): bool
+    {
+        $userId = (int) auth()->user()->id;
+        if ((int) $document->user_id === $userId) {
+            return true;
+        }
+
+        $roleId = optional(User::find($userId)->roles()->first())->id;
+
+        return DocumentShare::where('document_id', $document->id)
+            ->where(function ($query) use ($userId, $roleId) {
+                $query->where(function ($q) use ($userId) {
+                    $q->where('value_type', 'user')->where('value', $userId);
+                });
+                if ($roleId !== null) {
+                    $query->orWhere(function ($q) use ($roleId) {
+                        $q->where('value_type', 'role')->where('value', $roleId);
+                    });
+                }
+            })
+            ->exists();
+    }
 
     protected function fetchByType(int $businessId, int $userId, ?int $roleId, string $type): array
     {
