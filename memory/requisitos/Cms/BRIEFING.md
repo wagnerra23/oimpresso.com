@@ -54,7 +54,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Multi-tenant isolation slug | ❌ **GAP P0** | `MultiTenantSlugIsolationTest.php` (skipped até US-CMS-002) |
 | Multi-tenant site_details | ❌ **GAP P0** | `SiteHomeMultiTenantTest.php` (skipped até US-CMS-003) |
-| CRUD admin React (MWART) | ❌ | Blade legacy ainda — US-CMS-004 |
+| CRUD admin React (MWART) | 🟡 | Lista e drawer de criar/editar em React, sem Blade desde 2026-12-22; falta parte das Configurações do site (`?legado=1`) — US-CMS-004 |
 | Page builder drag-drop | ❌ | US-CMS-010 backlog |
 
 ## Diferenciais vs concorrentes
