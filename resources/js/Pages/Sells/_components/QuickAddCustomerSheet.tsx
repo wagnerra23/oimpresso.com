@@ -156,6 +156,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
       // Inertia-aware response retorna redirect — não cai aqui porque mandamos
       // X-Requested-With: XMLHttpRequest (sem X-Inertia → branch JSON puro).
       const data = await res.json().catch(() => ({}));
+      // O cadastro que falha no servidor responde 200 com { success: false, msg }: nada foi salvo.
+      if (data?.success === false) {
+        setErrors({ msg: data?.msg || 'Não foi possível cadastrar. Tente novamente.' });
+        setSaving(false);
+        return;
+      }
       const created = data?.data ?? data;
       const newId = Number(created?.id ?? 0);
       if (!newId) {
@@ -189,12 +195,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
           </SheetTitle>
           <SheetDescription asChild>
             <p className="mt-1 text-xs text-muted-foreground">
-              Cadastro rápido. Endereço completo, IE e regime ficam em <i>/contacts</i>.
+              Cadastro rápido. Endereço, IE e regime ficam no cadastro do cliente.
             </p>
           </SheetDescription>
         </header>
 
-        <form onSubmit={submit} className="flex-1 overflow-y-auto p-5 space-y-4 text-[13px]">
+        <form id="quickadd-cliente" noValidate onSubmit={submit} className="flex-1 overflow-y-auto p-5 space-y-4 text-[13px]">
           {errors.msg && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">
               {errors.msg}
@@ -294,11 +300,6 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
               )}
             </div>
           </div>
-
-          <p className="text-[11px] text-muted-foreground pt-2">
-            Cliente é criado com tipo <b>customer</b>. Outros campos (endereço, IE,
-            regime tributário) podem ser preenchidos depois em <i>/contacts</i>.
-          </p>
         </form>
 
         <footer className="border-t border-border px-5 py-3 flex items-center justify-end gap-2">
@@ -312,8 +313,8 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
             Cancelar
           </Button>
           <Button
-            type="button"
-            onClick={submit}
+            type="submit"
+            form="quickadd-cliente"
             disabled={saving || !firstName.trim()}
             data-testid="quickadd-submit"
           >

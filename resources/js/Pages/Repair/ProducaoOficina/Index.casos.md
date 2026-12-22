@@ -5,10 +5,15 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "0 UC executado — o trio nasce neste PR e o teste é Pest Browser (CI-only). Veredito pendente do step E2E de render · Repair/ProducaoOficina em visual-regression.yml."
 ---
 
+> ℹ️ **`last_run` 2026-12-14 → 2026-12-21 (G-6): "Abrir #venda" passa a abrir a venda.** O botão da gaveta
+> disparava `oimpresso:open-venda` e só a lista de Vendas escutava; agora o quadro escuta e vai a `/sells/{id}`.
+> Conferido contra o diff: é um ouvinte novo, sem mudar colunas, cards, filtros, gaveta nem endpoint, então os
+> UCs desta tela ficam como estavam. **Nenhum UC foi reexecutado aqui.**
+>
 > ℹ️ **`last_run` 2026-11-30 → 2026-12-14 (G-6): UC-RPOE-06 deixa de ser caracterização.** O card ficou
 > operável por teclado (`role="button"`, `tabIndex=0`, Enter/Espaço abre, Alt+←/→ move de coluna pelo mesmo
 > `handleDrop` do arrasto, `aria-keyshortcuts`) e o teste foi **invertido** como o próprio caso mandava. O drawer

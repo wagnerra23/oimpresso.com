@@ -227,3 +227,34 @@ it('UC-SPRE-06 · a origem válida é gravada só na venda da própria empresa; 
         expect(DB::table('transactions')->where('id', $alheia)->value('origem'))->toBeNull();
     }
 });
+
+it('UC-SCLI-02 · /sells/create diz se o usuário pode cadastrar cliente', function () {
+    $abrir = function (array $permissoes) {
+        $id = DB::table('users')->insertGetId([
+            'first_name' => 'SCLI', 'username' => 'scli_'.uniqid(), 'password' => bcrypt('ci'),
+            'business_id' => $this->bizId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $user = User::findOrFail($id);
+        foreach (array_merge(['direct_sell.access', 'access_all_locations'], $permissoes) as $permissao) {
+            Permission::findOrCreate($permissao, 'web');
+            $user->givePermissionTo($permissao);
+        }
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $business = \App\Business::findOrFail($this->bizId);
+        $business->date_format = 'd/m/Y';
+        $business->time_format = 24;
+        $this->actingAs($user);
+        session(['user.business_id' => $this->bizId, 'user.id' => $user->id, 'business' => $business]);
+        $manifest = public_path('build-inertia/manifest.json');
+        $resposta = $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        ])->get('/sells/create');
+        $resposta->assertStatus(200);
+
+        return $resposta->json('props.permissions.criarCliente');
+    };
+
+    expect($abrir([]))->toBeFalse()
+        ->and($abrir(['customer.create']))->toBeTrue();
+});

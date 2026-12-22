@@ -130,6 +130,8 @@ export interface SellsCreatePageProps {
     editDiscount: boolean;
     editPrice: boolean;
     maxDiscount?: number | null;
+    /** false = a busca de cliente não oferece "Cadastrar"; ausente (balcão) = oferece, e o servidor decide. */
+    criarCliente?: boolean;
   };
   posSettings: Record<string, unknown>;
   subType: string | null;
@@ -1046,7 +1048,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   }, [data, draftKey]);
 
   // postMessage: recebe contato criado na aba de cadastro (/contacts/create-page).
-  const [forcedCustomer, setForcedCustomer] = useState<{ id: number; text: string } | null>(null);
+  const [forcedCustomer, setForcedCustomer] = useState<CustomerSearchResult | null>(null);
 
   // UC-S07 — o cliente da OS entra pelo MESMO caminho de quando o operador o escolhe:
   // contato, prazo, endereço e — se o cliente tiver grupo de preço — a reprecificação.
@@ -1055,8 +1057,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     prefill?.avisos?.forEach((aviso) => toast.warning(aviso));
     const clienteInicial = osOrigem?.cliente ?? prefill?.cliente ?? null;
     if (!clienteInicial) return;
+    // O cliente vai INTEIRO para a busca: ela chama `handleCustomerSelect` de novo ao recebê-lo, e só
+    // com id e nome o crédito dele (UC-SADI-02) e o sinal voltavam a zero logo depois de abrir.
     handleCustomerSelect(clienteInicial as unknown as CustomerSearchResult);
-    setForcedCustomer({ id: clienteInicial.id, text: clienteInicial.text });
+    setForcedCustomer(clienteInicial as unknown as CustomerSearchResult);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
@@ -1259,6 +1263,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               onSelect={handleCustomerSelect}
               onClear={handleCustomerClear}
               forcedValue={forcedCustomer}
+              podeCadastrar={props.permissions.criarCliente !== false}
             />
             <p className="text-xs text-muted-foreground">
               Digite ≥2 caracteres pra buscar. Limpe pra voltar ao cliente padrão.

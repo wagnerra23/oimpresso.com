@@ -41,6 +41,7 @@ Nunca biz=4.
 | UC-NFSD-05 | Nota cancelada mostra quando foi cancelada | should | charter Goals (pós-emissão) · US-NFSE-006 | `NfseShowTelaTest` | 🧪 |
 | UC-NFSD-06 | O detalhe diz o ambiente do provedor da empresa | should | charter Mission (*"resolve o destino de uma nota"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
 | UC-NFSD-08 | Detalhe e emissão entram na moldura do Fiscal (abas, aba NFS-e ativa) só com o Fiscal liberado | must | `Index.charter.md` Mission 2026-12-21 · protótipo `fiscal-page.jsx` (FxShell) | `NfseIndexTelaTest` | 🧪 |
+| UC-NFSD-09 | Na 1ª requisição depois do login, nota de outra empresa não abre, não baixa e não cancela | must `[T0]` | charter Non-Goals (*"NÃO acessa nota de outro tenant"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
 
 ## UC-NFSD-01 · O id da URL só resolve nota do business da sessão · `must` `[T0]`
 
@@ -112,6 +113,18 @@ Nunca biz=4.
 - **Teste:** `NfseIndexTelaTest` — *"UC-NFSD-08 · o detalhe e a emissao entram na moldura do Fiscal so com o Fiscal liberado"*
   (mede a prop; o desenho do FxShell é o mesmo componente das abas do Fiscal).
 - **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate. Vale também para `Emitir.tsx`.
+
+## UC-NFSD-09 · Na 1ª requisição depois do login, nota de outra empresa não abre · `must` `[T0]`
+
+- **Persona:** usuário de uma empresa que acabou de entrar (ou voltou pelo "lembrar de mim") com o endereço da
+  nota de outra empresa.
+- **Aceite:** Dado a sessão ainda sem empresa · Quando abre `/nfse/{id}`, `/xml` ou `/pdf`, ou envia o cancelamento,
+  de nota de outra empresa · Então 404 e a nota não muda. A nota da própria empresa abre na mesma condição.
+- **Regressão que defende:** a rota resolve a nota antes do `SetSessionData`; sem empresa na sessão o escopo não
+  filtrava e a nota (tomador, valor, XML) abria com 200. O UC-NFSD-01 não via: ele parte da sessão já preenchida.
+- **Teste:** `NfseShowTelaTest` — *"[T0] UC-NFSD-09 · …"* (lane `nfse-pest`) e
+  `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` — *"QA T26 · isolamento · 1ª requisição…"*.
+- **Status: 🧪**
 
 ## Fora do contrato por enquanto
 

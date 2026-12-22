@@ -51,6 +51,10 @@ Conferido em `Show.tsx` e `ServiceOrderController@show` (2026-11-05):
   etapa, o mesmo painel do drawer do quadro — `ExecuteStageActionService`, RBAC e confirmação nas
   críticas). _Até 2026-12-06 as ações ficavam só no drawer do quadro; ligadas aqui pelo achado do
   teste por tarefa (UC-OSH-26)._ A linha do tempo segue no drawer do quadro.
+- **Cobrança** (`CobrancaOficina`, na página e na gaveta do quadro): valor e link para o título que a
+  conclusão gerou, ou o motivo de não haver um (UC-OSH-27). Só leitura: não cobra nem dá baixa aqui.
+- **Etapa que cobra pede confirmação** com valor e cliente vindos do servidor (`PrevisaoDaCobranca`),
+  no checklist da gaveta e no painel (UC-OSH-28).
 - **Gate de aprovação do cliente**: `ApprovalGateCard` (US-OFICINA-041).
 - **Vistoria → orçamento**: `DviBudgetSection` (US-OFICINA-035/040).
 - **Itens da OS** inline (peça, mão de obra, serviço) com editar/excluir por linha e

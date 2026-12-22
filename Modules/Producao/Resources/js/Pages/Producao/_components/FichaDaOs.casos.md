@@ -179,6 +179,18 @@ Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-P
 
 Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
 
+## UC-PCOSF-14 · Conferir o material e ir apontar, pela Ficha · `must`
+
+**Dado** uma OS em Aguardando material **Quando** o PCP (`producao.liberar`) toca em "Conferir material" **Então** o
+servidor confere o saldo (UC-PCAGM-04): com o material, a OS vai para Na fila e a Ficha diz "Material conferido"; sem,
+a OS fica e a Ficha diz o que ainda falta e quanto · quem não tem o papel não vê o botão, e a rota recusa (403) ·
+com a OS na fila ou em execução, quem tem etapa aberta nela vê "Apontar esta OS", que abre o Apontamento.
+Até 2026-12-21 a rota existia e nenhuma tela a chamava: a OS só saía da espera por fora do sistema.
+Teste: `tests/js/producao-passagem-material.test.tsx` · `ProducaoFichaOsContratoTest` (`UC-PCOSF-14 …`) ·
+`ProducaoAguardandoMaterialContratoTest` (UC-PCAGM-04) · `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T25).
+
+Status: 🧪 — veredito vem das lanes.
+
 ## UC-PCOSF-12 · A OP aberta ao lado da conversa · `should`
 
 **Dado** uma OS da empresa **Quando** a Jana (ou a pessoa) abre o link da

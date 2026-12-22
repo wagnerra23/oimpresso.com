@@ -92,6 +92,8 @@ export interface SaleRow {
   /** Venda com devolução (existe sell_return apontando pra ela). Restaura a
    *  setinha de retorno perdida no rewrite Cowork #1032 (incidente 2026-07-03). */
   has_return?: boolean;
+  /** false = sem permissão de devolução: o menu da linha não oferece "Devolução" (UC-DVREG-28). */
+  pode_devolver?: boolean;
   /** P-031 — venda de onde esta foi duplicada. null/ausente = não duplicada. */
   duplicated_from?: { id: number; invoice_no: string } | null;
   /** P-032 — quanto já voltou de quanto saiu (acumulado por linha). null = sem devolução. */
@@ -634,7 +636,7 @@ export function AcoesDaVenda({
             Duplicar
           </a>
         </DropdownMenuItem>
-        {!isDraft && (
+        {!isDraft && row.pode_devolver !== false && (
         <DropdownMenuItem asChild>
           <Link href={`/vendas/devolucoes/venda/${row.id}`}>
             <Undo2 size={14} className="mr-2" />

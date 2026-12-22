@@ -370,23 +370,23 @@ de algo **lido na tela**, nunca de uma suposição.
 | Persona | Jornada de ponta a ponta | Passagem | Coberta por |
 |---|---|---|---|
 | Balcão (Larissa, 1280) | cadastra o cliente → vende → consulta a venda e reimprime → recebe o fiado | cadastro do cliente | ✅ T5 |
-| | | cliente recém-cadastrado → venda, sem redigitar | ❌ |
+| | | cliente recém-cadastrado → venda, sem redigitar | ✅ **T23** |
 | | | venda com pagamento misto | ✅ T1 |
 | | | venda → consulta e reimpressão | ✅ T6 |
 | | | venda a prazo → título no Financeiro → baixa do **mesmo** título | ❌ (a T2 baixa um título do seeder, não o da T1) |
-| | | troca ou devolução da venda | ❌ |
+| | | troca ou devolução da venda | ✅ **T24** |
 | Gráfica: vendedor | orçamento → aceite do cliente → OS | orçamento com catálogo | ✅ T4, T8 |
 | | | aceite público → OS aparece para o vendedor | ✅ T7 |
 | Gráfica: PCP e operador | arte → prova → impressão → etapas → instalação | prova da arte → libera a impressão | ✅ T9 → T10 |
 | | | OS etapa por etapa | ✅ T11 |
 | | | ficha da OS → agenda da instalação | ✅ T12 |
-| | | compra de material → consumo na OS | ❌ (a T13 lança a compra, ninguém liga à OS) |
-| Gráfica: financeiro | OS entregue → NFS-e → cobrança | OS entregue → NFS-e da OS, sem redigitar | ❌ (a T14 abre a emissão em branco) |
+| | | compra de material → consumo na OS | ✅ **T25** |
+| Gráfica: financeiro | OS entregue → NFS-e → cobrança | OS entregue → NFS-e da OS, sem redigitar | ✅ **T26** (até a prévia) |
 | | | título vencido → botão de cobrança | ✅ T15 |
 | Oficina (Martinho) | OS do caminhão → peças e mão de obra → etapa → faturar | abrir OS e avançar etapa | ✅ T3 |
-| | | OS concluída → venda ou título | ❌ |
+| | | OS concluída → venda ou título | ✅ **T27** |
 | Reparo (assistência técnica) | recebe o aparelho → abre a OS → registra a peça → muda de etapa → entrega | da recepção à entrega no quadro | ✅ **T19** |
-| | | OS entregue → cobrança do serviço | ❌ |
+| | | OS entregue → cobrança do serviço | ✅ **T28** |
 | Dono decidindo o dia | abre o dia → vê o que espera por ele → decide → confere que saiu da fila | no celular, pelo gerente | ✅ T16 |
 | | | no computador, pela Jana (tela única) | ✅ **T18** |
 | | | valor mudado pelo financeiro espera o dono | ✅ T17 |
@@ -394,10 +394,8 @@ de algo **lido na tela**, nunca de uma suposição.
 | Financeiro: mensalidade | assinatura → fatura → título → baixa → fatura paga → NFS-e da fatura | a jornada inteira, contando redigitação e contexto perdido | ✅ **T20** |
 | | | boleto da fatura → enviado ao cliente | ❌ (nada é enviado em teste) |
 
-**Passagens sem T (9):** cliente novo → venda · venda a prazo → baixa do próprio título · troca ou
-devolução · compra → consumo na OS · OS da gráfica → NFS-e · OS da oficina → faturar · OS do reparo →
-cobrança · decisão aprovada → efeito · boleto → envio. As duas últimas dependem de envio real e ficam
-fora por segurança. As outras sete são candidatas a T.
+**Passagens sem T (3, eram 9):** venda a prazo → baixa do próprio título · decisão aprovada → efeito ·
+boleto → envio. As duas últimas dependem de envio real e ficam fora por segurança.
 
 ### As tarefas novas
 
@@ -420,6 +418,25 @@ estão ligadas no CI **só para o 98**.
 peças da OS, a fatura `paid` e zero NFS-e. O teste de isolamento passou a abrir também a Jana, o quadro
 do reparo e as faturas com o admin do 99, e confere no banco que o 99 não tem OS, fatura nem decisão
 "UX98".
+
+### Vendas, Produção e Serviços (T23–T28)
+
+Specs em `e2e/usabilidade-tarefas/tarefas2-{vendas,producao,servicos}.spec.ts`; cada frente tem o seu seeder
+(`VisregJornada{Vendas,Producao,Servicos}Seeder`). "Antes" é a 1ª medição, com a tela como estava no `main`.
+
+| # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Antes | Depois |
+|---|---|---|---|---|---|---|
+| T23 | Balcão (1280) | cadastrar a cliente dentro da venda e vender, sem redigitar o nome | 5 — cadastrar 1 + cadastrar e usar 1 + produto 1 + restante em dinheiro 1 + salvar 1 | `Sells/Create.casos.md` UC-S09 | 10 | 10 |
+| T24 | Balcão (1280) | devolver 1 de 5 peças e levar outra com o vale | 10 — ações 1 + devolução 1 + resolução 2 + causa 2 + vale 1 + concluir 1 + produto 1 + salvar 1 | `SellReturn/Ocorrencias/Registrar.casos.md` UC-DVREG-10/12/13/19/23 · UC-SADI-02 | 4 (travou) | 10 |
+| T25 | Compras e produção (1280) | da lona comprada até o consumo lançado na OS que esperava por ela | 7 — compra 1 + OS 1 + conferir material 1 + apontar 1 + etapa 1 + material 1 + baixar 1 | UC-PCAGM-02/04 · UC-FLX-18 | 4 (travou) | 10 |
+| T26 | Financeiro da gráfica (1280) | da OS entregue à NFS-e **só até a prévia**, sem redigitar | 3 — entregues 1 + OS 1 + emitir NFS-e 1 | UC-CVOSL-01 · UC-CVOSF-01 · US-NFSE-009 | 7 | 10 |
+| T27 | Oficina (1280) | concluir a OS do caminhão, gerar a venda e abrir o título | 4 — card 1 + concluir 1 + confirmar 1 + título 1 | `ServiceOrders/Show.casos.md` UC-OSH-09/26 | 7,5 | 10 |
+| T28 | Reparo (1280) | da OS entregue à baixa do título | 5 — concluídas 1 + OS 1 + título 1 + Recebi 1 + confirmar 1 | `Repair/JobSheet/Show.casos.md` UC-JSS-09 | 4 (travou) | 10 |
+
+Notas medidas em ambiente local (mesma máquina do CI: spec, `Medidor`, `calcularNota`); a do CI é a que vale.
+
+**QA de cada uma:** erro, permissão e isolamento 98 × 99, sempre conferindo o banco. A T26 nunca clica em
+"Emitir NFSe". Nada é enviado: sem boleto, PIX, mensagem ou nota.
 
 ### Proposta para [W] decidir (não aplicada)
 

@@ -161,6 +161,15 @@ class NfseController extends Controller
                     'contact_email'   => $tx->contact?->email,
                     'final_total'     => (float) $tx->final_total,
                 ];
+
+                // UC-NFSEM-08: `separada=1` (OS da gráfica) prepara só a parte serviço, com a mesma
+                // separação de quem emite pela venda. Recusa vira aviso, sem sugerir valor nenhum.
+                if ($request->boolean('separada')) {
+                    $servico = $this->parteServico((int) $businessId, (int) $tx->id);
+                    $venda['servico'] = $servico instanceof \Illuminate\Http\JsonResponse
+                        ? ['recusa' => (string) ($servico->getData(true)['message'] ?? 'Não foi possível separar a parte de serviço.')]
+                        : $servico;
+                }
             }
         }
 

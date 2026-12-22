@@ -5,8 +5,14 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou). O cliente que chega pelo link vai inteiro para a busca;
+     antes ia só com id e nome, a busca o escolhia de novo sem o saldo, e o crédito dele sumia da venda
+     (UC-SADI-02 falhava na tela, com o servidor certo). Sem link, ou com cliente sem crédito, nada muda.
+     Novos: UC-SCLI-01, UC-SCLI-02 (cadastrar o cliente na venda) e UC-SPRE-07 (só cadastro da própria
+     empresa). -->
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6: o .tsx mudou — UC-S09, atalho "Restante em <método>").
      `handleAddPayment` passou a receber o método (padrão 'cash'); a linha do valor não mudou, e o botão
@@ -602,6 +608,13 @@ last_run: "2026-12-14"
 - **Regressão que defende:** O Fisio sem como achar a venda do pacote renovado.
 - **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
 
+## UC-SPRE-07 · A venda só aceita cadastro da própria empresa `[T0]` `[V0]` `[E0]` `[must]`
+- **Persona:** qualquer empresa do sistema.
+- **Aceite:** Dado um usuário da empresa 99 · Quando grava ou edita uma venda com o cliente, o local, o produto, a variação, o componente de kit, o modificador, o comissionado, a tabela de preço ou o imposto da empresa 98 · Então é recusado (422; na tela, volta com o aviso), sem dizer de quem é o registro, nada é gravado e o estoque da 98 não muda · Dado a empresa 98 com os próprios cadastros · Então rascunho, orçamento, venda a prazo e edição gravam como antes, inclusive a venda antiga de cliente ou produto apagado.
+- **Teste:** `tests/Feature/Domain/Sells/VendaSoDaPropriaEmpresaContratoTest.php` — `UC-SPRE-07` · `e2e/usabilidade-tarefas/tarefas2-vendas.spec.ts` (QA T23).
+- **Regressão que defende:** Uma empresa gravar venda com o cliente e o produto de outra (medido em 2026-12-21).
+- **Status: 🧪**
+
 ## UC-SADI-01 · Escolher "Adiantamento" já traz o crédito do cliente `[V0]` `[must]`
 - **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
 - **Aceite:** Dado um cliente com 60,00 de crédito (saldo de Adiantamento) · Quando escolho a forma "Adiantamento" num pagamento de uma venda de 100,00 · Então o valor vem 60,00 e faltam 40,00 em outra forma · Dado uma venda de 45,50 · Então vem 45,50 e sobram 14,50 de crédito · Dado 70,00 já pagos em outra forma · Então vem 30,00 · Dado o cliente padrão (sem crédito) · Então o valor não muda. Conta em centavos, 2 casas. O valor pode ser alterado; o servidor recusa o que passar do saldo. A busca de cliente mostra esse saldo como "de crédito", não como dívida. (ROTA LIVRE 2026-12-04; parte do backlog P-011.)
@@ -612,7 +625,7 @@ last_run: "2026-12-14"
 ## UC-SADI-02 · Escolher o cliente já abate o crédito dele, e dá para recusar `[V0]` `[must]`
 - **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
 - **Aceite:** Dado um cliente com 60,00 de crédito · Quando escolho o cliente numa venda de 100,00 · Então aparece "Crédito do cliente abatido: 60,00", o total pago já conta 60,00 e faltam 40,00 · Quando a venda cai para 30,00 · Então o abatido vira 30,00 · Quando clico "Não usar o crédito" · Então nada é abatido e o crédito fica intacto, e "Usar o crédito" volta a abater · Quando troco de cliente · Então vale o crédito do novo cliente · Dado o cliente padrão · Então nada aparece · Dado a venda aberta pelo link com o cliente (`?contact_id=`) · Então o crédito dele também é abatido. Ao salvar, o abatido vai ao servidor como um pagamento "Adiantamento" na frente dos outros; o servidor recusa se passar do saldo. Conta em centavos, 2 casas. (P-011; decisão [W] verificada em 2026-10-23: o abatimento é automático, recusar é a exceção.)
-- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02` · `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SADI-02` (venda aberta pelo link `?contact_id=` traz o crédito).
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02` · `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SADI-02` (venda aberta pelo link `?contact_id=` traz o crédito) · `e2e/usabilidade-tarefas/tarefas2-vendas.spec.ts` (T24: a venda da troca abate o vale).
 - **Regressão que defende:** O vendedor esquecendo de usar o crédito do cliente, ou o crédito passando do total da venda.
 - **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
 
@@ -622,6 +635,20 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Sells/AdiantamentoSomaContratoTest.php` — `UC-SADI-03`.
 - **Regressão que defende:** O cliente usando mais crédito do que tem, com o saldo ficando negativo.
 - **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
+## UC-SCLI-01 · Cadastrar o cliente sem sair da venda `[must]`
+- **Persona:** Larissa (ROTA LIVRE), com um cliente novo no balcão.
+- **Aceite:** Dado um nome que a busca não acha · Quando clico "Cadastrar «nome»" · Então o painel abre com o nome já escrito · Quando clico "Cadastrar e usar" ou aperto Enter · Então o cliente é gravado uma vez e fica escolhido na venda, com os itens intactos · Dado um e-mail inválido · Então o aviso aparece no campo e nada é gravado · Dado que o servidor não conseguiu gravar (`success: false`) · Então a mensagem dele aparece no painel, que continua aberto.
+- **Teste:** `tests/js/sells-cadastrar-cliente-na-venda.test.tsx` — `UC-SCLI-01` · `e2e/usabilidade-tarefas/tarefas2-vendas.spec.ts` (T23 e QA T23).
+- **Regressão que defende:** O painel dizer "Cadastro feito" quando nada foi gravado, e o Enter não fazer nada.
+- **Status: 🧪**
+
+## UC-SCLI-02 · Quem não pode cadastrar cliente não vê "Cadastrar" na busca `[must]`
+- **Persona:** vendedor sem permissão de cadastro.
+- **Aceite:** Dado um usuário sem `customer.create` nem `customer.view_own` em `/sells/create` · Quando busca um nome que não existe · Então vê "Nenhum cliente encontrado" sem "Cadastrar", e o POST em `/contacts` responde 403 · No balcão (`/pos/create`), que ainda não informa a permissão · Então a opção segue aparecendo e o servidor recusa.
+- **Teste:** `tests/js/sells-cadastrar-cliente-na-venda.test.tsx` — `UC-SCLI-02` · `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SCLI-02`.
+- **Regressão que defende:** O vendedor preencher o cadastro inteiro para só então ser recusado.
+- **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

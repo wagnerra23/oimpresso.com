@@ -91,6 +91,7 @@ interface Props {
   podeAgendar?: boolean;
   podeApontar?: boolean;
   podeVerOrcamento?: boolean;
+  podeEmitirNfse?: boolean;
   rascunho?: RascunhoJana | null;
 }
 
@@ -167,6 +168,7 @@ export default function Ordem({
   podeAgendar = false,
   podeApontar = false,
   podeVerOrcamento = false,
+  podeEmitirNfse = false,
   rascunho = null,
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
@@ -285,6 +287,18 @@ export default function Ordem({
                     </Button>
                   ))}
                 </Inline>
+              )}
+              {/* UC-CVOSF-10: a nota de serviço sai da venda da OS, só com a parte de serviço (`separada=1`). */}
+              {podeEmitirNfse && os.etapa === 'concluida' && (
+                <div data-contract="nfse">
+                  {venda ? (
+                    <Button type="button" size="sm" asChild>
+                      <Link href={`/nfse/emitir?transaction_id=${venda.id}&separada=1`}>Emitir NFS-e</Link>
+                    </Button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">A NFS-e sai depois que a OS virar venda.</p>
+                  )}
+                </div>
               )}
             </Stack>
           </CardContent>

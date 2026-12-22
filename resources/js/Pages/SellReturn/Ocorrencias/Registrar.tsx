@@ -203,6 +203,8 @@ interface TrocaDaVenda {
   pode_fora_do_prazo: boolean;
   motivos_com_prazo: string[];
   contact_id: number | null;
+  /** Tela da venda nova: balcão com caixa aberto, senão a venda comum. Null = o usuário não pode vender. */
+  venda_url?: string | null;
 }
 
 interface OcorrenciaSalva {
@@ -517,7 +519,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   };
   const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo && !barradoPelaAlcada && !faltaLaudo;
   // Troca no balcão: concluída com vale-troca, a venda nova abre com o cliente (o vale é saldo dele).
-  const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && venda.cliente_aceita_vale;
+  const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && troca.venda_url !== null && venda.cliente_aceita_vale;
   const [abrirTroca, setAbrirTroca] = useState(true);
 
   const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
@@ -589,7 +591,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const fila = lerFila(window.location.search);
     if (podeAbrirTroca && abrirTroca && troca?.contact_id && oc.estado !== 'aguardando_recebimento') {
       toast.info('Agora a venda da troca: o vale já é saldo do cliente.');
-      router.visit(`/pos/create?contact_id=${troca.contact_id}&origem=devolucao_troca:${oc.id}`);
+      router.visit(`${troca.venda_url ?? '/pos/create'}?contact_id=${troca.contact_id}&origem=devolucao_troca:${oc.id}`);
       return;
     }
     if (fila.length) {
