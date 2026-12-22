@@ -51,9 +51,12 @@ function producaoOficinaBootstrap(): User
         test()->markTestSkipped('Sem user no business.');
     }
 
-    Permission::firstOrCreate(['name' => 'repair.view', 'guard_name' => 'web']);
-    if (! $user->hasPermissionTo('repair.view')) {
-        $user->givePermissionTo('repair.view');
+    // repair.view abre a bancada; mover card exige job_sheet.edit (lote 1.1 da auditoria).
+    foreach (['repair.view', 'job_sheet.edit'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        if (! $user->hasPermissionTo($perm)) {
+            $user->givePermissionTo($perm);
+        }
     }
 
     session([
