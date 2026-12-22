@@ -119,7 +119,8 @@ function CartaoDaEmpresa({ empresa: e, onCortar }: { empresa: Empresa; onCortar:
         </div>
         {e.equipe
           ? <Badge variant="secondary">Equipe</Badge>
-          : (
+          // id 0 = quem não tem empresa: não há empresa para cortar inteira.
+          : e.id > 0 && (
             <Button
               size="sm"
               variant="outline"

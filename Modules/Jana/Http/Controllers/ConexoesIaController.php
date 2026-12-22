@@ -49,6 +49,7 @@ class ConexoesIaController extends Controller
         $tokens = $this->ligadas()
             ->whereIn('user_id', DB::table('users')->where('business_id', $empresa)->select('id'))
             ->get();
+        abort_if($tokens->isEmpty(), 422, 'Esta empresa não tem conexão ligada.');
 
         // Uma a uma, pelo Model: é o `revogar` que limpa a chave do cache.
         DB::transaction(fn () => $tokens->each(fn (McpToken $t) => $t->revogar($quem)));

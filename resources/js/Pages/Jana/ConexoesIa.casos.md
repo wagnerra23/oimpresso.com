@@ -25,7 +25,7 @@ Status: 🧪 (`ConexoesIaTest` · `jana-conexoes-ia.test.tsx`)
 ## UC-CONIA-03 — Corto todas de uma empresa
 Status: 🧪 (`ConexoesIaTest` · `jana-conexoes-ia.test.tsx`)
 
-**Aceite:** Quando confirmo Cortar todas · Então as da empresa são desligadas e as das outras seguem. Na empresa da equipe o botão não existe e o servidor recusa.
+**Aceite:** Quando confirmo Cortar todas · Então as da empresa são desligadas e as das outras seguem. Na empresa da equipe e no grupo Sem empresa o botão não existe, e o servidor recusa. Empresa sem conexão ligada também é recusada, nunca "cortado".
 
 ## UC-CONIA-04 — Dono de empresa não abre nem corta
 Status: 🧪 (`ConexoesIaTest`)

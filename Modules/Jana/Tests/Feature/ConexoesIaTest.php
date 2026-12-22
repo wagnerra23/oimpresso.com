@@ -119,6 +119,11 @@ it('UC-CONIA-03 · corta todas da empresa sem tocar nas outras; a da equipe é r
         ->and($b->fresh()->revoked_at)->not->toBeNull()
         ->and($equipe->fresh()->revoked_at)->toBeNull();
 
+    // Nada para cortar não pode responder sucesso: repetido, sem empresa (0) e inexistente.
+    foreach ([$this->cliente->id, 0, 999999999] as $semConexao) {
+        $this->deleteJson(CONIA_URL.'/empresa/'.$semConexao)->assertStatus(422);
+    }
+
     $this->deleteJson(CONIA_URL.'/empresa/'.$this->operadora->id)->assertStatus(422);
     expect($equipe->fresh()->revoked_at)->toBeNull();
 });
