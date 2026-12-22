@@ -196,7 +196,6 @@ it('UC-RDSH-02 · o KPI de pendentes conta ORDENS DE SERVIÇO, e se mexe quando 
     // "Folhas pendentes" no topo, e no eixo FORMA ele é soberano (ADR UI-0029) — então o
     // perdedor a corrigir no MESMO PR era ESTE teste, reescrito, nunca desabilitado
     // (proibicoes.md §Precedência). Ver RUNBOOK-repair-dashboard.md.
-    $antes = rdshAbrirPainel($this, $user);
 
     $statusPendente = DB::table('repair_statuses')
         ->where('business_id', $biz->id)
@@ -205,9 +204,16 @@ it('UC-RDSH-02 · o KPI de pendentes conta ORDENS DE SERVIÇO, e se mexe quando 
         })
         ->value('id');
 
-    if (! $statusPendente || rdshCriarOs((int) $biz->id, 'KPI-1', (int) $statusPendente) === null) {
+    // A OS de base entra ANTES da foto: `getRepairByStatus` faz INNER JOIN, então status sem
+    // OS nenhuma não aparece na lista. Sem ela, o status escolhido podia estrear entre as duas
+    // leituras e a contagem de status subia 1 conforme a ordem aleatória (run 51013196021).
+    if (! $statusPendente || rdshCriarOs((int) $biz->id, 'KPI-BASE', (int) $statusPendente) === null) {
         test()->markTestSkipped('Tenant 98 sem contact/status pendente/location/user — sem como criar OS de fixture.');
     }
+
+    $antes = rdshAbrirPainel($this, $user);
+
+    rdshCriarOs((int) $biz->id, 'KPI-1', (int) $statusPendente);
     rdshCriarOs((int) $biz->id, 'KPI-2', (int) $statusPendente);
     rdshCriarOs((int) $biz->id, 'KPI-3', (int) $statusPendente);
 
