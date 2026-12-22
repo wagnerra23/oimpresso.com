@@ -453,3 +453,32 @@ it('UC-CLED-04 · regua multi tenant business id estrangeiro zera o saldo', func
         "Com business_id={$biz} o saldo real (999) tem que aparecer. Veio {$dueReal}."
     );
 });
+
+// =========================================================================
+// UC-CLED-08 — o saldo de cada LINHA do extrato, em número
+// =========================================================================
+
+/**
+ * `balance` é texto ("5.000,00 Dr"); a tela fazia `(float)` dele e mostrava 5,00. Saldo inicial 5.000,
+ * venda 1.234,56, pagamento 1.000: em aberto no fim 5234,56 (conta à mão).
+ */
+it('UC-CLED-08 · o saldo da linha guarda o milhar e a ultima linha fecha com os outros dois caminhos', function (string $formato) {
+    [$biz, $loc, $usr] = $this->seedBaseOrSkip();
+
+    $contact = $this->makeContact($biz, $usr);
+    $this->makeSell($biz, $loc, $contact, $usr, 5000.00, type: 'opening_balance');
+    $sell = $this->makeSell($biz, $loc, $contact, $usr, 1234.56);
+    $this->insertPayment($sell->id, $biz, $usr, 1000.00, isReturn: false);
+
+    $extrato = $this->transactionUtil->getLedgerDetails($contact, '2000-01-01', '2999-12-31', $formato);
+    $saldos = array_column($extrato['ledger'], 'balance_value');
+
+    expect(end($saldos))->toBe(5234.56);
+    if ($formato === 'format_1') {
+        expect($saldos[0])->toBe(5000.0);
+        expect($extrato['ledger'][0]['balance'])->toStartWith('5.000,00');
+    }
+    // Dois caminhos independentes: o total do período e o saldo da listagem.
+    expect(end($saldos))->toEqualWithDelta((float) $extrato['balance_due'], 0.001);
+    expect(end($saldos))->toEqualWithDelta((float) $this->util->getContactDue($contact, $biz), 0.001);
+})->with(['format_1', 'format_2']);

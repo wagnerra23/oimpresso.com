@@ -5659,6 +5659,10 @@ class TransactionUtil extends Util
         }
 
         $bal = 0;
+        // Saldo da linha em NÚMERO, para tela e planilha: `balance` é texto pronto ("1.234,56 Dr") e
+        // `(float)` dele perde o milhar. Positivo = em aberto, o mesmo sinal de `balance_due`.
+        $sinalEmAberto = $contact->type == 'supplier' ? -1 : 1;
+        $saldoEmAberto = $total_opening_bal;
         foreach ($ledger as $key => $val) {
             $credit = ! empty($val['credit']) ? $val['credit'] : 0;
             $debit = ! empty($val['debit']) ? $val['debit'] : 0;
@@ -5679,6 +5683,12 @@ class TransactionUtil extends Util
             }
 
             $ledger[$key]['balance'] = $balance;
+
+            // A 1ª linha é o próprio saldo inicial (fora do format_2), que já está no ponto de partida.
+            if ($key > 0 || $format == 'format_2') {
+                $saldoEmAberto += $sinalEmAberto * ($debit - $credit);
+            }
+            $ledger[$key]['balance_value'] = round((float) $saldoEmAberto, 2);
         }
 
         //Get Overall transaction
