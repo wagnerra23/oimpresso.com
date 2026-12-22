@@ -970,6 +970,8 @@ tests/Unit/TransactionPrazoTextoTest.php
 # US-COPI-152 — tools de negócio do MCP (dono lê o motor): isolamento por empresa + nenhuma escreve.
 # Tabelas do motor pelas migrations do motor + financeiro sintético (sqlite :memory:).
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
+# US-COPI-154 — chave de cliente só alcança as tools de negócio; equipe segue com tudo. Sem banco.
+Modules/Jana/Tests/Feature/Mcp/TravaDaChaveDoClienteTest.php
 # US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
 # Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
