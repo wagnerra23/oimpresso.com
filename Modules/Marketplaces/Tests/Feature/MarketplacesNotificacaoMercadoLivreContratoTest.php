@@ -105,6 +105,43 @@ it('US-MKT-006 · processar busca o pedido com o token da conta e repetir não d
     expect(WebhookRecebido::withoutGlobalScopes()->where('superseded_id', $log->id)->where('processing_status', WebhookRecebido::PROCESSADO)->count())->toBe(2);
 });
 
+it('US-MKT-006 · 401 da API marca a conta token_expired com o motivo no log e não tenta de novo', function () {
+    Queue::fake();
+    $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao(['resource' => '/orders/2000003']))->assertOk();
+    // SUPERADMIN: busca do log recém-gravado.
+    $log = WebhookRecebido::withoutGlobalScopes()->where('business_id', $this->b98)->where('resource_external', '/orders/2000003')->firstOrFail();
+    Http::fake(['api.mercadolibre.com/orders/2000003' => Http::response(['message' => 'invalid access token'], 401)]);
+
+    $job = (new ProcessarNotificacaoMercadoLivreJob($this->b98, (int) $this->conta98->id, (int) $log->id))->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+
+    $job->assertNotReleased()->assertNotFailed();
+    expect($this->conta98->fresh()->status)->toBe(ContaVendedor::STATUS_TOKEN_EXPIRADO);
+    // SUPERADMIN: resultado append-only da notificação.
+    $resultado = WebhookRecebido::withoutGlobalScopes()->where('superseded_id', $log->id)->firstOrFail();
+    expect($resultado->processing_status)->toBe(WebhookRecebido::FALHOU)
+        ->and($resultado->error_message)->toContain('401');
+});
+
+it('US-MKT-006 · 429 da API devolve o job para a fila com a espera do Retry-After, sem falhar nem mexer na conta', function () {
+    Queue::fake();
+    $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao(['resource' => '/orders/2000004']))->assertOk();
+    // SUPERADMIN: busca do log recém-gravado.
+    $log = WebhookRecebido::withoutGlobalScopes()->where('business_id', $this->b98)->where('resource_external', '/orders/2000004')->firstOrFail();
+    Http::fake(['api.mercadolibre.com/orders/2000004' => Http::response(['message' => 'too many requests'], 429, ['Retry-After' => '45'])]);
+
+    $job = (new ProcessarNotificacaoMercadoLivreJob($this->b98, (int) $this->conta98->id, (int) $log->id))->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+
+    $job->assertReleased(delay: 45)->assertNotFailed();
+    expect($this->conta98->fresh()->status)->toBe(ContaVendedor::STATUS_ATIVA)
+        ->and($job->maxExceptions)->toBe(3)
+        ->and($job->tries)->toBeGreaterThan($job->maxExceptions);
+    // SUPERADMIN: resultado append-only da notificação.
+    expect(WebhookRecebido::withoutGlobalScopes()->where('superseded_id', $log->id)->value('processing_status'))->toBe(WebhookRecebido::PENDENTE)
+        ->and(PedidoMarketplace::withoutGlobalScopes()->where('order_id_external', '2000004')->exists())->toBeFalse();
+});
+
 it('US-MKT-006 · pedido de outro vendedor devolvido pela API não é gravado', function () {
     Queue::fake();
     $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao(['resource' => '/orders/2000002']))->assertOk();
