@@ -15,7 +15,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * ── POR QUE O PRAZO DE 20.000 DIAS ───────────────────────────────────────────
  * O comando apaga em TODA a tabela, não por empresa. No CT 100 o MySQL é
- * persistente e tem dado real ingerido; com o prazo de 90 dias o teste apagaria
+ * persistente e tem dado real ingerido; com o prazo de 30 dias o teste apagaria
  * transcripts de verdade do staging. Com 20.000 dias (~55 anos) o corte cai em
  * ~1971: nenhuma linha real (ingestão começou em 2026-04) entra, só as que este
  * teste grava com data de 1970. A transação (`DatabaseTransactions`) desfaz o
