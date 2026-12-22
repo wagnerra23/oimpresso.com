@@ -11,16 +11,19 @@ const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL
 const n = (v, d = 0) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 const ITENS = [
-  { p: "Lona fosca 440 g/m²", sku: "LON-440", fat: 18400, cF: "A", mar: 6900, cM: "A", vend: 920, un: "m²", dia: 10.22, est: 140, cam: 0, prazo: 7 },
-  { p: "Vinil adesivo branco brilho", sku: "VIN-BR", fat: 9800, cF: "A", mar: 4100, cM: "A", vend: 700, un: "m²", dia: 7.78, est: 300, cam: 100, prazo: 10 },
-  { p: "Banner pronto 90 × 120", sku: "BAN-9012", fat: 6250, cF: "A", mar: 1250, cM: "B", vend: 125, un: "un", dia: 1.39, est: 12, cam: 0, prazo: 5 },
-  { p: "Placa PS 2 mm", sku: "PS-2", fat: 3700, cF: "A", mar: 1480, cM: "A", vend: 74, un: "chapa", dia: 0.82, est: 6, cam: 10, prazo: 15 },
-  { p: "Tinta solvente ciano 1 L", sku: "TIN-C1", fat: 4100, cF: "A", mar: null, cM: "C", vend: 41, un: "L", dia: 0.46, est: 3, cam: 0, prazo: 20 },
-  { p: "Ilhós latão 10 mm (cento)", sku: "ILH-10", fat: 3150, cF: "B", mar: 1890, cM: "A", vend: 315, un: "cento", dia: 3.5, est: 400, cam: 0, prazo: 3 },
-  { p: "Bastão de madeira 1 m", sku: "BST-1", fat: 1520, cF: "B", mar: 610, cM: "B", vend: 190, un: "un", dia: 2.11, est: 20, cam: 0, prazo: null },
-  { p: "Fita dupla face 19 mm", sku: "FIT-19", fat: 860, cF: "C", mar: 300, cM: "C", vend: 86, un: "rolo", dia: 0.96, est: 60, cam: 0, prazo: 7 },
-  { p: "Cordão de nylon 3 mm", sku: "COR-3", fat: 450, cF: "C", mar: -40, cM: "C", vend: 45, un: "rolo", dia: 0.5, est: 25, cam: 0, prazo: 7 },
+  { p: "Lona fosca 440 g/m²", sku: "LON-440", fat: 18400, cF: "A", mar: 6900, cM: "A", vend: 920, un: "m²", dia: 10.22, est: 140, cam: 0, prazo: 7, r: [1.2, 0.85] },
+  { p: "Vinil adesivo branco brilho", sku: "VIN-BR", fat: 9800, cF: "A", mar: 4100, cM: "A", vend: 700, un: "m²", dia: 7.78, est: 300, cam: 100, prazo: 10, r: [0.9, 1.05] },
+  { p: "Banner pronto 90 × 120", sku: "BAN-9012", fat: 6250, cF: "A", mar: 1250, cM: "B", vend: 125, un: "un", dia: 1.39, est: 12, cam: 0, prazo: 5, r: [1.5, 0.8] },
+  { p: "Placa PS 2 mm", sku: "PS-2", fat: 3700, cF: "A", mar: 1480, cM: "A", vend: 74, un: "chapa", dia: 0.82, est: 6, cam: 10, prazo: 15, r: [1, 1] },
+  { p: "Tinta solvente ciano 1 L", sku: "TIN-C1", fat: 4100, cF: "A", mar: null, cM: "C", vend: 41, un: "L", dia: 0.46, est: 3, cam: 0, prazo: 20, r: [1.1, 0.95] },
+  { p: "Ilhós latão 10 mm (cento)", sku: "ILH-10", fat: 3150, cF: "B", mar: 1890, cM: "A", vend: 315, un: "cento", dia: 3.5, est: 400, cam: 0, prazo: 3, r: [0.8, 1.1] },
+  { p: "Bastão de madeira 1 m", sku: "BST-1", fat: 1520, cF: "B", mar: 610, cM: "B", vend: 190, un: "un", dia: 2.11, est: 20, cam: 0, prazo: null, r: [1.3, 0.9] },
+  { p: "Fita dupla face 19 mm", sku: "FIT-19", fat: 860, cF: "C", mar: 300, cM: "C", vend: 86, un: "rolo", dia: 0.96, est: 60, cam: 0, prazo: 7, r: [1, 1] },
+  { p: "Cordão de nylon 3 mm", sku: "COR-3", fat: 450, cF: "C", mar: -40, cM: "C", vend: 45, un: "rolo", dia: 0.5, est: 25, cam: 0, prazo: 7, r: [0.6, 1.2] },
 ];
+// Os números acima são dos últimos 90 dias. `r` é o ritmo de venda por dia nos últimos 30 e 180 dias,
+// em relação aos 90 (1,2 = vendeu 20% mais por dia). Trocar o período muda o ritmo e, com ele, a sugestão.
+const fator = (i, periodo) => (periodo === 30 ? i.r[0] : periodo === 180 ? i.r[1] : 1);
 // Comprar = por dia × (prazo + dias a cobrir) − estoque − a caminho, arredondado para cima (sem prazo conta 0).
 const sugestao = (i, cobrir) => Math.max(0, Math.ceil(i.dia * ((i.prazo || 0) + cobrir) - i.est - i.cam - 1e-9));
 
@@ -62,7 +65,19 @@ function ComprasReposicaoAbcPage() {
   const [aviso, setAviso] = useState("");
   const porMargem = por === "mar";
   const dias = Math.max(0, Number(cobrir) || 0);
-  const itens = useMemo(() => ITENS.map((i) => ({ ...i, sug: sugestao(i, dias) })), [dias]);
+  const p = Number(periodo);
+  const itens = useMemo(() => ITENS.map((i) => {
+    const dia = i.dia * fator(i, p);
+    const vend = Math.round(dia * p);
+    const k = vend / i.vend;
+    const it = { ...i, dia, vend, fat: Math.round(i.fat * k), mar: i.mar === null ? null : Math.round(i.mar * k) };
+    return { ...it, sug: sugestao(it, dias) };
+  }), [dias, p]);
+  const total = itens.reduce((t, i) => t + i.fat, 0);
+  const peso = ["A", "B", "C"].map((c) => {
+    const doGrupo = itens.filter((i) => i.cF === c);
+    return { c, pct: (doGrupo.reduce((t, i) => t + i.fat, 0) / total) * 100, qtd: doGrupo.length };
+  });
   const REPOR = itens.filter((i) => i.sug > 0);
   const curva = (i) => (porMargem ? i.cM : i.cF);
 
@@ -131,13 +146,13 @@ function ComprasReposicaoAbcPage() {
       </div>
 
       <section className="resumo" aria-label="Resumo do período">
-        <KpiCard label="Faturamento no período" value={brl(48230)} />
+        <KpiCard label="Faturamento no período" value={brl(total)} />
         <KpiCard label="Itens curva A" value="5 de 9" />
         <KpiCard label="Para repor" value={REPOR.length + " itens"} tone="warning" />
         <div className="pareto">
           <span className="rotulo" style={{ margin: 0 }}>Peso de cada curva no faturamento</span>
-          <div className="barra" aria-hidden="true"><i className="cA" style={{ width: "87.6%" }} /><i className="cB" style={{ width: "9.7%" }} /><i className="cC" style={{ width: "2.7%" }} /></div>
-          <div className="leg"><span>A 87,6% · 5 itens</span><span>B 9,7% · 2 itens</span><span>C 2,7% · 2 itens</span></div>
+          <div className="barra" aria-hidden="true">{peso.map((g) => <i key={g.c} className={"c" + g.c} style={{ width: g.pct + "%" }} />)}</div>
+          <div className="leg">{peso.map((g) => <span key={g.c}>{g.c} {n(g.pct, 1)}% · {g.qtd} itens</span>)}</div>
         </div>
       </section>
 
