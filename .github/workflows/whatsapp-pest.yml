@@ -178,6 +178,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/IsolamentoTabelasSemCoberturaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/LegacyConversationsRemovedTest.php \
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
+            Modules/Whatsapp/Tests/Feature/MidiaPrivadaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/NotificadorClienteWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php \
             Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php \
