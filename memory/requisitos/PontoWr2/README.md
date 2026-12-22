@@ -2,7 +2,7 @@
 id: requisitos-ponto-wr2-readme
 module: PontoWr2
 alias: pontowr2
-status: ativo
+status: historical
 migration_target: react
 migration_priority: baixa (grande, fazer por último ou dividir)
 risk: alto
@@ -15,6 +15,8 @@ scale:
   entities: 10
   permissions: 5
 ---
+
+> 🪦 **Histórico desde 2026-12-22.** A pasta `PontoWr2` foi fundida em `memory/requisitos/Ponto/` e o módulo de código é `Modules/Ponto`. O que está abaixo descreve o estado de 2026-04 a 2026-06 (Blade servido, API mobile em `abort(501)`, módulo `PontoWr2`) e não vale mais. Estado vivo: [`../Ponto/SPEC.md`](../Ponto/SPEC.md), [`../Ponto/BRIEFING.md`](../Ponto/BRIEFING.md) e os `RUNBOOK-*.md` de `../Ponto/`.
 
 
 # PontoWr2
