@@ -237,7 +237,7 @@ class JobSheet extends Model
         if ($quantidades !== []) {
             // Tier 0 (ADR 0093): `variations` não tem business_id; o dono é o produto.
             $variations = Variation::whereIn('id', array_keys($quantidades))
-                                ->whereHas('product', fn ($q) => $q->where('business_id', $this->business_id))
+                                ->whereIn('product_id', fn ($q) => $q->select('id')->from('products')->where('business_id', $this->business_id))
                                 ->with(['product_variation', 'product', 'product.unit'])
                                 ->get();
 

@@ -56,7 +56,7 @@ final class VendaDaOs
         }
 
         $garantia = $os->getAttribute('retrabalho_tipo') === OsDeGarantiaDaDevolucao::TIPO_GARANTIA;
-        $grupo = $this->grupoDePreco($empresa, $os->contact_id !== null ? (int) $os->contact_id : null, $local);
+        $grupo = $this->grupoDePreco($empresa, (int) $os->contact_id, $local);
 
         // Mesma conta do ProductUtil::filterProduct (grupo fixo ou percentual, senão preço de venda),
         // sem os filtros de vitrine: peça que saiu de linha depois de usada continua sendo cobrada.
@@ -190,9 +190,9 @@ final class VendaDaOs
     }
 
     /** Grupo do cliente, senão o do local: a mesma ordem da tela de venda. */
-    private function grupoDePreco(int $empresa, ?int $clienteId, ?int $localId): ?int
+    private function grupoDePreco(int $empresa, int $clienteId, ?int $localId): ?int
     {
-        $doCliente = $clienteId === null ? null : DB::table('contacts as c')
+        $doCliente = DB::table('contacts as c')
             ->join('customer_groups as cg', 'cg.id', '=', 'c.customer_group_id')
             ->where('c.business_id', $empresa)->where('c.id', $clienteId)->value('cg.selling_price_group_id');
         $grupo = $doCliente ?? DB::table('business_locations')->where('business_id', $empresa)->where('id', $localId)->value('selling_price_group_id');
