@@ -1,49 +1,59 @@
 # Gerado por screen-qa-specialist (agente LLM-as-judge, método SCREEN-GRADE-16).
 # A nota 16-dim é LLM-as-judge — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
-# Re-graduado em 2026-12-19, pré-merge, por leitura de código, charter, casos e workflow em origin/main
-# (3fa18ceb00) mais o diff desta sessão (E2E de funções novo, advisory, e o visual-comparison em dia).
-# A tela NÃO foi vista renderizada por este agente. A forma em produção vem das medições registradas em
-# memory/requisitos/Jana/TelaUnica-visual-comparison.md (sonda do design-diff) e do smoke datado no charter.
-# O E2E novo (tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php) NÃO executou: Pest Browser é CI-only.
-# Nada dele conta como prova até haver run com contador de assertions no log.
+# Re-graduado em 2026-12-21, PRÉ-MERGE, sobre a branch claude/jana-aviso-ao-responsavel (6667e31a93), que empilha
+# #12873, #12877, #12889, #12890 e #12892 sobre origin/main 28dc4b09e0 (merge-base). Nada destes PRs está em main nem
+# em produção: o que eles trazem (UC-JUNICA-84/85/86) foi lido no código e nos testes, não visto renderizado.
+# Mudança de método nesta passagem: a nota anterior contava o E2E de funções como "escrito, não executado". Ele
+# EXECUTOU no CI depois disso, em runs de outras branches sobre main, e falha 3 de 4 nas duas leituras feitas
+# (runs 50839982760 e 50847084617, 2026-12-21, log do step "E2E de funções · Jana/TelaUnica (ADVISORY)":
+# "Tests: 3 failed, 1 passed (12 assertions)"). O step é advisory, por isso o vermelho não aparece no check.
+# O E2E de render segue verde e enforcing nos mesmos runs ("5 passed (23 assertions)").
+# A nota é média simples das 16 (persona misto, pesos iguais), como nas passagens anteriores: 1405/16 = 87,8.
 screen: Jana/TelaUnica
 path: resources/js/Pages/Jana/TelaUnica.tsx
 archetype: chat
-golden: Atendimento/CaixaUnificada/Index   # irmão de arquétipo chat com nota Leader (92)
-persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui
-nota: 88
-nivel: "Leader"   # faixa 85-94 do SCREEN-GRADE-METODO.md:36
-baseline_anterior: 87   # ratchet — 80 -> 82 -> 84 -> 85 -> 87 (2026-12-18) -> 88 (esta)
+golden: Jana/TelaUnica   # é a própria referência do arquétipo chat desde 2026-12-21 (decisão [W], GOLDEN-REFERENCE.md §7); antes Atendimento/CaixaUnificada/Index (92)
+persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui, e agora quem responde por uma área também
+nota: 88   # 87,8 arredondado; a soma caiu de 1408 para 1405, e o motivo de cada ponto perdido está medido abaixo
+nivel: "Leader"   # faixa 85-94 do SCREEN-GRADE-METODO.md §2
+baseline_anterior: 88   # ratchet — 80 -> 82 -> 84 -> 85 -> 87 -> 88 (2026-12-19) -> 88 (esta)
+estado_graduado: "pré-merge: branch claude/jana-aviso-ao-responsavel (6667e31a93) com #12873 #12877 #12889 #12890 #12892 abertos; merge-base origin/main 28dc4b09e0"
 peso_real: 1.0
-source: screen-qa-2026-12-19-pre-merge
-graded_at: "2026-12-19"
-resumo: "Sobe 1. O que fechou desde a nota 87 foi entregue em main por outras sessões, e esta sessão só fecha o que sobrava fora dos arquivos do #12667. Fecharam em main: os literais de px que duplicavam token viraram text-[length:var(--fs-*)] (#12777; sobra um, text-[11.5px] = --fs-2 em AssistantUiChat.tsx:452); o charter tirou o 'proposta' da Etapa 6 (TelaUnica.charter.md:91) e o smoke passou a citar o deploy de #12763 e #12764 (linha 8); o E2E de render virou enforcing, sem continue-on-error (#12768, visual-regression.yml:577-580); as barras de rolagem ficaram iguais à do menu (#12780); a linha de Tarefas ficou na forma do protótipo (#12779); o envio que não saiu volta à conversa (#12776). Nesta sessão: o visual-comparison deixou de dizer 'não corrigido' sobre os 7 px já fechados e passou a separar tabela lida de seção medida; o foco do campo foi calculado pelos tokens e passa o 3:1 do WCAG 1.4.11 nos dois temas (escuro 4,85:1, claro 5,15:1 contra o card), então não muda; e nasceu o E2E de funções com tecla real (Esc em Ajustes e Artefatos, Assuntos no histórico, Alt+Shift+A e C), advisory e ainda não executado. Seguram a nota: 0 de 75 casos em ✅ (o casos.md está no #12667, aberto, e não foi tocado); nenhum baseline visual; abas na barra, Esconder e IA fora sem E2E (o tenant vazio não tem registro para abrir ao lado); a barra apertada até 1.100 px segue sem teste que meça; o Esc do step enforcing segue sintético até o E2E novo ter 2 verdes."
-dimensoes: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 92, cognitive_load: 86, aesthetic_usability: 89, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 90, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 88, microcopy: 92, internal_consistency: 85, preflight_conformance: 86 }
-dimensoes_anteriores: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 91, cognitive_load: 86, aesthetic_usability: 88, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 89, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 87, microcopy: 92, internal_consistency: 81, preflight_conformance: 82 }
+source: screen-qa-2026-12-21-pre-merge
+graded_at: "2026-12-21"
+resumo: "Fica em 88 (87,8). Sobe o que a branch entrega: Ajustes › Quem responde (UC-JUNICA-84), a conversa de quem responde por uma área (UC-JUNICA-85) e Tarefas › Com a equipe com a volta em 24 h (UC-JUNICA-86), com isolamento por empresa testado em 98 e 99 (ResponsavelPorAreaTest, 11 casos) e a escolha travada sem o Pro com o motivo escrito. Desce o que passou a ser medido: o E2E de funções rodou no CI e falha 3 de 4 em duas leituras. A tecla Esc de verdade não fecha Ajustes nem Artefatos (TelaUnicaFuncoesBrowserTest.php:127 e :142; o Esc sintético do teste de render segue passando, causa não determinada) e o histórico reprova o axe por contraste em dois nós (.cs-search .kbd 4,3:1 e .cs-tab.active 4,4:1, cockpit.css:1733 e :1778). Também medido: sobram dois literais de px no AssistantUiChat, não um (:452 text-[11.5px] e :837 text-[11px], este fora da escala --fs-*); 'Decidir eu mesmo' guarda o que o dono pegou só em memória da visita (TelaUnica.tsx:147); e UC-JUNICA-85/86 citam como fonte trechos do protótipo que ainda não estão em main (estão no #12888, aberto). Seguram a nota: 0 de 84 casos em ✅, o E2E de funções vermelho e advisory, nenhuma comparação protótipo × tela na mesma execução (ADR 0409), sem medida de LCP/CLS, e nada desta branch visto em produção."
+dimensoes: { density: 88, discoverability: 87, speed_to_task: 94, error_recovery: 92, cognitive_load: 86, aesthetic_usability: 89, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 86, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 89, microcopy: 93, internal_consistency: 84, preflight_conformance: 84 }
+dimensoes_anteriores: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 92, cognitive_load: 86, aesthetic_usability: 89, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 90, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 88, microcopy: 92, internal_consistency: 85, preflight_conformance: 86 }
 mudancas_por_dimensao:
-  error_recovery: "+1 — o envio que não saiu volta à conversa com Quem recebe no recado (#12776, FalhaDoEnvio.php)"
-  aesthetic_usability: "+1 — barras de rolagem da conversa e do painel iguais à do menu (#12780, AssistantUiChat.tsx e MolduraDoLado.tsx)"
-  a11y_wcag: "+1 — o foco do campo passa o 3:1 do WCAG 1.4.11 pelos tokens (escuro 4,85:1 e claro 5,15:1 contra o card; 4,18:1 e 4,07:1 contra a borda de repouso), registrado no visual-comparison; o Esc de tecla real está escrito mas não executou, por isso não conta mais"
-  information_hierarchy: "+1 — linha de Tarefas na forma do protótipo, título numa linha só (#12779, TarefasDaJana.tsx)"
-  internal_consistency: "+4 — tamanhos pelo token --fs-* (#12777; sobra 1 literal em AssistantUiChat.tsx:452); charter sem 'proposta' e smoke depois de #12763/#12764; visual-comparison sem a frase 'não corrigido' já falsa e com o aviso de método restrito à tabela"
-  preflight_conformance: "+4 — E2E de render enforcing (#12768); E2E de funções com tecla real escrito e ligado na lane, advisory, não executado; segue 0 ✅ e sem baseline visual"
+  discoverability: "+1 — Quem responde aparece em Ajustes recolhido com o estado numa linha ('Tudo vem para você' / 'N áreas com alguém da equipe'), QuemResponde.tsx:29-33"
+  speed_to_task: "+1 — quem responde por uma área abre a Jana e decide ali, uma por vez, com o mesmo cartão do dono (DecisoesDoResponsavel.tsx); antes não tinha caminho nenhum"
+  information_hierarchy: "+1 — o que está com a equipe sai da conversa do dono e vai para Tarefas › Com a equipe, separado de Com você (TarefasDaJana.tsx:217-218 e :301-318)"
+  microcopy: "+1 — 'Estava com X, que não respondeu desde ontem. Voltou para você.' (DecisaoNaConversa.tsx:283-288), 'Sempre com você' e o motivo do travamento sem o Pro (QuemResponde.tsx:75-80)"
+  a11y_wcag: "-4 — medido no CI (runs 50839982760 e 50847084617): axe serious WCAG 1.4.3 no histórico, .cs-search > .kbd 4,3:1 (#76726d sobre #f4f3f0, 10,5px) e .cs-tab.active 4,4:1 (#795bbf sobre #efebf7, 11,5px); e a tecla Esc de verdade não fecha Ajustes nem Artefatos (2 de 2 runs). O foco do campo (4,85:1 / 5,15:1) segue valendo."
+  internal_consistency: "-1 — sobram 2 literais de px no AssistantUiChat (:452 e :837), não 1 como dizia a passagem anterior; 'Decidir eu mesmo' vale só na visita (TelaUnica.tsx:147, useState) e o casos UC-JUNICA-86 não diz isso; UC-JUNICA-85/86 citam fonte do protótipo que só existe no #12888"
+  preflight_conformance: "-2 — o E2E de funções deixou de ser 'não executado' e virou 'executado e vermelho' (3 failed, 1 passed); advisory, então não bloqueia e não aparece; 0 de 84 em ✅. Os UCs novos nasceram com teste citado (vitest + Pest), ainda pending no CI dos PRs."
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Atendimento/CaixaUnificada (92): E2E required, casos em ✅ conforme o teste passa, baseline visual travando a forma"
-    fix: "(1) Rodar o TelaUnicaFuncoesBrowserTest no CI e, com 2 verdes que executaram (contador de assertions no log), flip [W] para enforcing; aí trocar o Esc sintético do TelaUnicaBrowserTest.php:133 pelo keys('*:focus','Escape'). (2) Depois do merge do #12667, promover a ✅ no TelaUnica.casos.md os UCs cujo teste citado está na lane jana-conversas-gate e verde no último push de main (o run 50356023091 de 2026-12-18 é de antes de #12776-#12793: reconferir num run novo). (3) Baseline visual 1280/1440 (aprovação humana). (4) Abas na barra, tocar a aba à vista e Esconder precisam de um registro aberto: semear um registro no tenant 98 ou abrir por ?lado= com uma ficha. (5) A barra apertada até 1.100 px: o ResizeObserver é stub no vitest; cobrir no E2E a 1280 com o menu aberto."
-    esforco: medio
-    origin: tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php, tests/Browser/Jana/TelaUnicaBrowserTest.php, resources/js/Pages/Jana/TelaUnica.casos.md, .github/workflows/visual-regression.yml
-  - dim: "Internal-consistency"
-    best_of_class: "Linear/Stripe: a medida do protótipo entra pelo token, uma forma só para cada tamanho"
-    fix: "(1) AssistantUiChat.tsx:452 text-[11.5px] = --fs-2 (arquivo no #12667; trocar depois do merge dele). (2) visual-comparison.md segue status: draft e a tabela de vistas com vereditos lidos, não medidos: rodar a sonda nas linhas da tabela. (3) unica/motor.ts com caminhos de seis níveis até a Forja (inalterado)."
-    esforco: baixo
-    origin: AssistantUiChat.tsx, TelaUnica-visual-comparison.md, unica/motor.ts
   - dim: "A11y-WCAG"
-    best_of_class: "Linear/GitHub: atalho conferido nos navegadores da persona"
-    fix: "(1) Alt+Shift+T/A/C no Chrome e no Edge do Windows segue sem medir (o E2E novo prova o Chromium do CI em Linux). (2) Largo, o histórico deixa a conversa inert mas o Tab ainda vai ao menu e à barra: conferir com o protótipo. (3) X da aba com 24 px (size-6, AbasDoLado.tsx) e o + de Assuntos com 24 px (size-6, AssuntosNaLista.tsx:67): no limite do WCAG 2.5.8; medir o espaçamento."
+    best_of_class: "GitHub Primer / Linear: todo texto de controle passa 4,5:1 nos dois temas, conferido por axe na mesma lane que bloqueia"
+    fix: "(1) cockpit.css:1733-1744 .cs-search .kbd: color var(--text-mute) -> var(--text-dim) (claro 0.50 L, escuro 0.72 L) e conferir 4,5:1 sobre --bg-2 nos dois temas. (2) cockpit.css:1778-1782 .cs-tab.active: o texto em var(--accent) sobre 12% dele dá 4,4:1; escurecer só o texto (ex.: color-mix(in oklch, var(--accent) 80%, var(--text))) e recalcular nos dois temas. Os dois seletores também servem Jana/Chat. (3) Esc de verdade: TelaUnicaFuncoesBrowserTest.php:124-127 e :139-142 falham; o listener nativo de MolduraDoLado.tsx:58-67 é ligado uma vez ([] deps) no aside. Causa NÃO determinada: primeiro um diagnóstico (listener de captura em document que grava target e defaultPrevented antes do keys(), e keys('[data-contract=\"unica-lado\"] h2','Escape') no lugar de '*:focus'), depois decidir se o conserto é no teste ou na tela. (4) X da aba e + de Assuntos com 24 px (AbasDoLado.tsx:123, AssuntosNaLista.tsx:67). (5) Alt+Shift+T/A/C no Chrome e no Edge do Windows segue sem medir."
     esforco: baixo
-    origin: TelaUnica.tsx, AbasDoLado.tsx, AssuntosNaLista.tsx
+    origin: resources/css/cockpit.css, resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx, tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "Atendimento/CaixaUnificada (92): E2E required verde, casos em ✅ conforme o teste passa"
+    fix: "(1) Deixar o TelaUnicaFuncoesBrowserTest verde (gap A11y 1-3) e, com 2 verdes que executaram, flip [W] para enforcing; aí trocar o Esc sintético de TelaUnicaBrowserTest.php:133. (2) Regerar scripts/casos-test-results.json a partir de um run de main posterior ao TelaUnica.tsx atual (o de 2026-12-17 acende stale-results) e promover a ✅ os UCs com veredito pass. (3) Comparação protótipo × tela na mesma execução, 1280 e 1440, como evidência por SHA (ADR 0409 §Protótipo até produção); baseline novo exige decisão [W]. (4) E2E de Quem responde, Com a equipe e da conversa de quem responde (UC-84/85/86), com tenant 98 semeado no Pro. (5) Abas na barra, Esconder e IA fora com um registro semeado; a barra apertada a 1280 com o menu aberto."
+    esforco: medio
+    origin: tests/Browser/Jana/, resources/js/Pages/Jana/TelaUnica.casos.md, scripts/casos-test-results.json, .github/workflows/visual-regression.yml:590-594
+  - dim: "Internal-consistency"
+    best_of_class: "Linear/Stripe: a medida do protótipo entra pelo token; o contrato diz o que o código faz"
+    fix: "(1) AssistantUiChat.tsx:452 text-[11.5px] -> text-[length:var(--fs-2)] (arquivo também no #12667). (2) AssistantUiChat.tsx:837 text-[11px] está fora da escala (--fs-1 10,5 / --fs-2 11,5) e a linha não existe no protótipo: escolher o token e registrar. (3) TelaUnica.tsx:147: 'Decidir eu mesmo' some ao recarregar e quem responde segue vendo a decisão; ou o UC-JUNICA-86 diz 'nesta visita', ou pegar grava no servidor (decisão [W] sobre tirar da pessoa). (4) UC-JUNICA-85/86 citam o protótipo do #12888, aberto: mergear o #12888 antes ou junto. (5) visual-comparison.md status: draft. (6) unica/motor.ts com caminhos de seis níveis até a Forja."
+    esforco: baixo
+    origin: AssistantUiChat.tsx, TelaUnica.tsx, TelaUnica.casos.md, TelaUnica-visual-comparison.md, unica/motor.ts
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: toda gravação confirma em linha o que mudou, e o controle diz que está gravando"
+    fix: "QuemResponde.tsx:19-25 grava sem confirmação: role=status com 'Financeiro agora com <nome>' no onSuccess e aria-busy no SelectTrigger enquanto salvando."
+    esforco: baixo
+    origin: resources/js/Pages/Jana/_components/unica/QuemResponde.tsx
   - dim: "Cognitive-load"
     best_of_class: "Claude/ChatGPT: a barra de cima tem o nome da conversa e poucos controles"
     fix: "Medir com a sonda o pior caso: 3 abas, título de 34ch e os 3 botões com contagem, a 1280 com o menu aberto e a 1440."
@@ -51,35 +61,34 @@ gaps:
     origin: TelaUnica.tsx, memory/requisitos/Jana/TelaUnica-visual-comparison.md
   - dim: "Mobile-fit"
     best_of_class: "WhatsApp Web/Claude móvel: painel por cima tem voltar no topo"
-    fix: "Inalterado: abas no estreito (DropdownMenu, AbasDoLado.tsx), o + e a voz no celular sem E2E."
+    fix: "Abas no estreito (DropdownMenu, AbasDoLado.tsx), o + e a voz no celular sem E2E; Quem responde a 375 px (Select w-36 ao lado do rótulo, wrap=false) sem medida."
     esforco: baixo
-    origin: tests/Browser/Jana/TelaUnicaBrowserTest.php
+    origin: tests/Browser/Jana/TelaUnicaBrowserTest.php, QuemResponde.tsx:43
   - dim: "Performance-perceived"
     best_of_class: "Linear: a primeira pintura já mostra a conversa, sem pulo"
-    fix: "Sem medida de LCP/CLS da tela em produção; rodar a sonda de perf a 1280 com sessão."
+    fix: "Sem medida de LCP/CLS da tela em produção; rodar a sonda de perf a 1280 com sessão. A parte de quem responde chega por Inertia::defer no grupo 'dono' (TelaUnicaController.php:404): medir se a abertura entra sem pulo."
     esforco: baixo
-    origin: resources/js/Pages/Jana/TelaUnica.tsx
+    origin: resources/js/Pages/Jana/TelaUnica.tsx, Modules/Jana/Http/Controllers/TelaUnicaController.php
 gaps_fechados:
-  - "Internal-consistency (1): literais de px que duplicavam token viraram text-[length:var(--fs-*)] (#12777), menos um em AssistantUiChat.tsx:452"
-  - "Internal-consistency (2): visual-comparison sem 'não corrigido' sobre os 7 px já fechados e com o aviso de método restrito à tabela (esta sessão)"
-  - "Internal-consistency (4): charter sem 'proposta' na Etapa 6 e smoke depois de #12763/#12764 (#12777)"
-  - "Pre-Flight (1): E2E de render enforcing, sem continue-on-error (#12768)"
-  - "A11y (1): foco do campo passa o 3:1 do WCAG 1.4.11 nos dois temas, medido pelos tokens (esta sessão); não precisa mudar"
+  - "Pre-Flight (passagem 87, item 1): o E2E de funções executou no CI (era 'ainda sem run'); o veredito é vermelho, ver gap A11y"
+  - "Internal-consistency (passagem 88, item 3 do Pre-Flight): o gap 'baseline visual 1280/1440' foi reescrito: a ADR 0409 tirou do snapshot a autoridade de paridade, e baseline novo exige decisão [W]"
 casos_coverage:
   fonte: resources/js/Pages/Jana/TelaUnica.casos.md
   guard: scripts/casos-coverage-guard.mjs
-  ucs_declarados: 75
-  ucs_com_teste_ligado: 75
-  status_no_casos: "75 🧪 · 0 ✅"
+  ucs_declarados: 84   # 81 em origin/main + UC-JUNICA-84, 85 e 86 desta branch
+  ucs_com_teste_ligado: 84
+  status_no_casos: "84 🧪 · 0 ✅"
   cobertura_uc: "0%"
-  promocao_bloqueada: "o casos.md é tocado pelo #12667, aberto; não foi editado nesta sessão"
-  e2e_executado: "TelaUnicaBrowserTest enforcing desde #12768 (5 passed, 23 assertions, run 50351414818); TelaUnicaFuncoesBrowserTest advisory, ainda sem run"
+  manifesto: "scripts/casos-test-results.json em origin/main: 59 UC-JUNICA com verdict pass, generated_at 2026-12-17; anterior à versão atual do TelaUnica.tsx, então promover hoje acende stale-results (G-7)"
+  promocao_bloqueada: "manifesto velho + #12667 aberto tocando o casos.md"
+  e2e_executado: "TelaUnicaBrowserTest enforcing, 5 passed (23 assertions) em 50839982760 e 50847084617; TelaUnicaFuncoesBrowserTest advisory, 3 failed 1 passed (12 assertions) nos mesmos runs: passa UC-JUNICA-27 (Alt+Shift), falham UC-JUNICA-24 e 54 (Esc real) e 55 (axe contraste)"
+  ci_desta_branch: "checks de #12889 #12890 #12892 pending na leitura de 2026-12-21; #12877 com 1 fail no E2E Playwright · UCs críticos, que é o T19 do Reparo, alheio à tela"
 d1_calculo:
   aplica: false
   nivel: "n/a"
   provas: { property: false, golden: false, cross_check: false }
 nao_visto_renderizado:
   - "Toda a tela por este agente; a forma em produção é a do registro no visual-comparison.md e do smoke do charter"
-  - "Os 4 casos do TelaUnicaFuncoesBrowserTest: escritos, php -l limpo, não executados"
+  - "Quem responde, Com a equipe e a conversa de quem responde: só no código e nos testes jsdom/Pest; nada em main nem em produção"
   - "A barra a 1280 com 3 abas e título longo; Artefatos com lista cheia; voz e o +"
   - "Alt+Shift+T/A/C no Chrome e no Edge do Windows"

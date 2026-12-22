@@ -146,6 +146,21 @@ export default function TelaUnica(daTela: Props) {
   // O que está com a equipe sai da conversa do dono, até voltar ou ele pegar em Tarefas (UC-JUNICA-86).
   const [pegadas, setPegadas] = useState<ReadonlySet<number>>(() => new Set());
   const doDono = ehDono && chegou(props) ? paraODono(props, pegadas) : null;
+  // "Decidir eu mesmo" grava no servidor: a tarefa sai da pessoa da área (lista, aviso e decidir).
+  // Aqui ela já vem para o dono na hora; se o servidor recusar, volta para a equipe.
+  const pegar = (id: number) => {
+    setPegadas((s) => new Set(s).add(id));
+    router.post(`/forja/motor/${id}/pegar`, {}, {
+      preserveScroll: true,
+      preserveState: true,
+      onError: () =>
+        setPegadas((s) => {
+          const sem = new Set(s);
+          sem.delete(id);
+          return sem;
+        }),
+    });
+  };
   const donoAqui = doDono ? (props.assunto ? soDoAssunto(doDono, props.assunto.decisoes ?? []) : doDono) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
@@ -364,7 +379,7 @@ export default function TelaUnica(daTela: Props) {
       focoVez={focoVez}
       porCima={!cabe}
       pegadas={pegadas}
-      onPegar={(id) => setPegadas((s) => new Set(s).add(id))}
+      onPegar={pegar}
     />
   );
   // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
