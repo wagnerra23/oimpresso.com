@@ -7,6 +7,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Modules\Essentials\Entities\Document;
 use Modules\Essentials\Entities\DocumentShare;
 use Modules\Essentials\Notifications\DocumentShareNotification;
@@ -16,6 +17,11 @@ use Modules\Essentials\Notifications\DocumentShareNotification;
  *
  * `edit` retorna a lista de usuários, roles e quem já está compartilhado.
  * `update` sincroniza os shares (cria/remove/notifica).
+ *
+ * Só o DONO do documento (ou o admin da empresa) vê e altera o compartilhamento, e só
+ * com usuários e papéis da MESMA empresa (auditoria Essentials 2026-12-22, A4 · ADR 0093).
+ * Sem a checagem de dono, qualquer colaborador se incluía no share de um arquivo alheio
+ * e passava no `DocumentController::download`.
  */
 class DocumentShareController extends Controller
 {
@@ -39,7 +45,10 @@ class DocumentShareController extends Controller
             ->map(fn ($label, $rid) => ['id' => (int) $rid, 'label' => (string) $label])
             ->values()->all();
 
-        $shared = DocumentShare::where('document_id', $id)->get()->groupBy('value_type');
+        $document = Document::where('business_id', $businessId)->findOrFail($id);
+        $this->authorizeOwner($document, $businessId);
+
+        $shared = DocumentShare::where('document_id', $document->id)->get()->groupBy('value_type');
         $sharedUsers = isset($shared['user']) ? $shared['user']->pluck('value')->map(fn ($v) => (int) $v)->all() : [];
         $sharedRoles = isset($shared['role']) ? $shared['role']->pluck('value')->map(fn ($v) => (int) $v)->all() : [];
 
@@ -57,16 +66,21 @@ class DocumentShareController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
+        $request->validate([
+            'document_id' => ['required', 'integer', Rule::exists('essentials_documents', 'id')->where('business_id', $businessId)],
+        ]);
+        $document = Document::where('business_id', $businessId)->findOrFail((int) $request->input('document_id'));
+        // Dono antes de validar os destinatários: quem não é dono recebe 403, não 422.
+        $this->authorizeOwner($document, $businessId);
+
         $validated = $request->validate([
-            'document_id' => 'required|integer|exists:essentials_documents,id',
-            'user'        => 'nullable|array',
-            'user.*'      => 'integer|exists:users,id',
-            'role'        => 'nullable|array',
-            'role.*'      => 'integer|exists:roles,id',
+            'user'   => 'nullable|array',
+            'user.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $businessId)],
+            'role'   => 'nullable|array',
+            'role.*' => ['integer', Rule::exists('roles', 'id')->where('business_id', $businessId)],
         ]);
 
-        $documentId = (int) $validated['document_id'];
-        $document   = Document::findOrFail($documentId);
+        $documentId = (int) $document->id;
         $userIds    = $validated['user'] ?? [];
         $roleIds    = $validated['role'] ?? [];
 
@@ -116,6 +130,15 @@ class DocumentShareController extends Controller
         $user = User::find($userId);
         if ($user) {
             $user->notify(new DocumentShareNotification($document, auth()->user()));
+        }
+    }
+
+    /** Dono do documento ou admin da empresa; o resto recebe 403. */
+    protected function authorizeOwner(Document $document, int $businessId): void
+    {
+        $user = auth()->user();
+        if ((int) $document->user_id !== (int) $user->id && ! $this->moduleUtil->is_admin($user, $businessId)) {
+            abort(403, 'Unauthorized action.');
         }
     }
 
