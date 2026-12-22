@@ -265,6 +265,7 @@ jobs:
             Modules/KB/Tests/Feature/Http/KbNodeControllerTest.php \
             Modules/KB/Tests/Feature/Http/KbPathControllerTest.php \
             Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php \
+            Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
             Modules/KB/Tests/Feature/KbAiAuditEnumContratoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
