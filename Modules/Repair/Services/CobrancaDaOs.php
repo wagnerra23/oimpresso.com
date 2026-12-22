@@ -63,7 +63,7 @@ final class CobrancaDaOs
     private function endereco(Titulo $t): string
     {
         $filtros = ['lente' => 'receber', 'busca' => (string) $t->numero];
-        if ($t->vencimento !== null && ! $t->vencimento->isSameMonth(now())) {
+        if (! $t->vencimento->isSameMonth(now())) {
             $dia = $t->vencimento->toDateString();
             $filtros += ['data_inicio' => $dia, 'data_fim' => $dia];
         }

@@ -40,7 +40,7 @@ final class ConcluirOsOficina implements SideEffectInterface
     {
         return $os->transaction_id === null
             && (string) $os->status !== 'concluida'
-            && ($os->contact_id ?? $os->vehicle?->contact_id) === null;
+            && $os->clienteDaCobranca() === null;
     }
 
     public function execute(Model $subject, array $payload = []): void

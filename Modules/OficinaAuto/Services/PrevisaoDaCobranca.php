@@ -25,7 +25,7 @@ final class PrevisaoDaCobranca
             return null;
         }
 
-        $contatoId = $os->contact_id ?? $os->vehicle?->contact_id;
+        $contatoId = $os->clienteDaCobranca();
         $cliente = $contatoId === null ? null : Contact::query()
             ->where('business_id', $os->business_id)
             ->whereKey($contatoId)

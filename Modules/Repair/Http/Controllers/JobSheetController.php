@@ -594,8 +594,8 @@ class JobSheetController extends Controller
                 'cobranca' => app(CobrancaDaOs::class)->das(
                     auth()->user(),
                     (int) $business_id,
-                    $job_sheet->invoices->where('business_id', $business_id)->pluck('id'),
-                ) + ['concluida' => (bool) optional($job_sheet->status)->is_completed_status],
+                    $job_sheet->getRelationValue('invoices')->where('business_id', $business_id)->pluck('id'),
+                ) + ['concluida' => (bool) $job_sheet->getRelationValue('status')?->is_completed_status],
             ]);
         }
 

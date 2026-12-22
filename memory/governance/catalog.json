@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1448,
-    "edges": 1960,
+    "edges": 1962,
     "by_node_type": {
       "module": 64,
       "table": 183,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 893,
-      "dependsOn": 247,
-      "delegatesTo": 198,
+      "dependsOn": 248,
+      "delegatesTo": 199,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -22195,6 +22195,13 @@
     },
     {
       "from": "module:Repair",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título a receber, baixa e cobrança"
+    },
+    {
+      "from": "module:Repair",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -22213,6 +22220,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:Repair",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título a receber, baixa e cobrança"
     },
     {
       "from": "module:Repair",

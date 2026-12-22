@@ -478,7 +478,7 @@ class ServiceOrderController extends Controller
         // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
         // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
         // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
-        $contacts = $this->clientes();
+        $contacts = $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0));
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
             'vehicles' => $vehicles,
@@ -491,9 +491,9 @@ class ServiceOrderController extends Controller
     }
 
     /** Clientes ativos da empresa para o combobox da Nova OS e da edição (business_id explícito). */
-    private function clientes(): \Illuminate\Support\Collection
+    private function clientes(int $businessId): \Illuminate\Support\Collection
     {
-        return \App\Contact::where('contacts.business_id', (int) (session('user.business_id') ?? session('business.id') ?? 0))
+        return \App\Contact::where('contacts.business_id', $businessId)
             ->onlyCustomers()
             ->active()
             ->orderBy('contacts.name')
@@ -784,7 +784,7 @@ class ServiceOrderController extends Controller
         return app(CobrancaDaOs::class)->das(auth()->user(), (int) $order->business_id, [$order->transaction_id]) + [
             'concluida' => in_array($order->status, ['concluida', 'entregue'], true),
             'entregue' => $order->status === 'entregue',
-            'tem_cliente' => ($order->contact_id ?? $order->vehicle?->contact_id) !== null,
+            'tem_cliente' => $order->clienteDaCobranca() !== null,
         ];
     }
 
@@ -819,7 +819,7 @@ class ServiceOrderController extends Controller
             ]),
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
-            'contacts' => $this->clientes(),
+            'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
         ]);
     }
 
