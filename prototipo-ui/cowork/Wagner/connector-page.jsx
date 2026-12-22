@@ -16,6 +16,7 @@ const API = () => window.ConnectorApi || {};
 
 const VIEWS = [
   { id:"clients", label:"API clients" },
+  { id:"webhooks", label:"Webhooks" },
   { id:"docs", label:"Documentação" },
   { id:"saude", label:"Saúde" },
   { id:"modulo", label:"Módulo" },
@@ -348,10 +349,10 @@ function ConnectorPage({ view = "clients" }) {
   }, [toast]);
   const A = API();
   const { PageHeader } = ds();
-  const ROTA = { clients: "connector", docs: "conn-docs", saude: "conn-saude", modulo: "conn-modulo" };
+  const ROTA = { clients: "connector", webhooks: "conn-webhooks", docs: "conn-docs", saude: "conn-saude", modulo: "conn-modulo" };
   const sub = `${A.TOTAL || 0} endpoints · OAuth do Passport · 120 req/min por token`;
   const acoes = <>
-    {aba === "clients" && (
+    {(aba === "clients" || aba === "webhooks") && (
       <window.CliSeg ariaLabel="Estado da tela" value={cenario} onChange={setCenario}
         options={CENARIOS.map((c) => ({ key: c.id, label: c.label }))} />
     )}
@@ -372,6 +373,7 @@ function ConnectorPage({ view = "clients" }) {
 
       <div className="cnx-body">
         {aba === "clients" && <ClientsView key={cenario} toast={setToast} cenario={cenario}/>}
+        {aba === "webhooks" && window.ConnectorWebhooks && <window.ConnectorWebhooks.View key={cenario} toast={setToast} cenario={cenario}/>}
         {aba === "docs" && A.DocsView && <A.DocsView/>}
         {aba === "saude" && A.SaudeView && <A.SaudeView/>}
         {aba === "modulo" && <ModuloView toast={setToast}/>}
