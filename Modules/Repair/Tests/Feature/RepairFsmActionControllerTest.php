@@ -145,9 +145,9 @@ beforeEach(function () {
         $t->timestamps();
     });
 
-    // Cria business=1 sintético pra middleware Timezone resolver $user->business
-    // sem 500. Não usamos business=4 (ROTA LIVRE cliente real — ADR 0101).
-    DB::table('business')->insert(['id' => 1, 'name' => 'TestBiz', 'time_zone' => 'America/Sao_Paulo']);
+    // Cria a empresa 98 sintética pra middleware Timezone resolver $user->business
+    // sem 500. Nunca 1 (empresa real) nem 4 (cliente real) — ADR 0358.
+    DB::table('business')->insert(['id' => 98, 'name' => 'TestBiz', 'time_zone' => 'America/Sao_Paulo']);
 
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 });
@@ -234,18 +234,18 @@ it('1. sem autenticação retorna 401 em actions endpoint', function () {
 });
 
 it('2. user sem role retorna can_execute=false (graceful, não 403)', function () {
-    ['recebido' => $r, 'action' => $action] = repairFsmFakeSetup(1);
+    ['recebido' => $r, 'action' => $action] = repairFsmFakeSetup(98);
     SaleStageActionRole::create([
         'action_id' => $action->id,
         'role_name' => 'repair.tecnico',
     ]);
     Role::create(['name' => 'repair.tecnico', 'guard_name' => 'web']);
 
-    $user = User::forceCreate(['username' => 'u_no_role', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $user = User::forceCreate(['username' => 'u_no_role', 'password' => bcrypt('x'), 'business_id' => 98]);
     $this->actingAs($user);
-    session(['user.business_id' => 1]);
+    session(['user.business_id' => 98]);
 
-    $os = repairFsmCreateOs(1, $r->id);
+    $os = repairFsmCreateOs(98, $r->id);
 
     $response = $this->getJson("/api/repair/job-sheets/{$os->id}/fsm-actions");
 
@@ -256,13 +256,13 @@ it('2. user sem role retorna can_execute=false (graceful, não 403)', function (
 });
 
 it('3. actions list retorna shape canônico com current_stage + actions[]', function () {
-    ['recebido' => $r, 'diagnostico' => $d, 'action' => $action] = repairFsmFakeSetup(1);
+    ['recebido' => $r, 'diagnostico' => $d, 'action' => $action] = repairFsmFakeSetup(98);
 
-    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 98]);
     $this->actingAs($user);
-    session(['user.business_id' => 1]);
+    session(['user.business_id' => 98]);
 
-    $os = repairFsmCreateOs(1, $r->id);
+    $os = repairFsmCreateOs(98, $r->id);
 
     $response = $this->getJson("/api/repair/job-sheets/{$os->id}/fsm-actions");
 
@@ -281,19 +281,19 @@ it('3. actions list retorna shape canônico com current_stage + actions[]', func
 });
 
 it('4. execute happy path: action válida atualiza current_stage_id + retorna history', function () {
-    ['recebido' => $r, 'diagnostico' => $d, 'action' => $action] = repairFsmFakeSetup(1);
+    ['recebido' => $r, 'diagnostico' => $d, 'action' => $action] = repairFsmFakeSetup(98);
     SaleStageActionRole::create([
         'action_id' => $action->id,
         'role_name' => 'repair.tecnico',
     ]);
     Role::create(['name' => 'repair.tecnico', 'guard_name' => 'web']);
 
-    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 98]);
     $user->assignRole('repair.tecnico');
     $this->actingAs($user);
-    session(['user.business_id' => 1]);
+    session(['user.business_id' => 98]);
 
-    $os = repairFsmCreateOs(1, $r->id);
+    $os = repairFsmCreateOs(98, $r->id);
 
     $response = $this->postJson("/repair/job-sheets/{$os->id}/fsm-action", [
         'action_key' => 'iniciar_diagnostico',
@@ -308,14 +308,14 @@ it('4. execute happy path: action válida atualiza current_stage_id + retorna hi
 });
 
 it('5. startPipeline: OS legacy sem stage recebe stage inicial + history audit', function () {
-    repairFsmFakeSetup(1);
+    repairFsmFakeSetup(98);
 
-    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 98]);
     $this->actingAs($user);
-    session(['user.business_id' => 1]);
+    session(['user.business_id' => 98]);
 
     // OS legacy — sem current_stage_id
-    $os = repairFsmCreateOs(1, null);
+    $os = repairFsmCreateOs(98, null);
     expect($os->current_stage_id)->toBeNull();
 
     $response = $this->postJson("/repair/job-sheets/{$os->id}/fsm-start-pipeline", [
@@ -340,8 +340,7 @@ it('UC-COS-14: transição pela FSM hoje NÃO avisa o cliente nem muda o status 
     // controller não sincroniza `status_id` nem dispara RepairStatusChanged. O portal
     // (/consulta-os) lê `status_id`, então a mudança de etapa fica invisível pro cliente.
     // Quando existir o evento genérico de transição, este teste inverte.
-    // Tenant fictício 98 (ADR 0358) — business sintético só pro middleware Timezone.
-    DB::table('business')->insert(['id' => 98, 'name' => 'Tenant 98 FLX-24', 'time_zone' => 'America/Sao_Paulo']);
+    // Tenant fictício 98 (ADR 0358) — o business sintético vem do beforeEach.
     // Empresa 98 não é a operadora: o SupportAccessService (AdminSidebarMenu) consulta
     // support_agents. Em SQLite :memory: a tabela não existe; cria a forma mínima que a
     // consulta lê (user_id + revoked_at), igual às outras tabelas deste arquivo.
