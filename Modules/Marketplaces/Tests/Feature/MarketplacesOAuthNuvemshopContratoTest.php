@@ -73,7 +73,7 @@ function nsConectarECallback($t, string $code = 'CODIGO'): void
 {
     $destino = $t->get('/marketplaces/contas/nuvemshop/conectar')->headers->get('Location');
     parse_str((string) parse_url((string) $destino, PHP_URL_QUERY), $q);
-    $t->get('/marketplaces/oauth/callback/nuvemshop?code='.$code.'&state='.($q['state'] ?? ''))->assertRedirect('/home');
+    $t->get('/marketplaces/oauth/callback/nuvemshop?code='.$code.'&state='.($q['state'] ?? ''))->assertRedirect('/marketplaces/pedidos');
 }
 
 it('UC-PEDIDO-05 · US-MKT-026 · catálogo traz a Nuvemshop cadastrada e inativa', function () {
@@ -85,7 +85,7 @@ it('UC-PEDIDO-05 · US-MKT-026 · flag desligada: conectar volta com aviso e nã
     config(['services.nuvemshop.ativo' => false]);
     nsLogar($this, $this->u98);
 
-    $this->get('/marketplaces/contas/nuvemshop/conectar')->assertRedirect('/home');
+    $this->get('/marketplaces/contas/nuvemshop/conectar')->assertRedirect('/marketplaces/pedidos');
 
     expect(session('marketplaces.oauth_state_nuvemshop'))->toBeNull();
 });
@@ -108,7 +108,7 @@ it('UC-PEDIDO-05 · US-MKT-026 · callback com state de outra sessão não chama
         'state' => str_repeat('a', 40), 'business_id' => $this->b98, 'user_id' => $this->u98->id, 'expira_em' => now()->addMinutes(5)->getTimestamp(),
     ]]);
 
-    $this->get('/marketplaces/oauth/callback/nuvemshop?code=CODIGO&state='.str_repeat('b', 40))->assertRedirect('/home');
+    $this->get('/marketplaces/oauth/callback/nuvemshop?code=CODIGO&state='.str_repeat('b', 40))->assertRedirect('/marketplaces/pedidos');
 
     Http::assertNothingSent();
     // SUPERADMIN: confere que nada foi gravado em empresa alguma.
