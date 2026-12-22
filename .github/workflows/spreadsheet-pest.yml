@@ -114,6 +114,7 @@ jobs:
             Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetApiScaffoldRemovidaTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
             --colors=always
 
