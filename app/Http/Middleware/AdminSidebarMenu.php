@@ -348,6 +348,16 @@ class AdminSidebarMenu
             $catalogue_qr_visible = class_exists(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                 && app(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                     ->authorizeAccess((int) session('user.business_id'), auth()->user());
+            // WooCommerce: a guarda da rota /woocommerce (superadmin ou pacote woocommerce_module, pelo mesmo serviço do
+            // módulo) e ao menos uma permissão de ação do módulo. Antes o item era fixo e levava a 403 (lote 1.4,
+            // auditoria Woocommerce 2026-12-22). `can()` e não `hasAnyPermission()`: permissão não semeada não lança.
+            $woocommerce_visible = class_exists(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                && app(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                    ->podeAcessarModulo((int) session('user.business_id'))
+                && (auth()->user()->can('superadmin')
+                    || collect(['woocommerce.syc_categories', 'woocommerce.sync_products', 'woocommerce.sync_orders',
+                        'woocommerce.map_tax_rates', 'woocommerce.access_woocommerce_api_settings'])
+                        ->contains(fn ($p) => auth()->user()->can($p)));
             //Sell dropdown
             if ($is_admin || auth()->user()->hasAnyPermission(['sell.view', 'sell.create', 'direct_sell.access', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'access_sell_return', 'direct_sell.view', 'direct_sell.update', 'access_own_sell_return'])) {
                 $menu->dropdown(
@@ -514,7 +524,9 @@ class AdminSidebarMenu
                             $catalogue_qr_visible
                                 ? ['key' => 'catalogue-qr', 'label' => 'Catálogo QR', 'href' => '/product-catalogue/catalogue-qr']
                                 : null,
-                            ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce'],
+                            $woocommerce_visible
+                                ? ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce']
+                                : null,
                         ])),
                     ]
                 )->order(30);

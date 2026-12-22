@@ -45,7 +45,7 @@ on:
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
       - 'tests/Feature/Mwart/MwartPortaGrowthbookTest.php'  # porta GrowthBook do Mwart (2026-12-17)
       - 'Modules/ProductCatalogue/**'  # modulo inteiro: testes, rotas, Requests, Repository, views
-      - 'app/Http/Middleware/AdminSidebarMenu.php'  # ghost Catálogo QR do hub Vendas (CatalogueQrMenuContratoTest)
+      - 'app/Http/Middleware/AdminSidebarMenu.php'  # ghosts Catálogo QR e WooCommerce do hub Vendas (CatalogueQrMenuContratoTest, WoocommerceMenuContratoTest)
       - 'resources/js/Pages/ProductCatalogue/**'
       - 'app/Transaction.php'
       - 'Modules/Compras/Observers/TransactionSellLineCustoObserver.php'
@@ -781,6 +781,7 @@ jobs:
             tests/Feature/Sells/SellsCondicaoClienteContratoTest.php \
             tests/Feature/Sells/CatalogueQrContratoTest.php \
             tests/Feature/Sells/CatalogueQrMenuContratoTest.php \
+            tests/Feature/Sells/WoocommerceMenuContratoTest.php \
             tests/Feature/Sells/VendaV3MenuContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoXssContratoTest.php \
             Modules/ProductCatalogue/Tests/Feature \
