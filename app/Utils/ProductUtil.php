@@ -80,9 +80,7 @@ class ProductUtil extends Util
         if (! is_object($product)) {
             $product = Product::find($product);
         }
-
-
-
+        $business_id ??= $product->business_id; // [T0] ADR 0093: sem empresa informada, vale a do produto
 
         //create product variations
         foreach ($input_variations as $key => $value) {
@@ -105,7 +103,7 @@ class ProductUtil extends Util
                     $variation_template_id = $variation_template->id;
                 }
             } else {
-                $variation_template = VariationTemplate::with(['values'])->find($value['variation_template_id']);
+                $variation_template = VariationTemplate::with(['values'])->where('business_id', $business_id)->findOrFail($value['variation_template_id']);
                 $variation_template_id = $variation_template->id;
                 $variation_template_name = $variation_template->name;
             }

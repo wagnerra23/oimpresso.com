@@ -269,3 +269,78 @@ it('UC-PIDX-59 · pôr local em vários produtos recusa o local de outra empresa
     $lote($meu)->assertJson(['success' => 1]);
     expect($p->product_locations()->pluck('business_locations.id')->all())->toBe([$meu]);
 });
+
+/** Um modelo de variação da empresa com um valor. @return array{0: int, 1: int} */
+function vincModelo(int $biz): array
+{
+    $datas = ['created_at' => now(), 'updated_at' => now()];
+    $modelo = (int) DB::table('variation_templates')->insertGetId($datas + ['business_id' => $biz, 'name' => 'VINC Modelo ' . uniqid()]);
+
+    return [$modelo, (int) DB::table('variation_value_templates')->insertGetId($datas + ['variation_template_id' => $modelo, 'name' => 'Azul'])];
+}
+
+/** O `product_variation` que a tela antiga manda ao acrescentar uma variação no Editar. */
+function vincGrade(array $linha, array $valor): array
+{
+    $precos = ['default_purchase_price' => '10,00', 'dpp_inc_tax' => '10,00', 'profit_percent' => '0', 'default_sell_price' => '20,00', 'sell_price_inc_tax' => '20,00'];
+
+    return ['sku_type' => 'with_out_variation', 'product_variation' => [$linha + ['variations' => [$valor + $precos + ['sub_sku' => '']]]]];
+}
+
+it('UC-PEDIT-38 · Editar recusa o modelo de variação de outra empresa e não grava valor nele [T0]', function () {
+    $biz = (int) $this->business->id;
+    $p = Product::findOrFail(EstoqueFixture::variableProduct($biz, 1)->productId);
+    [$alheio, $valorAlheio] = vincModelo((int) $this->vizinho->id);
+    $valoresDe = fn (int $modelo) => DB::table('variation_value_templates')->where('variation_template_id', $modelo)->orderBy('id')->pluck('name')->all();
+    $gruposDo = fn (int $modelo) => DB::table('product_variations')->where('product_id', $p->id)->where('variation_template_id', $modelo)->count();
+
+    // Valor digitado (que nasceria dentro do modelo) e valor já existente no modelo.
+    foreach ([['value' => 'INVASOR'], ['value' => 'Azul', 'variation_value_id' => $valorAlheio]] as $valor) {
+        $this->put("/products/{$p->id}", vincEditar($p, vincGrade(['variation_template_id' => $alheio], $valor)));
+        expect($valoresDe($alheio))->toBe(['Azul']);
+        expect($gruposDo($alheio))->toBe(0);
+        $this->assertSame(['O modelo de variação não pertence a este negócio.'], session('errors')?->get('product_variation'));
+    }
+
+    // Controle positivo: o mesmo envio com o modelo da própria empresa grava.
+    [$meu] = vincModelo($biz);
+    $this->put("/products/{$p->id}", vincEditar($p, vincGrade(['variation_template_id' => $meu], ['value' => 'Verde'])))->assertSessionHasNoErrors();
+    expect($valoresDe($meu))->toBe(['Azul', 'Verde']);
+    expect($gruposDo($meu))->toBe(1);
+});
+
+it('UC-PEDIT-38 · Editar recusa o valor que não é do modelo de variação escolhido [T0]', function () {
+    $biz = (int) $this->business->id;
+    $p = Product::findOrFail(EstoqueFixture::variableProduct($biz, 1)->productId);
+    [$meu] = vincModelo($biz);
+    [, $valorAlheio] = vincModelo((int) $this->vizinho->id);
+
+    $this->put("/products/{$p->id}", vincEditar($p, vincGrade(['variation_template_id' => $meu], ['value' => 'Azul', 'variation_value_id' => $valorAlheio])))
+        ->assertSessionHasErrors(['product_variation' => 'O valor escolhido não é deste modelo de variação.']);
+    expect(DB::table('product_variations')->where('product_id', $p->id)->count())->toBe(1);
+});
+
+it('UC-PEDIT-38 · modelo novo criado pelo nome no Editar nasce nesta empresa [T0]', function () {
+    $biz = (int) $this->business->id;
+    $p = Product::findOrFail(EstoqueFixture::variableProduct($biz, 1)->productId);
+    $nome = 'VINC Novo ' . uniqid();
+    // O vizinho tem um modelo com o mesmo nome: não pode ser aproveitado.
+    DB::table('variation_templates')->insert(['business_id' => $this->vizinho->id, 'name' => $nome, 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->put("/products/{$p->id}", vincEditar($p, vincGrade(['name' => $nome], ['value' => 'Verde'])))->assertSessionHasNoErrors();
+
+    $meu = DB::table('variation_templates')->where('name', $nome)->where('business_id', $biz)->value('id');
+    expect($meu)->not->toBeNull();
+    expect(DB::table('variation_templates')->where('name', $nome)->count())->toBe(2);
+    expect(DB::table('product_variations')->where('product_id', $p->id)->where('variation_template_id', $meu)->count())->toBe(1);
+});
+
+it('createVariableProductVariations recusa sozinho o modelo de outra empresa, sem depender de quem chama [T0]', function () {
+    $p = EstoqueFixture::variableProduct((int) $this->business->id, 1);
+    [$alheio] = vincModelo((int) $this->vizinho->id);
+    $grade = vincGrade(['variation_template_id' => $alheio], ['value' => 'INVASOR'])['product_variation'];
+
+    expect(fn () => app(\App\Utils\ProductUtil::class)->createVariableProductVariations($p->productId, $grade, 'with_out_variation'))
+        ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    expect(DB::table('variation_value_templates')->where('variation_template_id', $alheio)->pluck('name')->all())->toBe(['Azul']);
+});
