@@ -96,6 +96,8 @@ Ordem prática do pattern, sem a fase de veículos (não é oficina), com dry-ru
 - Saldo de estoque dos 141 produtos.
 - Apresentar ao [W] a tabela lado a lado; diferença só fecha com explicação.
 - **Ferramenta (2026-12-10):** `scripts/legacy-migration/conferir-migracao.py --alias Camargo --target-business 199`, que é só leitura nos dois bancos. Ele confere título a título (receber e pagar), o saldo em aberto por tipo (por dois caminhos) e por pessoa, o cliente ligado a cada título aberto, o estoque por produto, e lista as telas do WR2 usadas na janela (`HISTORICO` e `HISTORICO_EDITANDO`), cruzadas com `scripts/legacy-migration/data/telas-wr2-oimpresso.csv`. Tela que sair como "sem mapeamento" entra no CSV depois da revisão com a [M]. Os CSVs de divergência ficam em `scripts/legacy-migration/output/`, fora do git. Precisa rodar numa máquina com o Delphi, o driver Firebird e acesso ao MySQL de produção.
+- **Antes de gravar (2026-12-22):** `scripts/legacy-migration/simular-cargas.py --alias Camargo --target-business 199` mostra numa tabela só o antes e o depois das três cargas que faltam (cliente dos títulos, fiscal dos produtos, tabelas de preço). É só leitura: abre o MySQL em transação `READ ONLY`. No terminal saem só contagens; os CSVs com o detalhe ficam em `scripts/legacy-migration/output/`, fora do git. O `--dry-run` de cada importer não serve para isso, porque não compara com o que já está gravado no oimpresso.
+- **Banco vivo:** os importers de produto e de tabela de preço e a simulação aceitam `--path-override "servidor:caminho\do\BANCO.FDB"`; na conferência a opção chama `--path`. Sem isso eles leem o banco do alias, que pode ser uma cópia antiga.
 
 ## Etapa 6 — Homologação com o cliente
 
