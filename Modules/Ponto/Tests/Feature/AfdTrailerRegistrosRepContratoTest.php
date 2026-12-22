@@ -204,3 +204,31 @@ it('AFD-REP-02 · ajuste do relógio no leiaute 1510 também fica no log', funct
 
     expect((string) $imp->log)->toContain('NSR 5 (24/09/2026 08:00): ajuste do relógio de 24/09/2026 08:00 para 24/09/2026 08:05');
 });
+
+// A mensagem depois do upload diz o que aconteceu de fato. Com a fila sync o job
+// já terminou quando o redirect sai; "enfileirado" era falso.
+it('AFD-MSG-01 · a mensagem depois do envio segue o estado real da importação', function () {
+    $msg = function (string $estado, int $ok = 0, int $err = 0): array {
+        $i = new Importacao();
+        $i->forceFill(['estado' => $estado, 'linhas_sucesso' => $ok, 'linhas_erro' => $err]);
+
+        return $i->mensagemDoResultado();
+    };
+
+    [$k, $m] = $msg(Importacao::ESTADO_CONCLUIDA, 12);
+    expect($k)->toBe('success');
+    expect($m)->toContain('12 linha(s)');
+    expect($m)->not->toContain('enfileirado');
+
+    [$k, $m] = $msg(Importacao::ESTADO_CONCLUIDA_COM_ERROS, 10, 3);
+    expect($k)->toBe('error');
+    expect($m)->toContain('10 linha(s) aceita(s) e 3 com erro');
+
+    [$k] = $msg(Importacao::ESTADO_FALHOU);
+    expect($k)->toBe('error');
+
+    // Fila assíncrona: o job ainda não rodou, e aí "em segundo plano" é verdade.
+    [$k, $m] = $msg(Importacao::ESTADO_PENDENTE);
+    expect($k)->toBe('success');
+    expect($m)->toContain('segundo plano');
+});

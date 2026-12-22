@@ -134,11 +134,34 @@ class ImportacaoController extends Controller
         // Dispara processamento assíncrono.
         // Multi-tenant Tier 0 (ADR 0093): job exige $businessId no constructor
         // pra resolver tenant sem session no queue worker.
-        \Modules\Ponto\Jobs\ProcessarImportacaoAfdJob::dispatch($businessId, $importacao->id);
+        // Com a fila sync o job roda aqui mesmo e, se falhar, a SyncQueue chama
+        // failed() (marca FALHOU) e relança. O usuário vai para a tela da
+        // importação com a mensagem do estado real, não para uma página de erro.
+        try {
+            \Modules\Ponto\Jobs\ProcessarImportacaoAfdJob::dispatch($businessId, $importacao->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('ponto.afd.store.processamento_falhou', [
+                'business_id'   => $businessId,
+                'importacao_id' => $importacao->id,
+                'erro'          => $e->getMessage(),
+            ]);
+
+            // Se a falha veio antes do failed() do job, o estado ficaria PENDENTE e a
+            // tela diria "em segundo plano" para algo que já morreu.
+            $importacao->refresh();
+            if (in_array($importacao->estado, [Importacao::ESTADO_PENDENTE, Importacao::ESTADO_PROCESSANDO], true)) {
+                $importacao->update([
+                    'estado' => Importacao::ESTADO_FALHOU,
+                    'log'    => substr('Falha ao processar: ' . $e->getMessage(), 0, 65000),
+                ]);
+            }
+        }
+
+        [$chave, $mensagem] = $importacao->fresh()->mensagemDoResultado();
 
         return redirect()
             ->route('ponto.importacoes.show', $importacao->id)
-            ->with('success', 'Arquivo enfileirado para processamento.');
+            ->with($chave, $mensagem);
     }
 
     public function show(int $id): Response
