@@ -16,6 +16,10 @@ use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
  * `janaSimCorrigirNfe`). Fica fora da transação do executor: a SEFAZ pode demorar, e uma nota autorizada
  * nunca pode ser desfeita por rollback. Recebe a empresa (Tier 0: sem sessão na fila) e tenta uma vez:
  * repetir é decisão de um cartão novo, não da fila.
+ *
+ * Fila do motor (`projectmgmt.motor.trabalho_longo_fila`, padrão `forja-motor`), drenada por worker
+ * próprio no Kernel. Sem isto caía na `default`, que só é lida com `queue.backlog_worker_enabled`
+ * (padrão false): o "sim" do dono ficava parado na tabela `jobs` e a nota nunca era retransmitida.
  */
 class RetransmitirNfeJob implements ShouldQueue
 {
@@ -31,7 +35,9 @@ class RetransmitirNfeJob implements ShouldQueue
         public readonly int $businessId,
         public readonly int $tarefaId,
         public readonly int $emissaoId,
-    ) {}
+    ) {
+        $this->onQueue((string) config('projectmgmt.motor.trabalho_longo_fila', 'forja-motor'));
+    }
 
     public function handle(RetransmitirNfeAcao $acao): void
     {

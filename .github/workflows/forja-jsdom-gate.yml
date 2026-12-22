@@ -60,7 +60,9 @@ name: "Forja jsdom Gate — o que a tela DESENHA (Quadro: coluna por fase · pai
 # lane não afirma o próprio enforcement — quem afirma é o dono (LC-10).
 #
 # Comando local (vitest não é Pest; roda fora do CT 100 sem violar a ADR 0062):
-#   npx vitest run tests/forjaQuadroColunas.spec.tsx tests/js/forja-runbook.test.tsx
+#   npx vitest run tests/forjaQuadroColunas.spec.tsx tests/js/forja-runbook.test.tsx \
+#     tests/js/forja-scorecard-semaforo.test.tsx tests/js/forja-conferencia-celular.test.tsx \
+#     tests/js/forja-um-topo-so.test.tsx
 
 on:
   workflow_dispatch:
@@ -84,6 +86,11 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
+      # Sob teste — um topo só no hub da Forja e no motor (UC-FORJA-21, UC-MOTOR-508). O spec
+      # rodava em lane nenhuma (auditoria Forja 2026-12-22, a3): verde por não execução (LC-13).
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/**'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
       - '.github/workflows/forja-jsdom-gate.yml'
   push:
     branches: [main]
@@ -100,6 +107,9 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/**'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
 
 concurrency:
   group: forja-jsdom-gate-${{ github.ref }}
@@ -130,6 +140,7 @@ jobs:
             tests/js/forja-runbook.test.tsx \
             tests/js/forja-scorecard-semaforo.test.tsx \
             tests/js/forja-conferencia-celular.test.tsx \
+            tests/js/forja-um-topo-so.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-forja-jsdom-junit.xml

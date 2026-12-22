@@ -629,7 +629,10 @@ it('UC-MOTOR-309 · uma decisão só, no componente do motor, usada no título, 
         ->and($decisao)->not->toContain('/envio');
     foreach (['CartaoNoTitulo' => $titulo, 'CartoesNoTrabalho' => $trabalho] as $nome => $src) {
         expect($src)->toContain("import DecisaoDoCartao from './DecisaoDoCartao'")
-            ->and($src)->not->toContain('router.post', "{$nome} não decide sozinho")
+            // um needle por assert: no Pest 4 cada argumento de toContain é um texto a procurar, e a
+            // frase de mensagem (que nunca está no fonte) tornava este `not` sempre verde. ({$nome}
+            // não decide sozinho.)
+            ->and($src)->not->toContain('router.post')
             ->and($src)->not->toContain('preparado_hash');
     }
     expect($trabalho)->toContain('/forja/motor/cartoes-do-trabalho');
