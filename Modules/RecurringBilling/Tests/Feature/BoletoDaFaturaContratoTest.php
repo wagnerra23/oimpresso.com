@@ -281,14 +281,18 @@ function rb03ComInter($t): void
     // O cliente precisa de cadastro completo: sem ele o pedido nem chega ao banco (PagadorDoBoleto).
     $t->mensalidade = function (int $biz) use ($t): int {
         $f = rb03DeAssinatura($t, $biz, '2031-03-20');
-        DB::table('contacts')->where('id', DB::table('rb_invoices')->where('id', $f)->value('contact_id'))->update([
-            'tax_number' => '00000000191', 'address_line_1' => 'Rua Ficticia', 'zip_code' => '88000000', 'city' => 'Cidade', 'state' => 'SC']); // pii-allowlist — fixture
+        $cliente = (int) DB::table('rb_invoices')->where('id', $f)->value('contact_id');
+        // Documento fictício, um por cliente: o banco não aceita dois iguais na mesma empresa.
+        DB::table('contacts')->where('id', $cliente)->update(['tax_number' => sprintf('%011d', $cliente * 10 + 1),
+            'address_line_1' => 'Rua Ficticia', 'zip_code' => '88000000', 'city' => 'Cidade', 'state' => 'SC']);
 
         return $f;
     };
     $t->noBanco = fn (int $fatura, string $codigo, string $situacao = 'A_RECEBER', string $valor = '149.90'): array => [
         'cobranca' => ['codigoSolicitacao' => $codigo, 'seuNumero' => substr("rbinvoice-{$fatura}-e1", 0, 15), 'situacao' => $situacao,
-            'valorNominal' => $valor, 'dataVencimento' => '2031-03-20', 'pagador' => ['cpfCnpj' => '191']],
+            'valorNominal' => $valor, 'dataVencimento' => '2031-03-20',
+            // O Inter devolve o documento sem os zeros da frente.
+            'pagador' => ['cpfCnpj' => ltrim((string) DB::table('contacts')->where('id', DB::table('rb_invoices')->where('id', $fatura)->value('contact_id'))->value('tax_number'), '0')]],
         'boleto' => ['nossoNumero' => '90000000001', 'linhaDigitavel' => '07790001161234567890'],
         'pix' => ['pixCopiaECola' => '00020126-pix-ficticio'],
     ];
