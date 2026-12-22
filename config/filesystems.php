@@ -51,15 +51,6 @@ return [
             'throw' => false,
         ],
 
-        // Documentos de funcionário e anexos de tarefa do Essentials — fora do webroot. No
-        // `local` (public/uploads) o arquivo saía por URL sem login (auditoria Essentials
-        // 2026-12-22, A5). Só uploads novos; os antigos seguem lidos no `local` (fallback).
-        'essentials_privado' => [
-            'driver' => 'local',
-            'root' => storage_path('app/essentials-privado'),
-            'throw' => false,
-        ],
-
         /*
          * Modules/Arquivos backbone — ADR 0123.
          *

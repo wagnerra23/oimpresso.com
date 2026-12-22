@@ -8,20 +8,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Essentials\Entities\Document;
 use Modules\Essentials\Entities\DocumentShare;
 use Modules\Essentials\Http\Requests\StoreDocumentRequest;
-use Modules\Essentials\Services\ArquivoPrivadoService;
 
 /**
  * DocumentController — versão Inertia.
  *
  * Paridade com Blade preservada:
  *   - Listagem com 2 tipos: "document" (arquivo físico) e "memos" (texto)
- *   - Upload de arquivo no disco privado `essentials_privado` (documents/), fora do webroot;
- *     o arquivo antigo em public/uploads/documents segue lido por fallback (ArquivoPrivadoService)
+ *   - Upload de arquivo via moduleUtil->uploadFile (pasta public/uploads/documents)
  *   - Share por usuário ou role (DocumentShare) — carregado no Dialog do React
  *   - Download restrito a criador OU usuário/role compartilhado
  *   - Scope por business_id
@@ -67,9 +66,7 @@ class DocumentController extends Controller
         $type = $request->has('body') ? 'memos' : 'document';
 
         if ($type === 'document') {
-            // Disco privado (fora de public/uploads): o arquivo só sai pelo `download`, que
-            // confere dono ou compartilhamento (auditoria Essentials 2026-12-22, A5).
-            $name = app(ArquivoPrivadoService::class)->guardar($request->file('name'), 'documents', (string) time());
+            $name = $this->moduleUtil->uploadFile($request, 'name', 'documents');
         } else {
             $name = $request->string('name');
         }
@@ -134,7 +131,7 @@ class DocumentController extends Controller
             });
 
             if ($document->type === 'document') {
-                app(ArquivoPrivadoService::class)->apagar('documents', (string) $document->name);
+                Storage::delete('documents/' . $document->name);
             }
         }
 
@@ -169,10 +166,7 @@ class DocumentController extends Controller
         $file = explode('_', $document->name, 2);
         $fileName = $file[1] ?? $document->name;
 
-        $disco = app(ArquivoPrivadoService::class)->discoCom('documents', (string) $document->name);
-        abort_if($disco === null, 404);
-
-        return $disco->download('documents/' . $document->name, $fileName);
+        return Storage::download('documents/' . $document->name, $fileName);
     }
 
     // ------------------------------------------------------------------------
@@ -232,16 +226,20 @@ class DocumentController extends Controller
     }
 
     /**
-     * Bytes do arquivo de `documents/<name>` — no disco privado ou, para o arquivo antigo, no
-     * `local` (o mesmo lugar de onde o `download` serve). `null` quando o arquivo não existe ou o nome sai da pasta — ausência,
+     * Bytes do arquivo de `documents/<name>` no disco padrão (o mesmo que `uploadFile` grava e
+     * `download` serve). `null` quando o arquivo não existe ou o nome sai da pasta — ausência,
      * nunca zero fabricado.
      */
     protected function tamanhoNoDisco(string $name): ?int
     {
-        try {
-            $disco = app(ArquivoPrivadoService::class)->discoCom('documents', $name);
+        if ($name === '' || str_contains($name, '/') || str_contains($name, '\\') || str_contains($name, '..')) {
+            return null;
+        }
 
-            return $disco !== null ? (int) $disco->size('documents/' . $name) : null;
+        try {
+            $caminho = 'documents/' . $name;
+
+            return Storage::exists($caminho) ? (int) Storage::size($caminho) : null;
         } catch (\Throwable $e) {
             return null;
         }

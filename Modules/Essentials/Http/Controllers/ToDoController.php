@@ -22,7 +22,6 @@ use Modules\Essentials\Http\Requests\ToDoUpdateRequest;
 use Modules\Essentials\Http\Requests\ToDoUploadDocumentRequest;
 use Modules\Essentials\Notifications\NewTaskCommentNotification;
 use Modules\Essentials\Notifications\NewTaskDocumentNotification;
-use Modules\Essentials\Services\ArquivoPrivadoService;
 use Modules\Essentials\Services\TodoService;
 use Spatie\Activitylog\Models\Activity;
 
@@ -357,18 +356,7 @@ class ToDoController extends Controller
             ->with('users')
             ->findOrFail($request->integer('task_id'));
 
-        // Disco privado (fora de public/uploads): o anexo só sai por `baixarAnexo`, que confere
-        // o acesso à tarefa (auditoria Essentials 2026-12-22, A5). Antes ia para
-        // public/uploads/media via Media::uploadMedia e abria por URL sem login.
-        $arquivos = app(ArquivoPrivadoService::class);
-        $nomes = [];
-        foreach ((array) $request->file('documents', []) as $arquivo) {
-            $nome = $arquivos->guardar($arquivo, 'media', time().'_'.mt_rand());
-            if ($nome !== null) {
-                $nomes[] = $nome;
-            }
-        }
-        Media::attachMediaToModel($todo, $todo->business_id, $nomes, $request);
+        Media::uploadMedia($todo->business_id, $todo, $request, 'documents');
 
         $toNotify = $todo->users->filter(fn ($u) => $u->id !== $authId);
         \Notification::send($toNotify, new NewTaskDocumentNotification([
@@ -397,35 +385,11 @@ class ToDoController extends Controller
             if (in_array($authId, [(int) $media->uploaded_by, (int) $todo->created_by], true)) {
                 // Media::deleteMedia apaga o arquivo pelo caminho real em disco
                 // (uploads/media/<file_name>) — o display_path é URL e o unlink nele falhava calado.
-                // O anexo novo mora no disco privado: apaga lá também.
-                app(ArquivoPrivadoService::class)->apagar('media', (string) $media->file_name);
                 Media::deleteMedia($businessId, $media->id);
             }
         }
 
         return back()->with('success', __('lang_v1.deleted_success'));
-    }
-
-    /**
-     * Baixa um anexo da tarefa — só para quem enxerga a tarefa (criador, atribuído ou admin).
-     *
-     * Serve o anexo novo do disco privado e, por fallback, o antigo de public/uploads/media
-     * (auditoria Essentials 2026-12-22, A5). Anexo de outra empresa ou de tarefa alheia é 404.
-     */
-    public function baixarAnexo($id)
-    {
-        $businessId = $this->currentBusinessId();
-        $this->authorizeAccess($businessId);
-
-        $media = Media::where('business_id', $businessId)
-            ->where('model_type', ToDo::class)
-            ->findOrFail($id);
-        $this->scopedQueryForUser($businessId)->findOrFail($media->model_id);
-
-        $disco = app(ArquivoPrivadoService::class)->discoCom('media', (string) $media->file_name);
-        abort_if($disco === null, 404);
-
-        return $disco->download('media/'.$media->file_name, $media->display_name);
     }
 
     /**
@@ -491,25 +455,38 @@ class ToDoController extends Controller
         }
     }
 
-    protected function authorizeAdd(int $businessId): void
+    /**
+     * Pacote do módulo E a permissão pedida (superadmin passa direto).
+     *
+     * Antes era `if (! (superadmin || pacote) && ! can(X)) abort`: em empresa com o pacote a
+     * primeira metade já era falsa e o `abort` nunca rodava — a permissão não valia nada
+     * (auditoria Essentials 2026-12-22, A1). O admin da empresa segue passando pelo
+     * `Gate::before`, que libera todo `can()` do papel `Admin#{biz}`.
+     */
+    protected function authorizePacoteEPermissao(int $businessId, string $permissao): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.add_todos')) {
+        $user = auth()->user();
+        if ($user->can('superadmin')) {
+            return;
+        }
+        if (! $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module') || ! $user->can($permissao)) {
             abort(403, 'Unauthorized action.');
         }
+    }
+
+    protected function authorizeAdd(int $businessId): void
+    {
+        $this->authorizePacoteEPermissao($businessId, 'essentials.add_todos');
     }
 
     protected function authorizeEdit(int $businessId): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.edit_todos')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizePacoteEPermissao($businessId, 'essentials.edit_todos');
     }
 
     protected function authorizeDelete(int $businessId): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.delete_todos')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizePacoteEPermissao($businessId, 'essentials.delete_todos');
     }
 
     /**
@@ -658,8 +635,7 @@ class ToDoController extends Controller
             'id'            => $m->id,
             'name'          => $m->display_name,
             'description'   => $m->description,
-            // Pela rota que confere o acesso — nunca a URL pública de public/uploads/media.
-            'url'           => url('/essentials/todo/anexo/'.$m->id),
+            'url'           => $m->display_url,
             'uploaded_by'   => optional($m->uploaded_by_user)->user_full_name ?? '',
             'uploaded_at'   => optional($m->created_at)->format('Y-m-d H:i'),
             'can_delete'    => in_array($authId, [$m->uploaded_by, $todo->created_by], true),
