@@ -146,6 +146,9 @@ class MobileMarcacaoController extends Controller
                 'origem'       => (string) $marcacao->origem,
                 // Geofence SINALIZA, nao recusa: a marcacao ja entrou.
                 'revisar'      => $this->foraDoGeofence($marcacao, $businessId),
+                // Retry/duplo toque dentro da janela: devolve a marcação já gravada, sem gravar
+                // outra. Status segue 201 — o app trata igual ao primeiro envio.
+                'repetida'     => ! $marcacao->wasRecentlyCreated,
             ],
         ], 201);
     }

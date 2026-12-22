@@ -177,11 +177,24 @@ last_run: "2026-12-06"
 - **Teste:** `EspelhoCienciaContratoTest.php` — *"UC-REPP-23"*.
 - **Status: 🧪**
 
+## UC-REPP-24 · Duplo toque ou retry não grava marcação duplicada
+- **Origem:** auditoria do Ponto 2026-12-22 (lote 1.4) · Portaria MTP 671/2021 (marcação append-only).
+- **Aceite:** Dado que bati ENTRADA · Quando o mesmo pedido chega de novo em até 30 segundos (retry de rede, duplo toque) · Então recebo a mesma marcação (mesmo id e NSR), com `repetida: true`, e nada novo é gravado. Tipo diferente na mesma janela grava; passada a janela, o mesmo tipo grava.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-24"*.
+- **Status: 🧪**
+
+## UC-REPP-25 · As rotas do celular e da API do app têm limite de taxa
+- **Origem:** auditoria do Ponto 2026-12-22 (lote 1.4).
+- **Aceite:** Dado um usuário logado · Quando faz mais de 60 requisições por minuto em `/ponto/mobile/*` · Então recebe **429**. As rotas `/ponto/api/*` têm o mesmo limite.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-25"*.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Fila do gestor com filtro de origem mobile em Aprovações (passo 3 da thread).
 
 ## Trilha do tempo
+- 2026-12-22 · [W+C] UC-REPP-24/25 — janela de idempotência na marcação e limite de taxa nas rotas do celular e da API (auditoria do Ponto, lote 1.4).
 - 2026-10-26 · UC-REPP-17..22 — ciência do espelho de competência fechada, pela API do app (US-PONTO-020). O botão na tela entrou como UC-REPP-23.
 - 2026-09-29 · [CL] carimbado por criar-tela.mjs e preenchido na thread 06 (PR 2a); UC-REPP-06/07 no PR 2b. Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-10-01 · [CL] UC-REPP-11/12/13 — registro do aparelho para o lembrete (ADR 0423, PR 1).
