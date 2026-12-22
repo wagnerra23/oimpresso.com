@@ -378,7 +378,7 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
       const ms = d.marcacoes.map((m, k) => k === i ? { ...m, anulada: true } : m);
       const orig = d.marcacoes[i];
       return { ...d, estado: estadoCorrigido,
-        marcacoes: [...ms, { hora: orig.hora, origem: "ANULACAO", nsr: orig.nsr + 900000, hash: orig.hash.slice(0, 38) + "aa", rep: orig.rep, ref: orig.nsr, motivo, autor: "Wagner Ramos" }] };
+        marcacoes: [...ms, { hora: orig.hora, origem: "ANULACAO", nsr: orig.nsr + 900000, hash: orig.hash.slice(0, 38) + "aa", rep: orig.rep, ref: orig.nsr, motivo, autor: "Paulo Mendes" }] };
     }));
     avisar("Marcação anulada — registro de anulação gravado com autor e motivo, a original permanece.", "warn");
   };
@@ -387,7 +387,7 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
     setDias((ds) => ds.map((d) => {
       if (d.dia !== numDia) return d;
       const nsr = d.marcacoes.reduce((mx, m) => Math.max(mx, m.nsr), 0) + 910000;
-      return { ...d, estado: estadoCorrigido, marcacoes: [...d.marcacoes, { hora, origem: "MANUAL", nsr, hash: (d.marcacoes[0] ? d.marcacoes[0].hash.slice(0, 36) : "0".repeat(36)) + "b7c1", rep: null, motivo, autor: "Wagner Ramos" }] };
+      return { ...d, estado: estadoCorrigido, marcacoes: [...d.marcacoes, { hora, origem: "MANUAL", nsr, hash: (d.marcacoes[0] ? d.marcacoes[0].hash.slice(0, 36) : "0".repeat(36)) + "b7c1", rep: null, motivo, autor: "Paulo Mendes" }] };
     }));
     avisar("Marcação " + hora + " incluída com NSR próprio — " + (fechado ? "ajuste pós-fechamento, o dia fica Ajustado." : "o dia volta para conferência."), "ok");
   };
@@ -458,7 +458,11 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
             const bh = d.bh_credito - d.bh_debito;
             return (
               <tr key={d.dia} className={(d.estado === "DIVERGENCIA" ? "diverg" : d.folga ? "folga" : "") + (d.folga ? "" : " hit")}
-                onClick={() => !d.folga && setDiaFoco(d.dia)}>
+                onClick={() => !d.folga && setDiaFoco(d.dia)}
+                // Teclado: a linha abre o dia (onde estão Anular e Incluir) com Enter ou espaço.
+                tabIndex={d.folga ? undefined : 0}
+                aria-label={d.folga ? undefined : "Abrir o dia " + String(d.dia).padStart(2, "0") + "/" + String(comp.mesNum).padStart(2, "0") + " para ver, anular ou incluir marcações"}
+                onKeyDown={d.folga ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDiaFoco(d.dia); } }}>
                 <td><b className="mono">{String(d.dia).padStart(2, "0")}/{String(comp.mesNum).padStart(2, "0")}</b><small>{D.DIA_SEMANA[d.dow]}</small></td>
                 <td className="mono">{d.prevista_entrada ? d.prevista_entrada + "–" + d.prevista_saida : <span className="pt-dim">folga</span>}</td>
                 <td className="mono">{d.realizada_entrada ? d.realizada_entrada + "–" + (d.realizada_saida || "??") : <span className="pt-dim">—</span>}</td>
@@ -576,7 +580,7 @@ function PontoPage({ view }) {
     <div className="ponto-root mp-page" data-screen-label="01 Ponto">
       {MP.Header &&
         <MP.Header modulo="Ponto" papel="Ponto eletrônico · Portaria MTP 671/2021"
-          contexto={["ROTA LIVRE", "matriz", D.comp(mes).extenso, D.KPIS.colaboradores_ativos + " colaboradores no ponto"]}
+          contexto={["Empresa Exemplo", "matriz", D.comp(mes).extenso, D.KPIS.colaboradores_ativos + " colaboradores no ponto"]}
           atualizadoAs={hora}
           onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — marcações, apuração do dia e saldos.", "ok"); }}
           glyph={<window.JcIcon name="clock" />}
