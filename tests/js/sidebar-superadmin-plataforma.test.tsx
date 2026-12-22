@@ -1,5 +1,5 @@
 /**
- * Sidebar — PLATAFORMA com 7 itens e sem submenu (UC-SB-16).
+ * Sidebar — PLATAFORMA com 8 itens e sem submenu (UC-SB-16).
  *
  * [W] 2026-12-22: "o submenu Super admin não preciso mais? os itens podem ficar no nivel
  * primario" + "Visão geral deve ir para primeiro item". Antes (2026-11-19) tudo abria
@@ -34,6 +34,7 @@ const MENU: ShellMenuItem[] = [
     { key: 'e', label: 'Empresas', href: '/officeimpresso/businessall' },
   ] },
   { label: 'Forja', href: '/forja', group: 'plataforma' },
+  { label: 'Chamados', href: '/voz-do-cliente', group: 'plataforma', pendentes: 3 },
   { label: 'Super Admin', href: '/superadmin', group: 'plataforma', ghosts: [
     tela('Visão geral', 'Visão geral', '/superadmin'),
     tela('Clientes', 'Clientes', '/superadmin/business'),
@@ -45,7 +46,7 @@ const MENU: ShellMenuItem[] = [
   ] },
 ];
 
-const ROTULOS = ['Visão geral', 'Clientes', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção', 'Forja'];
+const ROTULOS = ['Visão geral', 'Clientes', 'Chamados', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção', 'Forja'];
 
 function plataforma(menu: ShellMenuItem[]) {
   render(<SidebarMenu items={menu} />);
@@ -63,8 +64,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('UC-SB-16 · PLATAFORMA com 7 itens, sem submenu', () => {
-  it('mostra os 7 itens na ordem, com Visão geral em primeiro', () => {
+describe('UC-SB-16 · PLATAFORMA com 8 itens, sem submenu', () => {
+  it('mostra os 8 itens na ordem, com Visão geral em primeiro', () => {
     const links = itens(plataforma(abrirSuperadmin(MENU).menu));
     expect(links.map(rotulo)).toEqual(ROTULOS);
     expect(links[0]!.getAttribute('href')).toBe('/superadmin');
@@ -75,6 +76,7 @@ describe('UC-SB-16 · PLATAFORMA com 7 itens, sem submenu', () => {
   it.each([
     ['/superadmin', 'Visão geral'],
     ['/superadmin/packages', 'Clientes'],
+    ['/voz-do-cliente', 'Chamados'],
     ['/officeimpresso/businessall', 'Office Impresso'],
     ['/cms/site-details', 'Site'],
     ['/clinica-plataforma/indicacoes', 'Associações e clínicas'],
@@ -94,6 +96,14 @@ describe('UC-SB-16 · PLATAFORMA com 7 itens, sem submenu', () => {
   it('sem o item Super Admin, os itens de admin seguem na cascata do avatar', () => {
     const { menu, avulsos } = abrirSuperadmin(MENU.filter((i) => i.label !== 'Super Admin'));
     expect(avulsos.map((i) => i.label)).toEqual(['Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']);
-    expect(itens(plataforma(menu)).map(rotulo)).toEqual(['Forja']);
+    expect(itens(plataforma(menu)).map(rotulo)).toEqual(['Chamados', 'Forja']);
+  });
+
+  it('UC-VOZ-18 · só Chamados mostra número, e zero não mostra nada', () => {
+    const numeros = (g: Element) => itens(g).map((a) => a.querySelector('.badge')?.textContent).filter(Boolean);
+    expect(numeros(plataforma(abrirSuperadmin(MENU).menu))).toEqual(['3']);
+    cleanup();
+    const semPendente = MENU.map((i) => (i.label === 'Chamados' ? { ...i, pendentes: undefined } : i));
+    expect(numeros(plataforma(abrirSuperadmin(semPendente).menu))).toEqual([]);
   });
 });

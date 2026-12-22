@@ -168,5 +168,5 @@ Quais desses arquivos rodam numa lane de PR é pergunta para `node scripts/gover
 ## Histórico
 
 - 2026-12-03 · v1.1 — US-SUPER-013 (PR U2, ADR 0479 proposta): hub da plataforma `/plataforma` com 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte), só agregados; a empresa operadora fica fora de Clientes.
-- 2026-12-22 · v1.3 — US-SUPER-013: [W] juntou o hub `/plataforma` à Visão geral e reduziu PLATAFORMA a 7 itens. Emenda o item do hub na ADR 0479 (proposta): as 6 abas deixam de existir, os números seguem só agregados.
+- 2026-12-22 · v1.3 — US-SUPER-013: [W] juntou o hub `/plataforma` à Visão geral e reduziu PLATAFORMA a 8 itens (7 mais Chamados, item próprio abaixo de Clientes). Emenda o item do hub na ADR 0479 (proposta): as 6 abas deixam de existir, os números seguem só agregados.
 - 2026-12-03 · v1.2 — seguimento do U2 (refutação r3): `related_adrs` passa a citar a ADR 0479, que rege a US-SUPER-013.

@@ -172,6 +172,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   agenda: Calendar,
   equipe: UsersRound,
   // Itens da PLATAFORMA ([W] 2026-12-22).
+  chamados: LifeBuoy,
   'módulos': Wrench,
   backup: Archive,
   cms: LayoutGrid,
@@ -440,7 +441,7 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             // pra futuros DataControllers que ainda declarem com esse label.
             'Superadmin'],
     // Protótipo `data.jsx`, grupo SISTEMA ([W] 2026-11-04 "alinha o app").
-    ordem: ['Auditoria', 'Fluxos e regras', 'Voz do Cliente', 'Usuários', 'Preferências',
+    ordem: ['Auditoria', 'Fluxos e regras', 'Chamados', 'Usuários', 'Preferências',
             'Configurações', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
   },
   {
@@ -468,9 +469,9 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // só por URL) entram aqui. Os dois declaram `group => 'plataforma'` no backend;
     // os labels abaixo são o fallback se algum dia vierem sem `group`.
     items: ['Forja', 'Suporte', 'Super Admin'],
-    // [W] 2026-12-22: 7 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
+    // [W] 2026-12-22: 8 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
     // item são abas dentro dele (ver `abrirSuperadmin`).
-    ordem: ['Visão geral', 'Clientes', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção', 'Forja',
+    ordem: ['Visão geral', 'Clientes', 'Chamados', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção', 'Forja',
             'Suporte', 'Super Admin'],
   },
 ];
@@ -954,6 +955,7 @@ function SidebarMenuItem({
       >
         <Icon size={16} strokeWidth={1.6} className="ic" />
         <span className="label">{item.label}</span>
+        {!!item.pendentes && <span className="badge" title="Esperando triagem">{item.pendentes}</span>}
         <ItemEnd atalho={atalho} telas={ghosts.length} />
       </a>
       {linhasGhost(ativo)}

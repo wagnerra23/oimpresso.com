@@ -18,7 +18,7 @@ related_adrs:
 
 ## O que é
 
-> **2026-12-22 ([W]):** PLATAFORMA tem 7 itens no menu, sem submenu: Visão geral, Clientes, Office Impresso, Site, Associações e clínicas, Manutenção e Forja. As telas irmãs são abas dentro de cada item. O hub `/plataforma` se juntou à Visão geral (`/superadmin`).
+> **2026-12-22 ([W]):** PLATAFORMA tem 8 itens no menu, sem submenu: Visão geral, Clientes, Chamados (com o número dos que esperam triagem), Office Impresso, Site, Associações e clínicas, Manutenção e Forja. As telas irmãs são abas dentro de cada item. O hub `/plataforma` se juntou à Visão geral (`/superadmin`).
 
 Duas coisas no mesmo módulo:
 

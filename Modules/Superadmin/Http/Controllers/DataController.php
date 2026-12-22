@@ -142,7 +142,7 @@ class DataController extends Controller
                     // protótipo não a desenha. Aponta para a lista, não para /superadmin/install, que abria
                     // sozinho o diálogo "Reinstalar Superadmin?" ([W] 2026-12-22). "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
                     // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
-                    // [W] 2026-12-22: 7 itens em PLATAFORMA, sem submenu. `area` é o item do sidebar que
+                    // [W] 2026-12-22: 8 itens em PLATAFORMA, sem submenu. `area` é o item do sidebar que
                     // junta as telas (`abrirSuperadmin`) e as abas que aparecem dentro delas (`ModuleTabs`).
                     'ghosts' => $this->telasDaPlataforma(),
                 ]

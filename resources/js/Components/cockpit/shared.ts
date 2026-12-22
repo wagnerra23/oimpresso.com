@@ -132,6 +132,8 @@ export interface ShellMenuItem {
   ghosts?: Array<{ key?: string; label: string; href: string; icon?: string; area?: string }>;
   /** Endereços que também marcam o item, sem linha no sidebar (as telas são abas). */
   rotas?: string[];
+  /** Quantos esperam ação; vira o número ao lado do item (ex.: Chamados sem triagem). */
+  pendentes?: number;
   children?: ShellMenuItem[];
 }
 
@@ -345,7 +347,7 @@ const enderecosDe = (i: ShellMenuItem): string[] =>
 const linhaUnica = (label: string, rotas: string[]): ShellMenuItem => ({ label, href: rotas[0], group: 'plataforma', rotas });
 
 /**
- * [W] 2026-12-22: PLATAFORMA com 7 itens e sem submenu. O item "Super Admin" some e as telas dele
+ * [W] 2026-12-22: PLATAFORMA com 8 itens e sem submenu. O item "Super Admin" some e as telas dele
  * viram um item por ÁREA (`ghosts[].area`, declarada no DataController do Superadmin): Visão geral,
  * Clientes, Associações e clínicas, Manutenção. Dentro da tela, as irmãs de área são abas
  * (`SuperadminTabs`, que lê o `shell.menu` cru). Office Impresso e CMS ("Site") seguem com item
