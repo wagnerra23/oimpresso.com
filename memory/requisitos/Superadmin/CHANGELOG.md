@@ -2,6 +2,10 @@
 
 Append-only. Cada PR mergeado que toca `Modules/Superadmin/` deve adicionar 1 linha na entrada do Wave/data.
 
+## 2026-12-22 — Pacotes: lista agrupada no lugar dos cards
+
+- `superadmin/Pacotes/Index` separa pacotes e contratos de cliente, junta contratos iguais, busca por pacote, cliente ou módulo, compara módulos e abre o detalhe ao lado. O payload de `PackagesController::index` ganhou `modulo_chaves`; preço, limites e gravação não mudaram (UC-SAPAC-13 a 16, `tests/js/superadmin-pacotes-lista.test.tsx`).
+
 ## 2026-12-22 — Configurações: ler e gravar o `.env` sem apagar valores
 
 - `SuperadminSettingsController` lê os valores do arquivo `.env` (com `config:cache`, `env()` voltava vazio e a tela aparecia em branco) e grava só as chaves que mudaram, na linha delas. Antes, um Salvar em produção apagaria o SMTP e trocaria o driver de broadcast (`SuperadminConfiguracoesContratoTest` UC-SACFG-07 a 10).
