@@ -274,4 +274,6 @@ it('UC-SADASH-08 · o item Super Admin publica as telas do módulo (sidebar e ab
     // [W] 2026-12-22: "Visão geral" é a primeira, e Backup é aba como Módulos.
     expect($telas[0])->toBe('/superadmin');
     expect($telas)->toContain('/backup');
+    // [W] 2026-12-22: a caixa do "Reclamar ou sugerir" é aba do Super Admin.
+    expect($telas)->toContain('/voz-do-cliente');
 });

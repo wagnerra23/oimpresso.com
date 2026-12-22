@@ -12,7 +12,7 @@ import {
   ArrowRightLeft, Banknote, BarChart3, Bell, BookOpen, Bot, Box, Calculator, Calendar,
   Check, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Clock, CreditCard,
   Archive, Car, Factory, FileSearch, FileSpreadsheet, FileText, Folder, FolderKanban, HandCoins, Hash, Home, Inbox, Keyboard, LifeBuoy, LogOut,
-  Globe, HeartPulse, LayoutGrid, List, Network, MessageCircle, Moon, Pencil, Phone, Plus, Printer, Scale, Send, Truck, Upload, Package, PackageCheck, Palette, Plug, Receipt,
+  Globe, HeartPulse, LayoutGrid, List, Network, MessageCircle, MessageSquare, Moon, Pencil, Phone, Plus, Printer, Scale, Send, Truck, Upload, Package, PackageCheck, Palette, Plug, Receipt,
   RefreshCw, Rocket, Search, Settings, Sheet, ShieldAlert, ShieldCheck, ShoppingCart, Sun,
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
@@ -178,6 +178,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   pacotes: Package,
   'usuário 360°': UserCog,
   comunicador: MessageCircle,
+  'voz do cliente': MessageSquare,
   'módulos': Wrench,
   backup: Archive,
   cms: LayoutGrid,
@@ -476,6 +477,7 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // [W] 2026-12-22: o submenu "Super Admin" saiu; as telas dele são itens do grupo, com
     // "Visão geral" em primeiro, na ordem das abas do módulo (ver `abrirSuperadmin`).
     ordem: ['Visão geral', 'Clientes', 'Assinaturas', 'Pacotes', 'Usuário 360°', 'Comunicador',
+            'Voz do Cliente',
             'Configurações', 'Módulos', 'Backup', 'CMS', 'Conector', 'Office Impresso',
             'Forja', 'Plataforma', 'Suporte'],
   },

@@ -79,6 +79,12 @@ class DataController extends Controller
             return;
         }
 
+        // [W] 2026-12-22: para o superadmin a caixa é tela do Super Admin (menu PLATAFORMA e abas,
+        // ver DataController do Superadmin). Publicar aqui também daria duas linhas para a mesma tela.
+        if (auth()->user()->can('superadmin') && $module_util->isModuleInstalled('Superadmin')) {
+            return;
+        }
+
         $segmento_ativo = request()->segment(1) === 'voz-do-cliente';
 
         // `url()` literal, NÃO `action([Controller::class, 'index'])`: este método

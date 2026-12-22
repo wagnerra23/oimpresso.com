@@ -22,6 +22,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import { Inline, Stack } from '@/Components/layout';
+import SuperadminTabs from '../../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/SuperadminTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -180,12 +181,12 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
     : 'nenhum relato ainda';
 
   return (
-    <AppShellV2 title="Voz do Cliente" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Voz do Cliente' }]}>
+    <AppShellV2 title="Voz do Cliente" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Voz do Cliente' }]}>
       <Head title="Voz do Cliente" />
 
       <div className="p-6 max-w-6xl mx-auto space-y-5">
         <div data-contract="cabecalho">
-          <PageHeader title="Voz do Cliente" subtitle={sub} />
+          <PageHeader title="Voz do Cliente" subtitle={sub} below={todas_empresas ? <SuperadminTabs /> : undefined} />
           <p className="mt-1 text-sm text-muted-foreground">
             o que as pessoas relataram — de dentro do sistema, com a tela em que aconteceu
             {todas_empresas && ' · todas as empresas'}

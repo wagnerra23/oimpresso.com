@@ -148,6 +148,11 @@ class DataController extends Controller
                         ['key' => 'pacotes',       'label' => 'Pacotes',         'href' => '/superadmin/packages',                'icon' => 'package'],
                         ['key' => 'usuarios',      'label' => 'Usuário 360°',    'href' => '/superadmin/usuarios',                'icon' => 'user-search'],
                         ['key' => 'comunicador',   'label' => 'Comunicador',     'href' => '/superadmin/communicator',            'icon' => 'messages-square'],
+                        // [W] 2026-12-22: a caixa do "Reclamar ou sugerir", de todas as empresas. Só entra com
+                        // a rota no ar: módulo VozDoCliente desligado não vira link morto.
+                        ...(\Route::has('voz-do-cliente.index')
+                            ? [['key' => 'voz', 'label' => 'Voz do Cliente', 'href' => '/voz-do-cliente', 'icon' => 'message-square']]
+                            : []),
                         ['key' => 'configuracoes', 'label' => 'Configurações',   'href' => '/superadmin/settings',                'icon' => 'settings'],
                         ['key' => 'modulos',       'label' => 'Módulos',         'href' => '/modulos',                            'icon' => 'wrench'],
                         ['key' => 'backup',        'label' => 'Backup',          'href' => '/backup',                             'icon' => 'archive'],

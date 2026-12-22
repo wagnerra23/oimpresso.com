@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -167,4 +167,36 @@ test('UC-VOZ-15 superadmin vê a caixa de todas as empresas, com o nome de cada 
     expect($itens->has('relato de outra empresa'))->toBeTrue();
     expect($itens['relato meu']['empresa'])->toBe($this->business->name);
     expect($itens['relato de outra empresa']['empresa'])->toBe($outro->name);
+});
+
+test('UC-VOZ-18 a caixa é tela do Super Admin para o superadmin e item de SISTEMA para quem só tria', function () {
+    // Módulos dados como instalados: o que se mede é onde o item é publicado.
+    App\System::addProperty('vozdocliente_version', '1.0');
+    App\System::addProperty('superadmin_version', '4.0');
+
+    $montar = function (): Illuminate\Support\Collection {
+        App\Facades\Menu::create('admin-sidebar-menu', fn ($m) => $m->url('/home', 'Visão geral'));
+        app(Modules\Superadmin\Http\Controllers\DataController::class)->modifyAdminMenu();
+        app(Modules\VozDoCliente\Http\Controllers\DataController::class)->modifyAdminMenu();
+        $user = auth()->user();
+
+        return collect(app(App\Services\ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $user)));
+    };
+
+    vozEntrar($this, ['superadmin']);
+    $menu = $montar();
+    $telas = array_column($menu->firstWhere('label', 'Super Admin')['ghosts'] ?? [], 'href');
+    expect($telas)->toContain('/voz-do-cliente');
+    expect($menu->firstWhere('label', 'Voz do Cliente'))->toBeNull();
+
+    vozEntrar($this, ['vozdocliente.triar']);
+    DB::table('subscriptions')->insert([
+        'business_id' => $this->business->id, 'package_id' => 0, 'package_price' => 0,
+        'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addDay()->toDateString(),
+        'package_details' => json_encode(['vozdocliente_module' => 1]), 'created_id' => auth()->id(),
+        'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $menu = $montar();
+    expect($menu->firstWhere('label', 'Super Admin'))->toBeNull();
+    expect($menu->firstWhere('label', 'Voz do Cliente')['group'] ?? null)->toBe('sistema');
 });

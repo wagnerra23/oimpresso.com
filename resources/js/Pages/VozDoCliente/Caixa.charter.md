@@ -63,6 +63,9 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Acesso
 
+O superadmin chega pelas abas e pelo menu do Super Admin; quem só tria, pelo item no grupo SISTEMA (UC-VOZ-18,
+[W] 2026-12-22).
+
 `vozdocliente.triar` ou `superadmin` — decisão `PERM-VOZ` ([W] 07/10, D1 de telas-soltas). Sem isso, 403 do servidor,
 antes de a flag ser avaliada.
 

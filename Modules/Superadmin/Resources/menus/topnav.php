@@ -26,6 +26,7 @@ return [
         ['label' => 'Assinaturas',  'href' => '/superadmin/superadmin-subscription', 'icon' => 'ReceiptText', 'can' => 'superadmin'],
         ['label' => 'Pacotes',      'href' => '/superadmin/packages', 'icon' => 'Package',    'can' => 'superadmin'],
         ['label' => 'Comunicador',  'href' => '/superadmin/communicator', 'icon' => 'MessagesSquare', 'can' => 'superadmin'],
+        ['label' => 'Voz do Cliente', 'href' => '/voz-do-cliente',    'icon' => 'MessageSquare', 'can' => 'superadmin'],
         ['label' => 'Configurações','href' => '/superadmin/settings', 'icon' => 'Settings',   'can' => 'superadmin'],
         ['label' => 'Módulos',      'href' => '/modulos',             'icon' => 'Wrench',     'can' => 'superadmin'],
         ['label' => 'Backup',       'href' => '/backup',              'icon' => 'Archive',    'can' => 'superadmin'],

@@ -75,6 +75,15 @@ last_run: "2026-12-11"
 - **Fonte:** decisão [W] 2026-12-11, "juntar empresas".
 - **Status: 🧪**
 
+## UC-VOZ-18 · O superadmin chega à caixa pelo Super Admin
+- **Persona:** Wagner (superadmin), lendo o que chegou pelo botão "Reclamar ou sugerir".
+- **Aceite:** Dado um superadmin · Quando abre o grupo PLATAFORMA ou qualquer tela do Super Admin · Então vê "Voz do
+  Cliente", que leva a `/voz-do-cliente` · A caixa mostra as abas do Super Admin, com "Voz do Cliente" marcada · O item
+  não se repete no grupo SISTEMA. Quem só tem `vozdocliente.triar` segue com o item em SISTEMA e sem essas abas.
+- **Teste:** `tests/js/voz-caixa-abas-superadmin.test.tsx` (abas) e `UC-VOZ-18` em `CaixaContratoTest.php` (menu).
+- **Fonte:** pedido [W] 2026-12-22, "pode colocar o acesso na aba do super admin".
+- **Status: 🧪**
+
 ## UC-VOZ-17 · Outro módulo abre chamado pelo contrato, na empresa certa
 - **Persona:** o WhatsApp ou o formulário por link abrindo chamado de um cliente (ADR 0495).
 - **Aceite:** Dado o contrato `AbrirChamado` chamado com a empresa do cliente, mesmo numa sessão de outra empresa ·
