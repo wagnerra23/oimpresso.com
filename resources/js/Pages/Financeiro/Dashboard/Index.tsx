@@ -246,8 +246,8 @@ function FinanceiroDashboard({
                     </div>
                     <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
                       c.tipo_conta === 'virtual_pj'
-                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                        : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-info-soft text-info-fg'
                     }`}>
                       {c.tipo_conta === 'virtual_pj' ? 'Virtual PJ' : 'Corrente'}
                     </span>

@@ -193,7 +193,7 @@ export function FinAnexosPanel({ tituloId }: Props) {
               <button
                 type="button"
                 className="os-btn ghost text-[11px]"
-                style={{ color: 'oklch(0.55 0.10 25)' }}
+                style={{ color: 'var(--color-destructive-fg)' }}
                 onClick={() => onDelete(a)}
                 title="Remover anexo (soft delete)"
               >

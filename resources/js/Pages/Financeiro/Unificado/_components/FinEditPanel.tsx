@@ -127,10 +127,10 @@ export function FinEditPanel({ lancamento, categorias, onClose }: FinEditPanelPr
             onChange={(e) => form.setData('valor_total', parseFloat(e.target.value) || 0)}
           />
           {!lancamento.valor_mutavel && (
-            <small style={{ color: 'oklch(0.50 0 0)', fontSize: 10 }}>ADR fin-tech/0002</small>
+            <small style={{ color: 'var(--color-muted-foreground)', fontSize: 10 }}>ADR fin-tech/0002</small>
           )}
           {lancamento.valor_mutavel && form.data.valor_total !== lancamento.valor && (
-            <small style={{ color: 'oklch(0.50 0 0)', fontSize: 10 }}>
+            <small style={{ color: 'var(--color-muted-foreground)', fontSize: 10 }}>
               era {brl(lancamento.valor)}
             </small>
           )}
@@ -144,7 +144,7 @@ export function FinEditPanel({ lancamento, categorias, onClose }: FinEditPanelPr
             onChange={(e) => form.setData('vencimento', e.target.value)}
           />
           {form.data.vencimento !== lancamento.vencimento && (
-            <small style={{ color: 'oklch(0.50 0 0)', fontSize: 10 }}>era {lancamento.vencimento_label}</small>
+            <small style={{ color: 'var(--color-muted-foreground)', fontSize: 10 }}>era {lancamento.vencimento_label}</small>
           )}
         </label>
 
@@ -198,7 +198,7 @@ export function FinEditPanel({ lancamento, categorias, onClose }: FinEditPanelPr
             </Select>
           )}
           {lancamento.forma_pagamento_realizada && (
-            <small style={{ color: 'oklch(0.50 0 0)', fontSize: 10 }}>da baixa (read-only)</small>
+            <small style={{ color: 'var(--color-muted-foreground)', fontSize: 10 }}>da baixa (read-only)</small>
           )}
         </label>
 

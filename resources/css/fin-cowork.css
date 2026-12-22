@@ -127,7 +127,7 @@
      mede `start` nos 5 KPIs; a prod media `center`. Medido pelo design-diff --probe.
      No-op para as outras 7 telas que usam .fin-stat: todas renderizam <div> (ja start). */
   text-align: start;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--fin-line);
   border-radius: 8px;
   padding: 12px 14px;
@@ -155,8 +155,8 @@
   font-size: var(--fs-1);
   color: var(--fin-text-mute);
 }
-.fin-cowork .fin-curadoria .fin-num-pos { color: oklch(0.45 0.18 145); }
-.fin-cowork .fin-curadoria .fin-num-neg { color: oklch(0.50 0.18 25); }
+.fin-cowork .fin-curadoria .fin-num-pos { color: var(--pos, var(--color-success-fg)); }
+.fin-cowork .fin-curadoria .fin-num-neg { color: var(--neg, var(--color-destructive-fg)); }
 /* Onda 28 (2026-06-16) — KPI hero CLARO. Vira o "documento contábil" warm-dark
    (`oklch(0.22 0.01 80)` = var(--text), a "caixa preta" do print do Wagner) pra uma
    superfície clara com leve luz da identidade (accent 295). Aprovado por Wagner via
