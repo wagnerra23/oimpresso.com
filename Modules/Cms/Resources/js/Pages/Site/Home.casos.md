@@ -4,7 +4,7 @@ irmaos: Home.charter.md (lei) · Home.tsx (código) · Modules/Cms/Tests/Feature
 tecnica: Caso de uso = o que o visitante sem conta precisa receber + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a primeira impressão do produto; abrir sem login e trazer o conteúdo do CMS é o contrato, e o shell não pode esperar as seções
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Site/Home (`/`)
@@ -19,6 +19,12 @@ last_run: "2026-10-14"
 - **Persona:** visitante/prospect sem conta.
 - **Fonte:** US-CMS-001 (`GET /` retorna 200 sem auth) · charter Non-Goal "não exige login".
 - **Aceite:** Dado um visitante sem sessão · Quando abre `/` · Então recebe 200 com a tela `Site/Home`, sem ir ao login.
+- **Status:** 🧪
+
+## UC-SHOME-04 · A Jana apresentada como funcionária virtual · `must`
+- **Fonte:** pedido do [W] em 2026-12-22 · `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` §3.4 (tarefas T16 e T18).
+- **Aceite:** Dado um visitante sem sessão · Quando abre a página inicial · Então a seção da Jana diz o mesmo que o texto de venda e leva a `/c/page/Jana` · E essa página abre sem login · E página "Jana" editada no painel não é sobrescrita.
+- **Teste:** `Modules/Cms/Tests/Feature/CmsPaginaDaJanaTest.php`.
 - **Status:** 🧪
 
 ## UC-SHOME-02 · Seções do CMS diferidas · `must`

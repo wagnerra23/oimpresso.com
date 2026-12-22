@@ -16,7 +16,7 @@ function cmsPaginaDaJana(): object
     return require base_path('Modules/Cms/Database/Migrations/2026_12_22_100000_cms_pagina_da_jana.php');
 }
 
-it('a página e a seção da home têm o texto do TEXTOS-DE-VENDA.md, sem as tags', function () {
+it('UC-SHOME-04 · a página e a seção da home têm o texto do TEXTOS-DE-VENDA.md, sem as tags', function () {
     $m = cmsPaginaDaJana();
     $md = file_get_contents(base_path('memory/requisitos/Cms/TEXTOS-DE-VENDA.md'));
     $ini = strpos($md, '### 3.4 Jana');
@@ -52,7 +52,7 @@ describe('com banco', function () {
 
     afterEach(fn () => DB::rollBack());
 
-    it('cria a página uma vez e ela abre sem login', function () {
+    it('UC-SHOME-04 · cria a página uma vez e ela abre sem login', function () {
         cmsPaginaDaJana()->up();
         cmsPaginaDaJana()->up();
 
@@ -62,7 +62,7 @@ describe('com banco', function () {
         );
     });
 
-    it('não sobrescreve nem apaga a página editada no painel', function () {
+    it('UC-SHOME-04 · não sobrescreve nem apaga a página editada no painel', function () {
         DB::table('cms_pages')->insert(['type' => 'page', 'title' => 'Jana', 'content' => '<p>editado</p>',
             'created_by' => 0, 'is_enabled' => 1, 'created_at' => now(), 'updated_at' => now()]);
         cmsPaginaDaJana()->up();
