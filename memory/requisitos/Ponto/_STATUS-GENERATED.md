@@ -25,10 +25,7 @@ authority: generated
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
-| Lacuna | O que falta escrever |
-|---|---|
-| `US-PONTO-001` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Relogio web pra registrar entrada/saida (REP-P) |
-| `US-PONTO-015` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Fechamento de competência — as restrições existem, a tela e  |
+_Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **entregue** tem contrato._
 
 ### Backlog — NÃO é lacuna
 
@@ -42,12 +39,8 @@ authority: generated
 | US-PONTO-005 | `wip` | Apuracao automatica de jornada (Art. 66 + 71 CLT) |
 | US-PONTO-006 | `backlog` | Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO) |
 | US-PONTO-010 | `backlog` | Comprovante PDF QR Code (Anexo I §5.5 Portaria 671) |
-| US-PONTO-011 | `todo` | Fechar o append-only do ledger de banco de horas |
-| US-PONTO-013 | `todo` | Consertar as duas telas que nao persistem |
 | US-PONTO-014 | `todo` | Lane required de Ponto vira arvore-menos-quarentena (vermelha no main ha 5 runs; |
-| US-PONTO-016 | `desconhecido` | Painel de Conformidade CLT da competência (somente leitura) |
 | US-PONTO-017 | `desconhecido` | Presença do dia lida por outro módulo (somente leitura) |
-| US-PONTO-018 | `desconhecido` | Férias CLT: período aquisitivo, concessivo, dias de direito e alerta de férias v |
 
 ## UC por status
 
