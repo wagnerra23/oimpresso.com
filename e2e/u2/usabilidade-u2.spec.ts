@@ -185,16 +185,17 @@ test('U2-01 · UC-AMB-18 · o associado vê só a barra do app: 5 destinos, nada
   await expect(page.getByRole('complementary')).toHaveCount(0);
 });
 
-test('U2-01 · UC-PLAHUB-01 · a plataforma tem 6 abas, só números; o link Plataforma fica no grupo PLATAFORMA', async ({ page }) => {
+test('U2-01 · UC-PLAHUB-01 · a Visão geral do superadmin mostra a plataforma só em números; Clientes fica no grupo PLATAFORMA', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.plataforma.user_id, '/plataforma');
-  const abas = page.getByRole('navigation', { name: 'Plataforma' }).getByRole('link');
-  await expect(abas).toHaveText(['Painel', 'Clientes', 'Indicações', 'Leis e mapa', 'Acessos', 'Suporte']);
+  // O hub se juntou à Visão geral em 2026-12-22: o endereço antigo leva a ela.
+  await expect(page).toHaveURL(/\/superadmin$/);
   await expect(page.getByText(/Só números/)).toBeVisible();
+  await expect(page.getByText(/Pessoa Fictícia U2/)).toHaveCount(0);
   await expandirSidebar(page);
-  await expect(page.getByRole('complementary').getByRole('link', { name: 'Plataforma', exact: true })).toBeVisible();
-  await abas.filter({ hasText: 'Clientes' }).click();
-  // A lista de clientes é uma só desde 2026-12-22 (#12958): /plataforma/clientes redireciona para ela.
+  const menu = page.getByRole('complementary');
+  await expect(menu.getByRole('link', { name: 'Plataforma', exact: true })).toHaveCount(0);
+  await menu.locator('a[href$="/superadmin/business"]').click();
   await expect(page).toHaveURL(/\/superadmin\/business/);
   await expect(page.getByRole('table')).toContainText('Clínica');
   // Nenhum paciente na plataforma.
@@ -360,7 +361,7 @@ test('U2-07 · UC-PLAHUB-03 · plataforma (computador): axe sem violação séri
   test.setTimeout(90_000);
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.plataforma.user_id, '/plataforma');
-  for (const url of ['/plataforma', '/plataforma/clientes', '/clinica-plataforma/indicacoes']) {
+  for (const url of ['/superadmin', '/superadmin/business', '/clinica-plataforma/indicacoes']) {
     for (const escuro of [false, true]) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
@@ -387,8 +388,8 @@ test('U2-08 · UC-CLIHOJ-09 · grade de telas dos três públicos, desktop e cel
     ['18-clinica-hoje-leitura', v.usuarios.leitura, '/clinica'],
   ];
   const plataforma: [string, string][] = [
-    ['20-plataforma-painel', '/plataforma'],
-    ['21-plataforma-clientes', '/plataforma/clientes'],
+    ['20-plataforma-painel', '/superadmin'],
+    ['21-plataforma-clientes', '/superadmin/business'],
     ['22-plataforma-indicacoes', '/clinica-plataforma/indicacoes'],
   ];
   for (const [tamanho, viewport] of [['desktop', DESKTOP], ['celular', CELULAR]] as const) {

@@ -3,7 +3,7 @@ id: requisitos-superadmin-briefing
 module: Superadmin
 status: producao
 status_nota: "backoffice interno do oimpresso + telas de assinatura do cliente (/subscription/*)"
-updated_at: "2026-12-03"
+updated_at: "2026-12-22"
 owner: W
 related_adrs:
   - "0093-multi-tenant-isolation-tier-0"
@@ -17,6 +17,8 @@ related_adrs:
 > Canon: [SPEC.md](SPEC.md) · [SCOPE.md](SCOPE.md) · [CHANGELOG](CHANGELOG.md) · [SUPERFICIE.md](SUPERFICIE.md) (inventário gerado de arquivos)
 
 ## O que é
+
+> **2026-12-22 ([W]):** PLATAFORMA tem 7 itens no menu, sem submenu: Visão geral, Clientes, Office Impresso, Site, Associações e clínicas, Manutenção e Forja. As telas irmãs são abas dentro de cada item. O hub `/plataforma` se juntou à Visão geral (`/superadmin`).
 
 Duas coisas no mesmo módulo:
 

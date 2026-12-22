@@ -144,13 +144,13 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 - Some quando todos os passos estão feitos ou o usuário dispensa (por empresa).
 - Link de ajuda contextual por tela apontando para a documentação existente.
 
-### US-SUPER-013 · Hub da plataforma: 6 abas, só agregados (PR U2)
+### US-SUPER-013 · Plataforma em números na Visão geral, só agregados (PR U2)
 
 > owner: wagner · priority: p1 · status: done · type: story · ADR 0479 (proposta) · ADR 0469 · U2-01, U2-07, U2-08
 
-**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA) · verificado@aa90e15 (2026-12-03)
-**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
-**Aceite:** só o superadmin abre `/plataforma` e `/plataforma/clientes` (403 por URL para os outros) · 6 abas na ordem Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte (UC-PLAHUB-01) · o painel só conta — nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-02) · Clientes leva à lista única do Superadmin, que mostra na ficha QUANTAS pessoas a empresa cuida, nunca quem (UC-SANEG-17) · entrar na empresa é pelo Suporte, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03). O código mora no core (`app/`), não no módulo: a plataforma junta Associações, Clínica e Suporte.
+**Implementado em:** `app/Services/Plataforma/PainelDaPlataforma.php` · `Modules/Superadmin/Http/Controllers/SuperadminController.php` · `Modules/Superadmin/Resources/js/Pages/superadmin/Dashboard/_components/NumerosDaPlataforma.tsx` · `Modules/Superadmin/Http/Controllers/DataController.php` · `resources/js/Components/shared/SuperadminTabs.tsx` · `app/Http/Controllers/Plataforma/PlataformaController.php`
+**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts` · `Modules/Superadmin/Tests/Feature/SuperadminDashboardContratoTest.php`
+**Aceite:** a Visão geral (`/superadmin`) mostra os números da plataforma, e o serviço só conta: nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-01, UC-PLAHUB-02) · `/plataforma` leva à Visão geral e `/plataforma/clientes` à lista única (403 por URL para quem não é superadmin) · a operadora fica fora dos números (UC-PLAHUB-04) · as telas do antigo hub são abas de Clientes, Associações e clínicas e Manutenção (UC-SB-16) · Clientes mostra na ficha QUANTAS pessoas a empresa cuida, nunca quem (UC-SANEG-17) · entrar na empresa é pelo Suporte, aberto pela ficha, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03).
 
 ## Anti-padrões (NÃO fazer)
 
@@ -168,4 +168,5 @@ Quais desses arquivos rodam numa lane de PR é pergunta para `node scripts/gover
 ## Histórico
 
 - 2026-12-03 · v1.1 — US-SUPER-013 (PR U2, ADR 0479 proposta): hub da plataforma `/plataforma` com 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte), só agregados; a empresa operadora fica fora de Clientes.
+- 2026-12-22 · v1.3 — US-SUPER-013: [W] juntou o hub `/plataforma` à Visão geral e reduziu PLATAFORMA a 7 itens. Emenda o item do hub na ADR 0479 (proposta): as 6 abas deixam de existir, os números seguem só agregados.
 - 2026-12-03 · v1.2 — seguimento do U2 (refutação r3): `related_adrs` passa a citar a ADR 0479, que rege a US-SUPER-013.

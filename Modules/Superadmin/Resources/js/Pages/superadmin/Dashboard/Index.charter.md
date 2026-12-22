@@ -7,9 +7,9 @@ owner: wagner
 status: live
 last_validated: "2026-08-19"
 smoke: "2026-08-19 — render prod OK (Chrome MCP, sessao WR2 Sistemas, https://oimpresso.com/superadmin): segmented Hoje/Semana/Mes/Ano com Mes ativo + 'Janela rolante — encerra em 19/08/2026'; 3 KPIs vivos (novas assinaturas, 7 novos cadastros, 6 sem assinatura); Cadastros recentes com 5 negocios reais e status 'Ativa'; sidebar AppShellV2 preta (UI-0023). Rota sem sessao = 302 -> login; regressao adjacente /pricing 200 e /superadmin/usuarios 302. Build do Vite serve superadmin/Dashboard/Index.tsx. RESSALVA medida no mesmo smoke: o grafico de tendencia renderiza com todas as barras em ZERO (package_price 0 nos pacotes recentes) e a serie traz 11 pontos, nao 12 — o service agrupa por mes existente e pula Oct-2025. Nao e regressao da SA-O1; entra na SA-O1b."
-related_us: [US-SUPER-011]
+related_us: [US-SUPER-011, US-SUPER-013]
 parent_module: Superadmin
-related_adrs: [104, 93, 374]
+related_adrs: [104, 93, 374, 469]
 tier: B
 charter_version: 1
 related_runbook: memory/requisitos/Superadmin/RUNBOOK-dashboard.md
@@ -56,6 +56,9 @@ O que a tela entrega **hoje** (medido no smoke de 2026-08-19, não prometido):
 - Tendência mensal de assinaturas — barra, último mês destacado, **série contínua**: mês sem
   assinatura aparece zerado em vez de sumir do eixo (SA-O1b).
 - Cadastros recentes — 5 linhas, com negócio, status da assinatura e data.
+- Números da plataforma (vindos do hub `/plataforma`, [W] 2026-12-22): empresas por tipo, associados ativos,
+  uso das clínicas em 30 dias e empresas novas por semana. Só contagens: nenhum nome de paciente e nenhum
+  dado clínico (ADR 0469), e a empresa operadora fica fora.
 - Vocabulário PT-BR fechado: negócio, assinatura, pacote, MRR, trial. O enum do banco
   **nunca** aparece na tela (mapa no RUNBOOK §2).
 
