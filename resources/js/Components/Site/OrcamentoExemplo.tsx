@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 
 const telas = [
   { title: 'Orçamento', src: '' },
@@ -12,11 +12,13 @@ export default function OrcamentoExemplo() {
   const [failed, setFailed] = useState(false);
   return (
     <figure className="w-full min-w-0 max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-primary/10">
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
-        <strong>Fachada em lona</strong>
-        <span className="text-sm text-muted-foreground">Exemplo de pedido</span>
-      </figcaption>
-      <div className="flex min-h-64 flex-col justify-center gap-5 bg-muted/40 px-3 py-6 sm:min-h-72 sm:px-6">
+      <Inline asChild gap={2} justify="between" wrap className="border-b border-border px-5 py-4">
+        <figcaption>
+          <strong>Fachada em lona</strong>
+          <span className="text-sm text-muted-foreground">Exemplo de pedido</span>
+        </figcaption>
+      </Inline>
+      <Stack gap={5} justify="center" className="min-h-64 bg-muted/40 px-3 py-6 sm:min-h-72 sm:px-6">
         {selected.src ? (
           <>
             {!failed && (
@@ -60,7 +62,7 @@ export default function OrcamentoExemplo() {
             </text>
           </svg>
         )}
-      </div>
+      </Stack>
       <Inline gap={1} className="border-t border-border p-2" role="group" aria-label="Etapa do exemplo">
         {telas.map((item) => (
           <button key={item.title} type="button" aria-pressed={selected === item}
