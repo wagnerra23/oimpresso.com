@@ -181,3 +181,92 @@ mergearem — evita conflito e retrabalho.
 | 3 | `Dashboard/Index` | KPIs operacionais (§3.2) | "Ticket médio" = decisão [W] |
 | 4 | `DeviceModels/Index` | coluna Folhas + chips + hint | — |
 | 5 | `ProducaoOficina/Index` | medir e portar | espera as 2 sessões |
+
+## 7. Revalidação 2026-12-22 — o que mudou desde 2026-09-09, vista a vista
+
+> Auditoria do Repair aprovada por [W] em 2026-12-22, lote 5.2. Código lido em `origin/main`
+> `3fd59618c0`. Duas colunas e dois eixos, de propósito:
+> **Capacidade (código)** diz se a parte existe na tela, lida no `.tsx`/Controller (`arquivo:linha`).
+> **Forma (medida)** é o veredito da sonda `design-diff.mjs` com a aba certa e o mesmo tema nos dois
+> lados (§7.3). Ler o código não decide forma (LC-06); onde não houve medida válida, a célula diz
+> **não medida** e o motivo.
+>
+> Vereditos: **igual** · **diferente** · **não medida**. Linha marcada **[W]** depende de decisão do
+> [W] (identidade da tela, produto ou valor); o agente não fecha.
+
+### 7.1 As 6 telas Index — itens que o §3 deixou abertos
+
+| Tela · item | Em 2026-09-09 | Capacidade (código, 2026-12-22) | Forma (medida) |
+|---|---|---|---|
+| Dashboard · KPIs Folhas pendentes / Concluídas / Entrega vencida | DIVERGE / SÓ_PROTO | **igual** — os três existem (`Dashboard/Index.tsx:59,66,73`), construídos em 2026-09-09 (`repair-dashboard-gap.md`) | §7.3 |
+| Dashboard · KPI Ticket médio | SÓ_PROTO | **diferente** — rejeitado por escrito em 2026-09-09: é média de valor (REGRA MESTRE) · **[W]** | §7.3 |
+| Dashboard · banner "Ver as atrasadas" e barras clicáveis | SÓ_PROTO / DIVERGE | **diferente** — drilldown é Non-Goal do charter; o número de vencidas virou KPI | §7.3 |
+| Status · estrutura em linhas, selo, flag concluído em texto | DIVERGE | **igual** — lista de linhas com `SeloStatus` e "marcado como concluído"/"pendente" (`Status/Index.tsx:101-117`) | §7.3 |
+| Status · contagem de folhas por status | SÓ_PROTO | **igual** — "ordem N · N folha(s)" (`Status/Index.tsx:111`) | §7.3 |
+| Status · prévia do SMS | SÓ_PROTO | **igual** — `SMS: "…"` em xl, como o protótipo (`Status/Index.tsx:120-126`) | §7.3 |
+| Status · alerta de exclusão (FK) | SÓ_PROTO | **igual** — `Alert` "Excluir status não é reversível para as folhas" (`Status/Index.tsx:138-141`) | §7.3 |
+| Status · "coluna X" do kanban | SÓ_PROTO | **diferente** — não aparece; não tem coluna própria no schema, é derivada (§3.4) | §7.3 |
+| Status · permissão exposta no rodapé | SÓ_PROTO | **não medida** — não conferido nesta revalidação | não medida |
+| Status · "Novo status" / "Editar" | — | **diferente** — os `<Link>` levam a rota que devolve fragmento de modal Blade; o protótipo tem página (`rep-status-novo`/`editar`). Conserto no lote 0 da auditoria | não medida |
+| JobSheet · abas Pendentes / Concluídas / Entrega vencida / Todas | SÓ_PROTO | **igual** — `RECORTES` (`JobSheet/Index.tsx:70-74`) | §7.3 |
+| JobSheet · busca por nº, cliente ou aparelho | — | **igual** — `JobSheet/Index.tsx:179-187` | §7.3 |
+| JobSheet · cor do status na linha | DIVERGE (ponto genérico) | **igual** — `status_color` no ponto (`JobSheet/Index.tsx:273`) | §7.3 |
+| JobSheet · filtro por técnico | SÓ_PROTO | **diferente** — os filtros são Local, Status, Cliente (`JobSheet/Index.tsx:188-190`); `filters.service_staffs` chega e não é usado | §7.3 |
+| JobSheet · colunas prazo, série, custo estimado, fase | SÓ_PROTO | **diferente** — 6 colunas OS, Cliente, Aparelho, Status, Técnico, Local (`JobSheet/Index.tsx:247-252`). Custo toca valor · **[W]** | §7.3 |
+| JobSheet · ações por linha e lote | SÓ_PROTO | **diferente** — só o nº da OS é link; lote é fora do charter (lista só-leitura) · **[W]** | §7.3 |
+| DeviceModels · coluna Folhas | SÓ_PROTO | **igual** — `DeviceModels/Index.tsx:252` | §7.3 |
+| DeviceModels · checklist em chips | DIVERGE | **igual** — `checklist_items` em chips (`DeviceModels/Index.tsx:272-279`) | §7.3 |
+| DeviceModels · dica do legado sobre o checklist | SÓ_PROTO | **igual** — `DeviceModels/Index.tsx:229` | §7.3 |
+| Repair/Index · título e identidade ("Ordens de Serviço" × "Reparos") | DIVERGE | **diferente** — `title="Ordens de Serviço"` (`Index.tsx:198`) e `AppShellV2` (`Index.tsx:456`); a lista do JobSheet usa o mesmo nome para outro dado · **[W]** | §7.3 |
+| Repair/Index · colunas Fatura, Garantia, Saldo devedor | SÓ_PROTO | **diferente** — 10 colunas sem as três (`Index.tsx:352-361`); `warranty_name` tipado (`Index.tsx:35`) e não renderizado. Saldo toca valor · **[W]** | §7.3 |
+| Repair/Index · KPIs Reparos faturados / Valor faturado / Em aberto | DIVERGE | **diferente** — Em andamento / Concluídas / Total exibido. Dois dos três do protótipo são somatório de valor · **[W]** | §7.3 |
+| ProducaoOficina · drawer com sintoma, fotos e peças fictícios | (gap L6) | **igual** — o drawer diz que esses dados ficam na folha e leva até ela (`ProducaoOficina/Index.tsx:614-622`) | §7.3 |
+| ProducaoOficina · cartão da OS na bancada | (gap L5) | **diferente** — com dado real o cartão sai com `slot`/`area`/`usage` nulos e `pending_approval` falso (`ProducaoOficinaController.php:65,102`); o selo "Aprov?" do protótipo não acende | §7.3 |
+
+### 7.2 Vistas do protótipo que só existem em Blade (ou não existem)
+
+Nenhuma destas tem Page React para medir: **forma não medida** em todas, porque não há o lado
+React. O mapa vem do eixo 2 da auditoria, conferido por `arquivo:linha` no Controller.
+
+| Vista do protótipo | Onde vive hoje | Veredito |
+|---|---|---|
+| `rep-status-novo` / `rep-status-editar` (página de cadastro de status) | `status.create`/`status.edit` Blade, fragmento de modal (`RepairStatusController:143,201`) | diferente — lote 0 |
+| `StatusModal` (alterar status da folha) | `job_sheet.partials.edit_status` (`JobSheetController:970`) + painel FSM no Show | diferente |
+| `DocsDrawer` (enviar anexo) | `job_sheet.upload_doc` (`JobSheetController:1345`) | diferente |
+| `ImprimirModal` (folha f1/f2, etiqueta, via do cliente) | `print_pdf` / `print_label` (`JobSheetController:1240-1307`) | diferente |
+| Recibo e etiqueta da venda de reparo | `receipts.classic` (`RepairController:1087`), `preview_label` (`:1013`) | diferente |
+| Modal de status do reparo | `repair.partials.edit_repair_status_modal` (`RepairController:895`) | diferente |
+| `ExcluirModal`, `BulkBar`/`LoteModal`, paleta ⌘K | não existem em React nem em Blade equivalente | diferente — lote e excluir são fora do charter · **[W]** |
+| Portal do cliente (código da OS, OTP, aprovar orçamento) | `ConsultaOs/Index` cobre a consulta por empresa; o resto não existe | diferente |
+
+Telas com par React que ainda caem no Blade quando a flag da empresa está desligada (`TelaReactPorEmpresa`):
+Repair/Index, Show, Dashboard, DeviceModels (Index, Create, Edit), JobSheet (Index, Create, Show, Edit,
+AddParts), Settings, Status. O estado real das flags por empresa **não foi medido**.
+
+### 7.3 Forma medida — refeita em 2026-12-22
+
+As 6 medidas de 2026-09-18 (`governance/design/targets/medidas/Repair--*`) **não valem**: o
+`design.json` tinha o mesmo md5 nas 6 (a mesma aba do protótipo para telas diferentes, defeito que
+o próprio protótipo registra em `repair-page.jsx:942-944`) e o tema era escuro de um lado e `auto`
+do outro. O "IGUAL" da ProducaoOficina era falso por construção.
+
+A rodada semanal do CI de 2026-12-21 (run 50798976988) já sai com uma aba por tela (md5 distintos),
+mas registra **não medida** nas 6: tema pela metade, identidade da view não provada, e o app
+efêmero serve o Blade nas telas com flag. A medida refeita está no PR #13228 (run [51091782676](https://github.com/wagnerra23/oimpresso.com/actions/runs/51091782676),
+`design-diff-lote.mjs --tema dark`, uma aba por tela, telas React ligadas no app efêmero). Canário
+(`design-diff.mjs --canario`): a régua morde nos dois lados de Dashboard, Status e JobSheet e
+**falha no lado vivo da ProducaoOficina**. Medido em 2026-12-22.
+
+| Tela | Igual | Diferente | Não medida (motivo) |
+|---|---|---|---|
+| Dashboard | cor (D6) | margem da página: 40px × 24px, largura máxima 1280 × sem limite (D7) | KPI (D2/D8): a sonda não reconhece o KPI do protótipo do Repair, então os 2 "bugs" do resultado são da sonda |
+| DeviceModels | cor (D6) | margem da página (D7), como no Dashboard | KPI (D2/D8), mesmo motivo; tabela (catálogo vazio no tenant do CI) |
+| Repair/Index | — | — | tudo: o D0 não provou a identidade da view (tenant do CI sem OS, a copy do contrato não aparece) |
+| JobSheet | layout, tipografia, cor, alinhamento (D2/D4/D6/D8) | margem da página (D7) | tabela: lista vazia no tenant do CI |
+| Status | layout, tipografia, cor, alinhamento (D2/D4/D6/D8) | margem da página (D7) | lista: tenant sem status cadastrado |
+| ProducaoOficina | — | — | tudo: o canário falha no vivo (sonda sem título) e o vivo está no fallback mock |
+
+A margem 40 × 24 é a mesma nas 5 telas medidas: vem do contêiner do shell, não de cada tela, e
+fica para classificar. Para medir tabela e lista falta semear OS e status no tenant do lote.
+Formulário e detalhe (Show, JobSheet Show/Create/Edit/AddParts, DeviceModels Create/Edit) e
+Settings: **não medidas** — não têm âncora (`n/a`), e promover âncora é decisão do [W].
