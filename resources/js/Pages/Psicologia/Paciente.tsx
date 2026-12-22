@@ -39,6 +39,7 @@ import {
 } from './_components/tipos';
 import { EscalasPaciente, type EscalaAplicada, type EscalaDef } from './_components/Escalas';
 import { DocumentosPaciente, type DocumentoEmitido } from './_components/Documentos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   caso: CasoDetalhe;
@@ -76,7 +77,7 @@ function Cabecalho({ id, titulo, children }: { id: string; titulo: string; child
 }
 
 function NovoRegistro({ caso, tipos, meus, onClose }: { caso: CasoDetalhe; tipos: Props['tipos']; meus: RegistroPrivado[]; onClose: () => void }) {
-  const form = useForm({ tipo: 'evolucao', atendido_em: new Date().toISOString().slice(0, 10), conteudo: '', retifica_id: '' });
+  const form = useForm({ tipo: 'evolucao', atendido_em: hojeLocal(), conteudo: '', retifica_id: '' });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.transform((d) => ({ ...d, retifica_id: d.retifica_id === '' ? null : Number(d.retifica_id) }));

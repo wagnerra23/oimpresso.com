@@ -20,6 +20,7 @@ import { ClienteCombobox } from '../../Unificado/_components/ClienteCombobox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   accounts: Account[];
@@ -51,7 +52,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [vencimento, setVencimento] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
-    return d.toISOString().slice(0, 10);
+    return hojeLocal(d);
   });
   const [account, setAccount] = useState(accounts[0]?.id || 0);
   const [submitting, setSubmitting] = useState(false);

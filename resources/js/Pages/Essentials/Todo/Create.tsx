@@ -11,6 +11,7 @@ import { useForm } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 import { toast } from 'sonner';
 import TodoFormulario, { type CamposTodo, type OpcaoTodo } from '../_components/TodoFormulario';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface UserOption { id: number; label: string; }
 
@@ -27,7 +28,7 @@ export default function TodoCreate({ users, statuses, priorities, can }: Props) 
     users: [],
     priority: '',
     status: 'new',
-    date: new Date().toISOString().slice(0, 10),
+    date: hojeLocal(),
     end_date: '',
     estimated_hours: '',
     description: '',

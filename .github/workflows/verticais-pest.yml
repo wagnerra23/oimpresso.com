@@ -636,11 +636,9 @@ jobs:
         #   · Edit (1 de 8) — UC-JSE-02: editar OS de outro negócio devolve 302, não 404.
         #     O irmão "não lê nem altera OS de outro negócio" PASSA: o dado está
         #     protegido, o que diverge é a forma da resposta.
-        #   · Create (1 de 7) — UC-JSC-03: charter e RUNBOOK documentam `submit_type: save`,
-        #     mas `StoreJobSheetRequest` valida `in:save_and_add_parts,save_and_upload_docs`
-        #     — `save` é recusado. O caminho vivo escapa porque a tela legada não envia o
-        #     campo; uma Page Inertia que o enviasse falharia em silêncio.
-        # Os 3 voltam a esta lista quando [W] decidir cada um — não antes, porque vermelho
+        #   · Create — ENTROU 2026-12-21: UC-JSC-03 resolvido (`save` aceito na validação, a
+        #     Page React envia o botão escolhido via transform). Era o que travava a T19 do E2E.
+        # Os outros 2 voltam a esta lista quando [W] decidir cada um — não antes, porque vermelho
         # permanente em lane advisory só ensina o time a ignorá-la.
         # ENTRAM 2026-09-05 — Repair/DeviceModelsContratoTest + Repair/RepairStatusContratoTest:
         # o contrato executável das 4 telas de cadastro do Repair (DeviceModels Index/Create/Edit
@@ -1541,6 +1539,7 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \

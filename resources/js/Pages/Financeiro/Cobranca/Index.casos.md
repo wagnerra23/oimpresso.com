@@ -5,8 +5,11 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-COB-20; os demais UCs não mudam. -->
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-07 (G-6), e o que mudou NÃO foi comportamento.**
 > O playbook telas-soltas (thread 01) acrescenta 7 atributos `data-contract` (`cob-*`) nos blocos que já existiam, mais um `div` embrulhando o `FinanceiroSubNav` para a âncora `cob-nav` para o contrato
@@ -155,6 +158,12 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **UC-COBJ-05** · Gerar o boleto duas vezes (duplo clique): volta o mesmo boleto e o banco recebe **uma** emissão.
 - **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; um aviso depois disso não baixa nada.
 **Não prova:** o certificado mTLS de produção nem a resposta real de cada banco — isso só a primeira chamada com a credencial cadastrada confirma.
+
+## UC-COB-20 · Depois das 21h, a cobrança nova vence 7 dias depois de hoje `[V0]` `[must]`
+- **Persona:** quem emite boleto ou Pix à noite e aceita o vencimento sugerido.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando emito uma cobrança sem mexer no vencimento · Então o servidor recebe 27/12, e não 28/12.
+- **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-COB-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.

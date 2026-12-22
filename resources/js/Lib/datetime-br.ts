@@ -58,3 +58,15 @@ export function fmtDataBr(ymd: string | null | undefined): string {
   const [, y, mo, d] = m;
   return `${d}/${mo}/${y}`;
 }
+
+/**
+ * Data de hoje no fuso do navegador (AAAA-MM-DD), para valor inicial e limite de `<input type="date">`.
+ *
+ * `new Date().toISOString().slice(0, 10)` daria o dia em UTC: das 21h à meia-noite de Brasília já é
+ * o dia seguinte. Com uma data no argumento, devolve o dia local dela: `hojeLocal(daqui7Dias)`.
+ */
+export function hojeLocal(agora: Date = new Date()): string {
+  const m = String(agora.getMonth() + 1).padStart(2, '0');
+  const d = String(agora.getDate()).padStart(2, '0');
+  return `${agora.getFullYear()}-${m}-${d}`;
+}

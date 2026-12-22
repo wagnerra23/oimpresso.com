@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
-import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
 import { parcelasEmAberto, previaDoAgrupamento } from './regrasDaEscolha';
 
@@ -73,8 +73,6 @@ interface Props {
   receberAgora: boolean;
 }
 
-const hojeIso = (): string => new Date().toISOString().slice(0, 10);
-
 /** O que a escolha faz, em duas linhas (protótipo `efeitoFin`). */
 function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, string] {
   const forma = s.formas_parcela.find((f) => f.valor === e.forma)?.rotulo ?? '';
@@ -97,7 +95,7 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
       // parcela a pagar já sai agrupada com ela (+aberto − valor), vencendo com ela; com boleto
       // registrado no banco, não agrupa sozinho (fica para o Financeiro).
       const primeira = `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada, agrupada com a parcela escolhida.`;
-      const p = previaDoAgrupamento(parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela), valor, hojeIso());
+      const p = previaDoAgrupamento(parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela), valor, hojeLocal());
       if (!p) return [primeira, 'Não há parcela em aberto para agrupar.'];
       if (p.comBoleto) {
         return [
@@ -171,7 +169,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
             <Label htmlFor="fin-vencimento" className="text-xs">
               Vencimento
             </Label>
-            <Input id="fin-vencimento" type="date" className="h-[35px]" min={hojeIso()} value={escolha.vencimento} onChange={(ev) => mudar({ vencimento: ev.target.value })} />
+            <Input id="fin-vencimento" type="date" className="h-[35px]" min={hojeLocal()} value={escolha.vencimento} onChange={(ev) => mudar({ vencimento: ev.target.value })} />
           </Stack>
           <Stack gap={1}>
             <Label className="text-xs">Forma</Label>

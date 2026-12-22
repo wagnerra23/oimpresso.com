@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a OS nasce no negócio da sessão" e "o custo digitado em pt-BR não infla" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Abertura de OS
@@ -55,14 +55,12 @@ last_run: "2026-12-14"
 - **Regressão que defende:** um redirect que ignore o botão joga o atendente de volta na lista, e ele reabre a OS na mão a cada atendimento.
 - **Teste:** `JobSheetCreateContratoTest`, em DOIS — *"UC-JSC-03: os atalhos de peças e documentos levam à OS
   recém-criada"* (verde; confere que o destino aponta para o id recém-criado, não para uma rota genérica) e
-  *"UC-JSC-03: o botão \"salvar\" documentado no charter é aceito na abertura da OS"* (vermelho).
-- **⚠️ Achado aberto — divergência charter × código (CT 100, 2026-09-05):** o charter e o RUNBOOK listam `save`
-  entre os valores válidos, mas `StoreJobSheetRequest` valida `in:save_and_add_parts,save_and_upload_docs`. Enviar
-  `save` é recusado na validação e **a OS não é criada**. O caminho vivo escapa por sorte: a tela legada não envia
-  o campo no botão Salvar, e o `nullable` cobre a ausência — que é o que o primeiro teste prova, verde. Uma Page
-  Inertia que enviasse `save`, como os dois documentos mandam, falharia em silêncio. As duas saídas são decisão
-  [W] e apontam para lados opostos: aceitar `save` na validação, ou corrigir charter e RUNBOOK.
-- **Status: 🧪 / ❌** _PARCIAL — os dois atalhos e a ausência do campo passaram; o valor `save`, que o charter documenta, falhou na validação: `Failed asserting that true is false` (assertSessionHasNoErrors)_
+  *"UC-JSC-03: o botão \"salvar\" documentado no charter é aceito na abertura da OS"*.
+- **Resolvido em 2026-12-21:** o charter e o RUNBOOK listavam `save`, mas a validação aceitava só os dois atalhos e
+  recusava `save` em silêncio (o erro não tem campo na tela). A Page React manda `save` no Salvar e, por um
+  `setData` seguido de `post`, mandava `save` **também** nos atalhos. A T19 do E2E travava aí. Correção: `save`
+  entra na validação, e a Page aplica o botão escolhido no próprio envio (`transform`).
+- **Status: 🧪** _os três destinos e a ausência do campo; o arquivo voltou à lane `verticais-pest.yml`_
 
 ## UC-JSC-04 · O custo estimado digitado em pt-BR não infla (Tier 0 · VALOR)
 - **Persona:** quem atende digita `1.234,56` porque é assim que se escreve dinheiro aqui.
@@ -86,6 +84,20 @@ last_run: "2026-12-14"
 - **Regressão que defende:** número repetido faz duas OS responderem pela mesma ligação; número vazio tira do cliente a única referência que ele tem.
 - **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-06: cada OS aberta recebe um número não vazio e distinto"*.
 - **Status: 🧪** _passou no CT 100_
+
+## UC-JSC-07 · O defeito relatado é texto e é gravado
+- **Persona:** o atendente que anota o que o cliente diz no balcão.
+- **Aceite:** Dado que preencho "Defeitos relatados" com texto · Quando salvo a OS · Então ela é criada, sem erro de validação, e o texto fica gravado na OS.
+- **Regressão que defende:** a validação exigia uma lista, mas a tela e o Blade mandam texto e a coluna é texto. Nenhuma OS com defeito relatado salvava pela tela nova ("defects deve ser um conjunto"). A T19 do E2E travava nesse ponto.
+- **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado"*.
+- **Status: 🧪** _novo; roda no CI_
+
+## UC-JSC-08 · O tipo de serviço é uma das três opções
+- **Persona:** o atendente no balcão.
+- **Aceite:** Dado o formulário da OS · Então "Tipo de serviço" oferece *Cliente traz ao balcão* (padrão) · *Coleta* · *No local*, como os três rádios do Blade · E sem tipo válido a OS não é criada e o erro aparece **no campo**.
+- **Regressão que defende:** a tela nova trocou os rádios por texto livre. A coluna é enum obrigatório: vazio ou texto qualquer passava na validação, o INSERT falhava dentro do `try` e a tela voltava sem dizer nada. A T19 do E2E travava aí (2026-12-21).
+- **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-08: sem tipo de serviço válido a OS não é criada e o erro aponta o campo"*.
+- **Status: 🧪** _novo; roda no CI (lane verticais-pest)_
 
 ---
 
@@ -146,13 +158,11 @@ A lane `modules-pest.yml` (matrix `Repair`) **dispara** neste PR: os `paths:` de
 `DB_CONNECTION=sqlite` `:memory:` e **sem migrate** — o schema UltimatePOS é MySQL-only.
 Nessa lane estes UCs **pulam**, e o verde dela prova só que o arquivo carrega.
 
-⚠️ **Existe uma segunda lane com MySQL real — `verticais-pest.yml` — e este arquivo está
-FORA dela de propósito** (2026-09-05, [PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)).
+Existe uma segunda lane com MySQL real — `verticais-pest.yml`. Este arquivo ficou **fora dela**
+de 2026-09-05 ([PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)) a 2026-12-21.
 A catraca de lá é allowlist **verde**: arquivo que avermelha fica de fora e vira dívida
-datada no comentário da lane, porque vermelho permanente em lane advisory só ensina o time
-a ignorá-la. O que segura este arquivo é o **UC-JSC-03**, `[must]` provado vermelho — ele
-volta à lane quando [W] decidir entre aceitar `save` na validação ou corrigir charter e
-RUNBOOK. O irmão `Show` entrou (5/5, 29 assertions). Até lá, a prova destes UCs é só o CT 100.
+datada no comentário da lane. O que segurava este arquivo era o **UC-JSC-03** (`save` recusado);
+resolvido em 2026-12-21, o arquivo **voltou à lane**.
 
 Duas consequências que ficam ditas em vez de descobertas depois:
 

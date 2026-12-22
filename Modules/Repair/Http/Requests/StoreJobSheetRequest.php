@@ -41,7 +41,7 @@ class StoreJobSheetRequest extends FormRequest
     {
         return [
             'contact_id'             => ['required', 'integer', 'exists:contacts,id'],
-            'service_type'           => ['nullable', 'string', 'max:255'],
+            'service_type'           => ['required', 'in:carry_in,pick_up,on_site'],
             'brand_id'               => ['nullable', 'integer'],
             'device_id'              => ['nullable', 'integer'],
             'device_model_id'        => ['nullable', 'integer'],
@@ -52,7 +52,7 @@ class StoreJobSheetRequest extends FormRequest
             'delivery_date'          => ['nullable', 'string'],
             'estimated_cost'         => ['nullable', 'string'],
             'product_configuration'  => ['nullable', 'string'],
-            'defects'                => ['nullable', 'array'],
+            'defects'                => ['nullable', 'string'], // texto livre (coluna text; a tela e o Blade mandam texto)
             'product_condition'      => ['nullable', 'string'],
             'service_staff'          => ['nullable', 'integer'],
             'location_id'            => ['nullable', 'integer', 'exists:business_locations,id'],
@@ -66,7 +66,7 @@ class StoreJobSheetRequest extends FormRequest
             'repair_checklist'       => ['nullable', 'array'],
             'send_notification'      => ['nullable', 'array'],
             'send_notification.*'    => ['string', 'in:sms,email'],
-            'submit_type'            => ['nullable', 'string', 'in:save_and_add_parts,save_and_upload_docs'],
+            'submit_type'            => ['nullable', 'string', 'in:save,save_and_add_parts,save_and_upload_docs'],
         ];
     }
 }

@@ -5,10 +5,13 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM; registro apagado ou alterado fere a CFM 1.821/2007; escore apresentado como diagnóstico fere a RDC 657/2022; somar o ACR 2016 fora do módulo regulado fere a ADR 0458 D7.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
 related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006, US-MED-007, US-MED-002]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-MEDP-20; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
 
@@ -137,6 +140,12 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 - **Aceite:** Dado a flag ligada e um adaptador · Quando o médico da equipe inicia a receita · Então recebe o token e o script do parceiro. Quando conclui a receita rx-1 duas vezes · Então há um medicamento em uso com origem memed, id rx-1, nome e posologia do parceiro e nenhum campo de dose; item sem nome é ignorado; o adaptador recebe sempre a empresa 98; o log registra as duas conclusões. A fisioterapeuta recebe 403 e a empresa 99 recebe 404, sem medicamento novo na 98.
 - **Teste:** `MedicinaReceitaMemedContratoTest` — `UC-MEDP-19`.
 - **Status: 🧪**
+
+## UC-MEDP-20 · Depois das 21h, atestado e questionário usam a data de hoje `[must]`
+- **Persona:** o médico que atende à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando emito um atestado ou aplico um questionário · Então a data sugerida é 20/12, e o atestado é enviado com ela.
+- **Teste:** `tests/js/saude-hoje-no-fuso-do-brasil.test.tsx` — `UC-MEDP-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 
