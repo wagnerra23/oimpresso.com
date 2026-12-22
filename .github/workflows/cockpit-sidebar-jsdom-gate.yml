@@ -118,6 +118,7 @@ jobs:
             tests/js/sidebar-superadmin-plataforma.test.tsx \
             tests/js/sidebar-subitem-ativo.test.tsx \
             tests/js/sidebar-saude-rede.test.tsx \
+            tests/js/sidebar-restaurante.test.tsx \
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \

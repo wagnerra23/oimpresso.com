@@ -39,7 +39,7 @@ permissão aparecem no superadmin e nos papéis; as 3 rotas de instalação exis
 **Testado em:** `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php` (os contratos de cada tela seguem em CozinhaContratoTest, PedidosContratoTest, MesasContratoTest, ModificadoresContratoTest e ReservasContratoTest, cobrindo os UC das telas)
 
 **DoD:** cozinha, pedidos, mesas, modificadores e reservas abrem nas URLs de hoje a partir do módulo, atrás
-do pacote; sem o pacote, 403; o PDV continua mostrando mesa e garçom pelas chaves de "Recursos do negócio".
+do pacote; sem o pacote, 403; no menu, cada tela é um item do grupo RESTAURANTE ([W] 2026-12-22, UC-SB-26); o PDV continua mostrando mesa e garçom pelas chaves de "Recursos do negócio".
 
 ### US-REST-003 · Sem Blade nas telas do restaurante — **P2**
 

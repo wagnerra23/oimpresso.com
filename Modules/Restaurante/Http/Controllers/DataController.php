@@ -34,8 +34,9 @@ class DataController extends Controller
     }
 
     /**
-     * Item "Restaurante" (href + ghosts, ADR 0180) com as telas que a empresa ligou em "Recursos do
-     * negócio" e que o usuário pode abrir. Mesmos predicados que estavam no AdminSidebarMenu.
+     * Grupo RESTAURANTE do menu ([W] 2026-12-22: "deve criar um grupo para essa vertical"): cada tela
+     * que a empresa ligou em "Recursos do negócio" e que o usuário pode abrir é um item com
+     * `group => 'restaurante'` (ADR 0462). As abas das telas leem estes itens do `shell.menu`.
      */
     public function modifyAdminMenu(): void
     {
@@ -48,15 +49,14 @@ class DataController extends Controller
             return;
         }
 
-        $ativo = in_array(request()->segment(1), ['bookings'], true)
-            || (request()->segment(1) === 'modules' && in_array(request()->segment(2), ['kitchen', 'orders', 'tables', 'modifiers'], true));
-
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($telas, $ativo) {
-            $menu->url(url($telas[0]['href']), 'Restaurante', [
-                'icon' => 'fa fa-utensils',
-                'active' => $ativo,
-                'ghosts' => $telas,
-            ])->order(70);
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($telas) {
+            foreach ($telas as $tela) {
+                $menu->url(url($tela['href']), $tela['label'], [
+                    'icon' => $tela['icon'],
+                    'active' => request()->is(ltrim($tela['href'], '/').'*'),
+                    'group' => 'restaurante',
+                ]);
+            }
         });
     }
 
@@ -66,11 +66,11 @@ class DataController extends Controller
         $user = auth()->user();
         $pode = fn (string ...$perms) => collect($perms)->contains(fn ($p) => $user->can($p));
         $telas = [
-            ['kitchen', 'kitchen', 'Cozinha', '/modules/kitchen', 'flame', $pode('sell.view')],
-            ['service_staff', 'orders', 'Pedidos', '/modules/orders', 'list', true],
-            ['tables', 'tables', 'Mesas', '/modules/tables', 'layout-grid', $pode('access_tables')],
-            ['modifiers', 'modifiers', 'Modificadores', '/modules/modifiers', 'sliders-horizontal', $pode('product.view', 'product.create')],
-            ['booking', 'bookings', 'Reservas', '/bookings', 'calendar-check', $pode('crud_all_bookings', 'crud_own_bookings')],
+            ['kitchen', 'kitchen', 'Cozinha', '/modules/kitchen', 'fa fa-fire', $pode('sell.view')],
+            ['service_staff', 'orders', 'Pedidos', '/modules/orders', 'fa fa-list', true],
+            ['tables', 'tables', 'Mesas', '/modules/tables', 'fa fa-table', $pode('access_tables')],
+            ['modifiers', 'modifiers', 'Modificadores', '/modules/modifiers', 'fa fa-sliders-h', $pode('product.view', 'product.create')],
+            ['booking', 'bookings', 'Reservas', '/bookings', 'fa fa-calendar-check', $pode('crud_all_bookings', 'crud_own_bookings')],
         ];
 
         return collect($telas)

@@ -12,7 +12,7 @@ contains:
   - "TableController — mesas (/modules/tables) — US-REST-002"
   - "ModifierSetsController — conjuntos de modificadores (/modules/modifiers) — US-REST-002"
   - "BookingController — reservas (/bookings) e reservas no calendário da home pelo DataController — US-REST-002"
-  - "Menu Restaurante (href + ghosts) com as telas ligadas em Recursos do negócio — US-REST-002"
+  - "Menu Restaurante (grupo RESTAURANTE, um item por tela) com as telas ligadas em Recursos do negócio — US-REST-002"
 not_contains:
   - "Endpoints que o PDV usa (mesas e garçons no PDV, PIN do atendente, modificadores do produto) → núcleo (app/Http/Controllers/Restaurant/DataController e ProductModifierSetController)"
   - "Chaves de Recursos do negócio (kitchen, tables, modifiers, booking, service_staff) → núcleo (business.enabled_modules)"
