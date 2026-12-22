@@ -349,7 +349,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-016 · Painel de Conformidade CLT da competência (somente leitura)
 
-> owner: — · priority: p2 · estimate: — · status: doing · type: story
+> owner: — · priority: p2 · estimate: — · type: story
 
 **Implementado em:** _parcial_ · `Modules/Ponto/Services/ConformidadeService.php` · `Modules/Ponto/Http/Controllers/ConformidadeController.php` · `resources/js/Pages/Ponto/Conformidade.tsx` · `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — tela no ar em `/ponto/conformidade` (`routes.php:122`, trio charter + casos ao lado do `.tsx`, `RUNBOOK-conformidade.md`). Falta so a base legal do "colaborador sem PIS" ([W]). Ate 2026-12-22 esta linha dizia "falta a tela", o que era verdade em 2026-09-25
 **Testado em:** `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php`
