@@ -2,15 +2,15 @@
 id: requisitos-kb-spec
 module: KB
 status: ativo
-version: "1.0"
-last_updated: "2026-06-13"
+version: "1.1"
+last_updated: "2026-12-22"
 owner: wagner
 ---
 
 # KB — SPEC canônico (Knowledge Base unificada)
 
 > Especificação técnica do **Módulo IA Central** `Modules/KB/`.
-> Owner: [W] Wagner · Status: ONDA 0+1+2+4+5(parcial) LIVE prod (PR #934 2026-05-16) · ONDA 3+5(restante)+6 em execução.
+> Owner: [W] Wagner · Estado por US abaixo (cada uma diz o que existe e o que falta). A tela `/kb` serve `kb/Index.v2` desde 2026-12-17 ([#12693](https://github.com/wagnerra23/oimpresso.com/pull/12693)).
 >
 > Decisão arquitetural mãe: **[ADR 0150](../../decisions/0150-kb-unificado-grafo-conhecimento-modulo-ia-central.md)** (ACEITA 2026-05-16).
 > Schema técnico: **[SCHEMA-DB-V1.md](SCHEMA-DB-V1.md)**.
@@ -32,11 +32,11 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 ## 2. User Stories canônicas
 
-### US-KB-001 — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE)
+### US-KB-001 — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
 
 **Implementado em:** `Modules/KB/Jobs/KbBridgeFromMcpJob.php` · `Modules/KB/Services/KbBridgeStateService.php` · `Modules/KB/Services/KbEdgeAutoDeriver.php` · `Modules/KB/Entities/KbNode.php` · `Modules/KB/Entities/KbEdge.php` · `Modules/KB/Entities/KbBridgeState.php` · `Modules/KB/Observers/KbNodeObserver.php` · `Modules/KB/Tests/Feature/Http/KbNodeControllerTest.php` · `Modules/KB/Tests/Unit/KbBridgeFromMcpJobTest.php` · verificado@98cae0a (2026-06-18)
 **Como** Wagner governance,
-**quero** ver os 143 ADRs do projeto como nós navegáveis no grafo KB,
+**quero** ver os ADRs do projeto como nós navegáveis no grafo KB,
 **para** poder consultar dependências (supersedes/related/charter-of) sem grep cego em filesystem.
 
 **Testado em:** `Modules/KB/Tests/Feature/CrossTenantIsolationTest.php`
@@ -48,7 +48,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 - Idempotente: re-run não duplica nós nem arestas (UNIQUE business_id+source_doc_id)
 - Multi-tenant Tier 0: cada business vê seus próprios ADRs (business_id global scope)
 
-### US-KB-002 — Artigo editável (Larissa Cowork, ONDA 3 parcial)
+### US-KB-002 — Artigo editável (backend pronto · edição na tela `_pendente_`)
 
 **Implementado em:** `Modules/KB/Entities/KbNode.php` · `Modules/KB/Entities/KbNodeVersion.php` · `Modules/KB/Services/KbArticleService.php` · `Modules/KB/Http/Controllers/KbNodeController.php` · `Modules/KB/Observers/KbNodeObserver.php` · `resources/js/Pages/kb/_components/BlockRenderer.tsx` · `Modules/KB/Tests/Feature/Http/KbNodeControllerTest.php` · `Modules/KB/Tests/Unit/KbArticleServiceUnitTest.php` · `Modules/KB/Tests/Feature/LgpdComplianceTest.php` · verificado@98cae0a (2026-06-18)
 **Como** Larissa operadora gráfica,
@@ -59,7 +59,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 **Critérios de aceite:**
 - `kb_nodes.type=article` + `is_editable=true` + `body_blocks=array`
-- Block editor frontend (Composer.tsx) com tipos: paragraph, heading, image, code, callout
+- Block editor na tela com tipos: paragraph, heading, image, code, callout — **`_pendente_`**. A v1 deste critério citava um `Composer.tsx` que nunca existiu no repo; na `kb/Index.v2` o botão "Novo SOP" é `TODO[CL]`. O que existe é o CRUD de backend (`KbNodeController` + `KbArticleService`) e a leitura dos blocos (`BlockRenderer.tsx`).
 - Versionamento via `kb_node_versions` (snapshot append-only por save)
 - Author tracking (`author_user_id`) + LogsActivity (LGPD Art. 37)
 - Soft-delete pra reversibilidade
@@ -69,18 +69,23 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 **Implementado em:** `Modules/KB/Services/KbRagService.php` · `Modules/KB/Services/KbBgeRerankerService.php` · `Modules/KB/Services/KbCorpusBuilder.php` · `Modules/KB/Services/Dtos/RagResult.php` · `Modules/KB/Http/Controllers/KbAiController.php` · `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php` · `Modules/KB/Tests/Feature/KbRagasEvalTest.php` · verificado@98cae0a (2026-06-18)
 **Como** Wagner ou Larissa,
 **quero** perguntar "qual ADR rege multi-tenant aqui?" e receber resposta com citações,
-**para** descobrir conhecimento sem precisar memorizar 143 slugs ADR.
+**para** descobrir conhecimento sem precisar memorizar slugs de ADR.
 
 **Testado em:** `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php`
 
 **Critérios de aceite:**
 - `KbRagService` roteia via `Modules/Jana/Ai/` (laravel/ai SDK + MeilisearchDriver hybrid embedder)
-- Retorna `RagResult` DTO com summary + array de `CitationResult` (node_id + score)
+- Retorna `RagResult` DTO com a resposta e as citações (nó + score)
 - Reranker BGE (`KbBgeRerankerService`) ordena resultados por relevância semântica
-- Cache 5min via `cache()->remember()` reduz custo IA
-- Multi-tenant: pergunta de biz=1 nunca recupera nós de biz=4
+- Cache com chave que inclui o hash do corpus (contrato no §4)
+- Multi-tenant: pergunta de uma empresa nunca recupera nós de outra (teste no tenant fictício 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md))
 
-### US-KB-004 — Trilha de aprendizado Larissa (ONDA 3+5)
+### US-KB-004 — Trilha de aprendizado Larissa (backend pronto · tela com dado de exemplo)
+
+> **Estado real (2026-12-22).** Backend (`kb_paths`/`kb_path_steps` + `KbPathController`) e o
+> diálogo (`PathsDialog.tsx`) existem. A tela viva `kb/Index.v2` **não recebe trilhas do servidor**:
+> o `KbController::indexV2` não envia `paths`, então a tela cai no dado de exemplo
+> (`MOCK_PATHS`). Até a tela consumir o endpoint, esta US não está entregue para o usuário.
 
 **Implementado em:** `Modules/KB/Entities/KbPath.php` · `Modules/KB/Entities/KbPathStep.php` · `Modules/KB/Http/Controllers/KbPathController.php` · `resources/js/Pages/kb/_components/PathsDialog.tsx` · `Modules/KB/Tests/Feature/Http/KbPathControllerTest.php` · `Modules/KB/Database/Factories/KbPathFactory.php` · `Modules/KB/Database/Factories/KbPathStepFactory.php` · verificado@98cae0a (2026-06-18)
 **Como** Larissa,
@@ -95,7 +100,12 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 - Progresso por dispositivo via localStorage `oimpresso.kb.paths`
 - Visualização tri-pane Cockpit V2 (Cowork [CC])
 
-### US-KB-005 — Troubleshooter Q→Sim/Não→Fix (ONDA 3)
+### US-KB-005 — Troubleshooter Q→Sim/Não→Fix (backend pronto · tela com dado de exemplo)
+
+> **Estado real (2026-12-22).** Backend (`kb_decision_trees`/`kb_decision_tree_steps` +
+> `KbDecisionTreeController`, rotas `kb.dt.*`) e o diálogo (`TroubleshooterDialog.tsx`) existem.
+> A tela viva usa a lista fixa `MOCK_TROUBLESHOOTERS` e não chama o controller. Até isso mudar,
+> esta US não está entregue para o usuário. Checagem de árvore cíclica: **não existe** no controller.
 
 **Implementado em:** `Modules/KB/Entities/KbDecisionTree.php` · `Modules/KB/Entities/KbDecisionTreeStep.php` · `Modules/KB/Http/Controllers/KbDecisionTreeController.php` · `Modules/KB/Observers/KbDecisionTreeStepObserver.php` · `resources/js/Pages/kb/_components/TroubleshooterDialog.tsx` · `Modules/KB/Tests/Feature/Http/KbDecisionTreeControllerTest.php` · `Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php` · `Modules/KB/Database/Factories/KbDecisionTreeFactory.php` · `Modules/KB/Database/Factories/KbDecisionTreeStepFactory.php` · verificado@98cae0a (2026-06-18)
 **Como** Mateus operando Roland VS-540,
@@ -116,8 +126,11 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 > ⚠️ **Errata de âncora (2026-07-28, `sdd-from-source`).** A v1 desta linha citava
 > `Modules/KB/Http/Controllers/Admin/GraphController.php` como implementação. **Ele não serve esta
 > tela.** Varredura contada (`git grep -n "GraphController" -- '*.php'`, sem corte): 4 linhas, e a
-> **única** rota que o instancia está em `Modules/ADS/Routes/web.php` → `ads.admin.graph.index`
-> (`/ads/admin/graph`), montando o grafo Memory↔Skills↔Policy↔Tools do ADS. A rota `/kb/graph`
+> **única** rota que o instancia é `ads.admin.graph.index` (`/ads/admin/graph`), montando o grafo
+> Memory↔Skills↔Policy↔Tools. _Correção 2026-12-22:_ a v1 desta errata dizia que a rota estava em
+> `Modules/ADS/Routes/web.php`; o `Modules/ADS` foi removido ([ADR 0363](../../decisions/0363-governance-incorpora-ads-nucleo-sem-receptor.md))
+> e a rota hoje vive em `Modules/Forja/Http/routes.php` (procure `ads.admin.graph.index`). Essa tela
+> é a US-KB-013. A rota `/kb/graph`
 > (`Modules/KB/Http/routes.php`) é uma **closure `Inertia::render('kb/Graph')` sem props**, e
 > `/kb/graph/data` devolve `{nodes:[],edges:[],kpis:null}` **hardcoded** → `Graph.tsx` cai em
 > `_lib/mockGraphData.ts` com badge "modo mock". O `anchor-lint` já acusava por outro caminho
@@ -129,7 +142,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 > registrada no cabeçalho de `Graph.tsx`). Divergência não reconciliada — decisão de [W].
 
 **Como** Wagner,
-**quero** ver os 143 ADRs num grafo navegável com edges supersedes/related,
+**quero** ver os ADRs num grafo navegável com edges supersedes/related,
 **para** entender dependências arquiteturais visualmente.
 
 **Critérios de aceite:**
@@ -157,28 +170,30 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 ## 3. Inviolabilidades Tier 0 (sem ADR mãe nova é proibido)
 
-- **Multi-tenant ADR 0093**: `business_id` global scope (`BusinessScope` via `BelongsToBusinessTrait`) em TODAS as tabelas `kb_*`. Pest cross-tenant biz=1 vs biz=99 obrigatório em todo Service que toca DB.
+- **Multi-tenant ADR 0093**: `business_id` global scope (`BusinessScope` via `BelongsToBusinessTrait`) em TODAS as tabelas `kb_*`. Pest cross-tenant obrigatório em todo Service que toca DB, no tenant fictício 98 ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 - **Canon append-only ADR 0061**: `kb_nodes` bridge canônico (`is_editable=false`) NUNCA tem `body_blocks` local — conteúdo vem do JOIN com `mcp_memory_documents.content_md`. Invariante enforced via `KbNodeObserver`.
 - **Stack IA ADR 0035**: KbRagService usa `laravel/ai` SDK + `MeilisearchDriver` hybrid embedder. NUNCA criar provider/wrapper novo (Vizra rejeitada ADR 0048).
 - **Runtime ADR 0058+0062**: Ollama embedder roda APENAS em CT 100 (FrankenPHP). NUNCA chamar Ollama do Hostinger.
 - **MWART ADR 0104**: F3 Cowork→Inertia/React em `Pages/kb/*.tsx` segue 5 fases obrigatórias.
 - **Gate visual ADR 0114**: screenshot Wagner aprova antes de F4 merge.
-- **Inertia::defer**: props caras (paginate, eager-load, RAG calls) DEFAULT `Inertia::defer(...)` (RUNBOOK-inertia-defer-pattern).
+- **Inertia::defer**: props caras (paginate, eager-load, RAG calls) DEFAULT `Inertia::defer(...)` (RUNBOOK-inertia-defer-pattern). _Estado 2026-12-22:_ é regra, ainda não é fato no KB — nenhum controller de tela do módulo usa `Inertia::defer` (`git grep -n "Inertia::defer" -- Modules/KB/Http` só acha um comentário no `Admin/GraphController`); o `indexV2` manda os nós de forma eager (US-KB-008).
 
 ## 4. Contratos técnicos (interfaces que NÃO mudam sem ADR)
 
-### `KbRagService::ask(string $question, int $businessId, array $opts = []): RagResult`
-- Throws `IsolationViolationException` se businessId não bate session
-- Retorna `RagResult { string $answer, array<CitationResult> $citations, float $latencyMs, ?float $costUsd }`
-- Cache key `kb:rag:{biz}:{md5(question)}` TTL 300s
+### `KbRagService::ask(string $query, int $businessId, ?int $userId = null, array $opts = []): RagResult`
+- `$opts`: `idempotency_key?`, `top_n?`, `bypass_cache?`
+- Valida `businessId` (`assertBusinessId`) antes de qualquer leitura
+- Cache: `kb:ai:ask:{sha1(query|corpusHash)}:biz:{biz}` — ou `kb:ai:ask:idem:{sha1(idempotency_key)}:biz:{biz}` quando há chave de idempotência. O hash do corpus na chave invalida a resposta quando o acervo muda
+- Span OTel `kb.rag.ask` (sem o texto da pergunta: só um hash curto)
 
 ### `KbBridgeFromMcpJob::handle(int $businessId, ?int $sinceTimestamp = null): void`
 - Idempotente; incremental se `sinceTimestamp` passado
 - Atualiza `kb_bridge_state` (last_bridge_at, docs_processed_last_run)
 - Multi-tenant: cada job dispatched per-business (NUNCA cross-tenant)
 
-### `KbEdgeAutoDeriverJob::handle(int $nodeId): void`
-- Lê node + body_blocks → deriva edges (`supersedes`, `cross-link`, `references-data`)
+### `KbEdgeAutoDeriverJob::__construct(int $businessId)` + `handle(KbEdgeAutoDeriver $deriver): void`
+- Percorre os `kb_nodes` da empresa (em blocos) e deriva as arestas de cada nó a partir do documento de origem
+- Para nós editáveis (artigos, sem documento de origem) só deriva as relações por tag
 - UNIQUE (biz, from, to, edge_type) impede duplicação
 
 ## 5. Estados / fluxos
@@ -191,20 +206,19 @@ KB é módulo read-mostly. Sem ciclo transacional. `fsm_n_a=true` em module.json
 
 ## 6. Testes obrigatórios (Pest)
 
-| Test file | Cobre | Status |
-|---|---|---|
-| `MultiTenantTraitTest.php` | BelongsToBusinessTrait com biz=1 vs biz=99 | ✅ |
-| `CrossTenantIsolationTest.php` | Cross-tenant pra cada Entity | ✅ |
-| `LgpdComplianceTest.php` | PiiRedactor + LogsActivity | ✅ |
-| `KbRagServiceMultiTenantTest.php` | RAG biz isolation | ✅ |
-| `GovernanceInvariantsTest.php` | is_editable + body_blocks invariante | ✅ |
-| `Wave26KbSmokeTest.php` | Smoke canônico (Wave 26) | ✅ NEW |
-| `Wave26KbScaffoldTest.php` | Scaffold (8 peças módulo) | ✅ NEW |
+A lista de testes não é mantida aqui (ela envelhecia: a v1 listava 7 arquivos de um diretório que
+hoje tem dezenas). Fontes vivas:
+
+- **O que roda no CI:** a allowlist da lane `PHP / Pest (KB · MySQL)` em `.github/workflows/kb-pest.yml` (lane **required**).
+- **Quem prova cada US:** a linha `**Testado em:**` de cada US + `node scripts/governance/anchor-lint.mjs --json`.
+- **Quem prova cada caso de tela:** `npm run casos:report`.
+
+Testes de isolamento entre empresas são obrigatórios para toda Entity e todo Service que lê o banco.
 
 ## 7. Performance / Observabilidade
 
-- OTel spans via `App\Util\OtelHelper::span()` em: `KbRagService::ask`, `KbBgeRerankerService::rerank`, `KbBridgeFromMcpJob::handle`, `KbArticleService::paginate`, `KbBridgeStateService::markRun`, `KbEdgeAutoDeriver::derive`
-- `Inertia::defer` em Controllers `KbController`, `KbDecisionTreeController` (props caras como nodes paginate)
+- OTel spans `kb.*` via `App\Util\OtelHelper` (RAG, reranker, bridge, listagem, classificador, comandos `kb:*`). Lista viva: `git grep -n "OtelHelper::span" -- Modules/KB`
+- `Inertia::defer`: **ainda não usado** nas telas do módulo (ver §3 e US-KB-008)
 - Cache hybrid embedder Meilisearch reduz custo IA RAG
 
 ## 8. LGPD
@@ -234,13 +248,13 @@ Ver [BRIEFING.md §"Plano em 6 ondas"](BRIEFING.md).
 - [IA-MATURITY-FICHA.md](IA-MATURITY-FICHA.md) — Maturity IA
 
 
-### US-KB-008 — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+### US-KB-008 — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
 
 **Implementado em:** _pendente_
 
 Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard`.
 
-`Modules/KB/Http/Controllers/KbController.php:102` faz `->paginate(2000)`. O comentário no próprio código explica a intenção: *"1 página com todos os nós do business (a tela filtra no cliente)"*.
+`Modules/KB/Http/Controllers/KbController.php` faz `->paginate(2000)` no `indexV2` (o método `index` citado na v1 saiu com a tela antiga em 2026-12-17; a linha era a :102, hoje fica perto da :87). O comentário no próprio código explica a intenção: *"1 página com todos os nós do business (a tela filtra no cliente)"*.
 
 **Por que registrar:** 2000 registros num único payload Inertia é o sinal forte — independente de eager loading. O acervo medido em 2026-07-17 tinha ~1.408 nós; a folga até 2000 é pequena, e quando estourar a tela degrada de uma vez, não gradualmente.
 
@@ -250,5 +264,79 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 
 **Aceite:** decisão registrada sobre o teto (manter com guarda, paginar de verdade, ou mover o filtro pro servidor). Refs: sessão 2026-08-05.
 
+
+### US-KB-009 — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbCodeScanCommand.php` · `Modules/KB/Console/Commands/KbCodeGraphCommand.php` · `Modules/KB/Tests/Feature/KbCodeScanTest.php` · `Modules/KB/Tests/Feature/KbCodeGraphTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** Wagner,
+**quero** que a estrutura de arquivos PHP vire nós do KB (`kb:code-scan`) e que os `use` entre classes virem arestas de dependência (`kb:code-graph`),
+**para** o KB saber qual documento fala de qual código sem eu mapear à mão.
+
+**Critérios de aceite:**
+- `kb:code-scan` gera nós `type=reference` lendo o código por AST (`nikic/php-parser`, [ADR 0350](../../decisions/0350-nikic-php-parser-require-direto-doc-gen.md))
+- `kb:code-graph` materializa `kb_edges` "classe usa classe" a partir dos `use`
+- Por empresa (`business_id` explícito), idempotente
+
+### US-KB-010 — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbDriftDetectorCommand.php` · `Modules/KB/Database/Migrations/2026_07_23_100000_add_code_drift_state_to_kb_nodes.php` · `Modules/KB/Entities/KbNode.php` · `Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php` · `Modules/KB/Tests/Feature/KbDriftPersistenceTest.php` · `Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** Wagner,
+**quero** ser avisado quando um artigo do KB cita um arquivo que foi apagado ou movido no git,
+**para** não manter documentação apontando para código que não existe mais.
+
+**Critérios de aceite:**
+- `kb:drift-detector` confere as referências de arquivo dos nós contra o git
+- O veredito fica gravado em `kb_nodes.code_drift_state` (`checked_at` + refs)
+- Agendado; o resultado entra na régua do `kb:health-check`
+
+### US-KB-011 — Classificar nós sem categoria — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbClassifyCommand.php` · `Modules/KB/Services/KbAutoClassifierService.php` · `Modules/KB/Tests/Feature/KbAutoClassifierTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** Wagner,
+**quero** que os nós que chegam sem categoria sejam classificados pelas regras `auto_match` das subcategorias,
+**para** a lista de categorias da tela não ficar com o acervo inteiro em "sem categoria".
+
+**Critérios de aceite:**
+- `kb:classify` roda em dry-run por padrão; grava só com a opção explícita
+- Usa as regras `auto_match` de `kb_subcategories`; não inventa categoria
+- Por empresa
+
+### US-KB-012 — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbHealthCommand.php` · `Modules/KB/Database/Migrations/2026_07_23_110000_create_kb_health_history_table.php` · `Modules/KB/Tests/Feature/KbHealthSnapshotTest.php` · `Modules/KB/Tests/Unit/KbHealthCommandTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** Wagner,
+**quero** que o health-check do KB grave uma linha por empresa por dia,
+**para** ver se o acervo, a ponte e a régua doc↔código melhoram ou pioram com o tempo.
+
+**Critérios de aceite:**
+- `kb:health-check` mede corpus, ponte, latência, curadoria e drift sem julgar (ADR 0256)
+- `--snapshot` grava em `kb_health_history`; re-rodar no mesmo dia atualiza a linha (UNIQUE empresa + dia)
+
+### US-KB-013 — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
+
+**Implementado em:** `Modules/KB/Http/Controllers/Admin/GraphController.php` · `Modules/KB/Resources/js/Pages/ads/Admin/Graph.tsx` · `Modules/Forja/Http/routes.php` · `Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** Wagner,
+**quero** ver num grafo como memória, skills, políticas e tools se ligam,
+**para** entender a governança do sistema sem abrir dezenas de arquivos.
+
+**Critérios de aceite:**
+- Rota `ads.admin.graph.index` (`/ads/admin/graph`), registrada na Forja e servida pelo `Admin/GraphController` do KB
+- Grafo montado de fontes reais (não é a tela `kb/Graph`, que segue fachada — US-KB-006)
+- Charter e casos ao lado da Page (`Graph.charter.md` / `Graph.casos.md` em `Modules/KB/Resources/js/Pages/ads/Admin/`)
+
+### US-KB-014 — Memória e fonte de meta da Jana servidas pelo KB — ✅
+
+**Implementado em:** `Modules/KB/Http/Controllers/MemoriaController.php` · `Modules/KB/Http/Controllers/FontesController.php` · `Modules/Jana/Http/routes.php` · `Modules/Jana/Tests/Feature/Http/MemoriaPermissaoTest.php` · `Modules/Jana/Tests/Feature/FontesControllerCrossTenantTest.php` · verificado@5adfe4dbe8 (2026-12-22)
+**Como** dono da empresa,
+**quero** ver e corrigir o que a Jana lembra (`/ia/memoria`) e de onde vem o número de uma meta (`/ia/metas/{id}/fonte`),
+**para** confiar na resposta da Jana.
+
+**Critérios de aceite:**
+- As rotas `jana.memoria.*` e `jana.fontes.*` (prefixo `/ia`) ficam em `Modules/Jana/Http/routes.php`, mas os controllers são do KB (movidos na Fase 3.7)
+- `MemoriaController@index` renderiza `Jana/Memoria`; o `FontesController@show` redireciona para o drawer da meta no Painel `/ia`
+- Cada leitura e escrita respeita a empresa ativa
+
 ---
-**Última atualização:** 2026-05-17 — Wave 26 saturação (D1.a markers + Smoke/Scaffold tests + SPEC canônico + retention mirror).
+**Última atualização:** 2026-12-22 — auditoria do KB, lote 5: estado real de US-KB-002/004/005, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
+
+2026-05-17 — Wave 26 saturação (D1.a markers + Smoke/Scaffold tests + SPEC canônico + retention mirror).
