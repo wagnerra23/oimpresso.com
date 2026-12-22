@@ -15,6 +15,7 @@ uses(Tests\TestCase::class);
  *
  * Webhooks (sem auth) — pegam `business_id` na URL e validam HMAC do payload.
  * Sem secret/payload válido → emergency log + resposta controlada (nunca 500 cru).
+ * O id da URL é o tenant de teste 98 (ADR 0358), nunca uma empresa real.
  *
  * NÃO usa token WooCommerce real — só smoke de roteamento + middleware.
  *
@@ -51,7 +52,7 @@ it('rota GET /woocommerce/install existe e exige auth', function () {
 it('webhook POST /webhook/order-created/{biz} aceita request (não 404)', function () {
     // Webhook NÃO usa auth (valida HMAC). Smoke: rota responde algo controlado.
     // Sem secret/payload correto → controller loga emergência mas não crasha 500.
-    $response = $this->post('/webhook/order-created/1', [], [
+    $response = $this->post('/webhook/order-created/'.$this::SEEDED_TENANT_ID, [], [
         'X-WC-Webhook-Signature' => 'fake-signature-smoke-test',
     ]);
 
@@ -61,7 +62,7 @@ it('webhook POST /webhook/order-created/{biz} aceita request (não 404)', functi
 });
 
 it('webhook POST /webhook/order-updated/{biz} aceita request (não 404)', function () {
-    $response = $this->post('/webhook/order-updated/1', [], [
+    $response = $this->post('/webhook/order-updated/'.$this::SEEDED_TENANT_ID, [], [
         'X-WC-Webhook-Signature' => 'fake-sig-smoke',
     ]);
 
