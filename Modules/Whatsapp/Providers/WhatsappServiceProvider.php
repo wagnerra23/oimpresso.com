@@ -34,6 +34,7 @@ use Modules\Whatsapp\Console\Commands\ImportHistoryCommand;
 use Modules\Whatsapp\Console\Commands\LidBackfillCommand;
 use Modules\Whatsapp\Console\Commands\FeedbackReindexCommand;
 use Modules\Whatsapp\Console\Commands\MetricsAggregateCommand;
+use Modules\Whatsapp\Console\Commands\MidiaPrivadaCommand;
 use Modules\Whatsapp\Console\Commands\RegisterWhatsappPermissionsCommand;
 use Modules\Whatsapp\Console\Commands\ReparseMediaFromPayloadCommand;
 use Modules\Whatsapp\Console\Commands\RetryRecentMediaDownloadsCommand;
@@ -125,6 +126,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 ScanMediaDriftCommand::class,           // Camada 5 — scan drift daily
                 BackfillMediaDownloadCommand::class,    // Bonus — backfill one-shot
                 ReparseMediaFromPayloadCommand::class,  // Bonus — extrai meta de payload pré-PR #664
+                MidiaPrivadaCommand::class,             // US-WA-072 — move mídia antiga do disco público pro privado (manual)
                 RetryRecentMediaDownloadsCommand::class, // PR #882 — cron horário retry mídia recente (cron em app/Console/Kernel.php:657)
                 AutoLinkConversationContactsCommand::class, // US-WA-078 — backfill auto-link Contact CRM
                 ImportHistoryCommand::class,            // US-WA-080 — import histórico Baileys 90d

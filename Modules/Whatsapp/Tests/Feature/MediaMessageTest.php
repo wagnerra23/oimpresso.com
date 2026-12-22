@@ -42,6 +42,7 @@ beforeEach(function () {
     }
 
     Storage::fake('public');
+    Storage::fake('whatsapp_midia');
     Cache::flush();
 
     foreach (['messages', 'conversations', 'channels'] as $t) {
@@ -296,7 +297,7 @@ it('DownloadMediaJob — Http::fake retorna bytes → arquivo salvo no disco', f
     expect($fresh->media_url)->not->toBeNull();
     expect($fresh->media_url)->toStartWith('whatsapp/1/');
     expect($fresh->media_size_bytes)->toBeGreaterThan(0);
-    expect(Storage::disk('public')->exists($fresh->media_url))->toBeTrue();
+    expect(Storage::disk('whatsapp_midia')->exists($fresh->media_url))->toBeTrue();
 });
 
 it('DownloadMediaJob — MIME bloqueado (SVG) NÃO baixa', function () {
