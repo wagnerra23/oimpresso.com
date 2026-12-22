@@ -275,6 +275,7 @@ jobs:
             Modules/KB/Tests/Feature/KbDriftPersistenceTest.php \
             Modules/KB/Tests/Feature/KbGraphContratoTest.php \
             Modules/KB/Tests/Feature/KbHealthSnapshotTest.php \
+            Modules/KB/Tests/Feature/KbFonteMetaDriverTest.php \
             Modules/KB/Tests/Feature/KbIndexV2ContractTest.php \
             Modules/KB/Tests/Feature/KbIsolamento98x99Test.php \
             Modules/KB/Tests/Feature/KbMigrationsRegisteredTest.php \
