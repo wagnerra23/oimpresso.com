@@ -2052,6 +2052,10 @@ class ProductController extends Controller
             if ($daEmpresa !== count($itens)) {
                 $erros['composition_variation_id'] = 'Um dos itens do kit não é desta empresa.';
             }
+            $unidades = array_filter($this->idsNovos($request->input('unit'), array_column($variacaoDoKit->combo_variations ?? [], 'unit_id')));
+            if ($this->temIdDeOutraEmpresa('units', array_values($unidades), $business_id)) {
+                $erros['unit'] = 'A unidade de um dos itens do kit não é desta empresa.';
+            }
         }
 
         if ($erros !== []) {
@@ -2113,10 +2117,41 @@ class ProductController extends Controller
             if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $negativo($valor)) {
                 $erros['product_variation'] = 'Os preços das variações não podem ser negativos.';
             }
+            if (str_contains((string) $caminho, '.group_prices.') && $negativo($valor)) {
+                $erros['group_prices'] = 'O preço da tabela de preço não pode ser negativo.';
+            }
         }
         if ($erros !== []) {
             throw \Illuminate\Validation\ValidationException::withMessages($erros);
         }
+    }
+
+    /**
+     * UC-PBULK-07 [T0] · UC-PBULK-08 [V0]: confere o lote inteiro antes de gravar, com as mesmas regras do
+     * Editar. Devolve a primeira recusa com o nome do produto, ou null. Produto de outra empresa ou excluído
+     * não é conferido aqui: o bulkUpdate já trata os dois.
+     */
+    private function recusaDoLote(mixed $lote, int $business_id): ?string
+    {
+        $lote = is_array($lote) ? $lote : [];
+        $produtos = Product::where('business_id', $business_id)->whereIn('id', array_keys($lote))->whereNull('deleted_at')->get();
+        foreach ($produtos as $produto) {
+            $dados = (array) $lote[$produto->id];
+            $linha = new Request(['variacoes_editadas' => $dados['variations'] ?? []] + $dados);
+            try {
+                $this->recusarVinculoDeOutraEmpresa($linha, $business_id, $produto);
+                $this->recusarPrecoNegativo($linha);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return $produto->name . ': ' . $e->validator->errors()->first();
+            }
+            // O imposto entra na conta do preço: aqui nem o antigo de outra empresa passa.
+            $imposto = (int) $linha->input('tax');
+            if ($imposto > 0 && $this->temIdDeOutraEmpresa('tax_rates', [$imposto], $business_id)) {
+                return $produto->name . ': ' . self::VINCULOS_DA_EMPRESA['tax'][1];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -5129,12 +5164,18 @@ class ProductController extends Controller
      * Updates multiple products at once.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function bulkUpdate(Request $request)
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A tela do lote só abre por POST, então a recusa volta para a lista, como os outros erros do lote.
+        $recusa = $this->recusaDoLote($request->input('products'), (int) $request->session()->get('user.business_id'));
+        if ($recusa !== null) {
+            return redirect('products')->with('status', ['success' => 0, 'msg' => $recusa . ' Nada foi gravado.']);
         }
 
         try {
@@ -5191,7 +5232,7 @@ class ProductController extends Controller
                     $sell = $this->productUtil->num_uf($value['default_sell_price']);
                     $tax_rate = 0;
                     if (! empty($product_data['tax'])) {
-                        $tax_obj = TaxRate::find($product_data['tax']);
+                        $tax_obj = TaxRate::where('business_id', $business_id)->find($product_data['tax']);
                         $tax_rate = $tax_obj ? $tax_obj->amount : 0;
                     }
 

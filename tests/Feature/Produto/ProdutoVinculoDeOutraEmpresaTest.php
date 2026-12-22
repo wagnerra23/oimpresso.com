@@ -213,6 +213,36 @@ it('UC-PEDIT-38 · Editar o kit recusa componente de outra empresa [T0]', functi
     expect((int) Variation::findOrFail($minha)->combo_variations[0]['variation_id'])->toBe($componente);
 });
 
+it('UC-PCAD-35 · Novo recusa kit com a unidade do item de outra empresa e aceita a da própria [T0]', function () {
+    $biz = (int) $this->business->id;
+    $componente = EstoqueFixture::singleProduct($biz)->variationId(0);
+    $nome = 'Kit UC-PCAD-35 unidade ' . uniqid();
+    $kit = fn (int $unidade) => vincNovo($biz, $nome, ['type' => 'combo', 'unit' => [$unidade]] + vincPrecosDoKit(0, $componente, $biz));
+
+    $this->post('/products', $kit(vincCadastro((int) $this->vizinho->id, 'unit_id')))
+        ->assertSessionHasErrors(['unit' => 'A unidade de um dos itens do kit não é desta empresa.']);
+    expect(Product::where('name', $nome)->exists())->toBeFalse();
+
+    $this->post('/products', $kit($minha = vincCadastro($biz, 'unit_id')))->assertSessionHasNoErrors();
+    $gravado = Variation::where('product_id', Product::where('name', $nome)->value('id'))->firstOrFail();
+    expect((int) $gravado->combo_variations[0]['unit_id'])->toBe($minha);
+});
+
+it('UC-PEDIT-38 · Editar o kit recusa a unidade do item de outra empresa, e a antiga não trava [T0]', function () {
+    $biz = (int) $this->business->id;
+    $componente = EstoqueFixture::singleProduct($biz)->variationId(0);
+    [$kit, $minha] = vincKit($biz, $componente);
+    $alheia = vincCadastro((int) $this->vizinho->id, 'unit_id');
+    $envio = ['unit' => [$alheia]] + vincPrecosDoKit($minha, $componente, $biz);
+
+    $this->put("/products/{$kit->id}", vincEditar($kit, $envio))->assertSessionHasErrors(['unit']);
+    expect((int) Variation::findOrFail($minha)->combo_variations[0]['unit_id'])->toBe(EstoqueFixture::unitId($biz));
+
+    Variation::findOrFail($minha)->update(['combo_variations' => [['variation_id' => $componente, 'quantity' => 1, 'unit_id' => $alheia]]]);
+    $this->put("/products/{$kit->id}", vincEditar($kit, $envio))->assertSessionHasNoErrors();
+    expect((float) Variation::findOrFail($minha)->default_sell_price)->toBe(33.0);
+});
+
 it('UC-PEDIT-38 · Editar o kit sem mandar a composição guarda os itens e o preço [V0]', function () {
     $biz = (int) $this->business->id;
     $componente = EstoqueFixture::singleProduct($biz)->variationId(0);
