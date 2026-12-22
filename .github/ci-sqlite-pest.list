@@ -1023,3 +1023,5 @@ Modules/Jana/Tests/Feature/FotoDeNotaTest.php
 Modules/Jana/Tests/Feature/CaixaNaConversaTest.php
 Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
 Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php
+tests/Feature/Services/GrowthBookAuditRuleSnapshotTest.php
+tests/Feature/Console/FlagAuditCompactarTest.php
