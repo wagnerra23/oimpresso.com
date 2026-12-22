@@ -2,7 +2,7 @@
 // Pátio: as OS de mecânica abertas, da recepção à retirada. Forma: protótipo oficina-page.jsx
 // §Patio + oficina-fila.jsx, aprovado [W] 2026-12-22. Contrato em Board.charter.md + Board.casos.md.
 //
-//   Agora (o que pede ação) + busca + Colunas por + Quadro | Lista | Fila
+//   Agora (o que pede ação) + busca + Colunas por + Quadro | Fila
 //   Quadro: colunas do FSM oficina_mecanica_os, vindas do servidor. Box e Mecânico só reagrupam.
 //
 // Etapa só muda pelo servidor (ExecuteStageActionService, ADR 0143): o arraste e o botão do cartão
@@ -31,11 +31,10 @@ import DragConfirmDialog, { type PendingTransition } from '@/Pages/OficinaAuto/P
 import ServiceOrderRichSheet from '@/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet';
 import ServiceOrderKanbanColumn from './_components/board/ServiceOrderKanbanColumn';
 import type { EtapaDoCartao, ServiceOrderCardData } from './_components/board/ServiceOrderKanbanCard';
-import BoardLista, { type StageInfoMap } from './_components/board/BoardLista';
 import BoardFila from './_components/board/BoardFila';
 import PlacaVeiculo from './_components/board/PlacaVeiculo';
 import { moveDoBotao, movePara, ROTULO_DA_ACAO, type AllowedMove } from './_components/board/etapas';
-import { boxesEmUso, ATENCAO, faltaNaConferencia, textoDaFalta, TOM_TEXTO, type AtencaoKey } from './_components/board/patio';
+import { boxesEmUso, ATENCAO, faltaNaConferencia, textoDaFalta, TOM_TEXTO, type AtencaoKey, type StageInfoMap } from './_components/board/patio';
 
 interface BoardColumn {
   key: string;
@@ -67,12 +66,12 @@ interface Props {
 }
 
 type BoardFoco = 'etapa' | 'box' | 'mecanico';
-type BoardView = 'quadro' | 'lista' | 'fila';
+type BoardView = 'quadro' | 'fila';
 
 const ROTA = '/oficina-auto/ordens-servico/board';
 const FOCO_STORAGE_KEY = 'oficinaBoard.foco';
 const VIEW_STORAGE_KEY = 'oficinaBoard.view';
-const BOARD_VIEWS: readonly string[] = ['quadro', 'lista', 'fila'];
+const BOARD_VIEWS: readonly string[] = ['quadro', 'fila'];
 
 const guardar = (chave: string, valor: string) => {
   try { window.localStorage.setItem(chave, valor); } catch { /* sem espaço ou bloqueado: a preferência só não fica salva */ }
@@ -176,7 +175,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
     });
   }, []);
 
-  // Etapa real de cada OS: vale para a Lista, a Fila, a impressão e as colunas por box/mecânico.
+  // Etapa real de cada OS: vale para a Fila, a impressão e as colunas por box/mecânico.
   const stageByCardId = useMemo<StageInfoMap>(() => {
     const m: StageInfoMap = new Map();
     columns.forEach((col, index) => col.cards.forEach((c) => m.set(c.id, { key: col.key, name: col.name, color: col.color, index })));
@@ -433,7 +432,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
                 <Segmented
                   value={view}
                   onValueChange={(v) => setView(v as BoardView)}
-                  options={[{ value: 'quadro', label: 'Quadro' }, { value: 'lista', label: 'Lista' }, { value: 'fila', label: 'Fila' }]}
+                  options={[{ value: 'quadro', label: 'Quadro' }, { value: 'fila', label: 'Fila' }]}
                   aria-label="Visualização"
                   className="flex-none"
                 />
@@ -445,12 +444,10 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
                 <div className="space-y-2 px-6 py-16 text-center">
                   <p className="text-sm font-semibold text-foreground">Nenhuma OS encontrada</p>
                   <p className="text-[13px] text-muted-foreground">
-                    {filtrado ? 'Confira a placa ou limpe a busca. OS entregue não aparece no Pátio.' : 'Não há OS aberta na oficina.'}
+                    {filtrado ? 'Confira a placa ou procure nas entregues, na aba Ordens de serviço.' : 'Não há OS aberta na oficina.'}
                   </p>
                   {filtrado ? <Button variant="outline" size="sm" onClick={limparTudo}>Limpar busca e filtro</Button> : null}
                 </div>
-              ) : view === 'lista' ? (
-                <BoardLista rows={visibleCards} stageByCardId={stageByCardId} onRowClick={handleCardClick} />
               ) : view === 'fila' ? (
                 <BoardFila rows={visibleCards} stageByCardId={stageByCardId} onOrderChanged={reloadBoard} />
               ) : (

@@ -3,6 +3,9 @@
 
 import type { ServiceOrderCardData } from './ServiceOrderKanbanCard';
 
+/** Etapa FSM de cada OS, pelo id. */
+export type StageInfoMap = Map<number, { key: string; name: string; color: string | null; index: number }>;
+
 export type Tom = 'neutro' | 'neg' | 'warn' | 'pos';
 
 export const TOM_TEXTO: Record<Tom, string> = {
@@ -17,7 +20,7 @@ const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDa
 const dias = (n: number) => (n === 1 ? '1 dia' : `${n} dias`);
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export function prazoDoCartao(card: ServiceOrderCardData, agora = new Date()): { txt: string; tom: Tom } {
+export function prazoDoCartao(card: Pick<ServiceOrderCardData, 'expected_completion' | 'is_overdue'>, agora = new Date()): { txt: string; tom: Tom } {
   const d = card.expected_completion ? new Date(card.expected_completion) : null;
   if (!d || Number.isNaN(d.getTime())) return { txt: 'Sem prazo', tom: 'neutro' };
   const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });

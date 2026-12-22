@@ -15,6 +15,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
+use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
 
 /**
@@ -40,30 +41,42 @@ use Modules\OficinaAuto\Services\SituacaoNoPatio;
 class ServiceOrderController extends Controller
 {
     /**
-     * Index dashboard de Ordens de Serviço (V0.5 — pré-reunião Martinho 13/maio).
+     * Aba Ordens de serviço: todas as OS da empresa, inclusive as entregues, em lista paginada.
+     * O trabalho em andamento fica no Pátio ({@see board()}).
      *
-     * Visão única de REPARO (ADR 0265 — locação erradicada): 3 KPIs + filtros +
-     * tabela rica. Espelha layout de Vehicles Index (Wave 5-B) e mockup
-     * memory/requisitos/OficinaAuto/demo-martinho-2026-05-13/mockup.html
+     * Query: ?situacao=abertas|atrasadas|receber|entregues|todas · ?q= · ?mecanico=
      *
-     * Schema::hasColumn fallback porque colunas Wave 5-A (order_type / number /
-     * started_at) podem não estar migradas ainda nessa branch.
-     *
-     * Filtros aceitos (locação erradicada — ADR 0265):
-     *  - ?status=manutencao_ativa | concluida_mes | atrasada | all
-     *    (atrasada = OS não-terminal com expected_completion vencida — atraso de reparo)
-     *  - ?type=manutencao | mecanica | all
-     *  - ?q=<busca em number/cliente/vehicle>
+     * @see resources/js/Pages/OficinaAuto/ServiceOrders/Index.tsx
      */
     public function index(Request $request): Response
     {
-        // Tela unificada "Oficina Auto" (pedido [W] 2026-06-11): /ordens-servico e
-        // /ordens-servico/board servem a MESMA tela (workspace com toggle Kanban·Lista·
-        // Grade·Fila in-page, KPIs/abas/toolbar compartilhados). index() delega pro
-        // board() — zero duplicação de payload ou de componentes. A antiga listagem
-        // paginada separada (componente OficinaAuto/ServiceOrders/Index) foi aposentada;
-        // as 4 views derivam do mesmo payload `columns`.
-        return $this->board($request);
+        abort_unless(
+            auth()->user()->can('superadmin')
+            || auth()->user()->can('oficinaauto.service_order.view'),
+            403
+        );
+
+        $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+        $q = $request->string('q')->trim()->toString();
+        $mecanico = $request->integer('mecanico') ?: null;
+        $situacao = $request->string('situacao')->toString();
+        if (! in_array($situacao, ListaDeOrdens::SITUACOES, true)) {
+            $situacao = 'abertas';
+        }
+        $lista = app(ListaDeOrdens::class);
+        $usuario = auth()->user();
+
+        return Inertia::render('OficinaAuto/ServiceOrders/Index', [
+            'filters'   => ['situacao' => $situacao, 'q' => $q, 'mecanico' => $mecanico],
+            'ordens'    => Inertia::defer(fn () => $lista->listar($businessId, $usuario, $situacao, $q, $mecanico)),
+            'contagens' => Inertia::defer(fn () => $lista->contagens($businessId, $usuario)),
+            'mecanicos' => Inertia::defer(fn () => $this->buildBoardFilterOptions(
+                static function ($todas): void {
+                },
+                $businessId,
+                Schema::hasColumn('service_orders', 'assigned_user_id'),
+            )[1]),
+        ]);
     }
 
     /**
@@ -154,18 +167,7 @@ class ServiceOrderController extends Controller
             // charter), não client-side. Guard de schema pra ambiente pré-Wave 2.1.
             ->when($hasResourceSchema && $mecanico !== null, fn ($qb) => $qb->where('assigned_user_id', $mecanico))
             ->when($hasResourceSchema && $box !== '', fn ($qb) => $qb->where('box_label', $box))
-            ->when($q !== '', function ($qb) use ($q) {
-                $like = '%' . $q . '%';
-                $qb->where(function ($w) use ($like, $q) {
-                    $numero = ltrim($q, '#');
-                    if (ctype_digit($numero)) {
-                        $w->orWhere('id', (int) $numero);
-                    }
-                    $w->orWhereHas('vehicle', fn ($v) => $v->where('plate', 'like', $like))
-                        ->orWhereHas('contact', fn ($c) => $c->where('name', 'like', $like))
-                        ->orWhere('notes', 'like', $like);
-                });
-            })
+            ->tap(fn ($qb) => ListaDeOrdens::buscar($qb, $q))
             ->orderByDesc('id')
             ->limit(300)
             ->get();
@@ -1053,15 +1055,6 @@ class ServiceOrderController extends Controller
      */
     public static function statuses(): array
     {
-        return [
-            'aberta'       => 'Aberta',
-            'orcamento'    => 'Em Orçamento',
-            'aprovada'     => 'Aprovada',
-            'em_servico'   => 'Em Serviço',
-            'em_producao'  => 'Em Produção',
-            'concluida'    => 'Concluída',
-            'entregue'     => 'Entregue',
-            'cancelada'    => 'Cancelada',
-        ];
+        return ServiceOrder::ROTULOS_DE_STATUS;
     }
 }
