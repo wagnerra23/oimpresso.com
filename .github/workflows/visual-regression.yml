@@ -1124,6 +1124,16 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Fisio/PortalBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Crm, portal do contato (NASCE ADVISORY) ──
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Início e Meu perfil do portal, logado como contato
+      # (user_customer) do tenant 98; o nome de outro contato do 98 e o de um do 99 não chegam ao HTML;
+      # axe crítica + séria. Sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM; flip [W].
+      - name: E2E de comportamento + axe · Crm, portal do contato (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-crm-portal
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Crm/CrmPortalContatoBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Fisio: Painel, Pacientes e Agenda (NASCE ADVISORY) ──
       # Auditoria do Fisio 2026-11-05, d18 / lote 9. Par do step Fisio/Portal: as 3 telas da
       # clínica montam depois dos <Deferred>, sem o paciente do business 99, e a sessão aparece
@@ -1206,6 +1216,7 @@ jobs:
           A_FISIO_DEMAIS: ${{ steps.e2e-fisio-demais.outcome }}
           A_FISIO_CLINICA: ${{ steps.e2e-fisio-clinica.outcome }}
           A_FISIO_PORTAL: ${{ steps.e2e-fisio-portal.outcome }}
+          A_CRM_PORTAL: ${{ steps.e2e-crm-portal.outcome }}
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
         run: |
           resumo="$(mktemp)"
@@ -1263,6 +1274,7 @@ jobs:
           registrar "E2E de comportamento + axe · Fisio/Demais telas" "$A_FISIO_DEMAIS"
           registrar "E2E de comportamento + axe · Fisio/Clínica" "$A_FISIO_CLINICA"
           registrar "E2E de comportamento + axe · Fisio/Portal" "$A_FISIO_PORTAL"
+          registrar "E2E de comportamento + axe · Crm, portal do contato" "$A_CRM_PORTAL"
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
 
           {
