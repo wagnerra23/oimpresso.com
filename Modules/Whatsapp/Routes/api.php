@@ -49,7 +49,10 @@ Route::group(['prefix' => 'whatsapp/webhook'], function () {
     // pra preservar multi-tenant Tier 0 (ADR 0093). Middleware
     // whatsapp.whatsmeow.signature valida HMAC global do daemon.
     Route::post('/whatsmeow/{business_uuid}', [WhatsmeowWebhookController::class, 'handle'])
-        ->middleware(['throttle:60,1', 'whatsapp.whatsmeow.signature'])
+        // O daemon é um IP só para todas as empresas: o limite é por empresa (limiter nomeado no
+        // WhatsappServiceProvider). O `throttle:api` do grupo sai porque conta 60/min por IP.
+        ->middleware(['throttle:whatsapp-webhook-whatsmeow', 'whatsapp.whatsmeow.signature'])
+        ->withoutMiddleware('throttle:api')
         ->name('whatsapp.webhook.whatsmeow.handle');
 });
 
