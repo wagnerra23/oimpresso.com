@@ -174,6 +174,7 @@ def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
+    parser.add_argument("--path-override", help="Caminho do .FDB quando a máquina não tem o apelido do Delphi")
     parser.add_argument("--target-business", type=int, required=True)
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--only-ativo", action="store_true", default=True)
@@ -210,7 +211,8 @@ def main() -> int:
              "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0,
              "com_tipo": 0, "sem_tipo": 0}
 
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password,
+                          path_override=args.path_override) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "PRODUTO")
         cols_pedidas = [c for c in PRODUTO_COLS if c in cols_existentes]
         if len(cols_pedidas) < len(PRODUTO_COLS):
