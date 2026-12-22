@@ -149,21 +149,16 @@ last_run: "2026-12-14"
 - **Teste:** `tests/js/sidebar-filhos-inline.test.tsx` (render, 8 casos, lane
   `cockpit-sidebar-jsdom-gate`).
 
-### UC-SB-16 · Tudo de superadmin fica sob "Super Admin" na PLATAFORMA 🧪
-- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA › Super
-  Admin · Então vê, dentro do sidebar, *Painel* (a tela `/superadmin`) seguido de Backup, Módulos,
-  CMS, Conector e Office Impresso (os labels de `SUPERADMIN_LABELS`). Esses itens não aparecem
-  soltos em outro grupo nem na cascata Superadmin do menu do avatar. Sem o item "Super Admin" no
-  menu, eles seguem na cascata do avatar, como antes.
-  Quando o item já traz `/superadmin` entre as sub-telas ("Visão geral"), a linha *Painel* não é
-  criada. O número ao lado do item soma sub-itens e sub-telas, uma vez por tela ([W] 2026-12-22).
-  *Módulos* é aba do Superadmin e item de admin: na sidebar aparece uma linha só.
-- **Origem:** pedido [W] 2026-11-19 ("eu acho que isso tudo é Super admin"). Até aqui eram dois
-  lugares: o item da PLATAFORMA (só `/superadmin`, desde 2026-11-04) e a cascata do avatar (desde
-  2026-05-22). Mecanismo: `aninharSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
-  ⚠️ O protótipo (`data.jsx`) ainda não desenha os sub-itens: a mudança precisa nascer no Cowork.
-- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (6 casos, lane
-  `cockpit-sidebar-jsdom-gate`). Mordida medida: com o menu sem aninhar, o caso de render cai.
+### UC-SB-16 · As telas do Super Admin são itens da PLATAFORMA, com "Visão geral" em primeiro 🧪
+- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA · Então vê, no
+  nível primário e sem submenu, as telas do módulo na ordem das abas (*Visão geral* em primeiro) e os
+  itens de admin (os labels de `SUPERADMIN_LABELS`). Uma linha por tela: *Módulos* e *Backup* são aba e
+  item de admin, e aparecem uma vez. Não existe linha "Super Admin". Sem esse item no menu, os itens de
+  admin seguem na cascata do avatar, como antes.
+- **Origem:** pedido [W] 2026-12-22 ("o submenu Super admin não preciso mais? os itens podem ficar no
+  nivel primario" · "Visão geral deve ir para primeiro item"). Substitui o aninhamento de 2026-11-19.
+  Mecanismo: `abrirSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
+- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
 - **Dropdown sem link próprio:** o Conector publica `Menu::dropdown` com um filho (Clientes) e
   chegava como `href="/#"` (medido em produção em 2026-11-19). Com um filho, a linha leva a ele;
   com vários, cada filho vira "Pai · Filho".

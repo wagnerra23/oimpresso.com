@@ -30,9 +30,7 @@ related_adrs:
 > **F1 do MWART.** Este documento existe antes da tela Inertia: o hook `block-mwart-violation`
 > recusa Write em `resources/js/Pages/Backup/Index.tsx` sem ele, e não tem override.
 >
-> ⚠️ **Estado em 2026-08-19:** o backend das Ondas 1 e 2 está feito; a **tela ainda é Blade**
-> (`resources/views/backup/index.blade.php`). Por isso `status: rascunho` — as seções de UI
-> descrevem o **alvo** da Onda 3, não o que está no ar hoje.
+> **Estado em 2026-12-22:** a tela é React e o Blade foi removido (§10, Cutover).
 
 ## 1. Objetivo
 
@@ -92,7 +90,7 @@ Herda o padrão do AppShellV2 (⌘K palette). Sem atalhos próprios — tela de 
 
 | Rota | Método | Controller | Observação |
 |---|---|---|---|
-| `backup` | GET | `BackUpController@index` | hoje `view('backup.index')`; Onda 3 troca por `Inertia::render` |
+| `backup` | GET | `BackUpController@index` | `Inertia::render('Backup/Index')` |
 | `backup/create` | GET | `@create` | link do Blade legado; sai na Onda 5 |
 | `backup` | POST | `@store` | delega a `create()`; a rota já existia sem o método até a Onda 1 |
 | `backup/download/{file_name}` | GET | `@download` | valida nome + listagem real antes de ler |
@@ -123,16 +121,13 @@ curl -sv 'https://oimpresso.com/backup/download/..%2F..%2F.env' 2>&1 | grep '^< 
 Além disso: gerar um backup pela tela e conferir, ~1 min depois, que o zip apareceu — é a
 **consequência**, e é o que prova que o worker está vivo (o banner sozinho não prova nada).
 
-### Ligar a tela React (canário por empresa)
+### Cutover (Onda 5, 2026-12-22)
 
-Em 2026-11-03 o `.env` de produção não tinha nenhuma `MWART_BACKUP*`, logo a tela seguia no Blade
-para todas as empresas. A tela React passa a valer quando uma destas condições vale:
+`/backup` serve só a tela React. A flag `useV2BackupIndex`, a env `MWART_BACKUP_INDEX`, o `?classico=1` e o
+Blade `resources/views/backup/index.blade.php` saíram. Rollback: reverter o PR.
 
-- a flag `useV2BackupIndex` do GrowthBook está ligada para a empresa do usuário (canário por
-  `business_id`, sem mexer no `.env`; flag desconhecida no GrowthBook = desligada);
-- `MWART_BACKUP_INDEX=true` no `.env` (liga para todas).
-
-`?classico=1` abre o Blade nos dois casos. Rollback do canário: regra da empresa OFF no GrowthBook.
+"Agendado" ou "Manual" sai da hora de início gravada no nome do zip, comparada com `backup.agendado_as`
+(`config/backup.php`), a mesma chave que o `Kernel` usa para agendar o `backup:run`.
 
 ## 11. O que NÃO fazer
 

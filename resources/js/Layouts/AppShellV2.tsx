@@ -114,7 +114,7 @@ import {
   ShellMenuItem,
   SidebarMode,
   Vibe,
-  aninharSuperadmin,
+  abrirSuperadmin,
   isUserMenuItem,
 } from '@/Components/cockpit/shared';
 
@@ -284,13 +284,13 @@ export default function AppShellV2({
     if (!aoLado) return undefined;
     return router.on('success', () => avisarQueAtualizou());
   }, [aoLado]);
-  // [W] 2026-11-19: os itens de admin de plataforma (Módulos, Backup, CMS...)
-  // viram sub-itens do "Super Admin" da PLATAFORMA. Os que sobram (sem o item
-  // "Super Admin" no menu) seguem pra cascata do avatar — ver aninharSuperadmin.
+  // [W] 2026-12-22: as telas do "Super Admin" e os itens de admin (Módulos, Backup, CMS...)
+  // são itens do grupo PLATAFORMA. Os que sobram (sem o item "Super Admin" no menu) seguem
+  // pra cascata do avatar — ver abrirSuperadmin.
   // useMemo: o `useSidebarShortcut` reinstala o listener quando a referência muda.
   const menuBruto = shellProps?.menu;
   const { menu: shellMenu, avulsos: superadminItems } = useMemo(
-    () => aninharSuperadmin(menuBruto ?? []),
+    () => abrirSuperadmin(menuBruto ?? []),
     [menuBruto],
   );
   // Tema do user — aplicado no .cockpit pra cores ficarem coerentes com

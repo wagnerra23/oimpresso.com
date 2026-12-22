@@ -173,6 +173,14 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   equipe: UsersRound,
   // Plataforma (PR U2): o hub do superadmin, só agregados.
   plataforma: Globe,
+  // Telas do Superadmin como itens da PLATAFORMA ([W] 2026-12-22): os mesmos ícones das abas.
+  assinaturas: Receipt,
+  pacotes: Package,
+  'usuário 360°': UserCog,
+  comunicador: MessageCircle,
+  'módulos': Wrench,
+  backup: Archive,
+  cms: LayoutGrid,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -465,7 +473,11 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // PR U2: "Plataforma" (hub do superadmin: Painel · Clientes · Indicações · Leis e mapa ·
     // Acessos · Suporte, só agregados) abre o grupo.
     items: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
-    ordem: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
+    // [W] 2026-12-22: o submenu "Super Admin" saiu; as telas dele são itens do grupo, com
+    // "Visão geral" em primeiro, na ordem das abas do módulo (ver `abrirSuperadmin`).
+    ordem: ['Visão geral', 'Clientes', 'Assinaturas', 'Pacotes', 'Usuário 360°', 'Comunicador',
+            'Configurações', 'Módulos', 'Backup', 'CMS', 'Conector', 'Office Impresso',
+            'Forja', 'Plataforma', 'Suporte'],
   },
 ];
 
@@ -1180,7 +1192,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
   // Filtra superadmin + user-menu items (Gerenciamento de usuários,
   // Configurações) — todos vão pro user dropdown no rodapé via SidebarFooter.
   const principais = items.filter(
-    (i) => !isSuperadminMenu(i.label) && !isUserMenuItem(i.label)
+    (i) => (!isSuperadminMenu(i.label) || i.group === 'plataforma') && !isUserMenuItem(i.label)
   );
 
   // Agrupa principais por (1) item.group declarado pelo DataController OU
