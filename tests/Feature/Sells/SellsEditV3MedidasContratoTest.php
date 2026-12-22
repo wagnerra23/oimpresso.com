@@ -3,7 +3,7 @@
 // @covers-us US-SELL-081
 
 declare(strict_types=1);
-// Cobre UC-V417, UC-V418, UC-V419, UC-V420, UC-V433 (resources/js/Pages/Sells/CreateV3.casos.md).
+// Cobre UC-V417, UC-V418, UC-V419, UC-V420, UC-V433, UC-V449, UC-V450 (resources/js/Pages/Sells/CreateV3.casos.md).
 
 use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
@@ -428,4 +428,105 @@ it('UC-SH-18 · a gaveta oferece "Abrir na V3" para orçamento e rascunho (UC-V4
     // Controle negativo: virou venda final, a gaveta não oferece mais a V3.
     DB::table('transactions')->where('id', $o['id'])->update(['status' => 'final', 'is_quotation' => 0, 'sub_status' => null]);
     expect($this->withHeaders($headers)->get("/sells/{$o['id']}/sheet-data")->assertOk()->json('urls.editar_v3'))->toBeNull();
+});
+
+/* UC-V449/V450 — as instruções de produção e a observação interna gravam na linha. */
+function v3medPosto(int $bizId, string $nome): int
+{
+    return (int) DB::table('pcp_postos')->insertGetId([
+        'business_id' => $bizId, 'codigo' => 'V3-'.uniqid(), 'nome' => $nome, 'setor' => 'Acabamento',
+        'tipo_custo' => 'maquina', 'custo_hora' => '30.00', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** Instruções completas, como a V3 manda (gravacao-dominio.ts::producaoParaEnvio). */
+function v3medInstrucoes(int $postoId, int $localId): array
+{
+    return [
+        'acabamento' => 'Ilhós a cada 50cm', 'posto_id' => $postoId, 'prioridade' => 'urgente',
+        'local_estoque_id' => $localId, 'prazo_equipe' => '2026-12-29', 'prazo_etapa' => '2026-12-30',
+        'obs_producao' => '  Sangria de 5cm  ', 'arquivo_arte' => 'servidor/arte/lona.pdf', 'obs_interna' => 'Conferir perfil ICC',
+    ];
+}
+
+it('UC-V449 · UC-V450 · as instruções de produção e a observação interna gravam na linha, sem mexer em valor nem em sell_line_note', function () {
+    expect(Schema::hasTable('pcp_postos'))->toBeTrue();
+    expect(Schema::hasColumn(MedidasDaLinhaV3::TABELA, 'obs_interna'))->toBeTrue();
+    $posto = v3medPosto($this->bizId, 'Solda de lona HF');
+
+    $o = v3medOrcamento($this, ['producao_linhas' => [
+        array_merge(v3medProducaoA($this), v3medInstrucoes($posto, $this->locationId)),
+        // B sem medida, só com a observação interna: vira linha de produção mesmo assim.
+        ['pecas' => 1, 'obs_interna' => 'Só a interna'],
+    ]]);
+
+    $a = DB::table(MedidasDaLinhaV3::TABELA)->where('transaction_sell_line_id', $o['linhaA'])->first();
+    expect($a->acabamento)->toBe('Ilhós a cada 50cm');
+    expect((int) $a->posto_id)->toBe($posto);
+    expect($a->prioridade)->toBe('urgente');
+    expect((int) $a->local_estoque_id)->toBe($this->locationId);
+    expect(substr((string) $a->prazo_equipe, 0, 10))->toBe('2026-12-29');
+    expect(substr((string) $a->prazo_etapa, 0, 10))->toBe('2026-12-30');
+    expect($a->obs_producao)->toBe('Sangria de 5cm');
+    expect($a->arquivo_arte)->toBe('servidor/arte/lona.pdf');
+    expect($a->obs_interna)->toBe('Conferir perfil ICC');
+    expect((int) $a->pecas)->toBe(2); // as medidas continuam
+
+    $b = DB::table(MedidasDaLinhaV3::TABELA)->where('transaction_sell_line_id', $o['linhaB'])->first();
+    expect($b)->not->toBeNull();
+    expect($b->obs_interna)->toBe('Só a interna');
+    expect($b->altura)->toBeNull();
+
+    // A observação interna não vai para o documento do cliente, e o valor é o da conta à mão (130,00).
+    expect((string) DB::table('transaction_sell_lines')->where('id', $o['linhaA'])->value('sell_line_note'))->toBe('');
+    expect((float) DB::table('transactions')->where('id', $o['id'])->value('final_total'))->toBe(130.0);
+    expect((float) DB::table('transaction_sell_lines')->where('id', $o['linhaA'])->value('quantity'))->toBe(12.0);
+});
+
+it('UC-V449 [T0] · posto e local de outra empresa não entram; prioridade fora da lista e data inválida viram ausência', function () {
+    $outroBiz = EstoqueFixture::secondBusinessId();
+    expect($outroBiz)->not->toBeNull();
+    $postoAlheio = v3medPosto($outroBiz, 'Posto de outra empresa');
+    $localAlheio = EstoqueFixture::locationId($outroBiz);
+    expect($localAlheio)->toBeGreaterThan(0);
+
+    $o = v3medOrcamento($this, ['producao_linhas' => [array_merge(v3medProducaoA($this), [
+        'posto_id' => $postoAlheio, 'local_estoque_id' => $localAlheio,
+        'prioridade' => 'imediata', 'prazo_equipe' => '2026-02-31', 'prazo_etapa' => '29/12/2026',
+        'obs_interna' => 'fica',
+    ]), null]]);
+
+    $a = DB::table(MedidasDaLinhaV3::TABELA)->where('transaction_sell_line_id', $o['linhaA'])->first();
+    expect($a->posto_id)->toBeNull();
+    expect($a->local_estoque_id)->toBeNull();
+    expect($a->prioridade)->toBeNull();
+    expect($a->prazo_equipe)->toBeNull();
+    expect($a->prazo_etapa)->toBeNull();
+    // Controle positivo: o resto da mesma linha gravou.
+    expect($a->obs_interna)->toBe('fica');
+    expect((int) $a->pecas)->toBe(2);
+});
+
+it('UC-V449 · UC-V450 · reaberto na V3, o item volta com as instruções (prazos em dd/mm/aaaa) e a tela recebe só os postos e locais desta empresa', function () {
+    $posto = v3medPosto($this->bizId, 'Látex HP 3600');
+    $alheio = v3medPosto(EstoqueFixture::secondBusinessId() ?? 2147483000, 'Posto de outra empresa');
+    $o = v3medOrcamento($this, ['producao_linhas' => [array_merge(v3medProducaoA($this), v3medInstrucoes($posto, $this->locationId)), null]]);
+
+    $props = $this->get("/sells/{$o['id']}/edit-v3")->assertOk()->viewData('page')['props'];
+    $itens = collect($props['cena']['itens'])->keyBy('sellLineId');
+    expect($itens[$o['linhaA']]['instrucoes'])->toBe([
+        'acabamento' => 'Ilhós a cada 50cm', 'postoId' => $posto, 'prioridade' => 'urgente',
+        'localEstoqueId' => $this->locationId, 'prazoEquipe' => '29/12/2026', 'prazoEtapa' => '30/12/2026',
+        'obsProducao' => 'Sangria de 5cm', 'arquivoArte' => 'servidor/arte/lona.pdf', 'obsInterna' => 'Conferir perfil ICC',
+    ]);
+    expect($itens[$o['linhaB']]['instrucoes'])->toBeNull();
+
+    $ids = collect($props['gravacao']['postos'])->pluck('id')->all();
+    expect($ids)->toContain($posto);
+    expect($ids)->not->toContain($alheio);
+    expect(collect($props['gravacao']['postos'])->firstWhere('id', $posto)['nome'])->toBe('Látex HP 3600 · Acabamento');
+    foreach (collect($props['gravacao']['locaisEstoque'])->pluck('id') as $id) {
+        expect((int) DB::table('business_locations')->where('id', $id)->value('business_id'))->toBe($this->bizId);
+    }
+    expect(collect($props['gravacao']['locaisEstoque'])->pluck('id')->all())->toContain($this->locationId);
 });

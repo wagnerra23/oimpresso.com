@@ -628,6 +628,25 @@ function ComprasPage() {
 
   const selected = PURCHASES.find(p => p.id === sel);
 
+  // As duas telas de entrada já existem no protótipo: o cabeçalho, a lista vazia e os atalhos N e I
+  // do rodapé levam até elas.
+  const irPara = (rota) => { if (window.__selectRoute) window.__selectRoute(rota); };
+  const novaCompra = () => irPara("cmp-cards-novos");
+  const importarXml = () => irPara("cmp-entrada-xml");
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const alvo = e.target;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      if (sel || document.querySelector('[role="dialog"]')) return; // gaveta ou diálogo aberto
+      const k = e.key.toLowerCase();
+      if (k === "i") { e.preventDefault(); importarXml(); }
+      else if (k === "n" && perm.create) { e.preventDefault(); novaCompra(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sel, perm.create]);
+
   // Esc fecha o drawer (padrão venda)
   useEffect(() => {
     if (!selected) return;
@@ -691,9 +710,9 @@ function ComprasPage() {
                 value={busca} onChange={(e) => { setBusca(e.target.value); }} />
               <kbd style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-mute)", background: "var(--sunken)", padding: "1px 5px", borderRadius: 3 }}>/</kbd>
             </div>
-            <button className="jc-btn ghost" onClick={() => avisar("Importar XML abre o seletor de arquivo — fora deste protótipo.")}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
+            <button className="jc-btn ghost" onClick={importarXml}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
             {perm.create &&
-              <button className="jc-btn dark" onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
+              <button className="jc-btn dark" onClick={novaCompra}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
           </>} />}
       <div className="cmp-main">
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
@@ -783,7 +802,7 @@ function ComprasPage() {
                   {paged.length === 0 &&
                     <tr><td colSpan={Object.values(cols).filter(Boolean).length} style={{ padding: 24, textAlign: "center", color: "var(--cmp-ink-3)" }}>
                       {PURCHASES.length === 0
-                        ? <>Nenhuma compra lançada ainda.{perm.create && <> <button type="button" className="btn sm primary" style={{ marginLeft: 8 }} onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}>Lançar a primeira compra</button></>}</>
+                        ? <>Nenhuma compra lançada ainda.{perm.create && <> <button type="button" className="btn sm primary" style={{ marginLeft: 8 }} onClick={novaCompra}>Lançar a primeira compra</button></>}</>
                         : "Nenhuma compra encontrada com o filtro atual."}
                     </td></tr>}
                 </tbody>
