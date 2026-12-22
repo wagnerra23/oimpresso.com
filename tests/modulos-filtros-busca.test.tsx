@@ -14,6 +14,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 
+vi.mock('@inertiajs/react', async (original) => ({
+  ...(await original<typeof import('@inertiajs/react')>()),
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/modulos' }),
+}));
+
 import ModulesIndex from '@/Pages/Modules/Index';
 
 type ModuleRow = React.ComponentProps<typeof ModulesIndex>['modules'][number];
