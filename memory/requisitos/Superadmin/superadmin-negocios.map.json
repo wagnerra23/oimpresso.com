@@ -3,14 +3,14 @@
   "_doc": "ANCHOR-MAP POR REGIÃO de tela (eixo tela — NÃO o Code Connect do projeto, que é component-registry.json no eixo componente; ver RUNBOOK Fase 1 §Deconflito dos 3 eixos): por PARTE, o bloco do protótipo ↔ arquivo/range da tela viva. Gerado por scripts/design/gerar-map.mjs a partir do gap_fonte — TODO em arquivo/linhas = âncora ainda não preenchida (grep -n real, nunca fabricar). prototipo_sha = sha256:contentHash(normalize) dos arquivos-fonte (ADR 0324 — identidade por CONTEÚDO, não git-sha); invalida o map quando o protótipo re-exportar: a Fase 4 consome via scripts/design/consumir-map.mjs (aborta se stale → regenerar com gerar-map.mjs --atualizar, que preserva o preenchido). Lado VIVO: range de linha é INFORMATIVO (frágil); a âncora verificável é vivo.ancora: true + data-contract=\"<id>\" no .tsx (declarada e ausente = DRIFT). scripts/governance/design-code-map-check.mjs verifica tudo.",
   "tela": "superadmin/Negocios/Index (/superadmin/business)",
   "gap_fonte": "memory/requisitos/Superadmin/superadmin-negocios-gap.md",
-  "prototipo_sha": "sha256:128953cb7f63",
-  "gerado_em": "2026-10-06",
+  "prototipo_sha": "sha256:1a0e5be5a6d2",
+  "gerado_em": "2026-12-22",
   "partes": [
     {
       "id": "pageheader-titulo",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "919"
+        "linhas": "980"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -25,7 +25,7 @@
       "id": "pageheader-subtitulo-com-contagens",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -40,7 +40,7 @@
       "id": "pageheader-botao-exportar",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -55,7 +55,7 @@
       "id": "pageheader-novo-negocio-e-negocioform",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -70,7 +70,7 @@
       "id": "busca-atalho",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "929-933"
+        "linhas": "990-994"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -85,7 +85,7 @@
       "id": "4-filtros-limpar",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "935-942"
+        "linhas": "996-1003"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -100,7 +100,7 @@
       "id": "filtros-na-url-partial-reload",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -115,7 +115,7 @@
       "id": "contador-n-de-n",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "943"
+        "linhas": "1004"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -130,7 +130,7 @@
       "id": "tabela-colunas",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "954-1004"
+        "linhas": "1015-1065"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -145,7 +145,7 @@
       "id": "tabela-coluna-recorrencia",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -160,7 +160,7 @@
       "id": "tabela-sub-linhas-vence-data-e-ultima-venda-por-linha",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -175,7 +175,7 @@
       "id": "tabela-ordenacao-por-cabecalho",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -190,7 +190,7 @@
       "id": "tabela-selecao-multipla-bulkbar",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -205,7 +205,7 @@
       "id": "tabela-kebab-por-linha",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -220,7 +220,7 @@
       "id": "linha-clicavel-drawer",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "969"
+        "linhas": "1030"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -235,7 +235,7 @@
       "id": "paginacao",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "859"
+        "linhas": "920"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -250,7 +250,7 @@
       "id": "estado-carregando",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -265,7 +265,7 @@
       "id": "estado-vazio",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -280,7 +280,7 @@
       "id": "drawer-header-fechar",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "774-783"
+        "linhas": "835-844"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -295,7 +295,7 @@
       "id": "drawer-cadastro-data-por-criador",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -310,7 +310,7 @@
       "id": "drawer-secao-assinatura",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "786-793"
+        "linhas": "847-854"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -325,7 +325,7 @@
       "id": "drawer-linha-recorrencia",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -340,7 +340,7 @@
       "id": "drawer-uso-contra-o-limite-do-pacote",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "797-805"
+        "linhas": "858-866"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -355,7 +355,7 @@
       "id": "drawer-dono-e-contato",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "806-816"
+        "linhas": "867-877"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -370,7 +370,7 @@
       "id": "drawer-historico-de-assinaturas",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "818-832"
+        "linhas": "879-893"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -385,7 +385,7 @@
       "id": "drawer-footer-de-acoes",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -400,7 +400,7 @@
       "id": "drawer-estado-nao-encontrado",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",
@@ -415,7 +415,7 @@
       "id": "confirmacoes-e-toasts",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-        "linhas": "860-1043"
+        "linhas": "921-1102"
       },
       "vivo": {
         "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx",

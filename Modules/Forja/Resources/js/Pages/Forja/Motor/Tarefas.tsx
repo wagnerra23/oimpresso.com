@@ -149,18 +149,17 @@ export default function MotorTarefas({ secoes, precisam_de_voce, total, feito_di
       title="Tarefas do gerente"
       breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Tarefas' }]}
     >
+      <PageHeader
+        title="Tarefas do gerente"
+        subtitle="O trabalho de vários passos que o gerente toca para você. O que precisa de você fica no topo."
+        actions={
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/forja/motor">Voltar às decisões</Link>
+          </Button>
+        }
+        below={<ModuleTabs modulo="Jana" active="decisoes" />}
+      />
       <div className="mx-auto max-w-3xl p-4">
-        <PageHeader
-          title="Tarefas do gerente"
-          subtitle="O trabalho de vários passos que o gerente toca para você. O que precisa de você fica no topo."
-          actions={
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/forja/motor">Voltar às decisões</Link>
-            </Button>
-          }
-          below={<ModuleTabs modulo="Jana" active="decisoes" />}
-        />
-
         {erro && !tarefaAberta && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {erro}

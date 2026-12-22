@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert'
 import { Button } from '@/Components/ui/button'
 import { Skeleton } from '@/Components/ui/skeleton'
 import { Grid, Inline } from '@/Components/layout'
+import SuperadminTabs from '../../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/SuperadminTabs'
 
 /**
  * Backup — /backup (Onda 3 do plano de migração).
@@ -148,17 +149,18 @@ export default function BackupIndex({
   ]
 
   const sub = ultimo
-    ? `${lista.length} de ${retencao.manter} arquivos guardados · último ${idade(ultimo.last_modified)} · ${totalHumano} no disco`
+    ? `${lista.length} ${lista.length === 1 ? 'arquivo guardado' : 'arquivos guardados'} · último ${idade(ultimo.last_modified)} · ${totalHumano} no disco`
     : 'Nenhum backup no disco — nada para restaurar'
 
   return (
-    <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Backup' }]}>
+    <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Backup' }]}>
       <Head title="Backup" />
 
       <div data-contract="cabecalho">
         <PageHeader
           title="Backup"
           subtitle={sub}
+          below={<SuperadminTabs />}
           actions={
             <Button
               disabled={!pode.gerar}
@@ -181,7 +183,7 @@ export default function BackupIndex({
         <KpiCard
           label="Backups guardados"
           value={lista.length}
-          description={`de ${retencao.manter} · a retenção apaga o resto`}
+          description={`a limpeza diária mantém os ${retencao.manter} mais novos`}
         />
         <KpiCard label="Espaço ocupado" value={totalHumano} description={destino.pasta} />
         <KpiCard

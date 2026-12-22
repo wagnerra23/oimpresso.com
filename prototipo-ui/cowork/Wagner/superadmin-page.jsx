@@ -3,7 +3,7 @@
 //   superadmin/index      → view "visao"        (KPIs por período + tendência mensal)
 //   business/index        → view "negocios"     (datatable server-side + filtros)
 //   superadmin_subscription/index → "assinaturas"
-//   packages/index        → view "pacotes"      (cards de pacote)
+//   packages/index        → view "pacotes"      (lista de pacotes e contratos, comparação e detalhe)
 //   communicator/index    → view "comunicador"  (compor + histórico)
 //   superadmin_settings/edit → view "config"    (partials como seções)
 // Expõe window.SuperadminPage. Reusa classes os-* / cli-fdrop-* / cli-kebab-* do shell.
@@ -33,6 +33,35 @@ const PACOTES = [
 
 const PERM_LABEL = { ponto:"Ponto eletrônico", fiscal:"NF-e / NFS-e", bi:"BI e dashboards", oficina:"Oficina Auto" };
 const PACOTE_PERMS = { 1:["fiscal"], 2:["fiscal","bi"], 3:["fiscal","bi","ponto"], 4:["ponto","oficina"], 5:[], 6:["fiscal"] };
+
+// Módulos liberados por pacote e a área de cada um (só a vista de Pacotes usa).
+const AREAS = [
+  { nome:"Comercial", d:"M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01", mods:["CRM","Compras","Catálogo","WhatsApp"] },
+  { nome:"Financeiro", d:"M3 10h18L12 4 3 10ZM6 10v7M10 10v7M14 10v7M18 10v7M3 20h18", mods:["Financeiro","Cobrança recorrente"] },
+  { nome:"Fiscal", d:"M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6", mods:["Fiscal","NFS-e","NF-e Brasil"] },
+  { nome:"Produção", d:"M3 20V9l6 4V9l6 4V4h6v16H3ZM8 17h.01M12 17h.01M16 17h.01", mods:["Produção (PCP)","Reparo","Consulta de OS"] },
+  { nome:"Por ramo", d:"M4 10v10h16V10M3 10l2-6h14l2 6H3ZM9 20v-6h6v6", mods:["Comunicação visual","Vestuário","Oficina"] },
+  { nome:"Saúde e associações", d:"M12 20 4.5 12.6a4.6 4.6 0 0 1 6.5-6.5l1 1 1-1a4.6 4.6 0 0 1 6.5 6.5L12 20Z", mods:["Fisioterapia","Associações"] },
+  { nome:"Jana", d:"M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z", mods:["Jana","Jana Pro"] },
+  { nome:"Gestão e apoio", d:"M4 4h6v6H4V4ZM14 4h6v6h-6V4ZM4 14h6v6H4v-6ZM14 14h6v6h-6v-6Z", mods:["Auditoria","Essenciais","Ponto","Arquivos"] },
+];
+const PACOTE_MODS = {
+  1:["CRM","Financeiro","Fiscal","Auditoria"],
+  2:["CRM","Compras","Financeiro","Fiscal","NFS-e","NF-e Brasil","Produção (PCP)","Comunicação visual","Jana","Auditoria"],
+  3:["CRM","Compras","Catálogo","WhatsApp","Financeiro","Cobrança recorrente","Fiscal","NFS-e","NF-e Brasil","Produção (PCP)","Comunicação visual","Jana","Jana Pro","Auditoria","Essenciais","Ponto","Arquivos"],
+  4:["CRM","Financeiro","Vestuário","Auditoria"],
+  5:[],
+  6:["Fiscal","Auditoria"],
+};
+// Contratos: pacotes criados pelo registro do Office, um por cliente. Quase todos são iguais.
+const contrato = (id, nome, mods, extra) => ({ id, nome:"Contrato " + nome, contrato:true, preco:0, intervalo:"mês", intervalCount:1, ativo:true, privado:true, avulso:false, trial:30,
+  locais:0, usuarios:0, produtos:0, faturas:0, desc:"Contrato gerado no registro", assinantes:1, mods, ...extra });
+const CONTRATOS = [
+  contrato(101, "Oficina Exemplo", ["CRM","Financeiro","Fiscal","Oficina","Auditoria"]),
+  contrato(102, "Gráfica Exemplo", ["CRM","Compras","Financeiro","Fiscal","NFS-e","Produção (PCP)","Reparo","Comunicação visual","Auditoria"], { assinantes:2 }),
+  ...Array.from({ length: 77 }, (_, i) => contrato(201 + i, "Cliente " + String(i + 1).padStart(2, "0"), ["Auditoria"])),
+];
+const modsDe = (p) => p.mods || PACOTE_MODS[p.id] || [];
 
 // ── Mock: negócios (business + owner + subscription) ──
 const NEGOCIOS = [
@@ -606,20 +635,70 @@ function AssinaturaForm({ campo, base, onClose, onSalvar }) {
 }
 
 // ── View: visão geral ──
+// Ordem de leitura: como está (números e tendência), o que fazer, e só então o porquê. Os blocos
+// de funil, saídas, receita por pacote e vencimento são independentes: sem eles o topo fecha igual.
+const pctBr = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const VgIcone = ({ d }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>
+);
+function VgNumero({ rotulo, valor, nota, alerta }) {
+  return (
+    <div className="sa-vg-num">
+      <span>{rotulo}</span>
+      <b>{valor}</b>
+      <small className={alerta ? "alerta" : ""}>{nota}</small>
+    </div>
+  );
+}
+function VgCartao({ titulo, meta, nota, children }) {
+  return (
+    <section className="sa-card sa-vg-cartao">
+      <header className="sa-card-h"><h2>{titulo}</h2>{meta && <span className="sa-card-meta">{meta}</span>}</header>
+      {children}
+      {nota && <p className="sa-vg-nota">{nota}</p>}
+    </section>
+  );
+}
+// Linha com trilho: a barra vazia mostra o todo, então a parte se lê sem comparar com a vizinha.
+function VgBarra({ rotulo, valor, nota, pct, tom }) {
+  return (
+    <li>
+      <div className="sa-vg-barra-h"><span>{rotulo}</span><b>{valor}</b></div>
+      <span className={"sa-vg-trilho" + (tom ? " t-" + tom : "")}><i style={{ width: pct + "%" }}></i></span>
+      {nota && <small>{nota}</small>}
+    </li>
+  );
+}
+const VG_FAZER = [
+  { rota:"sa-negocios", titulo:"2 negócios cadastraram e não assinaram", texto:"Studio Lona e Placa & Cia, nos últimos 3 dias.", d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6" },
+  { rota:"sa-comunicador", titulo:"2 trials terminam em até 12 dias", texto:"Fachadas Norte (27/08) e ROTA LIVRE (30/08). O aviso sai pelo comunicador.", d:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2" },
+  { rota:"sa-pacotes", titulo:"Legado 2024 está inativo com 4 assinantes", texto:"Migre para o Balcão antes de arquivar.", d:"M21 8v13H3V8M1 3h22v5H1zM10 12h4" },
+];
 function ViewVisao() {
   const [per, setPer] = useState("mes");
   const p = PERIODOS.find((x) => x.id === per);
   const DSChart = ds().Chart;
+  const ir = (rota) => window.__selectRoute?.(rota);
   const semAssinatura = NEGOCIOS.filter((n) => n.sub === "sem").length;
   const mrr = NEGOCIOS.reduce((a, n) => a + n.mrr, 0);
+  const pagantes = NEGOCIOS.filter((n) => n.mrr > 0).length;
   const max = Math.max(...TENDENCIA.map((t) => t.v));
+  const ultimo = TENDENCIA[TENDENCIA.length - 1];
+  // Onde menos gente segue para a etapa seguinte: calculado, para a frase não contradizer as barras.
+  const segue = (i) => FUNIL[i].n / FUNIL[i - 1].n * 100;
+  const pior = FUNIL.map((_, i) => i).slice(1).reduce((a, i) => (segue(i) < segue(a) ? i : a), 1);
+  const atrasadas = VENCENDO.filter((v) => v.dias < 0).length;
+  const pacotes = PACOTES.filter((x) => x.preco > 0 && x.intervalo === "mês").map((x) => {
+    const pagam = NEGOCIOS.filter((n) => n.pacote === x.nome && n.mrr > 0);
+    return { ...x, pagam: pagam.length, receita: pagam.reduce((a, n) => a + n.mrr, 0) };
+  }).sort((a, b) => b.receita - a.receita);
 
   return (
     <div className="os-page sa-page" data-screen-label="Superadmin · Visão geral">
-      <PageHead titulo="Superadmin" sub={`${NEGOCIOS.length} negócios · ${PACOTES.filter(x=>x.ativo).length} pacotes ativos · MRR ${BRL(mrr)}`}
+      <PageHead titulo="Superadmin" sub={`${NEGOCIOS.length} negócios · ${PACOTES.filter((x) => x.ativo).length} pacotes ativos`}
         acoes={<>
-          <button className="os-btn ghost" onClick={() => window.__selectRoute?.("sa-comunicador")}>Comunicador</button>
-          <button className="os-btn primary" onClick={() => window.__selectRoute?.("sa-negocios")}>Ver negócios</button>
+          <button className="os-btn ghost" onClick={() => ir("sa-comunicador")}>Comunicador</button>
+          <button className="os-btn primary" onClick={() => ir("sa-negocios")}>Ver negócios</button>
         </>}/>
 
       <div className="sa-periodo">
@@ -627,78 +706,53 @@ function ViewVisao() {
         <span className="sa-periodo-nota">Janela rolante — encerra em 18/08/2026</span>
       </div>
 
-      <div className="sa-kpis">
-        <Kpi v={BRL(p.subsValor)} l="Novas assinaturas" sub={`${p.subs} contratos no período`} tone="accent"/>
-        <Kpi v={p.cadastros} l="Novos cadastros" sub="cadastro próprio + criados pelo superadmin"/>
-        <Kpi v={semAssinatura} l="Sem assinatura" sub="cadastrou e não assinou" tone="danger"/>
-        <Kpi v={BRL(mrr)} l="Receita recorrente (MRR)" sub="+8,4% contra o mês anterior" tone="ok"/>
-      </div>
+      <section className="sa-card sa-card--wide sa-vg-nums" aria-label="Números do período">
+        <VgNumero rotulo="Novas assinaturas" valor={BRL(p.subsValor)} nota={`${p.subs} contratos no período`}/>
+        <VgNumero rotulo="Novos cadastros" valor={p.cadastros} nota="no período"/>
+        <VgNumero rotulo="Sem assinatura" valor={semAssinatura} nota={semAssinatura ? "cadastraram e não assinaram" : "todos assinaram"} alerta={semAssinatura > 0}/>
+        <VgNumero rotulo="Receita recorrente (MRR)" valor={BRL(mrr)} nota={`${pagantes} ativas · ${CHURN.saidas} canceladas em 30 dias`}/>
+      </section>
 
-      <div className="sa-grid3">
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Trial vira assinatura</h2><span className="sa-card-meta">últimos 90 dias</span></header>
-          <div className="sa-funil">
-            {FUNIL.map((e, i) => {
-              const pct = e.n / FUNIL[0].n * 100;
-              const perda = i > 0 ? FUNIL[i-1].n - e.n : 0;
-              return (
-                <div key={e.etapa} className="sa-funil-l">
-                  <div className="sa-funil-h"><span>{e.etapa}</span><b className="sa-mono">{e.n}</b></div>
-                  <i style={{ width: pct + "%" }}></i>
-                  {i > 0 && <small>−{perda} aqui · {Math.round(e.n / FUNIL[i-1].n * 100)}% seguiram</small>}
-                </div>
-              );
-            })}
+      <div className="sa-vg-duo">
+        <VgCartao titulo="Tendência mensal de assinaturas" meta={`${BRL(ultimo.v)} em ${ultimo.m}`}>
+          <div className="sa-vg-grafico">
+            {DSChart
+              ? <DSChart type="bar" height={210} highlightLast formatValue={(v) => BRL(v)}
+                  data={TENDENCIA.map((t) => ({ label: t.m, value: t.v }))}/>
+              : <div className="sa-chart">{TENDENCIA.map((t) => (
+                  <div key={t.m} className="sa-bar-wrap"><div className="sa-bar" style={{ height: (t.v / max * 100) + "%" }}></div><span className="sa-bar-l">{t.m}</span></div>
+                ))}</div>}
+            {DSChart && <div className="sa-vg-meses" aria-hidden="true">{TENDENCIA.map((t) => <span key={t.m} className={t === ultimo ? "on" : ""}>{t.m}</span>)}</div>}
           </div>
-          <footer className="sa-card-f">Conversão ponta a ponta: <b>{Math.round(FUNIL[3].n / FUNIL[0].n * 100)}%</b> — o maior vazamento é entre o cadastro e o 3º dia de uso.</footer>
-        </section>
+        </VgCartao>
 
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Churn</h2><span className="sa-card-meta">30 dias</span></header>
-          <div className="sa-churn">
-            <div className="sa-churn-v"><b>{CHURN.taxa.toString().replace(".", ",")}%</b><span>{CHURN.saidas} saídas em {CHURN.base} assinantes</span></div>
-            <ul>
-              {CHURN.motivo.map((m) => (
-                <li key={m.m}><span>{m.m}</span><b className="sa-mono">{m.n}</b><i style={{ width: (m.n / CHURN.saidas * 100) + "%" }}></i></li>
-              ))}
-            </ul>
-          </div>
-          <footer className="sa-card-f">Motivo vem da resposta do cancelamento — 1 saída sem motivo declarado não entra na conta.</footer>
-        </section>
-
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Receita por pacote</h2><span className="sa-card-meta">MRR {BRL(mrr)}</span></header>
-          <ul className="sa-rpp">
-            {PACOTES.filter((p) => p.preco > 0 && p.intervalo === "mês").map((p) => {
-              const receita = NEGOCIOS.filter((n) => n.pacote === p.nome).reduce((a, n) => a + n.mrr, 0);
-              const pagantes = NEGOCIOS.filter((n) => n.pacote === p.nome && n.mrr > 0).length;
-              return (
-                <li key={p.id}>
-                  <div className="sa-rpp-h"><span>{p.nome}</span><b className="sa-mono">{receita ? BRL(receita) : "—"}</b></div>
-                  <i style={{ width: (mrr ? receita / mrr * 100 : 0) + "%" }}></i>
-                  <small>{pagantes} {pagantes === 1 ? "pagante" : "pagantes"} · {BRL(p.preco)} / mês</small>
-                </li>
-              );
-            })}
+        <VgCartao titulo="O que fazer primeiro">
+          <ul className="sa-vg-fazer">
+            {VG_FAZER.map((f) => (
+              <li key={f.rota}><button onClick={() => ir(f.rota)}>
+                <span className="sa-vg-ic"><VgIcone d={f.d}/></span>
+                <span className="sa-vg-tx"><b>{f.titulo}</b><small>{f.texto}</small></span>
+                <span className="sa-vg-seta"><VgIcone d="m9 18 6-6-6-6"/></span>
+              </button></li>
+            ))}
           </ul>
-          <footer className="sa-card-f">Pacotes gratuitos e avulsos ficam fora do MRR — aparecem no caixa do mês, não na recorrência.</footer>
-        </section>
+        </VgCartao>
       </div>
 
       <section className="sa-card sa-card--wide">
         <header className="sa-card-h">
           <h2>Vencendo ou vencido</h2>
-          <span className="sa-card-meta">{VENCENDO.filter(v=>v.dias<0).length} em atraso · {VENCENDO.filter(v=>v.dias>=0).length} nos próximos 12 dias</span>
+          <span className="sa-card-meta">{atrasadas} em atraso · {VENCENDO.length - atrasadas} nos próximos 12 dias</span>
         </header>
         <ul className="sa-fila">
-          {[...VENCENDO].sort((a,b)=>a.dias-b.dias).map((v) => (
-            <li key={v.negocio} className={v.dias < 0 ? "atraso" : ""}>
+          {[...VENCENDO].sort((a, b) => a.dias - b.dias).map((v) => (
+            <li key={v.negocio}>
               <span className={"sa-prazo " + (v.dias < 0 ? "atraso" : v.dias <= 10 ? "perto" : "")}>
                 {v.dias < 0 ? `${Math.abs(v.dias)} dias em atraso` : `em ${v.dias} dias`}
               </span>
               <div className="sa-fila-t"><b>{v.negocio}</b><small>{v.pacote} · {v.via} · vence {v.venc}</small></div>
-              <span className="sa-mono sa-fila-v">{v.valor ? BRL(v.valor) : "grátis"}</span>
-              <button className="sa-fila-a" onClick={() => window.__selectRoute?.("sa-assinaturas")}>
+              <span className="sa-fila-v">{v.valor ? BRL(v.valor) : "Grátis"}</span>
+              <button className={"sa-fila-a" + (v.dias < 0 ? " forte" : "")} aria-label={`${v.dias < 0 ? "Cobrar" : v.risco === "trial" ? "Converter" : "Ver assinatura"}: ${v.negocio}`} onClick={() => ir("sa-assinaturas")}>
                 {v.dias < 0 ? "Cobrar" : v.risco === "trial" ? "Converter" : "Ver assinatura"}
               </button>
             </li>
@@ -706,52 +760,53 @@ function ViewVisao() {
         </ul>
       </section>
 
-      <div className="sa-grid2">
-        <section className="sa-card">
-          <header className="sa-card-h">
-            <h2>Tendência mensal de vendas</h2>
-            <span className="sa-card-meta">últimos 12 meses · {BRL(TENDENCIA[TENDENCIA.length-1].v)} em ago</span>
-          </header>
-          <div className="sa-chart-ds">
-            {DSChart
-              ? <DSChart type="bar" height={180} highlightLast formatValue={(v) => BRL(v)}
-                  data={TENDENCIA.map((t) => ({ label: t.m, value: t.v }))}/>
-              : <div className="sa-chart">{TENDENCIA.map((t) => (
-                  <div key={t.m} className="sa-bar-wrap"><div className="sa-bar" style={{ height: (t.v / max * 100) + "%" }}></div><span className="sa-bar-l">{t.m}</span></div>
-                ))}</div>}
-          </div>
-        </section>
-
-        <section className="sa-card">
-          <header className="sa-card-h">
-            <h2>O que fazer primeiro</h2>
-            <span className="sa-card-meta">3 itens</span>
-          </header>
-          <ul className="sa-pend">
-            <li onClick={() => window.__selectRoute?.("sa-negocios")}><b>2 negócios cadastraram e não assinaram</b><span>Studio Lona e Placa &amp; Cia, nos últimos 3 dias — o vazamento do funil está aqui.</span></li>
-            <li onClick={() => window.__selectRoute?.("sa-comunicador")}><b>2 trials terminam nesta semana</b><span>Fachadas Norte (27/08) e ROTA LIVRE (30/08) — aviso de fim de teste sai pelo comunicador.</span></li>
-            <li onClick={() => window.__selectRoute?.("sa-pacotes")}><b>Legado 2024 está inativo com 4 assinantes</b><span>Migrar para Balcão antes de arquivar; hoje eles pagam R$ 149 por uma grade que não existe mais.</span></li>
+      <div className="sa-vg-trio">
+        <VgCartao titulo="Trial vira assinatura" meta="90 dias"
+          nota={<>A maior perda está entre “{FUNIL[pior - 1].etapa}” e “{FUNIL[pior].etapa}”.</>}>
+          <p className="sa-vg-destaque"><b>{Math.round(FUNIL[FUNIL.length - 1].n / FUNIL[0].n * 100)}%</b><span>de quem cadastra assina</span></p>
+          <ul className="sa-vg-barras">
+            {FUNIL.map((e, i) => (
+              <VgBarra key={e.etapa} rotulo={e.etapa} valor={e.n} pct={e.n / FUNIL[0].n * 100} tom={i === pior ? "alerta" : ""}
+                nota={i > 0 ? `${Math.round(segue(i))}% seguiram` : null}/>
+            ))}
           </ul>
-        </section>
+        </VgCartao>
+
+        <VgCartao titulo="Churn" meta="30 dias" nota="O motivo vem da resposta do cancelamento.">
+          <p className="sa-vg-destaque"><b>{pctBr(CHURN.taxa)}</b><span>{CHURN.saidas} saídas em {CHURN.base} assinantes</span></p>
+          <ul className="sa-vg-barras">
+            {CHURN.motivo.map((m) => <VgBarra key={m.m} rotulo={m.m} valor={m.n} pct={m.n / CHURN.saidas * 100}/>)}
+          </ul>
+        </VgCartao>
+
+        <VgCartao titulo="Receita por pacote" meta="por mês" nota="Gratuitos e avulsos ficam fora do MRR.">
+          <p className="sa-vg-destaque"><b>{BRL(mrr)}</b><span>de {pagantes} pagantes</span></p>
+          <ul className="sa-vg-barras">
+            {pacotes.map((x) => (
+              <VgBarra key={x.id} rotulo={x.nome} valor={BRL(x.receita)} pct={mrr ? x.receita / mrr * 100 : 0}
+                nota={`${x.pagam} ${x.pagam === 1 ? "pagante" : "pagantes"} · ${Math.round(mrr ? x.receita / mrr * 100 : 0)}% da receita`}/>
+            ))}
+          </ul>
+        </VgCartao>
       </div>
 
       <section className="sa-card sa-card--wide">
         <header className="sa-card-h">
           <h2>Cadastros recentes</h2>
-          <button className="sa-link" onClick={() => window.__selectRoute?.("sa-negocios")}>Ver todos</button>
+          <button className="sa-link" onClick={() => ir("sa-negocios")}>Ver todos</button>
         </header>
-        <div className="os-table-wrap">
+        <div className="os-table-wrap sa-vg-tab">
           <table className="os-table sa-table">
             <thead><tr><th>Negócio</th><th>Dono</th><th>Pacote</th><th>Assinatura</th><th>Cadastro</th><th className="ta-r">MRR</th></tr></thead>
             <tbody>
-              {NEGOCIOS.slice().sort((a,b)=>b.id-a.id).slice(0,5).map((n) => (
+              {NEGOCIOS.slice().sort((a, b) => b.id - a.id).slice(0, 5).map((n) => (
                 <tr key={n.id}>
                   <td><div className="sa-biz"><b>{n.nome}</b><small>biz #{n.id} · {n.cidade}</small></div></td>
                   <td><span className="sa-dim">{n.dono}</span></td>
-                  <td><span className="sa-mono">{n.pacote}</span></td>
+                  <td><span className="sa-dim">{n.pacote}</span></td>
                   <td><SubBadge s={n.sub}/></td>
                   <td><span className="sa-dim">{n.criado}</span></td>
-                  <td className="ta-r"><span className="sa-mono">{n.mrr ? BRL(n.mrr) : "—"}</span></td>
+                  <td className="ta-r"><span className="sa-vg-val">{n.mrr ? BRL(n.mrr) : "—"}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -1179,71 +1234,207 @@ function ViewAssinaturas() {
 }
 
 // ── View: pacotes ──
-function ViewPacotes() {
-  const [form, setForm] = useState(null);
-  const [toastNode, toast] = useToast();
-  // sing/plur explícito — "1 local", "2 locais", "ilimitados" quando 0
-  const lim = (n, sing, plur, ilim) => (n === 0 ? ilim : `${n} ${n === 1 ? sing : plur}`);
-  // plural do intervalo — mapa explícito (mês→meses, ano→anos), nunca concatena "es"
-  const PLURAL = { "mês":"meses", ano:"anos", semana:"semanas", dia:"dias" };
-  const per = (n, u) => (n === 1 ? u : `${n} ${PLURAL[u] || u + "s"}`);
+// Lista e não cards: pacotes e contratos de um cliente só têm volumes muito diferentes. Contratos
+// iguais viram uma linha; módulos ficam no detalhe e na comparação.
+const PC_PLURAL = { "mês":"meses", ano:"anos", semana:"semanas", dia:"dias" }; // mapa explícito, nunca concatena "es"
+const pcCiclo = (p) => (p.intervalCount === 1 ? p.intervalo : `${p.intervalCount} ${PC_PLURAL[p.intervalo] || p.intervalo}`);
+const pcPreco = (p) => (p.preco === 0 ? "Grátis" : BRL(p.preco));
+const pcN = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const pcLimites = (p) => [
+  [p.locais, "local", "locais", "locais ilimitados"], [p.usuarios, "usuário", "usuários", "usuários ilimitados"],
+  [p.produtos, "produto", "produtos", "produtos ilimitados"], [p.faturas, "fatura", "faturas", "faturas ilimitadas"],
+].map(([n, um, varios, ilim]) => ({ teto: n > 0, texto: n === 0 ? ilim : pcN(n, um, varios) }));
+const pcAreas = (mods) => AREAS.map((a) => ({ ...a, mods: a.mods.filter((m) => mods.includes(m)) }));
+const pcTotal = (g) => g.reduce((s, p) => s + p.assinantes, 0);
+const pcNorm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function pcIguais(contratos) {
+  const grupos = new Map();
+  contratos.forEach((p) => {
+    const k = JSON.stringify([p.preco, pcCiclo(p), p.trial, p.locais, p.usuarios, p.produtos, p.faturas, p.ativo, p.privado, p.avulso, modsDe(p)]);
+    grupos.set(k, [...(grupos.get(k) || []), p]);
+  });
+  return [...grupos.values()].sort((a, b) => a.length - b.length);
+}
+
+const PcIcone = ({ d, t = 14 }) => (
+  <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>
+);
+
+function PcTags({ p, todas }) {
+  return (<>
+    {(todas || !p.ativo) && <span className={"sa-tag " + (p.ativo ? "on" : "off")}>{p.ativo ? "ativo" : "inativo"}</span>}
+    {p.privado && (todas || !p.contrato) && <span className="sa-tag priv">privado</span>}
+    {p.avulso && <span className="sa-tag one">avulso</span>}
+  </>);
+}
+
+function PcCelulas({ p, assinaturas, maior }) {
+  const mods = modsDe(p);
+  const tetos = pcLimites(p).filter((l) => l.teto);
+  return (<>
+    <td><div className="sa-pc-ass"><b>{assinaturas}</b><span aria-hidden="true"><i style={{ width: `${(assinaturas / maior) * 100}%` }}></i></span></div></td>
+    <td>
+      {mods.length === 0 ? <span className="sa-pc-alerta">Nenhum módulo</span> : (
+        <div className="sa-pc-mods">
+          <span className="sa-pc-marcas">
+            {pcAreas(mods).map((a) => (
+              <i key={a.nome} className={a.mods.length ? "on" : ""} title={a.mods.length ? `${a.nome}: ${a.mods.join(", ")}` : `${a.nome}: nada liberado`}><PcIcone d={a.d}/></i>
+            ))}
+          </span>
+          <small>{pcN(mods.length, "módulo", "módulos")}</small>
+        </div>
+      )}
+    </td>
+    <td><small className="sa-pc-lim">{tetos.length ? tetos.map((l) => l.texto).join(", ") : "Sem limites"}</small></td>
+    <td><div className="sa-biz"><b>{pcPreco(p)}</b><small>por {pcCiclo(p)}</small></div></td>
+  </>);
+}
+
+function PcSecao({ titulo, nota, children }) {
   return (
-    <div className="os-page sa-page" data-screen-label="Superadmin · Pacotes">
-      <PageHead titulo="Pacotes de assinatura" sub={`${PACOTES.length} pacotes · ${PACOTES.filter(p=>p.ativo).length} ativos · 1 privado`}
-        acoes={<button className="os-btn primary" onClick={() => setForm({ modo:"novo" })}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          Novo pacote
-        </button>}/>
+    <section className="sa-pc-secao" aria-label={titulo}>
+      <header><h2>{titulo}</h2><span>{nota}</span></header>
+      <div className="sa-pc-rolagem">
+        <table className="os-table sa-table sa-table--pc">
+          <thead><tr>{["Pacote", "Assinaturas", "Módulos liberados", "Limites", "Preço"].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
-      <div className="sa-pkgs">
-        {PACOTES.map((p) => (
-          <article key={p.id} className={"sa-pkg" + (p.ativo ? "" : " off")}>
-            <header className="sa-pkg-h">
-              <div className="sa-pkg-t">
-                <h3>{p.nome}</h3>
-                <div className="sa-pkg-tags">
-                  {p.privado && <span className="sa-tag priv">privado</span>}
-                  {p.avulso && <span className="sa-tag one">avulso</span>}
-                  <span className={"sa-tag " + (p.ativo ? "on" : "off")}>{p.ativo ? "ativo" : "inativo"}</span>
-                </div>
-              </div>
-              <Kebab items={[
-                { label:"Editar pacote", action: () => setForm({ modo:"editar", base:p }) },
-                { label:"Duplicar", action: () => setForm({ modo:"novo", base:{ ...p, nome: p.nome + " (cópia)", assinantes:0 } }) },
-                { sep:true },
-                { label: p.ativo ? "Desativar" : "Ativar", action: () => toast(p.ativo ? `${p.nome} desativado — quem já assinou continua` : `${p.nome} ativado`, p.ativo ? "warn" : "ok") },
-                { label:"Excluir", danger:true, action: () => toast(p.assinantes > 0 ? `${p.nome} tem ${p.assinantes} assinantes — migre antes de excluir` : `${p.nome} excluído`, p.assinantes > 0 ? "danger" : "ok") },
-              ]}/>
-            </header>
+function PcLista({ pacotes, contratos, buscando, onAbrir }) {
+  const [abertos, setAbertos] = useState({});
+  const grupos = pcIguais(contratos);
+  const maior = Math.max(1, ...pacotes.map((p) => p.assinantes), ...grupos.map(pcTotal));
+  const linha = (p) => (
+    <tr key={p.id} className={"sa-pc-linha" + (p.ativo ? "" : " off")} onClick={() => onAbrir(p)}>
+      <td><div className="sa-pc-nome"><button type="button">{p.nome}</button><PcTags p={p}/></div><small className="sa-pc-desc">{p.desc}</small></td>
+      <PcCelulas p={p} assinaturas={p.assinantes} maior={maior}/>
+    </tr>
+  );
+  return (<>
+    {pacotes.length > 0 && <PcSecao titulo="Pacotes" nota="servem para qualquer cliente">{pacotes.map(linha)}</PcSecao>}
+    {contratos.length > 0 && (
+      <PcSecao titulo="Contratos de cliente" nota={pcN(contratos.length, "pacote de um cliente só", "pacotes de um cliente só")}>
+        {grupos.map((g) => {
+          if (g.length === 1) return linha(g[0]);
+          const id = g[0].id;
+          const aberto = abertos[id] ?? buscando;
+          return (
+            <React.Fragment key={id}>
+              <tr className="sa-pc-linha" onClick={() => setAbertos((a) => ({ ...a, [id]: !aberto }))}>
+                <td>
+                  <div className="sa-pc-nome"><button type="button" aria-expanded={aberto}><PcIcone d={aberto ? "m6 9 6 6 6-6" : "m9 6 6 6-6 6"}/>{g.length} contratos iguais</button></div>
+                  <small className="sa-pc-desc sa-pc-desc--grupo">Mesmos módulos, limites e preço</small>
+                </td>
+                <PcCelulas p={g[0]} assinaturas={pcTotal(g)} maior={maior}/>
+              </tr>
+              {aberto && <tr className="sa-pc-aberto"><td colSpan={5}><ul>{g.map((p) => <li key={p.id}><button type="button" onClick={() => onAbrir(p)}>{p.nome}</button></li>)}</ul></td></tr>}
+            </React.Fragment>
+          );
+        })}
+      </PcSecao>
+    )}
+  </>);
+}
 
-            <div className="sa-pkg-preco">
-              {p.preco === 0
-                ? <><span className="sa-pkg-v">Grátis</span><small>por {per(p.intervalCount, p.intervalo)}</small></>
-                : <><span className="sa-pkg-v">{BRL(p.preco)}</span><small>/ {per(p.intervalCount, p.intervalo)}</small></>}
-            </div>
+function PcComparar({ pacotes, contratos }) {
+  const [soDiferencas, setSoDiferencas] = useState(false);
+  const colunas = [...pacotes.map((p) => [p]), ...pcIguais(contratos)].map((g) => ({ id:g[0].id, nome: g.length === 1 ? g[0].nome : `${g.length} contratos iguais`, mods: modsDe(g[0]) }));
+  const areas = pcAreas([...new Set(colunas.flatMap((c) => c.mods))])
+    .map((a) => ({ ...a, mods: a.mods.filter((m) => !soDiferencas || colunas.some((c) => !c.mods.includes(m))) })).filter((a) => a.mods.length);
+  return (
+    <section className="sa-pc-secao" aria-label="Módulos por pacote">
+      <header className="sa-pc-cmp-h"><h2>Módulos por pacote</h2><Sw label="Só diferenças" on={soDiferencas} onChange={() => setSoDiferencas((v) => !v)}/></header>
+      {areas.length === 0 ? <p className="sa-pc-nada">{soDiferencas ? "Os pacotes mostrados liberam os mesmos módulos." : "Nenhum destes pacotes libera módulo."}</p> : (
+        <div className="sa-pc-rolagem sa-pc-rolagem--alta">
+          <table className="sa-pc-cmp">
+            <thead><tr><th scope="col">Módulo</th>{colunas.map((c) => <th key={c.id} scope="col">{c.nome}<small>{pcN(c.mods.length, "módulo", "módulos")}</small></th>)}</tr></thead>
+            <tbody>
+              {areas.map((a) => (
+                <React.Fragment key={a.nome}>
+                  <tr className="sa-pc-area"><th scope="colgroup" colSpan={colunas.length + 1}><span><PcIcone d={a.d}/>{a.nome}</span></th></tr>
+                  {a.mods.map((m) => (
+                    <tr key={m}><th scope="row">{m}</th>{colunas.map((c) => (
+                      <td key={c.id}>{c.mods.includes(m) && <i role="img" aria-label="liberado"><PcIcone d="m5 12 5 5 9-10"/></i>}</td>
+                    ))}</tr>
+                  ))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
-            <ul className="sa-pkg-lim">
-              <li>{lim(p.locais, "local", "locais", "locais ilimitados")}</li>
-              <li>{lim(p.usuarios, "usuário", "usuários", "usuários ilimitados")}</li>
-              <li>{lim(p.produtos, "produto", "produtos", "produtos ilimitados")}</li>
-              <li>{lim(p.faturas, "fatura", "faturas", "faturas ilimitadas")}</li>
-              {p.trial > 0 && <li>{p.trial} dias de teste</li>}
-            </ul>
-
-            {(PACOTE_PERMS[p.id] || []).length > 0 && (
-              <div className="sa-pkg-perms">
-                {(PACOTE_PERMS[p.id] || []).map((k) => <span key={k} className="sa-perm">{PERM_LABEL[k]}</span>)}
-              </div>
-            )}
-
-            <footer className="sa-pkg-f">
-              <p>{p.desc}</p>
-              <span className="sa-pkg-ass">{p.assinantes} {p.assinantes === 1 ? "assinante" : "assinantes"}</span>
-            </footer>
-          </article>
+function PcDetalhe({ p, onClose, onEditar }) {
+  React.useEffect(() => {
+    const h = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, [onClose]);
+  const areas = pcAreas(modsDe(p)).filter((a) => a.mods.length);
+  return (<>
+    <div className="sa-scrim" onClick={onClose}></div>
+    <aside className="sa-drawer" role="dialog" aria-label={p.nome}>
+      <header className="sa-dr-h">
+        <div><div className="sa-pkg-tags"><PcTags p={p} todas/></div><h2>{p.nome}</h2><p>{p.desc}</p></div>
+        <button className="sa-dr-x" onClick={onClose} title="Fechar (esc)"><PcIcone t={15} d="M6 6l12 12M18 6 6 18"/></button>
+      </header>
+      <div className="sa-dr-body sa-pc-det">
+        <p className="sa-pc-preco"><b>{pcPreco(p)}</b> por {pcCiclo(p)}</p>
+        <dl><div><dt>Assinaturas, com as vencidas</dt><dd>{p.assinantes}</dd></div><div><dt>Teste</dt><dd>{p.trial ? pcN(p.trial, "dia", "dias") : "Sem teste"}</dd></div></dl>
+        <h3>Limites</h3>
+        <ul className="sa-pc-tetos">{pcLimites(p).map((l) => <li key={l.texto} className={l.teto ? "teto" : ""}>{l.texto}</li>)}</ul>
+        <h3>Módulos liberados</h3>
+        {areas.length === 0 ? <p className="sa-pc-alerta">Nenhum módulo liberado neste pacote.</p> : areas.map((a) => (
+          <div key={a.nome} className="sa-pc-det-area"><i><PcIcone t={16} d={a.d}/></i><div><h4>{a.nome}</h4><p>{a.mods.join(", ")}</p></div></div>
         ))}
       </div>
+      <footer className="sa-dr-f"><button className="os-btn primary" onClick={() => onEditar(p)}>Editar pacote</button></footer>
+    </aside>
+  </>);
+}
 
+function PcSeg({ label, valor, onChange, opcoes }) {
+  return <div className="sa-seg" role="group" aria-label={label}>{opcoes.map(([k, l]) => <button key={k} type="button" className={valor === k ? "active" : ""} aria-pressed={valor === k} onClick={() => onChange(k)}>{l}</button>)}</div>;
+}
+
+function ViewPacotes() {
+  const [form, setForm] = useState(null);
+  const [detalhe, setDetalhe] = useState(null);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todos");
+  const [vista, setVista] = useState("lista");
+  const [toastNode, toast] = useToast();
+  const casa = (p) => pcNorm([p.nome, p.desc, ...modsDe(p)].join(" ")).includes(pcNorm(busca.trim()));
+  const pacotes = filtro === "contratos" ? [] : PACOTES.filter(casa);
+  const contratos = filtro === "pacotes" ? [] : CONTRATOS.filter(casa);
+  const n = pacotes.length + contratos.length;
+  return (
+    <div className="os-page sa-page" data-screen-label="Superadmin · Pacotes">
+      <PageHead titulo="Pacotes de assinatura" sub="A grade comercial da plataforma"
+        acoes={<button className="os-btn primary" onClick={() => setForm({ modo:"novo" })}><PcIcone t={13} d="M12 5v14M5 12h14"/>Novo pacote</button>}/>
+
+      <div className="sa-toolbar sa-pc-barra">
+        <label className="sa-search">
+          <PcIcone d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4"/>
+          <input type="search" aria-label="Buscar pacote" placeholder="Buscar pacote, cliente ou módulo" value={busca} onChange={(e) => setBusca(e.target.value)}/>
+        </label>
+        <PcSeg label="Mostrar" valor={filtro} onChange={setFiltro} opcoes={[["todos","Todos"],["pacotes","Pacotes"],["contratos","Contratos"]]}/>
+        <PcSeg label="Vista" valor={vista} onChange={setVista} opcoes={[["lista","Lista"],["comparar","Comparar módulos"]]}/>
+      </div>
+      <p className="sa-pc-total" role="status">{busca.trim() && `${n} de `}{pcN(PACOTES.length, "pacote", "pacotes")} e {pcN(CONTRATOS.length, "contrato de cliente", "contratos de cliente")}</p>
+
+      {n === 0 ? <Vazio titulo="Nada encontrado" texto="Nenhum pacote com essa busca e esse filtro. Limpe a busca ou escolha Todos."/>
+        : vista === "lista" ? <PcLista pacotes={pacotes} contratos={contratos} buscando={!!busca.trim()} onAbrir={setDetalhe}/>
+        : <PcComparar pacotes={pacotes} contratos={contratos}/>}
+
+      {detalhe && <PcDetalhe p={detalhe} onClose={() => setDetalhe(null)} onEditar={(p) => { setDetalhe(null); setForm({ modo:"editar", base:p }); }}/>}
       {form && <PacoteForm modo={form.modo} base={form.base} onClose={() => setForm(null)}
         onSalvar={(f, modo) => { setForm(null); toast(modo === "editar" ? `${f.nome} salvo` : `${f.nome} criado`, "ok"); }}/>}
 

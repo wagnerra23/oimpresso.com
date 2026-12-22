@@ -2,8 +2,8 @@
 id: requisitos-backup-briefing
 module: Backup
 status: parcial
-status_nota: "backend das Ondas 1-2 no main; a tela ainda renderiza Blade — F3 pendente"
-updated_at: "2026-08-20"
+status_nota: "tela React no ar, Blade removido (Onda 5); exclusão ainda por GET"
+updated_at: "2026-12-22"
 owner: W
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
@@ -24,15 +24,15 @@ e por isso não tem `SCOPE.md`/`SUPERFICIE.md`/`topicos/`.
 
 ## Estado atual
 
-Migração Blade → Inertia em ondas. O que já está no `main` é backend; a tela em si segue Blade.
+Migração Blade → Inertia em ondas, concluída na tela: `/backup` serve só React desde 2026-12-22.
 
 | Onda | Entrega | Estado |
 |---|---|---|
 | 0 | decisões de [W] + o que a leitura do `main` mediu | mergeada |
 | 1 | segurança do legado: travessia de caminho, `catch` morto, exclusão do último backup, `store()` ausente | mergeada |
-| 2 | `backup:run` sai da requisição — job na fila `backups` + worker próprio no `Kernel` | PR aberto |
-| 3 | render Inertia atrás de flag + trio da tela | F1 feita (o RUNBOOK); F3 pendente |
-| 4-5 | contrato de tela no CI · decommission do Blade | não iniciadas |
+| 2 | `backup:run` sai da requisição — job na fila `backups` + worker próprio no `Kernel` | mergeada |
+| 3 | render Inertia atrás de flag + trio da tela | mergeada |
+| 4-5 | contrato de tela no CI · decommission do Blade | Blade, flag e env removidos; falta trocar o GET de exclusão por `DELETE` |
 
 Estado por PR e verdade do momento: `gh pr list --search "backup in:title"`.
 
@@ -42,7 +42,6 @@ Estado por PR e verdade do momento: `gh pr list --search "backup in:title"`.
 - **Decisões + medições:** [`DECISOES-ONDA-0.md`](DECISOES-ONDA-0.md)
 - **Código:** `app/Http/Controllers/BackUpController.php` · `app/Jobs/RunBackupJob.php` ·
   `app/Console/Kernel.php` (worker) · `config/backup.php` · `app/Backup/Cleanup/KeepLatestBackups.php`
-- **Legado a remover na Onda 5:** `resources/views/backup/index.blade.php`
 - **Testes:** `tests/Feature/Backup/` — rodam no CT 100, nunca local
 
 ## Decisões e riscos que exigem atenção
@@ -58,10 +57,8 @@ Estado por PR e verdade do momento: `gh pr list --search "backup in:title"`.
 
 ## Próxima ação verificável
 
-- **F3 da Onda 3** — gerar `resources/js/Pages/Backup/Index.tsx` + charter + casos.
-  Evidência de conclusão: o trio existe e o `casos-gate` passa para a tela.
-  ⚠️ Bloqueio atual: o protótipo existe no Cowork mas não desceu para o espelho — o payload
-  (~3,5 MB) excede o teto de 256 KiB do transporte. Diagnóstico e guarda em `aplicar-payload.mjs`.
+- **Exclusão por `DELETE`** — `GET backup/{id}/delete` ainda apaga arquivo por link.
+  Evidência de conclusão: a rota GET não existe e a tela exclui com CSRF.
 
 ## Regra de manutenção
 

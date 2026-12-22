@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "nao da para excluir o unico backup" e "download so aceita .zip da pasta" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-08-20"
-last_run: "2026-09-04"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Backup do sistema
@@ -27,7 +27,9 @@ last_run: "2026-09-04"
 - **Persona:** [W] vai aplicar uma atualização e precisa ter certeza de que dá para voltar atrás.
 - **Aceite:** Dado que existem backups no disco · Quando faço `GET /backup` · Então a tela lista do mais
   novo para o mais velho e o KPI "Último backup" mostra hora + idade relativa.
-- **Regressão que defende:** lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
+  O zip é "Agendado" pela hora em que o backup **começou** (no nome do arquivo), não pela hora em que terminou.
+- **Regressão que defende:** em produção o agendado de 01:30 termina às 04:33; pela data de modificação a tela
+  diria "Manual" em todos e "Agendamento parado" todo dia (medido em 2026-12-22). Também: lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
 - **Teste:** `tests/Feature/Backup/BackupInertiaTest.php` — ordem, filtro `.zip` e origem derivada do arquivo.
 - **Status: ⬜** _(teste existe e cita o UC; ainda não rodou — Pest só no CT 100)_
 
@@ -127,6 +129,13 @@ last_run: "2026-09-04"
   TÍTULO (não só em docblock), para o UC ser alcançável pelo manifesto do G-7.
 - **Status: ⬜** _(teste existe e cita o UC no título; aguarda o manifesto do `casos-results-publish`)_
 
+## UC-BKP-12 · /backup abre a tela nova, com as abas do Superadmin
+- **Persona:** [W] clica em Backup no menu. Até 2026-12-22 caía na tela antiga, com a React pronta e desligada.
+- **Aceite:** Dado um usuário com a permissão `backup` · Quando abro `/backup` · Então recebo `Backup/Index`,
+  sem flag e sem `?classico=1`; e, para o superadmin, as abas do módulo aparecem com **Backup** marcada.
+- **Teste:** `BackupInertiaTest` (rota) + `tests/js/backup-index.test.tsx` (abas).
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade
@@ -138,6 +147,7 @@ last_run: "2026-09-04"
 | 01, 09 | `BackupInertiaTest` | 3 |
 | 02, 08 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 3 |
 | 11 | `tests/js/backup-index.test.tsx` (id no título) | 4 |
+| 12 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 5 |
 
 Os testes rodam no CT 100, nunca local ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 

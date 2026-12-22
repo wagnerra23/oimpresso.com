@@ -1,12 +1,12 @@
 ---
 id: resources-js-pages-team-mcp-forja-cockpit-charter
-page: /forja
+page: /forja/triagem
 component: Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.tsx
 related_visual_comparison: memory/requisitos/TeamMcp/forja-cockpit-visual-comparison.md
 related_prototype: prototipo-ui/cowork/Wagner/forja-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-09-03"
+last_validated: "2026-12-22"
 parent_module: TeamMcp
 related_adrs:
   - "0114-prototipo-ui-cowork-loop-formalizado"
@@ -15,7 +15,7 @@ related_adrs:
   - "0094-constituicao-v2-7-camadas-8-principios"
 related_ficha: memory/requisitos/TeamMcp/forja-cockpit-visual-comparison.md
 tier: A
-charter_version: 2
+charter_version: 3
 ---
 
 # Page Charter — `/forja` cockpit (DRAFT · Onda Forja)
@@ -41,6 +41,12 @@ charter_version: 2
 >   contém `McpTask::scopeTriage()`; e o slot `Proposta` do protótipo já é, aqui, o estado
 >   *posterior* à triagem. Triagem é o **F0**, Aprovações é o **gate** — etapas distintas do mesmo
 >   funil. Reabrir exige onda de **construção** + decisão [W], não re-skin.
+
+> ⚠️ **Mudança 2026-12-22 (um topo só, [W]).** Vale sobre o que o texto abaixo diz do cabeçalho e
+> de `/forja`: o cabeçalho é o `PageHeader` canon com as abas da Jana (UC-FORJA-21), sem os 3 grupos
+> nem a lista `FORJA_TABS`; `/forja` leva às Decisões do dia e a Triagem mora em `/forja/triagem`
+> (UC-FORJA-20); `Novo issue` leva à Triagem. A réplica do cabeçalho do `forja-page.jsx` (ADR 0388)
+> termina aqui; as telas abaixo do cabeçalho não mudaram.
 
 ## Mission
 

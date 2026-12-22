@@ -276,6 +276,12 @@ return [
         */
     ],
 
+    /*
+     * Hora do `backup:run` diário. Uma fonte só: o Kernel agenda por ela e a tela /backup
+     * decide por ela se um zip é "Agendado" ou "Manual".
+     */
+    'agendado_as' => '01:30',
+
     'cleanup' => [
         /*
          * The strategy that will be used to cleanup old backups. The default strategy
