@@ -10,6 +10,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Http;
 use Modules\Connector\Entities\WebhookEntrega;
+use Modules\Connector\Services\WebhookSaida\UrlDestinoRecusada;
+use Modules\Connector\Services\WebhookSaida\ValidadorUrlDestino;
 use RuntimeException;
 use Throwable;
 
@@ -51,6 +53,24 @@ class EnviarWebhookSaidaJob implements ShouldQueue
         return 't='.$timestamp.',v1='.hash_hmac('sha256', $timestamp.'.'.$corpo, $segredo);
     }
 
+    /**
+     * Conecta só nos IPs que o validador acabou de conferir e não segue redirecionamento: um 302
+     * para endereço interno é registrado como falha (HTTP 302), nunca visitado.
+     *
+     * @param  array{host: string, porta: int, ips: array<int, string>}  $alvo
+     * @return array<string, mixed>
+     */
+    public static function opcoesSeguras(array $alvo): array
+    {
+        $ips = array_map(fn (string $ip) => str_contains($ip, ':') ? '['.$ip.']' : $ip, $alvo['ips']);
+
+        return [
+            'allow_redirects' => false,
+            'proxy' => '',
+            'curl' => [CURLOPT_RESOLVE => [$alvo['host'].':'.$alvo['porta'].':'.implode(',', $ips)]],
+        ];
+    }
+
     public function handle(): void
     {
         $entrega = $this->entrega();
@@ -61,6 +81,19 @@ class EnviarWebhookSaidaJob implements ShouldQueue
         $destino = $entrega->destino()->withoutGlobalScopes()->where('business_id', $this->businessId)->first();
         if ($destino === null || ! $destino->ativo) {
             $entrega->update(['status' => WebhookEntrega::FALHOU, 'ultimo_erro' => 'destino removido ou desativado']);
+
+            return;
+        }
+
+        try {
+            $alvo = app(ValidadorUrlDestino::class)->validar($destino->url);
+        } catch (UrlDestinoRecusada $e) {
+            $entrega->increment('tentativas');
+            $entrega->update(['ultimo_erro' => $e->getMessage()]);
+            if ($e->podeTentarDeNovo) {
+                throw $e;
+            }
+            $entrega->update(['status' => WebhookEntrega::FALHOU]);
 
             return;
         }
@@ -76,7 +109,7 @@ class EnviarWebhookSaidaJob implements ShouldQueue
                 'X-Oimpresso-Delivery' => $entrega->entrega_uuid,
                 'X-Oimpresso-Signature' => self::assinatura((string) $destino->segredo, $t, $corpo),
                 'User-Agent' => 'oimpresso-webhooks/1',
-            ])->withBody($corpo, 'application/json')->timeout(10)->post($destino->url);
+            ])->withBody($corpo, 'application/json')->withOptions(self::opcoesSeguras($alvo))->timeout(10)->post($destino->url);
         } catch (Throwable $e) {
             $this->registrarFalha($entrega, null, $inicio, 'erro de conexão: '.class_basename($e));
             throw $e;

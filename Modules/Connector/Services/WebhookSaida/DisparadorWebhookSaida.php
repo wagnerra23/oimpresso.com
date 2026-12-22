@@ -23,6 +23,22 @@ use Throwable;
  */
 class DisparadorWebhookSaida
 {
+    /**
+     * O `exists()` de disparar() evita o caso comum; quem garante "uma vez" é o índice único. Outra
+     * gravação simultânea que chegou antes já criou a entrega, então aqui não há o que fazer.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function criar(array $dados): ?WebhookEntrega
+    {
+        try {
+            // SUPERADMIN: fila/CLI sem sessão — business_id vai explícito nos dados.
+            return WebhookEntrega::withoutGlobalScopes()->create($dados);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return null;
+        }
+    }
+
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
@@ -57,13 +73,13 @@ class DisparadorWebhookSaida
             }
 
             $uuid = (string) Str::uuid();
-            // SUPERADMIN: fila/CLI sem sessão, o escopo global não filtra — business_id vai explícito no where.
-            $entrega = WebhookEntrega::withoutGlobalScopes()->create([
+            $entrega = $this->criar([
                 'business_id' => $businessId,
                 'destino_id' => $destino->id,
                 'entrega_uuid' => $uuid,
                 'evento' => $evento,
                 'recurso_id' => $recursoId,
+                'chave_unica' => $umaVezPorRecurso && $recursoId !== null ? $evento.':'.$recursoId : null,
                 'payload' => [
                     'id' => $uuid,
                     'evento' => $evento,
@@ -72,6 +88,9 @@ class DisparadorWebhookSaida
                 ],
                 'status' => WebhookEntrega::PENDENTE,
             ]);
+            if ($entrega === null) {
+                continue;
+            }
 
             $this->enfileirarDepoisDoCommit($entrega);
             $criadas++;

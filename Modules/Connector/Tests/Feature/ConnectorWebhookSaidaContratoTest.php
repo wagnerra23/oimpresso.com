@@ -16,6 +16,9 @@ use Modules\Connector\Entities\WebhookEntrega;
 use Modules\Connector\Jobs\EnviarWebhookSaidaJob;
 use Modules\Connector\Listeners\VendaFinalizadaParaWebhookSaida;
 use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
+use Modules\Connector\Services\WebhookSaida\ResolvedorDns;
+use Modules\Connector\Services\WebhookSaida\UrlDestinoRecusada;
+use Modules\Connector\Services\WebhookSaida\ValidadorUrlDestino;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -35,7 +38,24 @@ beforeEach(function () {
     }
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
+    whDns(['93.184.216.34']);
 });
+
+/** Troca o DNS por uma resposta fixa: o teste não depende da rede. */
+function whDns(array $ips): void
+{
+    app()->instance(ResolvedorDns::class, new class($ips) extends ResolvedorDns
+    {
+        public function __construct(private array $fixos)
+        {
+        }
+
+        public function ips(string $host): array
+        {
+            return $this->fixos;
+        }
+    });
+}
 
 function whDestino(int $biz, string $url, array $eventos = [DisparadorWebhookSaida::VENDA_FINALIZADA]): WebhookDestino
 {
@@ -189,4 +209,91 @@ it('US-CONN-021 · segredo do destino fica cifrado no banco e fora do JSON', fun
     $cru = (string) DB::table('connector_webhook_destinos')->where('id', $d->id)->value('segredo');
     expect(str_contains($cru, 'segredo-teste'))->toBeFalse()
         ->and($d->toArray())->not->toHaveKey('segredo');
+});
+
+it('US-CONN-021 · a mesma venda não duplica nem quando a conferência prévia não enxerga a outra gravação', function () {
+    Queue::fake();
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+    $disparar = fn () => app(DisparadorWebhookSaida::class)
+        ->disparar($this->b98, DisparadorWebhookSaida::VENDA_FINALIZADA, 11, ['venda_id' => 11], umaVezPorRecurso: true);
+    expect($disparar())->toBe(1);
+
+    // Simula a corrida: a entrega da outra gravação existe, mas o exists() não a encontra.
+    DB::table('connector_webhook_entregas')->where('destino_id', $d->id)->update(['recurso_id' => null]);
+
+    expect($disparar())->toBe(0)
+        ->and(DB::table('connector_webhook_entregas')->where('destino_id', $d->id)->count())->toBe(1);
+    Queue::assertPushed(EnviarWebhookSaidaJob::class, 1);
+});
+
+it('US-CONN-021 · evento que pode repetir continua criando uma entrega por ocorrência', function () {
+    Queue::fake();
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+    foreach ([1, 2] as $_) {
+        app(DisparadorWebhookSaida::class)->disparar($this->b98, DisparadorWebhookSaida::VENDA_FINALIZADA, 12, []);
+    }
+
+    expect(DB::table('connector_webhook_entregas')->where('destino_id', $d->id)->count())->toBe(2);
+});
+
+it('US-CONN-021 · URL que não é https público é recusada', function (string $url, array $dns) {
+    whDns($dns);
+
+    expect(fn () => app(ValidadorUrlDestino::class)->validar($url))->toThrow(UrlDestinoRecusada::class);
+})->with([
+    'http' => ['http://loja.example/hook', ['93.184.216.34']],
+    'sem esquema' => ['loja.example/hook', ['93.184.216.34']],
+    'usuário na URL' => ['https://a:b@loja.example/hook', ['93.184.216.34']],
+    'localhost' => ['https://localhost/hook', ['127.0.0.1']],
+    'loopback' => ['https://127.0.0.1/hook', []],
+    'loopback decimal' => ['https://2130706433/hook', ['127.0.0.1']],
+    'loopback abreviado' => ['https://127.1/hook', ['127.0.0.1']],
+    'rede interna' => ['https://10.0.0.5/hook', []],
+    'metadata' => ['https://169.254.169.254/latest/meta-data', []],
+    'tailscale' => ['https://100.100.100.100/hook', []],
+    'IPv6 loopback' => ['https://[::1]/hook', []],
+    'IPv6 com IPv4 embutido' => ['https://[::ffff:10.0.0.5]/hook', []],
+    'IPv6 link-local' => ['https://[fe80::1]/hook', []],
+    'nome que aponta para dentro' => ['https://loja.example/hook', ['192.168.0.10']],
+    'um IP público e um interno' => ['https://loja.example/hook', ['93.184.216.34', '10.0.0.5']],
+    'nome que não resolve' => ['https://loja.example/hook', []],
+]);
+
+it('US-CONN-021 · URL pública é aceita e o envio fica preso ao IP conferido, sem seguir redirecionamento', function () {
+    $alvo = app(ValidadorUrlDestino::class)->validar('https://Loja.example:8443/hook');
+    expect($alvo)->toBe(['host' => 'loja.example', 'porta' => 8443, 'ips' => ['93.184.216.34']]);
+
+    $opcoes = EnviarWebhookSaidaJob::opcoesSeguras($alvo);
+    expect($opcoes['allow_redirects'])->toBeFalse()
+        ->and($opcoes['curl'][CURLOPT_RESOLVE])->toBe(['loja.example:8443:93.184.216.34']);
+});
+
+it('US-CONN-021 · DNS que passou a apontar para dentro depois do cadastro não recebe envio', function () {
+    Queue::fake();
+    Http::fake();
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+    app(DisparadorWebhookSaida::class)->disparar($this->b98, DisparadorWebhookSaida::VENDA_FINALIZADA, 13, []);
+    // SUPERADMIN: busca da entrega recém-criada na fixture.
+    $entrega = WebhookEntrega::withoutGlobalScopes()->where('destino_id', $d->id)->firstOrFail();
+
+    whDns(['169.254.169.254']);
+    (new EnviarWebhookSaidaJob($this->b98, (int) $entrega->id))->handle();
+
+    Http::assertNothingSent();
+    expect($entrega->fresh()->status)->toBe(WebhookEntrega::FALHOU)
+        ->and($entrega->fresh()->ultimo_erro)->toContain('rede interna');
+});
+
+it('US-CONN-021 · redirecionamento do destino vira falha, não visita', function () {
+    Queue::fake();
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+    app(DisparadorWebhookSaida::class)->disparar($this->b98, DisparadorWebhookSaida::VENDA_FINALIZADA, 14, []);
+    // SUPERADMIN: busca da entrega recém-criada na fixture.
+    $entrega = WebhookEntrega::withoutGlobalScopes()->where('destino_id', $d->id)->firstOrFail();
+
+    Http::fake(['*' => Http::response('', 302, ['Location' => 'https://10.0.0.5/'])]);
+    expect(fn () => (new EnviarWebhookSaidaJob($this->b98, (int) $entrega->id))->handle())->toThrow(RuntimeException::class);
+
+    Http::assertSentCount(1);
+    expect($entrega->fresh()->ultimo_erro)->toBe('HTTP 302');
 });
