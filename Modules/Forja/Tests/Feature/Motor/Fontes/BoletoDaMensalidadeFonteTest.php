@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // @covers-uc UC-MOTOR-509 — mensalidade que ficou sem boleto vira cartão do Financeiro, pelo sinal do RecurringBilling.
+// @covers-us US-RECURRINGBILLING-003
 
 use App\Contracts\Motor\LeitorDeSinais;
 use Carbon\CarbonImmutable;
