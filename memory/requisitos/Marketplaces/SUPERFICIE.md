@@ -57,8 +57,9 @@ module: Marketplaces
 - [RenovarTokenContaJob.php](../../../Modules/Marketplaces/Jobs/RenovarTokenContaJob.php)
 - [VirarVendaJob.php](../../../Modules/Marketplaces/Jobs/VirarVendaJob.php)
 
-## Console / Commands — 1
+## Console / Commands — 2
 
+- [CifrarPedidosCommand.php](../../../Modules/Marketplaces/Console/CifrarPedidosCommand.php)
 - [RenovarTokensCommand.php](../../../Modules/Marketplaces/Console/RenovarTokensCommand.php)
 
 ## Providers — 2
@@ -70,12 +71,13 @@ module: Marketplaces
 
 - [web.php](../../../Modules/Marketplaces/Routes/web.php)
 
-## Migrations (schema) — 4
+## Migrations (schema) — 5
 
 - [2026_10_26_000001_create_mkt_tables.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000001_create_mkt_tables.php)
 - [2026_10_26_000002_seed_mkt_marketplaces.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000002_seed_mkt_marketplaces.php)
 - [2026_10_26_000003_add_location_id_to_mkt_account_credentials.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000003_add_location_id_to_mkt_account_credentials.php)
 - [2026_10_27_000004_seed_mkt_nuvemshop.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_27_000004_seed_mkt_nuvemshop.php)
+- [2026_12_22_000005_mkt_orders_comprador_longtext.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_000005_mkt_orders_comprador_longtext.php)
 
 ## Seeders — 1
 
