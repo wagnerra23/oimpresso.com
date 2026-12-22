@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use Modules\Woocommerce\Http\Requests\UpdateApiSettingsRequest;
 use Modules\Woocommerce\Repositories\WoocommerceSyncLogRepository;
 use Modules\Woocommerce\Services\WoocommerceAuthorizationService;
 use Modules\Woocommerce\Services\WoocommerceResetService;
@@ -409,10 +410,11 @@ class WoocommerceController extends Controller
      *
      * @return Response
      */
-    public function updateSettings(Request $request)
+    public function updateSettings(UpdateApiSettingsRequest $request)
     {
+        // Permissão (access_woocommerce_api_settings) e validação ficam no FormRequest: local e grupo de preço só da
+        // empresa da sessão, e só os campos conhecidos chegam aqui.
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureAcao($business_id, 'woocommerce.access_woocommerce_api_settings');
 
         $notAllowed = $this->woocommerceUtil->notAllowedInDemo();
         if (! empty($notAllowed)) {
@@ -420,12 +422,12 @@ class WoocommerceController extends Controller
         }
 
         try {
-            $input = $request->except('_token');
+            $input = $request->validated();
 
             // Só a tela React manda o marcador: lá o campo de segredo vem vazio quando não se quer trocar, porque a
             // página nunca recebeu o valor. Sem ele (Blade), vazio continua apagando, como sempre foi.
+            unset($input['manter_segredos']);
             if ($request->boolean('manter_segredos')) {
-                unset($input['manter_segredos']);
                 $input = $this->manterSegredosVazios($business_id, $input);
             }
 
@@ -435,11 +437,11 @@ class WoocommerceController extends Controller
             $input['shipping_statuses'] = ! empty($input['shipping_statuses']) ? $input['shipping_statuses'] : [];
 
             $business = Business::find($business_id);
-            $business->woocommerce_api_settings = json_encode($input);
-            $business->woocommerce_wh_oc_secret = $input['woocommerce_wh_oc_secret'];
-            $business->woocommerce_wh_ou_secret = $input['woocommerce_wh_ou_secret'];
-            $business->woocommerce_wh_od_secret = $input['woocommerce_wh_od_secret'];
-            $business->woocommerce_wh_or_secret = $input['woocommerce_wh_or_secret'];
+            // Os segredos de webhook moram nas colunas próprias; não vão mais duplicados no JSON.
+            $business->woocommerce_api_settings = json_encode(array_diff_key($input, array_flip(self::SEGREDOS_DE_WEBHOOK)));
+            foreach (self::SEGREDOS_DE_WEBHOOK as $k) {
+                $business->{$k} = $input[$k] ?? null;
+            }
             $business->save();
 
             $output = ['success' => 1,
