@@ -25,6 +25,13 @@ class EnviarWebhookSaidaJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
+    /**
+     * Conexão fixa, e não a padrão: com QUEUE_CONNECTION=sync o POST (até 10s por destino) rodaria
+     * dentro da gravação da venda. Fila `default`: quem lê em produção é o worker de backlog do
+     * app/Console/Kernel.php (`queue.backlog_worker_enabled`), ligado e rodando em 2026-12-22.
+     */
+    public const CONEXAO = 'database';
+
     public int $tries = 5;
 
     public int $timeout = 30;
