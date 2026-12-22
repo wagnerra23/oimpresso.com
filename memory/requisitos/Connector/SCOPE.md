@@ -1,6 +1,6 @@
 ---
 module: Connector
-purpose: "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a consumidores de fora — app POS móvel e integrações — e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração."
+purpose: "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a integrações de fora, avisa sistemas externos da venda finalizada (webhook de saída) e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração."
 migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "Webhooks de saída assinados por empresa (connector_webhook_destinos/entregas, evento venda.finalizada) — US-CONN-021"
@@ -33,13 +33,30 @@ contains:
   - "ClientController"
   - "DataController"
   - "InstallController"
+  - "DisparadorWebhookSaida — monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
+  - "EnviarWebhookSaidaJob — entrega assinada, com novas tentativas"
+  - "VendaFinalizadaParaWebhookSaida — listener do evento de venda"
+  - "ConnectorHealthCommand — connector:health, diário 06:15 BRT"
+  - "Pages/Api/Index — painel do superadmin em /connector/client"
 not_contains:
+  - "Middleware log.delphi e tabelas licenca_computador/licenca_log → Modules/Officeimpresso — a API só responde com ele ligado (declarado em Modules/Officeimpresso/module.json)"
+  - "Pacotes e assinaturas → Modules/Superadmin — lidos por active-subscription e packages; salvar-cliente cria os do cliente Delphi novo"
+  - "Regras de follow-up e lead → Modules/Crm — a API só expõe"
+  - "Marcação de ponto → Modules/Ponto — get-attendance, clock-in e clock-out respondem 410"
+  - "API do app das lojas → routes/api.php (contrato em AppMobile/API-CONTRATO-v1.md)"
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
+depends_on:
+  - Officeimpresso
+  - Superadmin
+  - Crm
+db_tables_owned:
+  - connector_webhook_destinos
+  - connector_webhook_entregas
 trust_required: L0
 owner: wagner
-permission_prefix: connector.*
+permission_prefix: superadmin
 charter_adr: 0080
 related_adrs:
   - 0079-constituicao-oimpresso-7-camadas-governanca
@@ -53,7 +70,13 @@ drift_alerts: []
 
 ## Missão
 
-POS APIs UltimatePOS — coração dos POS clientes. Só Wagner toca.
+API externa do oimpresso: licenciamento do desktop Delphi, integrações por token e webhook de saída.
+
+O módulo não registra permissão própria: `DataController::user_permissions()` devolve lista vazia. O painel e o item de menu exigem `superadmin`. O módulo oferece `connector_module` nos pacotes, mas nem o menu nem as rotas da API conferem esse item.
+
+## Dono
+
+[W] decide; [F] é o responsável técnico, junto com [W] ([SPEC](SPEC.md)).
 
 ## Trust level
 
@@ -67,3 +90,4 @@ Ver `not_contains[]` no frontmatter. Em dúvida, consulte
 ---
 
 - **v1.0.0** (2026-05-05) — SCOPE.md inicial. Gerado em batch via Fase 3.4 do ADR 0079.
+- **v1.1.0** (2026-12-22) — `contains` com webhook, health e painel; dependências de Officeimpresso, Superadmin e Crm declaradas; `permission_prefix` passa a citar a permissão que o código confere.
