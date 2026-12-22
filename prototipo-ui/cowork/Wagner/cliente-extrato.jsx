@@ -20,6 +20,7 @@ function ClienteExtratoPage({ clientId }) {
 
   const [formato, setFormato] = useStateCE("padrao");
   const [local, setLocal] = useStateCE("all");
+  const [estado, setEstado] = useStateCE("dados"); // só no protótipo — ver CliSeletorEstado (clientes-page.jsx)
   const [de, setDe] = useStateCE(() => { const d = new Date(hoje); d.setMonth(d.getMonth() - 3); return d.toISOString().slice(0, 10); });
   const [ate, setAte] = useStateCE(() => hoje.toISOString().slice(0, 10));
 
@@ -90,6 +91,8 @@ function ClienteExtratoPage({ clientId }) {
           <span>{saldo > 0 ? "o cliente deve" : saldo < 0 ? "crédito a favor do cliente" : "conta zerada"}</span></div>
       </div>
 
+      {window.CliSeletorEstado && <window.CliSeletorEstado value={estado} onChange={setEstado}/>}
+
       <div className="ce-filtros">
         <label>Data inicial<input type="date" value={de} onChange={(e) => setDe(e.target.value)}/></label>
         <label>Data final<input type="date" value={ate} onChange={(e) => setAte(e.target.value)}/></label>
@@ -107,6 +110,8 @@ function ClienteExtratoPage({ clientId }) {
         <span className="ce-count">{linhas.length} {linhas.length === 1 ? "lançamento" : "lançamentos"}</span>
       </div>
 
+      {estado !== "dados" && window.CliEstadoTela ? <window.CliEstadoTela estado={estado} onTentar={() => setEstado("dados")} permissao="customer.view"
+        vazio={{ title: "Nenhum lançamento ainda", description: "Quando houver venda ou pagamento deste cliente, o extrato aparece aqui." }}/> :
       <div className="os-table-wrap">
         {formato === "resumido" ? (
           <table className="os-table ce-table">
@@ -164,7 +169,7 @@ function ClienteExtratoPage({ clientId }) {
             )}
           </table>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
