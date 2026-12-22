@@ -292,7 +292,7 @@ function Editor({ sheet, pasta, falhar, onVoltar, fala, sim }) {
       <div className="pl-ed-abas">
         <window.CliTabs ariaLabel="Abas da planilha" pad={0} size="sm" active={aba} onChange={setAba}
           tabs={abas.map((a, i) => ({ key: i, label: a }))} />
-        <button className="pl-aba pl-aba-add" onClick={() => fala("Abas novas são criadas no editor do módulo ao salvar.", 4500)} aria-label="Nova aba"><IcPlus /></button>
+        <button className="pl-aba-add" onClick={() => fala("Abas novas são criadas no editor do módulo ao salvar.", 4500)} aria-label="Nova aba"><IcPlus /></button>
         <span className="pl-ed-hint">Setas movem entre células · Enter desce · Tab sai da grade. Ao salvar, a planilha inteira é gravada de uma vez.</span>
       </div>
       <Confirm open={sair} title="Sair sem salvar?" cta="Sair sem salvar" onClose={() => setSair(false)} onConfirm={onVoltar}>
