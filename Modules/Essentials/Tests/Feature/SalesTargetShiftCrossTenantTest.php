@@ -148,8 +148,8 @@ it('SalesTarget positivo: save-sales-target no próprio user biz=98 → NÃO é 
 });
 
 // Desde 2026-09-29 o cadastro de turno do HRM CEDE ao Ponto (D4 [W]; ADR 0014, emenda
-// 2026-09-29): `/hrm/shift/assign-users` é 301 para `/ponto/escalas`. O gate de tenant do
-// ShiftController::postAssignUsers continua no código, mas o HTTP não chega mais nele. O
+// 2026-09-29): `/hrm/shift/assign-users` é 301 para `/ponto/escalas`. O ShiftController saiu
+// do código (Essentials lote 8) — o HTTP já não chegava nele. O
 // contrato que sobra é mais forte: NENHUMA atribuição nasce por esse caminho, de tenant nenhum.
 
 it('Shift cross-tenant (shift): assign-users em shift de outro biz → 301 e NÃO atribui', function () {

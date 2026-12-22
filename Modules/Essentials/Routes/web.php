@@ -77,8 +77,9 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
 
         // Presença web do HRM CEDE ao Ponto (D1 [W] 2026-09-05; ADR 0014 emenda). As 11 rotas de
         // attendance viram 301 para o destino no Ponto, pra não deixar link morto em quem guardou
-        // favorito ou tem a tela antiga aberta. O AttendanceController NÃO é apagado aqui: o dado
-        // de essentials_attendances migra em PR próprio (dupla prova, proibicoes.md VALOR).
+        // favorito ou tem a tela antiga aberta. O AttendanceController e as views saíram
+        // (Essentials lote 8, inalcançáveis); o DADO de essentials_attendances fica e migra em PR
+        // próprio (dupla prova, proibicoes.md VALOR).
         Route::permanentRedirect('/import-attendance', '/ponto/importacoes');
         Route::permanentRedirect('/attendance', '/ponto/espelho');
         Route::permanentRedirect('/attendance/{qualquer}', '/ponto/espelho')->where('qualquer', '.*');
@@ -103,8 +104,8 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
 
         // Escala / horário contratual é do Ponto (D4 [W] 2026-09-29; ADR 0014, emenda 2026-09-29).
         // O cadastro de turno do HRM (resource + assign-users) vira 301 para '/ponto/escalas',
-        // como as rotas de presença acima. O ShiftController e o dado de essentials_shifts NÃO são
-        // apagados aqui: migrar ou apagar o dado é outro PR, com dupla prova.
+        // como as rotas de presença acima. O ShiftController saiu (Essentials lote 8,
+        // inalcançável); o dado de essentials_shifts NÃO é apagado aqui: é outro PR, com dupla prova.
         Route::permanentRedirect('/shift', '/ponto/escalas');
         Route::permanentRedirect('/shift/{qualquer}', '/ponto/escalas')->where('qualquer', '.*');
         Route::get('/sales-target', [Modules\Essentials\Http\Controllers\SalesTargetController::class, 'index']);
