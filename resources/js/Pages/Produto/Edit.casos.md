@@ -238,6 +238,13 @@ last_run_ci: "PR de 2026-12-22 (vínculo de outra empresa, UC-PEDIT-38): no CT 1
 - **Contrato:** `UC-FLX-38` · US-COM-024 + REGRA MESTRE de valor (salvar sem mexer não regrava, como o preço do `UC-PEDIT-16`). Quem grava é o gancho `after_product_saved` do Compras; o `update()` não muda.
 - **Status: 🧪** — nasce neste PR; Pest aguarda a lane Compras · MySQL.
 
+## UC-PEDIT-38 · Editar não aceita cadastro de outra empresa · `must` `[T0]` `[V0]`
+- **Persona:** qualquer empresa. Se o Editar grava a categoria ou o imposto de outra empresa, o produto carrega um dado de fora, e o imposto alheio entra na conta do preço.
+- **Aceite:** Dado um produto meu · Quando salvo o Editar com categoria, subcategoria, marca, unidade, segunda unidade, garantia, imposto, local, sub-unidade ou item de kit de outra empresa, ou com um texto no lugar do código · Então a recusa aparece e nada do produto é gravado, nem o nome · E com os mesmos campos da minha empresa o produto é gravado · E o vínculo antigo que não mudou não impede de editar o resto · E o kit salvo sem a composição guarda os itens e os preços.
+- **Teste:** [`ProdutoVinculoDeOutraEmpresaTest.php`](../../../../tests/Feature/Produto/ProdutoVinculoDeOutraEmpresaTest.php) — os casos `UC-PEDIT-38` (lane Estoque · MySQL).
+- **Contrato:** `CU-PROD-10` `[T0]` + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) + REGRA MESTRE de valor.
+- **Status: 🧪** — passou no CT 100 em 2026-12-22; aguarda a lane.
+
 ## Diagnóstico do remédio (2026-07-29) — a correção óbvia é a errada
 
 > ## ⚠️ DESFECHO (2026-09-18): a Via B foi ADOTADA — **com a compensação que faltava**

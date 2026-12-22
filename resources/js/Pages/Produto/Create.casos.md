@@ -66,7 +66,7 @@ last_run_ci: "PR de 2026-12-22 (vínculo de outra empresa, UC-PCAD-35): no CT 10
 | UC-PCAD-35 | O produto novo só se liga a cadastro da própria empresa: imposto, local do negócio, sub-unidade ou item de kit de outra empresa é recusado com a mensagem dizendo o que trocar, e nada nasce; vale também no cadastro rápido. A recusa sem campo próprio na tela aparece no aviso do topo do formulário | must `[T0]` | ADR 0093 · `CU-PROD-10`.1 (complementa o UC-PCAD-05, que cobria categoria, marca, unidade e garantia) | `ProdutoVinculoDeOutraEmpresaTest` (Pest) + `produto-erros-do-servidor.test.tsx` (Vitest) | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
-| UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
+| UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -156,7 +156,8 @@ last_run_ci: "PR de 2026-12-22 (vínculo de outra empresa, UC-PCAD-35): no CT 10
 - **Teste:** `tests/Feature/Produto/CadastroProdutoContratoTest.php` — `UC-PCAD-05 · category_id de outro business não vincula`.
 - **Contrato:** `CU-PROD-01` item 5 `[T0]` — *"Dropdowns (categoria/marca/unidade/imposto) só do business atual"* + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Regressão que defende:** o CU fala dos **dropdowns** — que é a UI. O dropdown escopado impede o operador de *escolher*, não impede o *request* de mandar. É exatamente o buraco que o `UC-PTAB-04` achou vermelho na tabela de preço ([#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300)): o `price_group_id` vinha cru da chave do array, sem `exists:` escopado, e **gravou** row cross-tenant. O `CU-PROD-10` também dizia `✅ (reusa guard)` lá — e era falso. **Este UC existe pra descobrir se a mesma família de furo vive no `store()`.** Pode nascer vermelho; se nascer, a correção entra no mesmo PR (failing-first).
-- **Status: 🔶 backlog (achado Tier 0 REAL).** Rodou vermelho de verdade — o `store()` grava `category_id` alheio (`$request->only()` sem `exists:` escopado; família do `UC-PTAB-04`/#4300). **Não corrigido neste PR:** o fix mexe no `store()` legado (~6.4k chamadas) e exige Pest nos caminhos antigos no CT 100 (fora nesta sessão). → **US própria** (task MCP criada 2026-07-17). Teste removido daqui pra não bloquear o merge; o achado fica registrado.
+- **Atualização 2026-12-22:** o guarda já estava no `store()` e o teste da categoria já tinha voltado ao `CadastroProdutoContratoTest`; este arquivo seguia dizendo backlog. O imposto, que não era conferido, entrou com o `UC-PCAD-35`, no mesmo método que o Editar usa (`UC-PEDIT-38`).
+- **Status original (2026-07-17): 🔶 backlog (achado Tier 0 REAL).** Rodou vermelho de verdade — o `store()` grava `category_id` alheio (`$request->only()` sem `exists:` escopado; família do `UC-PTAB-04`/#4300). **Não corrigido neste PR:** o fix mexe no `store()` legado (~6.4k chamadas) e exige Pest nos caminhos antigos no CT 100 (fora nesta sessão). → **US própria** (task MCP criada 2026-07-17). Teste removido daqui pra não bloquear o merge; o achado fica registrado.
 
 ---
 
