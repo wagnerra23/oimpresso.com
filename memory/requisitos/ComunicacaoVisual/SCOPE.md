@@ -25,6 +25,7 @@ contains:
   - "InstalacaoComprovanteController + ComprovanteInstalacao (comprovante da instalação: foto antes/depois e assinatura com aceite LGPD no módulo Arquivos, concluir só com os três — /comunicacao-visual/api/instalacoes/{id}/comprovante|fotos|assinatura|concluir, US-COMVIS-007 · UC-PCV-25)"
   - "OrdemController (lista das OS da gráfica por etapa e avanço até Entregue — /comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
   - "CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto (catálogo de materiais e acabamentos da empresa, com o catálogo pronto que já cria os produtos em m² — /comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-pronto, US-COMVIS-002 · UC-CVMAT-01..06, UC-CVCAT-01..04)"
+  - "PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica (conta da linha por m² que a Venda V3 pede, pelo contrato App/Contracts/Grafica/PrecoPorMedida — só leitura, US-SELL-087 · UC-V443..445)"
   - "AgendaController (tela da agenda de instalação em semana × equipe — /comunicacao-visual/agenda, US-COMVIS-007 · UC-FLX-21)"
   - "InstalacaoCampoController + ProtocoloInstalacao (tela do instalador no celular: fotos, assinatura e concluir pela API do comprovante, e o protocolo em PDF da instalação concluída — /comunicacao-visual/instalacoes/{id} e /{id}/protocolo, US-COMVIS-007 · UC-PCV-25)"
   - "Services/AgendaInstalacao (agenda equipe e veículo na OS; recusa sem janela — US-COMVIS-007 · UC-FLX-21)"
