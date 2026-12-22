@@ -61,9 +61,9 @@ final class PrecoPorMedidaDaGrafica implements PrecoPorMedida
             return null;
         }
 
-        $largura = (float) ($entrada['largura_m'] ?? 0);
-        $altura = (float) ($entrada['altura_m'] ?? 0);
-        $pecas = (int) ($entrada['pecas'] ?? 0);
+        $largura = (float) $entrada['largura_m'];
+        $altura = (float) $entrada['altura_m'];
+        $pecas = (int) $entrada['pecas'];
         // O preço vai sempre explícito: sem ele a calculadora leria o material pelo escopo da sessão.
         $preco = round((float) ($entrada['preco_m2'] ?? $material->preco_venda_m2), 2, PHP_ROUND_HALF_UP);
         if ($largura <= 0 || $altura <= 0 || $pecas < 1) {

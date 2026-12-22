@@ -34,6 +34,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float|null  $perda_pct         perda de material em % (0-100)
  * @property float|null  $largura_bobina_m
  * @property float|null  $preco_solda_m     emenda/solda por metro linear
+ * @property int|null    $product_id        produto em m² que a Venda V3 lança por este material
  * @property bool        $ativo
  * @property string|null $observacoes
  *
