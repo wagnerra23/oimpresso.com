@@ -120,8 +120,8 @@
 
 /* ── Permissões (O4) ── */
 .rep-perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px}
-.rep-perm{display:grid;grid-template-columns:18px 1fr;gap:2px 9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-2,8px);padding:8px 11px;opacity:.55}
-.rep-perm.on{opacity:1;border-color:color-mix(in oklch,var(--accent) 30%,var(--border))}
+.rep-perm{display:grid;grid-template-columns:18px 1fr;gap:2px 9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-2,8px);padding:8px 11px}
+.rep-perm.on{border-color:color-mix(in oklch,var(--accent) 30%,var(--border))}
 .rep-perm .bx{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:11px;background:var(--sunken);color:var(--text-mute)}
 .rep-perm.on .bx{background:var(--accent);color:#fff}
 .rep-perm b{font-size:11.5px}
