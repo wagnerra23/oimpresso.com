@@ -411,6 +411,7 @@ jobs:
             Modules/Ponto/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Ponto/Tests/Feature/ObservabilityTest.php \
             Modules/Ponto/Tests/Feature/PontoDashboardContratoTest.php \
+            Modules/Ponto/Tests/Feature/PontoHealthAgendadoTest.php \
             Modules/Ponto/Tests/Feature/PresencaDoDiaContratoTest.php \
             Modules/Ponto/Tests/Feature/PrivacidadePublicaContratoTest.php \
             Modules/Ponto/Tests/Feature/PushDispositivoContratoTest.php \
