@@ -229,7 +229,7 @@ Testes de isolamento entre empresas são obrigatórios para toda Entity e todo S
 - Activity log (Spatie) habilitado em `KbNode` + `KbComment` (LogsActivity trait)
 - `PiiRedactor` referenciado em retention policy
 
-Config canônica: `config/retention.KB.php` + `Modules/KB/Config/retention.php` (mirror).
+Retenção: há três configurações (`config/retention.KB.php`, `Modules/KB/Config/retention.php` e o bloco `retention` de `Modules/KB/Config/config.php`) com valores diferentes, e **nenhuma é executada** — não existe comando de purge no KB, e não se cria um (num ERP não se apaga PII por varredura, `memory/proibicoes.md` §5 2026-07-27). Os números são intenção declarada; o retrato completo fica no SCHEMA-DB-V1.
 
 ## 9. Roadmap (ondas)
 
