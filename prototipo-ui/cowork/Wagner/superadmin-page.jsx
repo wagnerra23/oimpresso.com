@@ -635,20 +635,70 @@ function AssinaturaForm({ campo, base, onClose, onSalvar }) {
 }
 
 // ── View: visão geral ──
+// Ordem de leitura: como está (números e tendência), o que fazer, e só então o porquê. Os blocos
+// de funil, saídas, receita por pacote e vencimento são independentes: sem eles o topo fecha igual.
+const pctBr = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const VgIcone = ({ d }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>
+);
+function VgNumero({ rotulo, valor, nota, alerta }) {
+  return (
+    <div className="sa-vg-num">
+      <span>{rotulo}</span>
+      <b>{valor}</b>
+      <small className={alerta ? "alerta" : ""}>{nota}</small>
+    </div>
+  );
+}
+function VgCartao({ titulo, meta, nota, children }) {
+  return (
+    <section className="sa-card sa-vg-cartao">
+      <header className="sa-card-h"><h2>{titulo}</h2>{meta && <span className="sa-card-meta">{meta}</span>}</header>
+      {children}
+      {nota && <p className="sa-vg-nota">{nota}</p>}
+    </section>
+  );
+}
+// Linha com trilho: a barra vazia mostra o todo, então a parte se lê sem comparar com a vizinha.
+function VgBarra({ rotulo, valor, nota, pct, tom }) {
+  return (
+    <li>
+      <div className="sa-vg-barra-h"><span>{rotulo}</span><b>{valor}</b></div>
+      <span className={"sa-vg-trilho" + (tom ? " t-" + tom : "")}><i style={{ width: pct + "%" }}></i></span>
+      {nota && <small>{nota}</small>}
+    </li>
+  );
+}
+const VG_FAZER = [
+  { rota:"sa-negocios", titulo:"2 negócios cadastraram e não assinaram", texto:"Studio Lona e Placa & Cia, nos últimos 3 dias.", d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6" },
+  { rota:"sa-comunicador", titulo:"2 trials terminam em até 12 dias", texto:"Fachadas Norte (27/08) e ROTA LIVRE (30/08). O aviso sai pelo comunicador.", d:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2" },
+  { rota:"sa-pacotes", titulo:"Legado 2024 está inativo com 4 assinantes", texto:"Migre para o Balcão antes de arquivar.", d:"M21 8v13H3V8M1 3h22v5H1zM10 12h4" },
+];
 function ViewVisao() {
   const [per, setPer] = useState("mes");
   const p = PERIODOS.find((x) => x.id === per);
   const DSChart = ds().Chart;
+  const ir = (rota) => window.__selectRoute?.(rota);
   const semAssinatura = NEGOCIOS.filter((n) => n.sub === "sem").length;
   const mrr = NEGOCIOS.reduce((a, n) => a + n.mrr, 0);
+  const pagantes = NEGOCIOS.filter((n) => n.mrr > 0).length;
   const max = Math.max(...TENDENCIA.map((t) => t.v));
+  const ultimo = TENDENCIA[TENDENCIA.length - 1];
+  // Onde menos gente segue para a etapa seguinte: calculado, para a frase não contradizer as barras.
+  const segue = (i) => FUNIL[i].n / FUNIL[i - 1].n * 100;
+  const pior = FUNIL.map((_, i) => i).slice(1).reduce((a, i) => (segue(i) < segue(a) ? i : a), 1);
+  const atrasadas = VENCENDO.filter((v) => v.dias < 0).length;
+  const pacotes = PACOTES.filter((x) => x.preco > 0 && x.intervalo === "mês").map((x) => {
+    const pagam = NEGOCIOS.filter((n) => n.pacote === x.nome && n.mrr > 0);
+    return { ...x, pagam: pagam.length, receita: pagam.reduce((a, n) => a + n.mrr, 0) };
+  }).sort((a, b) => b.receita - a.receita);
 
   return (
     <div className="os-page sa-page" data-screen-label="Superadmin · Visão geral">
-      <PageHead titulo="Superadmin" sub={`${NEGOCIOS.length} negócios · ${PACOTES.filter(x=>x.ativo).length} pacotes ativos · MRR ${BRL(mrr)}`}
+      <PageHead titulo="Superadmin" sub={`${NEGOCIOS.length} negócios · ${PACOTES.filter((x) => x.ativo).length} pacotes ativos`}
         acoes={<>
-          <button className="os-btn ghost" onClick={() => window.__selectRoute?.("sa-comunicador")}>Comunicador</button>
-          <button className="os-btn primary" onClick={() => window.__selectRoute?.("sa-negocios")}>Ver negócios</button>
+          <button className="os-btn ghost" onClick={() => ir("sa-comunicador")}>Comunicador</button>
+          <button className="os-btn primary" onClick={() => ir("sa-negocios")}>Ver negócios</button>
         </>}/>
 
       <div className="sa-periodo">
@@ -656,78 +706,53 @@ function ViewVisao() {
         <span className="sa-periodo-nota">Janela rolante — encerra em 18/08/2026</span>
       </div>
 
-      <div className="sa-kpis">
-        <Kpi v={BRL(p.subsValor)} l="Novas assinaturas" sub={`${p.subs} contratos no período`} tone="accent"/>
-        <Kpi v={p.cadastros} l="Novos cadastros" sub="cadastro próprio + criados pelo superadmin"/>
-        <Kpi v={semAssinatura} l="Sem assinatura" sub="cadastrou e não assinou" tone="danger"/>
-        <Kpi v={BRL(mrr)} l="Receita recorrente (MRR)" sub="+8,4% contra o mês anterior" tone="ok"/>
-      </div>
+      <section className="sa-card sa-card--wide sa-vg-nums" aria-label="Números do período">
+        <VgNumero rotulo="Novas assinaturas" valor={BRL(p.subsValor)} nota={`${p.subs} contratos no período`}/>
+        <VgNumero rotulo="Novos cadastros" valor={p.cadastros} nota="no período"/>
+        <VgNumero rotulo="Sem assinatura" valor={semAssinatura} nota={semAssinatura ? "cadastraram e não assinaram" : "todos assinaram"} alerta={semAssinatura > 0}/>
+        <VgNumero rotulo="Receita recorrente (MRR)" valor={BRL(mrr)} nota={`${pagantes} ativas · ${CHURN.saidas} canceladas em 30 dias`}/>
+      </section>
 
-      <div className="sa-grid3">
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Trial vira assinatura</h2><span className="sa-card-meta">últimos 90 dias</span></header>
-          <div className="sa-funil">
-            {FUNIL.map((e, i) => {
-              const pct = e.n / FUNIL[0].n * 100;
-              const perda = i > 0 ? FUNIL[i-1].n - e.n : 0;
-              return (
-                <div key={e.etapa} className="sa-funil-l">
-                  <div className="sa-funil-h"><span>{e.etapa}</span><b className="sa-mono">{e.n}</b></div>
-                  <i style={{ width: pct + "%" }}></i>
-                  {i > 0 && <small>−{perda} aqui · {Math.round(e.n / FUNIL[i-1].n * 100)}% seguiram</small>}
-                </div>
-              );
-            })}
+      <div className="sa-vg-duo">
+        <VgCartao titulo="Tendência mensal de assinaturas" meta={`${BRL(ultimo.v)} em ${ultimo.m}`}>
+          <div className="sa-vg-grafico">
+            {DSChart
+              ? <DSChart type="bar" height={210} highlightLast formatValue={(v) => BRL(v)}
+                  data={TENDENCIA.map((t) => ({ label: t.m, value: t.v }))}/>
+              : <div className="sa-chart">{TENDENCIA.map((t) => (
+                  <div key={t.m} className="sa-bar-wrap"><div className="sa-bar" style={{ height: (t.v / max * 100) + "%" }}></div><span className="sa-bar-l">{t.m}</span></div>
+                ))}</div>}
+            {DSChart && <div className="sa-vg-meses" aria-hidden="true">{TENDENCIA.map((t) => <span key={t.m} className={t === ultimo ? "on" : ""}>{t.m}</span>)}</div>}
           </div>
-          <footer className="sa-card-f">Conversão ponta a ponta: <b>{Math.round(FUNIL[3].n / FUNIL[0].n * 100)}%</b> — o maior vazamento é entre o cadastro e o 3º dia de uso.</footer>
-        </section>
+        </VgCartao>
 
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Churn</h2><span className="sa-card-meta">30 dias</span></header>
-          <div className="sa-churn">
-            <div className="sa-churn-v"><b>{CHURN.taxa.toString().replace(".", ",")}%</b><span>{CHURN.saidas} saídas em {CHURN.base} assinantes</span></div>
-            <ul>
-              {CHURN.motivo.map((m) => (
-                <li key={m.m}><span>{m.m}</span><b className="sa-mono">{m.n}</b><i style={{ width: (m.n / CHURN.saidas * 100) + "%" }}></i></li>
-              ))}
-            </ul>
-          </div>
-          <footer className="sa-card-f">Motivo vem da resposta do cancelamento — 1 saída sem motivo declarado não entra na conta.</footer>
-        </section>
-
-        <section className="sa-card">
-          <header className="sa-card-h"><h2>Receita por pacote</h2><span className="sa-card-meta">MRR {BRL(mrr)}</span></header>
-          <ul className="sa-rpp">
-            {PACOTES.filter((p) => p.preco > 0 && p.intervalo === "mês").map((p) => {
-              const receita = NEGOCIOS.filter((n) => n.pacote === p.nome).reduce((a, n) => a + n.mrr, 0);
-              const pagantes = NEGOCIOS.filter((n) => n.pacote === p.nome && n.mrr > 0).length;
-              return (
-                <li key={p.id}>
-                  <div className="sa-rpp-h"><span>{p.nome}</span><b className="sa-mono">{receita ? BRL(receita) : "—"}</b></div>
-                  <i style={{ width: (mrr ? receita / mrr * 100 : 0) + "%" }}></i>
-                  <small>{pagantes} {pagantes === 1 ? "pagante" : "pagantes"} · {BRL(p.preco)} / mês</small>
-                </li>
-              );
-            })}
+        <VgCartao titulo="O que fazer primeiro">
+          <ul className="sa-vg-fazer">
+            {VG_FAZER.map((f) => (
+              <li key={f.rota}><button onClick={() => ir(f.rota)}>
+                <span className="sa-vg-ic"><VgIcone d={f.d}/></span>
+                <span className="sa-vg-tx"><b>{f.titulo}</b><small>{f.texto}</small></span>
+                <span className="sa-vg-seta"><VgIcone d="m9 18 6-6-6-6"/></span>
+              </button></li>
+            ))}
           </ul>
-          <footer className="sa-card-f">Pacotes gratuitos e avulsos ficam fora do MRR — aparecem no caixa do mês, não na recorrência.</footer>
-        </section>
+        </VgCartao>
       </div>
 
       <section className="sa-card sa-card--wide">
         <header className="sa-card-h">
           <h2>Vencendo ou vencido</h2>
-          <span className="sa-card-meta">{VENCENDO.filter(v=>v.dias<0).length} em atraso · {VENCENDO.filter(v=>v.dias>=0).length} nos próximos 12 dias</span>
+          <span className="sa-card-meta">{atrasadas} em atraso · {VENCENDO.length - atrasadas} nos próximos 12 dias</span>
         </header>
         <ul className="sa-fila">
-          {[...VENCENDO].sort((a,b)=>a.dias-b.dias).map((v) => (
-            <li key={v.negocio} className={v.dias < 0 ? "atraso" : ""}>
+          {[...VENCENDO].sort((a, b) => a.dias - b.dias).map((v) => (
+            <li key={v.negocio}>
               <span className={"sa-prazo " + (v.dias < 0 ? "atraso" : v.dias <= 10 ? "perto" : "")}>
                 {v.dias < 0 ? `${Math.abs(v.dias)} dias em atraso` : `em ${v.dias} dias`}
               </span>
               <div className="sa-fila-t"><b>{v.negocio}</b><small>{v.pacote} · {v.via} · vence {v.venc}</small></div>
-              <span className="sa-mono sa-fila-v">{v.valor ? BRL(v.valor) : "grátis"}</span>
-              <button className="sa-fila-a" onClick={() => window.__selectRoute?.("sa-assinaturas")}>
+              <span className="sa-fila-v">{v.valor ? BRL(v.valor) : "Grátis"}</span>
+              <button className={"sa-fila-a" + (v.dias < 0 ? " forte" : "")} aria-label={`${v.dias < 0 ? "Cobrar" : v.risco === "trial" ? "Converter" : "Ver assinatura"}: ${v.negocio}`} onClick={() => ir("sa-assinaturas")}>
                 {v.dias < 0 ? "Cobrar" : v.risco === "trial" ? "Converter" : "Ver assinatura"}
               </button>
             </li>
@@ -735,52 +760,53 @@ function ViewVisao() {
         </ul>
       </section>
 
-      <div className="sa-grid2">
-        <section className="sa-card">
-          <header className="sa-card-h">
-            <h2>Tendência mensal de vendas</h2>
-            <span className="sa-card-meta">últimos 12 meses · {BRL(TENDENCIA[TENDENCIA.length-1].v)} em ago</span>
-          </header>
-          <div className="sa-chart-ds">
-            {DSChart
-              ? <DSChart type="bar" height={180} highlightLast formatValue={(v) => BRL(v)}
-                  data={TENDENCIA.map((t) => ({ label: t.m, value: t.v }))}/>
-              : <div className="sa-chart">{TENDENCIA.map((t) => (
-                  <div key={t.m} className="sa-bar-wrap"><div className="sa-bar" style={{ height: (t.v / max * 100) + "%" }}></div><span className="sa-bar-l">{t.m}</span></div>
-                ))}</div>}
-          </div>
-        </section>
-
-        <section className="sa-card">
-          <header className="sa-card-h">
-            <h2>O que fazer primeiro</h2>
-            <span className="sa-card-meta">3 itens</span>
-          </header>
-          <ul className="sa-pend">
-            <li onClick={() => window.__selectRoute?.("sa-negocios")}><b>2 negócios cadastraram e não assinaram</b><span>Studio Lona e Placa &amp; Cia, nos últimos 3 dias — o vazamento do funil está aqui.</span></li>
-            <li onClick={() => window.__selectRoute?.("sa-comunicador")}><b>2 trials terminam nesta semana</b><span>Fachadas Norte (27/08) e ROTA LIVRE (30/08) — aviso de fim de teste sai pelo comunicador.</span></li>
-            <li onClick={() => window.__selectRoute?.("sa-pacotes")}><b>Legado 2024 está inativo com 4 assinantes</b><span>Migrar para Balcão antes de arquivar; hoje eles pagam R$ 149 por uma grade que não existe mais.</span></li>
+      <div className="sa-vg-trio">
+        <VgCartao titulo="Trial vira assinatura" meta="90 dias"
+          nota={<>A maior perda está entre “{FUNIL[pior - 1].etapa}” e “{FUNIL[pior].etapa}”.</>}>
+          <p className="sa-vg-destaque"><b>{Math.round(FUNIL[FUNIL.length - 1].n / FUNIL[0].n * 100)}%</b><span>de quem cadastra assina</span></p>
+          <ul className="sa-vg-barras">
+            {FUNIL.map((e, i) => (
+              <VgBarra key={e.etapa} rotulo={e.etapa} valor={e.n} pct={e.n / FUNIL[0].n * 100} tom={i === pior ? "alerta" : ""}
+                nota={i > 0 ? `${Math.round(segue(i))}% seguiram` : null}/>
+            ))}
           </ul>
-        </section>
+        </VgCartao>
+
+        <VgCartao titulo="Churn" meta="30 dias" nota="O motivo vem da resposta do cancelamento.">
+          <p className="sa-vg-destaque"><b>{pctBr(CHURN.taxa)}</b><span>{CHURN.saidas} saídas em {CHURN.base} assinantes</span></p>
+          <ul className="sa-vg-barras">
+            {CHURN.motivo.map((m) => <VgBarra key={m.m} rotulo={m.m} valor={m.n} pct={m.n / CHURN.saidas * 100}/>)}
+          </ul>
+        </VgCartao>
+
+        <VgCartao titulo="Receita por pacote" meta="por mês" nota="Gratuitos e avulsos ficam fora do MRR.">
+          <p className="sa-vg-destaque"><b>{BRL(mrr)}</b><span>de {pagantes} pagantes</span></p>
+          <ul className="sa-vg-barras">
+            {pacotes.map((x) => (
+              <VgBarra key={x.id} rotulo={x.nome} valor={BRL(x.receita)} pct={mrr ? x.receita / mrr * 100 : 0}
+                nota={`${x.pagam} ${x.pagam === 1 ? "pagante" : "pagantes"} · ${Math.round(mrr ? x.receita / mrr * 100 : 0)}% da receita`}/>
+            ))}
+          </ul>
+        </VgCartao>
       </div>
 
       <section className="sa-card sa-card--wide">
         <header className="sa-card-h">
           <h2>Cadastros recentes</h2>
-          <button className="sa-link" onClick={() => window.__selectRoute?.("sa-negocios")}>Ver todos</button>
+          <button className="sa-link" onClick={() => ir("sa-negocios")}>Ver todos</button>
         </header>
-        <div className="os-table-wrap">
+        <div className="os-table-wrap sa-vg-tab">
           <table className="os-table sa-table">
             <thead><tr><th>Negócio</th><th>Dono</th><th>Pacote</th><th>Assinatura</th><th>Cadastro</th><th className="ta-r">MRR</th></tr></thead>
             <tbody>
-              {NEGOCIOS.slice().sort((a,b)=>b.id-a.id).slice(0,5).map((n) => (
+              {NEGOCIOS.slice().sort((a, b) => b.id - a.id).slice(0, 5).map((n) => (
                 <tr key={n.id}>
                   <td><div className="sa-biz"><b>{n.nome}</b><small>biz #{n.id} · {n.cidade}</small></div></td>
                   <td><span className="sa-dim">{n.dono}</span></td>
-                  <td><span className="sa-mono">{n.pacote}</span></td>
+                  <td><span className="sa-dim">{n.pacote}</span></td>
                   <td><SubBadge s={n.sub}/></td>
                   <td><span className="sa-dim">{n.criado}</span></td>
-                  <td className="ta-r"><span className="sa-mono">{n.mrr ? BRL(n.mrr) : "—"}</span></td>
+                  <td className="ta-r"><span className="sa-vg-val">{n.mrr ? BRL(n.mrr) : "—"}</span></td>
                 </tr>
               ))}
             </tbody>

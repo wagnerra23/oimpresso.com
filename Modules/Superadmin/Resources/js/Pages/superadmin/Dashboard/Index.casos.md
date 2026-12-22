@@ -10,6 +10,7 @@ revalidacao_2026_12_22: "A tela ganhou os números do hub /plataforma (UC-PLAHUB
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 revalidacao_2026_08_21: "O `.tsx` mudou: entrou `moduleNav` (o dropdown do menu do módulo ao lado do título) e a prop do subtítulo foi corrigida de `subtitle` para `description` — a errada era descartada pelo React, então o subtítulo NUNCA renderizou nesta tela. As duas são de CABEÇALHO: nenhum UC deste arquivo fala do header, e nenhum muda de veredito. O que muda é o pixel, e a baseline vem regerada no mesmo PR."
+revalidacao_2026_12_22_desenho: "O `.tsx` mudou de DESENHO: os quatro cards viraram uma faixa, o gráfico mostra o mês em português e mês zerado sem barra, e os cadastros ganharam etiqueta e o link Ver todos. Nenhuma prop, query ou cálculo mudou. UC-SADASH-09 e 10 nascem aqui; os outros não mudam de veredito."
 last_run_ci: "_pendente_ — o trio nasce nesta onda (SA-O1). O veredito por UC entra no manifesto quando a lane rodar no CI; até lá o Status é 🧪, nunca ✅."
 ---
 
@@ -196,6 +197,34 @@ Status: 🧪
 > Origem: 2026-12-22, [W]: o painel mostrava 0 associações e 1 associado ativo, que era da operadora.
 
 Teste: `UsabilidadeU2ContratoTest (U2-01)`
+
+Status: 🧪
+
+---
+
+## UC-SADASH-09 · A tendência fala português e não finge valor · `must`
+
+**Dado** a série mensal que o servidor manda com o mês em inglês (`Dec-2025`)
+**Quando** a Visão geral desenha o gráfico
+**Então** cada mês aparece em português, o ano aparece na primeira barra e em janeiro, mês com valor zero
+fica no eixo **sem** barra, e a série toda em zero é dita em texto.
+
+> Antes, todo mês zerado ganhava uma barra mínima: a série vazia parecia um valor constante.
+
+Teste: `tests/js/superadmin-visao-geral.test.tsx`
+
+Status: 🧪
+
+---
+
+## UC-SADASH-10 · Só ganha cor o número que pede ação · `should`
+
+**Dado** a faixa com os quatro números
+**Quando** há negócio sem assinatura
+**Então** só a nota desse número fica em cor de atenção; com zero, ela volta ao cinza.
+Os cadastros recentes mostram a situação em etiqueta e **Ver todos** leva à lista de clientes.
+
+Teste: `tests/js/superadmin-visao-geral.test.tsx`
 
 Status: 🧪
 

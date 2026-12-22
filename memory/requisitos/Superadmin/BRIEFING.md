@@ -31,7 +31,7 @@ O backoffice é **cross-tenant intencional** ([ADR 0093](../../decisions/0093-mu
 
 | Tela | Rota | Desde |
 |---|---|---|
-| `superadmin/Dashboard/Index` | `/superadmin` | SA-O1 |
+| `superadmin/Dashboard/Index` | `/superadmin` | SA-O1; faixa de números e tendência em português (2026-12-22) |
 | `superadmin/Negocios/Index` (Clientes: Office e online) + drawers Novo cliente e Adicionar assinatura | `/superadmin/business` (e `/plataforma/clientes`, que redireciona) | SA-O2; drawers #8714, #8733 (2026-10-05); lista única em 2026-12-22 |
 | `superadmin/Pacotes/Index` + drawer criar/editar | `/superadmin/packages` | SA-O4c; drawer #8725 (2026-10-05); lista de pacotes e contratos, busca, comparação de módulos e detalhe (2026-12-22) |
 | `superadmin/Assinaturas/Index` (aprovar · vencer · cancelar · vigência) | `/superadmin/superadmin-subscription` | SA-O4a/b |
