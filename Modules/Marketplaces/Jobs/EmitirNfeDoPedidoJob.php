@@ -7,9 +7,11 @@ namespace Modules\Marketplaces\Jobs;
 use App\BusinessLocation;
 use App\Transaction;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
@@ -31,12 +33,22 @@ use Throwable;
  * Venda que já tem NF-e 55 não é emitida de novo. Falha definitiva (motivo de `avaliar()`, nota
  * rejeitada ou exceção) é gravada no pedido (`mkt_orders.falha_*`, etapa `nfe`) sem dado pessoal;
  * exceção também leva o job a `failed_jobs`. Sem reprocesso automático (decisão B3 pendente).
+ *
+ * Uma nota por venda: o job é único por (empresa, venda) na fila e, antes de chamar a SEFAZ,
+ * reserva a emissão em `mkt_orders.nfe_reservada_em` com a linha do pedido travada
+ * (`lockForUpdate`), conferindo ali dentro se já existe NF-e 55 válida. A chamada à SEFAZ fica
+ * FORA da transação: segurar a trava durante ela, ou desfazer o registro da nota num rollback,
+ * seria pior do que o problema. A reserva vence em RESERVA_MINUTOS (job que morreu no meio).
  */
-class EmitirNfeDoPedidoJob implements ShouldQueue
+class EmitirNfeDoPedidoJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
     public int $tries = 1;
+
+    public int $uniqueFor = 900;
+
+    private const RESERVA_MINUTOS = 15;
 
     /** Motivos de `avaliar()` que não são falha do pedido: a nota nem devia sair por aqui. */
     private const SEM_FALHA = ['emissão automática desligada (marketplaces.nfe.automatica)', 'venda sem pedido de marketplace'];
@@ -46,6 +58,11 @@ class EmitirNfeDoPedidoJob implements ShouldQueue
 
     public function __construct(public int $businessId, public int $transactionId)
     {
+    }
+
+    public function uniqueId(): string
+    {
+        return $this->businessId.':'.$this->transactionId;
     }
 
     /** @return array{pode: bool, motivo: ?string, cfop: ?string, destinatario?: array<string, mixed>} */
@@ -121,17 +138,16 @@ class EmitirNfeDoPedidoJob implements ShouldQueue
             return;
         }
 
-        $jaTem = NfeEmissao::query()->where('business_id', $this->businessId)->where('transaction_id', $this->transactionId)
-            ->where('modelo', '55')->whereNotIn('status', self::STATUS_FALHA)->exists();
-        if ($jaTem) {
-            return;
-        }
-
         // SUPERADMIN: job sem sessão; empresa explícita na consulta.
         $venda = Transaction::withoutGlobalScopes()->where('business_id', $this->businessId)->where('id', $this->transactionId)->firstOrFail();
 
+        if (! $this->reservar()) {
+            return;
+        }
+
         try {
             $emissao = app(NfeService::class)->emitirParaTransaction($venda, '55', false, $avaliacao['destinatario'], $avaliacao['cfop']);
+            $this->liberar();
             Log::info('marketplaces: NF-e do pedido processada', [
                 'business_id' => $this->businessId,
                 'transaction_id' => $this->transactionId,
@@ -139,6 +155,7 @@ class EmitirNfeDoPedidoJob implements ShouldQueue
                 'cfop' => $avaliacao['cfop'],
             ]);
         } catch (Throwable $e) {
+            $this->liberar();
             // A mensagem do NfeService pode trazer dado do destinatário: no pedido e no log vai só
             // o nome da exceção; a pilha completa fica em failed_jobs. Na fila, `fail()` chama o
             // `failed()`; fora dela (chamada direta) chamamos nós.
@@ -156,6 +173,48 @@ class EmitirNfeDoPedidoJob implements ShouldQueue
         } else {
             $falhas->limparPorVenda($this->businessId, $this->transactionId, FalhaDoPedido::ETAPA_NFE);
         }
+    }
+
+    /**
+     * Reserva a emissão desta venda. Falso = já tem NF-e 55 válida, ou outro job está emitindo.
+     * A checagem e a reserva acontecem com a linha do pedido travada, numa transação curta.
+     */
+    private function reservar(): bool
+    {
+        return DB::transaction(function () {
+            // SUPERADMIN: job sem sessão; empresa explícita na consulta.
+            $pedido = PedidoMarketplace::withoutGlobalScopes()->where('business_id', $this->businessId)
+                ->where('transaction_id', $this->transactionId)->lockForUpdate()->first();
+            if ($pedido === null) {
+                return false;
+            }
+
+            $jaTem = NfeEmissao::query()->where('business_id', $this->businessId)->where('transaction_id', $this->transactionId)
+                ->where('modelo', '55')->whereNotIn('status', self::STATUS_FALHA)->exists();
+            $reservadaEm = $pedido->getAttribute('nfe_reservada_em');
+            $emCurso = $reservadaEm !== null && Carbon::parse($reservadaEm)->greaterThan(now()->subMinutes(self::RESERVA_MINUTOS));
+            if ($jaTem || $emCurso) {
+                Log::info('marketplaces: NF-e do pedido já emitida ou em emissão', [
+                    'business_id' => $this->businessId,
+                    'transaction_id' => $this->transactionId,
+                ]);
+
+                return false;
+            }
+
+            // SUPERADMIN: job sem sessão; empresa explícita na consulta (update direto, sem eventos do Model).
+            PedidoMarketplace::withoutGlobalScopes()->where('business_id', $this->businessId)->where('id', $pedido->id)
+                ->update(['nfe_reservada_em' => now()]);
+
+            return true;
+        });
+    }
+
+    private function liberar(): void
+    {
+        // SUPERADMIN: job sem sessão; empresa explícita na consulta.
+        PedidoMarketplace::withoutGlobalScopes()->where('business_id', $this->businessId)
+            ->where('transaction_id', $this->transactionId)->update(['nfe_reservada_em' => null]);
     }
 
     public function failed(Throwable $e): void
