@@ -10,6 +10,8 @@ use App\Utils\ContactUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use App\Variation;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Marketplaces\Entities\Anuncio;
 use Modules\Marketplaces\Entities\ContaVendedor;
@@ -29,7 +31,10 @@ use Throwable;
  *    a venda não é criada). São os dois caminhos independentes do mesmo número;
  *  - sem pagamento lançado: o Mercado Pago só libera o dinheiro dias depois (D6 da ADR 0439), então a
  *    venda nasce "a receber" e a baixa entra na conciliação (US-MKT-015);
- *  - frete e taxa do ML não entram na venda (ficam no pedido do marketplace).
+ *  - frete e taxa do ML não entram na venda (ficam no pedido do marketplace);
+ *  - nunca baixa "um produto qualquer": anúncio sem variação num produto com várias, ou SKU em
+ *    mais de um cadastro, recusa o pedido com o motivo (o pedido fica sem venda);
+ *  - a data da venda é a do pedido no ML, convertida para o fuso da empresa.
  *
  * Cliente: consumidor final da empresa (o ML esconde os dados do comprador). Tudo numa transação de
  * banco com o pedido travado: notificação repetida nunca cria duas vendas.
@@ -66,6 +71,9 @@ class PedidoParaVenda
             }
 
             $variacao = $this->variacao($businessId, $marketplaceId, $itemId, $sku);
+            if (is_string($variacao)) {
+                return $variacao;
+            }
             if ($variacao === null) {
                 return "item {$itemId} sem anúncio vinculado nem SKU conhecido";
             }
@@ -135,7 +143,7 @@ class PedidoParaVenda
                     'location_id' => (int) $local->id,
                     'status' => 'final',
                     'contact_id' => (int) $cliente->id,
-                    'transaction_date' => ($travado->date_created_external ?? now())->format('Y-m-d H:i:s'),
+                    'transaction_date' => $this->dataDaVenda($travado, $business)->format('Y-m-d H:i:s'),
                     'final_total' => $mapa['total'],
                     'discount_type' => 'fixed',
                     'discount_amount' => 0,
@@ -176,22 +184,62 @@ class PedidoParaVenda
         }
     }
 
-    private function variacao(int $businessId, int $marketplaceId, string $itemId, string $sku): ?Variation
+    /**
+     * Data da venda no fuso da empresa. O ML manda `date_created` com o deslocamento dele
+     * (ex.: 2026-10-26T10:00:00.000-04:00); a coluna `date_created_external` guarda só o relógio,
+     * sem o deslocamento. Por isso a fonte é o texto original do pedido, convertido para o fuso
+     * da empresa (o mesmo que o middleware Timezone aplica nas telas). Sem o texto, cai na coluna
+     * como está gravada e, sem ela, na hora atual no fuso da empresa.
+     */
+    private function dataDaVenda(PedidoMarketplace $pedido, Business $business): CarbonInterface
+    {
+        $fuso = (string) ($business->time_zone ?: config('app.timezone'));
+        $texto = (string) (((array) $pedido->raw_payload)['date_created'] ?? '');
+        if ($texto !== '') {
+            try {
+                return Carbon::parse($texto)->setTimezone($fuso);
+            } catch (Throwable) {
+                // texto fora do formato: segue para a coluna gravada
+            }
+        }
+
+        return $pedido->date_created_external ?? now()->setTimezone($fuso);
+    }
+
+    /**
+     * Variação a baixar, o motivo de recusa (escolha ambígua) ou null quando nada casa.
+     * Nunca escolhe "a primeira": anúncio sem variação só vale quando o produto tem UMA, e SKU
+     * só vale quando aponta para UM cadastro da empresa.
+     */
+    private function variacao(int $businessId, int $marketplaceId, string $itemId, string $sku): Variation|string|null
     {
         if ($itemId !== '') {
             // SUPERADMIN: roda dentro de job sem sessão; business_id explícito na consulta.
             $anuncio = Anuncio::withoutGlobalScopes()->where('business_id', $businessId)
                 ->where('marketplace_id', $marketplaceId)->where('item_id_external', $itemId)->first();
             if ($anuncio !== null) {
-                $id = $anuncio->variation_id ?: Variation::query()->where('product_id', $anuncio->product_id)->value('id');
+                $id = $anuncio->variation_id;
+                if (! $id) {
+                    $ids = Variation::query()->where('product_id', $anuncio->product_id)->orderBy('id')->limit(2)->pluck('id');
+                    if ($ids->count() > 1) {
+                        return "anúncio {$itemId} está ligado a um produto com mais de uma variação: escolha a variação no anúncio";
+                    }
+                    $id = $ids->first();
+                }
                 if ($id) {
                     return Variation::query()->with('product')->whereHas('product', fn ($q) => $q->where('business_id', $businessId))->find($id);
                 }
             }
         }
         if ($sku !== '') {
-            return Variation::query()->with('product')->where('sub_sku', $sku)
-                ->whereHas('product', fn ($q) => $q->where('business_id', $businessId))->first();
+            $achadas = Variation::query()->with('product')->where('sub_sku', $sku)
+                ->whereHas('product', fn ($q) => $q->where('business_id', $businessId))
+                ->orderBy('id')->limit(2)->get();
+            if ($achadas->count() > 1) {
+                return "SKU {$sku} está em mais de um cadastro de produto da empresa: deixe o SKU único ou vincule o anúncio";
+            }
+
+            return $achadas->first();
         }
 
         return null;
