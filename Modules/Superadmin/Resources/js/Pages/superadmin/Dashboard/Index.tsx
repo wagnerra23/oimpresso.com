@@ -6,7 +6,7 @@
 //
 // Visão geral da plataforma. Responde uma pergunta: "está crescendo ou vazando?".
 // Charter: ./Index.charter.md (draft) · Casos: ./Index.casos.md
-// Âncora de design: prototipo-ui/cowork/Wagner/superadmin-page.jsx → ViewVisao() (L599-757)
+// Âncora de design: prototipo-ui/cowork/Wagner/superadmin-page.jsx → ViewVisao()
 // RUNBOOK: memory/requisitos/Superadmin/RUNBOOK-dashboard.md
 //
 // Os blocos MRR, funil trial→pago, churn e receita por pacote NÃO estão aqui de propósito:
@@ -14,11 +14,13 @@
 // seria fabricar número (UC-SADASH-05). Entram na SA-O1b, com query real.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { Deferred, Link, router } from '@inertiajs/react';
 import { type ReactNode } from 'react';
+import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
+import { plural, tomDaAssinatura } from '../_components/assinatura';
 import SuperadminTabs from '../_components/SuperadminTabs';
 import NumerosDaPlataforma, { type ResumoDaPlataforma } from './_components/NumerosDaPlataforma';
 
@@ -73,37 +75,48 @@ const PERIODOS = [
 const brl = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-/** Plural PT-BR sem gambiarra de string (o charter cobra "1 negócio / 2 negócios"). */
-const plural = (n: number, sing: string, plur: string) => `${n} ${n === 1 ? sing : plur}`;
+const MESES: Record<string, string> = {
+  Jan: 'jan', Feb: 'fev', Mar: 'mar', Apr: 'abr', May: 'mai', Jun: 'jun',
+  Jul: 'jul', Aug: 'ago', Sep: 'set', Oct: 'out', Nov: 'nov', Dec: 'dez',
+};
 
-function Kpi({ valor, rotulo, nota, tom }: { valor: ReactNode; rotulo: string; nota: string; tom?: 'accent' | 'danger' | 'ok' }) {
-  const corValor =
-    tom === 'accent'
-      ? 'text-primary'
-      : tom === 'danger'
-        ? 'text-destructive'
-        : tom === 'ok'
-          ? 'text-emerald-600 dark:text-emerald-400'
-          : 'text-foreground';
+/** O servidor manda "Dec-2025"; a tela mostra "dez" e "2025". Rótulo fora do formato passa como veio. */
+function mesEmPortugues(rotulo: string): { mes: string; ano: string } {
+  const [mes = '', ano = ''] = rotulo.split('-');
+  return MESES[mes] ? { mes: MESES[mes], ano } : { mes: rotulo, ano: '' };
+}
 
+/** Uma célula da faixa de números. Só ganha cor o que pede ação. */
+function Kpi({ valor, rotulo, nota, atencao }: { valor: ReactNode; rotulo: string; nota: string; atencao?: boolean }) {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-1 p-4">
-        <span className={`text-2xl font-semibold leading-tight tabular-nums ${corValor}`}>{valor}</span>
-        <span className="text-xs text-muted-foreground">{rotulo}</span>
-        <span className="mt-0.5 text-[11px] text-muted-foreground">{nota}</span>
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-1.5 bg-card p-5">
+      <span className="text-sm text-muted-foreground">{rotulo}</span>
+      <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums">{valor}</span>
+      <span className={`text-xs ${atencao ? 'text-warning-fg' : 'text-muted-foreground'}`}>{nota}</span>
+    </div>
   );
 }
 
 function KpiEsqueleto() {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-2 p-4">
-        <Skeleton className="h-7 w-24" />
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-3 w-40" />
+    <div className="flex flex-col gap-2.5 bg-card p-5">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-7 w-24" />
+      <Skeleton className="h-3 w-40" />
+    </div>
+  );
+}
+
+/** Cartão com título à esquerda e o complemento (texto ou link) à direita. */
+function Cartao({ titulo, extra, children }: { titulo: string; extra?: ReactNode; children: ReactNode }) {
+  return (
+    <Card className="gap-0 overflow-hidden py-0">
+      <CardContent className="p-0">
+        <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b px-5 py-4">
+          <h2 className="text-sm font-semibold">{titulo}</h2>
+          {extra}
+        </header>
+        {children}
       </CardContent>
     </Card>
   );
@@ -140,21 +153,24 @@ function SuperadminDashboard({ periodo, janela, statsPeriodo, semAssinatura, mrr
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-muted-foreground">{janela.rotulo}</span>
+        <span className="text-xs text-muted-foreground">{janela.rotulo}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 px-6 pt-4 sm:grid-cols-2 lg:grid-cols-4" data-contract="superadmin.dashboard.kpis">
-        <Deferred data="statsPeriodo" fallback={<><KpiEsqueleto /><KpiEsqueleto /></>}>
-          <KpisDoPeriodo statsPeriodo={statsPeriodo} />
-        </Deferred>
+      <div className="px-6 pt-4" data-contract="superadmin.dashboard.kpis">
+        {/* Uma faixa só: o vão de 1px sobre o fundo de borda desenha as divisórias em qualquer largura. */}
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 xl:grid-cols-4">
+          <Deferred data="statsPeriodo" fallback={<><KpiEsqueleto /><KpiEsqueleto /></>}>
+            <KpisDoPeriodo statsPeriodo={statsPeriodo} />
+          </Deferred>
 
-        <Deferred data="semAssinatura" fallback={<KpiEsqueleto />}>
-          <KpiSemAssinatura semAssinatura={semAssinatura} />
-        </Deferred>
+          <Deferred data="semAssinatura" fallback={<KpiEsqueleto />}>
+            <KpiSemAssinatura semAssinatura={semAssinatura} />
+          </Deferred>
 
-        <Deferred data="mrr" fallback={<KpiEsqueleto />}>
-          <KpiMrr mrr={mrr} />
-        </Deferred>
+          <Deferred data="mrr" fallback={<KpiEsqueleto />}>
+            <KpiMrr mrr={mrr} />
+          </Deferred>
+        </div>
       </div>
 
       <div className="px-6 pt-4" data-contract="superadmin.dashboard.tendencia">
@@ -191,7 +207,7 @@ function KpisDoPeriodo({ statsPeriodo }: { statsPeriodo?: StatsPeriodo }) {
 
   return (
     <>
-      <Kpi valor={brl(receita)} rotulo="Novas assinaturas" nota="soma do valor contratado na janela" tom="accent" />
+      <Kpi valor={brl(receita)} rotulo="Novas assinaturas" nota="soma do valor contratado na janela" />
       <Kpi valor={cadastros} rotulo="Novos cadastros" nota="cadastro próprio + criados pelo superadmin" />
     </>
   );
@@ -200,7 +216,7 @@ function KpisDoPeriodo({ statsPeriodo }: { statsPeriodo?: StatsPeriodo }) {
 function KpiSemAssinatura({ semAssinatura }: { semAssinatura?: number }) {
   const n = Number(semAssinatura ?? 0);
 
-  return <Kpi valor={n} rotulo="Sem assinatura" nota="cadastrou e não assinou" tom="danger" />;
+  return <Kpi valor={n} rotulo="Sem assinatura" nota={n > 0 ? 'cadastraram e não assinaram' : 'todos os negócios já assinaram'} atencao={n > 0} />;
 }
 
 function KpiMrr({ mrr }: { mrr?: Mrr }) {
@@ -219,45 +235,58 @@ function KpiMrr({ mrr }: { mrr?: Mrr }) {
         (canceladas > 0 ? ` · ${canceladas} cancelada${canceladas === 1 ? '' : 's'} em 30 dias` : '')
       : 'nenhuma assinatura ativa na cobrança recorrente';
 
-  return <Kpi valor={brl(valor)} rotulo="Receita recorrente (MRR)" nota={nota} tom={valor > 0 ? 'ok' : undefined} />;
+  return <Kpi valor={brl(valor)} rotulo="Receita recorrente (MRR)" nota={nota} atencao={indisponivel} />;
 }
 
 function Tendencia({ tendencia }: { tendencia?: PontoTendencia[] }) {
   const serie = tendencia ?? [];
   const max = serie.reduce((a, p) => Math.max(a, p.value), 0);
-  const ultimo = serie.length ? serie[serie.length - 1] : null;
+  const ultimo = serie.at(-1);
+  const nomeCompleto = (p: PontoTendencia) => {
+    const { mes, ano } = mesEmPortugues(p.label);
+    return ano ? `${mes}/${ano}` : mes;
+  };
+
+  // Série toda em zero é dita em texto: barra mínima igual em todo mês parece valor constante.
+  const resumo = !ultimo
+    ? 'sem dado no período'
+    : max > 0
+      ? `${brl(ultimo.value)} em ${nomeCompleto(ultimo)}`
+      : `nenhum valor registrado em ${plural(serie.length, 'mês', 'meses')}`;
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <header className="flex items-baseline justify-between gap-3 border-b px-4 py-3.5">
-          <h2 className="text-sm font-semibold">Tendência mensal de assinaturas</h2>
-          <span className="text-[11px] text-muted-foreground">
-            {serie.length ? `últimos ${plural(serie.length, 'mês', 'meses')}` : 'sem dado no período'}
-            {ultimo ? ` · ${brl(ultimo.value)} em ${ultimo.label}` : ''}
-          </span>
-        </header>
-
-        {serie.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            Nenhuma assinatura registrada nos últimos 12 meses.
-          </p>
-        ) : (
-          <div className="flex h-44 items-end gap-2.5 px-4 pb-2 pt-4">
-            {serie.map((p, i) => (
-              <div key={p.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <div
-                  className={'w-full max-w-[34px] rounded-t ' + (i === serie.length - 1 ? 'bg-primary' : 'bg-primary/25')}
-                  style={{ height: max > 0 ? `${Math.max((p.value / max) * 100, 2)}%` : '2%' }}
-                  title={`${p.label}: ${brl(p.value)}`}
-                />
-                <span className="text-[10.5px] text-muted-foreground">{p.label}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <Cartao titulo="Tendência mensal de assinaturas" extra={<span className="text-xs text-muted-foreground">{resumo}</span>}>
+      {serie.length === 0 ? (
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+          Nenhuma assinatura registrada nos últimos 12 meses.
+        </p>
+      ) : (
+        <ol className={`flex items-stretch px-5 pb-4 pt-6 ${max > 0 ? 'h-60' : 'h-32'}`}>
+          {serie.map((p, i) => {
+            const { mes, ano } = mesEmPortugues(p.label);
+            const atual = i === serie.length - 1;
+            return (
+              <li key={p.label} className="flex min-w-0 flex-1 flex-col items-center gap-2" title={`${nomeCompleto(p)}: ${brl(p.value)}`}>
+                <span className="sr-only">{`${nomeCompleto(p)}: ${brl(p.value)}`}</span>
+                <div aria-hidden="true" className="flex w-full flex-1 items-end justify-center border-b px-0.5 sm:px-1.5">
+                  {p.value > 0 && (
+                    <div
+                      className={`w-full max-w-12 rounded-t-md ${atual ? 'bg-primary' : 'bg-primary/30'}`}
+                      style={{ height: `${Math.max((p.value / max) * 100, 2)}%` }}
+                    />
+                  )}
+                </div>
+                <span aria-hidden="true" className={`text-center text-xs leading-tight ${atual ? 'font-semibold' : 'text-muted-foreground'}`}>
+                  {mes}
+                  {/* O ano aparece na primeira barra e na virada: a série tem o mesmo mês nas duas pontas. */}
+                  <span className="hidden h-4 font-normal text-muted-foreground sm:block">{i === 0 || mes === 'jan' ? ano : ''}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Cartao>
   );
 }
 
@@ -265,42 +294,38 @@ function Recentes({ recentes }: { recentes?: NegocioRecente[] }) {
   const linhas = recentes ?? [];
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <header className="flex items-baseline justify-between gap-3 border-b px-4 py-3.5">
-          <h2 className="text-sm font-semibold">Cadastros recentes</h2>
-          <span className="text-[11px] text-muted-foreground">{plural(linhas.length, 'negócio', 'negócios')}</span>
-        </header>
-
-        {linhas.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">Nenhum negócio cadastrado ainda.</p>
-        ) : (
-          <table className="w-full text-sm">
+    <Cartao
+      titulo="Cadastros recentes"
+      extra={<Link href="/superadmin/business" className="text-xs font-medium text-primary hover:underline">Ver todos</Link>}
+    >
+      {linhas.length === 0 ? (
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">Nenhum negócio cadastrado ainda.</p>
+      ) : (
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-md text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Negócio</th>
-                <th className="px-4 py-2 font-medium">Assinatura</th>
-                <th className="px-4 py-2 font-medium">Cadastro</th>
+              <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+                <th scope="col" className="px-5 py-2.5 font-medium">Negócio</th>
+                <th scope="col" className="px-5 py-2.5 font-medium">Assinatura</th>
+                <th scope="col" className="px-5 py-2.5 text-right font-medium">Cadastro</th>
               </tr>
             </thead>
             <tbody>
               {linhas.map((n) => (
                 <tr key={n.id} className="border-b last:border-0">
-                  <td className="px-4 py-2.5">
-                    <div className="flex flex-col">
-                      <span className="font-medium">{n.nome}</span>
-                      <span className="text-[11px] text-muted-foreground">negócio #{n.id}</span>
-                    </div>
+                  <td className="px-5 py-3">
+                    <span className="block font-medium">{n.nome}</span>
+                    <span className="block text-xs text-muted-foreground">negócio #{n.id}</span>
                   </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{n.assinatura}</td>
-                  <td className="px-4 py-2.5 tabular-nums text-muted-foreground">{n.criado}</td>
+                  <td className="px-5 py-3"><Badge variant={tomDaAssinatura(n.assinatura)}>{n.assinatura}</Badge></td>
+                  <td className="px-5 py-3 text-right tabular-nums text-muted-foreground">{n.criado}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </Cartao>
   );
 }
 
