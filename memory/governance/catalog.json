@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1450,
-    "edges": 1962,
+    "nodes": 1454,
+    "edges": 1967,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 886,
+      "component": 890,
       "api": 133
     },
     "by_edge_type": {
@@ -42,8 +42,8 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 895,
-      "dependsOn": 247,
+      "hasComponent": 899,
+      "dependsOn": 248,
       "delegatesTo": 198,
       "migratesTo": 1,
       "supersedes": 27,
@@ -8323,14 +8323,14 @@
       "type": "component",
       "module": "VozDoCliente",
       "name": "Database/Migrations",
-      "desc": "tabela voz_sinais"
+      "desc": "tabelas voz_sinais (tipo e tela desde 2026_12_02) e voz_sinal_movimentos"
     },
     {
       "id": "component:VozDoCliente/DataController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "DataController",
-      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar)"
+      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
     },
     {
       "id": "component:VozDoCliente/Entities/Sinal",
@@ -8340,6 +8340,13 @@
       "desc": "global scope business_id Tier 0 + dedup por hash + limiar de triagem"
     },
     {
+      "id": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Entities/SinalMovimento",
+      "desc": "histórico do chamado (quem, quando, motivo), append-only"
+    },
+    {
       "id": "component:VozDoCliente/InstallController",
       "type": "component",
       "module": "VozDoCliente",
@@ -8347,11 +8354,32 @@
       "desc": "instalação 1-clique (ADR 0024)"
     },
     {
+      "id": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Listeners/AcompanharTarefaDoChamado",
+      "desc": "ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
+    },
+    {
+      "id": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/AbrirChamado",
+      "desc": "porta de entrada do chamado"
+    },
+    {
+      "id": "component:VozDoCliente/Services/TriarChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/TriarChamado",
+      "desc": "aceitar, fechar, reabrir e acompanhar o trabalho; cria a tarefa pelo TaskCrudService da Jana"
+    },
+    {
       "id": "component:VozDoCliente/SinalController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "SinalController",
-      "desc": "grava o sinal (store) e mostra a caixa de triagem (index)"
+      "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -9409,7 +9437,7 @@
       "id": "module:VozDoCliente",
       "type": "module",
       "module": "VozDoCliente",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. Hoje entrega só isso — a caixa é leitura sem ação de triagem, o roteamento por módulo não está ligado, e ainda não existe chamador do endpoint de gravação no frontend.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -23195,6 +23223,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Database/Migrations",
       "type": "hasComponent",
       "source": "contains"
@@ -23213,7 +23247,31 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/TriarChamado",
       "type": "hasComponent",
       "source": "contains"
     },
