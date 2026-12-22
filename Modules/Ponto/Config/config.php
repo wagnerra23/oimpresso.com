@@ -78,6 +78,15 @@ return [
         'anexo_disk' => 'arquivos',
     ],
 
+    /*
+    | AFD original importado (CPF/PIS + batidas de todos — LGPD Art. 46). Mesmo critério do
+    | comprovante acima: nunca o `local` (public/uploads). Download só pela rota com
+    | `ponto.importacoes.manage` — UC-IMPCRE-04. Arquivos antigos: `ponto:afd-mover-privado`.
+    */
+    'importacoes' => [
+        'afd_disk' => 'arquivos',
+    ],
+
     'afd' => [
         'encoding'               => 'ISO-8859-1',
         'max_filesize_mb'        => 50,
