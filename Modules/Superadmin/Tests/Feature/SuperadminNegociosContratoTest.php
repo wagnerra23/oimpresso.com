@@ -556,6 +556,11 @@ it('UC-SANEG-18 · o filtro de contrato e do sistema do cliente: licenca no Offi
 
 it('UC-SANEG-19 · o cadastro novo grava se o cliente e do Office ou do online', function () {
     negSuperadmin();
+    // Permissões que a empresa nova dá ao papel Caixa (BusinessUtil::newBusinessDefaultResources).
+    // Em produção vêm do seeder e da migration do caixa; o seed do CI não cria as duas do caixa.
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+    }
     foreach (['office' => 1, 'online' => 0] as $sistema => $marca) {
         DB::beginTransaction();
         try {

@@ -80,7 +80,9 @@ it('US-CONN-021 · venda da 98 avisa só o destino da 98, uma vez, sem dado pess
         ->and((int) $entregas[0]->business_id)->toBe($this->b98);
 
     $dados = $entregas[0]->payload['dados'];
-    expect(array_keys($dados))->toBe(['venda_id', 'numero', 'data', 'total', 'situacao_pagamento', 'local_id'])
+    // Conjunto exato, sem ordem: a coluna JSON do MySQL não preserva a ordem das chaves.
+    // Chave a mais ou a menos reprova (proteção contra dado pessoal no webhook).
+    expect(array_keys($dados))->toEqualCanonicalizing(['venda_id', 'numero', 'data', 'total', 'situacao_pagamento', 'local_id'])
         ->and($dados['venda_id'])->toBe(990001);
 
     Queue::assertPushed(EnviarWebhookSaidaJob::class, 1);
