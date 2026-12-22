@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
+
+> ⚠️ **2026-12-22 (G-6) — mudou comportamento.** O botão "Nova conversa" do menu passa a abrir o diálogo (UC-CXU-30, novo).
+> Só o UC-CXU-30 foi executado (vitest local). Os UCs anteriores não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -304,6 +307,13 @@ last_run: "2026-12-21"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — os 2 casos `UC-CXU-29 · …`.
 - **Regressão que defende:** backfill em produção só com o sim do [W] (pedido 2026-12-21). Se o modo novo entrasse no agendamento semanal, o backfill rodaria sozinho no domingo.
 - **Status: 🧪** — CT 100 MySQL 2026-12-21. **Não rodado em produção.** Estimativa só-leitura de 2026-12-21 no business 1: 39 conversas ligariam (11 delas com empate).
+
+## UC-CXU-30 · O botão "Nova conversa" do menu abre o diálogo de nova conversa
+- **Persona:** atendente que está em outra tela e quer falar com um cliente agora.
+- **Aceite:** Dado o botão "Nova conversa" do menu Atendimento, que leva a `/atendimento?new=1` · Quando a Caixa abre · Então o diálogo "Nova conversa" já vem aberto; Quando fecho o diálogo · Então o `new` sai da URL (os outros filtros ficam) e recarregar a página não o reabre; Dado a Caixa sem `new=1` · Então o diálogo fica fechado até eu clicar em "+ Nova conversa".
+- **Teste:** `tests/js/caixa-unificada-nova-conversa-url.test.tsx` — os 3 casos `UC-CXU-30 · …`.
+- **Regressão que defende:** até 2026-12-22 o menu mandava `?new=1` e nenhum código lia o parâmetro: o botão principal do módulo só abria a lista (auditoria Whatsapp, lote 4).
+- **Status: 🧪** — vitest local 2026-12-22.
 
 ---
 
