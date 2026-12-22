@@ -51,26 +51,7 @@ const FER = [
   { id:6, nome:"Corpus Christi",          ini:"2026-06-04", fim:"2026-06-05", local:null,            nota:"Emenda de sexta aprovada." },
 ];
 
-// ── Turnos (essentials_shifts: type fixed_shift|flexible_shift · holidays[] · auto clock-out) ──
-const TUR = [
-  { id:1, nome:"Turno A", tipo:"fixed_shift",    ini:"08:00", fim:"17:00", folgas:["saturday","sunday"], autoOut:true,  autoOutAs:"17:30", pessoas:3 },
-  { id:2, nome:"Turno B", tipo:"fixed_shift",    ini:"13:00", fim:"22:00", folgas:["sunday"],            autoOut:true,  autoOutAs:"22:30", pessoas:2 },
-  { id:3, nome:"Flexível", tipo:"flexible_shift", ini:null,   fim:null,    folgas:["sunday"],            autoOut:false, autoOutAs:null,    pessoas:2 },
-];
-
-// ── Presença web (essentials_attendances: clock_in/out_time · note · ip · location · shift) ──
-const PRE = [
-  { id:1, emp:"e-1", data:"2026-08-21", ent:"07:58", sai:null,    turno:"Turno A", ip:"189.4.22.10",  local:"Matriz — portaria", nEnt:"", nSai:"" },
-  { id:2, emp:"e-3", data:"2026-08-21", ent:"08:12", sai:null,    turno:"Turno A", ip:"189.4.22.14",  local:"Matriz — sala fin.", nEnt:"Trânsito na Marginal.", nSai:"" },
-  { id:3, emp:"e-7", data:"2026-08-21", ent:"08:05", sai:"12:00", turno:"Turno A", ip:"189.4.22.31",  local:"Matriz", nEnt:"", nSai:"Saída para prova (licença pendente)." },
-  { id:4, emp:"e-4", data:"2026-08-21", ent:"13:02", sai:null,    turno:"Turno B", ip:"189.4.22.44",  local:"Matriz — impressão", nEnt:"", nSai:"" },
-  { id:5, emp:"e-1", data:"2026-08-20", ent:"08:01", sai:"17:04", turno:"Turno A", ip:"189.4.22.10",  local:"Matriz", nEnt:"", nSai:"" },
-  { id:6, emp:"e-4", data:"2026-08-20", ent:"13:00", sai:"22:11", turno:"Turno B", ip:"189.4.22.44",  local:"Matriz", nEnt:"", nSai:"Fechou tiragem do painel." },
-  { id:7, emp:"e-6", data:"2026-08-20", ent:"13:20", sai:"22:00", turno:"Turno B", ip:"201.9.14.7",   local:"Filial Norte", nEnt:"Atraso — ônibus.", nSai:"" },
-  { id:8, emp:"e-5", data:"2026-08-20", ent:"10:15", sai:"19:40", turno:"Flexível", ip:"189.4.22.55", local:"", nEnt:"", nSai:"" },
-  { id:9, emp:"e-3", data:"2026-08-19", ent:"08:00", sai:"17:00", turno:"Turno A", ip:"189.4.22.14",  local:"Matriz", nEnt:"", nSai:"" },
-  { id:10, emp:"e-1", data:"2026-08-19", ent:"08:03", sai:null,   turno:"Turno A", ip:"189.4.22.10",  local:"Matriz", nEnt:"", nSai:"" },
-];
+// Turnos e Presença saíram do HRM: escala e jornada são do Ponto (D1 2026-09-05 · D4 2026-09-29).
 
 // ── Ganhos e deduções recorrentes (essentials_allowance_and_deductions) ──
 const GD = [
@@ -144,6 +125,11 @@ const ESTADOS = { normal:"Com dados", primeira:"Primeira vez", demo:"Demonstraç
 const ST_LIC = { pending:{ l:"Pendente", t:"warn" }, approved:{ l:"Aprovada", t:"ok" }, cancelled:{ l:"Cancelada", t:"danger" } };
 const ST_PAG = { paid:{ l:"Pago", t:"ok" }, partial:{ l:"Parcial", t:"warn" }, due:{ l:"A pagar", t:"danger" } };
 
+// "Hoje" do protótipo — fonte única. Os dados de exemplo são de agosto/2026; mudar aqui move a tela inteira.
+const HOJE = "2026-08-21";
+const somaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const competencia = (iso = HOJE) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const agora = () => { const d = new Date(); return `${HOJE.slice(8, 10)}/${HOJE.slice(5, 7)}/${HOJE.slice(0, 4)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const dias = (ini, fim) => Math.round((new Date(fim) - new Date(ini)) / 86400000) + 1;
 // Concordância: frase inteira por quantidade — nunca concatenar rótulo de enum com contagem
 const plural = (n, um, muitos) => n === 1 ? um : muitos.replace("{n}", n);
@@ -151,5 +137,5 @@ const dt = (iso) => { if (!iso) return "—"; const [a, m, d] = iso.split("-"); 
 const emp = (id) => EMP.find((e) => e.id === id) || { nome:"—", cargo:"—", setor:"—" };
 const totalFolha = (f) => f.base + f.ganhos.reduce((s, g) => s + g[1], 0) - f.deducoes.reduce((s, d) => s + d[1], 0);
 
-window.HRM = { EMP, TIPOS, LIC, FER, TUR, PRE, GD, LOTES, FOLHA, METAS, REALIZADO, CFG, ACHADOS, DIA, PAPEIS, ESTADOS, ST_LIC, ST_PAG, brl, dias, dt, emp, totalFolha, plural };
+window.HRM = { HOJE, somaDias, competencia, agora, EMP, TIPOS, LIC, FER, GD, LOTES, FOLHA, METAS, REALIZADO, CFG, ACHADOS, DIA, PAPEIS, ESTADOS, ST_LIC, ST_PAG, brl, dias, dt, emp, totalFolha, plural };
 })();

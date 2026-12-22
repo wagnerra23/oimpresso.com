@@ -7,7 +7,7 @@ const { useState, useMemo, useRef } = React;
 const H = window.HRM;
 const U = window.HrmUI;
 const F = window.HrmForms;
-const { Badge, Card, Row, Seg, Nota, Kpis, Busca, Drawer, Sec, KV, Campo, Escolha, Periodo, Grafico, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist } = U;
+const { Badge, Card, Row, Seg, Nota, Kpis, Busca, Drawer, Sec, KV, Campo, Escolha, Periodo, Grafico, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Confirmar, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist } = U;
 const ds = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 
 
@@ -30,8 +30,9 @@ function Folha() {
   const ST_LOTE = { draft:{ l:"Rascunho", t:"muted" }, final:{ l:"Fechada", t:"accent" } };
 
   const aPagar = folha.filter((f) => f.pagamento !== "paid").reduce((s, f) => s + H.totalFolha(f), 0);
-  const bruto = folha.filter((f) => f.mes === "08/2026").reduce((s, f) => s + H.totalFolha(f), 0);
-  const serie = useMemo(() => ["07/2026", "08/2026"].map((m) => ({ label:m, value:folha.filter((f) => f.mes === m).reduce((s, f) => s + H.totalFolha(f), 0) })), [folha]);
+  const comp = H.competencia();
+  const bruto = folha.filter((f) => f.mes === comp).reduce((s, f) => s + H.totalFolha(f), 0);
+  const serie = useMemo(() => [...new Set(folha.map((f) => f.mes))].sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b)).map((m) => ({ label:m, value:folha.filter((f) => f.mes === m).reduce((s, f) => s + H.totalFolha(f), 0) })), [folha]);
   const pg = usePagina(folha, 10);
 
   const gerarLote = ({ comp, local, quem }) => {
@@ -45,14 +46,14 @@ function Folha() {
     setGerar(false);
     setAviso(H.plural(novos.length, `1 contracheque gerado em rascunho para ${comp}.`, `{n} contracheques gerados em rascunho para ${comp}.`));
   };
-  const fecharLote = (l) => {
-    if (!window.confirm(`Fechar a folha ${l.mes}?\nDepois de fechada não dá para excluir o lote — só lançar pagamento. Cada colaborador recebe a notificação.`)) return;
+  const [confirma, setConfirma] = useState(null); // { acao:"fechar"|"excluir", l }
+  const fecharLote = (l) => setConfirma({ acao:"fechar", l });
+  const excluirLote = (l) => { if (l.status === "draft") setConfirma({ acao:"excluir", l }); };
+  const fechar = (l) => {
     setLotes((ls) => ls.map((x) => x.id === l.id ? { ...x, status:"final" } : x));
     setAviso(H.plural(l.itens, `Folha ${l.mes} fechada — 1 colaborador notificado.`, `Folha ${l.mes} fechada — {n} colaboradores notificados.`));
   };
-  const excluirLote = (l) => {
-    if (l.status !== "draft") return;
-    if (!window.confirm(`Excluir o lote ${l.nome}?\nOs ${l.itens} contracheques em rascunho são apagados.`)) return;
+  const excluir = (l) => {
     setLotes((ls) => ls.filter((x) => x.id !== l.id));
     setFolha((fs) => fs.filter((f) => f.lote !== l.id));
     setAviso("Lote em rascunho excluído.");
@@ -110,7 +111,7 @@ function Folha() {
         <div className="os-table-wrap"><table className="os-table">
           <thead><tr><th scope="col">Ref.</th><th scope="col">Colaborador</th><th scope="col">Competência</th><th scope="col" className="hrm-num">Base</th><th scope="col" className="hrm-num">Ganhos</th><th scope="col" className="hrm-num">Deduções</th><th scope="col" className="hrm-num">Líquido</th><th scope="col">Pagamento</th></tr></thead>
           <tbody>{pg.fatia.map((f) => { const e = H.emp(f.emp); const g = f.ganhos.reduce((s, x) => s + x[1], 0); const d = f.deducoes.reduce((s, x) => s + x[1], 0); return (
-            <tr key={f.id} onClick={() => setSel(f)} style={{ cursor:"pointer" }}>
+            <tr key={f.id} onClick={() => setSel(f)} style={{ cursor:"pointer" }} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setSel(f); } }}>
               <td className="hrm-mono">{f.ref}</td>
               <td><div className="hrm-name">{e.nome}</div><div className="hrm-meta">{e.cargo} · {e.setor}</div></td>
               <td className="hrm-mono">{f.mes}</td>
@@ -143,26 +144,32 @@ function Folha() {
 
       {sub === "custo" && A.pode("gerir_folha") && (() => {
         const porSetor = {};
-        folha.filter((f) => f.mes === "08/2026").forEach((f) => { const s = H.emp(f.emp).setor; porSetor[s] = (porSetor[s] || 0) + H.totalFolha(f); });
+        folha.filter((f) => f.mes === comp).forEach((f) => { const s = H.emp(f.emp).setor; porSetor[s] = (porSetor[s] || 0) + H.totalFolha(f); });
         const setores = Object.entries(porSetor).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
         const ganhos = {};
-        folha.filter((f) => f.mes === "08/2026").forEach((f) => f.ganhos.forEach(([k, v]) => { ganhos[k] = (ganhos[k] || 0) + v; }));
+        folha.filter((f) => f.mes === comp).forEach((f) => f.ganhos.forEach(([k, v]) => { ganhos[k] = (ganhos[k] || 0) + v; }));
         return (
           <div className="hrm-grid">
             <Card title="Folha gerencial por competência" sub="Líquido dos contracheques, sem encargos.">
               <Grafico tipo="bar" dados={serie} altura={130} formata={(v) => A.din(v)} destacaUltimo/>
               <div className="hrm-list" style={{ marginTop:8 }}>{serie.map((s) => <Row key={s.label} t={s.label} v={A.din(s.value)}/>)}</div>
             </Card>
-            <Card title="Custo por setor" aside="08/2026">
+            <Card title="Custo por setor" aside={comp}>
               <Grafico tipo="bar" dados={setores} altura={130} formata={(v) => A.din(v)}/>
               <div className="hrm-list" style={{ marginTop:8 }}>{setores.map((s) => <Row key={s.label} t={s.label} v={A.din(s.value)}/>)}</div>
             </Card>
-            <Card title="Composição dos ganhos" aside="08/2026" sub="Onde o valor acima de salário base é gerado.">
+            <Card title="Composição dos ganhos" aside={comp} sub="Onde o valor acima de salário base é gerado.">
               <div className="hrm-list">{Object.entries(ganhos).sort((a, b) => b[1] - a[1]).map(([k, v]) => <Row key={k} t={k} v={A.din(v)}/>)}</div>
             </Card>
           </div>);
       })()}
 
+      {confirma && <Confirmar titulo={confirma.acao === "fechar" ? `Fechar a folha ${confirma.l.mes}?` : "Excluir lote em rascunho?"} sub={confirma.l.nome}
+        rotulo={confirma.acao === "fechar" ? "Fechar folha" : "Excluir lote"} onConfirmar={() => (confirma.acao === "fechar" ? fechar : excluir)(confirma.l)} onClose={() => setConfirma(null)}>
+        <p className="hrm-achado-d">{confirma.acao === "fechar"
+          ? "Depois de fechada não dá para excluir o lote, só lançar pagamento. Cada colaborador recebe a notificação."
+          : H.plural(confirma.l.itens, "O contracheque em rascunho é apagado. Não dá para desfazer.", "Os {n} contracheques em rascunho são apagados. Não dá para desfazer.")}</p>
+      </Confirmar>}
       {gerar && <F.FormFolha onClose={() => setGerar(false)} onGerar={gerarLote}/>}
       {pagar && <F.FormPagamento lote={pagar} onClose={() => setPagar(null)} onPagar={lancar}/>}
 

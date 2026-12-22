@@ -36,12 +36,12 @@ function Painel({ lic }) {
     H.EMP.forEach((e) => { m[e.setor] = (m[e.setor] || 0) + 1; });
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, []);
-  const proximos = H.FER.filter((f) => f.ini >= "2026-08-21").sort((a, b) => a.ini.localeCompare(b.ini)).slice(0, 4);
+  const proximos = H.FER.filter((f) => f.ini >= H.HOJE).sort((a, b) => a.ini.localeCompare(b.ini)).slice(0, 4);
 
   // O3 — fila: o que precisa de decisão humana, com o motivo e para onde ir
   const fila = [
     ...(A.pode("aprovar") ? pend : []).map((l) => ({
-      id:"lic" + l.id, urg:l.ini <= "2026-08-28",
+      id:"lic" + l.id, urg:l.ini <= H.somaDias(H.HOJE, 7),
       t:`Licença de ${H.emp(l.emp).nome} sem resposta`,
       s:`${tipoNome(l.tipo)} · começa em ${H.dt(l.ini)} · ${H.plural(H.dias(l.ini, l.fim), "1 dia", "{n} dias")}`,
       go:"hrm-licencas", cta:"Analisar",
@@ -69,7 +69,7 @@ function Painel({ lic }) {
   return (
     <>
       <Kpis items={[
-        ...(verTodos ? [{ l:"Colaboradores", v:H.EMP.length, sub:`${porSetor.length} setores`, tone:"info" }] : []),
+        ...(verTodos ? [{ l:"Colaboradores", v:A.dados.emp.length, sub:`${porSetor.length} setores`, tone:"info" }] : []),
         { l:verTodos ? "Licenças pendentes" : "Minhas licenças pendentes", v:pend.length, sub:"esperando aprovação", tone:pend.length ? "warning" : "default" },
         ...(verTodos ? [{ l:"Presença de hoje", v:"—", sub:"a jornada é do Ponto" }] : []),
       ]}/>
@@ -82,7 +82,7 @@ function Painel({ lic }) {
                 <span className="hrm-row-l"><span className="hrm-row-t">{f.urg && <i className="hrm-dot"></i>}{f.t}</span><span className="hrm-row-s">{f.s}</span></span>
                 <span className="hrm-row-v"><button className="os-btn ghost" onClick={() => window.__go && window.__go(f.go)}>{f.cta}</button></span>
               </div>))}
-            {!fila.length && <Vazio variante="done" titulo="Nada esperando decisão" desc="Licenças respondidas, marcações fechadas e folha paga."/>}
+            {!fila.length && <Vazio variante="done" titulo="Nada esperando decisão" desc="Licenças respondidas e metas definidas. Marcações ficam no Ponto."/>}
           </div>
         </Card>
 
@@ -91,7 +91,7 @@ function Painel({ lic }) {
             {minhas.map((l) => (
               <div className="hrm-row" key={l.id}>
                 <span className="hrm-row-l">
-                  <span className="hrm-row-t">{H.dt(l.ini)} – {H.dt(l.fim)} <span className="hrm-meta">({H.dias(l.ini, l.fim)} dia{H.dias(l.ini, l.fim) > 1 ? "s" : ""})</span></span>
+                  <span className="hrm-row-t">{H.dt(l.ini)} – {H.dt(l.fim)} <span className="hrm-meta">({H.plural(H.dias(l.ini, l.fim), "1 dia", "{n} dias")})</span></span>
                   <span className="hrm-row-s">{tipoNome(l.tipo)}</span>
                 </span>
                 <Badge tone={H.ST_LIC[l.status].t}>{H.ST_LIC[l.status].l}</Badge>
@@ -168,7 +168,8 @@ function Licencas({ lic, setLic }) {
     return [l.ref, H.emp(l.emp).nome, tipoNome(l.tipo)].join(" ").toLowerCase().includes(q.toLowerCase());
   });
   const pg = usePagina(filtradas, 8);
-  const diasMes = lic.filter((l) => l.status === "approved" && l.ini >= "2026-08-01").reduce((s, l) => s + H.dias(l.ini, l.fim), 0);
+  const mesRef = H.HOJE.slice(0, 7);
+  const diasMes = lic.filter((l) => l.status === "approved" && l.ini.slice(0, 7) === mesRef).reduce((s, l) => s + H.dias(l.ini, l.fim), 0);
 
   const mudar = (ids, status) => {
     setLic((ls) => ls.map((x) => ids.includes(x.id) ? { ...x, status } : x));
@@ -210,7 +211,7 @@ function Licencas({ lic, setLic }) {
   const rows = pg.fatia.map((l) => {
     const e = H.emp(l.emp);
     return {
-      id:String(l.id), raw:l, state:l.status === "pending" && l.ini <= "2026-08-28" ? "urgent" : l.status === "cancelled" ? "archived" : undefined,
+      id:String(l.id), raw:l, state:l.status === "pending" && l.ini <= H.somaDias(H.HOJE, 7) ? "urgent" : l.status === "cancelled" ? "archived" : undefined,
       cells:{
         ref:<span className="hrm-mono">{l.ref}</span>,
         tipo:tipoNome(l.tipo),
@@ -232,7 +233,7 @@ function Licencas({ lic, setLic }) {
       <Kpis items={[
         { l:A.pode("ver_todos") ? "Pendentes" : "Minhas pendentes", v:visiveis.filter((l) => l.status === "pending").length, sub:A.pode("aprovar") ? "aprovar ou cancelar" : "esperando o RH", tone:"warning" },
         { l:"Aprovadas", v:visiveis.filter((l) => l.status === "approved").length, sub:"no período carregado", tone:"success" },
-        { l:"Dias de licença em agosto", v:diasMes, sub:"soma dos períodos aprovados" },
+        { l:`Dias de licença em ${H.competencia()}`, v:diasMes, sub:"soma dos períodos aprovados" },
         { l:"Tipos cadastrados", v:A.dados.tipos.length, sub:"com limite por ano ou mês" },
       ]}/>
 
@@ -308,7 +309,7 @@ function Licencas({ lic, setLic }) {
 
       <Bulk n={marcadas.length} rotulo="licenças selecionadas" onFechar={() => setMarcadas([])} acoes={[
         { label:"Aprovar", onClick:() => mudar(marcadas, "approved") },
-        { label:"Cancelar licenças", tone:"danger", onClick:() => { if (window.confirm(H.plural(marcadas.length, "Cancelar esta licença?\nO colaborador recebe a notificação da mudança.", "Cancelar {n} licenças?\nCada colaborador recebe a notificação da mudança."))) mudar(marcadas, "cancelled"); } },
+        { label:"Cancelar licenças", tone:"danger", onClick:() => setCancelar(marcadas) },
       ]}/>
 
       {cancelar && <Confirmar titulo={H.plural(cancelar.length, "Cancelar esta licença?", "Cancelar {n} licenças?")}
@@ -340,11 +341,9 @@ function Licencas({ lic, setLic }) {
           <Sec title="Conflitos no período">
             {(() => {
               const fer = H.FER.filter((f) => f.ini <= sel.fim && f.fim >= sel.ini);
-              const pres = H.PRE.filter((p) => p.emp === sel.emp && p.data >= sel.ini && p.data <= sel.fim);
               return (
                 <div className="hrm-list">
                   <Row t="Feriados dentro do período" s={fer.length ? fer.map((f) => f.nome).join(", ") : "nenhum"} v={fer.length}/>
-                  <Row t="Marcações de presença no período" s={pres.length ? "a licença não apaga marcação já lançada" : "nenhuma"} v={pres.length}/>
                 </div>);
             })()}
           </Sec>
@@ -385,6 +384,7 @@ function Feriados() {
     });
   const ord = (col) => setOrdem((o) => o.col === col ? { col, dir:o.dir === "asc" ? "desc" : "asc" } : { col, dir:"asc" });
   const marca = (col) => ordem.col === col ? (ordem.dir === "asc" ? " ↑" : " ↓") : "";
+  const maior = fer.reduce((m, f) => !m || H.dias(f.ini, f.fim) > H.dias(m.ini, m.fim) ? f : m, null);
   const totalDias = rows.reduce((s, f) => s + H.dias(f.ini, f.fim), 0);
   const pg = usePagina(rows, 10);
   const podeGerir = A.pode("gerir_feriado") && !A.demo;
@@ -394,8 +394,8 @@ function Feriados() {
     setForm(null);
     setAviso(`Feriado “${item.nome}” salvo.`);
   };
+  const [apagar, setApagar] = useState(null);
   const excluir = (f) => {
-    if (!window.confirm(`Excluir “${f.nome}”?\nO Ponto deixa de considerar este feriado na apuração (integração em andamento) — marcações já lançadas não mudam.`)) return;
     setFer((fs) => fs.filter((x) => x.id !== f.id));
     setAviso(`Feriado “${f.nome}” excluído.`);
   };
@@ -405,7 +405,7 @@ function Feriados() {
       <Kpis items={[
         { l:"Feriados no ano", v:fer.length, sub:`${totalDias} dias no filtro`, tone:"info" },
         { l:"Só de uma localidade", v:fer.filter((f) => f.local).length, sub:"as outras operam normal" },
-        { l:"Maior parada", v:fer.length ? `${Math.max(...fer.map((f) => H.dias(f.ini, f.fim)))} dias` : "—", sub:"recesso de fim de ano" },
+        { l:"Maior parada", v:maior ? H.plural(H.dias(maior.ini, maior.fim), "1 dia", "{n} dias") : "—", sub:maior ? maior.nome : "nenhum feriado" },
       ]}/>
       <div className="hrm-toolbar">
         <select className="hrm-sel" value={fLocal} onChange={(e) => setFLocal(e.target.value)} aria-label="Filtrar por localidade">
@@ -440,7 +440,7 @@ function Feriados() {
             {podeGerir && <td style={{ textAlign:"right" }}>
               <span className="hrm-acoes">
                 <button className="os-btn ghost" onClick={() => setForm(f)} aria-label={`Editar ${f.nome}`}>Editar</button>
-                <button className="os-btn ghost" onClick={() => excluir(f)} aria-label={`Excluir ${f.nome}`}>Excluir</button>
+                <button className="os-btn ghost" onClick={() => setApagar(f)} aria-label={`Excluir ${f.nome}`}>Excluir</button>
               </span>
             </td>}
           </tr>))}</tbody>
@@ -450,6 +450,9 @@ function Feriados() {
         ? <Vazio variante="first" titulo="Nenhum feriado cadastrado" desc="Feriado sem localidade vale para o negócio inteiro; com localidade, só a unidade escolhida para. O cadastro é do RH; o Ponto passa a considerar esta lista na apuração (integração em andamento)." acao={podeGerir ? <button className="os-btn primary" onClick={() => setForm({})}>Cadastrar o primeiro</button> : null}/>
         : <Vazio variante="filtered" titulo="Nenhum feriado nesse filtro" desc="Feriado sem localidade vale para o negócio inteiro." acao={<button className="os-btn ghost" onClick={limpar}>Limpar filtros</button>}/>}
       <p className="hrm-card-sub" style={{ marginTop:10 }}>Criar, editar e excluir é <b>só do administrador</b> — os demais veem a lista filtrada pelas localidades a que têm acesso.</p>
+      {apagar && <Confirmar titulo="Excluir feriado?" sub={apagar.nome} rotulo="Excluir" onConfirmar={() => excluir(apagar)} onClose={() => setApagar(null)}>
+        <p className="hrm-achado-d">O Ponto deixa de considerar este feriado na apuração (integração em andamento); marcações já lançadas não mudam. Não dá para desfazer.</p>
+      </Confirmar>}
       {form && <F.FormFeriado item={form.id ? form : null} onClose={() => setForm(null)} onSalvar={salvar}/>}
       <Aviso msg={aviso} tone="ok"/>
     </>
@@ -488,8 +491,8 @@ function Taxonomia({ tipo }) {
     setItens((xs) => xs.map((x) => x.id === edit.id ? { ...edit, nome } : x));
     setEdit(null); setAviso(`${rot.Um} “${nome}” salvo.`);
   };
+  const [apagar, setApagar] = useState(null);
   const excluir = (x) => {
-    if (!window.confirm(`Excluir o ${rot.um} “${x.nome}”?`)) return;
     setItens((xs) => xs.filter((y) => y.id !== x.id)); setAviso(`${rot.Um} “${x.nome}” excluído.`);
   };
   return (
@@ -516,7 +519,7 @@ function Taxonomia({ tipo }) {
             <td style={{ textAlign:"right" }}>
               <span className="hrm-acoes">
                 <button className="os-btn ghost" disabled={!podeGerir} onClick={() => setEdit(x)} aria-label={`Editar ${x.nome}`}>Editar</button>
-                <button className="os-btn ghost" disabled={!podeGerir || n > 0} title={n > 0 ? `${n} colaborador${n === 1 ? "" : "es"} usa${n === 1 ? "" : "m"} este ${rot.um} — troque antes de excluir` : null} onClick={() => excluir(x)} aria-label={`Excluir ${x.nome}`}>Excluir</button>
+                <button className="os-btn ghost" disabled={!podeGerir || n > 0} title={n > 0 ? `${n} colaborador${n === 1 ? "" : "es"} usa${n === 1 ? "" : "m"} este ${rot.um} — troque antes de excluir` : null} onClick={() => setApagar(x)} aria-label={`Excluir ${x.nome}`}>Excluir</button>
               </span>
             </td>
           </tr>); })}</tbody>
@@ -524,6 +527,9 @@ function Taxonomia({ tipo }) {
       <Paginacao pagina={pg.pagina} paginas={pg.paginas} onMudar={pg.setPagina} total={pg.total} porPagina={pg.porPagina}/></>
       : <Vazio variante="first" titulo={`Nenhum ${rot.um} cadastrado`} desc={dep ? "Departamento agrupa colaboradores por área — Comercial, Produção, Financeiro." : "Cargo é a função do colaborador — aparece no contracheque e nos relatórios."}/>}
       <p className="hrm-card-sub" style={{ marginTop:10 }}>{rot.Um} em uso não se exclui — mude os colaboradores antes.</p>
+      {apagar && <Confirmar titulo={`Excluir ${rot.um}?`} sub={apagar.nome} rotulo="Excluir" onConfirmar={() => excluir(apagar)} onClose={() => setApagar(null)}>
+        <p className="hrm-achado-d">Nenhum colaborador usa este {rot.um}. Não dá para desfazer.</p>
+      </Confirmar>}
       <Aviso msg={aviso} tone="ok"/>
     </>
   );
@@ -548,8 +554,6 @@ function HrmPage({ view = "hrm" }) {
     dados:{
       lic:licAmb,
       emp:primeira ? [] : H.EMP,
-      pre:primeira ? [] : H.PRE,
-      tur:primeira ? [] : H.TUR,
       fer:primeira ? [] : H.FER,
       lotes:primeira ? [] : H.LOTES,
       folha:primeira ? [] : H.FOLHA,
@@ -560,6 +564,7 @@ function HrmPage({ view = "hrm" }) {
   };
   const pend = (ambiente.pode("ver_todos") ? licAmb : licAmb.filter((l) => l.emp === "e-1")).filter((l) => l.status === "pending").length;
 
+  const rascunho = ambiente.dados.lotes.find((l) => l.status === "draft");
   const body = estado === "erro" ? <ErroCarga oque={cur.label.toLowerCase()} onTentar={() => setEstado("normal")}/> :
     view === "hrm-licencas" ? <Licencas lic={licAmb} setLic={setLic} /> :
     // Dono por papel (proposta [CC] 2026-09-29, aguarda [W]): jornada/escala = Ponto (ponto_escalas é a FK real do
@@ -576,7 +581,7 @@ function HrmPage({ view = "hrm" }) {
   return (
     <Ambiente valor={ambiente}>
     <div className="os-page hrm-page" data-screen-label={`HRM · ${cur.label}`}>
-      <window.OiPageHead titulo={"HRM"} sub={<>{H.EMP.length} colaboradores · {pend} licença{pend === 1 ? "" : "s"} a aprovar · folha 08/2026 em rascunho</>} acoes={<><span className="hrm-sim" title="Afordância de protótipo — não vai pro F3">
+      <window.OiPageHead titulo={"HRM"} sub={<>{H.plural(ambiente.dados.emp.length, "1 colaborador", "{n} colaboradores")} · {H.plural(pend, "1 licença a aprovar", "{n} licenças a aprovar")}{rascunho ? ` · folha gerencial ${rascunho.mes} em rascunho` : ""}</>} acoes={<><span className="hrm-sim" title="Afordância de protótipo — não vai pro F3">
             <select className="hrm-sel" value={papel} onChange={trocar(setPapel)} aria-label="Papel simulado">
               {Object.entries(H.PAPEIS).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}
             </select>

@@ -7,7 +7,7 @@ const { useState, useMemo } = React;
 const H = window.HRM;
 const { Drawer, Sec, Campo, Escolha, Texto, Data, Nota, Badge, Row, useSalvar } = window.HrmUI;
 
-const hoje = "2026-08-21";
+const hoje = H.HOJE;
 const num = (v) => Number(String(v).replace(/\./g, "").replace(",", ".")) || 0;
 
 // ── Licença ──
@@ -110,52 +110,6 @@ function FormFeriado({ item, onClose, onSalvar }) {
       </Sec>
       <Sec title="Quem vê">
         <p className="hrm-achado-d">Sem localidade, o feriado vale para todas as unidades. Com localidade, só quem tem acesso a ela enxerga — e apenas o administrador pode criar, editar ou excluir.</p>
-      </Sec>
-    </Drawer>
-  );
-}
-
-// ── Turno ──
-const DIAS = [["monday", "seg"], ["tuesday", "ter"], ["wednesday", "qua"], ["thursday", "qui"], ["friday", "sex"], ["saturday", "sáb"], ["sunday", "dom"]];
-function FormTurno({ item, onClose, onSalvar }) {
-  const [nome, setNome] = useState(item?.nome || "");
-  const [tipo, setTipo] = useState(item?.tipo || "fixed_shift");
-  const [ini, setIni] = useState(item?.ini || "08:00");
-  const [fim, setFim] = useState(item?.fim || "17:00");
-  const [folgas, setFolgas] = useState(item?.folgas || ["sunday"]);
-  const [autoOut, setAutoOut] = useState(!!item?.autoOut);
-  const [autoOutAs, setAutoOutAs] = useState(item?.autoOutAs || "18:00");
-  const [erros, setErros] = useState({});
-  const flex = tipo === "flexible_shift";
-  const salvar = () => {
-    const e = {};
-    if (!nome.trim()) e.nome = "Dê um nome ao turno.";
-    if (!flex && (!ini || !fim)) e.ini = "Turno fixo precisa de entrada e saída.";
-    setErros(e);
-    if (!Object.keys(e).length) onSalvar({ ...(item || { id:Date.now(), pessoas:0 }), nome, tipo, ini:flex ? null : ini, fim:flex ? null : fim, folgas, autoOut, autoOutAs:autoOut ? autoOutAs : null });
-  };
-  return (
-    <Drawer title={item ? `Editar ${item.nome}` : "Novo turno"} onClose={onClose}
-      footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn primary" onClick={salvar}>Salvar turno</button></>}>
-      <Sec title="Turno">
-        <div className="hrm-campos">
-          <Campo label="Nome" valor={nome} erro={erros.nome} onChange={setNome} placeholder="Ex.: Turno C — madrugada"/>
-          <Escolha label="Tipo" valor={tipo} onChange={setTipo} opcoes={[{ v:"fixed_shift", l:"Turno fixo (com horário)" }, { v:"flexible_shift", l:"Turno flexível (sem horário)" }]}/>
-          {!flex && <Campo label="Entrada" tipo="time" valor={ini} erro={erros.ini} onChange={setIni}/>}
-          {!flex && <Campo label="Saída" tipo="time" valor={fim} onChange={setFim}/>}
-        </div>
-        {flex && <p className="hrm-achado-d">Turno flexível não compara marcação com escala — a tolerância das configurações não se aplica.</p>}
-      </Sec>
-      <Sec title="Folgas da semana">
-        <div className="hrm-chips">
-          {DIAS.map(([k, l]) => (
-            <button key={k} className={`hrm-chip-btn ${folgas.includes(k) ? "on" : ""}`}
-              onClick={() => setFolgas((f) => f.includes(k) ? f.filter((x) => x !== k) : [...f, k])}>{l}</button>))}
-        </div>
-      </Sec>
-      <Sec title="Saída automática">
-        <label className="hrm-row hrm-pick"><span className="hrm-row-l"><span className="hrm-row-t"><input type="checkbox" checked={autoOut} onChange={() => setAutoOut(!autoOut)}/> Fechar marcação em aberto automaticamente</span><span className="hrm-row-s">Roda pelo agendador (AutoClockOutUser)</span></span></label>
-        {autoOut && <div className="hrm-campos"><Campo label="Hora do fechamento" tipo="time" valor={autoOutAs} onChange={setAutoOutAs}/></div>}
       </Sec>
     </Drawer>
   );
@@ -329,5 +283,5 @@ function FormMeta({ emp, faixas, onClose, onSalvar }) {
   );
 }
 
-window.HrmForms = { FormLicenca, FormFeriado, FormTurno, FormTipo, FormFolha, FormPagamento, FormMeta };
+window.HrmForms = { FormLicenca, FormFeriado, FormTipo, FormFolha, FormPagamento, FormMeta };
 })();
