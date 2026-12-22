@@ -159,9 +159,10 @@ export default function CaixaUnificadaIndex({
     if (!centrifugoConfig) return;
 
     const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-    const sub = c.newSubscription(centrifugoConfig.channel);
 
-    sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
+    // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
+    c.on('publication', (ctx: { data: Record<string, unknown> }) => {
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -201,14 +202,12 @@ export default function CaixaUnificadaIndex({
       }
     });
 
-    sub.subscribe();
     c.connect();
 
     return () => {
-      try { sub.unsubscribe(); } catch { /* ignore */ }
       c.disconnect();
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.channel, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [centrifugoConfig?.token, centrifugoConfig?.wsUrl, thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.

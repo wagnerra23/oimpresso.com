@@ -151,7 +151,7 @@ class WhatsappServiceProvider extends ServiceProvider
 
         // Observer da entidade Message (schema novo omnichannel — ADR 0135)
         // Dispara OmnichannelMessageReceived/Sent para o listener Centrifugo
-        // publicar em `omnichannel:business:{id}` (US-WA-059).
+        // publicar em `omnichannel:business:{id}:channel:{canal}` (US-WA-059).
         Message::observe(MessageObserver::class);
 
         // Observer da entidade Channel (sync Laravel→daemon Baileys)
@@ -214,7 +214,7 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(WhatsappMessageSent::class, PublishMessageSentToCentrifugo::class);
 
         // Centrifugo real-time UI omnichannel (US-WA-059 + ADR 0135) — channel
-        // `omnichannel:business:{id}` separado do canal legacy acima.
+        // `omnichannel:business:{id}:channel:{canal}` separado do canal legacy acima.
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);

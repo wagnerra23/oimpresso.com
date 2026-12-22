@@ -312,7 +312,7 @@ last_run: "2026-12-21"
 O charter descreve estes comportamentos e eles existem na tela, mas **não têm teste** hoje —
 então não viram UC (G-2 pune UC órfão, e UC sem prova é afirmação, não contrato):
 
-- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
+- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}:channel:{canal}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
 - [BACKLOG] `preserveScroll` + `preserveState` em todo `router.reload` — sem eles a thread pula quando chega mensagem (US-WA-068).
 - [BACKLOG] Switch de conversa recarrega só `thread`+`messages` no `only:[]`, nunca a lista inteira (lição de performance D-14).
 - [BACKLOG] Abrir conversa preserva TODOS os filtros da URL atual (aba, canal, conta, fila, 24h, tags, ordem) — regressão real 2026-09-25: `?tab=unread` virava `?tab=all&thread=N`.
