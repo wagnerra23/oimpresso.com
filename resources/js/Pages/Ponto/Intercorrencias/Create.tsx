@@ -36,6 +36,7 @@ import {
 } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { cn } from '@/Lib/utils';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Colaborador {
   id: number;
@@ -74,7 +75,7 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
   const form = useForm({
     colaborador_config_id: '' as string | number,
     tipo: '',
-    data: new Date().toISOString().slice(0, 10),
+    data: hojeLocal(),
     dia_todo: false,
     intervalo_inicio: '',
     intervalo_fim: '',
@@ -310,7 +311,7 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
                     id="data"
                     type="date"
                     value={form.data.data}
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={hojeLocal()}
                     onChange={(e) => form.setData('data', e.target.value)}
                   />
                 </Field>

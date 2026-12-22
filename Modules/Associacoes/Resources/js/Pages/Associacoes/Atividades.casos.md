@@ -5,10 +5,13 @@ irmaos: Atividades.charter.md (lei) · Atividades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem registra as atividades + critério de aceite verificável (Dado/Quando/Então)
 por_que: atividade sem lista não entra na prestação de contas; atividade de outra empresa ou projeto alheio no relatório é vazamento e erro de prestação.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-035. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
 related_us: [US-ASSOC-035, US-ASSOC-011, US-ASSOC-012]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ASSOCA-10; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Associações · Atividades (`/associacoes/atividades`)
 
@@ -76,6 +79,12 @@ related_us: [US-ASSOC-035, US-ASSOC-011, US-ASSOC-012]
 - **US:** US-ASSOC-011 · US-ASSOC-012.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCA-09`.
 - **Status: 🧪**
+
+## UC-ASSOCA-10 · Depois das 21h, a atividade e o relatório do mês usam o dia de hoje `[must]`
+- **Persona:** quem registra a atividade à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro a atividade · Então ela é enviada com 20/12 · Dado o último dia do mês às 22h · Então o "Relatório do mês" ainda abre o mês corrente.
+- **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-ASSOCA-10` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

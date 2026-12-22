@@ -4,8 +4,11 @@ casos: HRM · licenças · /hrm/leave
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-HRM-36; os demais UCs não mudam. -->
 
 > ℹ️ **`last_run` 2026-09-05 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` no [#7224](https://github.com/wagnerra23/oimpresso.com/pull/7224) foi **1 linha(s) de COMENTÁRIO** —
@@ -135,6 +138,12 @@ Status: 🧪
 R10: as duas rotas do resource retornavam views inexistentes (`essentials::show`/`essentials::edit`)
 e respondiam 500 a quem as alcançasse. O detalhe da licença vive no drawer do Index.
 **Pronto quando:** as duas respondem 302 para `/hrm/leave`.
+
+## UC-HRM-36 · Depois das 21h, o pedido de licença parte de hoje `[must]`
+- **Persona:** quem pede licença à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando peço a licença sem mexer nas datas · Então a tela sugere e envia 20/12 no início e no fim.
+- **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-HRM-36` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

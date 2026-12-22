@@ -17,6 +17,7 @@ vi.mock('@inertiajs/react', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
   Deferred: ({ children }: { children: React.ReactNode }) => children,
   router: { visit, get: vi.fn(), post: vi.fn() },
+  usePage: () => ({ props: {} }),
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
