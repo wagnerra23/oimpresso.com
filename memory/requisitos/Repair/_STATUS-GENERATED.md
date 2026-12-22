@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 7 |
+| US no SPEC | 6 |
 | CU no SDD | 9 |
-| Telas (.tsx) | 14 |
-| Telas com `casos.md` | 14 |
-| UC declarados | 127 |
-| UC com teste que os cita | 126 |
+| Telas (.tsx) | 15 |
+| Telas com `casos.md` | 15 |
+| UC declarados | 135 |
+| UC com teste que os cita | 134 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -108,6 +108,8 @@ authority: generated
 | UC-JSIDX-09 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSIDX-10 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSIDX-11 | JobSheet/Index | 🧪 aguarda veredito da lane |
+| UC-JSIDX-12 | JobSheet/Index | 🧪 aguarda veredito da lane |
+| UC-JSIDX-13 | JobSheet/Index | 🧪 aguarda veredito da lane |
 | UC-JSP-01 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-02 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-03 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
@@ -139,6 +141,8 @@ authority: generated
 | UC-RDSH-09 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-RDSH-10 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-RDSH-11 | Dashboard/Index | 🧪 aguarda veredito da lane |
+| UC-RDSH-12 | Dashboard/Index | 🧪 aguarda veredito da lane |
+| UC-RDSH-13 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-RIDX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-RIDX-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RIDX-03 | Index | 🧪 aguarda veredito da lane |
@@ -172,6 +176,8 @@ authority: generated
 | UC-RSHW-07 | Show | 🧪 aguarda veredito da lane |
 | UC-RSHW-08 | Show | 🧪 aguarda veredito da lane |
 | UC-RSHW-09 | Show | 🧪 aguarda veredito da lane |
+| UC-RSTFRM-01 | Status/Form | 🧪 aguarda veredito da lane |
+| UC-RSTFRM-02 | Status/Form | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-01 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-02 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-03 | Status/Index | 🧪 aguarda veredito da lane |
@@ -182,6 +188,8 @@ authority: generated
 | UC-RSTIDX-08 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-09 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-RSTIDX-10 | Status/Index | 🧪 aguarda veredito da lane |
+| UC-RSTIDX-11 | Status/Form | 🧪 aguarda veredito da lane |
+| UC-RSTIDX-12 | Status/Form | 🧪 aguarda veredito da lane |
 | UC-S07 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-TRB-23 | JobSheet/Create | 📝 sem_teste |
 
