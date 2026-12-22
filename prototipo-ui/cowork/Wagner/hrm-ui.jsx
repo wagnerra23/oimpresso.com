@@ -150,7 +150,8 @@ function Tabela({ cols, rows, altura = 460, densidade = "comfortable", seleciona
     <div className="os-table-wrap"><table className="os-table">
       <thead><tr>{cols.map((c) => <th key={c.key} scope="col" className={c.align === "right" ? "hrm-num" : ""}>{c.label}</th>)}</tr></thead>
       <tbody>{rows.map((r) => (
-        <tr key={r.id} onClick={onLinha ? () => onLinha(r) : undefined} style={onLinha ? { cursor:"pointer" } : null}>
+        <tr key={r.id} onClick={onLinha ? () => onLinha(r) : undefined} style={onLinha ? { cursor:"pointer" } : null}
+          tabIndex={onLinha ? 0 : undefined} onKeyDown={onLinha ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onLinha(r); } } : undefined}>
           {cols.map((c) => <td key={c.key} className={c.align === "right" ? "hrm-num" : ""}>{cell(r.cells ? r.cells[c.key] : r[c.key])}</td>)}
         </tr>))}</tbody>
     </table></div>
@@ -248,7 +249,7 @@ function usePersist(chave, inicial) {
   }, [chave, v]);
   return [v, setV];
 }
-function limparDados() { ["lic", "pre", "tur", "fer", "lotes", "folha", "metas"].forEach((k) => { delete SESS[k]; }); }
+function limparDados() { ["lic", "fer", "lotes", "folha", "metas"].forEach((k) => { delete SESS[k]; }); }
 
 // ── Ambiente simulado: papel + estado da tela (ondas O9 e O10) ──
 const CtxAmbiente = React.createContext(null);
@@ -257,7 +258,7 @@ function useAmbiente() {
   const a = React.useContext(CtxAmbiente);
   const H = window.HRM;
   if (a) return a;
-  return { papel:"admin", estado:"normal", eu:"e-1", demo:false, primeira:false, pode:() => true, dados:{ lic:H.LIC, pre:H.PRE, tur:H.TUR, fer:H.FER, lotes:H.LOTES, folha:H.FOLHA, tipos:H.TIPOS, metas:H.METAS }, din:(v) => H.brl(v) };
+  return { papel:"admin", estado:"normal", eu:"e-1", demo:false, primeira:false, pode:() => true, dados:{ lic:H.LIC, fer:H.FER, lotes:H.LOTES, folha:H.FOLHA, tipos:H.TIPOS, metas:H.METAS }, din:(v) => H.brl(v) };
 }
 // ── Erro: falha ao carregar (EmptyState variant="error") e falha ao salvar (Alert danger) — estados do DS ──
 function ErroCarga({ oque, onTentar }) {
