@@ -19,7 +19,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import type { PaginatorShape } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
-import { Inline } from '@/Components/layout';
+import { Grid, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -120,22 +120,24 @@ function ChamadoAberto({ sinal, limiar, todasEmpresas }: { sinal: Sinal; limiar:
 
       <p className="max-w-prose whitespace-pre-line break-words text-lg leading-relaxed">{sinal.texto}</p>
 
-      <dl className="grid gap-x-6 gap-y-4 border-t pt-5 sm:grid-cols-2">
-        {todasEmpresas && <Dado rotulo="Empresa">{sinal.empresa || '—'}</Dado>}
-        <Dado rotulo="Quem relatou">{sinal.autor || '—'}</Dado>
-        <Dado rotulo="Quando">
-          <span className="tabular-nums">{fmtQuando(sinal.quando)}</span>
-          <span className="text-muted-foreground"> · {idade(sinal.quando)}</span>
-        </Dado>
-        <Dado rotulo="Tipo">{sinal.tipo ? (TIPO_ROTULO[sinal.tipo] ?? sinal.tipo) : '—'}</Dado>
-        <Dado rotulo="Gravidade"><Gravidade valor={sinal.severidade} limiar={limiar} /></Dado>
-        <Dado rotulo="Entrou por">{sinal.canal ? (CANAL_ROTULO[sinal.canal] ?? sinal.canal) : '—'}</Dado>
-        <Dado rotulo="Tela em que aconteceu">
-          {sinal.tela && <span className="block">{sinal.tela}</span>}
-          {sinal.onde && <code className="break-all text-xs text-muted-foreground">{sinal.onde}</code>}
-          {!sinal.tela && !sinal.onde && '—'}
-        </Dado>
-      </dl>
+      <Grid asChild gap={4} className="gap-x-6 border-t pt-5 sm:grid-cols-2">
+        <dl>
+          {todasEmpresas && <Dado rotulo="Empresa">{sinal.empresa || '—'}</Dado>}
+          <Dado rotulo="Quem relatou">{sinal.autor || '—'}</Dado>
+          <Dado rotulo="Quando">
+            <span className="tabular-nums">{fmtQuando(sinal.quando)}</span>
+            <span className="text-muted-foreground"> · {idade(sinal.quando)}</span>
+          </Dado>
+          <Dado rotulo="Tipo">{sinal.tipo ? (TIPO_ROTULO[sinal.tipo] ?? sinal.tipo) : '—'}</Dado>
+          <Dado rotulo="Gravidade"><Gravidade valor={sinal.severidade} limiar={limiar} /></Dado>
+          <Dado rotulo="Entrou por">{sinal.canal ? (CANAL_ROTULO[sinal.canal] ?? sinal.canal) : '—'}</Dado>
+          <Dado rotulo="Tela em que aconteceu">
+            {sinal.tela && <span className="block">{sinal.tela}</span>}
+            {sinal.onde && <code className="break-all text-xs text-muted-foreground">{sinal.onde}</code>}
+            {!sinal.tela && !sinal.onde && '—'}
+          </Dado>
+        </dl>
+      </Grid>
 
       {link && (
         <div>
@@ -164,7 +166,7 @@ function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
   const irPara = (page: number) => router.reload({ data: { page }, only: ['sinais'] });
 
   return (
-    <div className="grid overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(320px,2fr)_3fr]">
+    <Grid gap={0} className="overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(320px,2fr)_3fr]">
       <div className={cn('min-w-0 lg:border-r', marcado && 'hidden lg:block')}>
         <ul aria-label="Fila de chamados" className="divide-y">
           {pagina.data.map((s) => (
@@ -194,11 +196,13 @@ function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
           ))}
         </ul>
         {pagina.last_page > 1 && (
-          <nav aria-label="Páginas da fila" className="flex items-center justify-between gap-2 border-t px-4 py-2">
-            <Button size="sm" variant="ghost" disabled={pagina.current_page <= 1} onClick={() => irPara(pagina.current_page - 1)}>Anterior</Button>
-            <span className="text-xs tabular-nums text-muted-foreground">{pagina.current_page} de {pagina.last_page}</span>
-            <Button size="sm" variant="ghost" disabled={pagina.current_page >= pagina.last_page} onClick={() => irPara(pagina.current_page + 1)}>Próxima</Button>
-          </nav>
+          <Inline asChild justify="between" className="border-t px-4 py-2">
+            <nav aria-label="Páginas da fila">
+              <Button size="sm" variant="ghost" disabled={pagina.current_page <= 1} onClick={() => irPara(pagina.current_page - 1)}>Anterior</Button>
+              <span className="text-xs tabular-nums text-muted-foreground">{pagina.current_page} de {pagina.last_page}</span>
+              <Button size="sm" variant="ghost" disabled={pagina.current_page >= pagina.last_page} onClick={() => irPara(pagina.current_page + 1)}>Próxima</Button>
+            </nav>
+          </Inline>
         )}
       </div>
 
@@ -208,7 +212,7 @@ function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
         </Button>
         {aberto && <ChamadoAberto sinal={aberto} limiar={limiar} todasEmpresas={todasEmpresas} />}
       </div>
-    </div>
+    </Grid>
   );
 }
 
