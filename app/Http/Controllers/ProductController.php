@@ -2509,6 +2509,42 @@ class ProductController extends Controller
     }
 
     /**
+     * UC-PSHOW-03 e UC-PSHOW-10: os locais da ficha, com o endereço (prateleira/fileira/posição) e o saldo.
+     * O saldo é a mesma soma da coluna Estoque da lista: `variation_location_details` nos locais que o
+     * usuário pode ver, sem variação excluída. Só leitura. Local com endereço que o usuário não pode ver
+     * vem com saldo nulo, assim como o produto sem controle de estoque: a tela mostra "—", nunca zero.
+     *
+     * @return list<array{location_name: string, rack: ?string, row: ?string, position: ?string, current_stock: ?float}>
+     */
+    protected function locaisDaFicha(int $business_id, Product $product): array
+    {
+        $permitidos = auth()->user()->permitted_locations($business_id);
+        $saldos = ! $product->enable_stock ? collect() : DB::table('variation_location_details as vld')
+            ->join('variations as v', 'v.id', '=', 'vld.variation_id')
+            ->where('vld.product_id', $product->id)
+            ->whereNull('v.deleted_at')
+            ->when($permitidos != 'all', fn ($q) => $q->whereIn('vld.location_id', $permitidos))
+            ->groupBy('vld.location_id')
+            ->selectRaw('vld.location_id, SUM(vld.qty_available) as saldo')
+            ->pluck('saldo', 'location_id');
+        $enderecos = $this->armazenagemAtual($business_id, (int) $product->id)['enderecos'];
+
+        return DB::table('business_locations')
+            ->where('business_id', $business_id)
+            ->whereIn('id', $saldos->keys()->merge(array_keys($enderecos))->unique()->all())
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($local) => [
+                'location_name' => (string) $local->name,
+                'rack' => $enderecos[$local->id]['prateleira'] ?? null,
+                'row' => $enderecos[$local->id]['fileira'] ?? null,
+                'position' => $enderecos[$local->id]['posicao'] ?? null,
+                'current_stock' => $saldos->has($local->id) ? (float) $saldos[$local->id] : null,
+            ])
+            ->all();
+    }
+
+    /**
      * Grava os locais de armazenagem do envio (CU-PROD-20): cria o endereço dos locais novos
      * (`product_racks`), muda o dos gravados (`product_racks_update`) e tira os sem saldo
      * (`product_racks_remover`). Se um local tirado era o padrão e o envio não trouxe outro, o padrão
@@ -3036,9 +3072,10 @@ class ProductController extends Controller
                     'enableStock' => (bool) $product->enable_stock,
                     'alertQuantity' => $product->alert_quantity ? (string) $product->alert_quantity : null,
                     'productDescription' => $product->product_description,
-                    'image' => $product->image_url,
+                    // Sem foto cadastrada vem nulo: `image_url` devolveria a imagem genérica do sistema.
+                    'image' => $product->image ? $product->image_url : null,
                 ],
-                'rackDetails' => Inertia::defer(fn () => $this->productUtil->getRackDetails($business_id, $id, true)),
+                'rackDetails' => Inertia::defer(fn () => $this->locaisDaFicha($business_id, $product)),
                 // UC-PSHOW-01 — a ficha Blade que o operador realmente abre (`view-modal.blade.php`
                 // + os 3 partials de detalhe) envolve preço de compra e de venda em
                 // `@can('view_purchase_price')` / `@can('access_default_selling_price')`, e o
@@ -3048,7 +3085,10 @@ class ProductController extends Controller
                     return $product->variations->map(function ($v) use ($podeVerCusto, $podeVerPreco) {
                         $variacao = [
                             'id' => (int) $v->id,
-                            'name' => (string) $v->name,
+                            // UC-PSHOW-04: o eixo vai junto ("Cor - Azul"), como na lista.
+                            'name' => $v->name === 'DUMMY'
+                                ? 'Única'
+                                : trim(($v->product_variation?->name ?? '') . ' - ' . $v->name, ' -'),
                             'sku' => (string) ($v->sub_sku ?? ''),
                         ];
 
