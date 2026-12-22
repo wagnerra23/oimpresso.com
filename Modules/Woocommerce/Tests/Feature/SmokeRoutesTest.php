@@ -36,8 +36,8 @@ it('rota GET /woocommerce/api-settings existe e exige auth', function () {
     expect($response->status())->toBeIn([302, 401, 403]);
 });
 
-it('rota GET /woocommerce/sync-products existe e exige auth', function () {
-    $response = $this->get('/woocommerce/sync-products');
+it('rota POST /woocommerce/sync-products existe e exige auth', function () {
+    $response = $this->post('/woocommerce/sync-products');
 
     expect($response->status())->toBeIn([302, 401, 403]);
 });
@@ -68,8 +68,8 @@ it('webhook POST /webhook/order-updated/{biz} aceita request (não 404)', functi
     expect($response->status())->not->toBe(404);
 });
 
-it('GET /woocommerce/sync-categories existe e exige auth', function () {
-    $response = $this->get('/woocommerce/sync-categories');
+it('POST /woocommerce/sync-categories existe e exige auth', function () {
+    $response = $this->post('/woocommerce/sync-categories');
 
     expect($response->status())->toBeIn([302, 401, 403]);
 });
