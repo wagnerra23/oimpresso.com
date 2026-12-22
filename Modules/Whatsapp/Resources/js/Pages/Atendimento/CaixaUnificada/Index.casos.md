@@ -84,7 +84,7 @@ last_run: "2026-12-22"
 ## UC-CXU-01 · A caixa abre com as conversas da empresa e a fila já derivada
 - **Persona:** atendente do business — abre `/atendimento/caixa-unificada` no começo do turno.
 - **Aceite:** Dado um business com canal ativo e conversas · Quando abro a tela · Então o Inertia responde com a lista de conversas do business e cada conversa já vem com a fila derivada (heurística tag→fila), sem eu precisar escolher nada.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** é o **release** do par bite/release desta suíte — sem ele, "403/vazio em tudo" (ex.: derrubar a rota ou o scope) passaria como se fosse segurança. É o caso que continua verde quando os de isolamento falham, provando que eles falham pelo isolamento e não por a tela ter sumido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (16/16, 129 assertions, 2026-08-24); ✅ quando `casos:results` regravar o manifesto.
 
@@ -93,7 +93,7 @@ last_run: "2026-12-22"
 ## UC-CXU-02 · A conversa de outro cliente nunca aparece na minha caixa
 - **Persona:** atendente do business 1 — outro tenant (business 99) atende os clientes dele na mesma instalação.
 - **Aceite:** Dado que existem conversas no business 99 · Quando abro a caixa logado no business 1 · Então nenhuma conversa do 99 aparece na lista, nos contadores ou nos payloads.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** **Tier 0 IRREVOGÁVEL** (ADR 0093). Uma query desta tela que esqueça o global scope não devolve erro — devolve a conversa do vizinho, com o telefone e o texto do cliente dele. Falha silenciosa e irreversível: o dado já foi lido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (2026-08-24); ✅ com o manifesto regravado.
 
