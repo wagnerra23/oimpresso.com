@@ -5,7 +5,7 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-17"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
@@ -132,6 +132,13 @@ Status: 🧪 (`Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php` — I2 `admin_
 Veio da tela antiga (`kb/Index.casos.md`, removida em 2026-12-17 com a decisão D2 "fica a v2"), com o **mesmo id e a mesma marca crítica**: a regra de acesso não sai com a tela. Na v2 o corpo de um documento canônico chega por nó-ponte (`kb_nodes.source_doc_id` → `mcp_memory_documents`), então a regra é a do **documento de origem**: um documento `admin_only`, ou com `scope_required` que o usuário não tem, é barrado por `McpMemoryDocument::scopeAcessiveisPara`. Até 2026-12-17 a v2 **não** repetia esse filtro — nem a lista (`KbArticleService::buildListQuery`) nem o leitor (`KbNodeController@show`), que devolvia o `content_md` do documento a qualquer um com a permissão do módulo. Agora os dois passam por `KbNode::scopeAcessivelPara`, que delega ao escopo do documento; artigo sem documento de origem não é afetado.
 
 **Pronto quando:** para um nó-ponte cujo documento é `admin_only`, ou pede `scope_required` que o usuário não tem, (a) o nó **não aparece** na lista de `GET /kb` e (b) `GET /kb/nodes/{slug}` **não entrega o corpo** — o texto sensível não sai na resposta. O contrato é *"o conteúdo não aparece"*, não *"a resposta é 404"*: hoje é 404, mas 403 ou payload filtrado satisfariam igualmente.
+
+## UC-KBV2-15 — Trilhas e troubleshooter vêm da empresa, nunca de exemplo `[must][T0]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V8. Aguarda run verde na lane kb-pest.)
+
+Até 2026-12-22 o diálogo de **Trilhas** caía em `MOCK_PATHS` e o **Troubleshooter** usava `MOCK_TROUBLESHOOTERS` sempre: em produção a empresa via trilhas e árvores de uma gráfica que não existe. Agora `KbController@indexV2` manda `paths` e `decision_trees` da empresa ativa (escopo do `BelongsToBusinessTrait`, [ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)) como props **adiadas** (`Inertia::defer`), e a tela usa só isso. Atende [US-KB-004](../../../memory/requisitos/KB/SPEC.md) e [US-KB-005](../../../memory/requisitos/KB/SPEC.md) na leitura; criar e editar trilha/árvore segue fora (charter §5).
+
+**Pronto quando:** (a) o primeiro pedido de `GET /kb` não traz `paths` nem `decision_trees` (adiadas); (b) o pedido adiado traz só as **publicadas** da empresa — trilha com os passos e o nó de cada passo, árvore com os passos em ordem; (c) nada de outra empresa (teste: empresa 98 vê a sua, a da 99 não aparece) e rascunho não aparece; (d) na tela, enquanto a prop não chegou o diálogo diz *"Carregando…"*, e sem dado diz que a empresa ainda não tem trilha/troubleshooter — nunca cai em exemplo (`MOCK_*` só vale fora do controller, `usingMock`).
 
 ## Backlog — decidido, não construído (vira UC quando ganhar teste)
 

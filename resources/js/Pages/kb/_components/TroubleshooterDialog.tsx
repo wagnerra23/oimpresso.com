@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from '@/Components/ui/dialog';
 import type { MockTroubleshooter, MockTreeStepFlat } from '../_lib/mockData';
+import type { KbDecisionTree } from '../_lib/types';
 import { kbLinkifyText } from '../_lib/helpers';
 import { cn } from '@/Lib/utils';
 
@@ -28,10 +29,43 @@ import { cn } from '@/Lib/utils';
  * em _lib/adapter.ts (TODO[CL]).
  */
 
+/**
+ * Converte a árvore que o controller manda (passos ligados por id) no formato do diálogo
+ * (passos ligados por posição, começando em 0). A raiz é `root_step_id`; sem ela, o passo
+ * de menor `position`. Ligação para passo inexistente vira fim de caminho (sem próxima).
+ */
+export function fromDecisionTree(tree: KbDecisionTree): MockTroubleshooter {
+  const ordered = [...(tree.steps ?? [])].sort((a, b) => a.position - b.position);
+  const rootIdx = ordered.findIndex((s) => s.id === tree.root_step_id);
+  if (rootIdx > 0) ordered.unshift(...ordered.splice(rootIdx, 1));
+  const indexById = new Map(ordered.map((s, i) => [s.id, i]));
+  const flat_steps: MockTreeStepFlat[] = ordered.map((s, i) => ({
+    position: i,
+    question: s.question,
+    yes_next: s.yes_next_step_id != null ? indexById.get(s.yes_next_step_id) : undefined,
+    yes_fix: s.yes_fix ?? undefined,
+    no_next: s.no_next_step_id != null ? indexById.get(s.no_next_step_id) : undefined,
+    no_fix: s.no_fix ?? undefined,
+  }));
+  return {
+    id: tree.id,
+    business_id: tree.business_id,
+    slug: tree.slug,
+    title: tree.title,
+    equip: tree.equip,
+    when_to_use: tree.when_to_use,
+    hue: tree.hue,
+    status: tree.status,
+    root_step_id: tree.root_step_id,
+    flat_steps,
+  };
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  troubleshooters: MockTroubleshooter[];
+  /** `undefined` = ainda carregando (prop adiada do controller). */
+  troubleshooters: MockTroubleshooter[] | undefined;
   onPickByRef: (ref: string) => void;
   onAskAI?: () => void;
   /** TODO[CL]: passar callback de criar novo troubleshoot quando ONDA 3 entregar editor */
@@ -66,7 +100,7 @@ export default function TroubleshooterDialog({
   }, [open]);
 
   const active = activeId
-    ? troubleshooters.find((t) => t.id === activeId)
+    ? troubleshooters?.find((t) => t.id === activeId)
     : null;
 
   const backToList = () => {
@@ -131,7 +165,7 @@ function ListView({
   onPick,
   onAskAI,
 }: {
-  troubleshooters: MockTroubleshooter[];
+  troubleshooters: MockTroubleshooter[] | undefined;
   onPick: (id: number) => void;
   onAskAI?: () => void;
 }) {
@@ -149,9 +183,13 @@ function ListView({
         </DialogDescription>
       </DialogHeader>
       <div className="max-h-[60vh] overflow-y-auto px-4 py-3 space-y-2">
-        {troubleshooters.length === 0 ? (
+        {troubleshooters === undefined ? (
+          <p className="text-[12.5px] text-muted-foreground text-center py-8" role="status">
+            Carregando…
+          </p>
+        ) : troubleshooters.length === 0 ? (
           <p className="text-[12.5px] text-muted-foreground italic text-center py-8">
-            Nenhum troubleshooter publicado.
+            Esta empresa ainda não tem troubleshooter publicado.
           </p>
         ) : (
           troubleshooters.map((t) => (
