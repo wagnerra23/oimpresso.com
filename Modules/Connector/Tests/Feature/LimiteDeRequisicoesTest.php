@@ -21,6 +21,11 @@ uses(Tests\TestCase::class);
  */
 const LIM_ROTA = '/connector/api/clock-in';
 
+function limIp(): string
+{
+    return '10.'.random_int(0, 255).'.'.random_int(0, 255).'.'.random_int(1, 254);
+}
+
 function limChamar($teste, ?int $usuario, string $ip)
 {
     Auth::forgetGuards();
@@ -34,7 +39,10 @@ function limChamar($teste, ?int $usuario, string $ip)
 }
 
 beforeEach(function () {
-    config(['cache.default' => 'array']);
+    // O contador pode viver num cache persistente (o CT 100 usa arquivo): IP e usuário sorteados
+    // por caso evitam herdar a contagem de outra execução.
+    [$this->ip, $this->outroIp] = [limIp(), limIp()];
+    [$this->a, $this->b] = [random_int(10 ** 8, 10 ** 9), random_int(10 ** 9 + 1, 2 * 10 ** 9)];
     if (! file_exists(storage_path('oauth-private.key'))) {
         Artisan::call('passport:keys', ['--force' => true]);
     }
@@ -58,9 +66,9 @@ it('a ordem efetiva é sem-login, auth, limite — em toda rota connector/api', 
 });
 
 it('dois usuários no mesmo IP não dividem o limite', function () {
-    limChamar($this, 981, '10.98.0.1');
-    $a = limChamar($this, 981, '10.98.0.1');
-    $b = limChamar($this, 982, '10.98.0.1');
+    limChamar($this, $this->a, $this->ip);
+    $a = limChamar($this, $this->a, $this->ip);
+    $b = limChamar($this, $this->b, $this->ip);
 
     $a->assertStatus(410)->assertHeader('X-RateLimit-Remaining', 118);
     $b->assertStatus(410)->assertHeader('X-RateLimit-Remaining', 119);
@@ -68,29 +76,29 @@ it('dois usuários no mesmo IP não dividem o limite', function () {
 
 it('o mesmo usuário em outro IP segue passando quando um IP esgota o limite', function () {
     foreach (range(1, 120) as $_) {
-        limChamar($this, 983, '10.98.0.2')->assertStatus(410);
+        limChamar($this, $this->a, $this->ip)->assertStatus(410);
     }
 
-    limChamar($this, 983, '10.98.0.2')->assertStatus(429);
-    limChamar($this, 983, '10.98.0.3')->assertStatus(410);
+    limChamar($this, $this->a, $this->ip)->assertStatus(429);
+    limChamar($this, $this->a, $this->outroIp)->assertStatus(410);
 });
 
 it('há teto por usuário, somando todos os IPs', function () {
     foreach (range(1, 600) as $i) {
-        app(\Illuminate\Cache\RateLimiter::class)->hit(md5('connector'.'usuario:984'), 60);
+        app(\Illuminate\Cache\RateLimiter::class)->hit(md5('connectorusuario:'.$this->a), 60);
     }
 
-    limChamar($this, 984, '10.98.0.4')->assertStatus(429);
-    limChamar($this, 985, '10.98.0.4')->assertStatus(410);
+    limChamar($this, $this->a, $this->ip)->assertStatus(429);
+    limChamar($this, $this->b, $this->ip)->assertStatus(410);
 });
 
 it('sem login é limitado por IP, sem derrubar o token válido do mesmo IP', function () {
     foreach (range(1, LimitaChamadaSemLogin::POR_MINUTO) as $_) {
-        limChamar($this, null, '10.98.0.5')->assertStatus(401);
+        limChamar($this, null, $this->ip)->assertStatus(401);
     }
 
-    $barrado = limChamar($this, null, '10.98.0.5')->assertStatus(429);
+    $barrado = limChamar($this, null, $this->ip)->assertStatus(429);
     expect((int) $barrado->headers->get('Retry-After'))->toBeGreaterThan(0);
-    limChamar($this, null, '10.98.0.6')->assertStatus(401);
-    limChamar($this, 986, '10.98.0.5')->assertStatus(410);
+    limChamar($this, null, $this->outroIp)->assertStatus(401);
+    limChamar($this, $this->a, $this->ip)->assertStatus(410);
 });

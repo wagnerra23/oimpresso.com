@@ -84,7 +84,7 @@ Uma tela para **quem entra na empresa por API**: emitir credencial pra um app ex
 | R9 | O menu do módulo só aparece se o módulo estiver instalado (superadmin) ou se o pacote da assinatura tiver `connector_module` | `DataController::modifyAdminMenu` |
 | R10 | Emitir/excluir credencial é `superadmin` **no código vigente**. A regra [W] 2026-08-19 que tornava isso obrigatório foi **revogada em 2026-10-01** (ver D1): delegar a funcionário do negócio operador é permitido. A permissão órfã `connector.access` segue sem verificador | `ClientController` + `DataController::user_permissions` |
 | R11 | Instalar o módulo roda as migrações e depois `passport:install --force` | `InstallController::postMigrationSteps` |
-| R12 | A API externa responde sob `auth:api` + `throttle:120,1` + `log.delphi`; o contrato de resposta do Delphi é string literal (`S;…`/`N;…`) e não pode mudar | `Routes/api.php` + `DelphiSyncService` |
+| R12 | A API externa responde sob `auth:api` + `throttle:connector` (120/min por usuário + IP, teto de 600 por usuário; sem login, 120 recusas/min por IP) + `log.delphi`; o contrato de resposta do Delphi é string literal (`S;…`/`N;…`) e não pode mudar | `Routes/api.php` + `DelphiSyncService` |
 
 ## Achados de auditoria (A1–A7 — entram como pedido, não como regra a preservar)
 
