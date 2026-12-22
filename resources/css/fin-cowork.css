@@ -755,31 +755,10 @@
   --fin-bg-soft:   oklch(0.30 0.008 240);
 }
 .dark [role="dialog"].fin-cowork .fin-ai-panel { background: none; }
-/* (4) "Conferir" no dark — as duas regras-donas (cowork-canon-financeiro-bundle.css e
- *     fin-curadoria.css) pintam verde-claro cru (oklch .97) sem par escuro, então no
- *     portal o botão saía como uma placa clara com caixa branca. Mesma família de
- *     verde que o .os-stage.green dark do bundle. */
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle {
-  background: oklch(0.30 0.07 145);
-  border-color: oklch(0.45 0.10 145);
-  color: oklch(0.85 0.10 145);
-}
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle:hover { background: oklch(0.34 0.08 145); }
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle .fin-conf-check {
-  background: var(--surface);
-  border-color: oklch(0.55 0.10 145);
-  color: oklch(0.80 0.15 145);
-}
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle.on {
-  background: oklch(0.42 0.11 145);
-  border-color: oklch(0.55 0.13 145);
-  color: oklch(0.96 0.03 145);
-}
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle.on .fin-conf-check {
-  background: oklch(0.80 0.15 145);
-  border-color: transparent;
-  color: oklch(0.22 0.06 145);
-}
+/* (4) "Conferir" no dark: as regras-donas pintam verde-claro cru, sem par escuro. */
+.dark [role="dialog"].fin-cowork .fin-conferido-toggle { background: color-mix(in oklab, var(--pos) 18%, var(--surface)); border-color: color-mix(in oklab, var(--pos) 45%, var(--surface)); color: var(--text); }
+.dark [role="dialog"].fin-cowork .fin-conferido-toggle:is(:hover, .on) { background: color-mix(in oklab, var(--pos) 32%, var(--surface)); }
+.dark [role="dialog"].fin-cowork .fin-conferido-toggle .fin-conf-check { background: var(--surface); border-color: var(--pos); color: var(--pos); }
 .fin-cowork .fin-curadoria .fin-footer-tips .spacer { flex: 1; }
 
 /* ─── Filtro por campo de data (paridade WR · 2026-06-03) ──────────────────

@@ -710,8 +710,8 @@ function useSparkline30d(): SparkPoint[] | null {
 // o drawer é portal FORA de .cockpit, então var(--accent) etc não resolvem aqui.
 function DrawerLensChip({ tone, children }: { tone: 'pos' | 'warn' | 'muted'; children: ReactNode }) {
   const cls = {
-    pos: 'bg-success/10 text-success-foreground',
-    warn: 'bg-warning/10 text-warning-foreground',
+    pos: 'bg-success/10 text-success-fg',
+    warn: 'bg-warning/10 text-warning-fg',
     muted: 'bg-muted text-muted-foreground',
   }[tone];
   return <span className={`inline-flex items-center h-[19px] px-2 rounded-full text-[10.5px] font-medium ${cls}`}>{children}</span>;
@@ -729,8 +729,8 @@ function DrawerLens({ icon: Icon, title, status, tone = 'muted', hue = 'accent',
 }) {
   const hueCls = {
     accent: 'bg-primary/10 text-primary',
-    pos: 'bg-success/10 text-success-foreground',
-    warn: 'bg-warning/10 text-warning-foreground',
+    pos: 'bg-success/10 text-success-fg',
+    warn: 'bg-warning/10 text-warning-fg',
     neg: 'bg-destructive/10 text-destructive',
     muted: 'bg-muted text-muted-foreground',
   }[hue];
@@ -2606,7 +2606,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       )}
                       {selected.aprovacao_status === 'pendente' && (
                         <div className="flex flex-wrap gap-2">
-                          <span className="inline-block px-2 py-0.5 rounded border text-[11px] font-medium bg-amber-50 text-amber-700 border-amber-200">
+                          <span className="inline-block px-2 py-0.5 rounded border text-[11px] font-medium bg-warning-soft text-warning-fg border-warning/20">
                             ⏳ Pendente aprovação
                           </span>
                           {/* US-FIN-028 (Onda 22) — gate Spatie: só users com
