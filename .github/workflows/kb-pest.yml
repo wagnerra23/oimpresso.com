@@ -244,6 +244,7 @@ jobs:
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php \
             Modules/KB/Tests/Feature/KbDriftPersistenceTest.php \
+            Modules/KB/Tests/Feature/KbFonteMetaDriverTest.php \
             Modules/KB/Tests/Feature/KbIndexV2ContractTest.php \
             Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php \
             Modules/KB/Tests/Feature/KbRagDegradacaoSinalTest.php \
