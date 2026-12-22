@@ -3,8 +3,8 @@
 // Extraído de forja-page.jsx (Onda 1 · 1 arquivo por tela). Publicado em window.Fj*.
 const { useState: useStateFx, useMemo: useMemoFx, useEffect: useEffectFx, useRef: useRefFx } = React;
 const FJ_PRIO = {
-  P0: { hue: 25,  label: "P0" }, P1: { hue: 60,  label: "P1" },
-  P2: { hue: 295, label: "P2" }, P3: { hue: 250, label: "P3" },
+  P0: { hue: 25,  label: "Urgente" }, P1: { hue: 60,  label: "Alta" },
+  P2: { hue: 295, label: "Normal" }, P3: { hue: 250, label: "Baixa" },
 };
 const FJ_GROUPS = [
   { id: "status", label: "Situação" },
@@ -25,7 +25,7 @@ function fjScore(i, bloqueia) {
 }
 function fjWhyRank(i, bloqueia) {
   const p = [];
-  p.push(i.prio);
+  p.push(FJ_PRIO[i.prio].label.toLowerCase());
   if (fjAging(i) > 7) p.push("parado " + fjAging(i) + "d");
   if (bloqueia) p.push("trava " + bloqueia);
   if ((i.bloqueado_por || []).length) p.push("bloqueado ↓");
@@ -126,12 +126,10 @@ function FjPin({ on, onClick }) {
 }
 // Roll-up do épico (L-5): uma barra por sub-issue, colorida pela fase; n/N = quantos chegaram a F4.
 function FjEpicRoll({ kids }) {
-  const PH = window.FORJA.PHASES;
-  const done = kids.filter(k => k.fase === "F4").length;
+  const done = kids.filter(k => k.exec === "done").length;
   return (
     <span className="fj-epic-roll" title={kids.length + " tarefas dentro, " + done + " prontas"}>
-      <span className="fj-epic-bars">{kids.map(k => { const p = PH.find(x => x.id === k.fase); return <i key={k.id} style={{ background: `oklch(0.58 0.13 ${p ? p.hue : 250})` }} title={k.id + " · " + k.fase}/>; })}</span>
-      <span className="fj-epic-n">{done}/{kids.length}</span>
+      <span className="fj-epic-n">{done} de {kids.length} prontas</span>
     </span>
   );
 }
@@ -142,16 +140,14 @@ function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pi
     <div className={"fj-row" + (active ? " active" : "") + (selected ? " sel" : "") + (pinned ? " pinned" : "") + (sub ? " sub" : "")} onClick={onClick}>
       <button className={"fj-rowcheck" + (selected ? " on" : "")} onClick={(e) => { e.stopPropagation(); onSelect(issue.id); }} aria-label="Selecionar">{selected && <I.check size={10}/>}</button>
       {kids && kids.length > 0
-        ? <button className="fj-epic-chev" onClick={(e) => { e.stopPropagation(); onExpand(issue.id); }} aria-expanded={!!expanded} aria-label="Expandir sub-issues" style={{ transform: expanded ? "none" : "rotate(-90deg)" }}><I.chev size={11}/></button>
+        ? <button className="fj-epic-chev" onClick={(e) => { e.stopPropagation(); onExpand(issue.id); }} aria-expanded={!!expanded} aria-label="Mostrar as tarefas dentro" style={{ transform: expanded ? "none" : "rotate(-90deg)" }}><I.chev size={11}/></button>
         : <span className={"fj-row-indent" + (sub ? " on" : "")}/>}
       <span className="fj-prio-dot" style={{ background: `oklch(0.6 0.18 ${prio.hue})` }} title={rankWhy || prio.label}/>
       <span className="fj-id">{issue.id}</span>
-      <FjTypeChip tipo={issue.tipo}/>
       <span className="fj-title">{issue.titulo}</span>
-      {issue.carry > 0 && <span className="fj-carry" title={"Carregado de onda encerrada ×" + issue.carry}>carry ×{issue.carry}</span>}
-      {(issue.tam || issue.estimate_h) && <span className="fj-tam" title="Esforço — tamanho relativo ou horas estimadas">{issue.tam || issue.estimate_h + "h"}</span>}
       {kids && kids.length > 0 && <FjEpicRoll kids={kids}/>}
       <span className="fj-row-mid">
+        {(issue.tipo === "chamado" || issue.tipo === "bug") && <FjTypeChip tipo={issue.tipo}/>}
         <span className="fj-mod">{issue.modulo}</span>
       </span>
       {(issue.bloqueado_por || []).length > 0 && <FjLockIco/>}

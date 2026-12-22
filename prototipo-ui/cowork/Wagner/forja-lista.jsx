@@ -2,10 +2,9 @@
 // massa, encerramento de onda e barra de totais. Tela da Onda 4 da paridade (Forja/Trabalho/Index).
 // Extraído de forja-page.jsx (Onda 2 · 1 arquivo por tela); o estado segue sendo do shell (ctx).
 function FjListaView({ ctx }) {
-  const { ondaMsg, denso, groups, collapsed, toggleGroup, groupLabel, groupBy, encerrarOnda, setIaPanel, flat, sel, setSel, setOpenId, fav, toggleFav, selected, toggleSel, pin, togglePin, blocksCount, kidsOf, expanded, toggleExpand, filtered, bulkPhase, bulkAssign, bulkPrio, bulkOnda, bulkFav, setSelected, moveExec, totals } = ctx;
+  const { denso, groups, collapsed, toggleGroup, groupLabel, groupBy, flat, sel, setSel, setOpenId, fav, toggleFav, selected, toggleSel, pin, togglePin, blocksCount, kidsOf, expanded, toggleExpand, filtered, bulkPrio, bulkFav, setSelected, moveExec, totals } = ctx;
   return (
         <React.Fragment>
-          {ondaMsg && <div className="fj-onda-msg">{ondaMsg}</div>}
           <div className={"fj-list" + (denso ? " compact" : "")}>
             {groups.map(([g, items]) => {
               const isC = !!collapsed[g];
@@ -19,14 +18,10 @@ function FjListaView({ ctx }) {
                     </button>
                     {groupBy === "onda" && g !== "Sem onda" && (() => {
                       const o = window.FORJA.ONDAS.find(x => x.id === g);
-                      const carga = ["P", "M", "G", "GG"].map(t => { const n = items.filter(x => x.i.tam === t && !x.sub).length; return n ? n + t : null; }).filter(Boolean).join(" · ");
                       return (
                         <span className="fj-onda-meta">
                           {o && <span className={"fj-onda-estado " + o.estado}>{o.estado}</span>}
                           {o && <span className="fj-onda-janela">{o.janela}</span>}
-                          {carga && <span className="fj-onda-carga" title="Carga da onda por tamanho (P/M/G/GG) — responde: cabe na janela?">carga {carga}</span>}
-                          {o && o.estado === "ativa" && <button className="fj-onda-encerrar" onClick={() => encerrarOnda(g)} title="Encerra o ciclo: não-concluídos carregam pra próxima onda e o fechamento entra no changelog">Encerrar etapa</button>}
-                          <button className="fj-group-ia" onClick={() => setIaPanel({ mode: "digest", onda: g })} title="Resumir onda"><span className="fj-ia-spark">✦</span>Resumir</button>
                         </span>
                       );
                     })()}
@@ -46,7 +41,6 @@ function FjListaView({ ctx }) {
             {filtered.length === 0 && (
               <div className="fj-empty">
                 <p>Nenhuma tarefa com esse filtro.</p>
-                <button className="os-btn ghost" onClick={() => setIaPanel({ mode: "ask" })}><span className="fj-ia-spark">✦</span>Perguntar à memória sobre isso</button>
               </div>
             )}
           </div>

@@ -8,7 +8,6 @@ function FjKanbanCard({ issue, onClick, fav, onFav, onDrag }) {
       <div className="fj-kc-top">
         <span className="fj-prio-dot" style={{ background: `oklch(0.6 0.18 ${prio.hue})` }}/>
         <span className="fj-id">{issue.id}</span>
-        <FjTypeChip tipo={issue.tipo}/>
         <span className="fj-kc-spacer"/>
         <FjStar on={fav} onClick={() => onFav(issue.id)}/>
       </div>
@@ -16,6 +15,7 @@ function FjKanbanCard({ issue, onClick, fav, onFav, onDrag }) {
       <div className="fj-kc-foot">
         <FjOwnerSeal issue={issue}/>
         <span className="fj-kc-spacer"/>
+        {issue.tipo === "bug" && <FjTypeChip tipo={issue.tipo}/>}
         {(issue.bloqueado_por || []).length > 0 && <FjLockIco/>}
         <span className="fj-mod">{issue.modulo}</span>
       </div>

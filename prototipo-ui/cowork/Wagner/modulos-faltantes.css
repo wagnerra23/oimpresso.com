@@ -377,3 +377,25 @@
   /* o botão do menu fica por cima do título no celular */
   .fj-page .os-page-h-l, .vdc-page h1{ padding-left:44px; }
 }
+
+/* Equipe: quadro cabe na tela, campos da gaveta e da nova tarefa */
+.fj-kanban .fj-kcol{ flex:1 1 210px; width:auto; min-width:210px; }
+.fj-kcol-top b{ font-family:inherit; }
+.fj-campos{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; }
+.fj-campo{ display:grid; gap:5px; align-content:start; font-size:12px; color:var(--text-mute); min-width:0; }
+.fj-campo b{ font-size:13px; font-weight:500; color:var(--text); padding:7px 0; }
+.fj-campo input,.fj-campo select,.fj-campo textarea{ width:100%; box-sizing:border-box; font:inherit; font-size:13px; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 9px; }
+.fj-campo textarea{ resize:vertical; }
+.fj-campo :is(input,select,textarea):focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+.fj-dr-acoes{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+.fj-feed-meta .fj-feed-when{ margin-left:0; }
+.fj-cm-body .fj-cm-t{ margin:3px 0 0; }
+.fj-kcol-body{ overflow-x:hidden; }
+.fj-feed-resumo{ font-size:14px; color:var(--text); }
+.fj-feed-meta{ font-size:12px; color:var(--text-mute); }
+@media (min-width:768px){ .fj-page .os-page-h{ padding-left:32px; padding-right:32px; } }
+.fj-drawer .fj-campos{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.fj-kcol-top b{ color:var(--text); }
+.fj-kanban{ padding-left:32px; padding-right:32px; }
+@media (max-width:767px){ .fj-kanban{ padding-left:16px; padding-right:16px; } .fj-dr-head{ padding-left:64px; } }
+@media (min-width:768px){ .vdc-page{ padding-left:32px; padding-right:32px; } }

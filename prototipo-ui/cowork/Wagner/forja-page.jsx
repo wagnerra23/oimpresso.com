@@ -1,11 +1,7 @@
-// forja-page.jsx — Forja (Etapa 1 + Refinos #1..#4)
-// #1 ⌘K·tree·frescor·cheat  #2 MCP·IA RAG·resumir·auto-sugest  #3 editor·re-verificar·comentários·cross-link·trilhas
-// #4 Quadro (kanban drag→fase)·favoritos·handoff/release notes·saúde sparkline
-// Chrome = roxo canon. Teal --dev só em selos. Tela = projeção do git; escrita = proposta.
-// Dois itens da PLATAFORMA usam esta casca (proposta [W] 2026-12-22, separar os assuntos):
+// forja-page.jsx — casca de dois itens da PLATAFORMA (separação aprovada por [W] em 2026-12-22):
 //   Equipe (rota projects) = trabalho interno, com os chamados aceitos no mesmo número (window.CHAMADOS, data.jsx);
 //   Manutenção (rota manutencao) = saúde do sistema, MCP e Integrador.
-// O que espera decisão do dono saiu daqui: fica no canal Chamados da Jana (jana-unica-page.jsx).
+// O que espera decisão do dono fica no canal Chamados da Jana (jana-unica-page.jsx).
 // Shell: roteia as 6 views e é dono do estado. Cada tela vive no seu arquivo (forja-*.jsx).
 const { useState: useStateF, useMemo: useMemoF, useEffect: useEffectF, useRef: useRefF } = React;
 
@@ -28,18 +24,14 @@ function ForjaPage({ modo = "equipe" }) {
   const [sel, setSel] = useStateF(0);
   const [openId, setOpenId] = useStateF(() => { const v = window.__equipeAbrir || null; window.__equipeAbrir = null; return v; });
   const [collapsed, setCollapsed] = useStateF({ backlog: true, done: true });
-  const [palette, setPalette] = useStateF(false);
   const [cheat, setCheat] = useStateF(false);
   const [created, setCreated] = useStateF([]);
   const [patches, setPatches] = useStateF({});
-  const [iaPanel, setIaPanel] = useStateF(null);
+  const [ondaMsg, setOndaMsg] = useStateF(null);
   const [composer, setComposer] = useStateF(false);
-  const [runbook, setRunbook] = useStateF(false);
-  const [handoff, setHandoff] = useStateF(null);
   const [favOnly, setFavOnly] = useStateF(false);
   const [healthFilter, setHealthFilter] = useStateF(null);
   const [fav, setFav] = useStateF(() => { try { return new Set(JSON.parse(localStorage.getItem("oimpresso.forja.fav") || "[]")); } catch (e) { return new Set(); } });
-  const [dossie, setDossie] = useStateF(null);
   const [notifOpen, setNotifOpen] = useStateF(false);
   const [assigneeFilter, setAssigneeFilter] = useStateF(null);
   const [savedViews, setSavedViews] = useStateF(() => { try { return JSON.parse(localStorage.getItem("oimpresso.forja.views") || "[]"); } catch (e) { return []; } });
@@ -49,8 +41,6 @@ function ForjaPage({ modo = "equipe" }) {
   const [selected, setSelected] = useStateF(() => new Set());
   const [pin, setPin] = useStateF(() => { try { return new Set(JSON.parse(localStorage.getItem("oimpresso.forja.pin") || "[]")); } catch (e) { return new Set(); } });
   const [expanded, setExpanded] = useStateF(() => new Set());
-  const [suggIdx, setSuggIdx] = useStateF(0);
-  const [suggOff, setSuggOff] = useStateF(false);
   const searchRef = useRefF(null);
   // Fusão Backlog+Quadro+Tarefas → Trabalho ([W] 2026-08-08): mesma entidade (mcp_tasks), escopo = Frente
   const [trabFrente] = useStateF("todas"); // [W] 2026-08-08: sem filtro de frente — sempre todas; FORJA acha-se por grupo/busca
@@ -86,11 +76,8 @@ function ForjaPage({ modo = "equipe" }) {
   useEffectF(() => { try { localStorage.setItem("oimpresso.forja.rules", JSON.stringify(rules)); } catch (e) {} }, [rules]);
   const toggleRule = (id) => setRules(r => ({ ...r, [id]: !r[id] }));
   const toggleSel = (id) => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const bulkPhase = (fase) => { selected.forEach(id => moveFase(id, fase)); setSelected(new Set()); };
   const bulkFav = () => { setFav(s => { const n = new Set(s); selected.forEach(id => n.add(id)); return n; }); setSelected(new Set()); };
-  const bulkAssign = (role) => { selected.forEach(id => patchIssue(id, { assignee: role }, { ator: "W", t: "atribuído a [" + role + "] (em massa)", quando: "agora" })); setSelected(new Set()); };
-  const bulkPrio = (p) => { selected.forEach(id => patchIssue(id, { prio: p }, { ator: "W", t: "prioridade → " + p + " (em massa)", quando: "agora" })); setSelected(new Set()); };
-  const bulkOnda = (o) => { selected.forEach(id => patchIssue(id, { onda: o }, { ator: "W", t: "movido p/ onda ~" + (o || "—") + " (em massa)", quando: "agora" })); setSelected(new Set()); };
+  const bulkPrio = (p) => { selected.forEach(id => patchIssue(id, { prio: p }, { ator: "W", t: "mudou a prioridade para " + FJ_PRIO[p].label, quando: "agora" })); setSelected(new Set()); };
 
   const ISSUES = useMemoF(() => {
     return [...created, ...window.FORJA.ISSUES].map(i => {
@@ -102,49 +89,61 @@ function ForjaPage({ modo = "equipe" }) {
 
 
 
-  const backlogIssues = useMemoF(() => ISSUES.filter(i => (i.estado || "backlog") === "backlog"), [ISSUES]);  const triagemIssues = useMemoF(() => ISSUES.filter(i => i.estado === "triagem"), [ISSUES]);
+  const backlogIssues = useMemoF(() => ISSUES.filter(i => (i.estado || "backlog") === "backlog"), [ISSUES]);
   const unifiedAll = useMemoF(() => {
-    const tk = (window.FORJA.TK || []).map(t => ({ id: t.id, frente: t.module, titulo: t.title, tipo: "task", prio: t.priority, fase: null, exec: t.status, assignee: null, ownerNome: t.owner, onda: t.sprint, modulo: t.module, origem: "mcp_tasks", vinculos: [], bloqueado_por: t.blocked_by, desc: t.title, subtarefas: [], atividade: [], estimate_h: t.estimate_h, criados: "", atualizado: "mcp_tasks", ...(patches[t.id] || {}) }));
+    const tk = (window.FORJA.TK || []).map(t => ({ id: t.id, frente: t.module, titulo: t.title, tipo: "task", prio: t.priority, fase: null, exec: t.status, assignee: null, ownerNome: t.owner, onda: t.sprint, modulo: t.module, origem: "mcp_tasks", vinculos: [], bloqueado_por: t.blocked_by, desc: t.desc || "", subtarefas: [], atividade: [], estimate_h: t.estimate_h, criados: "", atualizado: "mcp_tasks", ...(patches[t.id] || {}) }));
     const chamados = window.CHAMADOS.lista.filter(c => c.us).map(c => ({ id: c.us, frente: "Chamados", titulo: c.titulo || c.texto, tipo: "chamado", prio: { alta: "P1", "média": "P2", baixa: "P3" }[c.sev], fase: null, exec: c.status === "closed" ? "done" : c.espera ? "review" : c.quem && c.quem !== "Equipe" ? "doing" : "todo", assignee: null, ownerNome: { Claude: "claude-code", Equipe: null }[c.quem] === undefined ? (c.quem || "").toLowerCase() : { Claude: "claude-code", Equipe: null }[c.quem], onda: null, modulo: c.modulo, origem: "chamado", vinculos: [], bloqueado_por: [], desc: "Veio do chamado " + c.id + ". O relato completo fica em Chamados.", subtarefas: [], atividade: [], criados: "", atualizado: "Chamados", ...(patches[c.us] || {}) }));
     return [...chamados, ...backlogIssues.map(i => ({ ...i, frente: "Interno" })), ...tk];
   }, [backlogIssues, patches]);
   const open = useMemoF(() => ISSUES.find(i => i.id === openId) || unifiedAll.find(i => i.id === openId) || null, [openId, ISSUES, unifiedAll]);
   const relations = useMemoF(() => {
     if (!open) return null;
-    const bloqueia = ISSUES.filter(i => (i.bloqueado_por || []).includes(open.id)).map(i => i.id);
-    const relacionados = ISSUES.filter(i => i.id !== open.id && i.onda && i.onda === open.onda && !(open.bloqueado_por || []).includes(i.id) && !bloqueia.includes(i.id)).map(i => i.id).slice(0, 4);
+    const bloqueia = unifiedAll.filter(i => (i.bloqueado_por || []).includes(open.id)).map(i => i.id);
     const children = (open.children || []).map(id => ISSUES.find(i => i.id === id)).filter(Boolean);
-    return { bloqueia, relacionados, parent: open.parent || null, children };
-  }, [open, ISSUES]);
-  const approveTriagem = (id, prio) => { const part = { estado: "backlog" }; if (prio) part.prio = prio; patchIssue(id, part, { ator: "AN", t: "triado → aprovado p/ backlog" + (prio ? " (" + prio + ")" : ""), quando: "agora" }); setDossie(null); };
-  const rejectTriagem = (id) => { patchIssue(id, { estado: "rejeitado" }, { ator: "W", t: "rejeitado na triagem", quando: "agora" }); setDossie(null); };
-  const mergeDup = (id, into) => { patchIssue(id, { estado: "merged" }, { ator: "AN", t: "fundido em " + into, quando: "agora" }); setDossie(null); };
+    const titulo = (id) => (unifiedAll.find(i => i.id === id) || {}).titulo;
+    return { bloqueia, parent: open.parent || null, children, titulo };
+  }, [open, ISSUES, unifiedAll]);
   const notifs = useMemoF(() => ({
-    triagem: triagemIssues,
-    mine: backlogIssues.filter(i => i.assignee === "W"),
-    follow: backlogIssues.filter(i => follow.has(i.id)),
-    comments: ISSUES.filter(i => i.atividade.some(a => a.comment)).slice(0, 5),
-    inferido: backlogIssues.filter(i => i.frescor === "inferido"),
-  }), [ISSUES, triagemIssues, backlogIssues, follow]);
+    mine: unifiedAll.filter(i => fjQuem(i) === "Wagner" && i.exec !== "done"),
+    comments: [...ISSUES, ...unifiedAll.filter(i => !ISSUES.some(x => x.id === i.id))].filter(i => (i.atividade || []).some(a => a.comment)).slice(0, 5),
+    follow: unifiedAll.filter(i => follow.has(i.id)),
+  }), [ISSUES, unifiedAll, follow]);
   const notifCount = useMemoF(() => {
     let n = 0;
-    ["triagem", "mine", "follow", "comments", "inferido"].forEach(sec => notifs[sec].forEach(i => { if (!notifSeen.has(sec + ":" + i.id)) n++; }));
+    ["mine", "comments", "follow"].forEach(sec => notifs[sec].forEach(i => { if (!notifSeen.has(sec + ":" + i.id)) n++; }));
     return n;
   }, [notifs, notifSeen]);
-  const markAllSeen = () => { const keys = []; ["triagem", "mine", "follow", "comments", "inferido"].forEach(sec => notifs[sec].forEach(i => keys.push(sec + ":" + i.id))); setNotifSeen(s => { const n = new Set(s); keys.forEach(k => n.add(k)); return n; }); };
+  const markAllSeen = () => { const keys = []; ["mine", "comments", "follow"].forEach(sec => notifs[sec].forEach(i => keys.push(sec + ":" + i.id))); setNotifSeen(s => { const n = new Set(s); keys.forEach(k => n.add(k)); return n; }); };
 
   const patchIssue = (id, partial, act) => setPatches(p => { const cur = p[id] || {}; const next = { ...cur, ...partial }; if (act) next.atividade = [act, ...(cur.atividade || [])]; return { ...p, [id]: next }; });
-  const reverify = (id) => patchIssue(id, { frescor: "lido" }, { ator: "W", t: "✓ conferido contra @main nesta sessão", quando: "agora" });
   const addComment = (id, text, replyTo) => patchIssue(id, {}, { ator: "W", t: text, quando: "agora", comment: true, cid: "c" + Date.now() + Math.floor(Math.random() * 999), replyTo: replyTo || null });
-  const react = (id, cid) => setPatches(p => { const cur = p[id] || {}; const rxn = { ...(cur.reactions || {}) }; rxn[cid] = (rxn[cid] || 0) + 1; return { ...p, [id]: { ...cur, reactions: rxn } }; });
-  const moveFase = (id, fase) => patchIssue(id, { fase, proposto: true }, { ator: "W", t: "movido p/ " + fase + " (proposta)", quando: "agora" });
-  const moveExec = (id, exec) => patchIssue(id, { exec, proposto: true }, { ator: "W", t: "status → " + exec + " (proposta)", quando: "agora" });
+  const avisa = (t) => { setOndaMsg(t); setTimeout(() => setOndaMsg(null), 6000); };
+  const moveExec = (id, exec) => {
+    if (/^CHAM-/.test(id) && ["done", "review"].includes(exec)) { setOpenId(id); avisa(exec === "done" ? "Conclua pelo chamado, com a resposta para o cliente." : "Quem pede a sua aprovação é a Jana, quando a correção fica pronta."); return; }
+    patchIssue(id, { exec }, { ator: "W", t: "mudou para " + window.FORJA.STATUS.find(x => x.id === exec).label, quando: "agora" });
+  };
+  // Quem faz: no chamado, vale para os dois lados (Chamados e Equipe leem window.CHAMADOS).
+  const trocaQuem = (issue, quem) => {
+    const nome = (window.FJ_PESSOAS.find(p => p[0] === quem) || [])[1] || quem;
+    if (issue.tipo === "chamado") {
+      const n = +issue.id.replace(/\D/g, ""), C = window.CHAMADOS;
+      C.lista = C.lista.map(c => c.id === n ? { ...c, quem: quem ? nome : "Equipe", hist: [{ t: quem ? "Passou para " + nome : "Passou para a equipe", q: "Wagner", at: C.AGORA }, ...(c.hist || [])] } : c);
+      patchIssue(issue.id, {}, { ator: "W", t: quem ? "passou para " + nome : "passou para a equipe", quando: "agora" });
+      return;
+    }
+    patchIssue(issue.id, { assignee: null, ownerNome: quem || null }, { ator: "W", t: quem ? "passou para " + nome : "passou para a equipe", quando: "agora" });
+  };
+  const criar = (f) => {
+    const n = 1 + Math.max(...unifiedAll.map(i => +i.id.replace(/\D/g, "") || 0));
+    setCreated(c => [{ id: "T-" + n, exec: "todo", tipo: "task", fase: null, assignee: null, onda: null, origem: "equipe", vinculos: [], bloqueado_por: [], subtarefas: [], criados: "hoje", atualizado: "hoje", atividade: [{ ator: "W", t: "criou a tarefa", quando: "agora" }], ...f }, ...c]);
+    goLista(); setGroupBy("status"); setOpenId("T-" + n);
+  };
   const resolveLink = (val) => {
     const iss = ISSUES.find(i => i.id === val);
     if (iss) { goLista(); setOpenId(val); return; }
     const log = window.FORJA.CHANGELOG.find(e => { const num = e.ref.replace(/[^0-9]/g, ""); return e.ref.includes(val) || (num && val.includes(num)); });
     if (log) { setOpenId(null); setView("changelog"); return; }
-    setOpenId(null); setIaPanel({ mode: "ask" });
+    setOpenId(val);
   };
   const drill = (kind) => { setHealthFilter(kind); setFavOnly(false); goLista(); };
 
@@ -187,29 +186,12 @@ function ForjaPage({ modo = "equipe" }) {
     });
     // L-5 — sub-issue de épico visível aninha sob o pai, não duplica na lista
     const epics = new Set(arr.filter(i => i.tipo === "epico").map(i => i.id));
-    if (epics.size) arr = arr.filter(i => !(i.parent && epics.has(i.parent)));
+    if (epics.size && trabVis === "lista") arr = arr.filter(i => !(i.parent && epics.has(i.parent)));
     return arr;
-  }, [query, backlogIssues, unifiedAll, trabFrente, ordemBy, favOnly, fav, healthFilter, assigneeFilter, pin, blocksCount, origem]);
+  }, [query, backlogIssues, unifiedAll, trabFrente, ordemBy, favOnly, fav, healthFilter, assigneeFilter, pin, blocksCount, origem, trabVis]);
 
 
   const kidsOf = useMemoF(() => { const m = {}; ISSUES.forEach(i => { if (i.parent) (m[i.parent] = m[i.parent] || []).push(i); }); return m; }, [ISSUES]);
-
-  // L-8 — autocomplete da gramática de busca que já existia (is: @ ~ tipo: mod:)
-  const suggests = useMemoF(() => {
-    const m = (query.match(/(\S*)$/) || ["", ""])[1];
-    if (!m || suggOff) return [];
-    const A = window.FORJA.ACTORS, T = window.FORJA.TYPES;
-    let pool = [];
-    if (m[0] === "@") pool = Object.keys(A).map(r => ({ tok: "@" + r, sub: A[r].name }));
-    else if (m[0] === "~") pool = window.FORJA.ONDAS.map(o => ({ tok: "~" + o.id, sub: o.nome }));
-    else if (/^tipo:/i.test(m)) pool = Object.keys(T).map(t => ({ tok: "tipo:" + t, sub: T[t].label }));
-    else if (/^mod:/i.test(m)) pool = [...new Set(ISSUES.map(i => i.modulo))].map(x => ({ tok: "mod:" + x.toLowerCase(), sub: "módulo" }));
-    else if (/^is:/i.test(m)) pool = ["p0", "p1", "p2", "p3", "inferido", "lido", "sync"].map(x => ({ tok: "is:" + x, sub: /^p/.test(x) ? "prioridade" : "frescor" }));
-    else pool = [{ tok: "is:", sub: "prioridade ou frescor" }, { tok: "tipo:", sub: "tipo de issue" }, { tok: "mod:", sub: "módulo" }];
-    return pool.filter(s => s.tok.toLowerCase().startsWith(m.toLowerCase())).slice(0, 6);
-  }, [query, ISSUES, suggOff]);
-  useEffectF(() => { setSuggIdx(0); setSuggOff(false); }, [query]);
-  const applySugg = (tok) => { setQuery(q => q.replace(/(\S*)$/, tok) + (tok.endsWith(":") ? "" : " ")); searchRef.current?.focus(); };
 
   const groups = useMemoF(() => {
     const key = (i) => groupBy === "status" ? (i.exec || "backlog") : groupBy === "onda" ? (i.onda || "Sem onda") : groupBy === "frente" ? (i.frente || "FORJA") : groupBy === "fase" ? (i.fase || "Execução (sem fase)") : groupBy === "assignee" ? fjQuem(i) : groupBy === "prio" ? i.prio : i.modulo;
@@ -227,36 +209,12 @@ function ForjaPage({ modo = "equipe" }) {
   const flat = useMemoF(() => groups.flatMap(([g, items]) => collapsed[g] ? [] : items.map(x => x.i)), [groups, collapsed]);
   useEffectF(() => { if (sel > flat.length - 1) setSel(Math.max(0, flat.length - 1)); }, [flat.length]);
 
-  const commands = useMemoF(() => {
-    const cmds = [];
-    ISSUES.forEach(i => cmds.push({ id: "i-" + i.id, kind: "issue", kindLabel: "issue", label: i.id + " · " + i.titulo, sub: i.modulo + " · " + i.fase, tag: i.prio, run: () => { goLista(); setOpenId(i.id); } }));
-    window.FORJA.ONDAS.forEach(o => cmds.push({ id: "o-" + o.id, kind: "onda", kindLabel: "onda", label: "~" + o.id + " · " + o.nome, sub: o.estado, run: () => { goLista(); setGroupBy("onda"); } }));
-    window.FORJA.CHANGELOG.forEach(e => cmds.push({ id: "c-" + e.ref, kind: "log", kindLabel: "log", label: e.ref + " · " + e.resumo, sub: e.data, run: () => setView("changelog") }));
-    cmds.push({ id: "a-hoje", kind: "acao", kindLabel: "ir", label: "Ir: Jana, canal Chamados", run: () => setView("hoje") });
-    cmds.push({ id: "a-quadro", kind: "acao", kindLabel: "ir", label: "Ir: Quadro", run: () => { setView("trabalho"); setTrabVis("quadro"); } });
-    cmds.push({ id: "a-gantt", kind: "acao", kindLabel: "ir", label: "Ir: Planejamento", run: () => { setView("trabalho"); setTrabVis("gantt"); } });
-    cmds.push({ id: "a-backlog", kind: "acao", kindLabel: "ir", label: "Ir: Lista", run: () => goLista() });
-    cmds.push({ id: "a-changelog", kind: "acao", kindLabel: "ir", label: "Ir: Entregas", run: () => setView("changelog") });
-    cmds.push({ id: "a-mcp", kind: "acao", kindLabel: "ir", label: "Ir: Manutenção, MCP", run: () => setView("mcp") });
-    cmds.push({ id: "a-saude", kind: "acao", kindLabel: "ir", label: "Ir: Manutenção, saúde do sistema", run: () => setView("saude") });
-    cmds.push({ id: "a-integra", kind: "acao", kindLabel: "ir", label: "Ir: Manutenção, Integrador", run: () => setView("integra") });
-    cmds.push({ id: "a-papeis", kind: "acao", kindLabel: "abrir", label: "Trilhas de papel (runbook)", run: () => setRunbook(true) });
-    cmds.push({ id: "a-ask", kind: "acao", kindLabel: "IA", label: "Perguntar à memória", run: () => setIaPanel({ mode: "ask" }) });
-    FJ_GROUPS.forEach(g => cmds.push({ id: "g-" + g.id, kind: "acao", kindLabel: "agrupar", label: "Agrupar por " + g.label, run: () => { goLista(); setGroupBy(g.id); } }));
-    if (open) {
-      cmds.push({ id: "ch-fase", kind: "acao", kindLabel: "mover", label: "Mover " + open.id + " p/ fase…", children: window.FORJA.PHASES.map(p => ({ id: "chf-" + p.id, kind: "acao", kindLabel: p.id, label: p.id + " · " + p.label, run: () => moveFase(open.id, p.id) })) });
-      cmds.push({ id: "ch-assign", kind: "acao", kindLabel: "atribuir", label: "Atribuir " + open.id + " a…", children: Object.keys(window.FORJA.ACTORS).map(r => ({ id: "cha-" + r, kind: "acao", kindLabel: r, label: "[" + r + "] " + window.FORJA.ACTORS[r].name, run: () => patchIssue(open.id, { assignee: r }, { ator: "W", t: "atribuído a [" + r + "]", quando: "agora" }) })) });
-    }
-    cmds.push({ id: "ch-filter", kind: "acao", kindLabel: "filtrar", label: "Filtrar por papel…", children: Object.keys(window.FORJA.ACTORS).map(r => ({ id: "chx-" + r, kind: "acao", kindLabel: r, label: "[" + r + "]", run: () => { goLista(); setAssigneeFilter(r); } })) });
-    return cmds;
-  }, [ISSUES, open]);
-
   useEffectF(() => {
     const onKey = (e) => {
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(p => !p); return; }
+      if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); if (view === "trabalho") searchRef.current?.focus(); return; }
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-      if (palette || cheat) return;
+      if (cheat) return;
       if (e.key === "Escape") { if (openId) { setOpenId(null); return; } }
       if (typing) { if (e.key === "Escape") e.target.blur(); return; }
       if (e.key === "?") { e.preventDefault(); setCheat(true); }
@@ -274,26 +232,13 @@ function ForjaPage({ modo = "equipe" }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flat, sel, openId, palette, cheat, view, trabFrente, trabVis, kidsOf]);
+  }, [flat, sel, openId, cheat, view, trabFrente, trabVis, kidsOf]);
 
   const totals = useMemoF(() => ({
     n: filtered.length, p0: filtered.filter(i => i.prio === "P0").length,
     blocked: filtered.filter(i => i.bloqueado_por.length > 0).length,
     inferido: filtered.filter(i => i.frescor === "inferido").length,
   }), [filtered]);
-
-  const [ondaMsg, setOndaMsg] = useStateF(null);
-  const encerrarOnda = (id) => {
-    const O = window.FORJA.ONDAS;
-    const o = O.find(x => x.id === id); if (!o) return;
-    const next = O.find(x => (x.depende || []).includes(id)) || O.find(x => x.estado === "planejada");
-    const abertos = backlogIssues.filter(i => i.onda === id && i.fase !== "F4");
-    abertos.forEach(i => patchIssue(i.id, { onda: next ? next.id : null, carry: (i.carry || 0) + 1 }, { ator: "W", t: "onda " + id + " encerrada → carry pra " + (next ? "~" + next.id : "sem onda"), quando: "agora" }));
-    o.estado = "encerrada"; if (next) next.estado = "ativa";
-    window.FORJA.CHANGELOG.unshift({ tipo: "onda", ref: id + " encerrada", resumo: abertos.length + " issue(s) não-concluído(s) → " + (next ? "~" + next.id : "sem onda") + " (carry-over) · fechamento vira insumo do ritmo", autor: "W", data: "hoje", modulos: [...new Set(abertos.map(i => i.modulo))], flags: [] });
-    setOndaMsg("~" + id + " encerrada — " + abertos.length + " issue(s) carregados pra " + (next ? "~" + next.id : "sem onda"));
-    setTimeout(() => setOndaMsg(null), 6000);
-  };
 
   const groupLabel = (g) => {
     if (groupBy === "status") return window.FORJA.STATUS.find(x => x.id === g)?.label || g;
@@ -312,24 +257,7 @@ function ForjaPage({ modo = "equipe" }) {
   const Busca = (
     <div className="fj-search">
       <I.search size={12}/>
-      <input ref={searchRef} placeholder="Buscar tarefa ou chamado" value={query} onChange={e => setQuery(e.target.value)}
-             onKeyDown={e => {
-               if (!suggests.length) return;
-               if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setSuggOff(true); return; }
-               if (e.key === "ArrowDown") { e.preventDefault(); setSuggIdx(i => Math.min(i + 1, suggests.length - 1)); }
-               else if (e.key === "ArrowUp") { e.preventDefault(); setSuggIdx(i => Math.max(i - 1, 0)); }
-               else if (e.key === "Tab" || e.key === "Enter") { e.preventDefault(); applySugg(suggests[suggIdx].tok); }
-             }}/>
-      {suggests.length > 0 && (
-        <ul className="fj-sugg">
-          {suggests.map((s, i) => (
-            <li key={s.tok} className={"fj-sugg-it" + (i === suggIdx ? " sel" : "")} onMouseEnter={() => setSuggIdx(i)} onMouseDown={e => { e.preventDefault(); applySugg(s.tok); }}>
-              <span className="fj-sugg-tok">{s.tok}</span><span className="fj-sugg-sub">{s.sub}</span>
-            </li>
-          ))}
-          <li className="fj-sugg-foot"><kbd>tab</kbd> completa · <kbd>↑↓</kbd> escolhe</li>
-        </ul>
-      )}
+      <input ref={searchRef} placeholder="Buscar tarefa ou chamado" value={query} onChange={e => setQuery(e.target.value)}/>
     </div>
   );
 
@@ -345,7 +273,6 @@ function ForjaPage({ modo = "equipe" }) {
         {healthFilter && <button className="fj-fchip" onClick={() => setHealthFilter(null)}>{hfLabel[healthFilter]} ✕</button>}
       </div>
       
-      <button className="fj-ia-btn" onClick={() => setIaPanel({ mode: "ask" })} title="Perguntar à Jana"><span className="fj-ia-spark">✦</span>Perguntar</button>
     </div>
   );
 
@@ -373,11 +300,10 @@ function ForjaPage({ modo = "equipe" }) {
           <p>{tecnico ? "Saúde do sistema, MCP e Integrador" : resumo}</p>
         </div>
         {!tecnico && <div className="os-page-h-r">
-          <button className="fj-bell" onClick={() => setNotifOpen(true)} title="Minha fila">
+          <button className="fj-bell" onClick={() => setNotifOpen(true)} title="Avisos" aria-label="Avisos">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
             {notifCount > 0 && <span className="fj-bell-badge">{notifCount}</span>}
           </button>
-          <button className="fj-kbtn" onClick={() => setPalette(true)} title="Paleta de comandos"><I.search size={11}/>Buscar<kbd>⌘K</kbd></button>
           <button className="os-btn primary" onClick={() => setComposer(true)}><I.plus size={11}/>Nova tarefa</button>
         </div>}
       </div>
@@ -389,6 +315,7 @@ function ForjaPage({ modo = "equipe" }) {
             : [{ key: "lista", label: "Lista" }, { key: "quadro", label: "Quadro" }, { key: "gantt", label: "Planejamento" }, { key: "changelog", label: "Entregas" }]} />
       </div>
 
+      {ondaMsg && <div className="fj-onda-msg" role="status">{ondaMsg}</div>}
       {view === "trabalho" && (
         <div className="fj-barra">
           <nav className="vdc-filtros" aria-label="De onde veio">
@@ -403,7 +330,7 @@ function ForjaPage({ modo = "equipe" }) {
       {view === "trabalho" && maisFiltros && Toolbar}
       {view === "trabalho" && maisFiltros && FilterBar}
 
-      {isLista && <FjListaView ctx={{ ondaMsg, denso, groups, collapsed, toggleGroup, groupLabel, groupBy, encerrarOnda, setIaPanel, flat, sel, setSel, setOpenId, fav, toggleFav, selected, toggleSel, pin, togglePin, blocksCount, kidsOf, expanded, toggleExpand, filtered, bulkPhase, bulkAssign, bulkPrio, bulkOnda, bulkFav, setSelected, moveExec, totals }}/>}
+      {isLista && <FjListaView ctx={{ denso, groups, collapsed, toggleGroup, groupLabel, groupBy, flat, sel, setSel, setOpenId, fav, toggleFav, selected, toggleSel, pin, togglePin, blocksCount, kidsOf, expanded, toggleExpand, filtered, bulkPrio, bulkFav, setSelected, moveExec, totals }}/>}
 
       {isQuadro && <FjKanbanView issues={filtered} onOpen={setOpenId} onMoveExec={moveExec} fav={fav} onFav={toggleFav}/>}
       {view === "trabalho" && trabVis === "gantt" && <FjGanttView issues={filtered} onOpen={setOpenId}/>}
@@ -412,15 +339,10 @@ function ForjaPage({ modo = "equipe" }) {
       {view === "saude" && <FjSaudeView issues={unifiedAll} onDrill={drill} rules={rules} onToggleRule={toggleRule}/>}
       {view === "integra" && <window.ForjaIntegrador/>}
 
-      {open && <FjIssueDrawer issue={open} relations={relations} following={follow.has(open.id)} onFollow={toggleFollow} rules={rules} onClose={() => setOpenId(null)} onPatch={patchIssue} onReverify={reverify} onComment={addComment} onReact={react} onLink={resolveLink}/>}
-      {palette && <FjCommandPalette commands={commands} onClose={() => setPalette(false)}/>}
+      {open && <FjIssueDrawer issue={open} relations={relations} following={follow.has(open.id)} onFollow={toggleFollow} onClose={() => setOpenId(null)} onPatch={patchIssue} onQuem={trocaQuem} onComment={addComment} onLink={resolveLink}/>}
       {cheat && <FjCheatSheet onClose={() => setCheat(false)}/>}
-      {iaPanel && <window.ForjaIAPanel mode={iaPanel.mode} onda={iaPanel.onda} onClose={() => setIaPanel(null)} onHandoff={(onda) => { setIaPanel(null); setHandoff(onda); }}/>}
-      {composer && <window.ForjaNewIssue onCreate={(iss) => setCreated(c => [iss, ...c])} onClose={() => setComposer(false)}/>}
-      {runbook && <window.ForjaRunbook onClose={() => setRunbook(false)}/>}
-      {handoff && <window.ForjaHandoff onda={handoff} onClose={() => setHandoff(null)}/>}
-      {dossie && <window.ForjaDossie issue={ISSUES.find(i => i.id === dossie)} allIssues={ISSUES} onApprove={approveTriagem} onReject={rejectTriagem} onMerge={mergeDup} onClose={() => setDossie(null)}/>}
-      {notifOpen && <window.ForjaNotifs notifs={notifs} seen={notifSeen} onSeen={markSeen} onMarkAll={markAllSeen} onOpen={(id) => { setNotifOpen(false); goLista(); setOpenId(id); }} onTriage={(id) => { setNotifOpen(false); setDossie(id); }} onClose={() => setNotifOpen(false)}/>}
+      {composer && <window.ForjaNewIssue modulos={[...new Set(unifiedAll.map(i => i.modulo))].sort()} onCreate={criar} onClose={() => setComposer(false)}/>}
+      {notifOpen && <window.ForjaNotifs notifs={notifs} seen={notifSeen} onSeen={markSeen} onMarkAll={markAllSeen} onOpen={(id) => { setNotifOpen(false); goLista(); setOpenId(id); }} onJana={() => { setNotifOpen(false); setView("hoje"); }} onClose={() => setNotifOpen(false)}/>}
     </div>
   );
 }
