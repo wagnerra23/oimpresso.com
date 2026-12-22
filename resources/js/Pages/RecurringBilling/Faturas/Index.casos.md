@@ -320,6 +320,36 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 
 ---
 
+## UC-RBFAT-24 · O boleto do Inter leva a linha digitável e o Pix · `must`
+- **Aceite:** O Inter devolve só o código da solicitação ao emitir. A emissão espera alguns segundos e
+  grava linha digitável, Pix e nosso número. Se o banco ainda não terminou, a emissão vale mesmo assim e
+  `paymentgateway:inter-conferir-boletos` (de hora em hora, aos :40, antes da régua das 9h) completa depois.
+- **Teste:** [`InterBoletoAssincronoContratoTest`](../../../../../Modules/PaymentGateway/Tests/Feature/InterBoletoAssincronoContratoTest.php) — `UC-RBFAT-24`.
+- **Contrato:** US-RECURRINGBILLING-003.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-25 · Boleto pago no Inter dá baixa sozinho, e quem pagou não é cobrado · `must` `[V0]` `[T0]`
+- **Aceite:** A mesma conferência pergunta ao banco por cada boleto em aberto. Pago vira pago uma vez, com
+  o valor e a data do banco; cancelado ou expirado no banco sai da mensagem. Só roda nas empresas com
+  boleto automático (lista vazia = não consulta). A fatura fecha com
+  `recurringbilling.marcar_fatura_paga_por_cobranca` ligada (decisão [W]).
+- **Teste:** [`InterBoletoAssincronoContratoTest`](../../../../../Modules/PaymentGateway/Tests/Feature/InterBoletoAssincronoContratoTest.php) — `UC-RBFAT-25`.
+- **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-26 · Duas empresas na mesma conta do Inter não repetem a receita · `must` `[V0]`
+- **Aceite:** O boleto que o oimpresso emitiu por uma empresa não é importado como recebimento da outra
+  pela rotina das 7h; o boleto emitido fora do oimpresso segue sendo importado.
+- **Teste:** [`InterBoletoAssincronoContratoTest`](../../../../../Modules/PaymentGateway/Tests/Feature/InterBoletoAssincronoContratoTest.php) — `UC-RBFAT-26`.
+- **Contrato:** US-PG-008.
+- **Status: 🧪**
+
+---
+
 ## UC-RBFAT-18 · Fatura paga da mensalidade emite UMA NFS-e e ela aparece na ficha do cliente · `must` `[T0]`
 - **Aceite:** Dado a empresa na lista `fiscal.nfse_fatura_recorrente_business_ids` e a assinatura com
   nota `nfse`, serviço `1.05` e descrição `Licença de uso {mes}/{ano} — {cliente}` · Quando o boleto

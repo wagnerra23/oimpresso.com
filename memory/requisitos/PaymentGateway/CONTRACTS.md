@@ -343,6 +343,10 @@ Fonte única: `Modules/PaymentGateway/Console/Commands/` (registrados em `Provid
 # Reconciliação PIX Inter por polling (fallback do webhook) — agendado a cada 10 min
 php artisan paymentgateway:inter-reconcile-pix [--business=N] [--days=7] [--limit=200] [--dry-run]
 
+# Boletos em aberto no Inter: completa linha e Pix, marca os pagos e tira os cancelados. Agendado de hora em
+# hora aos :40, só nas empresas de RB_BOLETO_AUTOMATICO_BIZ (vazia = não roda)
+php artisan paymentgateway:inter-conferir-boletos [--business=N] [--days=120] [--limit=500] [--dry-run]
+
 # Importa boletos pagos no Inter como título recebido + baixa no Financeiro (US-PG-008) — agendado diário
 php artisan paymentgateway:inter-importar-recebimentos [--business=1] [--days=60] [--conta=ID] [--dry-run] [--pendencias]
 

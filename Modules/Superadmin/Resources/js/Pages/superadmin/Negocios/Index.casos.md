@@ -1,11 +1,12 @@
 ---
 id: modules-superadmin-pages-superadmin-negocios-index-casos
-casos: Superadmin · Negócios · /superadmin/business
+casos: Superadmin · Clientes · /superadmin/business
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a lista que enxerga TODOS os negócios da plataforma — cross-tenant por desenho, o inverso do resto do ERP. Sem casos, a próxima sessão "conserta" isso aplicando escopo de tenant e quebra o produto. E a paginação server-side tem uma armadilha silenciosa (join 1-para-N que faz o total mentir) que só um caso pega.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "Lista única de Clientes ([W] 2026-12-22): Office e online separados, uso e contrato por sistema. Reescritos os UC-SANEG-02, 04 e 05 (operadora fora, filtros novos) e criados os 15 a 19; os demais não mudam."
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_10_05: "O G-6 acusou stale porque o `.tsx` mudou na thread Superadmin 02: o drawer ganhou as seções que eram da página show (cadastro, locais, usuários) e o cabeçalho migrou para o PageHeader canon. Os UC-SANEG-01..08 não mudam de veredito — a lista, os filtros e as 4 seções do drawer ficaram iguais. O que a mudança acrescenta está nos UC-SANEG-09 e 10 (PR-1) e 11 a 13 (PR-2, drawer Novo negócio), novos e com teste. O bump de data é higiene do gate, não afirmação de re-execução."
 revalidacao_2026_08_21: "O G-6 acusou stale porque o `.tsx` foi tocado pela SA-O4a: `Select`, `plural` e `tomDaAssinatura` saíram deste arquivo para `../_components/assinatura` — a tela de Assinaturas precisava do MESMO mapa rótulo→tom, e uma segunda cópia é como as duas divergem no primeiro status novo (§5 proibicoes 2026-08-02). A extração é MOVIMENTO, não alteração: o `Select` foi copiado byte a byte (inclusive o `aria-label`) e o render é idêntico. Nenhum UC deste arquivo muda de veredito. O bump de data é higiene do gate, não afirmação de re-execução."
@@ -13,7 +14,7 @@ last_run_ci: "_pendente_ — o trio nasce nesta onda (SA-O2). O veredito por UC 
 revalidacao_2026_08_20: "O `.tsx` mudou (G-6 acusou stale), então o `last_run` sobe — mas a mudança foi ATRIBUTO PURO: 4 `data-contract` em elementos que já existiam, zero alteração de DOM, lógica ou copy (diff 4/4). Nenhum UC deste arquivo muda de veredito por causa dela; o que os UCs afirmam continua exatamente o mesmo. O que a mudança ACRESCENTA é defesa: as copy da tabela, dos filtros e das 4 seções do drawer passam a ser travadas por `governance/design/contracts/superadmin-negocios.contract.json`, verificado no CI — antes elas só viviam na prosa daqui."
 ---
 
-# Casos de Uso & Aceite — Superadmin · Negócios (`/superadmin/business`)
+# Casos de Uso & Aceite — Superadmin · Clientes (`/superadmin/business`)
 
 > **Âncora:** UC-SA-004 (achar negócio por número) e UC-SA-016 (isolamento) do F1 do Cowork
 > §2, cruzados com as invariantes do
@@ -40,7 +41,7 @@ Status: 🧪
 **Dado** um negócio com **mais de um local** e **mais de uma assinatura** no histórico
 **Quando** a lista é paginada
 **Então** ele aparece **uma única vez**, e o total da consulta bate com a contagem real de
-negócios que satisfazem o filtro.
+clientes que satisfazem o filtro (a empresa operadora não é cliente e fica fora).
 
 > É a armadilha que motivou a troca de query: o legado fazia `leftJoin('business_locations')`
 > + `groupBy`, o que serve ao DataTables mas quebra o `COUNT` do `paginate()`. Local virou
@@ -68,7 +69,8 @@ Status: 🧪
 
 **Dado** negócios de mais de um `business_id`
 **Quando** a lista é montada sem filtro
-**Então** o total cobre **todos** os negócios da plataforma, não só o do usuário logado.
+**Então** o total cobre **todos** os clientes da plataforma (toda empresa, menos a operadora), não só o
+do usuário logado.
 
 > Cross-tenant aqui é **intencional** (ADR 0093 §exceções Superadmin). Este caso existe para
 > impedir que alguém "conserte" a tela aplicando `business_id` scope.
@@ -79,7 +81,7 @@ Status: 🧪
 
 ## UC-SANEG-05 · Filtro fora da lista não chega na query · `must`
 
-**Dado** uma query string com `assinatura=DROP` ou `status=qualquer-coisa`
+**Dado** uma query string com `sistema=DROP`, `contrato=qualquer-coisa` ou `ordem=id`
 **Quando** a página é montada
 **Então** o valor é descartado (vira `null`) e a lista responde como se o filtro não existisse
 — nada do request chega cru na consulta.
@@ -160,8 +162,8 @@ Status: 🧪
 
 **Dado** um link antigo para `/superadmin/business/create`
 **Quando** o superadmin o abre
-**Então** cai na lista com o drawer "Novo negócio" aberto (`?novo=1`) — a Blade `business.create`
-saiu na thread Superadmin 02 (PR-2). O botão "Novo negócio" e a tecla `n` abrem o mesmo drawer.
+**Então** cai na lista com o drawer "Novo cliente" aberto (`?novo=1`) — a Blade `business.create`
+saiu na thread Superadmin 02 (PR-2). O botão "Novo cliente" e a tecla `n` abrem o mesmo drawer.
 
 Status: 🧪
 
@@ -207,6 +209,64 @@ pacote e "pago via"
 > Substitui a Blade `add_subscription`, que ficou sem entrada quando Negócios e Assinaturas viraram
 > Inertia (thread Superadmin 04). O `store()` antes não validava nada: `package_id` vazio caía no
 > erro genérico.
+
+Status: 🧪
+
+---
+
+## UC-SANEG-15 · Office e online são listas separadas · `must`
+
+**Dado** clientes do Office (programa instalado) e do online
+**Quando** escolho a aba Office ou Online
+**Então** só vêm os daquele sistema, e as contagens das abas batem com o banco: Office + Online = Todos.
+
+> [W] 2026-12-22: *"uma lista é do Office e a outra do online"*. Desenho aprovado:
+> `prototipo-ui/cowork/Wagner/clientes-plataforma.html`.
+
+Status: 🧪
+
+---
+
+## UC-SANEG-16 · Cada sistema tem o seu sinal de uso · `must`
+
+**Dado** um cliente do Office que nunca vendeu pelo online
+**Quando** ele abriu o programa nos últimos 30 dias
+**Então** aparece "Em uso", com o número de máquinas e a versão da que abriu por último.
+
+**E** o cliente do online é medido pela venda dos últimos 90 dias; quem está marcado online e abriu o
+programa vai para "Para conferir"; quem nunca usou nada aparece em "Sem uso recente", sem sumir.
+
+Status: 🧪
+
+---
+
+## UC-SANEG-17 · Quantas pessoas, nunca quem; e a operadora fora · `must` `[T0]`
+
+**Dado** uma clínica ou associação com pacientes ou associados
+**Quando** a ficha dela abre
+**Então** mostra o tipo e um **número**, nunca o nome de uma pessoa. A operadora não aparece na lista, e a
+ficha dela não oferece "Entrar pelo suporte". O endereço antigo `/plataforma/clientes` traz para cá, com a
+busca, e segue 403 para quem não é superadmin. (Era o UC-PLACLI-01.)
+
+Status: 🧪
+
+---
+
+## UC-SANEG-18 · O contrato é o do sistema do cliente · `must`
+
+**Dado** um cliente do Office sem assinatura online
+**Quando** filtro por "Sem assinatura"
+**Então** ele **não** vem: no Office o contrato é a licença (liberada ou bloqueada); assinatura é do online.
+
+Status: 🧪
+
+---
+
+## UC-SANEG-19 · O cadastro novo pergunta o sistema · `must`
+
+**Dado** o drawer "Novo cliente"
+**Quando** escolho Office ou Online e crio
+**Então** a empresa nasce marcada no sistema escolhido. O botão de criar só libera com a escolha feita.
 
 Status: 🧪
 

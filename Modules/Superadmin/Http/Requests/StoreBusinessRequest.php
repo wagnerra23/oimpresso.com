@@ -46,6 +46,8 @@ class StoreBusinessRequest extends FormRequest
             'accounting_method' => ['nullable', 'string', 'in:fifo,lifo,avco'],
             'fy_start_month'   => ['nullable', 'integer', 'between:1,12'],
 
+            'sistema'          => ['nullable', 'string', 'in:office,online'],
+
             // Owner user
             'surname'          => ['nullable', 'string', 'max:50'],
             'first_name'       => ['required', 'string', 'max:255'],

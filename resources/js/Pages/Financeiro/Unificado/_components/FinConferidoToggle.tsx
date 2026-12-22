@@ -81,14 +81,14 @@ export function FinConferidoToggle({ rowId, conferido }: FinConferidoToggleProps
       type="button"
       className={`fin-conferido-toggle ${isOn ? 'on' : ''}`}
       onClick={() => conferido.toggle(rowId)}
-      title={isOn ? titleOn : 'Marcar como conferido (audit per-user)'}
+      title={isOn ? titleOn : 'Marcar como conferido (registra quem conferiu)'}
       aria-pressed={isOn}
     >
       <span className="fin-conf-check">
         {isOn ? <CircleCheck size={14} strokeWidth={2.5} /> : null}
       </span>
       <span className="fin-conf-lbl">{isOn ? `Conferido${userNome ? ' · '+userNome : ''}` : 'Conferir'}</span>
-      {!isOn && <small>Per-user audit</small>}
+      {!isOn && <small>Registra quem conferiu</small>}
     </button>
   );
 }

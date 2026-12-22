@@ -134,6 +134,9 @@ final class BoletoDaFatura
                 idempotencyKey: 'rbinvoice-'.$faturaId.'-e'.($emissoes + 1),
                 origemType: 'invoice',
                 origemId: $faturaId,
+                // A régua cobra depois do vencimento com este mesmo boleto; o texto padrão do Inter e do
+                // CNAB manda não receber.
+                instrucoesPagador: 'Pagável após o vencimento',
             ));
         } catch (CredentialMisconfiguredException $e) {
             return self::falha(422, 'Credencial do banco não configurada para boleto: '.$e->getMessage());

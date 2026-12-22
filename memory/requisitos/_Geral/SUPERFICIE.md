@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 149 arquivos em 6 papéis.
+**Total mapeado:** 150 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 105
+## Componentes compartilhados (React) — 106
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -31,6 +31,7 @@ module: _Geral
 - [FeatureGrid.tsx](../../../resources/js/Components/Site/FeatureGrid.tsx)
 - [GoogleIcon.tsx](../../../resources/js/Components/Site/GoogleIcon.tsx)
 - [Hero.tsx](../../../resources/js/Components/Site/Hero.tsx)
+- [JanaSection.tsx](../../../resources/js/Components/Site/JanaSection.tsx)
 - [MicrosoftIcon.tsx](../../../resources/js/Components/Site/MicrosoftIcon.tsx)
 - [PricingFaq.tsx](../../../resources/js/Components/Site/PricingFaq.tsx)
 - [PricingTiers.tsx](../../../resources/js/Components/Site/PricingTiers.tsx)

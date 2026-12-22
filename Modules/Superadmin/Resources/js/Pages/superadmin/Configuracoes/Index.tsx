@@ -135,7 +135,7 @@ function Formulario({ config }: { config: Config }) {
     const valor = form.data[c.k] ?? '';
     if (c.t === 'chave') {
       return (
-        <label key={c.k} className="flex items-center justify-between gap-3 py-1 text-sm sm:col-span-2">
+        <label key={c.k} className="flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-[var(--bg)] px-3 py-2.5 text-sm hover:bg-[var(--bg-2)] sm:col-span-2">
           <span>{c.l}</span>
           <Switch checked={ligado(valor)} onCheckedChange={(on) => form.setData(c.k, on ? '1' : '0')} aria-label={c.l} />
         </label>
@@ -150,7 +150,7 @@ function Formulario({ config }: { config: Config }) {
     } else if (c.t === 'segredo') {
       const definido = config.segredos[c.k];
       entrada = (
-        <Input type="password" autoComplete="new-password" aria-label={c.l} value={segredos[c.k] ?? ''}
+        <Input className="h-9!" type="password" autoComplete="new-password" aria-label={c.l} value={segredos[c.k] ?? ''}
           data-contract="superadmin.configuracoes.segredo"
           placeholder={definido ? '•••••••• definido — deixe vazio para manter' : 'não definido'}
           onChange={(e) => setSegredos({ ...segredos, [c.k]: e.target.value })} />
@@ -159,7 +159,7 @@ function Formulario({ config }: { config: Config }) {
       entrada = <Textarea aria-label={c.l} rows={c.t === 'codigo' ? 6 : 5} className={c.t === 'codigo' ? 'font-mono text-xs' : ''}
         value={valor} onChange={(e) => form.setData(c.k, e.target.value)} />;
     } else {
-      entrada = <Input aria-label={c.l} type={c.t === 'numero' ? 'number' : 'text'} value={valor} onChange={(e) => form.setData(c.k, e.target.value)} />;
+      entrada = <Input className="h-9!" aria-label={c.l} type={c.t === 'numero' ? 'number' : 'text'} value={valor} onChange={(e) => form.setData(c.k, e.target.value)} />;
     }
     return (
       <div key={c.k} className={`flex flex-col gap-1 text-sm ${largo}`}>
@@ -171,24 +171,27 @@ function Formulario({ config }: { config: Config }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[14rem_1fr]" data-contract="superadmin.configuracoes">
-      <nav className="flex flex-col gap-1" aria-label="Seções">
+    <div className="grid items-start gap-4 lg:grid-cols-[14rem_1fr]" data-contract="superadmin.configuracoes">
+      <nav className="flex flex-col gap-0.5 rounded-lg border bg-card p-1.5 shadow-sm" aria-label="Seções">
         {SECOES.map((s) => (
-          <Button key={s.id} type="button" variant={s.id === sec ? 'secondary' : 'ghost'} className="h-auto flex-col items-start py-2" onClick={() => setSec(s.id)}>
+          <Button key={s.id} type="button" variant="ghost" aria-current={s.id === sec ? 'true' : undefined}
+            className={`h-auto flex-col items-start gap-0.5 px-2.5 py-2 ${s.id === sec ? 'bg-[var(--accent-soft)] hover:bg-[var(--accent-soft)]' : ''}`} onClick={() => setSec(s.id)}>
             <b className="text-sm">{s.titulo}</b>
             <small className="text-[11px] text-muted-foreground">{plural(s.campos.length, 'ajuste', 'ajustes')}</small>
           </Button>
         ))}
-        <p className="px-3 pt-3 text-[11px] text-muted-foreground">Versão do superadmin: {config.versao || '—'}</p>
+        <p className="px-2.5 pb-1 pt-3 text-[11px] text-muted-foreground">Versão do superadmin: {config.versao || '—'}</p>
       </nav>
-      <Card>
+      <Card className="py-0">
         <CardContent className="flex flex-col gap-4 p-4">
           <header className="flex flex-col gap-0.5">
             <h2 className="font-medium">{atual.titulo}</h2>
             <span className="text-xs text-muted-foreground">{atual.desc}</span>
           </header>
           {atual.aviso && <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{atual.aviso}</p>}
-          <div className="grid gap-3 sm:grid-cols-2">{atual.campos.map(campo)}</div>
+          {/* Protótipo `.sa-field input`: o campo usa `--bg`, rebaixado do cartão. O `.cw-input` pinta com
+              `--cw-surface`, que no escuro é a MESMA cor do cartão e fazia o campo sumir. */}
+          <div className="grid gap-3 [--cw-surface:var(--bg)] sm:grid-cols-2">{atual.campos.map(campo)}</div>
           {sec === 'backup' && (
             <div className="flex flex-col gap-1 text-xs" data-contract="superadmin.configuracoes.cron">
               <span className="text-muted-foreground">Comando do cron (rodar a cada minuto no servidor)</span>

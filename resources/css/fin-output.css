@@ -852,12 +852,12 @@
   justify-content: space-between;
   margin-bottom: 8px;
 }
-.fin-cowork .fin-comments-h h4 { margin: 0; font-size: var(--fs-3); font-weight: 700; color: oklch(0.20 0 0); }
-.fin-cowork .fin-comments-h small { font-size: var(--fs-1); color: oklch(0.50 0 0); }
+.fin-cowork .fin-comments-h h4 { margin: 0; font-size: var(--fs-3); font-weight: 700; color: var(--text); }
+.fin-cowork .fin-comments-h small { font-size: var(--fs-1); color: var(--text-mute); }
 .fin-cowork .fin-comment {
   padding: 6px 10px;
   border-radius: 8px;
-  background: oklch(0.97 0.005 80);
+  background: var(--bg-2);
   margin-bottom: 6px;
   font-size: var(--fs-2);
   line-height: 1.4;

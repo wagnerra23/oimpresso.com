@@ -74,7 +74,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 
 export function NovoNegocioEsqueleto({ onFechar }: { onFechar: () => void }) {
   return (
-    <Casca onFechar={onFechar} titulo="Novo negócio" largo>
+    <Casca onFechar={onFechar} titulo="Novo cliente" largo>
       <div className="flex flex-col gap-3 p-5">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-40 w-full" />
@@ -86,6 +86,8 @@ export function NovoNegocioEsqueleto({ onFechar }: { onFechar: () => void }) {
 
 export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: () => void }) {
   const form = useForm({
+    // Office ou online: decide a aba e o sinal de uso. Sem escolha pronta, para ninguém nascer no lado errado.
+    sistema: '',
     name: '',
     currency_id: opcoes.moeda_padrao ? String(opcoes.moeda_padrao) : '',
     time_zone: opcoes.fuso_padrao,
@@ -115,7 +117,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
 
   // Erro local só depois de tocar o campo; erro do servidor sempre (vem do StoreBusinessRequest).
   const local = {
-    name: tocado.name && !d.name.trim() ? 'Diga o nome do negócio.' : undefined,
+    name: tocado.name && !d.name.trim() ? 'Diga o nome da empresa.' : undefined,
     email: tocado.email && !emailOk(d.email) ? 'E-mail inválido.' : undefined,
     password: tocado.password && d.password.length < 8 ? 'A senha precisa ter ao menos 8 caracteres.' : undefined,
     confirma: confirma && confirma !== d.password ? 'As duas senhas não batem.' : undefined,
@@ -124,6 +126,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
   const erro = (k: string) => (form.errors as Record<string, string | undefined>)[k] ?? (local as Record<string, string | undefined>)[k];
 
   const podeSalvar =
+    d.sistema !== '' &&
     d.name.trim() !== '' &&
     d.currency_id !== '' &&
     d.first_name.trim() !== '' &&
@@ -145,10 +148,10 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
   const pacote = opcoes.pacotes.find((p) => String(p.id) === d.package_id);
 
   return (
-    <Casca onFechar={onFechar} titulo="Novo negócio" largo>
+    <Casca onFechar={onFechar} titulo="Novo cliente" largo>
       <header className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">Novo negócio</h2>
+          <h2 className="text-base font-semibold">Novo cliente</h2>
           <p className="mt-0.5 text-[11px] text-muted-foreground">O dono entra com o usuário e a senha que você definir aqui.</p>
         </div>
         <Button variant="outline" size="sm" className="h-8 shrink-0 text-xs" onClick={onFechar} title="Fechar (esc)">
@@ -158,7 +161,10 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
 
       <div className="flex-1 overflow-y-auto" data-contract="superadmin.negocios.novo">
         <Secao titulo="Identificação">
-          <Campo id="nn-nome" rotulo="Nome do negócio" erro={erro('name')}>
+          <Campo id="nn-sistema" rotulo="Sistema do cliente" erro={erro('sistema')} ajuda="Office é o programa instalado no computador; online é este sistema.">
+            <Lista id="nn-sistema" valor={d.sistema} onChange={set('sistema')} vazio="Selecione" opcoes={[{ v: 'office', label: 'Office' }, { v: 'online', label: 'Online' }]} />
+          </Campo>
+          <Campo id="nn-nome" rotulo="Nome da empresa" erro={erro('name')}>
             <Input id="nn-nome" value={d.name} onChange={(e) => set('name')(e.target.value)} />
           </Campo>
           <div className="grid grid-cols-2 gap-3">
@@ -169,7 +175,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
               <Lista id="nn-fuso" valor={d.time_zone} onChange={set('time_zone')} opcoes={opcoes.fusos.map((f) => ({ v: f, label: f }))} />
             </Campo>
           </div>
-          <Campo id="nn-fone" rotulo="Telefone do negócio" erro={erro('mobile')}>
+          <Campo id="nn-fone" rotulo="Telefone da empresa" erro={erro('mobile')}>
             <Input id="nn-fone" value={d.mobile} onChange={(e) => set('mobile')(e.target.value)} inputMode="tel" />
           </Campo>
           <div className="grid grid-cols-[1fr_88px] gap-3">
@@ -216,7 +222,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
         </Secao>
 
         <Secao titulo="Assinatura inicial">
-          <Campo id="nn-pacote" rotulo="Pacote" erro={erro('package_id')} ajuda="Opcional. Sem pacote, o negócio nasce só com o cadastro.">
+          <Campo id="nn-pacote" rotulo="Pacote" erro={erro('package_id')} ajuda="Opcional. Sem pacote, o cliente nasce só com o cadastro.">
             <Lista id="nn-pacote" valor={d.package_id} onChange={set('package_id')} vazio="Sem assinatura" opcoes={opcoes.pacotes.map((p) => ({ v: String(p.id), label: p.nome }))} />
           </Campo>
           {pacote && (
@@ -243,7 +249,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
           Cancelar
         </Button>
         <Button onClick={salvar} disabled={!podeSalvar || form.processing}>
-          {form.processing ? 'Criando…' : 'Criar negócio'}
+          {form.processing ? 'Criando…' : 'Criar cliente'}
         </Button>
       </footer>
     </Casca>

@@ -32,7 +32,8 @@ injetado. Persona única: [W], superadmin. Admin de negócio é barrado.
 - Os mesmos campos do Blade, em seções (navegação lateral como no protótipo).
 - Segredos (senhas, chaves secretas, tokens) aparecem só como **definido / não definido**; campo
   vazio mantém o valor gravado, campo preenchido regrava.
-- "Descartar" volta ao estado carregado; "Salvar alterações" grava tudo de uma vez.
+- "Descartar" volta ao estado carregado; "Salvar alterações" vale para todas as
+  seções e grava no `.env` só o que mudou.
 - Mostra o comando do cron e a versão do superadmin (só leitura).
 
 ## Non-Goals — Features (NÃO faz)
@@ -48,6 +49,8 @@ injetado. Persona única: [W], superadmin. Admin de negócio é barrado.
   secret ou token entra nela, não em `ENV_VISIVEIS`.
 - ❌ **Não tratar segredo vazio como "apagar".** A tela nunca recebe o valor; se vazio apagasse, um
   "Salvar" sem tocar no campo derrubaria o SMTP e os gateways da plataforma.
+- ❌ **Não ler os valores com `env()`.** Em produção a configuração fica em cache e `env()` volta vazio:
+  a tela mostrava tudo em branco e um Salvar apagaria SMTP e backup. A leitura é do arquivo.
 - ❌ **Não escopar por `business_id`.** Configuração global por definição
   ([ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)
   §exceções Superadmin); a trava é o gate `superadmin`.
@@ -68,7 +71,7 @@ tabela abaixo e no `_nota_recorte` do contrato.
 | gateways como chaves liga/desliga (Pix, boleto, cartão) | credenciais de cada gateway + pagamento offline | o backend não tem "liga gateway"; Pix/boleto vivem no PaymentGateway, não aqui |
 | "Última execução do cron" | comando do cron | não há registro da última execução nesta tela |
 | "Backup diário" / "Retenção de backup" | destino do backup (local/Dropbox) | backend só guarda o disco |
-| "Notificações ativas" (Pusher) | sem chave | o `update()` fixa `BROADCAST_DRIVER=pusher` |
+| "Notificações ativas" (Pusher) | sem chave | o `update()` grava `BROADCAST_DRIVER=pusher` só quando uma credencial do Pusher é preenchida |
 | seção "Dados de cobrança" ausente | presente | campos que o Blade já editava (fatura da assinatura) |
 
 ## Refs

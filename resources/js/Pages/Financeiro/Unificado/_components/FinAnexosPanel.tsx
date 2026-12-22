@@ -134,14 +134,14 @@ export function FinAnexosPanel({ tituloId }: Props) {
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       data-contract="anexos-no-drawer"
-      className={`border-t border-stone-200 pt-4 rounded-b transition-colors ${dragOver ? 'bg-primary/5 outline-dashed outline-1 outline-primary/50' : ''}`}
+      className={`border-t border-border pt-4 rounded-b transition-colors ${dragOver ? 'bg-primary/5 outline-dashed outline-1 outline-primary/50' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) enviarArquivos(e.dataTransfer.files); }}
     >
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-          Anexos {anexos.length > 0 && <span className="text-stone-400">({anexos.length})</span>}
+        <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
+          Anexos {anexos.length > 0 && <span className="text-muted-foreground">({anexos.length})</span>}
         </div>
         <button
           type="button"
@@ -160,11 +160,11 @@ export function FinAnexosPanel({ tituloId }: Props) {
       )}
 
       {loading && anexos.length === 0 && (
-        <div className="text-[12px] text-stone-500 italic">Carregando…</div>
+        <div className="text-[12px] text-muted-foreground italic">Carregando…</div>
       )}
 
       {!loading && anexos.length === 0 && (
-        <div className="text-[12px] text-stone-500 italic">
+        <div className="text-[12px] text-muted-foreground italic">
           Arraste a NF, o comprovante ou a foto do boleto aqui — ou clique em <b>Anexar</b>. Aceita PDF, PNG, JPG e XML (máx 10MB).
         </div>
       )}
@@ -174,12 +174,12 @@ export function FinAnexosPanel({ tituloId }: Props) {
           {anexos.map((a) => (
             <li
               key={a.id}
-              className="flex items-center gap-2 px-2 py-1.5 rounded border border-stone-200 bg-stone-50/50 text-[12px]"
+              className="flex items-center gap-2 px-2 py-1.5 rounded border border-border bg-muted/50 text-[12px]"
             >
               <span className="text-[16px]" aria-hidden="true">{thumbForMime(a.mime)}</span>
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-stone-800 truncate" title={a.nome}>{a.nome}</div>
-                <div className="text-[10.5px] text-stone-500">
+                <div className="font-medium text-foreground truncate" title={a.nome}>{a.nome}</div>
+                <div className="text-[10.5px] text-muted-foreground">
                   {humanSize(a.tamanho_bytes)} · {dateLabel(a.created_at)}
                 </div>
               </div>

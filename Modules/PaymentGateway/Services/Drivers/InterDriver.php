@@ -8,7 +8,9 @@ use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -28,8 +30,8 @@ use Modules\PaymentGateway\Services\HttpClientFactory;
  * Onda 4a — ADR 0170. Implementa subset funcional do PaymentDriverContract:
  *   ✓ key, supports
  *   ✓ emitirBoleto (POST /cobranca/v3/cobrancas)
- *   ✓ cancelar (POST /cobranca/v3/cobrancas/{nossoNumero}/cancelar)
- *   ✓ consultar (GET /cobranca/v3/cobrancas/{nossoNumero})
+ *   ✓ cancelar (POST /cobranca/v3/cobrancas/{codigoSolicitacao}/cancelar)
+ *   ✓ consultar (GET /cobranca/v3/cobrancas/{codigoSolicitacao})
  *   ✓ healthCheck (POST /oauth/v2/token)
  *   ✓ processWebhook (parse payload + map pra Cobranca)
  *
@@ -45,6 +47,10 @@ class InterDriver implements PaymentDriverContract
 {
     private const API_BASE_PRODUCTION = 'https://cdpj.partners.bancointer.com.br';
     private const API_BASE_SANDBOX = 'https://cdpj-sandbox.partners.uatinter.co';
+
+    /** Quanto a emissão espera o banco gerar a linha digitável e o Pix (3 × 1,5 s). */
+    private const ESPERA_BOLETO_TENTATIVAS = 3;
+    private const ESPERA_BOLETO_MS = 1500;
 
     public function key(): string
     {
@@ -73,22 +79,84 @@ class InterDriver implements PaymentDriverContract
         }
 
         $data = $response->json() ?? [];
-        $nossoNumero = (string) ($data['nossoNumero'] ?? $data['codigoSolicitacao'] ?? '');
+        $codigo = (string) ($data['codigoSolicitacao'] ?? '');
+        $externalId = $codigo !== '' ? $codigo : (string) ($data['nossoNumero'] ?? '');
 
-        if ($nossoNumero === '') {
+        if ($externalId === '') {
             throw new InvalidPayerException('Inter API retornou sem nossoNumero — payload incompleto');
+        }
+
+        // A v3 é assíncrona: o POST devolve só `codigoSolicitacao`; linha, código de barras, nosso
+        // número e Pix nascem depois e vêm do GET da cobrança.
+        $boleto = self::dadosDoBoleto($data);
+        if ($codigo !== '' && $boleto['linha_digitavel'] === null) {
+            $detalhe = $this->esperarBoleto($codigo, $cred);
+            $data = array_merge($data, $detalhe);
+            $boleto = self::dadosDoBoleto($data);
         }
 
         return new CobrancaEmitidaResult(
             cobrancaId: 0, // será setado pelo PaymentGatewayService após persistência
-            gatewayExternalId: $nossoNumero,
+            gatewayExternalId: $externalId,
             tipo: 'boleto',
             emitidaEm: new \DateTimeImmutable(),
-            linhaDigitavel: (string) ($data['linhaDigitavel'] ?? '') ?: null,
-            codigoBarras: (string) ($data['codigoBarras'] ?? '') ?: null,
-            nossoNumero: $nossoNumero,
+            linhaDigitavel: $boleto['linha_digitavel'],
+            codigoBarras: $boleto['codigo_barras'],
+            pixEmv: $boleto['pix_emv'],
+            // Sem fallback para o código: ele tem 36 posições e `cobrancas.nosso_numero`, 30.
+            nossoNumero: $boleto['nosso_numero'],
             payloadGateway: $data,
         );
+    }
+
+    /**
+     * Dados de pagar da cobrança v3, do detalhe (`boleto`/`pix`) ou da raiz. Campo ausente = null.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{linha_digitavel: ?string, codigo_barras: ?string, nosso_numero: ?string, pix_emv: ?string}
+     */
+    public static function dadosDoBoleto(array $data): array
+    {
+        $texto = static function (mixed $v): ?string {
+            $v = is_scalar($v) ? trim((string) $v) : '';
+
+            return $v === '' ? null : $v;
+        };
+
+        return [
+            'linha_digitavel' => $texto($data['boleto']['linhaDigitavel'] ?? $data['linhaDigitavel'] ?? null),
+            'codigo_barras' => $texto($data['boleto']['codigoBarras'] ?? $data['codigoBarras'] ?? null),
+            'nosso_numero' => $texto($data['boleto']['nossoNumero'] ?? $data['nossoNumero'] ?? null),
+            'pix_emv' => $texto($data['pix']['pixCopiaECola'] ?? $data['pixCopiaECola'] ?? null),
+        ];
+    }
+
+    /**
+     * Espera curta pelo boleto recém-pedido. NUNCA lança: o boleto já existe no banco, e um erro aqui
+     * faria a emissão parecer falha (e alguém emitir outro). O que não vier agora é completado por
+     * `paymentgateway:inter-conferir-boletos`.
+     *
+     * @return array<string, mixed> detalhe da cobrança, ou [] se ainda não ficou pronto
+     */
+    private function esperarBoleto(string $codigo, PaymentGatewayCredential $cred): array
+    {
+        for ($tentativa = 1; $tentativa <= self::ESPERA_BOLETO_TENTATIVAS; $tentativa++) {
+            Sleep::for(self::ESPERA_BOLETO_MS)->milliseconds();
+            try {
+                $detalhe = $this->consultar((object) ['gateway_external_id' => $codigo], $cred)->payloadGateway;
+            } catch (\Throwable $e) {
+                Log::warning('paymentgateway.inter.boleto.detalhe_indisponivel', [
+                    'business_id' => $cred->business_id, 'erro' => substr($e->getMessage(), 0, 200),
+                ]);
+
+                return [];
+            }
+            if (self::dadosDoBoleto($detalhe)['linha_digitavel'] !== null) {
+                return $detalhe;
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -265,18 +333,21 @@ class InterDriver implements PaymentDriverContract
 
         $data = $response->json() ?? [];
         $situacao = (string) ($data['cobranca']['situacao'] ?? $data['situacao'] ?? 'PENDING');
-        $valorPago = isset($data['cobranca']['valorTotalRecebimento'])
-            ? (int) round((float) $data['cobranca']['valorTotalRecebimento'] * 100)
+        $status = $this->mapSituacao($situacao);
+        // A v3 responde `valorTotalRecebido`/`dataSituacao`; os outros nomes são os que este driver lia
+        // antes. `dataSituacao` existe em qualquer situação: só é data de pagamento se está paga.
+        $recebido = $data['cobranca']['valorTotalRecebido'] ?? $data['cobranca']['valorTotalRecebimento'] ?? null;
+        $dataSituacao = (string) ($data['cobranca']['dataSituacao'] ?? $data['cobranca']['dataHoraSituacao'] ?? '');
+        $valorPago = $status === 'paga' && is_numeric($recebido) && (float) $recebido > 0
+            ? (int) round((float) $recebido * 100)
             : null;
-        $pagaEm = ! empty($data['cobranca']['dataHoraSituacao'])
-            ? new \DateTimeImmutable((string) $data['cobranca']['dataHoraSituacao'])
-            : null;
+        $pagaEm = $status === 'paga' && $dataSituacao !== '' ? new \DateTimeImmutable($dataSituacao) : null;
 
         return new CobrancaStatus(
-            status: $this->mapSituacao($situacao),
+            status: $status,
             pagaEm: $pagaEm,
             valorPagoCentavos: $valorPago,
-            formaPagamento: $pagaEm ? 'boleto' : null,
+            formaPagamento: $status === 'paga' ? 'boleto' : null,
             payloadGateway: $data,
         );
     }
@@ -726,7 +797,7 @@ class InterDriver implements PaymentDriverContract
             'valorNominal'        => (float) $valorReais,
             'dataVencimento'      => Carbon::instance($input->vencimento)->toDateString(),
             'numDiasAgenda'       => $input->meta['dias_baixa'] ?? 30,
-            'pagador' => [
+            'pagador' => array_filter([
                 'cpfCnpj'     => preg_replace('/\D/', '', $input->meta['payer_cpf_cnpj'] ?? ''),
                 'tipoPessoa'  => $this->detectTipoPessoa($input->meta['payer_cpf_cnpj'] ?? ''),
                 'nome'        => $input->meta['payer_name'] ?? 'Pagador',
@@ -735,7 +806,7 @@ class InterDriver implements PaymentDriverContract
                 'uf'          => $input->meta['payer_uf'] ?? 'SP',
                 'cep'         => preg_replace('/\D/', '', $input->meta['payer_cep'] ?? '00000000'),
                 'email'       => $input->meta['payer_email'] ?? null,
-            ],
+            ], fn ($v) => $v !== null && $v !== ''),
             'mensagem' => [
                 'linha1' => substr($input->descricao, 0, 80),
                 'linha2' => $input->instrucoesPagador ?? 'Não receber após o vencimento',

@@ -115,6 +115,21 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // PaymentGateway — boletos da mensalidade no Inter: completa linha e Pix do boleto que ficou
+        // pronto depois da emissão e marca os pagos (o aviso do Inter não chega aqui, US-PG-006). De hora
+        // em hora aos :40, para passar antes da régua das 09:00. Só nas empresas com boleto automático da
+        // mensalidade (lista vazia = não roda).
+        $schedule->command('paymentgateway:inter-conferir-boletos')
+            ->hourlyAt(40)
+            ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== [])
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule paymentgateway:inter-conferir-boletos FALHOU — boleto pago pode seguir em aberto'
+                );
+            });
+
         // PaymentGateway — import diário de recebimentos Inter pro Financeiro
         // (US-PG-008). WR2 (biz=1) emite boletos no legado mas recebe no Inter;
         // este cron puxa os boletos pagos no Inter (GET /cobranca/v3/cobrancas

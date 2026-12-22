@@ -19,6 +19,7 @@ related_us: [US-SUPER-013]
 | UC-PLAHUB-01 | só o superadmin, 6 abas, só números | must | `UsabilidadeU2ContratoTest (U2-01) · e2e/u2/usabilidade-u2.spec.ts (U2-01)` |
 | UC-PLAHUB-02 | o código só conta | must | `UsabilidadeU2ContratoTest (U2-01)` |
 | UC-PLAHUB-03 | acessível nos dois temas | should | `e2e/u2/usabilidade-u2.spec.ts (U2-07)` |
+| UC-PLAHUB-04 | a operadora fica fora de todos os números | must | `UsabilidadeU2ContratoTest (U2-01)` |
 
 ---
 
@@ -32,4 +33,9 @@ related_us: [US-SUPER-013]
 
 ## UC-PLAHUB-03 · acessível nos dois temas · `should`
 - **Aceite:** Dado as telas da plataforma · Quando o axe roda no tema claro e no escuro · Então não há violação séria.
+- **Status: 🧪**
+
+## UC-PLAHUB-04 · a operadora fica fora de todos os números · `must`
+- **Aceite:** Dado um associado, atendimento, consulta ou convite cadastrado na empresa operadora · Quando o superadmin abre o Painel · Então nenhum número o conta (empresas, uso e semanas), e o dos clientes segue contado.
+- **Origem:** 2026-12-22, [W]: o Painel mostrava 0 associações e 1 associado ativo, que era da operadora.
 - **Status: 🧪**

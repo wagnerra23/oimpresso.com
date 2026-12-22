@@ -6,6 +6,7 @@ use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Modules\Repair\Tests\Support\JobSheetFixtures;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\WithSeededTenant;
 
@@ -60,6 +61,7 @@ beforeEach(function () {
 afterEach(function () {
     try {
         DB::table('repair_job_sheets')->where('job_sheet_no', 'like', RDSH_MARCA.'%')->delete();
+        DB::table('repair_statuses')->where('name', 'like', RDSH_MARCA.'%')->delete();
     } catch (\Throwable $e) {
         // ambiente sem a tabela — nada a limpar
     }
@@ -196,20 +198,23 @@ it('UC-RDSH-02 · o KPI de pendentes conta ORDENS DE SERVIÇO, e se mexe quando 
     // "Folhas pendentes" no topo, e no eixo FORMA ele é soberano (ADR UI-0029) — então o
     // perdedor a corrigir no MESMO PR era ESTE teste, reescrito, nunca desabilitado
     // (proibicoes.md §Precedência). Ver RUNBOOK-repair-dashboard.md.
+
+    // Status próprio, criado vazio: o seed do CI não traz `repair_statuses`, então escolher "um
+    // qualquer do tenant" dependia de qual arquivo rodou antes (pulado no run 51018234972).
+    $statusPendente = JobSheetFixtures::status((int) $biz->id, RDSH_MARCA.'PENDENTE');
+
+    // A OS de base entra ANTES da foto: `getRepairByStatus` faz INNER JOIN, então status sem
+    // OS nenhuma não aparece na lista. Sem ela, o status estrearia entre as duas leituras e a
+    // contagem de status subiria 1 (vermelho no run 51013196021).
+    if (rdshCriarOs((int) $biz->id, 'KPI-BASE', $statusPendente) === null) {
+        test()->markTestSkipped('Tenant 98 sem contact/location/user — sem como criar OS de fixture.');
+    }
+
     $antes = rdshAbrirPainel($this, $user);
 
-    $statusPendente = DB::table('repair_statuses')
-        ->where('business_id', $biz->id)
-        ->where(function ($q) {
-            $q->where('is_completed_status', 0)->orWhereNull('is_completed_status');
-        })
-        ->value('id');
-
-    if (! $statusPendente || rdshCriarOs((int) $biz->id, 'KPI-1', (int) $statusPendente) === null) {
-        test()->markTestSkipped('Tenant 98 sem contact/status pendente/location/user — sem como criar OS de fixture.');
-    }
-    rdshCriarOs((int) $biz->id, 'KPI-2', (int) $statusPendente);
-    rdshCriarOs((int) $biz->id, 'KPI-3', (int) $statusPendente);
+    rdshCriarOs((int) $biz->id, 'KPI-1', $statusPendente);
+    rdshCriarOs((int) $biz->id, 'KPI-2', $statusPendente);
+    rdshCriarOs((int) $biz->id, 'KPI-3', $statusPendente);
 
     $depois = rdshAbrirPainel($this, $user);
 

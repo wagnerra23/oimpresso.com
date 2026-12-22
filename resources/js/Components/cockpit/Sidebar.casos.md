@@ -155,11 +155,13 @@ last_run: "2026-12-14"
   CMS, Conector e Office Impresso (os labels de `SUPERADMIN_LABELS`). Esses itens não aparecem
   soltos em outro grupo nem na cascata Superadmin do menu do avatar. Sem o item "Super Admin" no
   menu, eles seguem na cascata do avatar, como antes.
+  Quando o item já traz `/superadmin` entre as sub-telas ("Visão geral"), a linha *Painel* não é
+  criada. O número ao lado do item soma sub-itens e sub-telas, uma vez por tela ([W] 2026-12-22).
 - **Origem:** pedido [W] 2026-11-19 ("eu acho que isso tudo é Super admin"). Até aqui eram dois
   lugares: o item da PLATAFORMA (só `/superadmin`, desde 2026-11-04) e a cascata do avatar (desde
   2026-05-22). Mecanismo: `aninharSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
   ⚠️ O protótipo (`data.jsx`) ainda não desenha os sub-itens: a mudança precisa nascer no Cowork.
-- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (4 casos, lane
+- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (6 casos, lane
   `cockpit-sidebar-jsdom-gate`). Mordida medida: com o menu sem aninhar, o caso de render cai.
 - **Dropdown sem link próprio:** o Conector publica `Menu::dropdown` com um filho (Clientes) e
   chegava como `href="/#"` (medido em produção em 2026-11-19). Com um filho, a linha leva a ele;

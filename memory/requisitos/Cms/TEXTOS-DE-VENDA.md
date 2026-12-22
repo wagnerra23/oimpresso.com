@@ -169,6 +169,30 @@ etapa) tem nota abaixo do piso de 8,5: a OS não deixa cadastrar o veículo ali 
 vírgula e a etapa só avança voltando ao quadro ([USABILIDADE-POR-TAREFA §5](../_DesignSystem/USABILIDADE-POR-TAREFA.md)).
 O texto já escrito para a oficina está na §5 e volta para cá quando a T3 passar do piso.
 
+### 3.4 Jana, a funcionária virtual (vale para os dois ramos)
+
+Fonte: [Jana/BRIEFING](../Jana/BRIEFING.md) e as tarefas T16 (dono no celular) e T18 (dono no computador).
+Pedido do [W] em 2026-12-22. "Funcionária virtual" é como ela é apresentada; o texto não diz que ela
+substitui pessoa nem que trabalha sem supervisão. Não dizemos quantas empresas usam.
+
+**Capacidades que o texto pode citar:**
+- resumo da manhã no celular, com as decisões do dia [T16]
+- lembrete de cobrança preparado, que espera o sim do dono [T16]
+- desfazer dentro do prazo, logo depois de aprovar [T16]
+- recusar uma sugestão dizendo o motivo [T18]
+
+**Site** (página `/c/page/Jana` e seção da página inicial)
+- **Título:** A funcionária virtual que traz as decisões do dia para você.
+- **Subtítulo:** A Jana olha as contas e deixa o trabalho pronto. Quem decide é você.
+- **Benefícios:** Resumo da manhã no celular, com as decisões do dia [T16] · Lembrete de cobrança pronto, esperando o seu sim [T16] · Mudou de ideia? Dá para desfazer [T16] · Você também diz não, com o motivo [T18]
+- **Aviso:** O envio de mensagens aos seus clientes começa desligado. Você liga quando quiser.
+- **Chamada:** Quero ver a Jana trabalhando.
+
+**WhatsApp**
+> Oi, aqui é [nome], do oimpresso. Nosso sistema vem com a Jana, uma funcionária virtual: de manhã
+> ela mostra no celular as decisões do dia e deixa o lembrete de cobrança pronto. Você só diz sim
+> ou não. Posso te mostrar em 15 minutos?
+
 ## 4. Texto institucional curto (rodapé do site, assinatura de e-mail)
 
 > **oimpresso** — sistema de gestão para pequenas e médias empresas, com módulos próprios para

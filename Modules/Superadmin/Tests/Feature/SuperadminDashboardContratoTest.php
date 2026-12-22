@@ -235,9 +235,9 @@ it('UC-SADASH-07 · a série de tendência cobre os meses sem assinatura', funct
     }
 });
 
-// ── UC-SADASH-08 · painel e Páginas na navegação do módulo ──────────────────
+// ── UC-SADASH-08 · painel na navegação do módulo, sem Páginas do site ──────────────────
 
-it('UC-SADASH-08 · a topnav do Superadmin leva ao painel e às Páginas do site', function () {
+it('UC-SADASH-08 · a navegação do Superadmin leva ao painel e não repete o CMS com Páginas do site', function () {
     $this->actingAs(dashSuperadmin())
         ->get('/superadmin')
         ->assertOk()
@@ -246,10 +246,26 @@ it('UC-SADASH-08 · a topnav do Superadmin leva ao painel e às Páginas do site
             expect($topnav)->toBeArray();
             $hrefs = array_column($topnav['items'], 'href');
             expect($hrefs)->toContain('/superadmin');
-            expect($hrefs)->toContain('/superadmin/frontend-pages');
+            // [W] 2026-12-22: fora do menu (a tela segue no endereço direto).
+            expect($hrefs)->not->toContain('/superadmin/frontend-pages');
             // Os que já existiam continuam: a mudança soma, não troca.
             expect($hrefs)->toContain('/superadmin/usuarios');
             // Endpoint DataTables não é tela.
             expect($hrefs)->not->toContain('/all-subscriptions');
         });
+});
+
+it('UC-SADASH-08 · o item Super Admin publica as telas do módulo (sidebar e abas) sem Páginas do site', function () {
+    $user = dashSuperadmin();
+    $this->actingAs($user);
+    \App\Facades\Menu::create('admin-sidebar-menu', fn ($m) => $m->url('/home', 'Visão geral'));
+    app(\Modules\Superadmin\Http\Controllers\DataController::class)->modifyAdminMenu();
+    $menu = app(\App\Services\ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $user));
+
+    $item = collect($menu)->firstWhere('label', 'Super Admin');
+    expect($item)->not->toBeNull();
+    $telas = array_column($item['ghosts'] ?? [], 'href');
+    expect($telas)->toContain('/superadmin');
+    expect($telas)->toContain('/superadmin/business');
+    expect($telas)->not->toContain('/superadmin/frontend-pages');
 });

@@ -21,6 +21,12 @@ last_run: "2026-12-22"
 - **Aceite:** Dado um visitante sem sessão · Quando abre `/` · Então recebe 200 com a tela `Site/Home`, sem ir ao login.
 - **Status:** 🧪
 
+## UC-SHOME-04 · A Jana apresentada como funcionária virtual · `must`
+- **Fonte:** pedido do [W] em 2026-12-22 · `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` §3.4 (tarefas T16 e T18).
+- **Aceite:** Dado um visitante sem sessão · Quando abre a página inicial · Então a seção da Jana diz o mesmo que o texto de venda e leva a `/c/page/Jana` · E essa página abre sem login · E página "Jana" editada no painel não é sobrescrita.
+- **Teste:** `Modules/Cms/Tests/Feature/CmsPaginaDaJanaTest.php`.
+- **Status:** 🧪
+
 ## UC-SHOME-02 · Seções do CMS diferidas · `must`
 - **Fonte:** US-CMS-001 (props `testimonials`, `page`, `faqs`, `statistics`) · charter Goals ("cada seção CMS vem via `Inertia::defer` per-key e hidrata em segundo turno").
 - **Aceite:** Dado a primeira visita · Quando a página chega · Então as 4 seções estão declaradas como diferidas (o shell pinta sem esperá-las) · E quando o navegador pede essas 4 seções · Então as 4 chegam.
