@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-12-22 11:29 BRT — **Venda V3: entregador e parcelas no main, pendências**](handoffs/2026-12-22-1129-venda-v3-entregador-parcelas-pendencias.md) (#12874 #12697 #12891 #12885 no main · falta smoke biz=1 nos dois temas · GTIN/EAN no cadastro é decisão do [L] · garantia adiada · limpeza da máquina do [L])
 - [2026-12-22 06:30 BRT — **Lista única do que o sistema faz**](handoffs/2026-12-22-0630-lista-do-que-o-sistema-faz.md) (#12932 #12949 no main · #12918 fechado sem merge · 22 funções com estado e prova em `_Geral/O-QUE-FAZ-HOJE.md` · falta o Felipe confirmar o que o código não mostra)
 - [2026-12-18 07:45 BRT — **Gestão da fila: lotes 1–3 das sessões**](handoffs/2026-12-18-0745-gestao-fila-merges-lotes-1-3.md) (33 PRs mergeados, fila das sessões zerada · Restaurante vira módulo · KB v2 + vazamento fechado no deploy · #12707 com aprovação [W] de valor · pendente: [W] ligar as 26 chaves na sessão das duplicadas, smoke logado biz=1 e Produtos nas biz 4/199/235)
 - [2026-12-17 07:58 BRT — **Campo da Jana: comandos, voz e "Pedir uma tarefa"**](handoffs/2026-12-17-0758-jana-campo-comandos-voz-tarefa.md) (#12587 #12592 #12598 no main · UC-JUNICA-50/51/52 · charter v17 · smoke de /ia/unica pendente · etapa 6 com [W])

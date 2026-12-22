@@ -2911,9 +2911,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             <span className="fin-footer-summary">
               <b>{footerSummary.count}</b> lançamento{footerSummary.count === 1 ? '' : 's'}
               <span className="fin-footer-sep">·</span>
-              Total entrada: <b>{brl(footerSummary.entrada)}</b>
+              Total entrada: <b className="fin-num-pos">{brl(footerSummary.entrada)}</b>
               <span className="fin-footer-sep">·</span>
-              Total saída: <b>{brl(footerSummary.saida)}</b>
+              Total saída: <b className="fin-num-neg">{brl(footerSummary.saida)}</b>
             </span>
             <span className="spacer" />
             <span><kbd>⌘K</kbd> palette</span>

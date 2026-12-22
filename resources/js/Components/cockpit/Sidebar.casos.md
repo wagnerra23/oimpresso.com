@@ -157,6 +157,7 @@ last_run: "2026-12-14"
   menu, eles seguem na cascata do avatar, como antes.
   Quando o item já traz `/superadmin` entre as sub-telas ("Visão geral"), a linha *Painel* não é
   criada. O número ao lado do item soma sub-itens e sub-telas, uma vez por tela ([W] 2026-12-22).
+  *Módulos* é aba do Superadmin e item de admin: na sidebar aparece uma linha só.
 - **Origem:** pedido [W] 2026-11-19 ("eu acho que isso tudo é Super admin"). Até aqui eram dois
   lugares: o item da PLATAFORMA (só `/superadmin`, desde 2026-11-04) e a cascata do avatar (desde
   2026-05-22). Mecanismo: `aninharSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
