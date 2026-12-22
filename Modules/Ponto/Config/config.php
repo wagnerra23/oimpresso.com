@@ -87,6 +87,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Apuração automática (auditoria 2026-12-22, P1-A)
+    |--------------------------------------------------------------------------
+    | Liga o cron diário `ponto:apurar-dia` (ontem, 02:30 BRT) e a reapuração do dia
+    | depois de cada marcação e de cada importação AFD. Mexe em horas e banco de
+    | horas: nasce DESLIGADA. Ligar em produção é decisão [W], com o resultado de
+    | `php artisan ponto:apurar-dia --dry-run` na mão.
+    */
+    'apuracao' => [
+        'automatica' => (bool) env('PONTO_APURACAO_AUTOMATICA', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Imutabilidade de marcações
     |--------------------------------------------------------------------------
     */

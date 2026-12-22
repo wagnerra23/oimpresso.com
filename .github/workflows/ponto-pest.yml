@@ -361,6 +361,7 @@ jobs:
             Modules/Ponto/Tests/Feature/AppOAuthClienteContratoTest.php \
             Modules/Ponto/Tests/Feature/AppPontoAprovacoesApiContratoTest.php \
             Modules/Ponto/Tests/Feature/AppTarefasApiContratoTest.php \
+            Modules/Ponto/Tests/Feature/ApuracaoDiariaContratoTest.php \
             Modules/Ponto/Tests/Feature/AprovacaoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasIndexContratoTest.php \

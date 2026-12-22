@@ -52,7 +52,13 @@ class MarcacaoService
             'tipo'        => $dados['tipo'] ?? null,
             'rep_id'      => $dados['rep_id'] ?? null,
         ], function () use ($dados) {
-            return $this->registrarInterno($dados);
+            $marcacao = $this->registrarInterno($dados);
+
+            // Reapura o dia da marcação (desligado por padrão — pontowr2.apuracao.automatica).
+            // Depois do commit e sem lançar: a marcação legal nunca depende da apuração.
+            app(ApuracaoAutomaticaService::class)->depoisDaMarcacao($marcacao);
+
+            return $marcacao;
         });
     }
 
