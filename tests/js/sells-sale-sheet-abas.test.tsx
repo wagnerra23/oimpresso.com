@@ -8,17 +8,22 @@
 // Comando: npx vitest run tests/js/sells-sale-sheet-abas.test.tsx
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 // A gaveta vive dentro da página Inertia; aqui ela é montada sozinha (o SubNav das abas lê a URL).
 vi.mock('@inertiajs/react', () => ({
   usePage: () => ({ props: {}, url: '/sells' }),
-  router: { get: vi.fn(), visit: vi.fn(), post: vi.fn(), reload: vi.fn() },
+  router: { get: vi.fn(), visit: vi.fn(), post: vi.fn(), reload: vi.fn(), on: () => () => {} },
+  Head: () => null,
   Link: ({ href, children, ...resto }: { href: string; children: ReactNode }) => <a href={href} {...resto}>{children}</a>,
 }));
 
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+
+import SellsIndex from '@/Pages/Sells/Index';
 import SaleSheet from '@/Pages/Sells/_components/SaleSheet';
+import { abaDoLink, type AbaVenda } from '@/Pages/Sells/_components/sale-sheet/abasDaVenda';
 
 const VENDA = {
   id: 42,
@@ -99,13 +104,15 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.history.replaceState(null, '', '/');
 });
 
-function montar() {
+function servidor() {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (String(url).includes('/sells-list-json')) return resposta({ data: [], total: 0, current_page: 1, last_page: 1, per_page: 50 });
       if (String(url).includes('/sheet-data')) return resposta(VENDA);
       if (String(url).includes('fsm-actions')) return resposta(FSM);
       if (String(url).includes('timeline-unified')) return resposta(LINHA);
@@ -113,7 +120,11 @@ function montar() {
       return resposta({});
     }),
   );
-  render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+}
+
+function montar(initialAba?: AbaVenda) {
+  servidor();
+  render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba={initialAba} />);
 }
 
 describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
@@ -129,6 +140,17 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
     const trilha = await screen.findByRole('list', { name: 'Etapas do processo' });
     const nomes = within(trilha).getAllByRole('listitem').map((li) => li.textContent);
     expect(nomes).toEqual(['Orçamento', 'Aprovado', 'Faturado']);
+  });
+
+  it('UC-SIDX-17 link com aba: a venda abre direto na Fiscal; aba que não existe abre em Itens', async () => {
+    expect(abaDoLink('fiscal')).toBe('fiscal');
+    expect(abaDoLink('nao-existe')).toBeUndefined();
+    expect(abaDoLink(null)).toBeUndefined();
+
+    montar(abaDoLink('fiscal'));
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    expect(within(abas).getByRole('tab', { name: 'Fiscal' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByText('Banner lona')).toBeNull();
   });
 
   it('UC-SIDX-17 abas: abre em Itens com os itens em cartões; Pagamento mostra o saldo', async () => {
@@ -173,7 +195,7 @@ describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa
     fireEvent.click(within(abas).getByRole('tab', { name: 'Fiscal' }));
     const painel = screen.getByRole('tabpanel');
     expect(await within(painel).findByText('Pronto para faturar')).toBeTruthy();
-    expect(within(painel).getByText('Falta 1 item para emitir a nota.')).toBeTruthy();
+    expect(await within(painel).findByText('Falta 1 item para emitir a nota.')).toBeTruthy();
     expect(within(painel).getByText('Sem certificado A1.')).toBeTruthy();
     // O a receber não vem junto para a aba Fiscal.
     expect(within(painel).queryByText('Recebimento')).toBeNull();
@@ -270,4 +292,33 @@ describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento, no cart�
     expect(await screen.findByText('Recebimento registrado. A venda está recebida.')).toBeTruthy();
     expect(pedidos.filter((p) => p.includes('/sheet-data')).length).toBe(leiturasAntes + 1);
   });
+});
+
+function abrirVendas(endereco: string) {
+  servidor();
+  window.history.replaceState(null, '', endereco);
+  const props = { sellKpis: {}, permissions: { create: false, view: true } } as Parameters<typeof SellsIndex>[0];
+  render(<SellsIndex {...props} />);
+}
+const abaAcesa = async () => {
+  const abas = await screen.findByRole('tablist', { name: 'Abas da venda' }, { timeout: 15_000 });
+  return within(abas).getAllByRole('tab').find((t) => t.getAttribute('aria-selected') === 'true')?.textContent;
+};
+
+describe('UC-SIDX-17 · o link escolhe a aba em que a venda abre', () => {
+  it('UC-SIDX-17 `&aba=fiscal` abre na Fiscal, e só pelo link: reaberta depois, a mesma venda volta a abrir em Itens', async () => {
+    abrirVendas('/sells?open=42&aba=fiscal');
+    expect(await abaAcesa()).toBe('Fiscal');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('tablist', { name: 'Abas da venda' })).toBeNull());
+
+    act(() => { window.dispatchEvent(new CustomEvent('oimpresso:open-venda', { detail: { venda_id: 42 } })); });
+    expect(await abaAcesa()).toBe('Itens2');
+  }, 30_000);
+
+  it('UC-SIDX-17 sem `aba`, ou com aba que não existe, abre em Itens', async () => {
+    abrirVendas('/sells?open=42&aba=nao-existe');
+    expect(await abaAcesa()).toBe('Itens2');
+  }, 30_000);
 });

@@ -67,6 +67,7 @@ import CobrancaChip, { type CobrancaState } from './CobrancaChip';
 import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
 import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
 import { FaturarReceber } from './sale-sheet/FaturarReceber';
+import { ABAS_VENDA, type AbaVenda } from './sale-sheet/abasDaVenda';
 
 interface Customer {
   id: number;
@@ -142,6 +143,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** US-SELL-COWORK-R2-IA — quando true, abre o painel IA assim que drawer monta. */
   initialAiOpen?: boolean;
+  /** Aba em que a venda abre, vinda do link (`/sells?open=ID&aba=fiscal`). Sem ela, abre em Itens. */
+  initialAba?: AbaVenda;
   onSaleChanged?: () => void;
 }
 
@@ -190,16 +193,6 @@ const formatDataHora = (iso: string) => {
 /** Quantidade do item: inteiro sem casas, fracionado com até 3 (12,5 m² → "12,5"). */
 const formatQtd = (q: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(q);
 
-type AbaVenda = 'itens' | 'fiscal' | 'pagamento' | 'timeline' | 'ia';
-
-const ABAS_VENDA: { key: AbaVenda; label: string }[] = [
-  { key: 'itens', label: 'Itens' },
-  { key: 'fiscal', label: 'Fiscal' },
-  { key: 'pagamento', label: 'Pagamento' },
-  { key: 'timeline', label: 'Timeline' },
-  { key: 'ia', label: '✦ IA' },
-];
-
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cash: 'Dinheiro',
   card: 'Cartão',
@@ -229,13 +222,14 @@ export default function SaleSheet({
   onOpenChange,
   onSaleChanged,
   initialAiOpen = false,
+  initialAba = 'itens',
 }: Props) {
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Abas da gaveta (protótipo: Itens · Fiscal · Pagamento · Timeline · ✦ IA). A ✦ IA substitui o
   // antigo botão de abrir/fechar a IA (US-SELL-COWORK-R2-IA); entrada via ⌘K ✦ abre direto nela.
-  const [aba, setAba] = useState<AbaVenda>(initialAiOpen ? 'ia' : 'itens');
+  const [aba, setAba] = useState<AbaVenda>(initialAiOpen ? 'ia' : initialAba);
   // US-SELL-COWORK-R3-CURADORIA — hook compartilhado de comentários por item.
   const itemComments = useSaleItemComments();
   // US-SELL-COWORK-R4-DISTRIBUICAO — overlays transcript A4 + presentation fullscreen.
@@ -243,10 +237,10 @@ export default function SaleSheet({
   const [presentationOpen, setPresentationOpen] = useState(false);
   // /sells/{id}/print só responde a AJAX — target="_blank" devolvia tela branca.
   const [isPrinting, setIsPrinting] = useState(false);
-  // Cada venda abre na aba Itens; entrada via ⌘K ✦ (initialAiOpen) abre na ✦ IA.
+  // Cada venda abre na aba Itens; entrada via ⌘K ✦ (initialAiOpen) abre na ✦ IA, e a do link na aba pedida.
   useEffect(() => {
-    setAba(saleId != null && initialAiOpen ? 'ia' : 'itens');
-  }, [saleId, initialAiOpen]);
+    setAba(saleId != null && initialAiOpen ? 'ia' : initialAba);
+  }, [saleId, initialAiOpen, initialAba]);
 
   // State pra "Adicionar pagamento" inline.
   const [showAddPayment, setShowAddPayment] = useState(false);

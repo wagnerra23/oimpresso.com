@@ -36,6 +36,7 @@ import {
   brl,
   formatDoc,
   juntarInfo,
+  notaRecusada,
   prazoCancel,
   sefazPill,
   truncKey,
@@ -456,14 +457,14 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                               <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
                                 <span className="lbl">{sefaz.label}</span>
                               </span>
-                              {sefaz.tone === 'bad' && n.motivo && <div className="fx-rej">↳ {n.motivo}</div>}
+                              {notaRecusada(n.status) && n.motivo && <div className="fx-rej">↳ {n.motivo}</div>}
                             </td>
                             <td>
                               {cancel ? (
                                 <span className={`fx-timepill u-${cancel.urgency}`}>
                                   cancelar em <b>{cancel.h}h</b>
                                 </span>
-                              ) : sefaz.tone === 'bad' ? (
+                              ) : notaRecusada(n.status) ? (
                                 <span className="fx-timepill u-crit"><b>ação</b></span>
                               ) : (
                                 <span style={{ color: 'var(--fx-text-mute)' }}>—</span>

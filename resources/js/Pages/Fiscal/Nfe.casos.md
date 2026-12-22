@@ -8,6 +8,11 @@ owner: wagner
 last_run: "2026-12-21"
 ---
 
+> **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
+> smoke de produção, 9 notas já inutilizadas saíam em vermelho, com a recusa antiga e a etiqueta "ação": o topo
+> dizia 8 e a lista marcava 17. "Ação" e motivo agora seguem a situação, o mesmo conjunto que o servidor conta.
+> O UC-FNFE-95 segue verde: "Abrir a venda" passa a abrir direto na aba Fiscal.
+
 > **Revalidação `last_run` 2026-12-21 — "Jana sugere" cobre 709, 716 e 781 (UC-FNFE-95):** no smoke de
 > produção, 7 das 8 notas recusadas não tinham sugestão. Entram os três códigos delas, e "Retransmitir"
 > deixa de aparecer na nota sem venda ligada, que o servidor sempre recusou.
@@ -158,7 +163,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 |---|---|---|---|---|---|
 | UC-FNFE-01 | a contagem não vaza outro business | `[must]` `[T0]` | CU-FISC-12 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-02 | janela legal 24h NFC-e / 168h NF-e | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
-| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (4) · `fiscal-nfe-sefaz-pilula.test.tsx` (7) | 🧪 |
+| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (4) · `fiscal-nfe-sefaz-pilula.test.tsx` (11) | 🧪 |
 | UC-FNFE-04 | cancelar exige motivo de 15 a 255 chars | `[must]` | CU-FISC-08 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-05 | CC-e: texto 15–1000, sequência 1–20 | `[must]` | CU-FISC-09 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-06 | inutilização valida modelo, faixa e justificativa | `[must]` | CU-FISC-10 | `AcoesContratoTest` | 🧪 |
@@ -249,12 +254,17 @@ pelo método **do Controller** (não por uma cópia da fórmula dentro do teste)
 
 ## UC-FNFE-03 — O código SEFAZ vira status legível com o tom certo
 Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 4 casos — **passam** · CT 100, 20 assertions ·
-`fiscal-nfe-sefaz-pilula.test.tsx` 7 casos — **passam** · lane `Fiscal Teclado Gate`)
+`fiscal-nfe-sefaz-pilula.test.tsx` 11 casos — **passam** · lane `Fiscal Teclado Gate`)
 
 Dado a lista de notas · Quando renderiza a pílula SEFAZ · Então **nenhuma** linha mostra rótulo
 genérico: o cStat conhecido vira o **texto oficial da SEFAZ**, o desconhecido vira o status de
 domínio com o número preservado, e a nota sem cStat vira só o status de domínio.
 O tooltip traz o `motivo` que a SEFAZ gravou naquela nota.
+
+**E** nota `cancelada` ou `inutilizada` mostra a própria situação ("Cancelada", "Inutilizada"), na lista e na
+gaveta, seja qual for o cStat gravado: cancelar e inutilizar só trocam o `status`, então a cancelada segue com
+o 100 ("Autorizado o uso da NF-e") e a inutilizada com o código da recusa. Motivo em vermelho e "ação" só
+aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "requerem ação".
 
 **Pronto quando:** o rótulo (`.fx-sefaz .lbl`) nunca é `"Status"` nem vazio, e o texto de cada
 código vem da tabela oficial — não de um apelido escrito à mão.
@@ -1063,7 +1073,7 @@ que a SEFAZ não aceitou (rejeitada, denegada ou erro de envio) **Quando** o ope
 o quadro explica o código pela tabela oficial da SEFAZ e só mostra botão que faz alguma coisa: 778 abre o
 produto do item apontado (`[nItem:N]`) e retransmite; 539 retransmite; 691 manda falar com o suporte; 709 (formato do
 DANFE) e 716 (consumidor final) são campos que o sistema preenche, então só retransmite; 781 na NFC-e diz que
-falta a habilitação da empresa, manda pedir ao contador e abre a venda para emitir NF-e no lugar, e na NF-e
+falta a habilitação da empresa, manda pedir ao contador e abre a venda na aba Fiscal para emitir NF-e no lugar, e na NF-e
 (que não depende dela) manda retransmitir uma vez e, se repetir, falar com o suporte. Nota sem venda ligada
 não mostra "Retransmitir", nem no quadro nem no rodapé: o servidor recusa. Na
 denegada, diz de quem é a pendência: 301 é da empresa (fale com o contador, sem botão); 302 e 303 são do
