@@ -16,8 +16,8 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 6 |
-| CU no SDD | 0 |
+| US no SPEC | 7 |
+| CU no SDD | 9 |
 | Telas (.tsx) | 14 |
 | Telas com `casos.md` | 14 |
 | UC declarados | 127 |
@@ -25,7 +25,17 @@ authority: generated
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
-_Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **entregue** tem contrato._
+| Lacuna | O que falta escrever |
+|---|---|
+| `CU-REPA-01` sem UC | caso de uso que o exercite — Abrir a OS |
+| `CU-REPA-02` sem UC | caso de uso que o exercite — Mover a OS pelo status legado |
+| `CU-REPA-03` sem UC | caso de uso que o exercite — Mover a OS pelas etapas FSM |
+| `CU-REPA-04` sem UC | caso de uso que o exercite — Lançar as peças da OS |
+| `CU-REPA-05` sem UC | caso de uso que o exercite — Gerar a venda ao concluir |
+| `CU-REPA-06` sem UC | caso de uso que o exercite — Reabrir a OS concluída |
+| `CU-REPA-07` sem UC | caso de uso que o exercite — Ver a cobrança na folha da OS |
+| `CU-REPA-08` sem UC | caso de uso que o exercite — O cliente consulta a OS |
+| `CU-REPA-09` sem UC | caso de uso que o exercite — OS de garantia a partir da devolução |
 
 ### Backlog — NÃO é lacuna
 
