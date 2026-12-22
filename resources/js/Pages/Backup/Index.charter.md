@@ -5,6 +5,7 @@ component: resources/js/Pages/Backup/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/backup-page.jsx
 related_runbook: memory/requisitos/Backup/RUNBOOK-index.md
 parent_module: Backup
+related_us: [US-SUPER-008]
 owner: wagner
 status: draft
 last_validated: "2026-12-22"
