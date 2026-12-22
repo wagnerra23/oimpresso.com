@@ -42,6 +42,7 @@ class IniciarPipelineMarketplace
         $venda->current_stage_id = $inicial->id;
         $venda->save();
 
+        // SUPERADMIN: roda dentro do job sem sessão; business_id da própria venda gravado explícito.
         SaleStageHistory::withoutGlobalScope(ScopeByBusiness::class)->create([
             'business_id' => $businessId,
             'transaction_id' => (int) $venda->id,
