@@ -466,6 +466,10 @@ it('UC-JSIDX-11: cada linha traz o id da OS e o nome do status sem HTML', functi
     }
     $biz = $this->seededTenant();
     $user = jobSheetIndexUser((int) $biz->id);
+    // Sem estas duas a lista sai vazia: a OS da fixture não tem local (mesmo motivo do UC-JSIDX-06).
+    foreach (['access_all_locations', 'job_sheet.view_all'] as $perm) {
+        $user->givePermissionTo(Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']));
+    }
     $numero = 'JSIDX-'.uniqid();
     [$osId, $contactId] = jobSheetIndexOs((int) $biz->id, (int) $user->id, $numero);
     $statusId = (int) DB::table('repair_statuses')->insertGetId([
