@@ -1,0 +1,33 @@
+name: Deploy — reprise em outra máquina
+
+# O deploy.yml para no 1º passo de rede quando a máquina do runner não alcança a Hostinger
+# (scripts/deploy/sonda-rota.sh). O site não foi tocado, e outra máquina costuma alcançar: este
+# workflow pede o re-run só dos jobs que falharam. As regras (só a sonda, até 3 tentativas, nunca
+# por cima de deploy mais novo) moram em scripts/deploy/reprise-deploy.mjs, testadas por
+# scripts/governance/deploy-reprise.test.mjs.
+#
+# `workflow_run` executa sempre a versão do main, e o checkout abaixo também é do main.
+on:
+  workflow_run:
+    workflows: ['Deploy to Hostinger']
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write   # rerun-failed-jobs
+
+jobs:
+  reprise:
+    name: Refaz se a rota estava bloqueada
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/deploy
+      - name: Decide e refaz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/deploy/reprise-deploy.mjs "$RUN_ID"

@@ -651,9 +651,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      # O render custa ~22 min e so le o espelho, os alvos e os scripts daqui: PR que nao toca
+      # nenhum deles tem o MESMO resultado do main. Medido 2026-12-22 em 60 PRs: 31 pagaram o
+      # render, 5 tocavam algum insumo, 0 reprovou, e em 15 ele terminou depois do merge. Mesmo
+      # idioma do job `tema-escuro` abaixo (HEAD^1 = base viva). O self-test roda sempre.
+      - name: tocou o espelho, um alvo ou o comparador?
+        id: alvo
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "roda=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          arquivos=$(git diff --name-only HEAD^1 HEAD)
+          n=$(grep -cE '^(prototipo-ui/|governance/design/|scripts/(qa|design|design-sync|lib)/|package(-lock)?\.json$|\.github/workflows/design-memory-gate\.yml$)' <<< "$arquivos" || true)
+          echo "insumos tocados: $n"
+          echo "roda=$([ "$n" -gt 0 ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
 
       # HARD: a maquina que COMPARA nao pode mentir. O self-test carrega os 2 controles que
       # tornam o verde falsificavel — (a) identico NAO acusa, sem o qual um comparador que
@@ -664,6 +680,7 @@ jobs:
 
       # mesmo idioma do ajv no job `prove`: dependencia pontual, sem npm ci da arvore toda.
       - name: Playwright (dep + chromium)
+        if: steps.alvo.outputs.roda == '1'
         run: |
           npm install --no-save @playwright/test@^1.49.0
           npx playwright install --with-deps chromium
@@ -674,6 +691,7 @@ jobs:
       # tee e o node falha calado (scripts/governance/workflow-pipe-rc.test.mjs cobra o padrao).
       - name: Alvo x render do espelho (advisory)
         id: secao
+        if: steps.alvo.outputs.roda == '1'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -686,7 +704,9 @@ jobs:
           {
             echo '## secao-check — o ALVO versionado contra o render do espelho'
             echo ''
-            if [ "${{ steps.secao.outputs.rc }}" = "0" ]; then
+            if [ "${{ steps.alvo.outputs.roda }}" = "0" ]; then
+              echo 'Veredito: **nao se aplica** — o PR nao toca o espelho, os alvos nem o comparador.'
+            elif [ "${{ steps.secao.outputs.rc }}" = "0" ]; then
               echo 'Veredito: **conforme** — todo slot declarado no alvo segue no render.'
             else
               echo 'Veredito: **regrediu OU nao medi** — leia a saida: `REGREDIU` nomeia o slot que'
