@@ -63,6 +63,8 @@ on:
       - 'tests/js/shell-navegacao.test.tsx'
       - 'resources/js/Lib/navegar-no-shell.ts'
       - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'tests/js/voz-chamados-titulo.test.tsx'
+      - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/cockpit-sidebar-jsdom-gate.yml'
   push:
@@ -79,6 +81,8 @@ on:
       - 'tests/js/shell-navegacao.test.tsx'
       - 'resources/js/Lib/navegar-no-shell.ts'
       - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'tests/js/voz-chamados-titulo.test.tsx'
+      - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
 
 concurrency:
@@ -125,6 +129,7 @@ jobs:
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
             tests/js/shell-navegacao.test.tsx \
+            tests/js/voz-chamados-titulo.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml
