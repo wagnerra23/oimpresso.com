@@ -38,6 +38,24 @@ beforeEach(function () {
     $this->business = $this->seededTenant();
 });
 
+test('Tier 0 voz_sinais tem FK para business (RESTRICT) e para users (SET NULL) — ADR 0093', function () {
+    $porColuna = collect(Schema::getForeignKeys('voz_sinais'))
+        ->mapWithKeys(fn ($fk) => [implode(',', $fk['columns']) => $fk]);
+
+    expect($porColuna->get('business_id')['foreign_table'] ?? null)->toBe('business')
+        ->and(strtolower((string) ($porColuna->get('business_id')['on_delete'] ?? '')))->toBe('restrict')
+        ->and($porColuna->get('user_id')['foreign_table'] ?? null)->toBe('users')
+        ->and(strtolower((string) ($porColuna->get('user_id')['on_delete'] ?? '')))->toBe('set null')
+        ->and($porColuna->get('triado_por')['foreign_table'] ?? null)->toBe('users')
+        ->and(strtolower((string) ($porColuna->get('triado_por')['on_delete'] ?? '')))->toBe('set null');
+
+    // A FK morde: chamado de empresa inexistente é recusado pelo banco.
+    expect(fn () => DB::table('voz_sinais')->insert([
+        'business_id' => 2147483000, 'hash_origem' => str_repeat('f', 64), 'canal' => 'sistema',
+        'tipo' => 'problema', 'texto' => 'empresa que não existe', 'status' => 'pending',
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
+});
+
 function reclamarEntrar($teste, array $permissoes, $business = null)
 {
     $business ??= $teste->business;
