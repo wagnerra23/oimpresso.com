@@ -908,30 +908,6 @@ parameters:
 			path: Modules/Cms/Entities/CmsSiteDetail.php
 
 		-
-			message: '#^Call to method getFile\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getLine\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getMessage\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Caught class Modules\\Cms\\Http\\Controllers\\Exception not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
 			message: '#^Method Modules\\Cms\\Http\\Controllers\\CmsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
