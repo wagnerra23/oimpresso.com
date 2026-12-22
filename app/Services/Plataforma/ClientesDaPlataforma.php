@@ -10,7 +10,6 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Officeimpresso\Entities\Licenca_Computador;
 
 /**
  * Quem são os clientes da plataforma e se eles USAM o sistema (desenho aprovado por [W] em 2026-12-22:
@@ -140,10 +139,10 @@ final class ClientesDaPlataforma
         return $this->licencas()->where('business_id', $businessId)->max('dt_ultimo_acesso');
     }
 
-    /** Único ponto de leitura das licenças, pelo model do módulo dono (Officeimpresso). */
+    /** Único ponto de leitura das licenças. Sem o model do Officeimpresso: `app/` não importa módulo. */
     private function licencas(): Builder
     {
-        return Licenca_Computador::query()->toBase();
+        return DB::table('licenca_computador');
     }
 
     /** Data vazia ou zero do MySQL (`0000-00-00`) é "nunca". */
