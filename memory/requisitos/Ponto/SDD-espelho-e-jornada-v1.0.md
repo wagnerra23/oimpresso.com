@@ -6,8 +6,8 @@ type: sdd
 module: Ponto
 status: ativo
 owner: wagner
-version: 1.0.0
-last_updated: 2026-07-27
+version: 1.1.0
+last_updated: 2026-12-22
 related_docs:
   - SPEC.md
   - BRIEFING.md
@@ -16,12 +16,15 @@ related_docs:
   - AUDIT-SENIOR-2026-05-25.md
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
-  - 0101-tests-business-id-1-nunca-cliente
+  - 0358-doutrina-de-teste-tenant-98-supersede-0101
   - 0104-processo-mwart-canonico-unico-caminho
   - 0121-oimpresso-modular-especializado-por-vertical
   - 0264-governanca-executavel-trio-dominio-e2e
   - 0351-sdd-from-source
-related_us: [US-PONTO-001, US-PONTO-002, US-PONTO-003, US-PONTO-004, US-PONTO-005, US-PONTO-006, US-PONTO-007, US-PONTO-008, US-PONTO-009, US-PONTO-010]
+  - 0383-ponto-interno-nao-coleta-biometria
+  - 0413-ponto-fechamento-competencia-conformidade-relatorios-legais
+  - 0420-ponto-aej-le-apuracao-e-falha-fechada
+related_us: [US-PONTO-001, US-PONTO-002, US-PONTO-003, US-PONTO-004, US-PONTO-005, US-PONTO-006, US-PONTO-007, US-PONTO-008, US-PONTO-009, US-PONTO-010, US-PONTO-015, US-PONTO-016, US-PONTO-018, US-PONTO-019, US-PONTO-020, US-PONTO-021, US-PONTO-022]
 ---
 
 # SDD — Espelho de Ponto e Jornada (`Modules/Ponto`)
@@ -48,6 +51,8 @@ related_us: [US-PONTO-001, US-PONTO-002, US-PONTO-003, US-PONTO-004, US-PONTO-00
 | 2 | **React/Laravel atual** | ✅ 13 controllers · 20 telas Inertia · 10 entities · 8 services | o fluxo vivo → §5.3 |
 | 3 | **Blade AdminLTE legada** | ✅ **26 views vivas** em `Modules/Ponto/Resources/views/` | o contrato de paridade da migração |
 | 4 | **Delphi / Office Comercial** | ❌ **NÃO EXISTE** — `ANTI-REGRESSAO-*.md` só existe no módulo Produto | gap declarado, **não inventado** |
+
+> Esta tabela é a foto de 2026-07-27. Em 2026-12-22 são **26** telas Inertia (`requisitos-status.mjs Ponto`), as 26 com charter e `casos.md`, e **nenhuma** Blade servida: o que resta em `Resources/views/` é a view do PDF do espelho (`reports/`). Re-rode a porta, não confie no número.
 
 > ⚠️ **A fonte 4 é ausência declarada, não omissão.** O Ponto nasceu como *Ponto WR2* (legacy Delphi/Firebird)
 > e foi **reimplementado**, não migrado tela-a-tela — não há destilado do manual legado neste repo.
@@ -107,18 +112,21 @@ Duas propriedades o separam dos demais módulos do ERP:
 2. **O erro é caro e silencioso.** Um minuto perdido na apuração vira verba trabalhista; uma divergência
    de jornada **não exibida** vira folha fechada errada. Por isso os CU de jornada nascem `[V0]`.
 
-### 1.1 Família de telas (20 · medidas na árvore)
+### 1.1 Família de telas (26 · medidas na árvore em 2026-12-22)
 
 | Grupo | Telas | Papel |
 |---|---|---|
-| **Espelho** | `Espelho/Index` · `Espelho/Show` | ⭐ coração — seleção + espelho mensal |
-| **Intercorrências** | `Intercorrencias/{Index,Create,Show}` | justificativa de ausência/ajuste |
+| **Espelho** | `Espelho/Index` · `Espelho/Show` | ⭐ coração — seleção + espelho mensal (com a ciência do colaborador) |
+| **Marcação (colaborador)** | `Mobile/Index` | REP-P: bater o ponto, meu espelho, justificar, dar ciência |
+| **Intercorrências** | `Intercorrencias/{Index,Create,Show,Edit}` | justificativa de ausência/ajuste |
 | **Aprovações** | `Aprovacoes/Index` | fila de decisão hierárquica |
 | **Banco de horas** | `BancoHoras/{Index,Show}` | saldo + ledger append-only |
-| **Importações** | `Importacoes/{Index,Create,Show}` | AFD/AFDT de REP-A |
-| **Cadastro** | `Colaboradores/{Index,Edit}` · `Escalas/{Index,Form}` | quem controla ponto, sob qual escala |
-| **Config** | `Configuracoes/{Index,Reps}` | parâmetros CLT + REPs |
-| **Painéis** | `Dashboard/Index` · `Relatorios/Index` · `Welcome` | visão geral + catálogo de relatórios |
+| **Importações** | `Importacoes/{Index,Create,Show}` | AFD de REP-A (leiautes 1510 e 671) |
+| **Competência** | `Fechamento/Index` · `Conformidade` | fechar o mês · violações CLT do mês (só leitura) |
+| **Cadastro** | `Colaboradores/{Index,Edit}` · `Escalas/{Index,Form}` | quem controla ponto, sob qual escala e turnos |
+| **Config** | `Configuracoes/{Index,Reps}` | parâmetros CLT e de banco de horas por empresa + REPs |
+| **Painéis** | `Dashboard/Index` · `Relatorios/Index` · `Welcome` | visão geral + catálogo de relatórios legais e para a folha |
+| **Públicas** | `Publico/Privacidade` · `Publico/Exclusao` | texto legal do app nas lojas, sem login |
 
 ---
 
@@ -133,7 +141,7 @@ Duas propriedades o separam dos demais módulos do ERP:
 | **P5** | **Eliana [E]** (advogada) | revisão jurídica | a lei aplicada certa — **revisão obrigatória** antes do AEJ (US-PONTO-009) |
 
 > ⚠️ **Larissa/ROTA LIVRE (biz=4) NÃO é persona deste módulo.** O SPEC é explícito: <20 empregados,
-> Art. 74 §2º CLT **desobriga** o registro. Piloto é **biz=1** ([ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md)).
+> Art. 74 §2º CLT **desobriga** o registro. Piloto é **biz=1** (smoke manual; teste automatizado roda no tenant 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 
 <!-- curado: foto que envelhece -->
 
@@ -148,7 +156,7 @@ Duas propriedades o separam dos demais módulos do ERP:
 | **Append-only legal** de `ponto_marcacoes` | trigger MySQL + override em `Marcacao` | registro perde valor probatório (Portaria 671/2021) |
 | **Append-only** do ledger `ponto_banco_horas_movimentos` | override em `BancoHorasMovimento` | saldo deixa de ser auditável |
 | **Multi-tenant** `business_id` | `HasBusinessScope` em **9 de 10** entities | jornada de um empregador vaza para outro (LGPD + sigilo trabalhista) |
-| **Testes em biz=1, nunca em cliente** | [ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md) | poluir base de cliente real |
+| **Testes no tenant fictício 98, nunca em cliente** | [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md) (supersede a 0101) | poluir base de cliente real |
 | **PII**: CPF, PIS, selfie, geolocalização | `PiiRedactor`; `selfie_base64` **nunca** logada | LGPD Art. 7º; repo é público |
 
 ### 3.2 A marca `[V0]` neste módulo
@@ -188,7 +196,7 @@ Não "corrigir" isso sem ADR — ver [`SCOPE.md`](SCOPE.md).
 ### 5.1 Visão em camadas
 
 ```
-Inertia/React  resources/js/Pages/Ponto/**            20 telas
+Inertia/React  resources/js/Pages/Ponto/**            26 telas
       ↓ props (defer nas caras)
 Controller     Modules/Ponto/Http/Controllers/**      13 controllers
       ↓
@@ -202,8 +210,9 @@ MySQL          ponto_*                                trigger append-only em pon
 ```
 
 **Roteamento:** um único `Modules/Ponto/Http/routes.php` — grupo web `prefix=ponto` com a stack
-UltimatePOS + `ponto.access`; grupo API `prefix=ponto/api` sob `auth:api` (**hoje 8 rotas em `abort(501)`**);
-grupo `ponto/install`.
+UltimatePOS + `ponto.access`; grupo web `ponto/mobile` **sem** `ponto.access` (a tela do colaborador, [W] 2026-09-29);
+grupo API `prefix=ponto/api` sob `auth:api` (REP-P do app, no ar desde o #8130; em 2026-07-27 eram 8 rotas em `abort(501)`);
+páginas públicas `/privacidade/ponto`; grupo `ponto/install`.
 
 ### 5.2 Modelo de dados (núcleo)
 
@@ -290,7 +299,9 @@ Ações: `POST .../{id}/aprovar` · `.../{id}/rejeitar` (**exige `motivo`**, `re
 Ajuste: `POST /ponto/banco-horas/{id}/ajuste` (`minutos` int + `observacao` obrigatória)
 → `BancoHorasService::ajustarManual()` → **novo movimento** no ledger (nunca edição do anterior).
 
-#### F7 · Importar AFD/AFDT → `Importacoes/{Index,Create,Show}`
+#### F7 · Importar AFD de REP-A → `Importacoes/{Index,Create,Show}`
+
+> Leiautes lidos: AFD da Portaria 1.510/2009 (colaborador por PIS) e AFD da Portaria 671/2021 leiaute "004" (por CPF), US-PONTO-002. O AFDT é formato da 1510: a importação de AFDT legado continua (`Marcacao::ORIGEM_AFDT`, `ImportAfdCommand`), mas ele **não é mais exportado** (ADR 0413 W7).
 
 `Importacoes/Create` → `POST /ponto/importacoes` (`ImportacaoAfdRequest`) → `ImportacaoController@store`:
 1. `hash_file('sha256')` do upload;
@@ -305,19 +316,107 @@ Ajuste: `POST /ponto/banco-horas/{id}/ajuste` (`minutos` int + `observacao` obri
 
 #### F8 · Catálogo de relatórios → `Relatorios/Index`
 
-`RelatorioController@index` devolve **8 relatórios**, cada um com flag `disponivel`. Medido no fonte:
-**apenas `espelho` tem `disponivel: true`**; os outros 7 (`afd`, `afdt`, `aej`, `he`, `banco-horas`,
-`atrasos`, `esocial`) são `false`. `RelatorioController@gerar()` é `abort(501)` **para qualquer chave** —
-inclusive `espelho` (o PDF do espelho sai por F3, não por aqui).
+`RelatorioController@index` devolve o catálogo com a flag `disponivel` de cada item (medido em 2026-12-22):
+
+| Chave | Saída | Disponível quando |
+|---|---|---|
+| `afd` | AFD Portaria 671/2021, por colaborador, sem `.p7s` | identidade do REP-P configurada (`afdConfigurado()`) |
+| `aej` | AEJ leiaute 002 do empregador (ADR 0420) | identidade do PTRP configurada |
+| `espelho` | PDF mensal por colaborador (o mesmo do F3) | sempre |
+| `he` · `banco-horas` · `atrasos` | CSV para a folha (US-PONTO-019) | sempre |
+| `esocial` | — | `false`: não implementado |
+
+O `afdt` saiu do catálogo (ADR 0413 W7). O fluxo de geração é o **F14**. Em 2026-07-27 só o `espelho` estava disponível e `gerar()` respondia `abort(501)` para qualquer chave; isso não vale mais.
+
+#### F9 · Bater o ponto pelo REP-P → `Mobile/Index` · API `/ponto/api/*`
+
+`Mobile/Index.tsx` → `POST /ponto/mobile/marcar` (sessão web) ou `POST /ponto/api/marcar` (app, `auth:api`)
+→ `MobileMarcacaoController@registrar` → `MobileMarcacaoService::registrarMarcacaoMobile($businessId, …)`
+→ `MarcacaoService` (append-only + hash SHA-256 encadeado + NSR do servidor).
+
+- **Lei:** Portaria MTP 671/2021 (REP-P, NSR, integridade por hash) · CLT Art. 74 §2º.
+- O cadastro vem do usuário autenticado (`business_id` + `user_id` + `controla_ponto`); sem cadastro a tela explica e não deixa bater. A rota web fica **fora** do `ponto.access` ([W] 2026-09-29).
+- GPS com precisão pior que **500 m** recusa a marcação (`GPS_ACCURACY_MAX_METROS`, ADR 0419); fora do geofence a marcação **grava** e vai para revisão humana.
+- NSR sequencial **por colaborador** (`NsrService::proximoRepP`). Sem foto e sem biometria (ADR 0383). IP não é gravado (US-PONTO-001).
+- **Recusar** na fila do gestor (`FilaGestorRepPService`) não edita a marcação: cria uma linha `ORIGEM_ANULACAO` (`Marcacao::anular()`).
+- Fonte: US-PONTO-001 · `Mobile/Index.casos.md` (UC-REPP-01..10).
+
+#### F10 · Apurar o dia → `ponto_apuracao_dia`
+
+`ApuracaoService::apurar(Colaborador, data)` grava ou regrava **uma linha por colaborador e dia**, na ordem:
+horários previstos da escala → marcações do dia → tolerância → intrajornada → interjornada → HE → adicional noturno → DSR → feriado → banco de horas. Não toca `ponto_marcacoes`: só lê.
+
+- **Lei:** CLT Art. 58 §1º (tolerância) · Art. 59 (HE; §5º banco de horas) · Art. 66 (interjornada 11h) · Art. 71 §1º/§4º (intrajornada) · Art. 73 (adicional noturno) · Lei 605/49 Art. 9 (feriado em dobro).
+- Os limites vêm de `ParametrosDaEmpresa` — o valor da empresa, senão o padrão do config (US-PONTO-022, UC-CFGIDX-04..07).
+- Violação vira `divergencias[]` e `estado = DIVERGENCIA`, lidos pelo Espelho (F2), pela Conformidade (F12) e pelo Fechamento (F11).
+- **Quem dispara (medido 2026-12-22):** só o `ReapurarDiaJob`, despachado pela aprovação de intercorrência (`IntercorrenciaService::aprovar`, com `$businessId` no construtor). **Não há agendamento diário nem disparo depois da marcação** — o nome "apuração diária" descreve a unidade (o dia), não uma rotina. Quem decide a rotina é o [W]; este SDD não a inventa.
+- A seleção de batidas exclui a linha `ORIGEM_ANULACAO`, mas não a marcação que ela anula (`ApuracaoService::carregarMarcacoes`); o `PresencaDoDiaService` exclui as duas. A divergência está registrada pela auditoria de 2026-12-22 e é do lote de apuração, não deste documento.
+- Fonte: US-PONTO-005 · `FeriadoApuracaoContratoTest` (UC-FER-01..08) · `ApuracaoServiceTest`.
+
+#### F11 · Fechar a competência → `Fechamento/Index`
+
+`GET /ponto/fechamento?competencia=AAAA-MM` → `FechamentoService::preChecagem($businessId, …)` conta divergências e intercorrências pendentes **do próprio empregador**
+→ `POST /ponto/fechamento` (`can:ponto.fechar`) → `FechamentoService::fechar(…, $aceitarBloqueios)` grava a linha em `ponto_competencias` com quem fechou e os bloqueios aceitos.
+
+- **Decisões:** ADR 0413 — D1 não reabre (serviço, model e trigger recusam) · D2 registra nome e data, sem assinatura ICP · D4 não gera arquivo fiscal · fechar não altera marcação nem apuração.
+- **Lei:** Portaria MTP 671/2021 (marcação append-only, que o fechamento respeita).
+- É o que libera a ciência do colaborador (F13).
+- Fonte: US-PONTO-015 · `Fechamento/Index.casos.md` (UC-PTF-01..09).
+
+#### F12 · Conferir a conformidade CLT da competência → `Conformidade`
+
+`GET /ponto/conformidade?mes=AAAA-MM` → `ConformidadeController@index` → `ConformidadeService` (prop deferida). **Só leitura**: lê o que a apuração gravou e não reapura.
+
+| Verificação | Lei |
+|---|---|
+| Jornada sem fechamento | CLT Art. 74 §2º |
+| Interjornada | CLT Art. 66 |
+| Intrajornada | CLT Art. 71 |
+| HE acima do limite diário | CLT Art. 59 |
+| NSR fora de sequência | Portaria MTP 671/2021 Anexo I — sai **não medido** (a apuração não expõe a sequência) |
+| Colaborador ativo sem PIS | sem artigo citado: base legal aberta para o [W] (US-PONTO-016) |
+| Férias vencidas | CLT Art. 137 (F15) |
+
+- Tolerância (Art. 58 §1º) e adicional noturno (Art. 73) **não** são verificações deste painel: entram como regra de cálculo no F10.
+- Fonte: US-PONTO-016 · ADR 0413 D0 · `Conformidade.casos.md` (UC-CONF-01..10).
+
+#### F13 · Dar ciência do espelho → `Mobile/Index` (colaborador) · `Espelho/Show` (RH)
+
+`POST /ponto/api/espelho/ciencia` ou `POST /ponto/mobile/espelho/ciencia` → `EspelhoCienciaService` → `ponto_espelho_ciencias` (append-only, model + trigger).
+
+- Só para competência **fechada** (F11): 201 com mês fechado, 422 com mês aberto, 409 se já deu ciência. Fechamento de outro empregador não libera.
+- Grava o SHA-256 do espelho que o colaborador viu; se uma anulação posterior mudar o espelho, a ciência continua e passa a "não confere".
+- Não é assinatura ICP, não grava IP nem biometria (ADR 0383). O RH vê a ciência no Espelho do colaborador.
+- Fonte: US-PONTO-020 · UC-REPP-17..23 · UC-ESPSH-06.
+
+#### F14 · Gerar AFD, AEJ e a exportação para a folha → `Relatorios/Index`
+
+`GET /ponto/relatorios/{chave}` → `RelatorioController@gerar`, conforme a chave do catálogo (F8):
+
+- **AFD** (`afd`): Portaria MTP 671/2021, leiaute "004", **por colaborador**, gerado de `ponto_marcacoes` e nunca da apuração (ADR 0413 W7). Cabeçalho tipo 1 com CRC-16, um tipo 7 por marcação REP-P com SHA-256 encadeado, trailer. Sem identidade do REP-P (INPI, CNPJ do desenvolvedor), não sai: número legal não se inventa (UC-RELIDX-06..09).
+- **AEJ** (`aej`): leiaute 002 do MTE, ISO 8859-1, do empregador inteiro, lendo a apuração (ADR 0420). Dado legal ausente (CPF, PTRP, motivo de marcação manual) **recusa** com a contagem (UC-RELIDX-10..12).
+- **Folha** (`he`, `banco-horas`, `atrasos`): CSV por competência (`;`, UTF-8 com BOM, `hh:mm`), um colaborador por linha, lido de `ponto_apuracao_dia`, sem valor em dinheiro (UC-RELIDX-13..16, US-PONTO-019).
+- Nenhum arquivo leva a assinatura CAdES `.p7s`: depende do e-CNPJ A1 e de ADR nova (ADR 0413 D2, US-PONTO-009).
+- Só o empregador da sessão entra no arquivo; colaborador de outro empregador dá 404 (Tier 0).
+
+#### F15 · Controlar férias CLT → `FeriasService` (alerta na `Conformidade`)
+
+`FeriasService` calcula, por colaborador, os períodos aquisitivo (12 meses da admissão) e concessivo (os 12 seguintes), os dias de direito, os gozados e o saldo.
+
+- **Lei:** CLT Art. 130 (dias de direito pelas faltas injustificadas) · Art. 134 (concessivo) · Art. 137 (férias fora do concessivo pagas em dobro).
+- As faltas vêm da apuração (dia previsto sem batida e com falta cheia). Os dias gozados são licenças aprovadas do HRM cujo tipo está marcado "conta como férias" (`essentials_leave_types.ferias_clt`, tela `Essentials/Tipos`).
+- O alerta de vencidas é a 7ª verificação da Conformidade (UC-CONF-10).
+- Fora: 1/3 constitucional e abono em dinheiro (vão com a folha) e a perda do direito do Art. 133.
+- Fonte: US-PONTO-018 · `FeriasCltContratoTest` · UC-TIPOS-09/10.
 
 ### 5.4 Onde os dois mundos ainda não se conversam
 
 | # | Dívida | Evidência |
 |---|---|---|
-| **1** | **A tela de EDIÇÃO de intercorrência ainda é Blade.** `Route::resource` expõe `GET /ponto/intercorrencias/{id}/edit` → `IntercorrenciaController@edit` → `view('pontowr2::intercorrencias.edit')`. **Não existe `Intercorrencias/Edit.tsx`.** O operador que clica "editar" num rascunho **sai do shell React e cai no AdminLTE**. Varredura contada: **21 renders nos controllers = 20 Inertia + 1 Blade**. | `IntercorrenciaController.php` (`edit`) |
-| **2** | **26 Blade legadas seguem no repo** com 1 rota viva (a #1). As outras 25 são **fósseis** — não alcançáveis, mas ainda lidas por quem procura "como a tela faz". | `Modules/Ponto/Resources/views/` |
-| **3** | **API REP-P inteira em `abort(501)`** — 8 rotas. US-PONTO-001 depende disso e está `_parcial_`. | `routes.php` grupo `ponto/api` |
-| **4** | **`Relatorios/Index` promete 8, entrega 0 por ali** (F8). O catálogo é honesto (`disponivel: false`), mas `gerar()` é 501 até para o espelho. | `RelatorioController` |
+| ~~**1**~~ | ✅ **Resolvida** — `IntercorrenciaController@edit` renderiza `Ponto/Intercorrencias/Edit` (React, com charter e casos). O texto abaixo é de 2026-07-27. **A tela de EDIÇÃO de intercorrência ainda é Blade.** `Route::resource` expõe `GET /ponto/intercorrencias/{id}/edit` → `IntercorrenciaController@edit` → `view('pontowr2::intercorrencias.edit')`. **Não existe `Intercorrencias/Edit.tsx`.** O operador que clica "editar" num rascunho **sai do shell React e cai no AdminLTE**. Varredura contada: **21 renders nos controllers = 20 Inertia + 1 Blade**. | `IntercorrenciaController.php` (`edit`) |
+| ~~**2**~~ | ✅ **Resolvida** — só resta `views/reports/espelho-pdf.blade.php`, a view do PDF (medido 2026-12-22). Texto de 2026-07-27: **26 Blade legadas seguem no repo** com 1 rota viva (a #1). As outras 25 são **fósseis** — não alcançáveis, mas ainda lidas por quem procura "como a tela faz". | `Modules/Ponto/Resources/views/` |
+| ~~**3**~~ | ✅ **Resolvida** — API `/ponto/api/*` no ar (#8130), ver F9. Texto de 2026-07-27: **API REP-P inteira em `abort(501)`** — 8 rotas. US-PONTO-001 depende disso e está `_parcial_`. | `routes.php` grupo `ponto/api` |
+| ~~**4**~~ | ✅ **Resolvida** — ver F8 e F14. Texto de 2026-07-27: **`Relatorios/Index` promete 8, entrega 0 por ali** (F8). O catálogo é honesto (`disponivel: false`), mas `gerar()` é 501 até para o espelho. | `RelatorioController` |
 | **5** | **`EscalaTurno` sem `HasBusinessScope`** — única das 10 entities. | `Modules/Ponto/Entities/EscalaTurno.php` |
 | **6** | **Ledger de banco de horas sem trigger DB** — só override Eloquent. SQL cru ainda edita. | SPEC §Tabelas canon |
 
@@ -422,6 +521,37 @@ Relatório ainda não implementado aparece marcado como indisponível; nenhum bo
 > Anti-hooks ANTES de virar `status: live`"*. Vários Non-Goals trazem literalmente *"(inferência pendente
 > de Wagner)"*. **Este SDD não promoveu nenhuma inferência a lei** — os CU acima derivam de SPEC, lei e
 > Blade legada; onde só havia inferência de charter, virou `[BACKLOG]` no `casos.md` da tela.
+
+### 6.7 Jornada de ponta a ponta (`CU-PONTO-15..21`, acrescentados em 2026-12-22)
+
+> Numeração continua do `CU-PONTO-14`; nenhum id foi pulado. Cada CU cita a lei e os UC que já o provam
+> nos `casos.md`. O status ⬜ segue a convenção do §6: o veredito é da lane, não deste documento.
+
+#### CU-PONTO-15 — Registrar a marcação no REP-P com NSR e hash, sem coletar imagem `[must]` `[T0]` ⬜
+A marcação nasce no cadastro do próprio usuário, com NSR do servidor e hash encadeado; GPS ruim recusa; nada de foto.
+**Âncora:** Portaria MTP 671/2021 · CLT Art. 74 §2º · ADR 0383 · F9 · UC-REPP-01, 02, 03, 05.
+
+#### CU-PONTO-16 — Apurar o dia aplicando as regras da CLT com o parâmetro da empresa `[must]` `[V0]` ⬜
+O dia apurado reflete tolerância, intervalos, HE, noturno e feriado, com os limites da empresa ou o padrão.
+**Âncora:** CLT Art. 58 §1º, 59, 66, 71, 73 · Lei 605/49 Art. 9 · F10 · UC-FER-01..08 · UC-CFGIDX-04, 05.
+
+#### CU-PONTO-17 — Fechar a competência sem reabrir e sem tocar a marcação `[must]` `[T0]` ⬜
+A pré-checagem conta só o que é do empregador; fechar com bloqueio exige aceite; exige `ponto.fechar`; não reabre.
+**Âncora:** ADR 0413 D1/D2/D4 · Portaria MTP 671/2021 · F11 · UC-PTF-01..06.
+
+#### CU-PONTO-18 — Mostrar as violações CLT da competência citando a lei e os números `[must]` `[T0]` ⬜
+Cada apontamento traz o artigo, o apurado e o limite; o painel não grava nada.
+**Âncora:** CLT Art. 59, 66, 71, 74 §2º · ADR 0413 D0 · F12 · UC-CONF-01, 04, 07.
+
+#### CU-PONTO-19 — Registrar a ciência do espelho de mês fechado, uma vez e sem alteração `[must]` `[T0]` ⬜
+**Âncora:** US-PONTO-020 · F13 · UC-REPP-17..21 · UC-ESPSH-06.
+
+#### CU-PONTO-20 — Gerar AFD, AEJ e a exportação da folha só com o dado legal presente `[must]` `[T0]` ⬜
+Dado legal ausente recusa com o motivo; o arquivo traz só o empregador da sessão.
+**Âncora:** Portaria MTP 671/2021 (AFD e AEJ) · ADR 0413 W7 · ADR 0420 · F14 · UC-RELIDX-06..16.
+
+#### CU-PONTO-21 — Avisar férias vencidas antes do pagamento em dobro `[must]` ⬜
+**Âncora:** CLT Art. 130, 134, 137 · F15 · UC-CONF-10 · UC-TIPOS-09, 10.
 
 ---
 
@@ -567,7 +697,7 @@ US sem código vira UC órfão e o `casos-gate` G-2 pune ([proibicoes §5](../..
 
 - [`SPEC.md`](SPEC.md) · [`BRIEFING.md`](BRIEFING.md) · [`SUPERFICIE.md`](SUPERFICIE.md) · [`AUDIT-SENIOR-2026-05-25.md`](AUDIT-SENIOR-2026-05-25.md)
 - [`memory/requisitos/Ponto/SCOPE.md`](SCOPE.md)
-- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) · [ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md) · [ADR 0264](../../decisions/0264-governanca-executavel-trio-dominio-e2e.md) · [ADR 0351](../../decisions/0351-sdd-from-source.md)
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) · [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md) · [ADR 0413](../../decisions/0413-ponto-fechamento-competencia-conformidade-relatorios-legais.md) · [ADR 0420](../../decisions/0420-ponto-aej-le-apuracao-e-falha-fechada.md) · [ADR 0264](../../decisions/0264-governanca-executavel-trio-dominio-e2e.md) · [ADR 0351](../../decisions/0351-sdd-from-source.md)
 - [`passo-5-sdd-por-modulo.md`](../_Governanca/programa-ondas/passo-5-sdd-por-modulo.md)
 - Legislação: CLT Art. 58/59/66/71/73/74 · Portaria MTP 671/2021 (Anexos I e VI) · Portaria MTE 1.510/2009 · LGPD Art. 7º II · CF/88 Art. 7º XVI
 
