@@ -89,6 +89,65 @@ class PedidoParaVenda
         return ['linhas' => $linhas, 'total' => round($total, 2)];
     }
 
+    /**
+     * Frete e taxa do Mercado Livre lidos do próprio pedido, para `mkt_orders` (não entram na venda).
+     * Campos da API de pedidos usados:
+     *  - taxa (`total_fee`): soma de `order_items[].sale_fee` × `order_items[].quantity`
+     *    (`sale_fee` lido como valor POR UNIDADE);
+     *  - frete (`shipping_cost`): soma de `payments[].shipping_cost` (frete pago pelo comprador).
+     * ⚠️ Formato ainda não conferido contra uma resposta real do ML. Campo ausente não vira zero:
+     * a chave simplesmente não é devolvida e a coluna fica como estava.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array{total_fee?: float, shipping_cost?: float}
+     */
+    public function custosDoMl(array $raw): array
+    {
+        $custos = [];
+
+        $taxa = null;
+        foreach ((array) ($raw['order_items'] ?? []) as $item) {
+            if (isset($item['sale_fee']) && is_numeric($item['sale_fee'])) {
+                $taxa = ($taxa ?? 0.0) + round((float) $item['sale_fee'] * (float) ($item['quantity'] ?? 0), 2);
+            }
+        }
+        if ($taxa !== null) {
+            $custos['total_fee'] = round($taxa, 2);
+        }
+
+        $frete = null;
+        foreach ((array) ($raw['payments'] ?? []) as $pagamento) {
+            if (isset($pagamento['shipping_cost']) && is_numeric($pagamento['shipping_cost'])) {
+                $frete = ($frete ?? 0.0) + round((float) $pagamento['shipping_cost'], 2);
+            }
+        }
+        if ($frete !== null) {
+            $custos['shipping_cost'] = round($frete, 2);
+        }
+
+        return $custos;
+    }
+
+    /**
+     * Cupom/desconto que o ML informa fora do `unit_price` (`coupon.amount` do pedido, ou
+     * `payments[].coupon_amount`). Só entra no motivo da recusa: não muda o total da venda.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    private function descontoForaDoPreco(array $raw): float
+    {
+        $cupom = is_numeric($raw['coupon']['amount'] ?? null) ? (float) $raw['coupon']['amount'] : 0.0;
+        if ($cupom <= 0) {
+            foreach ((array) ($raw['payments'] ?? []) as $pagamento) {
+                if (is_numeric($pagamento['coupon_amount'] ?? null)) {
+                    $cupom += (float) $pagamento['coupon_amount'];
+                }
+            }
+        }
+
+        return round($cupom, 2);
+    }
+
     /** Converte o pedido. Devolve self::OK ou o motivo de não ter criado a venda. */
     public function converter(PedidoMarketplace $pedido): string
     {
@@ -106,6 +165,12 @@ class PedidoParaVenda
                     return 'pedido ainda não está pago no Mercado Livre';
                 }
 
+                // Frete e taxa do ML ficam no pedido (não na venda), mesmo quando a venda é recusada abaixo.
+                $custos = $this->custosDoMl((array) $travado->raw_payload);
+                if ($custos !== []) {
+                    $travado->forceFill($custos)->save();
+                }
+
                 // SUPERADMIN: roda dentro de job sem sessão; business_id explícito na consulta.
                 $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $businessId)->where('id', $travado->account_id)->first();
                 $local = $conta?->location_id
@@ -121,7 +186,10 @@ class PedidoParaVenda
                 }
                 $totalMl = round((float) $travado->total_amount, 2);
                 if (abs($mapa['total'] - $totalMl) > 0.01) {
-                    return "total das linhas ({$mapa['total']}) não bate com o total do Mercado Livre ({$totalMl})";
+                    $desconto = $this->descontoForaDoPreco((array) $travado->raw_payload);
+
+                    return "total das linhas ({$mapa['total']}) não bate com o total do Mercado Livre ({$totalMl})"
+                        .($desconto > 0 ? ": o pedido tem cupom ou desconto de {$desconto} fora do preço unitário, e a regra para esse desconto ainda não foi decidida" : '');
                 }
 
                 $business = Business::query()->findOrFail($businessId);
