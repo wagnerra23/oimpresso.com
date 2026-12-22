@@ -110,6 +110,13 @@ last_run: "2026-12-21"
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-06: salvar peças não altera o estágio FSM da OS"*.
 - **Status: 🧪** _passou no CT 100_
 
+## UC-JSP-07 · Linha sem produto não barra o salvar
+- **Persona:** o técnico que abre a tela, clica "Adicionar peça" e preenche só a linha nova.
+- **Aceite:** Dado a tela com uma linha sem produto · Quando salvo · Então a linha vazia é ignorada e as peças são enviadas, sem o aviso "Selecione um produto.". E: sem nenhuma peça escolhida, o salvar envia a lista vazia (UC-JSP-02).
+- **Por que é assim:** a tela já abre com uma linha vazia e o submit descarta linha sem produto; a validação barrava essa linha e o técnico ficava preso (E2E T19, 2026-12-21).
+- **Teste:** `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx` — *"UC-JSP-07 · linhas sem produto são ignoradas e não barram o salvar"*.
+- **Status: 🧪** _passou no vitest_
+
 ---
 
 ## Rastreabilidade
