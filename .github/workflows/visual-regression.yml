@@ -719,6 +719,20 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Nfse/NfseTelasRenderTest.php
 
+      # ── E2E DE RENDER + AXE — Essentials (3 telas) (NASCE ADVISORY) ────────────────
+      # Buraco medido em 2026-12-22 (auditoria do Essentials, D20): nenhuma das 17 telas de
+      # resources/js/Pages/Essentials tinha teste de render, de navegador ou de axe, e os 4
+      # e2e do módulo são `test.fixme`. Prova no DOM a 1280 Painel, Licenças e Tarefas (as
+      # mais usadas): âncoras `data-contract` depois do Deferred, sem estado de falha, e axe
+      # CRITICAL nas 3. Não grava nada e não captura imagem. ADVISORY no nascimento: Pest
+      # Browser é CI-only e não pôde rodar antes do PR. Promoção = remover o
+      # `continue-on-error` depois de 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de render + axe · Essentials (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-essentials
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Essentials/EssentialsTelasRenderTest.php
+
       # ── E2E DE RENDER + AXE — Officeimpresso (6 telas) (NASCE ADVISORY) ────────────
       # Buraco medido em 2026-11-18 por `screen-coverage-map.mjs --screen Officeimpresso/<Tela>`:
       # as 6 telas com `e2e (Browser) ✗` e nenhuma com axe (auditoria do módulo 2026-11-05,
