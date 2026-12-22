@@ -67,13 +67,19 @@ const TAXAS_LOJA = [{ id: "2", nome: "Padrão (17%)" }, { id: "3", nome: "Reduzi
 const WOO_STORE = { produtos: PRODUTOS0, taxas: TAXAS_ERP, ultimas: { categorias: "22/08 09:38", produtos: "22/08 09:40", pedidos: "22/08 09:40" } };
 const plural = (n, um, muitos) => n + " " + (n === 1 ? um : muitos);
 
-function WooCommercePage() {
+// Estados simulados (Tweaks do app.jsx): estado = dados · vazio · carregando · erro-conexao ·
+// credencial · webhook-falhou; papel = admin · operador (sem Configuração) · sem-acesso;
+// pacote = woocommerce_module na assinatura da empresa.
+function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
   const M = MP();
   const { Widget, Fld, Sel, Kebab } = UI();
-  const { Alert, StatusBadge } = DS();
+  const { Alert, StatusBadge, Skeleton, Progress } = DS();
+  const Vazio = (window.AcessosDS || {}).Vazio;
+  const vazio = estado === "vazio", carregando = estado === "carregando";
+  const falhaLoja = estado === "erro-conexao" || estado === "credencial";
   const { Grade, Toolbar, Kpis, Painel, Def, Itens, useNav } = CU();
   const [, tick] = useState(0);
-  const produtos = WOO_STORE.produtos;
+  const produtos = vazio ? [] : WOO_STORE.produtos;
   const setProdutos = (fn) => { WOO_STORE.produtos = fn(WOO_STORE.produtos); tick((t) => t + 1); };
   const [aba, setAba] = useState("produtos");
   const [busca, setBusca] = useState("");
@@ -88,19 +94,27 @@ function WooCommercePage() {
   const [logAberto, setLogAberto] = useState(null);
   const Confirm = (window.AcessosDS || {}).Confirm;
   const [rodando, setRodando] = useState(null);
+  const [progresso, setProgresso] = useState(null);
   const [reiniciar, setReiniciar] = useState(null);
   const [certeza, setCerteza] = useState(false);
   const [mapaAberto, setMapaAberto] = useState(false);
   const [mapa, setMapa] = useState(null);
   const ultimas = WOO_STORE.ultimas;
   // Sincronizar = os mesmos endpoints da tela viva (sync-categories · sync-products em páginas · sync-orders).
+  // Produtos sobem em páginas de 100 (sync-products): o progresso conta página a página.
   const sincronizar = (qual, msg) => {
-    setRodando(qual);
-    setTimeout(() => {
+    const paginas = qual === "todos" ? 4 : 1;
+    setRodando(qual); setProgresso({ pag: 0, de: paginas });
+    let pag = 0;
+    const passo = () => {
+      pag += 1; setProgresso({ pag, de: paginas });
+      if (pag < paginas) { setTimeout(passo, 700); return; }
       WOO_STORE.ultimas = { ...WOO_STORE.ultimas, [qual === "novos" || qual === "todos" ? "produtos" : qual]: agora };
-      setRodando(null); avisar(msg, "ok");
-    }, 700);
+      setRodando(null); setProgresso(null); avisar(msg, "ok");
+    };
+    setTimeout(passo, 700);
   };
+  const ROTULO_SYNC = { categorias: "categorias", novos: "produtos novos", todos: "todos os produtos", pedidos: "pedidos" };
   const confirmarReinicio = () => {
     const q = reiniciar; setReiniciar(null); setCerteza(false);
     if (q === "produtos") setProdutos((L) => L.map((x) => x.sync === "desativado" ? x : { ...x, woo: "—", sync: "pendente", quando: "—" }));
@@ -135,8 +149,10 @@ function WooCommercePage() {
     if (conta.pendente) partes.push(plural(conta.pendente, "pendente de vínculo", "pendentes de vínculo"));
     if (conta.erro) partes.push(plural(conta.erro, "recusado pela loja", "recusados pela loja"));
     if (conta.desativado) partes.push(plural(conta.desativado, "com sincronização desativada", "com sincronização desativada"));
+    if (vazio) return [];
     const ped = pedidosLoja();
-    return [
+    const webhook = estado === "webhook-falhou" ? [{ id: 4, quando: "22/08/2026 10:05", tipo: "Webhook de pedido", op: "Criado", quem: "Loja (webhook)", regs: "1 registro", r: "erro", det: "ERRO: o pedido #3394 chegou pelo webhook, mas a assinatura não conferiu com o segredo salvo. O pedido não entrou; a próxima sincronização de pedidos o importa." }] : [];
+    return [...webhook,
       { id: 1, quando: "22/08/2026 09:40", tipo: "Produtos", op: "Atualizado", quem: "Sincronização automática (cron)", regs: plural(conta.ok || 0, "registro", "registros"), r: conta.erro ? "erro" : "ok", det: partes.join(" · ") },
       { id: 2, quando: "22/08/2026 09:40", tipo: "Pedidos", op: "Criado", quem: "Sincronização automática (cron)", regs: plural(ped.length, "registro", "registros"), r: "ok", det: ped.map((p) => p.woo + " → " + p.venda + " (" + p.status + ")").join(" · ") },
       { id: 3, quando: "21/08/2026 18:12", tipo: "Produtos", op: "Atualizado", quem: "Wagner Ramos", regs: "1 registro", r: "erro", det: "ERRO:IGNORADO: PRD-0010 ignorado porque o produto está inativo no catálogo do ERP." },
@@ -191,13 +207,26 @@ function WooCommercePage() {
       acoes={<div className="cu-dr-acoes"><button className="os-btn primary" onClick={() => { fechar(); window.__selectRoute && window.__selectRoute("venda-todas"); }}>Abrir {o.venda}</button></div>} />;
   };
 
-  const pedidos = pedidosLoja();
+  const pedidos = vazio ? [] : pedidosLoja();
   // "Aguardando pagamento" = pedido ainda "pending" na loja (nada pago). Antes lia STATUS_LOJA.due,
   // constante que nunca existiu: com pedido online no mock, a aba Pedidos derrubava a tela.
   const aguardando = pedidos.filter((p) => p.st === "pending").length;
   // A rota pode montar antes de produto-blade (PBUI) e catchup-shared terminarem de carregar:
   // sem esta espera o primeiro render quebrava em "Element type is invalid" e o boundary piscava.
   if (!Widget || !Grade) return <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce"><p className="cu-nota">Carregando…</p></div>;
+  // Sem pacote ou sem permissão: a tela explica o motivo em vez de abrir vazia.
+  if (!pacote || papel === "sem-acesso") return (
+    <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce">
+      {M.Header && <M.Header modulo="WooCommerce" papel="Sincronização da loja" glyph={<Ic name="plug" />} />}
+      <div className="pb-body">
+        {Vazio && (!pacote
+          ? <Vazio variant="no-perm" title="O WooCommerce não está no plano desta empresa." description="A integração com a loja é um módulo à parte da assinatura. Peça ao responsável pela conta para incluí-lo; os produtos e as vendas do ERP não mudam enquanto isso." />
+          : <Vazio variant="no-perm" title="Sua função não acessa a integração com a loja." description="Sincronizar produtos e pedidos com o WooCommerce exige a permissão de acesso ao módulo. Peça a um administrador." />)}
+      </div>
+    </div>
+  );
+  const esqueleto = Skeleton ? <Skeleton variant="row" count={5} /> : <p className="cu-nota">Carregando…</p>;
+  const bloqueado = !!rodando || falhaLoja || carregando;
   return (
     <div className="pb-root vb-root" data-screen-label="Integrações · WooCommerce" ref={boxRef}>
       {M.Header &&
@@ -211,33 +240,41 @@ function WooCommercePage() {
       <div className="pb-body">
         {window.CliTabs && <window.CliTabs ariaLabel="Áreas do WooCommerce" className="vb-nav" tabs={[["produtos", "Produtos"], ["pedidos", "Pedidos"], ["log", "Log de sincronização"], ["config", "Configuração"]].map(([k, l]) => ({ key: k, label: l }))} active={aba} onChange={setAba} />}
 
+        {Alert && estado === "erro-conexao" && <Alert tone="danger" title="A loja não respondeu">O endereço {cfg.url.replace("https://", "")} não respondeu na última tentativa. Nada foi enviado nem apagado; as sincronizações ficam paradas até a loja voltar.</Alert>}
+        {Alert && estado === "credencial" && <Alert tone="danger" title="A loja recusou as chaves">O WooCommerce respondeu que a consumer key ou o secret não valem mais. {papel === "admin" ? "Troque as chaves na aba Configuração." : "Peça a um administrador para trocar as chaves."}</Alert>}
+        {Alert && estado === "webhook-falhou" && <Alert tone="warn" title="Um webhook de pedido falhou">O pedido #3394 avisou a loja, mas não entrou no ERP. Veja o motivo no Log de sincronização; a próxima sincronização de pedidos o importa.</Alert>}
+
         {aba === "produtos" && Grade &&
           <>
             <div className="pb-grid" data-screen-label="WooCommerce · Sincronizar">
               <Widget titulo={<><Ic name="tag" size={13} /> Categorias</>} nota={"Última: " + ultimas.categorias}>
-                <button className="os-btn primary" disabled={!!rodando} onClick={() => sincronizar("categorias", "Categorias sincronizadas — novas e alteradas subiram para a loja.")}><Ic name="refresh" size={13} /> {rodando === "categorias" ? "Sincronizando…" : "Sincronizar categorias"}</button>
-                <button className="os-btn ghost" disabled={!!rodando} onClick={() => setReiniciar("categorias")}>Reiniciar categorias sincronizadas</button>
+                <button className="os-btn primary" disabled={bloqueado} onClick={() => sincronizar("categorias", "Categorias sincronizadas — novas e alteradas subiram para a loja.")}><Ic name="refresh" size={13} /> {rodando === "categorias" ? "Sincronizando…" : "Sincronizar categorias"}</button>
+                <button className="os-btn ghost" disabled={bloqueado} onClick={() => setReiniciar("categorias")}>Reiniciar categorias sincronizadas</button>
               </Widget>
               <Widget titulo={<><Ic name="product" size={13} /> Produtos</>} nota={"Última: " + ultimas.produtos}>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="os-btn" disabled={!!rodando} title="Só cria na loja os produtos que ainda não estão lá." onClick={() => sincronizar("novos", "Produtos novos criados na loja — páginas de 100 até acabar.")}>{rodando === "novos" ? "Sincronizando…" : "Só os novos"}</button>
-                  <button className="os-btn primary" disabled={!!rodando} title="Cria os novos e atualiza os que mudaram desde a última sincronização." onClick={() => sincronizar("todos", "Todos os produtos sincronizados — processo demorado; não recarregue a página.")}><Ic name="refresh" size={13} /> {rodando === "todos" ? "Sincronizando…" : "Sincronizar todos"}</button>
+                  <button className="os-btn" disabled={bloqueado} title="Só cria na loja os produtos que ainda não estão lá." onClick={() => sincronizar("novos", "Produtos novos criados na loja — páginas de 100 até acabar.")}>{rodando === "novos" ? "Sincronizando…" : "Só os novos"}</button>
+                  <button className="os-btn primary" disabled={bloqueado} title="Cria os novos e atualiza os que mudaram desde a última sincronização." onClick={() => sincronizar("todos", "Todos os produtos sincronizados — processo demorado; não recarregue a página.")}><Ic name="refresh" size={13} /> {rodando === "todos" ? "Sincronizando…" : "Sincronizar todos"}</button>
                 </div>
-                <button className="os-btn ghost" disabled={!!rodando} onClick={() => setReiniciar("produtos")}>Reiniciar produtos sincronizados</button>
+                <button className="os-btn ghost" disabled={bloqueado} onClick={() => setReiniciar("produtos")}>Reiniciar produtos sincronizados</button>
               </Widget>
               <Widget titulo={<><Ic name="orders" size={13} /> Pedidos</>} nota={"Última: " + ultimas.pedidos}>
-                <button className="os-btn primary" disabled={!!rodando} onClick={() => sincronizar("pedidos", "Pedidos da loja importados — pagos viram venda de origem Online.")}><Ic name="refresh" size={13} /> {rodando === "pedidos" ? "Sincronizando…" : "Sincronizar pedidos"}</button>
+                <button className="os-btn primary" disabled={bloqueado} onClick={() => sincronizar("pedidos", "Pedidos da loja importados — pagos viram venda de origem Online.")}><Ic name="refresh" size={13} /> {rodando === "pedidos" ? "Sincronizando…" : "Sincronizar pedidos"}</button>
               </Widget>
             </div>
-            <Kpis itens={[
+            {progresso && <div role="status" aria-live="polite" className="cu-nota">
+              {Progress ? <Progress value={Math.round(progresso.pag / progresso.de * 100)} label={"Sincronizando " + ROTULO_SYNC[rodando] + (progresso.de > 1 ? " · " + progresso.pag + " de " + progresso.de + " páginas de 100 enviadas" : "")} showValue /> : "Sincronizando " + ROTULO_SYNC[rodando] + "…"}
+              <span className="pb-help">Não recarregue a página: a sincronização para no meio e retoma do começo.</span>
+            </div>}
+            {!carregando && <Kpis itens={[
               { l: "Sincronizados", v: String(conta.ok || 0), tom: "pos", n: "preço e estoque na loja" },
               { l: "Pendentes de vínculo", v: String(conta.pendente || 0), tom: conta.pendente ? "warn" : "", n: "SKU sem par no catálogo da loja" },
               { l: "Com erro", v: String(conta.erro || 0), tom: conta.erro ? "warn" : "pos", n: conta.erro ? "a loja recusou o envio" : "nenhuma recusa" },
               { l: "Fora da fila", v: String(conta.desativado || 0), n: "sincronização desativada na ficha do produto" },
-            ]} />
-            <Widget flush titulo={<><Ic name="product" size={13} /> Produtos na loja</>} nota={produtos.length + " produto(s)"}>
+            ]} />}
+            <Widget flush titulo={<><Ic name="product" size={13} /> Produtos na loja</>} nota={carregando ? "carregando…" : produtos.length + " produto(s)"}>
               <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar SKU ou produto…" densa={densa} setDensa={setDensa} />
-              <Grade densa={densa} columns={colsProd} onRowClick={(r) => setSel({ k: "prod", d: (r.cells || r)._p })} rows={produtos.filter((p) => casa(p.sku + " " + p.nome)).map((p) => ({
+              {carregando ? esqueleto : <Grade densa={densa} columns={colsProd} vazio={vazio ? { t: "Nenhum produto vinculado à loja ainda", d: "Rode “Sincronizar todos” para criar na loja os produtos do catálogo do ERP." } : undefined} onRowClick={(r) => setSel({ k: "prod", d: (r.cells || r)._p })} rows={produtos.filter((p) => casa(p.sku + " " + p.nome)).map((p) => ({
                 id: p.id, _p: p, state: p.sync === "erro" ? "urgent" : undefined,
                 acao: Kebab ? <Kebab acoes={[
                   { l: "Ver produto", ic: "search", on: () => setSel({ k: "prod", d: p }) },
@@ -249,30 +286,30 @@ function WooCommercePage() {
                 sku: p.sku, nome: p.nome, woo: p.woo, preco: brl(p.preco),
                 estoque: p.estoque == null ? "não controla" : p.estoque, sync: selo(p.sync), quando: p.quando,
                 fila: p.sync === "desativado" ? "fora — desativada na ficha" : "sim",
-              }))} />
+              }))} />}
               <div className="pb-pag"><span className="pb-help">Produto sem vínculo não vai pra loja: primeiro casa o SKU, depois o preço e o estoque sobem.</span></div>
             </Widget>
           </>}
 
         {aba === "pedidos" && Grade &&
           <>
-            <Kpis itens={[
+            {!carregando && <Kpis itens={[
               { l: "Pedidos importados", v: String(pedidos.length), n: "viraram venda de origem Online" },
               { l: "Valor na loja", v: brl(pedidos.reduce((a, p) => a + p.total, 0)), n: "mesmo total das vendas no ERP" },
               { l: "Aguardando pagamento", v: String(aguardando), tom: aguardando ? "warn" : "pos", n: "pedido não pago não libera produção" },
-            ]} />
-            <Widget flush titulo={<><Ic name="orders" size={13} /> Pedidos da loja</>} nota={pedidos.length + " pedido(s)"}>
-              <Grade densa={densa} columns={colsPed} altura={240} onRowClick={(r) => setSel({ k: "ped", d: (r.cells || r)._o })} rows={pedidos.map((p) => ({
+            ]} />}
+            <Widget flush titulo={<><Ic name="orders" size={13} /> Pedidos da loja</>} nota={carregando ? "carregando…" : pedidos.length + " pedido(s)"}>
+              {carregando ? esqueleto : <Grade densa={densa} columns={colsPed} altura={240} vazio={{ t: "Nenhum pedido da loja importado", d: "Pedido novo entra por webhook ou por “Sincronizar pedidos” na aba Produtos." }} onRowClick={(r) => setSel({ k: "ped", d: (r.cells || r)._o })} rows={pedidos.map((p) => ({
                 id: p.id, _o: p, woo: p.woo, data: p.data, cli: p.cli, itens: p.itens, total: brl(p.total),
                 status: StatusBadge ? <StatusBadge kind="documento" value={p.status} /> : p.status, erp: p.erp, venda: p.venda,
-              }))} />
+              }))} />}
               <div className="pb-pag"><span className="pb-help">Pedido pago vira venda com origem <span className="mono">Online</span> — a mesma origem que aparece em Todas as vendas. Pedido sem cliente ou com produto que não existe no ERP é <b>ignorado</b> e vai pro log, não entra pela metade.</span></div>
             </Widget>
           </>}
 
         {aba === "log" &&
-          <Widget titulo={<><Ic name="clock" size={13} /> Log de sincronização</>} nota={log().length + " execução(ões)"}>
-            <table className="pb-tbl">
+          <Widget titulo={<><Ic name="clock" size={13} /> Log de sincronização</>} nota={carregando ? "carregando…" : log().length + " execução(ões)"}>
+            {carregando ? esqueleto : log().length === 0 ? (Vazio && <Vazio variant="first" title="Nenhuma sincronização registrada" description="Cada execução manual, automática ou por webhook entra aqui com o que subiu, o que foi ignorado e por quê." />) : <table className="pb-tbl">
               <thead><tr><th style={{ width: 28 }}> </th><th>Data</th><th>Tipo de sincronização</th><th>Operação</th><th>Sincronizado por</th><th>Registros</th></tr></thead>
               <tbody>{log().map((l) => [
                 <tr key={l.id} onClick={() => setLogAberto(logAberto === l.id ? null : l.id)} style={{ cursor: "pointer" }}>
@@ -282,11 +319,14 @@ function WooCommercePage() {
                 </tr>,
                 logAberto === l.id ? <tr key={l.id + "-d"}><td /><td colSpan="5" className="pb-help">{l.det}</td></tr> : null,
               ])}</tbody>
-            </table>
+            </table>}
             <div className="pb-pag"><span className="pb-help">Clique na linha para ver os registros da execução. A linha de produtos conta a fila desta tela: vincule ou reenvie um item e o log muda com ela.</span></div>
           </Widget>}
 
-        {aba === "config" &&
+        {aba === "config" && papel !== "admin" && Vazio &&
+          <Vazio variant="no-perm" title="Sua função não altera a conexão com a loja." description="Você sincroniza produtos e pedidos, mas o endereço, as chaves e a sincronização automática exigem a permissão de configurações da API. Peça a um administrador." />}
+
+        {aba === "config" && papel === "admin" &&
           <>
             {Alert && <Alert tone="warn" title="Chaves ficam no servidor">A consumer key e o secret do WooCommerce não aparecem nesta tela — quem configura é o administrador, e a tela só mostra se a conexão responde.</Alert>}
             <Widget titulo={<><Ic name="cog" size={13} /> Configuração</>}>

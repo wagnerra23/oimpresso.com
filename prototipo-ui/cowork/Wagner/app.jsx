@@ -943,7 +943,7 @@ function App() {
   if (route === "cmp-grade") content = <window.ComprasGradeMatrixPage />;else
   if (typeof route === "string" && route.indexOf("cmp-") === 0) content = <window.ComprasExtrasPage view={route} />;else
   if (typeof route === "string" && ["fin-receber", "fin-pagar", "fin-despesas", "fin-categorias", "fin-bancos", "fin-extrato"].indexOf(route) >= 0) content = <window.FinanceiroLegadoPage view={route} />;else
-  if (route === "woocommerce") content = <window.WooCommercePage />;else
+  if (route === "woocommerce") content = <window.WooCommercePage estado={tweaks.wooEstado || "dados"} papel={tweaks.wooPapel || "admin"} pacote={tweaks.wooPacote !== false} />;else
   if (route === "cfg-mesas" || route === "cfg-atendentes") content = <window.RestauranteExtrasPage view={route} />;else
   if (route === "cfg-reservas" || route === "cfg-cozinha" || route === "cfg-pedidos-rest") content = <window.RestauranteOperacaoPage view={route} />;else
   if (route === "estoque" || (typeof route === "string" && route.indexOf("est-") === 0)) content = <window.EstoquePage view={route} papel={tweaks.estPapel} dense={tweaks.estDensidade === "compacto"} lote={tweaks.estLote} />;else
@@ -1287,6 +1287,15 @@ function App() {
             options={["operador", "gerente", "sem-acesso"]} onChange={(v) => setTweak("vstPapel", v)} />
           <TweakToggle label="Prévia da etiqueta (D-2)" value={tweaks.vstPrevia} onChange={(v) => setTweak("vstPrevia", v)} />
           <TweakToggle label="Hard-block de permissão (D-1)" value={tweaks.vstHardBlock} onChange={(v) => setTweak("vstHardBlock", v)} />
+        </>}
+
+        {route === "woocommerce" && <>
+          <TweakSection label="WooCommerce" />
+          <TweakSelect label="Estado da integração" value={tweaks.wooEstado || "dados"}
+            options={["dados", "vazio", "carregando", "erro-conexao", "credencial", "webhook-falhou"]} onChange={(v) => setTweak("wooEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.wooPapel || "admin"}
+            options={["admin", "operador", "sem-acesso"]} onChange={(v) => setTweak("wooPapel", v)} />
+          <TweakToggle label="Módulo no plano da empresa" value={tweaks.wooPacote !== false} onChange={(v) => setTweak("wooPacote", v)} />
         </>}
 
         {route === "catalogo-qr" && <>
