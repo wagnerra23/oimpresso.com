@@ -1,7 +1,7 @@
 /**
  * Venda V3 gravando — o detalhe do item mostra as abas cujo dado a venda grava.
  *
- * @covers-us UC-V433
+ * @covers-us UC-V433 UC-V449 UC-V450
  *
  * Até aqui, com a gravação ligada, o detalhe do item era só um aviso (UC-V407): nada dele voltava
  * para a linha. Desde o UC-V417 a venda grava tipo de impressão e local da aplicação de cada linha
@@ -161,6 +161,73 @@ describe('UC-V433 · gravando, o detalhe do item mostra só o que a venda grava'
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }));
     expect(produtos()[0]).not.toHaveProperty('sell_line_note');
   }, 20_000);
+
+  it('UC-V449 · acabamento, equipamento, prioridade, estoque, prazos, observação de produção e arte vão em producao_linhas', async () => {
+    const comListas = {
+      ...gravacao,
+      postos: [{ id: 41, nome: 'Látex HP 3600 · Impressão' }, { id: 42, nome: 'Solda de lona HF · Acabamento' }],
+      locaisEstoque: [{ id: 7, nome: 'Matriz' }, { id: 8, nome: 'Filial' }],
+    };
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={comListas} />);
+    abrirDetalhe();
+    irParaAba(/^Produção/);
+    await escolher('Acabamento', 'Ilhós a cada 50cm');
+    await escolher('Equipamento / setor', 'Solda de lona HF · Acabamento');
+    await escolher('Prioridade', 'Urgente');
+    await escolher('Requisitar do estoque', 'Filial');
+    const d = drawer();
+    fireEvent.change(d.getAllByPlaceholderText('dd/mm/aaaa')[0]!, { target: { value: '29/12/2026' } });
+    fireEvent.change(d.getAllByPlaceholderText('dd/mm/aaaa')[1]!, { target: { value: '31/02/2026' } });
+    expect(d.getByText('Use dd/mm/aaaa; assim não é gravado.')).toBeTruthy();
+    fireEvent.change(d.getByRole('textbox', { name: 'Observação de produção' }), { target: { value: ' Sangria de 5cm ' } });
+    fireEvent.change(d.getByRole('textbox', { name: 'Caminho do arquivo na rede' }), { target: { value: 'servidor/arte/lona.pdf' } });
+    fecharDetalhe();
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }));
+
+    expect(producao()[0]).toMatchObject({
+      pecas: 2, area: 12,
+      acabamento: 'Ilhós a cada 50cm', posto_id: 42, prioridade: 'urgente', local_estoque_id: 8,
+      prazo_equipe: '2026-12-29', prazo_etapa: null, obs_producao: 'Sangria de 5cm', arquivo_arte: 'servidor/arte/lona.pdf',
+      obs_interna: null,
+    });
+    // Instrução não é valor: quantidade e preço seguem os do lançamento.
+    expect(produtos()[0]).toMatchObject({ quantity: 12, unit_price: 10 });
+  }, 30_000);
+
+  it('UC-V449 · sem postos da Produção, o "Equipamento / setor" não aparece; os demais campos sim', () => {
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    abrirDetalhe();
+    irParaAba(/^Produção/);
+    expect(screen.queryByRole('combobox', { name: 'Equipamento / setor' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Prioridade' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Requisitar do estoque' })).toBeTruthy();
+    expect(screen.queryByText(/ainda não são gravados pela nova venda/)).toBeNull();
+  });
+
+  it('UC-V450 · a observação interna vai em producao_linhas e não vira sell_line_note', () => {
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    abrirDetalhe();
+    irParaAba(/^Observação/);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Observação interna' }), { target: { value: 'Conferir perfil ICC' } });
+    fecharDetalhe();
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }));
+
+    expect(producao()[0]).toMatchObject({ obs_interna: 'Conferir perfil ICC', pecas: 2 });
+    expect(produtos()[0]).not.toHaveProperty('sell_line_note');
+  });
+
+  it('UC-V450 · controle: item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda', () => {
+    const semMedida = { ...linha, dimensoes: null, medidas: '' };
+    const { unmount } = render(<SellsCreateV3 businessId={1} cena={{ ...cena, itens: [semMedida] }} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }));
+    expect(enviado().producao_linhas ?? [null]).toEqual([null]);
+    unmount();
+
+    vi.mocked(router.post).mockClear();
+    render(<SellsCreateV3 businessId={1} cena={{ ...cena, itens: [{ ...semMedida, instrucoes: { obsInterna: 'Só interna' } }] }} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }));
+    expect(producao()[0]).toMatchObject({ obs_interna: 'Só interna', pecas: 1, altura: null });
+  });
 
   it('sem a gravação, o detalhe segue com as 7 abas da cena', () => {
     render(<SellsCreateV3 businessId={1} cena={cena} />);
