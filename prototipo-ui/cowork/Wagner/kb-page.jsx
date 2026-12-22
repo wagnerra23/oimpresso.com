@@ -412,6 +412,43 @@ const TROUBLE = {
 // HELPERS
 // ─────────────────────────────────────────────────────────────────
 
+// Diálogos do KB: foco entra no diálogo, Tab circula dentro, Esc fecha só o do topo da pilha
+// e, ao fechar, o foco volta para quem abriu. Usado por todos os diálogos dos kb-*.jsx.
+window.__kbDlgStack = window.__kbDlgStack || [];
+const KB_FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function useKBDialog(onClose) {
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const stack = window.__kbDlgStack, me = {}, opener = document.activeElement;
+    stack.push(me);
+    const el = ref.current;
+    if (el && !el.contains(document.activeElement)) {
+      const first = el.querySelector("[autofocus]") || el.querySelector(KB_FOCUSABLE);
+      (first || el).focus();
+    }
+    const onKey = (e) => {
+      if (stack[stack.length - 1] !== me || !ref.current) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeRef.current && closeRef.current(); return; }
+      if (e.key !== "Tab") return;
+      const fs = [...ref.current.querySelectorAll(KB_FOCUSABLE)].filter(n => n.offsetParent !== null);
+      if (!fs.length) { e.preventDefault(); return; }
+      const a = fs[0], z = fs[fs.length - 1];
+      if (e.shiftKey && (document.activeElement === a || document.activeElement === ref.current)) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      stack.splice(stack.indexOf(me), 1);
+      if (opener && opener.focus && document.contains(opener)) opener.focus();
+    };
+  }, []);
+  return ref;
+}
+window.useKBDialog = useKBDialog;
+
 function articlesByCat(articles, catId) {
   if (catId === "all") return articles;
   return articles.filter(a => a.cat === catId);
@@ -501,6 +538,9 @@ function KBPage({ estado = "dados", papel = "editor", salvar = "ok" } = {}) {
   const [subFilter, setSubFilter] = useState(null);
   const [expandedCats, setExpandedCats] = useState({});
   const [presenting, setPresenting] = useState(false);
+  const [letterKeys, setLetterKeys] = useState(() => localStorage.getItem("oimpresso.kb.letterKeys") !== "0");
+  const letterKeysRef = useRef(letterKeys);
+  useEffect(() => { letterKeysRef.current = letterKeys; localStorage.setItem("oimpresso.kb.letterKeys", letterKeys ? "1" : "0"); }, [letterKeys]);
   const [mobileView, setMobileView] = useState("list"); // cats | list | reader
   const [troubleEditorOpen, setTroubleEditorOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -532,8 +572,9 @@ function KBPage({ estado = "dados", papel = "editor", salvar = "ok" } = {}) {
   // ⌘K para abrir palette + J/K + [/] navegação
   useEffect(() => {
     const onKey = (e) => {
-      const tag = (document.activeElement || {}).tagName;
-      const inField = tag === "INPUT" || tag === "TEXTAREA";
+      const el = document.activeElement || {};
+      const tag = el.tagName;
+      const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -549,6 +590,8 @@ function KBPage({ estado = "dados", papel = "editor", salvar = "ok" } = {}) {
         return;
       }
       if (inField) return;
+      if (window.__kbDlgStack && window.__kbDlgStack.length) return; // diálogo aberto: atalho da página dorme
+      if (/^[a-z]$/i.test(e.key) && !letterKeysRef.current) return; // atalhos de uma letra desligados
       if (e.key === "/" && !paletteOpen && !troubleOpen && !composer) {
         e.preventDefault();
         setPaletteOpen(true);
@@ -964,8 +1007,15 @@ FORMATO:
             <dl>
               <dt><span className="kb-kbd">⌘K</span> ou <span className="kb-kbd">/</span></dt><dd>Buscar</dd>
               <dt><span className="kb-kbd">Esc</span></dt><dd>Fechar</dd>
+              <dt><span className="kb-kbd">J</span> <span className="kb-kbd">K</span> ou <span className="kb-kbd">↑</span> <span className="kb-kbd">↓</span></dt><dd>Artigo seguinte / anterior</dd>
               <dt><span className="kb-kbd">N</span></dt><dd>Novo artigo</dd>
+              <dt><span className="kb-kbd">A</span></dt><dd>Perguntar à IA</dd>
+              <dt><span className="kb-kbd">B</span></dt><dd>Favoritar o artigo aberto</dd>
             </dl>
+            <label className="kb-shortcuts-toggle">
+              <input type="checkbox" checked={letterKeys} onChange={(e) => setLetterKeys(e.target.checked)}/>
+              Atalhos de uma letra (J, K, N, A, B)
+            </label>
           </div>
         </aside>
 
@@ -996,7 +1046,7 @@ FORMATO:
           {tagFilter && (
             <div className="kb-filter-pill">
               filtrando: <b>{tagFilter}</b>
-              <button onClick={() => setTagFilter(null)}>×</button>
+              <button onClick={() => setTagFilter(null)} aria-label={"Tirar o filtro " + tagFilter}>×</button>
             </div>
           )}
 
@@ -1015,6 +1065,9 @@ FORMATO:
                   <article
                     key={a.id}
                     className={"kb-row" + (activeId === a.id ? " active" : "") + (a.pinned ? " pinned" : "") + (isOutdated ? " outdated" : "")}
+                    tabIndex={0} aria-current={activeId === a.id ? "true" : undefined}
+                    aria-label={a.title}
+                    onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openArticle(a.id); setMobileView("reader"); } }}
                     onClick={() => { openArticle(a.id); setMobileView("reader"); }}>
                     <div className="kb-row-top">
                       <span className="kb-cat-pill" style={{ '--kb-hue': cm.hue }}>
@@ -1324,10 +1377,10 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
             <window.KBFavStar active={isFav} onClick={onToggleFav} size={14}/>
           )}
           <span className="kb-nav-arrows">
-            <button className="kb-nav-arrow" onClick={onPrev} disabled={!prev} title={prev ? "Anterior: " + prev.title : "Sem anterior"}>‹</button>
-            <button className="kb-nav-arrow" onClick={onNext} disabled={!next} title={next ? "Próximo: " + next.title : "Sem próximo"}>›</button>
+            <button className="kb-nav-arrow" onClick={onPrev} disabled={!prev} title={prev ? "Anterior: " + prev.title : "Sem anterior"} aria-label="Artigo anterior">‹</button>
+            <button className="kb-nav-arrow" onClick={onNext} disabled={!next} title={next ? "Próximo: " + next.title : "Sem próximo"} aria-label="Próximo artigo">›</button>
           </span>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </div>
         <h2>{article.title}</h2>
         <div className="kb-art-meta">
@@ -1425,7 +1478,7 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
           </button>
           {window.kbPode() && <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>}
           <button className="os-btn ghost" onClick={onHistory} title="Histórico de versões">
-            Histórico{historyCount > 0 && <span className="mono" style={{marginLeft:4, fontSize:10.5, color:"var(--text-mute)"}}>{historyCount}</span>}
+            Histórico{historyCount > 0 && <span className="mono" style={{marginLeft:4, fontSize: "var(--fs-3)", color:"var(--text-mute)"}}>{historyCount}</span>}
           </button>
           <button className="os-btn ghost" onClick={onAttach}>Anexar a uma OS</button>
           <button className="os-btn ghost" onClick={onPresent} title="Modo apresentação (slides)">Apresentar</button>
@@ -1445,6 +1498,7 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
 }
 
 function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
 
@@ -1464,7 +1518,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
   return (
     <>
       <div className="kb-palette-back" onClick={onClose}/>
-      <div className="kb-palette" role="dialog" aria-label="Busca rápida">
+      <div className="kb-palette" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Busca rápida">
         <div className="kb-palette-input">
           <span className="kb-palette-hint">Buscar</span>
           <input
@@ -1482,7 +1536,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
               <button className="kb-palette-ask-btn" onClick={() => { onClose(); onAskAI && onAskAI(q); }}>
                 <span style={{fontWeight:700}}>✦</span> Perguntar à IA: "{q}"
               </button>
-              <p style={{fontSize:11, color:"var(--text-mute)"}}>A IA busca em todo o KB, não só nos títulos.</p>
+              <p style={{fontSize: "var(--fs-3)", color:"var(--text-mute)"}}>A IA busca em todo o KB, não só nos títulos.</p>
             </div>
           ) : (
             results.map((a, i) => {
@@ -1515,17 +1569,18 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
 }
 
 function TroubleDialog({ step, fix, onAnswer, onRestart, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const current = TROUBLE.steps[step];
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble" role="dialog">
+      <div className="kb-modal kb-trouble" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Diagnóstico">
         <header className="kb-modal-h">
           <div>
             <small>Troubleshooter · {TROUBLE.equip}</small>
             <h3>{TROUBLE.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-trouble-body">
           {!fix ? (
@@ -1563,17 +1618,18 @@ function TroubleDialog({ step, fix, onAnswer, onRestart, onClose }) {
 }
 
 function ComposerDialog({ onClose, onSave }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [draft, setDraft] = useState({ title: "", excerpt: "", cat: "producao", tags: "" });
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-composer" role="dialog">
+      <div className="kb-modal kb-composer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Novo artigo">
         <header className="kb-modal-h">
           <div>
             <small>Novo artigo · rascunho</small>
             <h3>Capturar conhecimento</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-composer-body">
           <label>
@@ -1608,6 +1664,7 @@ function ComposerDialog({ onClose, onSave }) {
 }
 
 function HealthPanel({ articles, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const outdated = articles.filter(a => a.status === "outdated" || a.outdated >= 2);
   const stale = articles.filter(a => kbAgeDays(a.updated) >= 30).slice(0, 6);
   const popular = [...articles].sort((a, b) => b.reads - a.reads).slice(0, 5);
@@ -1636,13 +1693,13 @@ function HealthPanel({ articles, onPick, onClose }) {
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-health" role="dialog">
+      <div className="kb-modal kb-health" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Saúde do KB">
         <header className="kb-modal-h">
           <div>
             <small>Diagnóstico</small>
             <h3>Saúde do KB</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-health-grid">
           <Bar title="Marcados como desatualizados" items={outdated} tone="bad"/>

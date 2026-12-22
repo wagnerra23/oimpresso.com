@@ -95,7 +95,7 @@ function KBImageBlockEditor({ block, onChange }) {
       {block.src ? (
         <div className="kb-block-image-preview">
           <img src={block.src} alt={block.alt || ""}/>
-          <button className="kb-block-image-clear" onClick={() => setSrc("")} title="Remover imagem">×</button>
+          <button className="kb-block-image-clear" onClick={() => setSrc("")} title="Remover imagem" aria-label="Remover imagem">×</button>
         </div>
       ) : (
         <div className="kb-block-image-empty">
@@ -165,6 +165,8 @@ function KBPrintSOP({ article, onClose }) {
     return () => document.body.classList.remove("kb-printing");
   }, []);
 
+  const dlgRef = window.useKBDialog(onClose);
+
   const doPrint = () => {
     window.print();
   };
@@ -172,13 +174,13 @@ function KBPrintSOP({ article, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-print-modal" role="dialog">
+      <div className="kb-modal kb-print-modal" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Imprimir procedimento">
         <header className="kb-modal-h kb-no-print">
           <div>
             <small>Imprimir SOP — modo balcão</small>
             <h3>Pré-visualização</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-print-body">
