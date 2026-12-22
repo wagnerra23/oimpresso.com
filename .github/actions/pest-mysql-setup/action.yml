@@ -338,6 +338,27 @@ runs:
               echo 'contact criado biz=2'.PHP_EOL;
             }
           }
+          // Status de OS nos tenants 98 e 99 + cliente no 99 (2026-12-22). Nenhum tenant tinha
+          // repair_statuses e o 99 não tinha contact: os contratos do Painel do Repair só
+          // rodavam se um arquivo vizinho deixasse sobra antes, e o guard Tier 0 UC-RDSH-04
+          // (OS de outra empresa) saiu pulado com a lane verde (run 51030762022).
+          //
+          // O 99 fica SEM business_location DE PROPÓSITO: o ResolveUfEmitenteTest usa o 99
+          // como a empresa sem loja. A OS não precisa dela (location_id é nullable).
+          if (\Illuminate\Support\Facades\Schema::hasTable('repair_statuses')) {
+            foreach ([98, 99] as \$stBiz) {
+              if (DB::table('business')->where('id', \$stBiz)->exists()
+                  && ! DB::table('repair_statuses')->where('business_id', \$stBiz)->exists()) {
+                DB::table('repair_statuses')->insert(['business_id'=>\$stBiz,'name'=>'Aberta CI','is_completed_status'=>0,'created_at'=>now(),'updated_at'=>now()]);
+                echo 'repair_status criado biz='.\$stBiz.PHP_EOL;
+              }
+            }
+          }
+          if (DB::table('business')->where('id', 99)->exists()
+              && ! DB::table('contacts')->where('business_id', 99)->where('type','!=','lead')->exists()) {
+            DB::table('contacts')->insert(['business_id'=>99,'type'=>'customer','name'=>'Cliente CI 99','mobile'=>'','contact_id'=>'CO0099','created_by'=>1,'is_default'=>1,'created_at'=>now(),'updated_at'=>now()]);
+            echo 'contact criado biz=99'.PHP_EOL;
+          }
           // system.repair_version (2026-09-05) — destrava UC-RSET-07/08, pendencia 4 do
           // charter de Pages/Repair/Settings. Sem a linha, ModuleUtil::isModuleInstalled
           // devolve false, o tipo device fica fora dos category_types e

@@ -255,6 +255,12 @@
       "nome": "XSS content ratchet (.tsx · dSIH + scheme · funde dsih-gate + scheme-gate · oráculo de conteúdo)",
       "classe": "gate"
     },
+    "deploy-reprise.yml": {
+      "nome": "Deploy — reprise em outra máquina (refaz o deploy que parou na sonda de rota, antes de tocar o site)",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "ADR 0269 (deploy automático no push). Sinal medido em 2026-12-22: 24 dos 26 deploys que falharam de 15 a 22/12 pararam porque a máquina do runner não alcançava a Hostinger nem por HTTPS nem por SSH, e ninguém refez nenhum. Regras em scripts/deploy/reprise-deploy.mjs, testadas por scripts/governance/deploy-reprise.test.mjs. Nunca é required: não roda em PR."
+    },
     "deploy.yml": {
       "nome": "Deploy to Hostinger",
       "classe": "deploy"

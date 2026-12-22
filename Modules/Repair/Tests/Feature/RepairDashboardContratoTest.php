@@ -98,13 +98,14 @@ function rdshUser(int $businessId): User
  */
 function rdshCriarOs(int $businessId, string $sufixo, ?int $statusId = null, ?int $deviceId = null): ?int
 {
+    // Nullable na OS, e o tenant 99 não tem loja no seed de propósito: não é pré-condição.
     $locId = DB::table('business_locations')->where('business_id', $businessId)->value('id');
     $contactId = DB::table('contacts')->where('business_id', $businessId)->value('id');
     $statusId = $statusId ?? DB::table('repair_statuses')->where('business_id', $businessId)->value('id');
     $autorId = DB::table('users')->where('business_id', $businessId)->value('id')
         ?? DB::table('users')->orderBy('id')->value('id');
 
-    if (! $locId || ! $contactId || ! $statusId || ! $autorId) {
+    if (! $contactId || ! $statusId || ! $autorId) {
         return null;
     }
 
@@ -207,7 +208,7 @@ it('UC-RDSH-02 · o KPI de pendentes conta ORDENS DE SERVIÇO, e se mexe quando 
     // OS nenhuma não aparece na lista. Sem ela, o status estrearia entre as duas leituras e a
     // contagem de status subiria 1 (vermelho no run 51013196021).
     if (rdshCriarOs((int) $biz->id, 'KPI-BASE', $statusPendente) === null) {
-        test()->markTestSkipped('Tenant 98 sem contact/location/user — sem como criar OS de fixture.');
+        test()->markTestSkipped('Tenant 98 sem contact/user — sem como criar OS de fixture.');
     }
 
     $antes = rdshAbrirPainel($this, $user);
@@ -253,7 +254,7 @@ it('UC-RDSH-03 · Top aparelhos entrega a consulta que o Controller já roda', f
     $deviceId = DB::table('categories')->where('business_id', $biz->id)->value('id');
 
     if (rdshCriarOs((int) $biz->id, 'DEVICE', null, $deviceId === null ? null : (int) $deviceId) === null) {
-        test()->markTestSkipped('Tenant 98 sem contact/status/location/user — sem como criar OS de fixture.');
+        test()->markTestSkipped('Tenant 98 sem contact/status/user — sem como criar OS de fixture.');
     }
 
     $props = rdshAbrirPainel($this, $user);
@@ -281,7 +282,7 @@ it('UC-RDSH-05 · toda série de gráfico chega com a chave que a tela lê', fun
     $user = rdshUser((int) $biz->id);
 
     if (rdshCriarOs((int) $biz->id, 'LABEL') === null) {
-        test()->markTestSkipped('Tenant 98 sem contact/status/location/user — sem como criar OS de fixture.');
+        test()->markTestSkipped('Tenant 98 sem contact/status/user — sem como criar OS de fixture.');
     }
 
     $props = rdshAbrirPainel($this, $user);
@@ -319,7 +320,7 @@ it('UC-RDSH-04 · nenhum dos agregados enxerga OS de outro tenant', function () 
     $user = rdshUser((int) $biz->id);
 
     if (rdshCriarOs((int) $vizinho->id, 'VIZINHO-1') === null) {
-        test()->markTestSkipped('Tenant 99 sem contact/status/location/user — sem como criar OS vizinha.');
+        test()->markTestSkipped('Tenant 99 sem contact/status/user — sem como criar OS vizinha.');
     }
     rdshCriarOs((int) $vizinho->id, 'VIZINHO-2');
 

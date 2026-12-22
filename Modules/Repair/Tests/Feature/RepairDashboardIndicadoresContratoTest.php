@@ -101,11 +101,12 @@ function rindProcesso(int $businessId): array
 /** OS gravada direto (DB::table) — `current_stage_id` não passa pelo Eloquent guardado. */
 function rindOs(int $businessId, string $sufixo, int $etapaAtual, Carbon $abertaEm, ?Carbon $entrega = null, ?int $tecnico = null): ?int
 {
+    // Nullable na OS, e o tenant 99 não tem loja no seed de propósito: não é pré-condição.
     $locId = DB::table('business_locations')->where('business_id', $businessId)->value('id');
     $contactId = DB::table('contacts')->where('business_id', $businessId)->value('id');
     $statusId = DB::table('repair_statuses')->where('business_id', $businessId)->value('id');
     $autorId = DB::table('users')->where('business_id', $businessId)->value('id');
-    if (! $locId || ! $contactId || ! $statusId || ! $autorId) {
+    if (! $contactId || ! $statusId || ! $autorId) {
         return null;
     }
 
@@ -155,7 +156,7 @@ function rindCenario($test, int $biz): array
 
     $a = rindOs($biz, 'A', $e[IndicadoresOsService::ETAPA_GARANTIA]['id'], $t0->copy(), null, $tecnico);
     if ($a === null) {
-        test()->markTestSkipped('Tenant sem contact/status/location/user — sem como criar OS de fixture.');
+        test()->markTestSkipped('Tenant sem contact/status/user — sem como criar OS de fixture.');
     }
     $b = rindOs($biz, 'B', $e[IndicadoresOsService::ETAPA_CONCLUIDA]['id'], $t0->copy(), null, $tecnico);
     $f = rindOs($biz, 'F', $e[IndicadoresOsService::ETAPA_ENTREGUE]['id'], $t0->copy());
@@ -199,7 +200,7 @@ it('UC-RDSH-07 · OS parada além do prazo conta na etapa onde está, e só se o
 
     $vencida = rindOs($biz, 'VENC', $e['em_execucao']['id'], $this->rindT0, $this->rindAgora->copy()->subDay());
     if ($vencida === null) {
-        test()->markTestSkipped('Tenant sem contact/status/location/user — sem como criar OS de fixture.');
+        test()->markTestSkipped('Tenant sem contact/status/user — sem como criar OS de fixture.');
     }
     rindOs($biz, 'NOPRAZO', $e['em_execucao']['id'], $this->rindT0, $this->rindAgora->copy()->addDay());
     rindOs($biz, 'SEMPRAZO', $e['em_execucao']['id'], $this->rindT0, null);
@@ -249,7 +250,7 @@ it('UC-RDSH-10 · indicadores não contam transição nem OS de outro tenant', f
     // dois business_id: nenhuma das duas linhas pode entrar.
     $osVizinha = rindOs($vizinho, 'VIZ', $c['etapas']['em_execucao']['id'], $this->rindT0, $this->rindAgora->copy()->subDay());
     if ($osVizinha === null) {
-        test()->markTestSkipped('Tenant 99 sem contact/status/location/user — sem como criar OS vizinha.');
+        test()->markTestSkipped('Tenant 99 sem contact/status/user — sem como criar OS vizinha.');
     }
     foreach ([$biz, $vizinho] as $dono) {
         rindPassa($dono, $osVizinha, $c['etapas'][IndicadoresOsService::ETAPA_ENTREGUE]['id'], $this->rindT0->copy()->addDay());

@@ -294,6 +294,9 @@ jobs:
       - name: Deploy — sync leve vai ao SHA do run quando o servidor está atrás (git real · 4 RELEASE + 2 BITE)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-sync-leve.test.mjs
+      - name: Deploy — sonda de rota, reprise em outra máquina e máquina reservada (rede real · mordidas)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/deploy-reprise.test.mjs
       - name: Revisão dos fluxos (paths executáveis existem · sem baseline)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/revisar-fluxos.mjs --check
