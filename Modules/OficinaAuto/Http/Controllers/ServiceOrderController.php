@@ -866,13 +866,13 @@ class ServiceOrderController extends Controller
         if ($diag['motivo'] !== null) {
             return back()->with('status', [
                 'success' => 0,
-                'msg'     => "OS em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.",
+                'msg'     => "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.",
             ]);
         }
 
         return back()->with('status', [
             'success' => 1,
-            'msg'     => 'Link de aprovação e PIN na fila de envio do WhatsApp para o cliente.',
+            'msg'     => "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.",
         ]);
     }
 

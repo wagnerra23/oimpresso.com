@@ -1486,7 +1486,8 @@ Delta #5 do protótipo Cowork "Nova OS" (card "Aprovação do cliente"). O mecâ
 - [x] Rota `POST ordens-servico/{order}/enviar-aprovacao` (throttle 30,1)
 - [x] `ApprovalGateCard` (Show) — 3 estados (pré/aguardando/aprovado), tokens semânticos success/warning
 - [x] Pest (status→orcamento + job disparado · OS aprovada não reenvia)
-- ℹ️ "Reenviar link" (job idempotência 7d) fica pra US futura
+- [x] Reenviar o link (gaveta e aba Aprovações)
+- [x] Aba Aprovações (2026-12-22): `Modules/OficinaAuto/Services/AprovacoesDaOficina.php` · `resources/js/Pages/OficinaAuto/Aprovacoes.tsx` · `Modules/OficinaAuto/Tests/Feature/AprovacoesDaOficinaTest.php`
 
 ### US-OFICINA-042 · Painel fiscal NF-e/NFS-e na OS
 

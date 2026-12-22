@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sh
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
+import { enviarLinkDeAprovacao } from '../../ServiceOrders/_components/acoesDaOs';
 import PlacaVeiculo from '../../ServiceOrders/_components/board/PlacaVeiculo';
 import AbaAprovacao from '../../ServiceOrders/_components/detalhe/AbaAprovacao';
 import EntradaDoVeiculo from '../../ServiceOrders/_components/detalhe/EntradaDoVeiculo';
@@ -110,21 +111,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
 
   const pedirAprovacao = useCallback(() => {
     if (!serviceOrderId) return;
-    router.post(
-      `/oficina-auto/ordens-servico/${serviceOrderId}/enviar-aprovacao`,
-      {},
-      {
-        preserveScroll: true,
-        preserveState: true,
-        onStart: () => setEnviando(true),
-        onSuccess: () => {
-          toast.success('Orçamento enviado para aprovação do cliente.');
-          handleFsmTransition();
-        },
-        onError: () => toast.error('Não foi possível enviar o pedido de aprovação.'),
-        onFinish: () => setEnviando(false),
-      },
-    );
+    setEnviando(true);
+    void enviarLinkDeAprovacao(serviceOrderId).then(() => {
+      setEnviando(false);
+      // Relê mesmo quando o link não saiu: o servidor grava o pedido antes de enviar.
+      handleFsmTransition();
+    });
   }, [serviceOrderId, handleFsmTransition]);
 
   if (!data) {
