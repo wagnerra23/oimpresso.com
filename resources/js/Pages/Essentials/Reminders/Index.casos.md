@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o lembrete ser de um usuário só, dentro de um business só, não muda quando a grade do mês for redesenhada.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-EREM-06; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Essentials/Reminders/Index
 
@@ -70,6 +73,12 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Essentials/RemindersIndexContratoTest.php` — `UC-EREM-05`.
 - **Regressão que defende:** a query da lista voltar a rodar no 1º render (prop eager) e travar o shell.
 - **Status:** 🧪
+
+## UC-EREM-06 · Depois das 21h, o lembrete novo nasce com a data de hoje `[must]`
+- **Persona:** quem anota um lembrete à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando crio um lembrete · Então a data sugerida é 20/12.
+- **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-EREM-06` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

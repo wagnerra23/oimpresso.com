@@ -52,6 +52,7 @@ import CustomerSearchAutocomplete, {
 } from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
 // Onda D do gerente: o cartão que decide é o do motor (o Financeiro e a gaveta da venda importam do mesmo lugar).
 import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Material {
   id: number;
@@ -526,7 +527,7 @@ export default function Index({
   /** Payload de /calcular e /orcamentos — o mesmo contrato (OrcamentoController::validarPayload). */
   function montarPayload() {
     return {
-      data_emissao: new Date().toISOString().slice(0, 10),
+      data_emissao: hojeLocal(),
       contato_id: cliente?.id ?? null,
       data_prazo: prazo || null,
       desconto: Math.max(0, desconto),

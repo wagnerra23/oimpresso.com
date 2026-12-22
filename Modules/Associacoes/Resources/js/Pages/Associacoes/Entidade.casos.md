@@ -5,10 +5,13 @@ irmaos: Entidade.charter.md (lei) · Entidade.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno de uma entidade aberto a quem não é superadmin; empresa criada duas vezes; prazo do MROSC prometido antes da hora.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest, PrioridadeDaEntidadeTest e CompletarDossiesContratoTest."
 related_us: [US-ASSOC-030]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ENT-13; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Plataforma · Entidade (`/associacoes/mapa/{id}`)
 
@@ -100,3 +103,9 @@ related_us: [US-ASSOC-030]
 - **Aceite:** Cabeçalho "Próximo passo" (ou `proxPasso`) grava `interno.proxPasso`; "Presidente / contato" grava `interno.lider`; "Sobe no MROSC em" e "Alcance pelo MROSC" são ignorados (são calculados).
 - **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-12`
 - **Status: 🧪**
+
+## UC-ENT-13 · Depois das 21h, contato e pesquisa usam a data de hoje `[must]`
+- **Persona:** quem registra o contato à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro o contato ou salvo a pesquisa sem data · Então a data enviada é 20/12.
+- **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-ENT-13` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

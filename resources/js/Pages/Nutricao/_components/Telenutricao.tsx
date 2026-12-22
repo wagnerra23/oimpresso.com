@@ -11,6 +11,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { dataBR } from './tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface TermoTelenutricao { versao: string; texto: string; aceite: { aceito_em: string; forma: string } | null }
 type Item = { suplemento: string; composicao: string; forma: string; dose: string; frequencia: string; duracao: string };
@@ -20,8 +21,6 @@ export interface PrescricaoSuplemento {
 }
 const CAMPOS: [keyof Item, string][] = [['suplemento', 'Suplemento'], ['composicao', 'Composição'], ['forma', 'Forma'], ['dose', 'Dose'], ['frequencia', 'Frequência'], ['duracao', 'Duração']];
 const novoItem = (): Item => ({ suplemento: '', composicao: '', forma: '', dose: '', frequencia: '', duracao: '' });
-const hoje = () => new Date().toISOString().slice(0, 10);
-
 function arquivoEmBase64(arquivo: File): Promise<string> {
   return arquivo.arrayBuffer().then((b) => btoa(String.fromCharCode(...new Uint8Array(b))));
 }
@@ -44,9 +43,9 @@ function AssinarPrescricao({ id }: { id: number }) {
 }
 
 export function TelenutricaoNutricao({ planoId, termo, prescricoes, podeEscrever }: { planoId: number; termo: TermoTelenutricao; prescricoes: PrescricaoSuplemento[]; podeEscrever: boolean }) {
-  const ft = useForm({ aceito_em: hoje(), forma: 'papel', confirmo: false });
+  const ft = useForm({ aceito_em: hojeLocal(), forma: 'papel', confirmo: false });
   const [itens, setItens] = useState<Item[]>([novoItem()]);
-  const fp = useForm({ prescrito_em: hoje(), orientacao: '' });
+  const fp = useForm({ prescrito_em: hojeLocal(), orientacao: '' });
   const termoSubmit = (e: FormEvent) => { e.preventDefault(); ft.post(`/nutricao/planos/${planoId}/telenutricao/termo`, { preserveScroll: true }); };
   const prescrever = (e: FormEvent) => {
     e.preventDefault();

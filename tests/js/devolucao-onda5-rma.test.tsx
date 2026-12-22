@@ -33,6 +33,7 @@ vi.mock('@/Pages/SellReturn/Ocorrencias/_components/ocorrencia', async (original
   enviar: (...a: unknown[]) => enviar(...a),
 }));
 
+import { hojeLocal } from '@/Lib/datetime-br';
 import { RmaDaGaveta, type RmaDaOcorrencia } from '@/Pages/SellReturn/Ocorrencias/_components/RmaDaGaveta';
 import RmaIndex from '@/Pages/SellReturn/Rma/Index';
 
@@ -41,7 +42,7 @@ afterEach(() => {
   enviar.mockReset();
 });
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => hojeLocal();
 
 /** DV-0012 devolveu 5 placas (Loja): 3 já no RMA-0001 (enviado), 2 ainda disponíveis. */
 function blocoRma(over: Partial<RmaDaOcorrencia> = {}): RmaDaOcorrencia {

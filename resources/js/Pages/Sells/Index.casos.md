@@ -921,3 +921,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Quando a tela abre com `lado=1` a 576px · Então não há o menu do sistema (moldura `lado`, UC-SHELL-09) · E a gaveta da venda abre sozinha, inteira na largura do quadro · E não há rolagem lateral · E não há erro de JS nem falha crítica ou séria de acessibilidade. Mesma rota, mesmo controlador e mesma gravação da tela inteira (UC-JUNICA-32).
 - **Teste:** `tests/Browser/Sells/VendaAoLadoBrowserTest.php` — os dois `UC-SH-20 …` (step "E2E de render · venda ao lado" do `visual-regression.yml`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`
+- **Persona:** quem abre a lista com um filtro personalizado salvo.
+- **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.
+- **Revalidação 2026-12-21 (G-6):** a tela lia a data final em UTC (21h do dia anterior em Brasília) e marcava como antigo o filtro que terminou ontem. Agora compara o dia local (`hojeLocal`). Os demais UCs não mudam.
+- **Teste:** `tests/js/sells-filtro-de-data-antigo.test.tsx` — `UC-SIDX-19` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

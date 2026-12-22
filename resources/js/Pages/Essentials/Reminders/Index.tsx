@@ -43,6 +43,7 @@ import {
 } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Reminder {
   id: number;
@@ -69,13 +70,14 @@ type FormData = {
   repeat: string;
 };
 
-const emptyForm: FormData = {
+// Função, e não constante: a aba aberta de um dia para o outro sugeriria a data de ontem.
+const emptyForm = (): FormData => ({
   name: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: hojeLocal(),
   time: '09:00',
   end_time: '',
   repeat: 'one_time',
-};
+});
 
 const MESES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -105,13 +107,13 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
   const [foco, setFoco] = useState(hoje.getDate());
   const grade = useRef<HTMLDivElement>(null);
 
-  const form = useForm<FormData>(emptyForm);
+  const form = useForm<FormData>(emptyForm());
 
   // `dataInicial` vem do dia da grade (Enter / duplo clique num dia): o lembrete
   // já nasce no dia escolhido, sem redigitar a data.
   const openCreate = (dataInicial?: string) => {
     form.clearErrors();
-    form.setData(dataInicial ? { ...emptyForm, date: dataInicial } : emptyForm);
+    form.setData(dataInicial ? { ...emptyForm(), date: dataInicial } : emptyForm());
     setEditTarget(null);
     setDialogOpen(true);
   };

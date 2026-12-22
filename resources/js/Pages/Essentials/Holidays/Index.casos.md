@@ -4,8 +4,11 @@ casos: Essentials · Feriados do business · /hrm/holiday
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-EHOL-06; os demais UCs não mudam. -->
 
 # Casos de uso — /hrm/holiday · Feriados do business
 
@@ -63,6 +66,12 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um usuário do meu tenant sem `Admin#` · Quando abre `/hrm/holiday` · Então a resposta é 200 com `can_manage` falso · E quando tenta criar, editar ou apagar · Então as três respostas são 403 e nada muda no banco.
 - **Teste:** `Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php` — `UC-EHOL-05 · quem não é admin …`
 - **Regressão que defende:** charter §Métricas *"Não-admin NÃO vê botão Novo/Editar/Excluir (`can_manage=false`)"*. O `can_manage` só esconde o botão; o 403 é o que impede a escrita.
+
+## UC-EHOL-06 · Depois das 21h, o feriado novo começa hoje `[must]`
+- **Persona:** quem administra os feriados à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro o cadastro de feriado · Então início e fim sugeridos são 20/12.
+- **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-EHOL-06` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 
