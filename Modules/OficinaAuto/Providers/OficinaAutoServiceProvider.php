@@ -61,6 +61,9 @@ class OficinaAutoServiceProvider extends ServiceProvider
 
         // Avançar etapa da OS pelo app (contrato do núcleo; o núcleo não importa o módulo).
         $this->app->bind(\App\Contracts\Oficina\AcoesOs::class, \Modules\OficinaAuto\Services\AcoesOsDoApp::class);
+
+        // Orçamento esperando o cliente vira cartão da Jana (só avisa).
+        $this->app->tag([\Modules\OficinaAuto\Services\Motor\OrcamentoEsperandoClienteSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

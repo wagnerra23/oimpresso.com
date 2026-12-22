@@ -1355,3 +1355,23 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
 ## UC-MOTOR-508 · Os cartões a decidir vêm logo depois do resumo da manhã
 Na tela, entre o resumo e os cartões só cabem o aviso de que o envio está desligado e o "Dá para desfazer". Os números do caixa e os ajustes (mensagens ao cliente, degrau de confiança, aviso no celular, e-mail e agenda) ficam depois, na mesma página: o dono continua podendo ligar e desligar tudo por aqui. Pedido [W] 2026-12-22.
 Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`)
+
+## UC-MOTOR-530 · Orçamento da oficina sem resposta há 3 dias vira cartão
+O cartão diz a OS, o cliente, há quantos dias espera e o total do orçamento, sem item excluído. Conta do último envio. Link vencido (7 dias) entra com o aviso e prazo curto.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-531 · Só entra o que ainda espera o cliente
+Enviado há menos de 3 dias, aprovado, recusado, sem envio, já em serviço ou apagado fica fora: a mesma lista da aba Aprovações da oficina.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-532 · Orçamento de outra empresa nunca vira cartão
+Nem o cliente nem o item gravado em outra empresa entram no título ou no valor. Medir a OS da outra empresa não dá resultado.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-533 · O cartão da oficina rendeu quando o cliente respondeu
+Rendeu = aprovou ou recusou em até 7 dias. O valor só conta como recuperado quando aprovou.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-534 · O cartão da oficina só avisa
+O sim no cartão não aprova o orçamento nem reenvia o link: o botão abre `/oficina-auto/aprovacoes`. A área é Comercial. Sem as tabelas da oficina, a fonte fica vazia.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)

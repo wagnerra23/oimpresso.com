@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 250 arquivos em 19 papéis.
+**Total mapeado:** 251 arquivos em 19 papéis.
 
 ## Controllers — 12
 
@@ -49,7 +49,7 @@ module: OficinaAuto
 
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 
-## Services — 25
+## Services — 26
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AprovacaoOsService.php](../../../Modules/OficinaAuto/Services/AprovacaoOsService.php)
@@ -60,6 +60,7 @@ module: OficinaAuto
 - [EtapasDaOs.php](../../../Modules/OficinaAuto/Services/EtapasDaOs.php)
 - [LembreteDeRevisao.php](../../../Modules/OficinaAuto/Services/LembreteDeRevisao.php)
 - [ListaDeOrdens.php](../../../Modules/OficinaAuto/Services/ListaDeOrdens.php)
+- [OrcamentoEsperandoClienteSinal.php](../../../Modules/OficinaAuto/Services/Motor/OrcamentoEsperandoClienteSinal.php)
 - [OficinaAutoAcesso.php](../../../Modules/OficinaAuto/Services/OficinaAutoAcesso.php)
 - [OsDeGarantiaDaDevolucao.php](../../../Modules/OficinaAuto/Services/OsDeGarantiaDaDevolucao.php)
 - [HttpPlacaProvider.php](../../../Modules/OficinaAuto/Services/PlacaLookup/HttpPlacaProvider.php)

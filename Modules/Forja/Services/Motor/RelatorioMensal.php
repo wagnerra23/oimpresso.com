@@ -33,6 +33,7 @@ final class RelatorioMensal
         'lembrar_antes_vencimento' => 'Lembrar antes do vencimento (cliente que costuma atrasar)',
         'revisar_furo_caixa'       => 'Revisar furo de caixa',
         'lembrar_orcamento'        => 'Lembrar orçamento parado',
+        'cobrar_aprovacao_oficina' => 'Orçamento da oficina esperando o cliente',
         'reativar_cliente'         => 'Reativar cliente parado',
         'revisar_vendas_mes'       => 'Revisar vendas do mês',
         'avisar_atraso_os'         => 'Avisar atraso de OS',

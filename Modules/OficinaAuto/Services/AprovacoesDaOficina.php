@@ -20,7 +20,8 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
  */
 final class AprovacoesDaOficina
 {
-    private const ANTES_DA_APROVACAO = ['recepcao', 'em_diagnostico'];
+    /** Etapas em que o orçamento ainda pode estar esperando o cliente. O sinal da Jana usa a mesma lista. */
+    public const ETAPAS = ['recepcao', 'em_diagnostico', 'aguardando_aprovacao'];
 
     public function __construct(private SituacaoNoPatio $situacao)
     {
@@ -35,7 +36,7 @@ final class AprovacoesDaOficina
         $etapas = SaleProcessStage::query()
             ->whereHas('process', fn ($p) => $p->withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: troca o escopo pelo business_id explícito
                 ->where('business_id', $businessId)->where('key', 'oficina_mecanica_os'))
-            ->whereIn('key', [...self::ANTES_DA_APROVACAO, 'aguardando_aprovacao'])
+            ->whereIn('key', self::ETAPAS)
             ->pluck('key', 'id');
 
         $ordens = ServiceOrder::query()

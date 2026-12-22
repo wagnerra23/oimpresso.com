@@ -205,6 +205,8 @@ return [
         // O fato mora no módulo dono (SinaisDoModulo); aqui só os números de cada regra.
         'dias_cobrar_aprovacao_arte'       => 2,    // arte enviada ao cliente sem resposta há N dias
         'janela_cobrar_aprovacao_arte'     => 7,
+        'dias_cobrar_aprovacao_oficina'    => 3,    // orçamento da oficina sem resposta há N dias (como orcamento_dias_parado)
+        'janela_cobrar_aprovacao_oficina'  => 7,
         'janela_confirmar_instalacao'      => 7,
         'dias_revisar_refugo'              => 7,    // refugo lançado nos últimos N dias
         'base_dias_revisar_refugo'         => 90,   // o "normal" da empresa: refugo ÷ quantidade nestes N dias
@@ -235,6 +237,7 @@ return [
             \Modules\Forja\Services\Motor\Fontes\PagamentoEsperandoAprovacaoFonte::class, // aprovar_pagamento (etapa 5: contrato do Financeiro)
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
+            \Modules\Forja\Services\Motor\Fontes\OrcamentoOficinaEsperandoFonte::class, // cobrar_aprovacao_oficina (sinal da OficinaAuto)
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
             \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
             \Modules\Forja\Services\Motor\Fontes\EmailSemRespostaFonte::class,      // responder_email (onda C: e-mail e agenda)
