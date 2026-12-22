@@ -18,6 +18,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "n/a (catálogo administrativo, sem screenshot Cowork)"
   derived_screens: [Index]
   divergence_from_blueprint: "tabela simples — DeviceModel é catálogo compartilhado de Repair, não OS"
+related_runbook: memory/requisitos/Repair/RUNBOOK-device-models.md
 ---
 
 # Page Charter — /repair/device-models

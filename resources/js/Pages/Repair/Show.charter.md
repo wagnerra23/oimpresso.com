@@ -15,6 +15,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [Show]
   divergence_from_blueprint: "venda-de-reparo (Transaction sub_type=repair) — adiciona sell_lines+payments+warranty vs blueprint que mostra OS-tipo"
+related_runbook: memory/requisitos/Repair/RUNBOOK-repair-show.md
 ---
 
 # Page Charter — /repair/repair/{id}

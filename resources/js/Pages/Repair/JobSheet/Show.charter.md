@@ -15,6 +15,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [Show]
   divergence_from_blueprint: "FSM panel é elemento adicional não presente no blueprint (módulo FSM canônico ADR 0143)"
+related_runbook: memory/requisitos/Repair/RUNBOOK-jobsheet-show.md
 ---
 
 # Page Charter — /repair/job-sheet/{id}

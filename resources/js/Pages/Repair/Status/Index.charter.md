@@ -11,6 +11,7 @@ related_us: [US-REPA-005]
 related_adrs: [101]
 tier: A
 charter_version: 1
+related_runbook: memory/requisitos/Repair/RUNBOOK-repair-status.md
 ---
 
 # Page Charter — /repair/status (stub F1)
