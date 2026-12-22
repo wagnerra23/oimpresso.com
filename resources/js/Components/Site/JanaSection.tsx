@@ -1,3 +1,4 @@
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 
 // Texto e provas em memory/requisitos/Cms/TEXTOS-DE-VENDA.md §3.4. Mudou aqui, muda lá.
@@ -12,7 +13,7 @@ export const JANA_BENEFICIOS = [
 export default function JanaSection() {
   return (
     <section id="jana" className="border-b border-border py-20 sm:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
+      <Grid gap={12} className="mx-auto max-w-7xl items-center px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-primary">
             Conheça a Jana
@@ -25,20 +26,22 @@ export default function JanaSection() {
           </p>
           <ul role="list" className="mt-6 space-y-3 text-sm text-foreground">
             {JANA_BENEFICIOS.map((b) => (
-              <li key={b} className="flex items-start gap-3">
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
-                {b}
-              </li>
+              <Inline key={b} asChild gap={3} align="start">
+                <li>
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                  {b}
+                </li>
+              </Inline>
             ))}
           </ul>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Stack gap={3} className="mt-8 sm:flex-row">
             <Button size="lg" asChild>
               <a href="/c/contact-us">Quero ver a Jana trabalhando</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <a href="/c/page/Jana">Saber mais</a>
             </Button>
-          </div>
+          </Stack>
         </div>
 
         <figure className="rounded-2xl border border-border bg-card p-5 shadow-xl sm:p-6">
@@ -48,11 +51,11 @@ export default function JanaSection() {
               Bom dia! Tem uma decisão esperando você: um cliente está com a conta vencida. Deixei
               o lembrete escrito. Posso seguir?
             </p>
-            <div className="flex gap-2" aria-hidden>
+            <Inline gap={2} aria-hidden>
               <span className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">Sim</span>
               <span className="rounded-md border border-border px-3 py-1.5 text-foreground">Editar</span>
               <span className="rounded-md border border-border px-3 py-1.5 text-foreground">Depois</span>
-            </div>
+            </Inline>
             <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-primary-foreground">
               Sim
             </p>
@@ -61,7 +64,7 @@ export default function JanaSection() {
             </p>
           </div>
         </figure>
-      </div>
+      </Grid>
     </section>
   );
 }
