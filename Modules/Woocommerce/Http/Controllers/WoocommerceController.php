@@ -303,7 +303,7 @@ class WoocommerceController extends Controller
             $default_settings[$k] = '';
         }
         foreach (self::SEGREDOS_DE_WEBHOOK as $k) {
-            $segredos_preenchidos[$k] = ! empty($business?->{$k}); // demonstração zera o $business
+            $segredos_preenchidos[$k] = ! empty($business?->getAttribute($k)); // demonstração zera o $business
         }
 
         $locations = BusinessLocation::forDropdown($business_id);
