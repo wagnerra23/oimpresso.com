@@ -5,8 +5,10 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
+
+> ℹ️ **`last_run` 2026-12-21 → 2026-12-22 (G-6): só COR.** As cores fixas da tela, da gaveta e das folhas viram tokens do DS, com par escuro. Zero handler, prop, rota, cálculo ou copy alterado.
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
 seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-COB-20; os demais UCs não mudam. -->
