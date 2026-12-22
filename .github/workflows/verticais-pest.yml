@@ -177,6 +177,8 @@ on:
       # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
       - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
       - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+      # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+      - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
       # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
       - 'Modules/Producao/**'
       # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -433,6 +435,8 @@ jobs:
               # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
               - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
               - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+              # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+              - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
               # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
               - 'Modules/Producao/**'
               # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -1272,6 +1276,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
+            Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php \
