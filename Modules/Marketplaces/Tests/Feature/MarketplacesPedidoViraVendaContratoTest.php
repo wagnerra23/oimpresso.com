@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
+use Modules\Marketplaces\Jobs\VirarVendaJob;
 use Modules\Marketplaces\Services\PedidoParaVenda;
 use Tests\Support\EstoqueFixture;
 
@@ -130,4 +131,46 @@ it('US-MKT-007 · SKU de produto de outra empresa não é usado (98 nunca vende 
 
     expect(app(PedidoParaVenda::class)->converter($pedido))->toStartWith('item MLB-SEM-VINCULO sem anúncio vinculado')
         ->and(($this->saldo)())->toBe(10.0);
+});
+
+it('US-MKT-007 · falha definitiva fica gravada no pedido com o motivo, e some quando a venda sai', function () {
+    $pedido = ($this->pedido)(['total_amount' => 120.00]);
+    // SUPERADMIN: releitura direta das colunas de falha.
+    $relido = fn () => DB::table('mkt_orders')->where('business_id', $this->b98)->where('id', $pedido->id)->first();
+
+    app()->call([new VirarVendaJob($this->b98, (int) $pedido->id), 'handle']);
+
+    expect($relido()->falha_etapa)->toBe('venda')
+        ->and($relido()->falha_motivo)->toStartWith('total das linhas (99.8) não bate')
+        ->and($relido()->falha_em)->not->toBeNull()
+        ->and($relido()->transaction_id)->toBeNull();
+
+    // O ML corrige o total e manda de novo: a venda sai e a falha da etapa some.
+    DB::table('mkt_orders')->where('id', $pedido->id)->update(['total_amount' => 99.80]);
+    app()->call([new VirarVendaJob($this->b98, (int) $pedido->id), 'handle']);
+
+    expect($relido()->transaction_id)->not->toBeNull()
+        ->and($relido()->falha_etapa)->toBeNull()
+        ->and($relido()->falha_motivo)->toBeNull();
+});
+
+it('US-MKT-007 · pedido esperando pagamento não é falha, e job de outra empresa não grava nada', function () {
+    $naoPago = ($this->pedido)(['status_external' => 'payment_required']);
+    $semBater = ($this->pedido)(['total_amount' => 120.00]);
+
+    app()->call([new VirarVendaJob($this->b98, (int) $naoPago->id), 'handle']);
+    app()->call([new VirarVendaJob($this->b99, (int) $semBater->id), 'handle']);
+
+    expect(DB::table('mkt_orders')->whereIn('id', [$naoPago->id, $semBater->id])->whereNotNull('falha_motivo')->count())->toBe(0);
+});
+
+it('US-MKT-007 · exceção inesperada vai para failed() e grava só o nome dela, sem a mensagem', function () {
+    $pedido = ($this->pedido)();
+
+    (new VirarVendaJob($this->b98, (int) $pedido->id))->failed(new RuntimeException('cpf 12345678909 vazou'));
+
+    $linha = DB::table('mkt_orders')->where('id', $pedido->id)->first();
+    expect($linha->falha_etapa)->toBe('venda')
+        ->and($linha->falha_motivo)->toBe('falha inesperada ao criar a venda: RuntimeException')
+        ->and($linha->falha_motivo)->not->toContain('12345678909');
 });
