@@ -194,7 +194,8 @@ test('U2-01 · UC-PLAHUB-01 · a plataforma tem 6 abas, só números; o link Pla
   await expandirSidebar(page);
   await expect(page.getByRole('complementary').getByRole('link', { name: 'Plataforma', exact: true })).toBeVisible();
   await abas.filter({ hasText: 'Clientes' }).click();
-  await expect(page).toHaveURL(/\/plataforma\/clientes/);
+  // A lista de clientes é uma só desde 2026-12-22 (#12958): /plataforma/clientes redireciona para ela.
+  await expect(page).toHaveURL(/\/superadmin\/business/);
   await expect(page.getByRole('table')).toContainText('Clínica');
   // Nenhum paciente na plataforma.
   await expect(page.getByText(/Pessoa Fictícia U2/)).toHaveCount(0);
