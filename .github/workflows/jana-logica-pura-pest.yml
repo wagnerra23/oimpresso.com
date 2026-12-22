@@ -106,6 +106,9 @@ on:
       - 'Modules/Jana/Console/Commands/**'
       - 'Modules/Jana/Providers/JanaServiceProvider.php'
       - 'Modules/Jana/Tests/Unit/JanaCommandsRegistradosTest.php'
+      # Prazo e erro tratado nas chamadas ao GitHub da publicação de skill (P6.2).
+      - 'Modules/Jana/Services/Skills/PublicarSkillNoGitService.php'
+      - 'Modules/Jana/Tests/Unit/PublicarSkillNoGitServiceTest.php'
       - '.github/workflows/jana-logica-pura-pest.yml'
   workflow_dispatch:
 
@@ -198,6 +201,7 @@ jobs:
             Modules/Jana/Tests/Unit/JanaViewsSemAndaimeTest.php \
             Modules/Jana/Tests/Unit/McpToolsNaoCitamComandoInexistenteTest.php \
             Modules/Jana/Tests/Unit/ModuleTruthEventCollectorTest.php \
+            Modules/Jana/Tests/Unit/PublicarSkillNoGitServiceTest.php \
             Modules/Jana/Tests/Unit/PiiRedactorNumeroCruTest.php \
             Modules/Jana/Tests/Unit/PiiRedactorTest.php \
             Modules/Jana/Tests/Unit/SupersedeDetectorTest.php \
