@@ -186,6 +186,8 @@ tests/Feature/Sells/ProducaoDaVendaPainelTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 # Onda D, parte 4 (US-FORJA-014): arte, instalação, refugo, nota recebida, ponto e férias pelo sinal do módulo dono.
 Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
+# Intercorrência, marcação do celular e licença esperando decisão: cartão que só avisa (UC-MOTOR-520 a 526).
+Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php
 # Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
 # A Jana fala primeiro: push no app do dono (D17) e a rota do aparelho do app.
