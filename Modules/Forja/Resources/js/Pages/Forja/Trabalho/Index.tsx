@@ -381,8 +381,8 @@ export default function Trabalho({
               barra inteira todo pin re-anunciaria os quatro números. Aqui só o
               que muda com o filtro é anunciado. */}
           <span role="status" aria-live="polite"><b>{totais.n}</b> tarefas</span>
-          <span><b>{totais.p0}</b> P0</span>
-          <span><b>{totais.bloqueados}</b> bloqueados</span>
+          <span><b>{totais.p0}</b> urgentes</span>
+          <span><b>{totais.bloqueados}</b> paradas</span>
           <span className="fj-total-rank" title="Ordem vem do backend (rank = estado do trabalho, depois prioridade). Fixado fura a fila.">
             ordem: {ORDEM_LABEL[ordem] ?? ordem}
             {fixados.size > 0 && <b> + {fixados.size} fixado{fixados.size > 1 ? 's' : ''}</b>}
