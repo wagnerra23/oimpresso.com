@@ -28,6 +28,7 @@ import { ErroDaAcao } from './_components/ErroDaAcao';
 import { ColarTabelaDoParceiro } from './_components/ColarTabelaDoParceiro';
 import { porParceiro } from './_components/porParceiro';
 import { buscarDescontos } from './_components/buscaDescontos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Parceiro {
   id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null;
@@ -244,7 +245,7 @@ function PedidosDeVoucher({ props }: { props: Props }) {
 
 function Aulas({ props }: { props: Props }) {
   const form = useForm({ associacao_id: props.associacoes.find((a) => a.premium)?.id ?? 0, titulo: '', inicio: '', profissional: '', vagas: String(props.max_vagas) });
-  const aval = useForm({ associada: '', avaliada_em: new Date().toISOString().slice(0, 10) });
+  const aval = useForm({ associada: '', avaliada_em: hojeLocal() });
   const [erroAval, setErroAval] = useState<string | null>(null);
   const marcar = (e: FormEvent) => {
     e.preventDefault();

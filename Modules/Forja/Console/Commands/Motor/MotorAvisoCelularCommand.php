@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoApp;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
+use Modules\Forja\Services\Motor\Celular\AvisoAoResponsavel;
 use Throwable;
 
 /**
@@ -28,7 +29,7 @@ class MotorAvisoCelularCommand extends Command
 
     protected $description = 'Manda ao dono o resumo da manhã e os check-ins de cartão urgente: no WhatsApp (desligado por empresa) e no app, como aviso no sino e na tela de notificações (com o motor ligado; sem Firebase, ADR 0428).';
 
-    public function handle(AvisoAoDonoNoCelular $aviso, AvisoAoDonoNoApp $app, ContextoEmpresa $contexto): int
+    public function handle(AvisoAoDonoNoCelular $aviso, AvisoAoDonoNoApp $app, AvisoAoResponsavel $responsavel, ContextoEmpresa $contexto): int
     {
         $whatsapp = AvisoAoDonoNoCelular::sistemaLigado();
         $noApp = AvisoAoDonoNoApp::sistemaLigado();
@@ -59,6 +60,9 @@ class MotorAvisoCelularCommand extends Command
                 if ($whatsapp) {
                     $r = $contexto->comEmpresa($biz, fn () => $aviso->rodada($biz, $agora));
                     $this->line(sprintf('empresa %d: resumo %s, check-in %s', $biz, self::status($r, 'resumo'), self::status($r, 'checkin')));
+                    // ADR 0506: quem responde por uma área recebe o aviso da manhã das áreas dele.
+                    $q = $contexto->comEmpresa($biz, fn () => $responsavel->rodada($biz, $agora));
+                    $this->line(sprintf('empresa %d, quem responde: %s', $biz, self::status(['r' => $q], 'r')));
                 }
                 if ($noApp) {
                     $a = $contexto->comEmpresa($biz, fn () => $app->rodada($biz, $agora));

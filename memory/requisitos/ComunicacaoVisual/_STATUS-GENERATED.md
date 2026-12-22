@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 7 |
 | Telas com `casos.md` | 7 |
-| UC declarados | 187 |
-| UC com teste que os cita | 187 |
+| UC declarados | 188 |
+| UC com teste que os cita | 188 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -222,6 +222,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVSAL-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-07 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-08 | Index | 🧪 aguarda veredito da lane |
+| UC-CVSAL-09 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVTIPO-03 | Index | 🧪 aguarda veredito da lane |

@@ -302,8 +302,11 @@ export default function JobSheetAddParts({
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
+    // Linha sem produto é ignorada (o submit já a descarta): a tela abre com uma
+    // linha vazia, e quem clica "Adicionar peça" e preenche a nova não pode ser
+    // barrado pela linha que nunca usou. Lista toda vazia zera as peças (UC-JSP-02).
     parts.forEach((row, idx) => {
-      if (!row.variation_id) errs[`${idx}.variation_id`] = 'Selecione um produto.';
+      if (!row.variation_id) return;
       if (!row.quantity || row.quantity <= 0) errs[`${idx}.quantity`] = 'Qtd. deve ser maior que zero.';
     });
     setRowErrors(errs);

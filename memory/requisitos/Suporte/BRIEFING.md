@@ -1,5 +1,9 @@
 ---
 id: requisitos-suporte-briefing
+module: Suporte
+status: parcial
+status_nota: capability em core (app/Services/Support), não é módulo nWidart; telas em resources/js/Pages/Suporte
+updated_at: '2026-12-21'
 ---
 
 # BRIEFING — `Suporte` (Modo Suporte)
@@ -15,7 +19,7 @@ id: requisitos-suporte-briefing
 **Backend:** `app/Services/Support/` + `app/Http/Middleware/EnsureSupportAccess.php` (capability cross-tenant em **core**, NÃO é módulo nWidart — espelha o padrão cross-tenant do `Modules/Superadmin`, porém restrito).
 **Frontend:** `resources/js/Pages/Suporte/` (em construção).
 
-Dá à **equipe de suporte do operador** acesso **somente leitura** às empresas-cliente (ver tudo do cliente, inclusive o financeiro **dele**) **EXCETO a empresa operadora (biz=1)** — auditado e **sem escalonamento**. Regra: `suporte ⊂ (todas as empresas \ operador)`, com o operador vindo de config (`OPERATOR_BUSINESS_ID`, default 1).
+Dá à **equipe de suporte do operador** acesso **somente leitura** às empresas-cliente (ver tudo do cliente, inclusive o financeiro **dele**) **EXCETO a empresa operadora (biz=1)** — auditado e **sem escalonamento**. Regra: `suporte ⊂ (todas as empresas \ operador)`, com o operador vindo de config (`OPERATOR_BUSINESS_ID`, default 1). Desde 2026-12-21 ([ADR 0505](../../decisions/0505-modo-suporte-exclui-empresas-listadas-emenda-0305.md)) também ficam de fora as empresas de `SUPPORT_EXCLUDED_BUSINESS_IDS` (padrão `247`).
 
 ## 2. Estado consolidado
 

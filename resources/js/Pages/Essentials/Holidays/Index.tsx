@@ -52,6 +52,7 @@ import {
   SelectValue,
 } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Holiday {
   id: number;
@@ -88,13 +89,14 @@ type FormData = {
   note: string;
 };
 
-const emptyForm: FormData = {
+// Função, e não constante: a aba aberta de um dia para o outro sugeriria a data de ontem.
+const emptyForm = (): FormData => ({
   name: '',
-  start_date: new Date().toISOString().slice(0, 10),
-  end_date: new Date().toISOString().slice(0, 10),
+  start_date: hojeLocal(),
+  end_date: hojeLocal(),
   location_id: null,
   note: '',
-};
+});
 
 /** 'YYYY-MM-DD' (como o controller grava) → 'dd/mm/aaaa'. Outro formato passa intacto. */
 const dataBr = (d: string) => {
@@ -109,7 +111,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
   const [editTarget, setEditTarget] = useState<Holiday | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Holiday | null>(null);
 
-  const form = useForm<FormData>(emptyForm);
+  const form = useForm<FormData>(emptyForm());
 
   const setFilter = (key: keyof Filters, value: string | number | null) => {
     // D-14: partial reload — só re-busca o que muda com filtro. `locations` é
@@ -131,7 +133,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
 
   const openCreate = () => {
     form.clearErrors();
-    form.setData(emptyForm);
+    form.setData(emptyForm());
     setEditTarget(null);
     setDialogOpen(true);
   };

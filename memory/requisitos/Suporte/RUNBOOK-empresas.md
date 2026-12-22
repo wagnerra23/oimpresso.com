@@ -25,7 +25,7 @@ related_adrs:
 > **Refs:** [ADR 0305](../../decisions/0305-modo-suporte-cross-tenant-exceto-operador.md), [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md), [PT-01 Lista](../_DesignSystem/padroes-tela/PT-01-Lista.md), [UI-0013](../_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md).
 > **Validado:** _pendente_ (F3 ainda não implementada — RUNBOOK escrito na F1).
 
-Tela onde o **agente de suporte do operador** escolhe **qual empresa-cliente** vai atender. Lista somente as empresas acessíveis (**todas exceto a operadora biz=1** — `SupportAccessService::accessibleBusinessIds`), com ação **"Entrar (suporte)"** que leva à visão read-only do cliente (`Suporte/Visao`). Operador-interno; somente leitura. Layout: AppShellV2 + PT-01 Lista (variante read-only lean — sem BulkBar/Drawer/sub-tabs).
+Tela onde o **agente de suporte do operador** escolhe **qual empresa-cliente** vai atender. Lista somente as empresas acessíveis (**todas exceto a operadora biz=1 e as de `SUPPORT_EXCLUDED_BUSINESS_IDS`** — `SupportAccessService::accessibleBusinessIds`, [ADR 0505](../../decisions/0505-modo-suporte-exclui-empresas-listadas-emenda-0305.md)), com ação **"Entrar (suporte)"** que leva à visão read-only do cliente (`Suporte/Visao`). Operador-interno; somente leitura. Layout: AppShellV2 + PT-01 Lista (variante read-only lean — sem BulkBar/Drawer/sub-tabs).
 
 ## Estado final esperado
 
