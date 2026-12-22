@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
 use Modules\VozDoCliente\Services\AbrirChamado;
@@ -66,7 +67,7 @@ class SinalController extends Controller
             : (int) (session('user.business_id') ?? session('business.id'));
     }
 
-    public function virarTarefa(Request $request, int $id, TriarChamado $triagem): RedirectResponse
+    public function aceitar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
     {
         return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
             $dados = $request->validate(['titulo' => ['required', 'string', 'min:5', 'max:200']], [
@@ -74,11 +75,11 @@ class SinalController extends Controller
                 'titulo.min'      => 'Escreva um pouco mais sobre o que precisa ser feito.',
                 'titulo.max'      => 'Resuma em até 200 caracteres.',
             ]);
-            $tarefa = $triagem->virarTarefa($id, $dados['titulo'], $quem);
+            $triagem->aceitar($id, $dados['titulo'], $quem);
 
             return $quem->can('superadmin')
-                ? "Tarefa {$tarefa} criada na fila da Forja."
-                : "Tarefa {$tarefa} criada. Ela espera aprovação na Forja.";
+                ? "Chamado {$id} aceito. Agora está em Em andamento."
+                : "Chamado {$id} aceito. Agora espera em Aprovar.";
         });
     }
 
@@ -191,6 +192,9 @@ class SinalController extends Controller
                     ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
                     ->paginate(30)->withQueryString();
                 $historico = $this->historicoDe($pagina->getCollection()->pluck('id')->all());
+                // Em que aba o aceito está: a situação da tarefa dele.
+                $etapas = McpTask::whereIn('task_id', $pagina->getCollection()->pluck('triado_para_us')->filter()->all())
+                    ->pluck('status', 'task_id');
 
                 return $pagina->through(fn (Sinal $s) => [
                     'id' => $s->id,
@@ -209,6 +213,7 @@ class SinalController extends Controller
                     'severidade' => $s->severidade,
                     'status' => $s->status,
                     'us' => $s->triado_para_us,
+                    'espera_aprovacao' => $etapas->get((string) $s->triado_para_us) === McpTask::AWAITING_HUMAN,
                     'historico' => $historico->get($s->id, collect())->values(),
                 ]);
             }),

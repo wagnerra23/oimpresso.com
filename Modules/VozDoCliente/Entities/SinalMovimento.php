@@ -24,9 +24,13 @@ class SinalMovimento extends Model
 {
     use HasBusinessScope;
 
-    public const VIROU_TAREFA = 'virou_tarefa';
+    public const ACEITO = 'aceito';
 
-    public const TAREFA_RECUSADA = 'tarefa_recusada';
+    public const RECUSADO = 'recusado';
+
+    public const CONCLUIDO = 'concluido';
+
+    public const RETOMADO = 'retomado';
 
     public const FECHADO = 'fechado';
 

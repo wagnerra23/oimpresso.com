@@ -35,11 +35,12 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Isolamento cross-tenant Tier 0 | entregue + teste |
 | Caixa de todas as empresas para o superadmin (coluna Empresa) | entregue (2026-12-11, decisão [W] "juntar empresas", UC-VOZ-15); quem só tem `vozdocliente.triar` segue vendo só o próprio negócio |
 | A caixa se chama "Chamados" (ADR 0495) e tem item próprio com o número de pendentes: PLATAFORMA para o superadmin, SISTEMA para quem só tria | entregue (2026-12-22, pedido [W], UC-VOZ-18) |
-| Tela "Chamados": fila + chamado aberto, no lugar da tabela e dos KPIs | entregue (2026-12-22, pedido [W], UC-VOZ-19 e UC-VOZ-20); segue só leitura |
+| Tela "Chamados": fila + chamado aberto, no lugar da tabela e dos KPIs | entregue (2026-12-22, pedido [W], UC-VOZ-19 e UC-VOZ-20) |
+| Aceitar, fechar com motivo e reabrir; o chamado acompanha o trabalho de mesmo número | entregue (2026-12-22, ADR 0507, UC-VOZ-21 a 25) |
+| Módulo Chamados com seis abas (Entrada, Aprovar, Em andamento, Concluídos, Planejamento, Técnico), no lugar do item Forja | entregue (2026-12-22, ADR 0507); Entrada ainda são duas telas, dos clientes e da equipe |
 | Botão "Reclamar ou sugerir" para todo usuário logado, sem pacote nem permissão | entregue (2026-12-11, ADR 0495 onda 1, US-VOZDOCLIENTE-005) |
 | Contrato `AbrirChamado`: única porta de escrita do chamado, empresa explícita | entregue (2026-12-11, US-VOZDOCLIENTE-004); WhatsApp e formulário passam a usar na onda 2 |
 | Roteamento ao módulo dono | não construído |
-| Triagem que vira US | não construído |
 | Contagem no brief diário | não construído |
 | Tools MCP | não construído |
 | Captura de erro do browser → sinal | depende de US-INFRA-003 |
@@ -71,6 +72,7 @@ precisa lembrar de abrir.
 ## Referências
 
 - [ADR 0105 — cliente como sinal](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md)
+- [ADR 0507 — a Forja vira Chamados](../../decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md)
 - [SPEC Infra — US-INFRA-002](../Infra/SPEC.md)
 - [SCOPE do módulo](SCOPE.md)
 - [SUPERFICIE.md](SUPERFICIE.md) (derivado — `module-surface`)

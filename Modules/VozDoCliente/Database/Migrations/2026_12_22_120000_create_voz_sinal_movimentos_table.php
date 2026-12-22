@@ -24,7 +24,7 @@ return new class extends Migration
             $t->bigIncrements('id');
             $t->unsignedInteger('business_id')->comment('Tier 0 ADR 0093 — a empresa do chamado, nao a de quem agiu');
             $t->unsignedBigInteger('sinal_id');
-            $t->string('acao', 24)->comment('virou_tarefa|tarefa_recusada|fechado|reaberto');
+            $t->string('acao', 24)->comment('aceito|recusado|concluido|retomado|fechado|reaberto');
             $t->string('motivo', 500)->nullable();
             $t->string('tarefa', 40)->nullable()->comment('task_id da tarefa ligada no momento');
             $t->unsignedInteger('user_id')->nullable()->comment('Nulo quando a acao veio de fora da sessao');

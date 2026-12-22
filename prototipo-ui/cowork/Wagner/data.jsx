@@ -267,8 +267,7 @@ const MENU = [
   { group: "SISTEMA", items: [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
-    // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Chamados" },
+    // Chamados: item da PLATAFORMA (abaixo). Quem só tria os da própria empresa o vê aqui em SISTEMA.
     // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },
@@ -309,11 +308,12 @@ const MENU = [
 
   // ── PLATAFORMA ([W] 2026-08: era "MAIS") — fechado por default ──
   { group: "PLATAFORMA", items: [
+    // [W] 2026-12-22: "o módulo Forja vai se tornar Chamados" (ADR 0507). As telas da Forja são abas dele.
     // [W] 2026-09-25: só Forja, como no vivo (Sidebar.tsx SIDEBAR_GROUPS.plataforma = ['Forja']).
     // Governança → SISTEMA (o DataController declara group 'sistema'); Tarefas/Equipe saem da
     // nav (no vivo o group 'equipe' cai em __hidden__) mas seguem roteáveis via FORA_DA_NAV.
     // [W] 2026-08: Forja saiu de SISTEMA → PLATAFORMA (uso só p/ programação)
-    { id: "projects",   icon: "bot",       label: "Forja" },
+    { id: "voz",        icon: "chat",      label: "Chamados" },
     // [W] 2026-06-16: removidos da nav (Copiloto · MemCofre · Arquivos · Connector · Team MCP · SRS)
     // [W] 2026-08: removidos da nav também — Briefings · Frotas 360 (não serão usados)
   ]},
@@ -406,6 +406,7 @@ const ROUTE_STATE_LABEL = { mock: "Esqueleto — tela ainda não desenhada", stu
 // Flatten p/ roteamento: grupos + ghosts + shortcuts topo + user-menu (tudo resolvível)
 // Destinos que existem mas não aparecem no sidebar (espelha o __hidden__ do vivo) — seguem no ⌘K.
 const FORA_DA_NAV = [
+  { id: "projects", icon: "bot", label: "Chamados · telas da equipe" },
   { id: "chat", icon: "chat", label: "Jana em abas (como está hoje)" },
   { id: "tarefas", icon: "inbox", label: "Tarefas" },
   { id: "equipe",  icon: "users", label: "Equipe" },
@@ -702,7 +703,7 @@ const GROUP_META = {
   // GESTÃO: hue 275 (o do grupo Equipe, que não aparece na sidebar). No vivo é token novo: decisão [W].
   "GESTÃO":    { icon:"chart",   label:"Gestão",    hue: 275,  key:"gestao",    desc:"Relatórios, planilhas, base de conhecimento" },
   "SISTEMA":   { icon:"cog",     label:"Sistema",   hue: 245,  key:"sistema",   desc:"Usuários, configurações, fluxos, auditoria" },
-  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Forja" },
+  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Chamados" },
 };
 
 window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

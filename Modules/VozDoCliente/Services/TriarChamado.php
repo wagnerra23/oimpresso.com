@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Services;
 
+use App\Scopes\ScopeByBusiness;
 use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -13,14 +14,14 @@ use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
 
 /**
- * O que se faz com um chamado: virar tarefa, fechar com motivo, reabrir ([W] 2026-12-22).
+ * O caminho do chamado: aceitar, fechar com motivo, reabrir e acompanhar a tarefa ([W] 2026-12-22).
  *
  * Quem chama já conferiu a permissão e achou o chamado dentro do que a pessoa pode ver; aqui o
  * chamado é relido com trava, para dois cliques não criarem duas tarefas. O texto nunca muda.
  */
 final class TriarChamado
 {
-    /** Projeto da Forja onde nascem as tarefas de chamado. */
+    /** Projeto das tarefas de chamado; o número é o do chamado. */
     public const PROJETO = 'CHAM';
 
     /** Motivos de fechamento oferecidos na tela. */
@@ -33,22 +34,25 @@ final class TriarChamado
     public function __construct(private readonly TaskCrudService $tarefas) {}
 
     /**
-     * Cria a tarefa na Forja e liga ao chamado. O clique do superadmin já é a decisão, e a tarefa
-     * entra na fila; o de outra pessoa espera na mesa de Aprovações (ADR 0368).
+     * Põe o chamado para andar com o mesmo número: o chamado 12 é a tarefa CHAM-12 (ADR 0507).
+     *
+     * O clique do superadmin já é a decisão, e o chamado vai para Em andamento; o de outra pessoa
+     * espera em Aprovar (ADR 0368).
      */
-    public function virarTarefa(int $chamadoId, string $titulo, User $quem): string
+    public function aceitar(int $chamadoId, string $titulo, User $quem): string
     {
         return DB::transaction(function () use ($chamadoId, $titulo, $quem): string {
             $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE]);
 
-            // A Forja é vista por toda a equipe: a tarefa leva o número do chamado e a tela, nunca o
-            // texto, o autor ou a empresa (pessoa identificada, LGPD Art. 7º).
+            // Toda a equipe vê a tarefa: ela leva o número do chamado e a tela, nunca o texto, o
+            // autor ou a empresa (pessoa identificada, LGPD Art. 7º).
             $tela = $chamado->getAttribute('tela');
             $tarefa = $this->tarefas->create([
                 'project'       => self::PROJETO,
+                'identifier'    => $this->numero($chamado),
                 'title'         => $titulo,
-                'description'   => "Nasceu do chamado {$chamado->id}" . ($tela ? ", na tela {$tela}" : '')
-                    . '. Leia o relato em Chamados (/voz-do-cliente).',
+                'description'   => "Chamado {$chamado->id}" . ($tela ? ", na tela {$tela}" : '')
+                    . '. O relato está na Entrada (/voz-do-cliente).',
                 'type'          => $chamado->getAttribute('tipo') === 'sugestao' ? 'task' : 'bug',
                 'status'        => $quem->can('superadmin') ? 'todo' : McpTask::AWAITING_HUMAN,
                 'labels'        => ['chamado'],
@@ -57,48 +61,76 @@ final class TriarChamado
 
             $chamado->status = Sinal::STATUS_TRIADO;
             $chamado->triado_para_us = $tarefa;
-            $this->gravar($chamado, $quem, SinalMovimento::VIROU_TAREFA, null);
+            $this->gravar($chamado, $quem, SinalMovimento::ACEITO, null);
 
             return $tarefa;
         });
     }
 
+    /** Só se fecha à mão o que está na Entrada: o aceito termina quando o trabalho termina. */
     public function fechar(int $chamadoId, string $motivo, User $quem): void
     {
         DB::transaction(function () use ($chamadoId, $motivo, $quem): void {
-            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
+            $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE]);
             $chamado->status = Sinal::STATUS_FECHADO;
             $this->gravar($chamado, $quem, SinalMovimento::FECHADO, self::MOTIVOS[$motivo]);
         });
     }
 
-    /** Com tarefa ligada volta a Triado, para não nascer uma segunda tarefa do mesmo chamado. */
+    /** Volta para a Entrada, solto da tarefa que já terminou. */
     public function reabrir(int $chamadoId, User $quem): void
     {
         DB::transaction(function () use ($chamadoId, $quem): void {
             $chamado = $this->travar($chamadoId, [Sinal::STATUS_FECHADO]);
-            $chamado->status = $chamado->triado_para_us ? Sinal::STATUS_TRIADO : Sinal::STATUS_PENDENTE;
-            $this->gravar($chamado, $quem, SinalMovimento::REABERTO, null);
+            $chamado->status = Sinal::STATUS_PENDENTE;
+            $this->gravar($chamado, $quem, SinalMovimento::REABERTO, null, soltar: true);
         });
     }
 
-    /** A tarefa foi recusada ou cancelada na Forja: o chamado se solta dela e volta para a fila. */
-    public function devolver(string $tarefa, ?string $motivo, ?User $quem): void
+    /**
+     * A tarefa mudou de situação e o chamado acompanha: recusada ou cancelada, volta para a Entrada
+     * com o motivo; concluída, fecha; retomada depois disso, volta a andar.
+     */
+    public function acompanhar(string $tarefa, string $situacao, ?string $motivo, ?User $quem): void
     {
-        DB::transaction(function () use ($tarefa, $motivo, $quem): void {
-            // SUPERADMIN: a decisão vem da Forja, fora da sessão da empresa dona do chamado; o alvo é
-            // só o chamado ligado a esta tarefa.
-            $chamados = Sinal::withoutGlobalScope('business_id')
-                ->where('triado_para_us', $tarefa)->lockForUpdate()->get();
+        DB::transaction(function () use ($tarefa, $situacao, $motivo, $quem): void {
+            // O vínculo vem do histórico, não do código da tarefa: uma CHAM criada por fora não
+            // pode mexer no chamado de mesmo número.
+            // SUPERADMIN: a mudança vem da Forja ou do MCP, fora da sessão da empresa dona do
+            // chamado; o alvo é só o chamado que foi aceito com esta tarefa.
+            $id = SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('tarefa', $tarefa)->where('acao', SinalMovimento::ACEITO)->value('sinal_id');
+            // SUPERADMIN: mesma razão, o mesmo chamado.
+            $chamado = $id ? Sinal::withoutGlobalScope('business_id')->lockForUpdate()->find($id) : null;
+            if (! $chamado || ! in_array($chamado->triado_para_us, [null, $tarefa], true)) {
+                return; // reaberto e aceito de novo: quem manda é a tarefa nova
+            }
 
-            foreach ($chamados as $chamado) {
-                // O fechado continua fechado, mas sem apontar para uma tarefa morta.
-                if ($chamado->status === Sinal::STATUS_TRIADO) {
-                    $chamado->status = Sinal::STATUS_PENDENTE;
-                }
-                $this->gravar($chamado, $quem, SinalMovimento::TAREFA_RECUSADA, $motivo, soltar: true);
+            $ligado = $chamado->triado_para_us === $tarefa;
+            if ($situacao === 'cancelled' && $ligado) {
+                $chamado->status = Sinal::STATUS_PENDENTE;
+                $this->gravar($chamado, $quem, SinalMovimento::RECUSADO, $motivo, soltar: true);
+            } elseif ($situacao === 'done' && $ligado && $chamado->status === Sinal::STATUS_TRIADO) {
+                $chamado->status = Sinal::STATUS_FECHADO;
+                $this->gravar($chamado, $quem, SinalMovimento::CONCLUIDO, null);
+            } elseif (! in_array($situacao, McpTask::CLOSED_STATUSES, true) && $chamado->status !== Sinal::STATUS_TRIADO) {
+                $chamado->status = Sinal::STATUS_TRIADO;
+                $chamado->triado_para_us = $tarefa;
+                $this->gravar($chamado, $quem, SinalMovimento::RETOMADO, null);
             }
         });
+    }
+
+    /** CHAM-12 na primeira vez; CHAM-12-2 quando o chamado volta e é aceito de novo. */
+    private function numero(Sinal $chamado): string
+    {
+        $base = self::PROJETO . '-' . $chamado->id;
+        for ($n = 1; ; $n++) {
+            $numero = $n === 1 ? $base : "{$base}-{$n}";
+            if (! McpTask::where('task_id', $numero)->exists()) {
+                return $numero;
+            }
+        }
     }
 
     /** @param  list<string>  $situacoes */

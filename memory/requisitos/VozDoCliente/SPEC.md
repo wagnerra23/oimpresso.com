@@ -180,6 +180,23 @@ entregues pela existência deste módulo:
 2. A IA nunca altera dado do cliente; pode propor a correção, quem aplica é pessoa.
 3. Defeito confirmado vira tarefa para o desenvolvimento e o cliente é avisado no chamado.
 
+### US-VOZDOCLIENTE-009 · Chamados é o módulo da equipe: aceitar, acompanhar e fechar
+
+> owner: wagner · priority: p1 · estimate: 6h · status: doing · type: story
+> origem: [ADR 0507](../../decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md), [W] 2026-12-22
+
+**Implementado em:** _pendente_
+
+> Entregue nesta fatia: critérios 1 a 4 (`Modules/VozDoCliente/Services/TriarChamado.php`, `DataController::abas`; testes
+> UC-VOZ-21 a 25, UC-FORJA-03, 20 e 21). Faltam 5 e 6.
+
+1. Item "Chamados" com as abas Entrada, Aprovar, Em andamento, Concluídos, Planejamento e Técnico, no lugar do item "Forja".
+2. Aceitar cria o trabalho com o número do chamado; superadmin vai direto, os outros passam por Aprovar.
+3. Recusado volta com o motivo; concluído fecha; fechar à mão pede motivo; fechado reabre.
+4. O relato, o nome e a empresa não vão para o trabalho; ninguém age em chamado de outra empresa.
+5. Entrada com uma lista só: chamados de clientes e pedidos da equipe.
+6. Concluídos mostrando os chamados entregues, separados do registro técnico.
+
 ## Referências
 
 - [SCOPE do módulo](SCOPE.md)

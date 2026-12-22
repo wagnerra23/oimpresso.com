@@ -24,7 +24,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('/sinal', [SinalController::class, 'store'])->name('sinal.store');
 
         // O que se faz com o chamado — mesma permissão da caixa, checada no controller.
-        Route::post('/{id}/tarefa', [SinalController::class, 'virarTarefa'])->whereNumber('id')->name('tarefa');
+        Route::post('/{id}/aceitar', [SinalController::class, 'aceitar'])->whereNumber('id')->name('aceitar');
         Route::post('/{id}/fechar', [SinalController::class, 'fechar'])->whereNumber('id')->name('fechar');
         Route::post('/{id}/reabrir', [SinalController::class, 'reabrir'])->whereNumber('id')->name('reabrir');
     });

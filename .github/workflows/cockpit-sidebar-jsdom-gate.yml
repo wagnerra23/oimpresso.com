@@ -63,6 +63,10 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
+      - 'resources/js/Pages/VozDoCliente/_components/**'
+      - 'resources/js/Lib/abas-chamados.ts'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/cockpit-sidebar-jsdom-gate.yml'
   push:
@@ -79,6 +83,10 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
+      - 'resources/js/Pages/VozDoCliente/_components/**'
+      - 'resources/js/Lib/abas-chamados.ts'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
       - 'tests/js/setup.ts'
 
 concurrency:
@@ -125,6 +133,7 @@ jobs:
             tests/js/sidebar-anel-uso.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
+            tests/js/forja-um-topo-so.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml

@@ -342,7 +342,7 @@ function ForjaPage() {
     <div className="fj-page">
       <div className="os-page-h">
         <div className="os-page-h-l">
-          <h1>Forja</h1>
+          <h1>Chamados</h1>
           <p>Cockpit do cowork loop — aprovações da equipe, backlog, pipeline de telas F0→F3.5, tarefas de todas as frentes, changelog e atores (humano vs agente).</p>
         </div>
         <div className="os-page-h-r">
