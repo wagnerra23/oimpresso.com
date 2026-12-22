@@ -879,7 +879,10 @@ class WoocommerceUtil extends Util
     public function syncOrders($business_id, $user_id)
     {
         $last_synced = $this->getLastSync($business_id, 'orders', false);
-        $orders = $this->getAllResponse($business_id, 'orders');
+        // Falha da loja LANÇA em vez de virar lista vazia: com [] o log de sync abaixo era gravado
+        // e o max(created_at) dele virava o corte do próximo sync, e os pedidos daquela janela
+        // nunca mais eram importados (lote 0.5 da auditoria 2026-12-22).
+        $orders = $this->getAllResponse($business_id, 'orders', [], true);
 
         $woocommerce_sells = Transaction::where('business_id', $business_id)
                                 ->whereNotNull('woocommerce_order_id')
@@ -1499,9 +1502,10 @@ class WoocommerceUtil extends Util
      * @param  int  $business_id
      * @param  string  $endpoint
      * @param  array  $params = []
+     * @param  bool  $lancar_erro  true: falha da API lança WooCommerceError em vez de devolver []
      * @return array
      */
-    public function getAllResponse($business_id, $endpoint, $params = [])
+    public function getAllResponse($business_id, $endpoint, $params = [], $lancar_erro = false)
     {
 
         //woocommerce api client object
@@ -1517,6 +1521,10 @@ class WoocommerceUtil extends Util
             try {
                 $list = $woocommerce->get($endpoint, $params);
             } catch (\Exception $e) {
+                if ($lancar_erro) {
+                    throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
+                }
+
                 return [];
             }
             $all_list = array_merge($all_list, $list);
