@@ -1,9 +1,9 @@
 ---
 id: resources-js-pages-productcatalogue-catalogueqr-charter
 page: /product-catalogue/catalogue-qr
-component: resources/js/Pages/ProductCatalogue/CatalogueQr.tsx (hoje catalogue/generate_qr.blade.php)
-related_prototype: prototipo-ui/cowork/modulos-faltantes/catalogo-qr-page.jsx
-related_contrato: prototipo-ui/contrato/catalogo-qr.contract.json
+component: resources/js/Pages/ProductCatalogue/CatalogueQr.tsx
+related_prototype: prototipo-ui/cowork/Wagner/catalogo-qr-page.jsx
+related_contrato: governance/design/contracts/catalogo-qr.contract.json
 related_casos: catalogo-qr.casos.md
 owner: wagner
 status: draft
