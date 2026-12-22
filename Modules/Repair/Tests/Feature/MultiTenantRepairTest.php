@@ -13,13 +13,19 @@ use Modules\Repair\Services\KanbanProductionService;
  * MultiTenantRepairTest — isolamento cross-tenant Tier 0 IRREVOGÁVEL.
  *
  * Cobre Repair (JobSheet + RepairStatus + KanbanProductionService) garantindo
- * que biz=1 (Wagner sandbox) nunca vê dado de biz=99 (tenant sintético).
+ * que a empresa 98 (fictícia) nunca vê dado da 99 (fictícia) — ADR 0358.
  *
- * NUNCA usar biz=4 (ROTA LIVRE cliente real) — ADR 0101.
+ * As consultas NÃO filtram `business_id` à mão: quem filtra é o global scope
+ * `ScopeByBusiness` (trait HasBusinessScope), com sessão da 98 e um usuário
+ * autenticado. Antes (auditoria 2026-12-22) cada assert fazia `where('business_id', 1)`
+ * e dava verde mesmo sem o scope — media o SQL que o próprio teste escrevia.
+ * Prova: com o ScopeByBusiness removido dos dois models, os 5 casos ficam vermelhos.
+ *
+ * NUNCA usar biz=4 (ROTA LIVRE cliente real) nem biz=1 (empresa real) — ADR 0358.
  *
  * Refs:
  *   - ADR 0093 (Multi-tenant Tier 0)
- *   - ADR 0101 (Tests biz=1 nunca cliente)
+ *   - ADR 0358 (tenants de teste 98 e 99)
  *   - memory/proibicoes.md §"Multi-tenant Tier 0 IRREVOGÁVEL"
  */
 
@@ -71,7 +77,30 @@ beforeEach(function () {
         $t->decimal('estimated_cost', 12, 2)->nullable();
         $t->timestamps();
     });
+
+    // Contexto da empresa 98: sessão + usuário autenticado. O ScopeByBusiness só filtra
+    // com auth()->check() e session('user.business_id'). O usuário é um Model sem `can()`
+    // (o activity log exige Model como causer; sem Authorizable, o scope usa o ramo
+    // comum, sem o OR business_id NULL do superadmin) e não é gravado no banco.
+    session(['user.business_id' => 98]);
+    $usuario = new class extends \Illuminate\Database\Eloquent\Model implements \Illuminate\Contracts\Auth\Authenticatable
+    {
+        use \Illuminate\Auth\Authenticatable;
+    };
+    $usuario->id = 980001;
+    auth()->setUser($usuario);
 });
+
+/** Grava ignorando o scope: o arranjo põe dado nas DUAS empresas. */
+function mtrCriarOs(int $biz, string $numero): JobSheet
+{
+    return JobSheet::withoutGlobalScopes()->create(['business_id' => $biz, 'job_sheet_no' => $numero, 'status_id' => null]); // SUPERADMIN: arranjo do teste grava nas duas empresas
+}
+
+function mtrCriarStatus(int $biz, string $nome, int $ordem, bool $pronto = false): RepairStatus
+{
+    return RepairStatus::withoutGlobalScopes()->create(['business_id' => $biz, 'name' => $nome, 'sort_order' => $ordem, 'is_completed_status' => $pronto]); // SUPERADMIN: arranjo do teste grava nas duas empresas
+}
 
 afterEach(function () {
     // afterEach roda MESMO em teste pulado (PHPUnit 12: tearDown gated só por
@@ -86,73 +115,56 @@ afterEach(function () {
     }
 });
 
-test('JobSheet biz=1 não vaza pra query biz=99 (cross-tenant scope)', function () {
-    JobSheet::create(['business_id' => 1, 'job_sheet_no' => 'OS-W-001', 'status_id' => null]);
-    JobSheet::create(['business_id' => 1, 'job_sheet_no' => 'OS-W-002', 'status_id' => null]);
-    JobSheet::create(['business_id' => 99, 'job_sheet_no' => 'OS-X-999', 'status_id' => null]);
+test('JobSheet da 99 não aparece para a sessão da 98 (global scope, com controle positivo)', function () {
+    mtrCriarOs(98, 'OS-A-001');
+    mtrCriarOs(98, 'OS-A-002');
+    mtrCriarOs(99, 'OS-X-999');
 
-    $biz1 = JobSheet::where('business_id', 1)->get();
-    $biz99 = JobSheet::where('business_id', 99)->get();
+    // Controle: as 3 existem no banco.
+    expect(JobSheet::withoutGlobalScopes()->count())->toBe(3); // SUPERADMIN: controle do arranjo
 
-    expect($biz1)->toHaveCount(2);
-    expect($biz99)->toHaveCount(1);
-    expect($biz1->pluck('job_sheet_no')->toArray())
-        ->toBe(['OS-W-001', 'OS-W-002'])
-        ->not->toContain('OS-X-999');
+    // Sem filtro manual: só o scope separa.
+    $vistas = JobSheet::orderBy('job_sheet_no')->pluck('job_sheet_no')->all();
+    expect($vistas)->toBe(['OS-A-001', 'OS-A-002']);
 });
 
-test('RepairStatus biz=1 e biz=99 são independentes (mesmo sort_order, IDs distintos)', function () {
-    $sBiz1 = RepairStatus::create(['business_id' => 1, 'name' => 'Recepção', 'sort_order' => 1]);
-    $sBiz99 = RepairStatus::create(['business_id' => 99, 'name' => 'Recepção', 'sort_order' => 1]);
+test('RepairStatus da 99 não aparece para a sessão da 98 (mesmo nome e ordem)', function () {
+    $s98 = mtrCriarStatus(98, 'Recepção', 1);
+    mtrCriarStatus(99, 'Recepção', 1);
 
-    expect(RepairStatus::where('business_id', 1)->count())->toBe(1);
-    expect(RepairStatus::where('business_id', 99)->count())->toBe(1);
-    expect($sBiz1->id)->not->toBe($sBiz99->id);
+    $vistos = RepairStatus::pluck('id')->all();
+    expect($vistos)->toBe([$s98->id]);
 });
 
-test('KanbanProductionService respeita scope ao receber Collection scopada por biz', function () {
-    RepairStatus::create(['business_id' => 1, 'name' => 'Recepção', 'sort_order' => 1, 'is_completed_status' => false]);
-    RepairStatus::create(['business_id' => 1, 'name' => 'Pronto', 'sort_order' => 99, 'is_completed_status' => true]);
+test('KanbanProductionService recebe só os status da 98 vindos do scope', function () {
+    mtrCriarStatus(98, 'Recepção', 1);
+    mtrCriarStatus(98, 'Pronto', 99, true);
+    mtrCriarStatus(99, 'Triagem', 1);
+    mtrCriarStatus(99, 'Aprovado', 2);
+    mtrCriarStatus(99, 'Entregue', 3, true);
 
-    // biz=99 com 4 statuses — não deve ser misturado.
-    RepairStatus::create(['business_id' => 99, 'name' => 'Triagem', 'sort_order' => 1, 'is_completed_status' => false]);
-    RepairStatus::create(['business_id' => 99, 'name' => 'Aprovado', 'sort_order' => 2, 'is_completed_status' => false]);
-    RepairStatus::create(['business_id' => 99, 'name' => 'Entregue', 'sort_order' => 3, 'is_completed_status' => true]);
+    $statuses = RepairStatus::orderBy('sort_order')->get();
+    $map = (new KanbanProductionService())->mapStatusesToColumns($statuses);
 
-    $statusesBiz1 = RepairStatus::where('business_id', 1)->orderBy('sort_order')->get();
-    $service = new KanbanProductionService();
-    $map = $service->mapStatusesToColumns($statusesBiz1);
-
-    // Map só contém IDs de biz=1.
-    $biz1Ids = $statusesBiz1->pluck('id')->toArray();
-    expect(array_keys($map))->toEqualCanonicalizing($biz1Ids);
-
-    // Pronto bate.
-    $prontoBiz1 = $statusesBiz1->where('is_completed_status', true)->first();
-    expect($map[$prontoBiz1->id])->toBe('pronto');
+    expect(count($map))->toBe(2);
+    $pronto98 = RepairStatus::where('name', 'Pronto')->first();
+    expect($pronto98)->not->toBeNull();
+    expect($map[$pronto98->id])->toBe('pronto');
 });
 
-test('drag-and-drop move() bloqueia OS de outro tenant (find scopado)', function () {
-    JobSheet::create(['business_id' => 1, 'job_sheet_no' => 'OS-W-100', 'status_id' => null]);
-    $jsBiz99 = JobSheet::create(['business_id' => 99, 'job_sheet_no' => 'OS-X-999', 'status_id' => null]);
+test('find() por id da 99 com sessão da 98 devolve null (com controle positivo)', function () {
+    $js98 = mtrCriarOs(98, 'OS-A-100');
+    $js99 = mtrCriarOs(99, 'OS-X-999');
 
-    // Simula query do Controller (where business_id antes do find).
-    $jobSheetEncontrado = JobSheet::where('business_id', 1)->find($jsBiz99->id);
-
-    expect($jobSheetEncontrado)->toBeNull(); // tenant errado → null, NUNCA carrega
+    expect(JobSheet::find($js98->id))->not->toBeNull();
+    expect(JobSheet::find($js99->id))->toBeNull();
 });
 
-test('findStatusForColumn não usa statuses de outro tenant (entrada já filtrada)', function () {
-    // biz=1 sem nenhum status Pronto cadastrado.
-    RepairStatus::create(['business_id' => 1, 'name' => 'Triagem', 'sort_order' => 1, 'is_completed_status' => false]);
+test('findStatusForColumn não acha o Pronto da 99 quando a 98 não tem', function () {
+    mtrCriarStatus(98, 'Triagem', 1);
+    mtrCriarStatus(99, 'Pronto', 99, true);
 
-    // biz=99 tem Pronto — não pode vazar pra busca biz=1.
-    RepairStatus::create(['business_id' => 99, 'name' => 'Pronto', 'sort_order' => 99, 'is_completed_status' => true]);
-
-    $statusesBiz1 = RepairStatus::where('business_id', 1)->orderBy('sort_order')->get();
-    $service = new KanbanProductionService();
-
-    $result = $service->findStatusForColumn($statusesBiz1, 'pronto');
-
-    expect($result)->toBeNull(); // biz=1 não tem Pronto, busca não pode pegar o de biz=99
+    $statuses = RepairStatus::orderBy('sort_order')->get();
+    expect($statuses)->toHaveCount(1);
+    expect((new KanbanProductionService())->findStatusForColumn($statuses, 'pronto'))->toBeNull();
 });
