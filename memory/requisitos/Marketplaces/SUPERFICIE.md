@@ -97,9 +97,9 @@ module: Marketplaces
 
 - [Pedidos.casos.md](../../../resources/js/Pages/Marketplaces/Pedidos.casos.md)
 
-## Testes (Pest) — 12
+## Testes (Pest) — 13
 
-- 12 em [Modules/Marketplaces/Tests/Feature/](../../../Modules/Marketplaces/Tests/Feature)
+- 13 em [Modules/Marketplaces/Tests/Feature/](../../../Modules/Marketplaces/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 5
