@@ -9,13 +9,14 @@
 // Âncora de design: prototipo-ui/cowork/Wagner/superadmin-page.jsx → ViewPacotes() (L1176)
 // RUNBOOK: memory/requisitos/Superadmin/RUNBOOK-pacotes.md
 //
-// Cards e não tabela, como o F1 desenha: um pacote tem 4 limites, 3 flags de visibilidade, uma
-// lista de módulos e uma contagem de assinantes. Em tabela isso vira 12 colunas, e o Blade
-// resolvia escondendo metade.
+// LISTA e não cards ([W] 2026-12-22): a grade de cards supunha meia dúzia de pacotes, e a produção
+// tem 87, dos quais 81 são contratos de um cliente só. A lista separa os dois, junta os contratos
+// iguais numa linha e deixa os módulos para o detalhe e para a comparação. Nenhum pacote some:
+// os 87 seguem alcançáveis, sem paginar.
 //
 // A regra que esta tela não pode errar: `0` em qualquer limite significa SEM TETO, não "zero
-// permitido" (é o COMMENT da coluna no UltimatePOS). Por isso o backend manda NÚMERO e quem
-// escreve "ilimitado" é aqui — a decisão precisa do valor e do vocabulário PT-BR juntos.
+// permitido" (é o COMMENT da coluna no UltimatePOS). O backend manda NÚMERO e quem escreve
+// "ilimitado" é a tela (`_components/pacote.ts`).
 //
 // Criar e editar pacote (thread Superadmin 03) é drawer da grade, ESTADO da tela:
 // `?pacote=novo` ou `?pacote=<id>`. Ele escreve `price` — a regra mestre de valor está no
@@ -23,36 +24,20 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
-import { Badge } from '@/Components/ui/badge';
+import { Search } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
 import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import { plural } from '../_components/assinatura';
+import { casa, ehContrato, type Pacote } from './_components/pacote';
+import { Comparar, Detalhe, Lista } from './_components/Visoes';
 import { PacoteForm, PacoteFormEsqueleto, PacoteNaoEncontrado, type FormPacote } from './_components/PacoteForm';
-
-interface Pacote {
-  id: number;
-  nome: string;
-  descricao: string;
-  preco: number;
-  intervalo: string;
-  intervalo_count: number;
-  trial_dias: number;
-  /** Os 4 limites vêm CRUS. `0` = ilimitado — ver `limite()` abaixo. */
-  locais: number;
-  usuarios: number;
-  produtos: number;
-  faturas: number;
-  ativo: boolean;
-  privado: boolean;
-  avulso: boolean;
-  modulos: string[];
-  assinantes: number;
-}
 
 interface Props {
   pacotes?: Pacote[];
@@ -63,43 +48,16 @@ interface Props {
 
 const ROTA = '/superadmin/packages';
 
-// Formatador de moeda: o VALOR vem do payload, sempre. Não existe literal monetário neste
-// arquivo — Tier 0 (memory/proibicoes.md).
-const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const FILTROS = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'pacotes', label: 'Pacotes' },
+  { value: 'contratos', label: 'Contratos' },
+];
 
-/**
- * Plural do intervalo por MAPA explícito, nunca concatenando "s".
- *
- * "mês" + "s" dá "mêss"; "mêses" (o erro comum) não existe em português. O F1 §2 cobra isso
- * nominalmente, e um mapa de 4 entradas é mais barato que a regra geral.
- */
-const PLURAL_INTERVALO: Record<string, string> = {
-  months: 'meses',
-  years: 'anos',
-  days: 'dias',
-};
-
-const INTERVALO_SINGULAR: Record<string, string> = {
-  months: 'mês',
-  years: 'ano',
-  days: 'dia',
-};
-
-function ciclo(n: number, intervalo: string): string {
-  if (n === 1) return INTERVALO_SINGULAR[intervalo] ?? intervalo;
-  return `${n} ${PLURAL_INTERVALO[intervalo] ?? intervalo}`;
-}
-
-/**
- * `0` = ILIMITADO. É a convenção do UltimatePOS, escrita no COMMENT da própria coluna
- * (`location_count … '0 = infinite option.'`).
- *
- * Desenhar `0 locais` seria dizer o oposto do que o dado significa — e é exatamente a leitura
- * que qualquer pessoa faria sem esta função. Ela existe pra que a regra tenha um lugar só.
- */
-function limite(n: number, sing: string, plur: string, ilimitado: string): string {
-  return n === 0 ? ilimitado : plural(n, sing, plur);
-}
+const VISTAS = [
+  { value: 'lista', label: 'Lista' },
+  { value: 'comparar', label: 'Comparar módulos' },
+];
 
 function PacotesIndex({ pacotes, editando, formPacote }: Props) {
   const abrir = (alvo: 'novo' | number) =>
@@ -115,7 +73,7 @@ function PacotesIndex({ pacotes, editando, formPacote }: Props) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const alvo = (e.target as HTMLElement)?.tagName;
-      if (alvo === 'INPUT' || alvo === 'TEXTAREA' || alvo === 'SELECT' || e.metaKey || e.ctrlKey) return;
+      if (alvo === 'INPUT' || alvo === 'TEXTAREA' || alvo === 'SELECT' || e.metaKey || e.ctrlKey || document.querySelector('[role="dialog"]')) return;
       if (e.key === 'n') {
         e.preventDefault();
         acoes.current.abrir('novo');
@@ -149,7 +107,7 @@ function PacotesIndex({ pacotes, editando, formPacote }: Props) {
 
       <div className="px-6 pt-4" data-contract="superadmin.pacotes.grid">
         <Deferred data="pacotes" fallback={<GridEsqueleto />}>
-          <Grid pacotes={pacotes} onEditar={(id) => abrir(id)} />
+          <Grade pacotes={pacotes} onEditar={(id) => abrir(id)} />
         </Deferred>
       </div>
 
@@ -170,97 +128,85 @@ function PacotesIndex({ pacotes, editando, formPacote }: Props) {
 
 function GridEsqueleto() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Skeleton key={i} className="h-72 w-full" />
-      ))}
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-80 w-full" />
+      <Skeleton className="h-60 w-full" />
     </div>
   );
 }
 
-function Grid({ pacotes, onEditar }: { pacotes?: Pacote[]; onEditar: (id: number) => void }) {
-  const lista = pacotes ?? [];
+function Vazio({ titulo, descricao }: { titulo: string; descricao: string }) {
+  return (
+    <Card>
+      <CardContent className="p-0">
+        <EmptyState title={titulo} description={descricao} />
+      </CardContent>
+    </Card>
+  );
+}
 
+function Grade({ pacotes, onEditar }: { pacotes?: Pacote[]; onEditar: (id: number) => void }) {
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [vista, setVista] = useState('lista');
+  const [detalhe, setDetalhe] = useState<number | null>(null);
+
+  const lista = pacotes ?? [];
   if (lista.length === 0) {
     return (
-      <Card>
-        <CardContent className="p-0">
-          <EmptyState
-            title="Nenhum pacote cadastrado"
-            description="Um pacote define preço, limites e módulos liberados. Enquanto não houver nenhum, nenhum negócio consegue assinar."
-          />
-        </CardContent>
-      </Card>
+      <Vazio
+        titulo="Nenhum pacote cadastrado"
+        descricao="Um pacote define preço, limites e módulos liberados. Enquanto não houver nenhum, nenhum negócio consegue assinar."
+      />
     );
   }
 
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {lista.map((p) => (
-        <CartaoPacote key={p.id} pacote={p} onEditar={onEditar} />
-      ))}
-    </div>
-  );
-}
+  const totalContratos = lista.filter(ehContrato).length;
+  const achados = lista.filter((p) => casa(p, busca));
+  const soPacotes = filtro === 'contratos' ? [] : achados.filter((p) => !ehContrato(p));
+  const contratos = filtro === 'pacotes' ? [] : achados.filter(ehContrato);
 
-function CartaoPacote({ pacote: p, onEditar }: { pacote: Pacote; onEditar: (id: number) => void }) {
   return (
-    <Card className={p.ativo ? undefined : 'opacity-60'}>
-      <CardContent className="flex h-full flex-col gap-3 p-4">
-        <header className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate font-medium">{p.nome}</h3>
-            <div className="flex flex-wrap gap-1 pt-1">
-              {p.privado && <Badge variant="outline">privado</Badge>}
-              {p.avulso && <Badge variant="outline">avulso</Badge>}
-              <Badge variant={p.ativo ? 'default' : 'secondary'}>{p.ativo ? 'ativo' : 'inativo'}</Badge>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" className="h-7 shrink-0 text-[11px]" onClick={() => onEditar(p.id)} aria-label={`Editar o pacote ${p.nome}`}>
-            Editar
-          </Button>
-        </header>
-
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-semibold tabular-nums">
-            {p.preco === 0 ? 'Grátis' : moeda.format(p.preco)}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {p.preco === 0 ? 'por' : '/'} {ciclo(p.intervalo_count, p.intervalo)}
-          </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[240px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            aria-label="Buscar pacote"
+            placeholder="Buscar pacote, cliente ou módulo"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="h-9 w-full"
+            style={{ paddingLeft: 36 }}
+          />
         </div>
+        <Segmented aria-label="Mostrar" value={filtro} onValueChange={setFiltro} options={FILTROS} />
+        <Segmented aria-label="Vista" value={vista} onValueChange={setVista} options={VISTAS} />
+      </div>
+      <p className="text-xs text-muted-foreground" role="status">
+        {busca.trim() !== '' && `${soPacotes.length + contratos.length} de `}
+        {plural(lista.length - totalContratos, 'pacote', 'pacotes')} e {plural(totalContratos, 'contrato de cliente', 'contratos de cliente')}
+      </p>
 
-        {/*
-          "0 = ilimitado" — a linha que a tela não pode errar. Ver `limite()` e o charter
-          §Anti-hooks: desenhar `0 locais` inverte o sentido do dado.
-        */}
-        <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <li>{limite(p.locais, 'local', 'locais', 'locais ilimitados')}</li>
-          <li>{limite(p.usuarios, 'usuário', 'usuários', 'usuários ilimitados')}</li>
-          <li>{limite(p.produtos, 'produto', 'produtos', 'produtos ilimitados')}</li>
-          <li>{limite(p.faturas, 'fatura', 'faturas', 'faturas ilimitadas')}</li>
-          {p.trial_dias > 0 && <li>{plural(p.trial_dias, 'dia de teste', 'dias de teste')}</li>}
-        </ul>
+      {soPacotes.length + contratos.length === 0 ? (
+        <Vazio titulo="Nada encontrado" descricao="Nenhum pacote com essa busca e esse filtro. Limpe a busca ou escolha Todos." />
+      ) : vista === 'lista' ? (
+        <Lista pacotes={soPacotes} contratos={contratos} buscando={busca.trim() !== ''} onAbrir={setDetalhe} />
+      ) : (
+        <Comparar pacotes={soPacotes} contratos={contratos} />
+      )}
 
-        {/* Pacote sem módulo liberado: a seção SOME, não fica um bloco vazio. */}
-        {p.modulos.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {p.modulos.map((m) => (
-              <Badge key={m} variant="secondary" className="font-normal">
-                {m}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        <footer className="mt-auto flex flex-col gap-1 border-t pt-3">
-          {p.descricao && <p className="text-[11px] text-muted-foreground">{p.descricao}</p>}
-          <span className="text-[11px] font-medium tabular-nums">
-            {plural(p.assinantes, 'assinante', 'assinantes')}
-          </span>
-        </footer>
-      </CardContent>
-    </Card>
+      <Detalhe
+        p={lista.find((p) => p.id === detalhe) ?? null}
+        onFechar={() => setDetalhe(null)}
+        onEditar={(id) => {
+          setDetalhe(null);
+          onEditar(id);
+        }}
+      />
+    </div>
   );
 }
 

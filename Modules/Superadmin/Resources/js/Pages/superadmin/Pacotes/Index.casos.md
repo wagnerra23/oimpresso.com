@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela onde `0` significa o CONTRÁRIO do que parece — zero é "sem teto", não "nenhum". Sem caso travando isso, a próxima sessão "simplifica" a renderização e a grade comercial passa a dizer o oposto do contrato. E é a tela vizinha da vitrine pública `/pricing`: unificar as duas consultas expõe pacote privado ao mundo.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
+revalidacao_2026_12_22_lista: "A grade de cards virou lista agrupada com busca, comparação de módulos e painel de detalhe ([W] 2026-12-22). UC-SAPAC-01..12 não mudam de veredito: o catálogo segue completo e sem escrita, e o payload só ganhou `modulo_chaves`. O que é novo está nos UC-SAPAC-13..16, medidos no render por `tests/js/superadmin-pacotes-lista.test.tsx`."
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_10_05: "O `.tsx` mudou na thread Superadmin 03: a grade ganhou o botão Novo pacote, Editar em cada card e o drawer de formulário, e o cabeçalho migrou para o PageHeader canon. Os UC-SAPAC-01..08 não mudam de veredito — a leitura da grade é a mesma, e abrir a tela segue sem escrever (UC-08). O que a thread acrescenta está nos UC-SAPAC-09..11, novos e com teste."
 nota_data: "O trio nasceu em 20/08, mas o PR foi RECRIADO do main fresco em 21/08 (o #6066 ficou irreconciliável depois do squash do #6064). O commit do `.tsx` é de 21/08, então o G-6 compara contra esta data — não há re-execução a declarar, o conteúdo é o mesmo do dia anterior."
@@ -99,7 +100,7 @@ Status: 🧪
 ## UC-SAPAC-06 · Assinantes é contagem real, e histórica · `should`
 
 **Dado** um pacote com assinatura já **vencida** apontando pra ele
-**Quando** o card é montado
+**Quando** a grade é montada
 **Então** essa assinatura **conta** em `assinantes`.
 
 > A contagem existe pra responder "dá pra excluir este pacote?". Contar só vigentes diria que
@@ -113,7 +114,8 @@ Status: 🧪
 
 **Dado** um pacote com uma permissão de módulo ligada em `custom_permissions`
 **Quando** o payload é montado
-**Então** `modulos` traz o **rótulo** do módulo, e chaves desligadas não aparecem.
+**Então** `modulos` traz o **rótulo** do módulo, `modulo_chaves` traz a chave de cada um na mesma
+ordem, e chaves desligadas não aparecem.
 
 Status: 🧪
 
@@ -181,11 +183,65 @@ Status: 🧪
 
 ---
 
+## UC-SAPAC-13 · Pacote e contrato de cliente ficam separados · `must`
+
+**Dado** pacotes de uso geral e contratos de um cliente só (nome `Contrato <razão social>`, criados
+pelo registro do Office)
+**Quando** abro a lista
+**Então** cada grupo tem a sua seção, com a contagem de cada um no topo.
+**E dado** dois ou mais contratos com os mesmos módulos, limites, preço, ciclo, teste e visibilidade,
+eles viram **uma** linha ("N contratos iguais") que soma as assinaturas e abre a lista de clientes.
+**E dado** um contrato que difere em qualquer um desses itens, ele tem a própria linha.
+
+> Medido em produção em 2026-12-22: 87 pacotes, 81 deles contratos, 77 idênticos. Em cards, a tela
+> repetia o mesmo cartão 77 vezes.
+
+Status: 🧪
+
+---
+
+## UC-SAPAC-14 · A busca acha por pacote, cliente ou módulo · `must`
+
+**Dado** o texto digitado sem acento e em qualquer caixa
+**Quando** ele casa com nome, descrição ou módulo liberado
+**Então** só esses pacotes ficam na tela, e o grupo de contratos iguais já aparece aberto.
+**E dado** nenhum resultado, a tela diz "Nada encontrado" e como sair.
+
+Status: 🧪
+
+---
+
+## UC-SAPAC-15 · Comparar mostra que módulo cada pacote libera · `should`
+
+**Dado** a vista "Comparar módulos"
+**Quando** olho a tabela
+**Então** há uma coluna por pacote (contratos iguais dividem uma) e uma linha por módulo, separadas
+por área, com "liberado" ou "não liberado" legível também por leitor de tela.
+**E dado** "Só diferenças" ligado, somem os módulos que todos os pacotes mostrados liberam.
+
+Status: 🧪
+
+---
+
+## UC-SAPAC-16 · O detalhe mostra o pacote inteiro e leva à edição · `must`
+
+**Dado** uma linha da lista
+**Quando** clico nela
+**Então** o painel mostra preço e ciclo, os 4 limites por extenso ("produtos ilimitados" quando é
+`0`), dias de teste, assinaturas, visibilidade e os módulos por área.
+**E quando** clico em Editar pacote, o painel fecha e abre o formulário do UC-SAPAC-10.
+
+> Chave gravada que nenhum módulo instalado declara aparece em "Sem nome no sistema", em vez de sumir.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos (do F1 §2)
 
 - **DQE:** 1 pacote sem assinante · 1 pacote inativo · 1 pacote privado · 1 com limite `0`.
 - **Borda:** catálogo vazio (vazio explica o que é um pacote); nome de pacote longo (elipse);
-  pacote sem módulo liberado (a seção some, não fica vazia).
-- **Plural PT-BR:** 1 local / 2 locais · 1 assinante / 2 assinantes · 6 meses (nunca "mêses").
+  pacote sem módulo liberado (a linha e o detalhe avisam "Nenhum módulo").
+- **Plural PT-BR:** 1 local / 2 locais · 1 módulo / 2 módulos · 6 meses (nunca "mêses").
 - **Mono nunca quebra:** valor, contadores.
 - **Permissão:** admin de negócio 403; superadmin 200 (UC-SAPAC-02).
