@@ -2750,7 +2750,7 @@ class ProductController extends Controller
     ];
 
     /**
-     * UC-PCAD-36: recusa número mal formado nos preços e no alerta de estoque, em vez de gravar só
+     * UC-PCAD-39: recusa número mal formado nos preços e no alerta de estoque, em vez de gravar só
      * um pedaço dele. O `num_uf` lê "12,3,4" como 12 e "1,234.56" como 1,23456 sem avisar.
      *
      * Aceita o que a tela e o Blade mandam: vírgula decimal com ou sem milhar ("1.234,56", "1234,56"),

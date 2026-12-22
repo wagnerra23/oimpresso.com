@@ -325,8 +325,8 @@ it('UC-PEDIT-04 · custo fracionário com ponto NÃO infla ×100k no update', fu
     );
 });
 
-// UC-PCAD-36 no Editar: o mesmo número mal formado é recusado e o preço gravado não muda.
-it('UC-PCAD-36 · editar com preço 12,3,4 é recusado e o preço gravado fica como estava', function () {
+// UC-PCAD-39 no Editar: o mesmo número mal formado é recusado e o preço gravado não muda.
+it('UC-PCAD-39 · editar com preço 12,3,4 é recusado e o preço gravado fica como estava', function () {
     $bizId = (int) $this->business->id;
     $p = EstoqueFixture::singleProduct($bizId);
     $produto = \App\Product::findOrFail($p->productId);

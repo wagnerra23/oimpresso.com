@@ -140,7 +140,7 @@ authority: generated
 | UC-PCAD-32 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-33 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-34 | Create | 🧪 aguarda veredito da lane |
-| UC-PCAD-36 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-39 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |
