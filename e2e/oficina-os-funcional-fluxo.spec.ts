@@ -85,7 +85,8 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
 
     // Drawer rico aberto — seções canônicas do charter visíveis.
     const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Fotos & Laudo')).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: /Vistoria e fotos/ })).toBeVisible();
+    await drawer.getByRole('tab', { name: /Vistoria e fotos/ }).click();
 
     // ── 4. Vistoria DVI com semáforo 1-toque (OS-V2-2) ─────────────────────────
     await drawer.getByRole('button', { name: /Adicionar primeiro item|^Item$/ }).first().click();
@@ -114,52 +115,34 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     ).toBeVisible({ timeout: 30_000 });
 
     // ── 6. Pedir aprovação do cliente (OS-V2-3 — gate hero) ────────────────────
+    await drawer.getByRole('tab', { name: 'Aprovação' }).click();
     await drawer.getByRole('button', { name: /Pedir aprovação/i }).click();
-    // .first(): o estado pending pinta 2 elementos (badge do header + barra do gate).
     await expect(drawer.getByText(/Aguardando aprovação/i).first()).toBeVisible({ timeout: 15_000 });
 
     // ── 7. Executar: avançar a etapa pelo gate (checklist ou override) ─────────
-    // Caminho feliz: CTA "Avançar p/ …" habilitado. Checklist bloqueando (ex.: aprovação
-    // pendente — o cliente aprova por WhatsApp fora desta tela): override de responsável,
+    // Caminho feliz: o botão da ação (os-avancar-etapa) habilitado. Conferência travando (ex.:
+    // aprovação pendente — o cliente aprova fora desta tela): override de responsável,
     // registrado na trilha (contrato do ServiceOrderStageGate).
-    // OS recém-criada ainda não está no pipeline FSM (run 27274647985): Larissa inicia
-    // o rastreio primeiro ("Iniciar pipeline FSM") e só então o gate oferece o avanço.
-    // O painel FSM re-monta após o pedido de aprovação (refetch) — isVisible() sem wait
-    // caía na janela de loading e pulava o clique (run 27275373607, zero POST no serve.log).
-    // "Avançar p/ “X”" é TEXTO indicador do StageGate; o BOTÃO chama pelo label da ação
-    // (ex.: "Iniciar diagnóstico" — run 27276890378). Extraímos o label do indicador.
-    const iniciarFsm = drawer.getByRole('button', { name: /Iniciar pipeline FSM/i });
-    const avancarHint = drawer.getByText(/Avançar p\//).first();
+    // OS recém-criada ainda não entrou no fluxo: Larissa clica "Iniciar o fluxo" e só então o
+    // próximo passo oferece o avanço. Esperamos um dos três: isVisible() sem espera caía na
+    // janela de carregamento e pulava o clique (run 27275373607).
+    const iniciar = drawer.getByRole('button', { name: 'Iniciar o fluxo' });
+    const avancar = drawer.getByTestId('os-avancar-etapa');
     const override = drawer.getByRole('button', { name: /Avançar mesmo assim/i });
-    await expect(
-      iniciarFsm.or(avancarHint).or(override).first(),
-      'painel FSM deve carregar (Iniciar pipeline OU gate de avanço)',
-    ).toBeVisible({ timeout: 30_000 });
-    if (await iniciarFsm.isVisible()) {
-      await iniciarFsm.click();
-      await expect(
-        avancarHint.or(override).first(),
-        'após iniciar o pipeline, o gate deve oferecer Avançar ou o override de responsável',
-      ).toBeVisible({ timeout: 30_000 });
+    await expect(iniciar.or(avancar).first(), 'o próximo passo deve carregar').toBeVisible({ timeout: 30_000 });
+    if (await iniciar.isVisible()) {
+      await iniciar.click();
+      await expect(avancar, 'depois de iniciar, o próximo passo oferece a ação da etapa').toBeVisible({ timeout: 30_000 });
     }
-    const hintText = (await avancarHint.isVisible()) ? await avancarHint.textContent() : null;
-    const acaoLabel = hintText?.match(/Avançar p\/\s*[“"]?(.+?)[”"]?\s*$/)?.[1] ?? null;
-    const acaoBtn = acaoLabel ? drawer.getByRole('button', { name: acaoLabel }).first() : null;
-    if (acaoBtn && (await acaoBtn.isEnabled().catch(() => false))) {
-      await acaoBtn.click();
-    } else {
-      await override.click();
-    }
-    // StageGate toast: "Etapa avançada." · FsmActionPanel: "Transição aplicada: …"
-    await expect(
-      page.getByText(/Etapa avançada|Transição aplicada/i).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    await (await avancar.isEnabled() ? avancar : override).click();
+    await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 15_000 });
 
-    // Timeline auditável (OS-V2-4) registra a transição (quem · quando · de→pra).
-    await expect(drawer.getByText('Linha do tempo')).toBeVisible();
+    // Histórico (OS-V2-4) registra a transição (quem · quando · de→para).
+    await drawer.getByRole('tab', { name: 'Histórico' }).click();
+    await expect(drawer.getByRole('list', { name: 'Histórico da OS' }).getByRole('listitem').first()).toBeVisible({ timeout: 15_000 });
 
     // ── 8. Imprimir A4 (iframe oculto + print pelo parent) ─────────────────────
-    await drawer.getByRole('button', { name: /Imprimir OS/i }).click();
+    await drawer.getByRole('button', { name: 'Imprimir' }).click();
     await expect(page.locator('#service-order-print-iframe')).toBeAttached({ timeout: 15_000 });
     await expect(page.getByText(/Falha ao gerar impressão/i)).toHaveCount(0);
   });

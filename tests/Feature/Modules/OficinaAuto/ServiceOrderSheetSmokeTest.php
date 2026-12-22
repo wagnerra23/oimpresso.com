@@ -16,9 +16,9 @@ declare(strict_types=1);
  *   5. **CRÍTICO** useMemo/useCallback presentes nos handlers descendentes
  *      — anti-regressão re-render loop bug PR #717 SaleSheet/FsmActionPanel
  *   6. Drawer plugado em Vehicles + ServiceOrders Index
- *   7. PT-BR copy canônica (Pipeline FSM, Confirmar, Motivo, Em breve)
+ *   7. PT-BR copy canônica (Iniciar o fluxo, Confirmar, Motivo)
  *
- * @see resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderSheet.tsx
+ * @see resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx
  * @see resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderFsmActionPanel.tsx
  * @see resources/js/Pages/Sells/_components/SaleSheet.tsx (pattern referência canônica)
  * @see memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md
@@ -78,10 +78,10 @@ it('Drawer único renderiza side="right" (drawer direita pattern Sells)', functi
     expect($src)->toMatch('/side="right"/');
 });
 
-it('Drawer único inclui ServiceOrderFsmActionPanel (Pipeline FSM section)', function () {
+it('Drawer único inclui o próximo passo e as demais ações da etapa', function () {
     $src = readFileSOS(SHEET_PATH);
-    expect($src)->toContain('ServiceOrderFsmActionPanel');
-    expect($src)->toContain('Pipeline FSM');
+    expect($src)->toContain('<ServiceOrderStageGate');
+    expect($src)->toContain('<ServiceOrderFsmActionPanel');
 });
 
 it('Drawer único usa useCallback no handler FSM (estabilizar identidade — lição PR #717)', function () {
@@ -93,12 +93,13 @@ it('Drawer único usa useCallback no handler FSM (estabilizar identidade — li�
 
 it('Drawer único renderiza as seções canônicas do reparo (RichSheet · ADR 0265)', function () {
     $src = readFileSOS(SHEET_PATH);
-    // Seções do drawer rico (vocabulário de REPARO — locação erradicada ADR 0265).
-    expect($src)->toContain('Observação');
-    expect($src)->toContain('Vistoria Digital');
-    expect($src)->toContain('Peças & Mão de obra');
-    expect($src)->toContain('Pipeline FSM');
-    expect($src)->toContain('Linha do tempo');
+    // Quatro abas (forma aprovada [W] 2026-12-22), vocabulário de REPARO (ADR 0265).
+    foreach (["label: 'Serviço'", "label: 'Vistoria e fotos'", "'Aprovação e cobrança' : 'Aprovação'", "label: 'Histórico'"] as $aba) {
+        expect(str_contains($src, $aba))->toBeTrue("aba ausente: {$aba}");
+    }
+    foreach (['<PecasEServicos', '<DviInlineEditor', '<LaudoPhotoSection', '<AbaAprovacao', '<ServiceOrderTimeline'] as $parte) {
+        expect(str_contains($src, $parte))->toBeTrue("parte ausente: {$parte}");
+    }
 });
 
 it('Drawer único NÃO usa vocabulário de locação (caçamba/Locação — erradicado ADR 0265)', function () {
@@ -129,7 +130,7 @@ it('ServiceOrderFsmActionPanel chama endpoint POST execute (Wave 7-A)', function
 it('ServiceOrderFsmActionPanel chama endpoint POST start-pipeline (Wave 7-A)', function () {
     $src = readFileSOS(PANEL_PATH);
     expect($src)->toContain('/fsm/start-pipeline');
-    expect($src)->toContain('Iniciar pipeline FSM');
+    expect($src)->toContain('Iniciar o fluxo');
 });
 
 it('ServiceOrderFsmActionPanel integra toast sonner (substitui alert() legacy)', function () {
@@ -166,17 +167,10 @@ it('ServiceOrderFsmActionPanel modal confirmação tem textarea Motivo + botões
     expect($src)->toContain('Cancelar');
 });
 
-it('ServiceOrderFsmActionPanel destaca actions críticas (variant destructive + ícone alerta)', function () {
+it('ServiceOrderFsmActionPanel pede confirmação na action crítica (botão destrutivo no diálogo)', function () {
     $src = readFileSOS(PANEL_PATH);
     expect($src)->toContain('is_critical');
     expect($src)->toContain("'destructive'");
-    expect($src)->toContain('AlertTriangle');
-});
-
-it('ServiceOrderFsmActionPanel sinaliza side_effect com ícone Zap', function () {
-    $src = readFileSOS(PANEL_PATH);
-    expect($src)->toContain('has_side_effect');
-    expect($src)->toContain('Zap');
 });
 
 // ─── Integração nas Index pages ────────────────────────────────────────────────

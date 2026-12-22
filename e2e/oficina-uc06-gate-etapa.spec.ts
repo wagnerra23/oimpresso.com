@@ -106,15 +106,16 @@ test('UC-04 · "Colunas por" oferece Etapa/Box/Mecânico (desabilitados sem cada
 });
 
 // UC-05 · abrir a OS como documento vivo — card → drawer rico com as seções canônicas.
-test('UC-05 · clicar no card abre o drawer rico (Fotos & Laudo · Linha do tempo)', async ({ page }) => {
+test('UC-05 · clicar no card abre o drawer rico (Vistoria e fotos · Histórico)', async ({ page }) => {
   const card = page
     .locator('[aria-roledescription="Card arrastável entre etapas"], [aria-roledescription="OS sem pipeline — clique pra iniciar"]')
     .first();
   test.skip((await card.count()) === 0, 'Sem card no quadro (DB sem seed biz=1) — drawer não exercitável aqui.');
   await card.click();
   const drawer = page.getByRole('dialog');
-  await expect(drawer.getByText('Fotos & Laudo')).toBeVisible({ timeout: 15_000 });
-  await expect(drawer.getByText('Linha do tempo')).toBeVisible();
+  await expect(drawer.getByRole('tab', { name: /Vistoria e fotos/ })).toBeVisible({ timeout: 15_000 });
+  await drawer.getByRole('tab', { name: 'Histórico' }).click();
+  await expect(drawer.getByRole('list', { name: 'Histórico da OS' })).toBeVisible({ timeout: 15_000 });
 });
 
 // UC-07 · cadastrar um carro que chegou — CTA "Nova OS" leva à criação de OS.

@@ -27,7 +27,7 @@ uses(Tests\TestCase::class);
  * Pattern: skip SQLite (ADR 0101).
  *
  * @see app/Http/Controllers/ServiceOrderFsmActionController.php (método actions com stages_pipeline)
- * @see resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStagePipeline.tsx
+ * @see resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/PassosDaOs.tsx
  * @see memory/sessions/2026-05-20-arte-tela-fsm-workflow.md (Gap #2)
  */
 

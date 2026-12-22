@@ -209,16 +209,16 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   await m.passo('lançar mão de obra', () => lancar(/^Mão de obra/, 'Mão de obra mecânica', '3', '120'));
 
   await m.passo('avançar etapa (pelo Quadro de OS)', async () => {
-    const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar pipeline/i });
+    const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar o fluxo/i });
     if ((await avancarNaOs.count()) === 0) {
       m.defeito('T3: a tela da OS não tem ação de avançar etapa — é preciso voltar ao Quadro e abrir o card.');
     }
-    const voltar = page.getByRole('link', { name: /Voltar/i }).first();
+    const voltar = page.getByRole('link', { name: /‹ Ordens de serviço/i }).first();
     if ((await voltar.count()) > 0 && (await voltar.isVisible())) {
       await m.clicar(voltar);
       await page.waitForLoadState('networkidle').catch(() => {});
     } else {
-      m.achado('T3: a tela da OS não mostra "Voltar" a 1280 px — o caminho de volta é o menu lateral.');
+      m.achado('T3: a tela da OS não mostra a volta para Ordens de serviço a 1280 px — o caminho de volta é o menu lateral.');
     }
     if (!/producao-oficina|board/.test(page.url())) {
       const quadro = page.getByRole('link', { name: /Pátio|Produção/i }).first();
@@ -231,21 +231,17 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
     await expect(card).toBeVisible({ timeout: 20_000 });
     await m.clicar(card);
     const drawer = page.getByRole('dialog');
-    const iniciar = drawer.getByRole('button', { name: /Iniciar pipeline FSM/i });
-    const dica = drawer.getByText(/Avançar p\//).first();
+    const iniciar = drawer.getByRole('button', { name: 'Iniciar o fluxo' });
+    const avancar = drawer.getByTestId('os-avancar-etapa');
     const override = drawer.getByRole('button', { name: /Avançar mesmo assim/i });
-    await expect(iniciar.or(dica).or(override).first()).toBeVisible({ timeout: 30_000 });
+    await expect(iniciar.or(avancar).first()).toBeVisible({ timeout: 30_000 });
     if (await iniciar.isVisible()) {
-      m.achado('T3: OS nova não entra sozinha no fluxo de etapas — é preciso clicar "Iniciar pipeline FSM".');
+      m.achado('T3: OS nova não entra sozinha no fluxo de etapas — é preciso clicar "Iniciar o fluxo".');
       await m.clicar(iniciar);
-      await expect(dica.or(override).first()).toBeVisible({ timeout: 30_000 });
+      await expect(avancar).toBeVisible({ timeout: 30_000 });
     }
-    const texto = (await dica.isVisible()) ? await dica.textContent() : null;
-    const acao = texto?.match(/Avançar p\/\s*[“"]?(.+?)[”"]?\s*$/)?.[1] ?? null;
-    const botao = acao ? drawer.getByRole('button', { name: acao }).first() : null;
-    if (botao && (await botao.isEnabled().catch(() => false))) await m.clicar(botao);
-    else await m.clicar(override);
-    await expect(page.getByText(/Etapa avançada|Transição aplicada/i).first()).toBeVisible({ timeout: 20_000 });
+    await m.clicar((await avancar.isEnabled()) ? avancar : override);
+    await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await finalizar(m);
@@ -1222,8 +1218,8 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
     await m.clicar(card());
     await m.clicar(page.getByRole('link', { name: /Abrir a folha da OS/ }));
     await expect(page.getByText(/Entregue ao cliente UX98/).first(), 'a folha não mostra a etapa de entregue').toBeVisible({ timeout: 20_000 });
-    if (await apareceu(page.getByRole('button', { name: /Iniciar pipeline FSM/ }), 5_000)) {
-      m.achado('T19: a folha da OS entregue ainda oferece "Iniciar pipeline FSM" — duas máquinas de etapa na mesma OS (a do quadro e a do pipeline).');
+    if (await apareceu(page.getByRole('button', { name: 'Iniciar o fluxo' }), 5_000)) {
+      m.achado('T19: a folha da OS entregue ainda oferece "Iniciar o fluxo" — duas máquinas de etapa na mesma OS (a do quadro e a do pipeline).');
     }
   });
 

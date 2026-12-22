@@ -55,7 +55,7 @@ export default function BoardFila({ rows, stageByCardId, onOrderChanged }: Props
       {sel ? (
         <Stack gap={0} className="min-h-0 overflow-hidden border-l border-border bg-card">
           {/* key: troca de OS recomeça o corpo do zero */}
-          <ServiceOrderRichBody key={sel.id} serviceOrderId={sel.id} enabled onOrderChanged={onOrderChanged} />
+          <ServiceOrderRichBody key={sel.id} serviceOrderId={sel.id} enabled modo="fila" onOrderChanged={onOrderChanged} />
         </Stack>
       ) : null}
     </Grid>
