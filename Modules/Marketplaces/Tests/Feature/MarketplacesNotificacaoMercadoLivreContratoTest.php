@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-MKT-006
 
+use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -13,6 +14,7 @@ use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
 use Modules\Marketplaces\Entities\WebhookRecebido;
 use Modules\Marketplaces\Jobs\ProcessarNotificacaoMercadoLivreJob;
+use Modules\Marketplaces\Services\MarketplacesAcesso;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -33,6 +35,12 @@ beforeEach(function () {
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
     $this->ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // Pacote marketplaces_module: 98 e 99 têm; cada teste pode tirar.
+    $GLOBALS['mkt_webhook_pacote'] = [$this->b98, $this->b99];
+    $fake = Mockery::mock(ModuleUtil::class)->makePartial();
+    $fake->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($biz, $perm) => $perm === MarketplacesAcesso::PACOTE && in_array((int) $biz, $GLOBALS['mkt_webhook_pacote'], true));
+    app()->instance(ModuleUtil::class, $fake);
     // SUPERADMIN: fixture grava a conta conectada da 98; a 99 tem outro vendedor.
     $this->conta98 = ContaVendedor::withoutGlobalScopes()->create([
         'business_id' => $this->b98, 'marketplace_id' => $this->ml->id, 'seller_id_external' => '7001',
@@ -111,4 +119,36 @@ it('US-MKT-006 · pedido de outro vendedor devolvido pela API não é gravado', 
     // SUPERADMIN: confere em todas as empresas.
     expect(PedidoMarketplace::withoutGlobalScopes()->where('order_id_external', '2000002')->exists())->toBeFalse()
         ->and(WebhookRecebido::withoutGlobalScopes()->where('superseded_id', $log->id)->value('processing_status'))->toBe(WebhookRecebido::FALHOU);
+});
+
+it('US-MKT-006 · o log guarda só os campos conferidos e não se diz assinado', function () {
+    Queue::fake();
+
+    $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao(['lixo' => str_repeat('x', 2000), 'sent' => ['a' => 1]]))->assertOk();
+
+    // SUPERADMIN: leitura do log recém-gravado da 98.
+    $log = WebhookRecebido::withoutGlobalScopes()->where('business_id', $this->b98)->where('resource_external', '/orders/2000001')->firstOrFail();
+    expect(array_keys((array) $log->payload))->toEqualCanonicalizing(['topic', 'resource', 'user_id', 'application_id', 'attempts'])
+        ->and($log->signature_valid)->toBeFalse();
+});
+
+it('US-MKT-006 · corpo acima do teto é recusado sem gravar nem enfileirar', function () {
+    Queue::fake();
+
+    $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao(['lixo' => str_repeat('x', 17000)]))->assertStatus(413);
+
+    // SUPERADMIN: confere que nenhuma empresa recebeu log.
+    expect(WebhookRecebido::withoutGlobalScopes()->where('resource_external', '/orders/2000001')->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('US-MKT-006 · empresa sem o pacote marketplaces_module não ganha log nem job, e a resposta é a mesma', function () {
+    Queue::fake();
+    $GLOBALS['mkt_webhook_pacote'] = [$this->b99];
+
+    $this->postJson('/webhook/marketplaces/mercado-livre', mlNotificacao())->assertOk()->assertExactJson(['ok' => true]);
+
+    // SUPERADMIN: confere em todas as empresas.
+    expect(WebhookRecebido::withoutGlobalScopes()->where('resource_external', '/orders/2000001')->count())->toBe(0);
+    Queue::assertNothingPushed();
 });
