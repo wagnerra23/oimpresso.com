@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1449,
-    "edges": 1961,
+    "nodes": 1450,
+    "edges": 1962,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 885,
+      "component": 886,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 894,
+      "hasComponent": 895,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
