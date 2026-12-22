@@ -2,10 +2,10 @@
 module: Essentials
 will_extract_partial_to: Notas
 will_extract_at_phase: 3.10
-purpose: "Infraestrutura interna compartilhada herdada do UltimatePOS: HRM sob /hrm/* (folgas, presença, folha, turnos, feriados, metas) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business."
+purpose: "Infraestrutura interna compartilhada herdada do UltimatePOS: RH sob /hrm/* (licenças e tipos de licença, feriados, metas de venda, folha em Blade, vales e descontos) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business. Presença e escala/turno NÃO são deste módulo: são do Ponto (ADR 0014, emendas 2026-09-24 e 2026-09-29)."
 migracao_ui: "pendente — tem Blade servido, sem duvida de escopo; fila em module-surface --migracao"
 contains:
-  - "AttendanceController"
+  - "AttendanceController — código parado: as rotas de presença são 301 para /ponto/* (ADR 0014 emenda 2026-09-24); fica até o dado de essentials_attendances migrar para o Ponto, em PR próprio"
   - "DashboardController"
   - "DataController"
   - "DocumentController"
@@ -22,13 +22,15 @@ contains:
   - "PayrollController"
   - "ReminderController"
   - "SalesTargetController"
-  - "ShiftController"
+  - "ShiftController — código parado: /hrm/shift é 301 para /ponto/escalas (ADR 0014 emenda 2026-09-29); fica até o dado de essentials_shifts migrar, em PR próprio"
   - "CalendarioDaEmpresaService — implementa App\\Contracts\\Rh\\CalendarioDaEmpresa: feriados da empresa e da loja (mesma regra do Ponto) e o expediente do turno fixo, para o prazo da produção em dias úteis (US-PCP-028 · UC-FLX-06)"
   - "ToDoController"
 not_contains:
   - "módulo `Notas` (PROPOSTO — não existe em Modules/) — KB pessoal + tarefas + arquivo cliente"
+  - "presença, marcação de ponto, espelho e importação de batidas — Modules/Ponto (ADR 0014 emenda 2026-09-24, D1)"
+  - "escala e horário contratual (turno) — Modules/Ponto, ponto_escalas (ADR 0014 emenda 2026-09-29, D4)"
 trust_required: L3
-owner: wagner
+owner: W
 permission_prefix: essentials.*
 charter_adr: 0080
 related_adrs:
@@ -36,7 +38,7 @@ related_adrs:
   - 0080-trust-tiers-operacional-audit-findings
 url_prefixes:
   - /essentials/*
-  - /hrm/* (RH — attendance · leave · payroll · shift · sales-target · holiday)
+  - /hrm/* (RH — leave · leave-type · payroll · allowance-deduction · sales-target · holiday · settings; attendance e shift só redirecionam para o Ponto)
 drift_alerts: []
 ---
 
@@ -45,6 +47,18 @@ drift_alerts: []
 ## Missão
 
 UltimatePOS HRM herdado. Notas (NEW) extrai gradual em Fase 3.10.
+
+## O que saiu para o Ponto
+
+Presença (marcação, espelho, importação) e escala/turno são do `Modules/Ponto`
+([ADR 0014](../../decisions/0014-essentials-pontowr2-integracao.md), emendas 2026-09-24 e 2026-09-29).
+As rotas antigas de `/hrm/attendance*` e `/hrm/shift*` respondem 301 para `/ponto/*`
+(`Modules/Essentials/Routes/web.php`). `AttendanceController` e `ShiftController` ficam no repo
+só até o dado de `essentials_attendances` e `essentials_shifts` migrar, em PR próprio. Não mexa neles
+para mudar presença ou escala: o dono é o Ponto.
+
+O feriado continua aqui e o Ponto lê (emenda 2026-09-29, D5). A licença aprovada também: o Ponto lê
+`essentials_leaves` na apuração.
 
 ## Trust level
 
@@ -58,3 +72,4 @@ Ver `not_contains[]` no frontmatter. Em dúvida, consulte
 ---
 
 - **v1.0.0** (2026-05-05) — SCOPE.md inicial. Gerado em batch via Fase 3.4 do ADR 0079.
+- **v1.1.0** (2026-12-22) — presença e turno saem do escopo (cedidos ao Ponto pela ADR 0014 emendada); `owner` no vocabulário W/F/M/L/E. Auditoria do Essentials, achado E3.
