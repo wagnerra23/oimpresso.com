@@ -9,6 +9,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 
 import '../../../css/cowork-compras-bundle.css';
 import AcoesDropdown from './components/AcoesDropdown';
@@ -246,21 +247,14 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
   // UC-CMP-16 — os atalhos que o rodapé anuncia. Na captura, para ver o menu ainda aberto: com um menu
   // ou janela por cima, o Esc é dele e o detalhe da compra fica.
   const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
   const fecharRef = useRef(closeDrawer);
   fecharRef.current = closeDrawer;
   useEffect(() => {
+    if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return;
-      if (e.key === 'Escape' && drawerOpen) {
-        fecharRef.current();
-        return;
-      }
-      const alvo = e.target as HTMLElement | null;
-      const digitando = !!alvo?.closest?.('input, textarea, select, [contenteditable="true"]');
-      if (e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        buscaRef.current?.focus();
-      }
+      if (e.key !== 'Escape' || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return;
+      fecharRef.current();
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
