@@ -147,6 +147,8 @@ window.KBImageBlockView = KBImageBlockView;
 // IMPRIMIR SOP — modal de preview + impressão
 // ─────────────────────────────────────────────────────────────────
 function KBPrintSOP({ article, onClose }) {
+  // Cabeçalho do POP = identidade da empresa ativa (tenant), não a do ERP.
+  const empresa = window.__company || { name: "Sua empresa", initials: "SE" };
   const today = new Date().toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit", year:"numeric" });
 
   useEffect(() => {
@@ -175,9 +177,9 @@ function KBPrintSOP({ article, onClose }) {
           <div className="kb-print-sheet">
             <header className="kb-print-head">
               <div className="kb-print-brand">
-                <div className="kb-print-logo">OI</div>
+                <div className="kb-print-logo">{empresa.initials}</div>
                 <div>
-                  <b>Oimpresso ERP</b>
+                  <b>{empresa.name}</b>
                   <small>Procedimento Operacional Padrão</small>
                 </div>
               </div>
@@ -227,7 +229,7 @@ function KBPrintSOP({ article, onClose }) {
 
             <footer className="kb-print-foot">
               <span>Impresso em {today}</span>
-              <span>Oimpresso ERP · Base de Conhecimento</span>
+              <span>{empresa.name} · Base de Conhecimento</span>
               <span>Página <span className="mono">1</span></span>
             </footer>
           </div>

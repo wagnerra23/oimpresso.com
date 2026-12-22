@@ -154,7 +154,7 @@ const INITIAL_ARTICLES = [
     id: "a6", cat: "producao", nivel: "intermediario", equip: "Plotter Graphtec",
     title: "Plotter Graphtec FC9000 — recorte de adesivo recortado",
     excerpt: "Pressão de lâmina, offset e ajuste de marca de registro para recorte preciso a 0,1mm.",
-    author: "Felipe Acab.", updated: "há 1 semana", reads: 134, helpful: 31, outdated: 0,
+    author: "Rafael Acab.", updated: "há 1 semana", reads: 134, helpful: 31, outdated: 0,
     osLinked: 5, readTime: 7, status: "ok", pinned: true,
     tags: ["plotter", "recorte", "marca de registro", "Graphtec"],
     body: [
@@ -178,7 +178,7 @@ const INITIAL_ARTICLES = [
     id: "a7", cat: "atendim", nivel: "iniciante", equip: "—",
     title: "Como abrir OS com brief incompleto",
     excerpt: "Cliente quer 'só fazer logo grande' sem mandar arquivo. Use este checklist mínimo.",
-    author: "Larissa B.", updated: "há 2 dias", reads: 203, helpful: 47, outdated: 0,
+    author: "Patrícia Atend.", updated: "há 2 dias", reads: 203, helpful: 47, outdated: 0,
     osLinked: 12, readTime: 3, status: "ok", pinned: true,
     tags: ["brief", "OS", "atendimento", "balcão"],
     body: [
@@ -217,7 +217,7 @@ const INITIAL_ARTICLES = [
     id: "a9", cat: "fiscal", nivel: "intermediario", equip: "—",
     title: "Erros frequentes SEFAZ na emissão de NF-e — códigos e correção",
     excerpt: "Rejeição 539, 778, 692 e 539 são 80% dos casos. Como interpretar e o que ajustar no cadastro.",
-    author: "Eliana Fin.", updated: "há 5 dias", reads: 91, helpful: 24, outdated: 0,
+    author: "Sônia Fin.", updated: "há 5 dias", reads: 91, helpful: 24, outdated: 0,
     osLinked: 0, readTime: 6, status: "ok",
     tags: ["NF-e", "SEFAZ", "rejeição", "fiscal"],
     body: [
@@ -236,7 +236,7 @@ const INITIAL_ARTICLES = [
     id: "a10", cat: "fiscal", nivel: "iniciante", equip: "—",
     title: "Boleto Inter — fluxo completo de emissão a baixa",
     excerpt: "Da geração via API até a conciliação automática. O ERP faz quase tudo — você só precisa entender por quê.",
-    author: "Eliana Fin.", updated: "há 1 semana", reads: 124, helpful: 33, outdated: 0,
+    author: "Sônia Fin.", updated: "há 1 semana", reads: 124, helpful: 33, outdated: 0,
     osLinked: 8, readTime: 5, status: "ok",
     tags: ["boleto", "Inter", "financeiro", "conciliação"],
     body: [
@@ -253,11 +253,11 @@ const INITIAL_ARTICLES = [
     id: "a11", cat: "sistema", nivel: "iniciante", equip: "—",
     title: "Atalhos de teclado essenciais do ERP",
     excerpt: "30 atalhos que economizam 40 min por dia de balcão. Imprimir e colar do lado do monitor.",
-    author: "Wagner R.", updated: "há 4 dias", reads: 287, helpful: 64, outdated: 0,
+    author: "Marcos R.", updated: "há 4 dias", reads: 287, helpful: 64, outdated: 0,
     osLinked: 0, readTime: 3, status: "ok", pinned: true,
     tags: ["atalhos", "teclado", "produtividade"],
     body: [
-      { kind: "para", t: "Larissa testou — sai do balcão 30min mais cedo decorando esses 30 atalhos." },
+      { kind: "para", t: "A equipe do balcão testou — sai 30min mais cedo decorando esses 30 atalhos." },
       { kind: "h2", t: "Globais" },
       { kind: "list", items: [
         "⌘K — Busca global em tudo (clientes, produtos, OS, KB).",
@@ -278,7 +278,7 @@ const INITIAL_ARTICLES = [
     id: "a12", cat: "producao", nivel: "intermediario", equip: "Laminadora Royal",
     title: "Laminação fosca vs brilho — quando usar cada uma",
     excerpt: "Cliente não sabe qual escolher. Você não pode chutar. Critério: ambiente, manuseio, fotorrealismo.",
-    author: "Felipe Acab.", updated: "há 3 semanas", reads: 52, helpful: 11, outdated: 0,
+    author: "Rafael Acab.", updated: "há 3 semanas", reads: 52, helpful: 11, outdated: 0,
     osLinked: 2, readTime: 4, status: "ok",
     tags: ["laminação", "acabamento", "fosca", "brilho"],
     body: [
@@ -311,7 +311,7 @@ const INITIAL_ARTICLES = [
     id: "a14", cat: "sistema", nivel: "intermediario", equip: "—",
     title: "Lançar custos diretos numa OS para fechar margem real",
     excerpt: "Sem custo lançado, margem é fantasia. Como anexar bobina consumida, tinta e hora-máquina.",
-    author: "Wagner R.", updated: "há 1 mês", reads: 73, helpful: 17, outdated: 1,
+    author: "Marcos R.", updated: "há 1 mês", reads: 73, helpful: 17, outdated: 1,
     osLinked: 0, readTime: 5, status: "ok",
     tags: ["custo", "margem", "OS"],
     body: [
@@ -343,11 +343,11 @@ const INITIAL_ARTICLES = [
     id: "a16", cat: "fiscal", nivel: "avancado", equip: "—",
     title: "NFS-e — diferença entre RPS lote e envio síncrono",
     excerpt: "Algumas prefeituras aceitam só lote (assíncrono). Como saber qual e configurar.",
-    author: "Eliana Fin.", updated: "há 2 meses", reads: 34, helpful: 8, outdated: 2,
+    author: "Sônia Fin.", updated: "há 2 meses", reads: 34, helpful: 8, outdated: 2,
     osLinked: 0, readTime: 7, status: "outdated",
     tags: ["NFS-e", "RPS", "prefeitura"],
     body: [
-      { kind: "callout", tone: "warn", t: "Conteúdo precisa de revisão — Eliana sinalizou que a integração de São Paulo mudou em abril." },
+      { kind: "callout", tone: "warn", t: "Conteúdo precisa de revisão — Sônia sinalizou que a integração de São Paulo mudou em abril." },
       { kind: "para", t: "RPS é Recibo Provisório de Serviço — gera enquanto não há resposta da prefeitura." },
     ],
   },
@@ -355,7 +355,7 @@ const INITIAL_ARTICLES = [
     id: "a17", cat: "producao", nivel: "iniciante", equip: "—",
     title: "Romaneio de motoboy — o que conferir antes de liberar",
     excerpt: "Endereço completo (não só CEP), peça contada, peso aproximado, hora máxima de entrega.",
-    author: "Felipe Acab.", updated: "há 1 semana", reads: 56, helpful: 14, outdated: 0,
+    author: "Rafael Acab.", updated: "há 1 semana", reads: 56, helpful: 14, outdated: 0,
     osLinked: 6, readTime: 2, status: "ok",
     tags: ["expedição", "motoboy", "romaneio"],
     body: [
@@ -371,7 +371,7 @@ const INITIAL_ARTICLES = [
     id: "a18", cat: "sistema", nivel: "avancado", equip: "—",
     title: "Trocar empresa ativa no ERP sem perder filtros",
     excerpt: "Você está em OI, troca pra WR e os filtros de tela ficam. Como deixar 'limpo' por padrão.",
-    author: "Wagner R.", updated: "há 6 meses", reads: 21, helpful: 4, outdated: 3,
+    author: "Marcos R.", updated: "há 6 meses", reads: 21, helpful: 4, outdated: 3,
     osLinked: 0, readTime: 4, status: "outdated",
     tags: ["multi-empresa", "filtros", "config"],
     body: [
