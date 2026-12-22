@@ -517,7 +517,7 @@ it('detalhe traz só as ações de avanço da etapa, com o gate; sem permissão 
 
 it('executar avança a OS pela FSM e devolve o detalhe já na etapa nova', function () {
     appOsComAcoes($this);
-    // Com cliente: a OS sem ter de quem cobrar não conclui nem entrega (UC-OSH-27).
+    // Com cliente: a OS sem ter de quem cobrar não conclui nem entrega (UC-OED-20).
     $cliente = (int) DB::table('contacts')->insertGetId([
         'business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Cliente da entrega', 'mobile' => '0',
         'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now(),
