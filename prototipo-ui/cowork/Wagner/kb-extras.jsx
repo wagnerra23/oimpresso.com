@@ -72,7 +72,7 @@ RESPOSTA (3-6 frases + citações):`);
 }
 
 // ─── AI Dialog ──────────────────────────────────────────────────
-function KBAIDialog({ mode, article, articles, onClose }) {
+function KBAIDialog({ mode, article, articles, initialQuery, onClose }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState("");
@@ -82,7 +82,9 @@ function KBAIDialog({ mode, article, articles, onClose }) {
 
   useEffect(() => {
     if (mode === "summarize" && article) run();
-    if (mode === "ask") setTimeout(() => inputRef.current && inputRef.current.focus(), 80);
+    // Pergunta que veio da palette (⌘K) já sai respondida — o usuário não redigita.
+    if (mode === "ask" && initialQuery && initialQuery.trim()) run(initialQuery);
+    else if (mode === "ask") setTimeout(() => inputRef.current && inputRef.current.focus(), 80);
   }, []);
 
   const run = async (q) => {

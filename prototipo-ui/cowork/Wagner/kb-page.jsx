@@ -417,6 +417,21 @@ function articlesByCat(articles, catId) {
   return articles.filter(a => a.cat === catId);
 }
 
+// "há 3 dias" · "há 1 mês" · "há 2 meses" · "agora" → idade em dias (aceita mês com e sem acento).
+function kbAgeDays(updated) {
+  const s = String(updated || "").toLowerCase();
+  if (/agora|hoje/.test(s)) return 0;
+  if (/ontem/.test(s)) return 1;
+  const m = s.match(/(\d+)\s*(dia|semana|m[eê]s|meses|ano)/);
+  if (!m) return 9999;
+  const n = Number(m[1]), u = m[2];
+  if (u === "dia") return n;
+  if (u === "semana") return n * 7;
+  if (u === "ano") return n * 365;
+  return n * 30;
+}
+window.kbAgeDays = kbAgeDays;
+
 function fuzzyMatch(article, q) {
   if (!q) return true;
   const hay = (article.title + " " + article.excerpt + " " + (article.tags || []).join(" ") + " " + article.author).toLowerCase();
@@ -451,6 +466,8 @@ function KBPage() {
   const [composer, setComposer] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiSeed, setAiSeed] = useState(""); // pergunta vinda da palette
+  const [attachFor, setAttachFor] = useState(null); // articleId com o seletor de OS aberto
   const [aiHistory, setAiHistory] = useState([]); // [{q, a, sources}]
   const [aiLoading, setAiLoading] = useState(false);
   const [summaryMap, setSummaryMap] = useState({}); // articleId -> string
@@ -561,10 +578,10 @@ function KBPage() {
       if (sortBy === "popular") return b.reads - a.reads;
       if (sortBy === "helpful") return b.helpful - a.helpful;
       if (sortBy === "outdated") return b.outdated - a.outdated;
-      return 0; // recent é a ordem default
+      return kbAgeDays(a.updated) - kbAgeDays(b.updated); // recent: mais novo primeiro
     });
     return sorted;
-  }, [articles, cat, query, tagFilter, levelFilter, sortBy]);
+  }, [articles, cat, query, tagFilter, levelFilter, subFilter, sortBy]);
 
   useEffect(() => { filteredRef.current = filtered; }, [filtered]);
 
@@ -578,7 +595,9 @@ function KBPage() {
     const outdated = articles.filter(a => a.status === "outdated" || a.outdated >= 2).length;
     const totalReads = articles.reduce((s, a) => s + a.reads, 0);
     const linkedOS = articles.reduce((s, a) => s + (a.osLinked || 0), 0);
-    return { total, outdated, totalReads, linkedOS };
+    const topRead = articles.reduce((best, a) => (!best || a.reads > best.reads ? a : best), null);
+    const recentCount = articles.filter(a => kbAgeDays(a.updated) <= 14).length;
+    return { total, outdated, totalReads, linkedOS, topRead, recentCount };
   }, [articles]);
 
   const allTags = useMemo(() => {
@@ -607,9 +626,11 @@ function KBPage() {
     setToast("Marcado como possivelmente desatualizado");
   };
 
-  const attachToOS = (id) => {
-    setArticles(as => as.map(a => a.id === id ? { ...a, osLinked: (a.osLinked || 0) + 1 } : a));
-    setToast("Artigo anexado à OS ativa");
+  const attachToOS = (id, os) => {
+    setArticles(as => as.map(a => a.id === id
+      ? { ...a, osLinked: (a.osLinked || 0) + 1, osIds: [...(a.osIds || []), os.id] } : a));
+    setAttachFor(null);
+    setToast("Artigo anexado à OS #" + os.id + " · " + os.client);
   };
 
   // Re-verificação: dono confirma que o artigo continua válido
@@ -736,9 +757,9 @@ FORMATO:
 
       <div className="os-stats kb-stats">
         <div className="os-stat">
-          <small>Mais lido este mês</small>
-          <b>Limpeza diária Roland VS-540</b>
-          <span className="fin-stat-hint">312 leituras · 71 úteis</span>
+          <small>Mais lido</small>
+          <b>{stats.topRead ? stats.topRead.title : "—"}</b>
+          <span className="fin-stat-hint">{stats.topRead ? stats.topRead.reads + " leituras · " + stats.topRead.helpful + " úteis" : "nenhuma leitura ainda"}</span>
         </div>
         <div className="os-stat">
           <small>Pinados no topo</small>
@@ -747,7 +768,7 @@ FORMATO:
         </div>
         <div className="os-stat">
           <small>Recentemente atualizados</small>
-          <b className="mono">{articles.filter(a => /dias|semana/.test(a.updated)).length}</b>
+          <b className="mono">{stats.recentCount}</b>
           <span className="fin-stat-hint">últimos 14 dias</span>
         </div>
         <div className={"os-stat" + (stats.outdated > 0 ? " warn" : "")}>
@@ -937,7 +958,7 @@ FORMATO:
             {filtered.length === 0 ? (
               <div className="kb-empty">
                 <p>Nenhum artigo nesta combinação de filtros.</p>
-                <button className="os-btn ghost" onClick={() => { setCat("all"); setTagFilter(null); setQuery(""); }}>Limpar filtros</button>
+                <button className="os-btn ghost" onClick={() => { setCat("all"); setTagFilter(null); setQuery(""); setLevelFilter("all"); setSubFilter(null); }}>Limpar filtros</button>
               </div>
             ) : (
               filtered.map(a => {
@@ -1013,7 +1034,7 @@ FORMATO:
               onClose={closeArticle}
               onHelpful={() => voteHelpful(active.id)}
               onOutdated={() => voteOutdated(active.id)}
-              onAttach={() => attachToOS(active.id)}
+              onAttach={() => setAttachFor(active.id)}
               onTag={(t) => setTagFilter(t)}
               onPrev={() => prevArticle && openArticle(prevArticle.id)}
               onNext={() => nextArticle && openArticle(nextArticle.id)}
@@ -1037,7 +1058,7 @@ FORMATO:
           articles={articles}
           inputRef={paletteInputRef}
           onSelect={openArticle}
-          onAskAI={(q) => { setAiOpen(true); /* IA recebe foco e usuário continua digitando */ }}
+          onAskAI={(q) => { setAiSeed(q || ""); setAiOpen(true); }}
           onClose={() => setPaletteOpen(false)}/>
       )}
 
@@ -1121,7 +1142,15 @@ FORMATO:
         <window.KBAIDialog
           mode="ask"
           articles={articles}
-          onClose={() => setAiOpen(false)}/>
+          initialQuery={aiSeed}
+          onClose={() => { setAiOpen(false); setAiSeed(""); }}/>
+      )}
+
+      {attachFor && (
+        <AttachOSDialog
+          article={articles.find(a => a.id === attachFor)}
+          onPick={(os) => attachToOS(attachFor, os)}
+          onClose={() => setAttachFor(null)}/>
       )}
 
       {/* Painel de saúde do KB */}
@@ -1487,7 +1516,7 @@ function ComposerDialog({ onClose, onSave }) {
 
 function HealthPanel({ articles, onPick, onClose }) {
   const outdated = articles.filter(a => a.status === "outdated" || a.outdated >= 2);
-  const stale = articles.filter(a => /mes|meses/.test(a.updated)).slice(0, 6);
+  const stale = articles.filter(a => kbAgeDays(a.updated) >= 30).slice(0, 6);
   const popular = [...articles].sort((a, b) => b.reads - a.reads).slice(0, 5);
   const lonely = articles.filter(a => a.reads < 50 && !a.pinned).slice(0, 5);
 
@@ -1524,9 +1553,51 @@ function HealthPanel({ articles, onPick, onClose }) {
         </header>
         <div className="kb-health-grid">
           <Bar title="Marcados como desatualizados" items={outdated} tone="bad"/>
-          <Bar title="Sem atualização há mais de 30 dias" items={stale} tone="warn"/>
-          <Bar title="Mais lidos do mês" items={popular} tone="ok"/>
+          <Bar title="Sem atualização há 30 dias ou mais" items={stale} tone="warn"/>
+          <Bar title="Mais lidos" items={popular} tone="ok"/>
           <Bar title="Solitários (pouco vistos)" items={lonely}/>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Seletor de OS: o usuário escolhe a OS (número ou cliente); entregues/canceladas ficam fora.
+function AttachOSDialog({ article, onPick, onClose }) {
+  const [q, setQ] = useState("");
+  const all = ((window.OS_DATA && window.OS_DATA.OS_LIST) || []).filter(o => !/entregue|cancel/.test(o.stage || ""));
+  const linked = (article && article.osIds) || [];
+  const term = q.trim().toLowerCase();
+  const list = all.filter(o => !term || (o.id + " " + o.client + " " + o.product).toLowerCase().includes(term)).slice(0, 8);
+  return (
+    <>
+      <div className="kb-modal-back" onClick={onClose}/>
+      <div className="kb-modal kb-composer" role="dialog">
+        <header className="kb-modal-h">
+          <div>
+            <small>Anexar artigo</small>
+            <h3>Escolha a OS</h3>
+          </div>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
+        </header>
+        <div className="kb-composer-body">
+          <label>
+            <small>Número da OS ou cliente</small>
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Ex.: 4821 ou Padaria"/>
+          </label>
+          <div className="kb-health-block">
+            <ul>
+              {list.length === 0 && <li className="muted">Nenhuma OS em aberto com esse termo.</li>}
+              {list.map(o => (
+                <li key={o.id}>
+                  <button onClick={() => onPick(o)} disabled={linked.includes(o.id)}>
+                    <span>#{o.id} · {o.client}</span>
+                    <span className="kb-health-m">{linked.includes(o.id) ? "já anexado" : o.product}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </>
