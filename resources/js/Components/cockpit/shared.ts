@@ -332,6 +332,8 @@ export function isSuperadminMenu(label: string): boolean {
  * e a cascata Superadmin do menu do avatar (Módulos, Backup, CMS, Conector, Office
  * Impresso, Personalizar). Os dois viram um: o item da PLATAFORMA ganha esses
  * itens como sub-itens, e a primeira linha leva à tela /superadmin.
+ * Quando o item já traz a tela /superadmin entre as sub-telas ("Visão geral"), a linha
+ * "Painel" não é criada: eram duas linhas para a mesma tela ([W] 2026-12-22).
  *
  * Só aninha quando o item "Super Admin" existe no menu (o backend publica com o
  * gate `can('superadmin')`). Sem ele, os itens seguem pra cascata do avatar, como
@@ -364,7 +366,8 @@ export function aninharSuperadmin(menu: ShellMenuItem[]): {
   const filhos = menu.filter((i) => isSuperadminMenu(i.label));
   if (!pai || filhos.length === 0) return { menu, avulsos: filhos };
 
-  const painel: ShellMenuItem[] = pai.href && pai.href !== '#'
+  const jaNasSubTelas = (pai.ghosts ?? []).some((g) => g.href === pai.href);
+  const painel: ShellMenuItem[] = pai.href && pai.href !== '#' && !jaNasSubTelas
     ? [{ label: SUPERADMIN_PAINEL_LABEL, href: pai.href }]
     : [];
   const aninhado: ShellMenuItem = {

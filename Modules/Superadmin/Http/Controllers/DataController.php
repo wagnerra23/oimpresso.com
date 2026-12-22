@@ -137,8 +137,9 @@ class DataController extends Controller
                     // [W] 2026-12-21: o dropdown `moduleNav` ao lado do título saiu; a navegação do
                     // módulo vira abas abaixo do PageHeader (`SuperadminTabs` → `ModuleTabs`), na
                     // ordem do protótipo (`superadmin-page.jsx` → SA_ABAS). Uma lista só para o
-                    // sidebar e as abas (ADR 0180). Páginas do site e Instalação vêm depois: o
-                    // protótipo não as desenha, e o UC-SADASH-08 exige o caminho até elas.
+                    // sidebar e as abas (ADR 0180). Instalação vem depois: o
+                    // protótipo não a desenha. "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
+                    // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
                     'ghosts' => [
                         ['key' => 'visao',         'label' => 'Visão geral',     'href' => '/superadmin',                         'icon' => 'layout-dashboard'],
                         ['key' => 'negocios',      'label' => 'Negócios',        'href' => '/superadmin/business',                'icon' => 'building-2'],
@@ -147,7 +148,6 @@ class DataController extends Controller
                         ['key' => 'usuarios',      'label' => 'Usuário 360°',    'href' => '/superadmin/usuarios',                'icon' => 'user-search'],
                         ['key' => 'comunicador',   'label' => 'Comunicador',     'href' => '/superadmin/communicator',            'icon' => 'messages-square'],
                         ['key' => 'configuracoes', 'label' => 'Configurações',   'href' => '/superadmin/settings',                'icon' => 'settings'],
-                        ['key' => 'paginas',       'label' => 'Páginas do site', 'href' => '/superadmin/frontend-pages',          'icon' => 'file-text'],
                         ['key' => 'instalacao',    'label' => 'Instalação',      'href' => '/superadmin/install',                 'icon' => 'wrench'],
                     ],
                 ]
