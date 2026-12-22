@@ -265,11 +265,11 @@ Justificativa formal:
 | `jana.admin.custos.view` | construtor do `CustosController` | Custos de IA |
 | `jana.mcp.usage.all` | construtor do `QualidadeIaController` | Qualidade IA |
 
-As três `governance.*` são as que `DataController::user_permissions()` declara. As duas `jana.*` mantêm o nome antigo de propósito: renomear revogaria acesso em silêncio (ADR 0087), como registra o comentário no `routes.php`. A fonte viva é o `Modules/Governance/Http/routes.php` e os construtores dos controllers; confira lá antes de citar, porque os lotes L0 e L3 da auditoria de 2026-11-19 mexem nesses gates.
+As três `governance.*` são de plataforma e vivem em `AuthServiceProvider::permissoesDePlataforma()` (ADR 0508); o editor de papéis da empresa não as oferece. As duas `jana.*` mantêm o nome antigo de propósito: renomear revogaria acesso em silêncio (ADR 0087), como registra o comentário no `routes.php`. A fonte viva é o `Modules/Governance/Http/routes.php` e os construtores dos controllers; confira lá antes de citar, porque os lotes L0 e L3 da auditoria de 2026-11-19 mexem nesses gates.
 
 Saíram desta tabela em 2026-11-19 por não existirem no código: `governance.policies.view`, `governance.drift.view`, `governance.module-grades.view` e `governance.module-grades.evolve`.
 
-Por causa do `Gate::before` que libera o Admin de cada business, `can:` não barra esse papel. Fechar isso é o passo 1 da ADR 0392, decisão [W] aberta.
+O Admin de um business não herda essas permissões (exceto `jana.admin.custos.view`, que é da empresa) e recebe 403 — decisão [W] de 2026-12-22, ADR 0508.
 
 Roles Spatie criadas com suffix `#{biz}` quando `roles.business_id` NOT NULL (UltimatePOS). Permissions globais (sem business_id) ficam em registry separado — ver [ADR 0065](../../decisions/0065-permission-registry-contract.md).
 
@@ -284,7 +284,7 @@ Roles Spatie criadas com suffix `#{biz}` quando `roles.business_id` NOT NULL (Ul
 - [ADR 0081](../../decisions/0081-identity-mesh-mcp-actors.md) — Identity Mesh `mcp_actors` (ActorResolver consumido por ActionGate)
 - [ADR 0084](../../decisions/0084-triggers-mysql-imutabilidade-mcp-audit-log.md) — Trigger imutabilidade `mcp_audit_log`
 - [RUNBOOK Module Grades](RUNBOOK-module-grades.md) — lápide da tela removida (ADR 0399)
-- [ADR 0392](../../decisions/0392-fronteira-governance-audiencia-enforcement-na-concessao.md) — fronteira Governance: `can:` por rota (passo 2 feito) e concessão (passo 1 aberto, decisão [W])
+- [ADR 0392](../../decisions/0392-fronteira-governance-audiencia-enforcement-na-concessao.md) — fronteira Governance: `can:` por rota (passo 2 feito) e concessão (fechada pelas ADRs 0415 e 0508)
 
 ## Onda Audit Sênior 2026-05-25
 
