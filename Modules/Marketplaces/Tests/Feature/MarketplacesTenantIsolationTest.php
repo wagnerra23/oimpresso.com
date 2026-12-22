@@ -144,9 +144,12 @@ it('Marketplaces · escrita com id da outra empresa na rota dá 404 e não alter
     foreach ([[$this->u98, $this->r98, $this->r99, $loc98], [$this->u99, $this->r99, $this->r98, $loc99]] as [$user, $meu, $outro, $loc]) {
         $como = fn () => $this->actingAs($user)->withSession(['user.business_id' => (int) $user->business_id]);
 
+        // SUPERADMIN: retrato da conta da outra empresa antes da tentativa (a volta anterior pode ter gravado nela).
+        $antes = ContaVendedor::withoutGlobalScopes()->find($outro['conta'])->location_id;
         $como()->patch('/marketplaces/contas/'.$outro['conta'].'/local', ['location_id' => $loc])->assertNotFound();
-        // SUPERADMIN: releitura direta da conta da outra empresa — segue sem local.
-        expect(ContaVendedor::withoutGlobalScopes()->find($outro['conta'])->location_id)->toBeNull();
+        // SUPERADMIN: releitura direta — a conta da outra empresa segue como estava, sem o local desta.
+        $depois = ContaVendedor::withoutGlobalScopes()->find($outro['conta'])->location_id;
+        expect($depois)->toBe($antes)->and((int) $depois)->not->toBe($loc);
 
         // Controle positivo: a mesma sessão grava na própria conta.
         $como()->patch('/marketplaces/contas/'.$meu['conta'].'/local', ['location_id' => $loc])->assertRedirect();
