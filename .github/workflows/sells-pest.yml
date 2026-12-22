@@ -130,6 +130,10 @@ on:
       - 'Modules/ComunicacaoVisual/Http/Controllers/AppOrcamentoRapidoController.php'  # orçamento rápido (PR 16 propostas-app)
       - 'Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php'
       - 'Modules/ComunicacaoVisual/Services/OrcamentoGravador.php'
+      - 'Modules/ComunicacaoVisual/Services/Venda/**'  # preço da linha da Venda V3 (OrcamentoPorM2JornadaTest)
+      - 'Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php'
+      - 'Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php'
+      - 'app/Contracts/Grafica/**'
       - 'Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php'
       - 'app/Http/Controllers/Api/App/FinanceiroController.php'
       - 'app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php'
@@ -406,6 +410,10 @@ jobs:
               - 'Modules/ComunicacaoVisual/Http/Controllers/AppOrcamentoRapidoController.php'  # orçamento rápido (PR 16 propostas-app)
               - 'Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php'
               - 'Modules/ComunicacaoVisual/Services/OrcamentoGravador.php'
+              - 'Modules/ComunicacaoVisual/Services/Venda/**'  # preço da linha da Venda V3 (OrcamentoPorM2JornadaTest)
+              - 'Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php'
+              - 'Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php'
+              - 'app/Contracts/Grafica/**'
               - 'Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php'
               - 'app/Http/Controllers/Api/App/FinanceiroController.php'
               - 'app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php'
@@ -669,6 +677,7 @@ jobs:
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
+            tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \

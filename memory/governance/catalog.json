@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1449,
-    "edges": 1961,
+    "nodes": 1450,
+    "edges": 1962,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 885,
+      "component": 886,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 894,
+      "hasComponent": 895,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -3412,11 +3412,11 @@
       "desc": "cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
     },
     {
-      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "component",
       "module": "ComunicacaoVisual",
-      "name": "CatalogoController + Services/CatalogoInicial",
-      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+      "name": "CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-pronto, US-COMVIS-002 · UC-CVMAT-01..06, UC-CVCAT-01..04)"
     },
     {
       "id": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
@@ -3550,6 +3550,13 @@
       "module": "ComunicacaoVisual",
       "name": "OsPosCalculoController + Services/PosCalculoDaOs",
       "desc": "US-COMVIS-005)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
+      "desc": "só leitura, US-SELL-087 · UC-V443..445)"
     },
     {
       "id": "component:ComunicacaoVisual/ProtocoloInstalacaoPublicoController",
@@ -8765,7 +8772,7 @@
       "id": "module:ComunicacaoVisual",
       "type": "module",
       "module": "ComunicacaoVisual",
-      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController).",
+      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o apontamento de plotter na ficha da OS. Faturamento da OS existe e nasce desligado; FSM própria não existe; o catálogo de materiais e acabamentos existe (CatalogoController).",
       "trust": "L2",
       "owner": "wagner",
       "permission_prefix": "comvis.*",
@@ -14262,7 +14269,7 @@
     },
     {
       "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14377,6 +14384,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -83,6 +83,10 @@ on:
       - 'tests/js/sells-v3-lancar-item-producao.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/EntregaFrete.tsx'
       - 'resources/js/Pages/Sells/_components/v3/LancarItem.tsx'
+      # UC-V443..V445 (2026-12-21): linha da Venda V3 pelo cadastro de materiais.
+      - 'resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx'
+      - 'resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts'
+      - 'tests/js/sells-v3-linha-da-grafica.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx'
       # UC-V436 (2026-12-21): o plano de parcelas vai ao store (montagem do envio, Tier 0 de valor).
@@ -148,6 +152,10 @@ on:
       - 'tests/js/sells-v3-lancar-item-producao.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/EntregaFrete.tsx'
       - 'resources/js/Pages/Sells/_components/v3/LancarItem.tsx'
+      # UC-V443..V445 (2026-12-21): linha da Venda V3 pelo cadastro de materiais.
+      - 'resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx'
+      - 'resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts'
+      - 'tests/js/sells-v3-linha-da-grafica.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx'
       # UC-V436 (2026-12-21): o plano de parcelas vai ao store (montagem do envio, Tier 0 de valor).
@@ -259,6 +267,7 @@ jobs:
             tests/js/sells-v3-fechamento-prototipo.test.tsx \
             tests/js/sells-v3-gravando-sem-cena.test.tsx \
             tests/js/sells-v3-lancar-item-producao.test.tsx \
+            tests/js/sells-v3-linha-da-grafica.test.tsx \
             tests/numberPtBR.test.ts \
             tests/br-inputs.test.tsx \
             tests/scanner-race.test.tsx \

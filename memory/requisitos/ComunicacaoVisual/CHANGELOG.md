@@ -6,6 +6,14 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-21 — o cadastro de materiais dá o preço na Venda V3
+
+### Added
+
+- **Material ligado ao produto da venda** (`comvis_materiais.product_id`, campo na tela de Materiais). UC-CVMAT-06.
+- **Conta da linha para a Venda V3** (`POST /comunicacao-visual/api/venda/preco-da-linha`), pela `OrcamentoCalculator`. `PrecoPorMedidaDaGrafica`. UC-V443, UC-V444.
+- **Catálogo pronto** (`POST /comunicacao-visual/api/materiais/catalogo-pronto`): materiais, acabamentos e produtos em m² ligados, com os preços conferidos antes. `CatalogoPronto`, `ProdutoSemEstoque`. Troca o botão "Carregar materiais padrão" e a rota `catalogo-padrao`. UC-CVCAT-04.
+
 ## [Unreleased] - 2026-12-11 — orçamento por m² pronto para o primeiro cliente (I2, I3, D-2)
 
 ### Added

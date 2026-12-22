@@ -204,11 +204,20 @@ Teste: `tests/Browser/Producao/ProducaoTelasBrowserTest.php` (`UC-PCOSF-12 …`,
 
 Status: ⬜ — medição na primeira rodada do CI.
 
+## UC-PCOSF-13 · A Ficha mostra a medida e os acabamentos do item · `must`
+
+**Dado** a OS nascida de uma linha com medida e acabamentos (UC-PCROT-15) **Quando** a Ficha abre **Então** o topo mostra
+peças, altura × largura em 3 casas, área e os acabamentos com a quantidade, sem preço. OS sem esses dados não mostra o bloco.
+Teste: `tests/js/producao-ficha-componente.test.tsx` (vitest) e `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane Sells · MySQL).
+
+Status: 🧪 — vitest passou em 2026-12-21; a parte do servidor ainda sem run.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Refugo e Histórico da OS — fora do lote 3.
 
 ## Trilha do tempo
+- 2026-12-21 · [CC] Medida e acabamentos do item no topo da Ficha (UC-PCOSF-13, US-SELL-087).
 - 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-02 (portões e isolamento da Ficha). O bloco dos cartões do gerente da onda D ficou como estava.
 - 2026-12-14 · [C] O cartão do gerente aparece na Ficha e decide ali mesmo (UC-PCOSF-11, onda D do gerente). Rota nova `producao.ordens.cartoes-do-gerente`.
 - 2026-11-17 · [M+C] `/producao/ordens/{id}` passa a levar ao Quadro com a Ficha aberta no painel (UC-PCOSF-10), com os portões de antes. Os testes da Ficha leem os dados pelo painel do Quadro.

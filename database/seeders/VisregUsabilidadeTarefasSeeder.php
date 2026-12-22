@@ -37,6 +37,7 @@ use RuntimeException;
  *                                  aparelho, modelo, 1 peça e 1 cliente de assistência técnica
  *   T20 · mensalidade            → 1 plano + 1 assinatura ativa vencendo hoje; a fatura e o título nascem
  *                                  pelo comando agendado `rb:generate-invoices` (não há botão que gere)
+ *   T21 · orçamento por m² na V3   → produto em m² + material "Lona 440g UX98" ligado a ele (perda 5%)
  *   Isolamento                   → business 99 (VisregTenantBLeakSeeder) — o spec entra com o user 99
  *                                  e confere que os nomes "UX98" não aparecem
  *
@@ -105,6 +106,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'cartões do gerente (T16, T18)' => fn () => $this->cartoesDoGerente(),
             'pacote do Reparo e da Cobrança (T19, T20)' => fn () => $this->pacoteDasJornadas(),
             'assistência técnica (T19)' => fn () => $this->reparo($unidade),
+            'lona por m² na Venda V3 (T21)' => fn () => $this->lonaPorM2(),
             'mensalidade recorrente (T20)' => fn () => $this->mensalidade(),
             'OP com prova de arte (T9/T10)' => fn () => $this->ordemComProva($unidade),
         ];
@@ -433,7 +435,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
         if (! Schema::hasTable('packages') || ! Schema::hasTable('subscriptions')) {
             return;
         }
-        $chaves = ['repair_module' => '1', 'recurringbilling_module' => '1'];
+        $chaves = ['repair_module' => '1', 'recurringbilling_module' => '1', 'comunicacao_visual_module' => '1'];
         $assinatura = DB::table('subscriptions')->where('business_id', self::BIZ)->where('status', 'approved')
             ->whereNull('deleted_at')->orderByDesc('id')->first();
         if ($assinatura) {
@@ -457,6 +459,24 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'created_id' => self::USER, 'paid_via' => 'fixture', 'status' => 'approved',
             'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    /** T21: o produto que a Venda V3 lança por medida e o material que dá o preço dele (Ilhós já vem da T8). */
+    private function lonaPorM2(): void
+    {
+        if (! Schema::hasColumn('comvis_materiais', 'product_id')) {
+            return;
+        }
+        $unidade = DB::table('units')->where('business_id', self::BIZ)->where('short_name', 'm2')->value('id')
+            ?: DB::table('units')->insertGetId(['business_id' => self::BIZ, 'actual_name' => 'Metro quadrado', 'short_name' => 'm2',
+                'allow_decimal' => 1, 'created_by' => self::USER]);
+        $this->produto('UX-0021', 'Lona impressa UX98', 50.00, (int) $unidade);
+        $produtoId = (int) DB::table('products')->where('business_id', self::BIZ)->where('sku', 'UX-0021')->value('id');
+        DB::table('comvis_materiais')->updateOrInsert(
+            ['business_id' => self::BIZ, 'nome' => 'Lona 440g UX98'],
+            ['categoria' => 'lona', 'unidade' => 'm2', 'preco_custo_m2' => 21, 'preco_venda_m2' => 50, 'perda_pct' => 5,
+                'product_id' => $produtoId, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()],
+        );
     }
 
     /**

@@ -397,6 +397,8 @@ class AppServiceProvider extends ServiceProvider
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.
+        // US-SELL-087: preço da linha pelo cadastro da gráfica. Sem a Comunicação Visual, a linha segue como era.
+        $this->app->bindIf(\App\Contracts\Grafica\PrecoPorMedida::class, \App\Contracts\Grafica\Nulo\SemPrecoPorMedida::class);
         $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
         $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
         // Rascunhos do gerente para a tela dona (US-FORJA-014, onda D): proposta de preço do orçamento e

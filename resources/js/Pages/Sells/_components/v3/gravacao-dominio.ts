@@ -28,6 +28,7 @@ import { FORMA_DA_PARCELA, RECEBIDA, type Parcela } from './parcelas-dominio';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
 import type { TipoDescontoLinha } from './calculo-item';
+import { composicaoParaEnvio, type Composicao } from './grafica-dominio';
 
 /**
  * Medidas e produção de uma linha (US-SELL-081 · UC-V417). Vão em `producao_linhas[]`, alinhado por
@@ -44,6 +45,8 @@ export type ProducaoDaLinha = {
   localAplicacao: string | null;
   /** Usuário da empresa; executante de cena (`fun-01`) não é usuário e não grava. */
   funcionarioId: number | null;
+  /** Linha montada pelo cadastro de materiais (UC-V444): o servidor refaz a conta e confere o total. */
+  composicao?: Composicao;
 };
 
 /** Medidas de um item dimensional, como o lançamento as coleta (LancarItem). */
@@ -55,6 +58,7 @@ export function producaoDaTela(l: {
   impressao?: string;
   local?: string;
   executanteId?: string | null;
+  composicao?: Composicao | null;
 }): ProducaoDaLinha | null {
   const texto = (v: string | undefined) => (v ?? '').trim() || null;
   const funcionarioId = l.executanteId && /^\d+$/.test(l.executanteId) ? Number(l.executanteId) : null;
@@ -66,6 +70,7 @@ export function producaoDaTela(l: {
     tipoImpressao: texto(l.impressao),
     localAplicacao: texto(l.local),
     funcionarioId,
+    ...(l.composicao ? { composicao: l.composicao } : {}),
   };
   const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null;
   return vazia ? null : p;
@@ -82,6 +87,7 @@ function producaoParaEnvio(p: ProducaoDaLinha | null | undefined): Record<string
     tipo_impressao: p.tipoImpressao,
     local_aplicacao: p.localAplicacao,
     funcionario_id: p.funcionarioId,
+    ...(p.composicao ? { composicao: composicaoParaEnvio(p.composicao) } : {}),
   };
 }
 
@@ -101,6 +107,8 @@ export type ItemParaGravar = {
   /** Preço de venda do cadastro (piso com `enable_msp`) e saldo na busca; só com config. */
   precoVenda?: number | null;
   estoque?: number | null;
+  /** Preço por m² da linha da gráfica: é ele, não o unitário com acabamento, que se confere com o piso. */
+  precoBase?: number;
   /** Medidas e produção (UC-V417). Ausente = item comum, como antes. */
   producao?: ProducaoDaLinha | null;
   /** Observação do item para o documento do cliente (UC-V433). Vazia = sem `sell_line_note`. */

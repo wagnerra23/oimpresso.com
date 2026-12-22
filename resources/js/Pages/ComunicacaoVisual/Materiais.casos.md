@@ -5,8 +5,8 @@ irmaos: Materiais.charter.md (lei) · Materiais.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: sem catálogo a calculadora abre vazia e o balcão digita preço à mão em toda peça; e o catálogo padrão ia para a empresa de quem instalava o módulo, não para a do cliente.
 owner: wagner
-last_run: "2026-12-07"
-last_run_ci: "2026-12-07 — revalidado depois de trocar o flex cru do formulário por <Stack asChild> (mesmo DOM); vitest tests/js/cv-ordens-materiais.test.tsx + cv-cliente-orcamento.test.tsx 9 passed. Os casos de API rodam na lane verticais-pest (CatalogoMateriaisContratoTest)."
+last_run: "2026-12-21"
+last_run_ci: "2026-12-21 — UC-CVMAT-06 e UC-CVCAT-04 novos: vitest tests/js/cv-ordens-materiais.test.tsx passou; a parte de API ainda sem run. 2026-12-07 — revalidado depois de trocar o flex cru do formulário por <Stack asChild> (mesmo DOM); vitest tests/js/cv-ordens-materiais.test.tsx + cv-cliente-orcamento.test.tsx 9 passed. Os casos de API rodam na lane verticais-pest (CatalogoMateriaisContratoTest)."
 ---
 
 # Casos de Uso & Aceite — Materiais e acabamentos (`/comunicacao-visual/materiais`)
@@ -25,9 +25,11 @@ last_run_ci: "2026-12-07 — revalidado depois de trocar o flex cru do formulár
 | UC-CVMAT-03 | Desativar tira da calculadora sem apagar | must | `CatalogoMateriaisContratoTest` | 🧪 |
 | UC-CVMAT-04 | Acabamento: cria, edita, recusa tipo desconhecido; o da 99 é 404 | must `[T0]` | `CatalogoMateriaisContratoTest` | 🧪 |
 | UC-CVMAT-05 | Sem `comvis.material.manage` não abre nem grava | must | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVMAT-06 | Liga o material ao produto da venda; produto da 99 ou já ligado é recusado | must `[T0]` | `CatalogoMateriaisContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
 | UC-CVCAT-01 | A empresa recebe os materiais padrão ao abrir o módulo pela 1ª vez, uma vez só | must `[T0]` | `CatalogoMateriaisContratoTest` | 🧪 |
-| UC-CVCAT-02 | Superadmin navegando não semeia; o botão semeia só a empresa da sessão | must `[T0]` | `CatalogoMateriaisContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVCAT-02 | Superadmin navegando não semeia; o catálogo pronto cria só na empresa da sessão | must `[T0]` | `CatalogoMateriaisContratoTest` | 🧪 |
 | UC-CVCAT-03 | Instalar o módulo não semeia empresa nenhuma | must | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVCAT-04 | Catálogo pronto: confere os preços numa lista e sai com materiais, acabamentos e produtos em m² ligados | must `[T0]` | `CatalogoMateriaisContratoTest` · `cv-ordens-materiais.test.tsx` · T22 da régua | 🧪 |
 
 ## UC-CVMAT-01 · Cria material com preço, mínimo, perda e emenda; a lista só traz os da empresa · `must` `[T0]`
 
@@ -66,6 +68,14 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-CVMAT-06 · Liga o material ao produto da venda · `must` `[T0]`
+
+**Quando** o gerente escolhe o "Produto da venda" no material (busca nos produtos da empresa) **Então** a Venda V3
+passa a usar o preço, o mínimo, a perda e a emenda dele naquele produto (UC-V443) e a lista mostra a ligação.
+Um produto só pode estar em um material; produto da empresa 99 é 422 e nada muda. Dá para desligar.
+
+Status: 🧪
+
 ## UC-CVCAT-01 · A empresa recebe os materiais padrão ao abrir o módulo pela 1ª vez, uma vez só · `must` `[T0]`
 
 **Dado** uma empresa com o pacote e que nunca teve material **Quando** um usuário dela abre o módulo (hub ou esta
@@ -74,10 +84,10 @@ tudo, o padrão não volta sozinho.
 
 Status: 🧪
 
-## UC-CVCAT-02 · Superadmin navegando não semeia; o botão semeia só a empresa da sessão · `must` `[T0]`
+## UC-CVCAT-02 · Superadmin navegando não semeia; o catálogo pronto cria só na empresa da sessão · `must` `[T0]`
 
 **Dado** o superadmin (que passa no pacote de qualquer empresa) **Quando** abre a tela **Então** nada é semeado e
-a tela oferece "Carregar materiais padrão"; o botão cria os 5 na empresa da sessão e, repetido, não duplica.
+a tela oferece "Montar catálogo pronto" (UC-CVCAT-04); ele cria só na empresa da sessão e, repetido, não duplica.
 
 Status: 🧪
 
@@ -88,10 +98,25 @@ passo que semeava a empresa da sessão.
 
 Status: 🧪
 
+## UC-CVCAT-04 · Catálogo pronto: materiais, acabamentos e produtos em m² de uma vez · `must` `[T0]`
+
+**Dado** a gráfica sem nenhum material ligado a produto **Quando** o gerente abre "Montar catálogo pronto", troca os
+preços, desmarca o que não vende e confirma **Então** nascem os materiais (com mínimo, perda, bobina e emenda
+sugeridos), os acabamentos e um produto em m² por material, já ligado e com o mesmo preço. Dali a Venda V3 orça.
+
+- Só entra o que falta: material que já existe aparece com o preço dele e ganha só o produto; o desativado e o já ligado ficam como estão.
+- Produto da empresa com o mesmo nome, em m² e livre, é reaproveitado. O produto novo não controla estoque, e NCM e CFOP ficam em branco para o contador.
+- Preço zero é recusado. Nome fora da sugestão é ignorado. Repetir não duplica.
+- Sem `product.create`, ou no limite de produtos do pacote, os materiais nascem sem produto e a tela diz o motivo.
+- Os preços e as regras sugeridos são ponto de partida, não tabela de mercado. Nada muda na empresa 99.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Importar materiais e preços do Delphi** (lacuna I4 da auditoria) — depende de decisão [W].
-- `[BACKLOG]` **Calculadora escolher o acabamento da peça** — o servidor já soma (UC-CVPRC-02); falta a tela.
 
 ## Trilha do tempo
+- 2026-12-21 · [CC] UC-CVCAT-04: catálogo pronto no lugar do botão "Carregar materiais padrão" (pedido [W]).
+- 2026-12-21 · [CC] UC-CVMAT-06: material ligado ao produto da venda (US-SELL-087). Saiu do backlog o acabamento na calculadora, feito em 2026-12-11 (UC-CVACB-01).
 - 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B2).
