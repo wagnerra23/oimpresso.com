@@ -369,6 +369,29 @@ function TaskDetailDrawer({
 // Page principal
 // ---------------------------------------------------------------------------
 
+/** Sem estas variáveis o componente desenha as barras transparentes. Só tokens do sistema. */
+const CORES_DO_GRAFICO = {
+  '--wx-gantt-task-color': 'var(--color-primary)',
+  '--wx-gantt-task-fill-color': 'var(--color-primary)',
+  '--wx-gantt-task-font-color': 'var(--color-primary-foreground)',
+  '--wx-gantt-summary-color': 'var(--color-muted)',
+  '--wx-gantt-summary-fill-color': 'var(--color-muted)',
+  '--wx-gantt-summary-font-color': 'var(--color-foreground)',
+  '--wx-gantt-bar-border-radius': '4px',
+  '--wx-gantt-border-color': 'var(--color-border)',
+  '--wx-gantt-border': '1px solid var(--color-border)',
+  '--wx-grid-body-row-border': '1px solid var(--color-border)',
+  '--wx-timescale-border': '1px solid var(--color-border)',
+  '--wx-gantt-select-color': 'var(--color-accent)',
+  '--wx-gantt-link-color': 'var(--color-muted-foreground)',
+} as React.CSSProperties;
+
+const COLUNAS = [
+  { id: 'text', header: 'Tarefa', flexgrow: 1, sort: true },
+  { id: 'start', header: 'Início', align: 'center', width: 110, sort: true },
+  { id: 'duration', header: 'Dias', align: 'center', width: 70, sort: true },
+];
+
 function RoadmapGantt(props: Props) {
   const { cycles, tasks, filters, owners, modules, active_cycle_id, can_edit = false } = props;
 
@@ -408,8 +431,8 @@ function RoadmapGantt(props: Props) {
   // Escalas Gantt — semanas + dias, default 1280px friendly.
   const scales = useMemo(
     () => [
-      { unit: 'week', step: 1, format: 'w%W' },
-      { unit: 'day', step: 1, format: 'd' },
+      { unit: 'week', step: 1, format: 'Semana %W' },
+      { unit: 'day', step: 1, format: '%d' },
     ],
     [],
   );
@@ -485,16 +508,15 @@ function RoadmapGantt(props: Props) {
   return (
     <>
       <PageHeader
-        title="Roadmap"
-        suffix=" · Gantt"
+        title="Planejamento"
         subtitle={
           <>
             {cycleAtual
-              ? `${cycleAtual.key} — ${cycleAtual.goal ?? 'sem goal definido'}`
-              : 'Visão cronológica de cycles e tarefas do time'}
+              ? `${cycleAtual.key} — ${cycleAtual.goal ?? 'sem meta definida'}`
+              : 'As tarefas da equipe no tempo'}
             {' · '}
-            {tasks.length} tarefa{tasks.length === 1 ? '' : 's'} no filtro
-            {active_cycle_id ? ` · cycle ativo ${cycleAtivoKey}` : ''}
+            {tasks.length} tarefa{tasks.length === 1 ? '' : 's'}
+            {active_cycle_id ? ` · período atual ${cycleAtivoKey}` : ''}
           </>
         }
       />
@@ -510,7 +532,7 @@ function RoadmapGantt(props: Props) {
                     htmlFor="rg-cycle"
                     className="text-xs font-medium text-muted-foreground block mb-1"
                   >
-                    Cycle
+                    Período
                   </label>
                   <Select
                     value={String(filters.cycle ?? 'current')}
@@ -522,10 +544,10 @@ function RoadmapGantt(props: Props) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="current">Cycle ativo</SelectItem>
+                      <SelectItem value="current">Período atual</SelectItem>
                       {cycles.map((c) => (
                         <SafeSelectItem key={c.id} value={String(c.id)}>
-                          {c.key} {c.status === 'active' ? '(ativo)' : `(${c.status})`}
+                          {c.key} {c.status === 'active' ? '(atual)' : ''}
                         </SafeSelectItem>
                       ))}
                     </SelectContent>
@@ -640,22 +662,22 @@ function RoadmapGantt(props: Props) {
               aqui é condicional: sem `jana.mcp.tasks.write` a barra é readonly, e
               anunciar o gesto seria afordância falsa (LC-15). */}
           <p className="fj-quadro-ancora" data-testid="gantt-ancora" data-contract="forja.gantt.ancora">
-            <b>O que vence esta semana e o que está bloqueando o quê.</b> Barras por módulo,
-            progresso pelo status;{' '}
+            <b>O que vence esta semana e o que está bloqueando o quê.</b> As barras estão
+            separadas por módulo.{' '}
             {can_edit
-              ? <>arraste a barra pra reagendar <b>o prazo</b> (só o prazo — início é do ciclo de vida). </>
+              ? <>Arraste a barra para mudar <b>o prazo</b>. </>
               : null}
-            Clique abre o detalhe.
+            Toque numa tarefa para ver os detalhes.
           </p>
 
           {/* Gantt */}
           <Card data-contract="forja.gantt.timeline">
             <CardHeader>
               <CardTitle className="text-sm font-semibold">
-                Timeline ({ganttTasks.length} linha{ganttTasks.length === 1 ? '' : 's'})
+                No tempo
                 {can_edit && (
                   <Badge variant="secondary" className="ml-2 font-normal align-middle">
-                    arraste a barra p/ reagendar o prazo
+                    arraste a barra para mudar o prazo
                   </Badge>
                 )}
               </CardTitle>
@@ -669,12 +691,13 @@ function RoadmapGantt(props: Props) {
                 <div
                   data-testid="roadmap-gantt"
                   className="wx-gantt-wrapper"
-                  style={{ height: '600px' }}
+                  style={{ height: '600px', ...CORES_DO_GRAFICO }}
                 >
                   <Gantt
                     tasks={ganttTasks as never}
                     links={ganttLinks as never}
                     scales={scales as never}
+                    columns={COLUNAS as never}
                     readonly={!can_edit}
                     cellBorders="full"
                     init={(api) => {
@@ -707,7 +730,7 @@ function RoadmapGantt(props: Props) {
             <span className="fj-g-leg"><i className="lg-atr" />prazo vencido</span>
             <span className="fj-g-leg"><i className="lg-hoje" />hoje</span>
             <span className="fj-total-hint">
-              {can_edit ? 'arraste a barra = reagendar prazo · clique = detalhe' : 'clique = detalhe'}
+              {can_edit ? 'arraste para mudar o prazo · toque para ver os detalhes' : 'toque para ver os detalhes'}
             </span>
           </div>
         </Stack>
@@ -725,7 +748,7 @@ function RoadmapGantt(props: Props) {
 export default function RoadmapGanttPage(props: Props) {
   return (
     <AppShellV2
-      title="Chamados — Planejamento"
+      title="Equipe — Planejamento"
       breadcrumbItems={[{ label: 'Equipe', href: '/forja/trabalho' }, { label: 'Planejamento' }]}
     >
       {/* Faixa do hub. Sem isto a tela abre SOLTA — foi o defeito que [W] viu em

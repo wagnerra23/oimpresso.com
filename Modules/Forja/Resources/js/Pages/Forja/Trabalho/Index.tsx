@@ -90,13 +90,13 @@ interface Props {
 }
 
 const ORDEM_LABEL: Record<string, string> = {
-  rank: 'rank', execucao: 'execução', recent: 'recentes', due: 'vencimento', title: 'título', id: 'id',
+  rank: 'mais importantes', execucao: 'situação', recent: 'recentes', due: 'vencimento', title: 'título', id: 'número',
 };
 const GRUPO_LABEL: Record<string, string> = {
   status: 'Situação', onda: 'Etapa', papel: 'Quem', prioridade: 'Prioridade', modulo: 'Módulo',
 };
 /** Rótulo do chip que aparece quando o KPI-filtro está ligado (`hfLabel` do protótipo). */
-const SAUDE_LABEL: Record<string, string> = { p0: 'P0', fazendo: 'fazendo', bloqueadas: 'bloqueados' };
+const SAUDE_LABEL: Record<string, string> = { p0: 'urgentes', fazendo: 'fazendo', bloqueadas: 'paradas' };
 
 /** Leitura tolerante de `localStorage` — o protótipo faz o mesmo try/catch. */
 function lerLocal<T>(chave: string, fallback: T): T {
@@ -254,7 +254,7 @@ export default function Trabalho({
           </button>
           <button type="button" onClick={() => alternarSaude('p0')} aria-pressed={saude === 'p0'}
             className={'tf-kpi click ' + (kpis.p0 ? 'bad' : 'ok') + (saude === 'p0' ? ' on' : '')} data-testid="trabalho-kpi-p0">
-            <span className="tf-kpi-v">{kpis.p0}</span><span className="tf-kpi-l">P0 abertas</span>
+            <span className="tf-kpi-v">{kpis.p0}</span><span className="tf-kpi-l">Urgentes</span>
           </button>
           <button type="button" onClick={() => alternarSaude('fazendo')} aria-pressed={saude === 'fazendo'}
             className={'tf-kpi click' + (saude === 'fazendo' ? ' on' : '')} data-testid="trabalho-kpi-fazendo">
@@ -262,14 +262,14 @@ export default function Trabalho({
           </button>
           <button type="button" onClick={() => alternarSaude('bloqueadas')} aria-pressed={saude === 'bloqueadas'}
             className={'tf-kpi click ' + (kpis.bloqueadas ? 'warn' : 'ok') + (saude === 'bloqueadas' ? ' on' : '')} data-testid="trabalho-kpi-bloqueadas">
-            <span className="tf-kpi-v">{kpis.bloqueadas}</span><span className="tf-kpi-l">Bloqueadas</span>
+            <span className="tf-kpi-v">{kpis.bloqueadas}</span><span className="tf-kpi-l">Paradas</span>
           </button>
-          <span className="fj-kpirow-note">clique filtra a lista e o quadro</span>
+          <span className="fj-kpirow-note">toque num número para ver só essas</span>
         </div>
 
         <div className="fj-toolbar" data-contract="forja.trabalho.toolbar">
           <div className="fj-groupby">
-            <span className="fj-groupby-lbl">{isLista ? 'Agrupar' : 'Eixo'}</span>
+            <span className="fj-groupby-lbl">{isLista ? 'Agrupar' : 'Mostrar'}</span>
             {isLista
               ? grupos.map((g) => (
                 <button key={g} type="button" onClick={() => aplicar({ grupo: g })} aria-pressed={grupo === g}
@@ -280,8 +280,8 @@ export default function Trabalho({
               : (['pipeline', 'execucao'] as EixoQuadro[]).map((e) => (
                 <button key={e} type="button" onClick={() => aplicar({ eixo: e })} aria-pressed={eixo === e}
                   className={'fj-gb-btn' + (eixo === e ? ' active' : '')} data-testid={`trabalho-eixo-${e}`}
-                  title={e === 'execucao' ? 'O que está andando — vale pra toda task' : 'Em que ponto do protocolo de tela — só trabalho de tela tem fase'}>
-                  {e === 'execucao' ? 'Execução (status)' : 'Pipeline de telas'}
+                  title={e === 'execucao' ? 'Em que situação está cada tarefa' : 'Em que etapa está cada tela nova'}>
+                  {e === 'execucao' ? 'Por situação' : 'Telas por etapa'}
                 </button>
               ))}
 
@@ -295,7 +295,7 @@ export default function Trabalho({
             ))}
             {isLista && (
               <button type="button" className="fj-gb-btn" onClick={() => setDenso((x) => !x)} data-testid="trabalho-densidade">
-                {denso ? 'densidade: compacta' : 'densidade: normal'}
+                {denso ? 'linhas: juntas' : 'linhas: normais'}
               </button>
             )}
             <button type="button" onClick={() => setFavOnly((f) => !f)} aria-pressed={favOnly}
