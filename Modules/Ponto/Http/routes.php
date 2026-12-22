@@ -30,11 +30,8 @@ Route::group(
         // 1. Dashboard
         Route::get('/', 'DashboardController@index')->name('ponto.dashboard');
 
-        // Piloto React/Inertia — página de boas-vindas para validar pipeline TW4+shadcn.
-        // Substituir pelo Dashboard real quando piloto estiver aprovado visualmente.
-        Route::get('/react', function () {
-            return \Inertia\Inertia::render('Ponto/Welcome');
-        })->name('ponto.react.welcome');
+        // A rota piloto `/ponto/react` (Ponto/Welcome) saiu em 2026-12-22 ([W], decisão W8:
+        // "Tirar a rota"). A home do módulo é `/ponto`. `WelcomeContratoTest` prova o 404.
 
         // 2. Espelho de Ponto
         Route::get('/espelho', 'EspelhoController@index')->name('ponto.espelho.index');
@@ -54,14 +51,15 @@ Route::group(
             ->name('ponto.aprovacoes.mobile.recusar');
 
         // 4. Intercorrências
-        Route::resource('/intercorrencias', 'IntercorrenciaController')->names([
+        // Sem `destroy`: o IntercorrenciaController nunca teve o método, e o DELETE dava 500.
+        // Intercorrência sai por "cancelar" (rota abaixo), que preserva o histórico.
+        Route::resource('/intercorrencias', 'IntercorrenciaController')->except('destroy')->names([
             'index'   => 'ponto.intercorrencias.index',
             'create'  => 'ponto.intercorrencias.create',
             'store'   => 'ponto.intercorrencias.store',
             'show'    => 'ponto.intercorrencias.show',
             'edit'    => 'ponto.intercorrencias.edit',
             'update'  => 'ponto.intercorrencias.update',
-            'destroy' => 'ponto.intercorrencias.destroy',
         ])->whereUuid('intercorrencia');
         Route::post('/intercorrencias/{id}/submeter', 'IntercorrenciaController@submeter')->name('ponto.intercorrencias.submeter');
         Route::post('/intercorrencias/{id}/cancelar', 'IntercorrenciaController@cancelar')->name('ponto.intercorrencias.cancelar');

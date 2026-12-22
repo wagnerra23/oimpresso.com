@@ -6,13 +6,19 @@ title: "Ponto — Runbook do hub de boas-vindas (/ponto/react · Welcome)"
 type: runbook
 module: Ponto
 tela: Ponto/Welcome
-status: ativo
+status: arquivado
 date: 2026-08-28
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
 ---
 
 # RUNBOOK — Hub de boas-vindas (`Ponto/Welcome`)
+
+> 🪦 **Arquivado em 2026-12-22 — a tela saiu.** [W], decisão W8 da auditoria do Ponto: *"Tirar a rota"*.
+> A rota `/ponto/react`, a Page `Ponto/Welcome.tsx`, o charter, o `casos.md` (UC-PWEL-01/02), o
+> scorecard e a entrada no `LegacyMenuAdapter` foram removidos no lote 1.5. A home do módulo é `/ponto`
+> (DashboardController). `Modules/Ponto/Tests/Feature/WelcomeContratoTest.php` agora prova o 404.
+> O texto abaixo fica como registro do que a tela era; o histórico dos arquivos removidos está no git.
 
 > **Este RUNBOOK é RETROATIVO, e isso importa para ler o resto.** A tela já está em Inertia/React
 > desde antes deste documento — o F3 do MWART não está pendente, está *feito*.
