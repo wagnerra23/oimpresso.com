@@ -10,6 +10,9 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-FUNI-20; os demais UCs não mudam. -->
+
 > ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (G-6) — rascunho da Jana na "Nova conta a pagar".**
 > O [#12700](https://github.com/wagnerra23/oimpresso.com/pull/12700) faz a tela aceitar `?rascunho={id}`: a "Nova conta a pagar" abre preenchida com o que a Jana leu da foto da nota (fornecedor, valor, vencimento, observação), e o Salvar de sempre grava e fecha o rascunho da própria pessoa. Sem `?rascunho` a tela é a mesma de antes. O comportamento é coberto pelo UC-JUNICA-65 (`Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php`), no casos da Tela única da Jana.
 > **Nenhum UC desta tela foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
@@ -1219,6 +1222,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
   em `visual-regression.yml`), it("UC-FUNI-19 · …").
 - **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
 - **Status: ⬜** — medição na primeira rodada do CI.
+
+## UC-FUNI-20 · Depois das 21h, a baixa e o título novo usam a data de hoje `[V0]` `[must]`
+- **Persona:** quem fecha o caixa à noite e dá baixa sem mexer na data sugerida.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a baixa ou crio um título · Então a data da baixa, a emissão e o vencimento sugeridos são 20/12.
+- **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

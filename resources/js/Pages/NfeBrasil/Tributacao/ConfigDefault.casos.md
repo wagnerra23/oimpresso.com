@@ -196,9 +196,8 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros
 ## UC-NFCD-08 · Chave da reforma (CBS e IBS) liga por empresa · `must` `[fiscal]` `[T0]`
 
 - **Persona:** dono de empresa do Simples que o cliente pede CBS e IBS destacados na nota.
-- **Aceite:** Dado uma empresa sem configuração · Quando abro a tela · Então a chave vem **ligada** (`full`) —
-  decisão [W] 2026-12-17, *"Pode retirar essa trava e ligar para todos"*.
-  Quando escolho **desligado** (`legacy`) e salvo · Então só a minha empresa passa a `legacy`; a do vizinho não muda.
+- **Aceite:** Dado uma empresa sem configuração · Quando abro a tela · Então a chave vem **desligada** (`legacy`).
+  Quando escolho **ligado** (`full`) e salvo · Então só a minha empresa passa a `full`; a do vizinho não muda.
   Um valor fora de `legacy` / `hybrid_2026` / `full` é rejeitado e nada grava. Salvar o resto do formulário
   **sem** mandar a chave não a desliga.
 - **Por que só Simples:** Lucro Presumido e Real já saem sempre no leiaute com o grupo (ADR 0442); a chave

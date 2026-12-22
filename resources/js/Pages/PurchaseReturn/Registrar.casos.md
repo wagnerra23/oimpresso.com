@@ -4,9 +4,12 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-DCREG-23; os demais UCs não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-14 (G-6, onda 9 · desvios): com a chave DEVOLUCAO_DESVIOS ligada, o pé da seção 1
      (na busca da nota e na compra escolhida) ganha "Não é devolução?", que troca o corpo da seção 1 e a
@@ -195,6 +198,12 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Aceite:** Dado a chave DEVOLUCAO_DESVIOS ligada para a empresa · Quando clico em "Garantia com troca de peça" · Então a seção 1 diz que a garantia do fornecedor não desfaz a compra (a peça com defeito vai em CFOP 5.949, a nova entra em 1.949) e "Abrir garantia" vem cinza · E em "Conserto, industrialização, demonstração, comodato" aparecem as mesmas 5 operações da venda com os CFOPs do lado da empresa (conserto 5.915 → 1.916, industrialização 5.901 → 1.902/1.903 + 1.124, demonstração recebida 1.912 → 5.913, comodato recebido 1.908 → 5.909, consignação recebida 1.917 → 5.918) · E todos os "Abrir" vêm cinza com "Ainda não existe no sistema." (a OS de reparo, o contrato recorrente e a consignação de Vendas são do lado do cliente) · E a lateral diz "Compra original: continua valendo" · E abrir o painel não grava nada. Com a chave desligada o painel não aparece.
 - **Teste:** `tests/Feature/Domain/Devolucao/DesviosOnda9Test.php` (teste `UC-DCREG-22`).
 - **Status: 🧪**
+
+## UC-DCREG-23 · Depois das 21h, o fornecedor pode devolver o dinheiro ainda hoje `[V0]` `[must]`
+- **Persona:** quem devolve a compra à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando escolho receber do fornecedor · Então o campo aceita 20/12 como vencimento (antes o mínimo era 21/12).
+- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-DCREG-23` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.

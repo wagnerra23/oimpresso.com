@@ -4,9 +4,12 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o envio ao fabricante tira mercadoria do estoque e pode gerar conta a receber; estoque, valor e isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-21"
 last_run_ci: "criado em 2026-12-09 (Devolução V3.2 onda 5, decisão do Luiz \"rma OK\"): UC-RMA-01..08. Servidor em tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php (lane Domain · Pest, MySQL); tela em tests/js/devolucao-onda5-rma.test.tsx (Vitest)."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-RMA-09; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Index — RMA, envio ao fabricante
 
@@ -66,3 +69,9 @@ last_run_ci: "criado em 2026-12-09 (Devolução V3.2 onda 5, decisão do Luiz \"
 - **Aceite:** Dado 2 P devolvidos · Quando abre RMA de 3 · Então 422 e nenhum RMA · Quando abre de 2 · Então abre; mais 1 · Então 422 ("já em outro RMA") · Item de rascunho (sem recebimento) e fornecedor que é só cliente: 422 · Quando cancela a devolução com o item no RMA · Então 422 citando o RMA e o estoque segue 22 · Cancelado o RMA aberto, a devolução cancela: 22 − 2 = 20.
 - **Teste:** `DevolucaoRmaOnda5Test` — `UC-RMA-08`.
 - **Status: 🧪**
+
+## UC-RMA-09 · Depois das 21h, o crédito do fabricante sugere vencimento de hoje `[V0]` `[must]`
+- **Persona:** quem resolve o RMA à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando resolvo o RMA como creditado · Então o vencimento sugerido e o mínimo são 20/12.
+- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-RMA-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

@@ -45,6 +45,7 @@ import {
 } from './_components/tipos';
 import { ROTULO_MODALIDADE, type PainelPacing, type TermoTelessaude } from './_components/pacing';
 import { CartaoPacing, CartaoTermo } from './_components/TelessaudePacing';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   plano: PlanoTo;
@@ -159,7 +160,7 @@ interface FormAplicacao {
 function AplicarInstrumento({ plano, instrumentos, onClose }: { plano: PlanoTo; instrumentos: Instrumento[]; onClose: () => void }) {
   const form = useForm<FormAplicacao>({
     instrumento: instrumentos[0]?.codigo ?? '',
-    aplicado_em: new Date().toISOString().slice(0, 10),
+    aplicado_em: hojeLocal(),
     momento: '',
     trabalha: false,
     respostas: {},

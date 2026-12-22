@@ -33,6 +33,7 @@ import {
   type PedidoDossie,
   type PlanoDossie,
 } from './_components/tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   plano: PlanoDossie;
@@ -114,7 +115,7 @@ function NovoPedido({ plano, tipos, onClose }: { plano: PlanoDossie; tipos: Prop
 }
 
 function MudarSituacao({ pedido, onClose }: { pedido: PedidoDossie; onClose: () => void }) {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   const form = useForm({
     situacao: pedido.seguintes[0]?.situacao ?? '',
     protocolo: '',

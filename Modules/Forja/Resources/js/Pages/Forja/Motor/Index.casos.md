@@ -1347,3 +1347,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
 ## UC-MOTOR-506 · Passar uma área para outra pessoa é do Jana Pro
 Sem o Jana Pro, escolher alguém para uma área é recusado e quem já tinha sido escolhido deixa de ver e decidir; o dono segue decidindo tudo. A escolha fica guardada e volta a valer quando a empresa volta ao Pro.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-507 · Quem responde recebe no WhatsApp o aviso da manhã das áreas dele
+Na janela do resumo da manhã do dono, uma vez por dia, quem responde por uma área recebe no WhatsApp do cadastro quantas decisões das áreas dele esperam e o endereço da Jana (que pede login; nada de link assinado). Só entra o que ainda está com ele: o que ficou um dia sem resposta já voltou ao dono. Precisa das mesmas chaves do aviso ao dono (sistema, aviso no WhatsApp ligado na empresa, motor ligado) e do Jana Pro. Outra empresa nunca entra. ADR 0506; protótipo `jana-unica-page.jsx` ("Avisei no seu WhatsApp").
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)

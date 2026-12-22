@@ -423,7 +423,7 @@ it('C1-06d a mensalidade VivaFibro (plano de serviço) não gera NF-e de produto
     $pago = new \Modules\RecurringBilling\Events\InvoicePaid(VF_VENDEDORA, (string) $f->numero_documento, (float) $f->valor, now()->toDateString());
 
     (new \Modules\NfeBrasil\Listeners\EmitirNFeAoReceberPagamento($svc))->handle($pago);
-    \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->withArgs(fn ($msg) => str_contains((string) $msg, 'plano sem NF-e de produto'));
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->withArgs(fn ($msg) => str_contains((string) $msg, 'assinatura sem NF-e de produto'));
 
     // controle negativo: o mesmo pagamento num plano de PRODUTO (fiscal_type=nfe) continua emitindo NF-e
     $planoId = (int) DB::table('rb_subscriptions')->where('id', $c['sub']->id)->value('plan_id');

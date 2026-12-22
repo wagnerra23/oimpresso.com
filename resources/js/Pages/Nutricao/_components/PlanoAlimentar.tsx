@@ -9,6 +9,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
 import { dataBR } from './tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface ItemRecordatorio { refeicao: string; horario: string | null; alimento: string; quantidade: string }
 export interface Recordatorio { id: number; dia: string; itens: ItemRecordatorio[] }
@@ -17,8 +18,6 @@ export interface PlanoAlimentarVigente { id: number; vigente_desde: string; refe
 
 type Linha = { refeicao: string; horario: string; alimento: string; qtd: string };
 const vazia = (): Linha => ({ refeicao: '', horario: '', alimento: '', qtd: '' });
-const hoje = () => new Date().toISOString().slice(0, 10);
-
 function Linhas({ linhas, onChange, rotuloQtd }: { linhas: Linha[]; onChange: (l: Linha[]) => void; rotuloQtd: string }) {
   const mudar = (i: number, k: keyof Linha, v: string) => onChange(linhas.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   return (
@@ -39,8 +38,8 @@ function Linhas({ linhas, onChange, rotuloQtd }: { linhas: Linha[]; onChange: (l
 export function PlanoAlimentarNutricao({ planoId, plano, recordatorios, podeEscrever, tacoLiberada }: { planoId: number; plano: PlanoAlimentarVigente | null; recordatorios: Recordatorio[]; podeEscrever: boolean; tacoLiberada: boolean }) {
   const [rec, setRec] = useState<Linha[]>([vazia()]);
   const [pres, setPres] = useState<Linha[]>([vazia()]);
-  const fr = useForm({ dia: hoje() });
-  const fp = useForm({ vigente_desde: hoje(), orientacao: '' });
+  const fr = useForm({ dia: hojeLocal() });
+  const fp = useForm({ vigente_desde: hojeLocal(), orientacao: '' });
   const usadas = (ls: Linha[]) => ls.filter((l) => l.alimento.trim() !== '');
   const gravarRec = (e: FormEvent) => {
     e.preventDefault();

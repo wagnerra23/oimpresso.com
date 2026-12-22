@@ -5,10 +5,13 @@ irmaos: ParaOAssociado.charter.md (lei) · ParaOAssociado.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a associação cadastra aqui aparece no celular de pessoas com fibromialgia; parceiro de outra empresa ou nome de quem se inscreveu numa aula é vazamento.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
 related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-PARAAS-12; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Associações · Para o associado (`/associacoes/para-o-associado`)
 
@@ -86,6 +89,12 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **US:** US-ASSOC-051.
 - **Teste:** `tests/js/associacoes-busca-descontos.test.ts` — `UC-PARAAS-11`.
 - **Status: 🧪**
+
+## UC-PARAAS-12 · Depois das 21h, a avaliação sugere a data de hoje `[must]`
+- **Persona:** quem registra a avaliação à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a avaliação do associado · Então a data sugerida é 20/12.
+- **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-PARAAS-12` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

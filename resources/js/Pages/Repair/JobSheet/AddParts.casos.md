@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "salvar peça não baixa estoque" e "a lista é substituída, não mesclada" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Peças da OS
@@ -85,6 +85,13 @@ last_run: "2026-12-14"
 - **Por que é assim:** o charter declara *"Sem FSM (action não-transitiva)"*; quem transiciona é o `ExecuteStageActionService`, e a trait `GuardsFsmTransitions` bloqueia UPDATE direto em `current_stage_id` ([ADR 0143](../../../../../memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md)).
 - **Teste:** `JobSheetAddPartsContratoTest` — *"UC-JSP-06: salvar peças não altera o estágio FSM da OS"*.
 - **Status: 🧪** _passou no CT 100_
+
+## UC-JSP-07 · Linha sem produto não barra o salvar
+- **Persona:** o técnico que abre a tela, clica "Adicionar peça" e preenche só a linha nova.
+- **Aceite:** Dado a tela com uma linha sem produto · Quando salvo · Então a linha vazia é ignorada e as peças são enviadas, sem o aviso "Selecione um produto.". E: sem nenhuma peça escolhida, o salvar envia a lista vazia (UC-JSP-02).
+- **Por que é assim:** a tela já abre com uma linha vazia e o submit descarta linha sem produto; a validação barrava essa linha e o técnico ficava preso (E2E T19, 2026-12-21).
+- **Teste:** `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx` — *"UC-JSP-07 · linhas sem produto são ignoradas e não barram o salvar"*.
+- **Status: 🧪** _passou no vitest_
 
 ---
 
