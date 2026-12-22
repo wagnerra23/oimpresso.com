@@ -148,7 +148,7 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 
 > owner: wagner · priority: p1 · status: done · type: story · ADR 0479 (proposta) · ADR 0469 · U2-01, U2-07, U2-08
 
-**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `resources/js/Pages/Plataforma/Clientes.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA) · verificado@aa90e15 (2026-12-03)
+**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA) · verificado@aa90e15 (2026-12-03)
 **Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
 **Aceite:** só o superadmin abre `/plataforma` e `/plataforma/clientes` (403 por URL para os outros) · 6 abas na ordem Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte (UC-PLAHUB-01) · o painel só conta — nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-02) · Clientes leva à lista única do Superadmin, que mostra na ficha QUANTAS pessoas a empresa cuida, nunca quem (UC-SANEG-17) · entrar na empresa é pelo Suporte, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03). O código mora no core (`app/`), não no módulo: a plataforma junta Associações, Clínica e Suporte.
 
