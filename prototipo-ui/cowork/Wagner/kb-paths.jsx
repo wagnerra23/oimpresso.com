@@ -59,8 +59,8 @@ const KB_PATHS = [
   {
     id: "onb-balcao",
     title: "Onboarding do Balcão",
-    audience: "Larissa · primeiro mês",
-    desc: "Domínio mínimo para atender no balcão da ROTA LIVRE sem supervisão.",
+    audience: "Atendente nova · primeiro mês",
+    desc: "Domínio mínimo para atender no balcão da gráfica sem supervisão.",
     hue: 145,
     steps: [
       { articleId: "a7",  type: "leitura",   note: "Brief mínimo — base de tudo" },
@@ -88,7 +88,7 @@ const KB_PATHS = [
   {
     id: "emerg-fiscal",
     title: "Emergência fiscal",
-    audience: "Eliana Fin. · quando dá problema",
+    audience: "Sônia Fin. · quando dá problema",
     desc: "Rejeição SEFAZ, boleto travado, NF que não emite — o que olhar primeiro.",
     hue: 60,
     steps: [
