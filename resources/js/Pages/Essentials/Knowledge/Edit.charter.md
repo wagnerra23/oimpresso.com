@@ -2,7 +2,7 @@
 id: resources-js-pages-essentials-knowledge-edit-charter
 page: /essentials/knowledge-base/{id}/edit
 component: resources/js/Pages/Essentials/Knowledge/Edit.tsx
-related_prototype: n/a (herda PT-02 Formulário; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#KbForm (:782-821) — vista ess-kb-editar da tabela ROTAS (:30-43), painel lateral PT-02
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
