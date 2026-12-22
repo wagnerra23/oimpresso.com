@@ -12,12 +12,13 @@ const { useState, useEffect, useRef } = React;
 const P = () => window.PONTO;
 const U = () => window.PontoUI;
 
+// Rótulos vêm de PONTO.TIPOS_MARCACAO — um nome por tipo no módulo inteiro.
 const TIPOS = [
-  { id: "ENTRADA", label: "Entrada", hint: "início da jornada" },
-  { id: "ALMOCO_INICIO", label: "Saída almoço", hint: "intervalo" },
-  { id: "ALMOCO_FIM", label: "Retorno almoço", hint: "volta do intervalo" },
-  { id: "SAIDA", label: "Saída", hint: "fim da jornada" },
-];
+  { id: "ENTRADA", hint: "início da jornada" },
+  { id: "ALMOCO_INICIO", hint: "começa o intervalo" },
+  { id: "ALMOCO_FIM", hint: "termina o intervalo" },
+  { id: "SAIDA", hint: "fim da jornada" },
+].map((t) => ({ ...t, get label() { return window.PONTO.TIPOS_MARCACAO[t.id]; } }));
 const LIMITES = { accuracy_max: 500, drift_max: 30, geofence_raio: 1000 }; // limite de tamanho de imagem REMOVIDO junto com a biometria (ADR 0383)
 
 // Colaborador logado no app: o técnico externo (marcação em obra é o caso difícil).
@@ -69,6 +70,9 @@ function BaterPonto({ estadoGps, marcacoes, onMarcar, onComprovante, avisar }) {
           <small>GPS ±{estadoGps.accuracy}m · {estadoGps.dentroGeofence ? "dentro da área da empresa" : "fora da área — vai para revisão do RH"}</small>
         </div>
       </div>
+      <p className="ptm-aviso" data-contract="repp-aviso-localizacao">
+        A localização é lida só no momento da marcação, para conferir onde o ponto foi batido. O app não acompanha o seu trajeto, e o gestor vê a posição aproximada, com cerca de 100 m de margem (LGPD, arts. 6º e 9º).
+      </p>
 
 
 
@@ -147,7 +151,7 @@ function MeuEspelho() {
           <span className="ptm-dia-t">{D.fmtMin(d.trabalhado)}{d.estado === "DIVERGENCIA" && <small>conferir</small>}</span>
         </div>
       ))}
-      <p className="ptm-legal">Espelho do mês corrente. O oficial, assinado, sai no fechamento.</p>
+      <p className="ptm-legal">Espelho do mês corrente. O espelho oficial sai no fechamento da competência.</p>
     </div>
   );
 }
@@ -169,17 +173,17 @@ function Justificar({ onEnviar }) {
           <button key={k} className={"ptm-motivo" + (f.tipo === k ? " on" : "")} onClick={() => setF((o) => ({ ...o, tipo: k }))}>{v}</button>
         ))}
       </div>
-      <label className="ptm-lbl">Dia</label>
-      <input className="ptm-in" type="date" max="2026-08-20" value={f.data} onChange={set("data")} />
+      <label className="ptm-lbl" htmlFor="ptm-dia">Dia</label>
+      <input id="ptm-dia" className="ptm-in" type="date" max="2026-08-20" value={f.data} onChange={set("data")} />
       <label className="ptm-check"><input type="checkbox" checked={f.dia_todo} onChange={set("dia_todo")} />Dia todo</label>
       {!f.dia_todo &&
         <div className="ptm-2col">
-          <span><label className="ptm-lbl">Das</label><input className="ptm-in" type="time" value={f.ini} onChange={set("ini")} /></span>
-          <span><label className="ptm-lbl">Às</label><input className="ptm-in" type="time" value={f.fim} onChange={set("fim")} /></span>
+          <span><label className="ptm-lbl" htmlFor="ptm-das">Das</label><input id="ptm-das" className="ptm-in" type="time" value={f.ini} onChange={set("ini")} /></span>
+          <span><label className="ptm-lbl" htmlFor="ptm-as">Às</label><input id="ptm-as" className="ptm-in" type="time" value={f.fim} onChange={set("fim")} /></span>
         </div>}
-      <label className="ptm-lbl">Justificativa</label>
-      <textarea className="ptm-in ptm-ta" rows={4} maxLength={2000} value={f.just} onChange={set("just")}
-        placeholder="Ex.: obra do Mercado União sem sinal, marquei ao chegar no galpão…" />
+      <label className="ptm-lbl" htmlFor="ptm-just">Justificativa</label>
+      <textarea id="ptm-just" className="ptm-in ptm-ta" rows={4} maxLength={2000} value={f.just} onChange={set("just")}
+        placeholder="Ex.: obra do Mercado Exemplo sem sinal, marquei ao chegar no galpão…" />
       <button className="ptm-cta" disabled={!!erro} title={erro || ""} onClick={() => { onEnviar(f); setF({ tipo: "", data: "2026-08-20", dia_todo: false, ini: "", fim: "", just: "" }); }}>
         Enviar para aprovação
       </button>
@@ -206,7 +210,7 @@ function ValidacaoMobile({ pendentes, onDecidir }) {
               <td className="mono">{m.quando}<small>NSR {m.nsr}</small></td>
               <td><b>{m.nome}</b><small>{m.device}</small></td>
               <td>{TIPOS.find((t) => t.id === m.tipo)?.label || m.tipo}</td>
-              <td><small style={{ color: "var(--text-dim)" }}>{m.local}</small><small className="mono">{m.lat}, {m.lng}</small></td>
+              <td><small style={{ color: "var(--text-dim)" }}>{m.local}</small><small className="mono" title="Posição aproximada, 3 casas decimais (cerca de 100 m). O suficiente para conferir o local, sem expor o trajeto (LGPD, art. 6º, III).">≈ {m.lat}, {m.lng}</small></td>
               <td><Pill tom={m.accuracy > LIMITES.accuracy_max ? "danger" : m.dentro ? "ok" : "warn"} mono>±{m.accuracy}m</Pill></td>
               <td><span className="pt-hash">{m.hash.slice(0, 16)}…</span></td>
               <td><Pill tom={m.estado === "VALIDADA" ? "ok" : m.estado === "RECUSADA" ? "danger" : "warn"}>{m.estado === "VALIDADA" ? "Validada" : m.estado === "RECUSADA" ? "Recusada" : "A validar"}</Pill>
@@ -235,10 +239,10 @@ function ValidacaoMobile({ pendentes, onDecidir }) {
 
 // ═════════════ Aba: aparelho + fila lado a lado ═════════════
 const PENDENTES0 = [
-  { id: 1, nsr: 348802, quando: "19/08 07:58", nome: "Marcos Teixeira", device: "mobile:ad91f2… · Android 15", tipo: "ENTRADA", local: "Obra Mercado União", lat: "-28.3361", lng: "-48.9264", accuracy: 38, hash: hashFake(31), dentro: false, estado: "PENDENTE" },
-  { id: 2, nsr: 348809, quando: "19/08 17:12", nome: "Marcos Teixeira", device: "mobile:ad91f2… · Android 15", tipo: "SAIDA", local: "Obra Mercado União", lat: "-28.3359", lng: "-48.9271", accuracy: 44, hash: hashFake(57), dentro: false, estado: "PENDENTE" },
-  { id: 3, nsr: 348715, quando: "18/08 08:04", nome: "Joana Lima", device: "mobile:7c02be… · iOS 19", tipo: "ENTRADA", local: "Acme Comércio (visita)", lat: "-28.3402", lng: "-48.9188", accuracy: 512, hash: hashFake(83), dentro: false, estado: "PENDENTE" },
-  { id: 4, nsr: 348690, quando: "17/08 21:31", nome: "Felipe Andrade", device: "mobile:b4410a… · Android 14", tipo: "SAIDA", local: "Posto BR — fachada", lat: "-28.3298", lng: "-48.9310", accuracy: 22, hash: hashFake(109), dentro: false, estado: "VALIDADA" },
+  { id: 1, nsr: 348802, quando: "19/08 07:58", nome: "Marcos Teixeira", device: "mobile:ad91f2… · Android 15", tipo: "ENTRADA", local: "Obra Mercado Exemplo", lat: "-23.551", lng: "-46.634", accuracy: 38, hash: hashFake(31), dentro: false, estado: "PENDENTE" },
+  { id: 2, nsr: 348809, quando: "19/08 17:12", nome: "Marcos Teixeira", device: "mobile:ad91f2… · Android 15", tipo: "SAIDA", local: "Obra Mercado Exemplo", lat: "-23.551", lng: "-46.635", accuracy: 44, hash: hashFake(57), dentro: false, estado: "PENDENTE" },
+  { id: 3, nsr: 348715, quando: "18/08 08:04", nome: "Joana Lima", device: "mobile:7c02be… · iOS 19", tipo: "ENTRADA", local: "Acme Comércio (visita)", lat: "-23.556", lng: "-46.627", accuracy: 512, hash: hashFake(83), dentro: false, estado: "PENDENTE" },
+  { id: 4, nsr: 348690, quando: "17/08 21:31", nome: "Rafael Costa", device: "mobile:b4410a… · Android 14", tipo: "SAIDA", local: "Posto Exemplo — fachada", lat: "-23.545", lng: "-46.641", accuracy: 22, hash: hashFake(109), dentro: false, estado: "VALIDADA" },
 ];
 
 function Mobile({ avisar, rows, setRows }) {
@@ -248,9 +252,9 @@ function Mobile({ avisar, rows, setRows }) {
   const [compr, setCompr] = useState(null); // marcação aberta no comprovante
   const [pendentes, setPendentes] = useState(PENDENTES0);
   const [marcacoes, setMarcacoes] = useState([
-    { hora: "07:02", tipo: "ENTRADA", nsr: 348821, foraGeofence: true, local: "Obra Mercado União — Palhoça/SC", hash: hashFake(348821) },
+    { hora: "07:02", tipo: "ENTRADA", nsr: 348821, foraGeofence: true, local: "Obra Mercado Exemplo — Cidade Exemplo", hash: hashFake(348821) },
   ]);
-  const [gps, setGps] = useState({ local: "Obra Mercado União — Palhoça/SC", accuracy: 38, drift: 4, dentroGeofence: false });
+  const [gps, setGps] = useState({ local: "Obra Mercado Exemplo — Cidade Exemplo", accuracy: 38, drift: 4, dentroGeofence: false });
 
   const marcar = (tipo) => {
     // NSR é sequencial — o próprio módulo audita buraco de sequência (Anexo I).
@@ -258,7 +262,7 @@ function Mobile({ avisar, rows, setRows }) {
     const agora = hhmmss(BASE_SEG + 7 + marcacoes.length * 137).slice(0, 5);
     setMarcacoes((ms) => [...ms, { hora: agora, tipo, nsr, foraGeofence: !gps.dentroGeofence, local: gps.local, hash: hashFake(nsr) }]);
     setPendentes((ps) => !gps.dentroGeofence
-      ? [{ id: Date.now(), nsr, quando: "20/08 " + agora, nome: D.colab(EU).nome, device: "mobile:ad91f2… · Android 15", tipo, local: gps.local, lat: "-28.3361", lng: "-48.9264", accuracy: gps.accuracy, hash: hashFake(nsr), dentro: false, estado: "PENDENTE" }, ...ps]
+      ? [{ id: Date.now(), nsr, quando: "20/08 " + agora, nome: D.colab(EU).nome, device: "mobile:ad91f2… · Android 15", tipo, local: gps.local, lat: "-23.551", lng: "-46.634", accuracy: gps.accuracy, hash: hashFake(nsr), dentro: false, estado: "PENDENTE" }, ...ps]
       : ps);
     avisar("Marcação registrada · NSR " + nsr + " · hash " + hashFake(nsr).slice(0, 8) + (gps.dentroGeofence ? "" : " · fora da área, foi para revisão") + " · comprovante em Hoje", gps.dentroGeofence ? "ok" : "warn");
   };
@@ -306,8 +310,8 @@ function Mobile({ avisar, rows, setRows }) {
           <div className="ptm-sim">
             <span className="ptm-sim-h">Simular condição de campo</span>
             <div className="ptm-sim-row">
-              <window.PtBtn  onClick={() => setGps({ local: "Matriz — Rua Osvaldo Cruz, 812", accuracy: 12, drift: 2, dentroGeofence: true })}>Na matriz</window.PtBtn>
-              <window.PtBtn  onClick={() => setGps({ local: "Obra Mercado União — Palhoça/SC", accuracy: 38, drift: 4, dentroGeofence: false })}>Em obra</window.PtBtn>
+              <window.PtBtn  onClick={() => setGps({ local: "Matriz — Rua Exemplo, 100", accuracy: 12, drift: 2, dentroGeofence: true })}>Na matriz</window.PtBtn>
+              <window.PtBtn  onClick={() => setGps({ local: "Obra Mercado Exemplo — Cidade Exemplo", accuracy: 38, drift: 4, dentroGeofence: false })}>Em obra</window.PtBtn>
               <window.PtBtn  onClick={() => setGps({ local: "Galpão sem sinal", accuracy: 780, drift: 6, dentroGeofence: false })}>GPS ruim</window.PtBtn>
               <window.PtBtn  onClick={() => setGps((g) => ({ ...g, drift: 96 }))}>Relógio errado</window.PtBtn>
             </div>
@@ -316,7 +320,7 @@ function Mobile({ avisar, rows, setRows }) {
 
         <div className="ptm-fila-col">
           <ValidacaoMobile pendentes={pendentes} onDecidir={(id, estado, motivo) => {
-            setPendentes((ps) => ps.map((p) => p.id === id ? { ...p, estado, motivo: motivo || null, autor: motivo ? "Wagner Ramos" : null } : p));
+            setPendentes((ps) => ps.map((p) => p.id === id ? { ...p, estado, motivo: motivo || null, autor: motivo ? "Paulo Mendes" : null } : p));
             avisar(estado === "VALIDADA" ? "Marcação validada — entra na apuração do dia." : "Marcação recusada — o dia fica em divergência para tratativa.", estado === "VALIDADA" ? "ok" : "warn");
           }} />
         </div>

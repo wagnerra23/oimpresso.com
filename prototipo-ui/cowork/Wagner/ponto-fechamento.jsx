@@ -218,7 +218,7 @@ function Fechamento({ mes, setMes, avisar, onVerColaborador, onIr, intercorrenci
         </Confirmar>}
       {estado === "consolidado" && excecoes > 0 &&
         <Nota tom="warn" titulo={excecoes + (excecoes === 1 ? " bloqueio aceito na consolidação" : " bloqueios aceitos na consolidação")}>
-          Registrados com o nome de Wagner Ramos e a data 20/08/2026 — <b>sem assinatura digital</b> (D2 [W] 2026-09-14).
+          Registrados com o nome de Paulo Mendes e a data 20/08/2026 — <b>sem assinatura digital</b> (D2 [W] 2026-09-14).
           Seguem listados abaixo e precisam ser tratados antes do próximo fechamento.
         </Nota>}
       {estado === "fechado" &&

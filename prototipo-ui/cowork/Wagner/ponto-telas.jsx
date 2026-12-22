@@ -42,20 +42,20 @@ function Aprovacoes({ avisar, onVerIntercorrencia, rows, setRows }) {
     if (!ok && !motivoLote.trim()) { avisar("Rejeição em lote exige um motivo único — ele vai para todos os solicitantes.", "warn"); return; }
     const travadas = ok ? rows.filter((r) => marcadas.includes(r.id) && fechadaEm(r)).map((r) => r.id) : [];
     if (travadas.length) avisar(travadas.length + " de competência fechada ficaram de fora — corrija por anulação no espelho.", "warn");
-    setRows((rs) => rs.map((r) => marcadas.includes(r.id) && !travadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
+    setRows((rs) => rs.map((r) => marcadas.includes(r.id) && !travadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
     avisar(marcadas.length + (ok ? " intercorrências aprovadas em lote — apuração será reprocessada." : " intercorrências rejeitadas com o mesmo motivo."), ok ? "ok" : "warn");
     setMarcadas([]); setMotivoLote("");
   };
   const confirmarAprovar = () => {
     const a = aprovar;
-    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "APROVADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12" } : r));
+    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "APROVADA", aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12" } : r));
     avisar("Intercorrência " + (a.codigo || "") + " aprovada — a apuração do dia será reprocessada.", "ok");
     setAprovar(null);
   };
   const confirmarRejeitar = () => {
     if (motivo.trim().length < 5) { avisar("O motivo da rejeição precisa de pelo menos 5 caracteres — o solicitante recebe este texto.", "warn"); return; }
     const a = rejeitar;
-    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "REJEITADA", motivo_rejeicao: motivo.trim(), aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12" } : r));
+    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "REJEITADA", motivo_rejeicao: motivo.trim(), aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12" } : r));
     avisar("Intercorrência " + (a.codigo || "") + " rejeitada — o solicitante recebe o motivo.", "warn");
     setRejeitar(null); setMotivo("");
   };
@@ -164,6 +164,7 @@ function FormIntercorrencia({ registro, onSalvar, onCancelar }) {
     : (f.justificativa || "").trim().length < 10 ? "A justificativa precisa de no mínimo 10 caracteres."
     : null;
   const elegiveis = D.COLABORADORES.filter((c) => c.controla_ponto && !c.desligamento);
+  const saude = f.tipo === "ATESTADO_MEDICO" || f.tipo === "CONSULTA_MEDICA";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -192,9 +193,13 @@ function FormIntercorrencia({ registro, onSalvar, onCancelar }) {
         <window.PtCheck checked={!!f.impacta_apuracao} onChange={set("impacta_apuracao")} label={<>Impacta apuração</>} />
         <window.PtCheck checked={!!f.descontar_banco_horas} onChange={set("descontar_banco_horas")} label={<>Descontar do banco de horas</>} />
         <div className="pt-fld"><label htmlFor="ic-anexo">Anexo (PDF, JPG, PNG — máx 5 MB)</label>
-          <input id="ic-anexo" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+          <input id="ic-anexo" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby={saude ? "ic-anexo-saude" : undefined} />
         </div>
       </div>
+      {saude &&
+        <div id="ic-anexo-saude"><Nota tom="warn" icon="shield" titulo="Atestado é dado de saúde" contrato="intercorrencia-aviso-dado-saude">
+          Atestado e comprovante médico são dado pessoal sensível (LGPD, art. 11). O CID só aparece se o colaborador quiser informá-lo: para abonar o dia bastam a data, os dias de afastamento e o CRM do médico. O anexo fica visível só para quem aprova e para o RH.
+        </Nota></div>}
       <Nota tom="info">A intercorrência nasce como <b>rascunho</b>: nada é aplicado na apuração até você submeter e um aprovador decidir. A marcação original nunca é alterada — a correção entra como lançamento novo (append-only).</Nota>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
         <window.PtBtn  onClick={onCancelar}>Cancelar</window.PtBtn>
@@ -233,7 +238,7 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
       onFoco(editando.id);
     } else {
       const id = "n" + Date.now().toString(16).slice(-7);
-      setRows((rs) => [{ ...f, id, codigo: null, estado: "RASCUNHO", colaborador_config_id: Number(f.colaborador_config_id), data: f.data.split("-").reverse().join("/"), anexo_path: null, solicitante: "Wagner Ramos", created_at: "20/08/2026 09:20", aprovador: null, aprovado_em: null, motivo_rejeicao: null }, ...rs]);
+      setRows((rs) => [{ ...f, id, codigo: null, estado: "RASCUNHO", colaborador_config_id: Number(f.colaborador_config_id), data: f.data.split("-").reverse().join("/"), anexo_path: null, solicitante: "Paulo Mendes", created_at: "20/08/2026 09:20", aprovador: null, aprovado_em: null, motivo_rejeicao: null }, ...rs]);
       avisar("Rascunho salvo — submeta para entrar na fila de aprovação.", "ok");
       onFoco(id);
     }
@@ -865,7 +870,7 @@ function Importacoes({ avisar, sub, onSub }) {
             <window.PtBtn  onClick={() => setNova(false)}>Cancelar</window.PtBtn>
             <window.PtBtn primary onClick={() => {
               const id = Math.max(...rows.map((r) => r.id)) + 1;
-              setRows((rs) => [{ id, nome_arquivo: "AFD_00000000000191_20260820.txt", tipo, tamanho_bytes: 1490233, estado: "PENDENTE", usuario: "Wagner Ramos", created_at: "20/08/2026 09:26", iniciado_em: null, concluido_em: null, hash_arquivo: "novo-hash-calculado-no-upload", linhas_total: 0, linhas_processadas: 0, linhas_sucesso: 0, linhas_erro: 0, log: "Enfileirado — aguardando worker.", erros_amostra: [] }, ...rs]);
+              setRows((rs) => [{ id, nome_arquivo: "AFD_12345678000100_20260820.txt", tipo, tamanho_bytes: 1490233, estado: "PENDENTE", usuario: "Paulo Mendes", created_at: "20/08/2026 09:26", iniciado_em: null, concluido_em: null, hash_arquivo: "novo-hash-calculado-no-upload", linhas_total: 0, linhas_processadas: 0, linhas_sucesso: 0, linhas_erro: 0, log: "Enfileirado — aguardando worker.", erros_amostra: [] }, ...rs]);
               setNova(false); avisar("Arquivo enfileirado para processamento.", "ok");
             }}>Enviar para processamento</window.PtBtn>
           </div>
@@ -1040,7 +1045,7 @@ function Configuracoes({ avisar, sub, onSub }) {
                   <option value="REP_C">REP-C (Convencional)</option>
                   <option value="REP_A">REP-A (Alternativo)</option>
                 </window.PtEscolha>
-              <window.PtCampo label={"Identificador (17 caracteres)"} req help={<>CNPJ (14) + sequencial (3), conforme Portaria MTP 671/2021 Anexo I. {f.identificador.length}/17</>} maxLength={17} value={f.identificador} onChange={set("identificador")} placeholder="00000000000191001" />
+              <window.PtCampo label={"Identificador (17 caracteres)"} req help={<>CNPJ (14) + sequencial (3), conforme Portaria MTP 671/2021 Anexo I. {f.identificador.length}/17</>} maxLength={17} value={f.identificador} onChange={set("identificador")} placeholder="12345678000100001" />
               <window.PtCampo label={"Descrição"} req maxLength={120} value={f.descricao} onChange={set("descricao")} />
               <window.PtCampo label={"Local"} maxLength={120} value={f.local} onChange={set("local")} placeholder="Ex.: Recepção matriz" />
               <window.PtCampo label={"CNPJ"} maxLength={14} value={f.cnpj} onChange={set("cnpj")} placeholder="Somente números (14 dígitos)" />
