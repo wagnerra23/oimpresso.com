@@ -250,6 +250,8 @@ it('UC-SADASH-08 · a navegação do Superadmin leva ao painel e não repete o C
             expect($hrefs)->not->toContain('/superadmin/frontend-pages');
             // Os que já existiam continuam: a mudança soma, não troca.
             expect($hrefs)->toContain('/superadmin/usuarios');
+            // [W] 2026-12-22: leva à lista de módulos, não ao instalador do próprio Superadmin.
+            expect($hrefs)->toContain('/modulos')->not->toContain('/superadmin/install');
             // Endpoint DataTables não é tela.
             expect($hrefs)->not->toContain('/all-subscriptions');
         });
@@ -268,4 +270,5 @@ it('UC-SADASH-08 · o item Super Admin publica as telas do módulo (sidebar e ab
     expect($telas)->toContain('/superadmin');
     expect($telas)->toContain('/superadmin/business');
     expect($telas)->not->toContain('/superadmin/frontend-pages');
+    expect($telas)->toContain('/modulos')->not->toContain('/superadmin/install');
 });

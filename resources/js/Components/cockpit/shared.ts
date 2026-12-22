@@ -370,10 +370,13 @@ export function aninharSuperadmin(menu: ShellMenuItem[]): {
   const painel: ShellMenuItem[] = pai.href && pai.href !== '#' && !jaNasSubTelas
     ? [{ label: SUPERADMIN_PAINEL_LABEL, href: pai.href }]
     : [];
+  const linhas = [...painel, ...(pai.children ?? []), ...filhos.flatMap(linhaDeSubitem)];
   const aninhado: ShellMenuItem = {
     ...pai,
     href: undefined,
-    children: [...painel, ...(pai.children ?? []), ...filhos.flatMap(linhaDeSubitem)],
+    children: linhas,
+    // "Módulos" é aba do Superadmin e também item de admin: na sidebar aparece uma vez só.
+    ghosts: pai.ghosts?.filter((g) => !linhas.some((l) => l.href === g.href)),
   };
   return {
     menu: menu.filter((i) => !isSuperadminMenu(i.label)).map((i) => (i === pai ? aninhado : i)),
