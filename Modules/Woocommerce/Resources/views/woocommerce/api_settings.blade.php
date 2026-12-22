@@ -10,6 +10,7 @@
 
 <!-- Main content -->
 <section class="content">
+    @include('layouts.partials.error')
     {!! Form::open(['action' => '\Modules\Woocommerce\Http\Controllers\WoocommerceController@updateSettings', 'method' => 'post']) !!}
     <div class="row">
         <div class="col-xs-12">
