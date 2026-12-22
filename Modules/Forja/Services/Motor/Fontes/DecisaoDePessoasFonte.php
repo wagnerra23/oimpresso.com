@@ -101,6 +101,8 @@ abstract class DecisaoDePessoasFonte implements FonteDeTarefas
                 'so_avisa'        => self::SO_AVISA,
                 'origem'          => $this->origem().' (sinal '.$this->sinal().')',
             ],
+            // A chave é fixa: sorteada para o controle, a empresa nunca veria o cartão desta fila.
+            semControle: true,
         )];
     }
 

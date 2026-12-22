@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Motor\LeitorDeSinais;
 use App\Contracts\Motor\SinaisDoModulo;
+use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,7 @@ use Modules\Essentials\Services\Motor\LicencaPendenteSinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Candidata;
+use Modules\Forja\Services\Motor\CicloDoMotor;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\Fontes\DecisaoDePessoasFonte;
@@ -19,6 +21,7 @@ use Modules\Forja\Services\Motor\Fontes\IntercorrenciaPendenteFonte;
 use Modules\Forja\Services\Motor\Fontes\LicencaPendenteFonte;
 use Modules\Forja\Services\Motor\Fontes\MarcacaoForaDoLocalFonte;
 use Modules\Forja\Services\Motor\RegistroDeFontes;
+use Modules\Forja\Services\Motor\Regras;
 use Modules\Forja\Services\Motor\RelatorioMensal;
 use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 use Modules\Forja\Services\Motor\TelaDoCartao;
@@ -324,4 +327,42 @@ it('UC-MOTOR-526 · sem a tabela do módulo, a fonte fica vazia e não mede; a u
         ->and(DecisaoDePessoasFonte::urgencia(3, 10))->toBe(1.6)
         ->and(DecisaoDePessoasFonte::urgencia(7, null))->toBe(2.0)
         ->and(DecisaoDePessoasFonte::urgencia(0, 2))->toBe(2.5);
+});
+
+it('UC-MOTOR-527 · o ciclo nunca manda o cartão de pessoas para o grupo de controle, que o dono não vê', function () {
+    // O ciclo grava nas tabelas do motor, criadas pela própria migration.
+    Schema::dropIfExists('forja_motor_politicas');
+    $migration = require base_path('Modules/Forja/Database/Migrations/2026_12_12_100000_create_forja_motor_tables.php');
+    $migration->down();
+    $migration->up();
+    Schema::dropIfExists('transactions');
+    Schema::create('transactions', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('type');
+        $t->string('status');
+        $t->decimal('final_total', 14, 2)->default(0);
+        $t->dateTime('transaction_date');
+    });
+
+    try {
+        dpfIntercorrencia(99, 'int-9', 9, '2026-12-12', '2026-12-13');
+        dpfMarcacao(99, 'mar-9', 9, '2026-12-13 08:00:00');
+        dpfLicenca(99, 9, 9, '2026-12-20', '2026-12-21', '2026-12-13');
+        config(['projectmgmt.motor.controle_percent' => 100]); // todo caso sorteado cairia no controle
+        $acoes = [IntercorrenciaPendenteFonte::ACAO, LicencaPendenteFonte::ACAO, MarcacaoForaDoLocalFonte::ACAO];
+        foreach ($acoes as $acao) {
+            expect(Regras::grupo(99, $acao.'|empresa', 100))->toBe(Tarefa::GRUPO_CONTROLE);
+        }
+
+        app(ContextoEmpresa::class)->comEmpresa(99, fn () => app(CicloDoMotor::class)->rodar(99, CarbonImmutable::parse('2026-12-14'), $acoes));
+
+        $tarefas = Tarefa::query()->where('business_id', 99)->orderBy('acao_tipo')->get();
+        expect($tarefas->pluck('acao_tipo')->all())->toBe($acoes)
+            ->and($tarefas->pluck('grupo')->unique()->values()->all())->toBe([Tarefa::GRUPO_TRATADO])
+            ->and($tarefas->pluck('status')->unique()->values()->all())->toBe([Tarefa::PROPOSTA]);
+    } finally {
+        $migration->down();
+        Schema::dropIfExists('transactions');
+    }
 });

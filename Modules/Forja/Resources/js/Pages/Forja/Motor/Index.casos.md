@@ -1383,3 +1383,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTe
 ## UC-MOTOR-526 · Sem a tabela do módulo, o cartão de pessoas não aparece
 A fonte fica vazia e não mede. A urgência sobe com o prazo e com a espera.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-527 · O cartão de pessoas nunca cai no grupo de controle
+O motor separa parte dos casos sem mostrar ao dono, para medir o ganho das ações. Aqui não: o cartão é o único aviso de um pedido que um funcionário espera, então os três tipos ficam fora do sorteio.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
