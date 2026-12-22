@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 22 |
 | Telas com `casos.md` | 22 |
-| UC declarados | 333 |
-| UC com teste que os cita | 323 |
+| UC declarados | 337 |
+| UC com teste que os cita | 327 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -361,6 +361,10 @@ authority: generated
 | UC-FCX-05 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-06 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-07 | Caixa/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-01 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-02 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-03 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-04 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FINPAG-01 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-02 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-03 | PagamentoPublico | 🧪 aguarda veredito da lane |
