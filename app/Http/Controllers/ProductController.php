@@ -3071,7 +3071,8 @@ class ProductController extends Controller
                     'unit' => $product->unit?->actual_name,
                     'enableStock' => (bool) $product->enable_stock,
                     'alertQuantity' => $product->alert_quantity ? (string) $product->alert_quantity : null,
-                    'productDescription' => $product->product_description,
+                    // O cadastro antigo grava HTML do editor; a ficha mostra texto.
+                    'productDescription' => trim(html_entity_decode(strip_tags((string) preg_replace('#<br\s*/?>|</(p|div|li)>#i', "\n", (string) $product->product_description)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: null,
                     // Sem foto cadastrada vem nulo: `image_url` devolveria a imagem genérica do sistema.
                     'image' => $product->image ? $product->image_url : null,
                 ],

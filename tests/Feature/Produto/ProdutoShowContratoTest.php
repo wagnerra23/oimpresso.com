@@ -307,3 +307,15 @@ it('UC-PSHOW-10 · a aba Estoque entrega o saldo do local mesmo sem endereço ca
     $valor = (string) DB::table('variations')->where('id', $variacao['variation_id'])->value('name');
     expect(collect($pagina['props']['variations'])->pluck('name')->all())->toContain("{$eixo} - {$valor}");
 });
+
+it('UC-PSHOW-10 · a descrição gravada pelo editor antigo chega como texto, sem as marcas de HTML', function () {
+    $produto = EstoqueFixture::singleProduct((int) $this->business->id);
+    DB::table('products')->where('id', $produto->productId)
+        ->update(['product_description' => '<p>Malha &amp; algod&atilde;o</p><ul><li>P</li></ul>']);
+
+    $pagina = json_decode($this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => produtoShowInertiaVersion(),
+    ])->get("/products/{$produto->productId}")->assertStatus(200)->getContent(), true);
+
+    expect($pagina['props']['product']['productDescription'])->toBe("Malha & algodão\nP");
+});
