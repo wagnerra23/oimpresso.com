@@ -19,6 +19,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import NotaDrawer from '@/Pages/Fiscal/_components/NotaDrawer';
+import { brl } from '@/Pages/Fiscal/_lib/fiscal-helpers';
 
 const nota = {
   id: 42, num: 7, serie: 1, modelo: 55, key: null, status: 'autorizada', cstat: 100,
@@ -89,6 +90,8 @@ describe('UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta', () => {
 });
 
 describe('UC-FNFE-96 · Cobrança da venda na gaveta', () => {
+  // Mesmo formato da tela, com o espaço comum que `linhas` usa no lugar do espaço fixo.
+  const reais = (n: number) => brl(n).replace(/\u00a0/g, ' ');
   const cobranca = { situacao: 'aberta', titulo: 'R-0042', valor: 84.8, aberto: 84.8, vencimento: '15/01/2027', href: '/financeiro/unificado?lente=receber&busca=R-0042' };
 
   it('título em aberto: número com link para o Financeiro, vencimento e valor, entre Itens e Eventos', async () => {
@@ -98,7 +101,7 @@ describe('UC-FNFE-96 · Cobrança da venda na gaveta', () => {
     await screen.findByRole('heading', { name: 'Cobrança' });
     const titulos = [...document.querySelectorAll('.fx-drawer-sec h4')].map((h) => h.textContent);
     expect(titulos).toEqual(['Destinatário e operação', 'Itens', 'Cobrança', 'Eventos SEFAZ', 'Auditoria']);
-    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · a receberR$ 84,80']);
+    expect(linhas('Cobrança')).toEqual([`Título R-0042 · vence 15/01/2027 · a receber${reais(84.8)}`]);
     expect(screen.getByRole('link', { name: 'Título R-0042' }).getAttribute('href')).toBe(cobranca.href);
   });
 
@@ -106,13 +109,13 @@ describe('UC-FNFE-96 · Cobrança da venda na gaveta', () => {
     responde({ ...detalhe, cobranca: { ...cobranca, aberto: 40 } });
     const { unmount } = abrir();
     await screen.findByRole('heading', { name: 'Cobrança' });
-    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · a receber R$ 40,00 de R$ 84,80R$ 84,80']);
+    expect(linhas('Cobrança')).toEqual([`Título R-0042 · vence 15/01/2027 · a receber ${reais(40)} de ${reais(84.8)}${reais(84.8)}`]);
     unmount();
 
     responde({ ...detalhe, cobranca: { ...cobranca, situacao: 'paga', aberto: 0 } });
     abrir();
     await screen.findByRole('heading', { name: 'Cobrança' });
-    expect(linhas('Cobrança')).toEqual(['Título R-0042 · vence 15/01/2027 · recebidoR$ 84,80']);
+    expect(linhas('Cobrança')).toEqual([`Título R-0042 · vence 15/01/2027 · recebido${reais(84.8)}`]);
   });
 
   it('quem não vê contas a receber lê só que a cobrança existe, sem número nem valor', async () => {
