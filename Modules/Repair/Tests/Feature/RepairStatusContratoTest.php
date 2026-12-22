@@ -439,7 +439,7 @@ function rstInertia(): array
     ];
 }
 
-it('UC-RSTIDX-11: "Adicionar status" e "Editar" abrem o formulário React, e status de outra empresa dá 404', function () {
+it('UC-RSTIDX-11 · UC-RSTFRM-01: "Adicionar status" e "Editar" abrem o formulário React, e status de outra empresa dá 404', function () {
     $biz = $this->seededTenant();
     $vizinho = $this->seededSupportClientTenant();
     $user = rstUser((int) $biz->id);
@@ -468,7 +468,7 @@ it('UC-RSTIDX-11: "Adicionar status" e "Editar" abrem o formulário React, e sta
     expect($blade->headers->get('X-Inertia'))->toBeNull();
 });
 
-it('UC-RSTIDX-12: salvar pelo formulário React cria e edita o status e volta para a lista; nome vazio não grava', function () {
+it('UC-RSTIDX-12 · UC-RSTFRM-02: salvar pelo formulário React cria e edita o status e volta para a lista; nome vazio não grava', function () {
     $biz = $this->seededTenant();
     $vizinho = $this->seededSupportClientTenant();
     $user = rstUser((int) $biz->id);
