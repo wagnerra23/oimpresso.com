@@ -517,31 +517,62 @@ class DataController extends Controller
      */
     public function afterModelSaved($data)
     {
-        if ($data['event'] = 'user_saved') {
-            $user = $data['model_instance'];
-            $user->essentials_department_id = request()->input('essentials_department_id');
-            $user->essentials_designation_id = request()->input('essentials_designation_id');
-            $user->essentials_salary = request()->input('essentials_salary');
-            $user->essentials_pay_period = request()->input('essentials_pay_period');
-            $user->essentials_pay_cycle = request()->input('essentials_pay_cycle');
-            $user->location_id = request()->input('location_id');
-            $user->save();
+        // Antes era `$data['event'] = 'user_saved'` (atribuição, sempre verdadeira) e rodava em
+        // toda empresa, com ou sem o pacote do Essentials (auditoria Essentials 2026-12-22, D5/D17).
+        if (($data['event'] ?? null) !== 'user_saved') {
+            return;
+        }
+        $user = $data['model_instance'] ?? null;
+        if (! $user instanceof User) {
+            return;
+        }
+        if (! (new ModuleUtil())->hasThePermissionInSubscription($user->business_id, 'essentials_module')) {
+            return;
+        }
 
-            $non_deleteable_pc_ids = $this->getNonDeletablePayComponents($user->business_id, $user->id);
+        $user->essentials_department_id = request()->input('essentials_department_id');
+        $user->essentials_designation_id = request()->input('essentials_designation_id');
+        $user->essentials_salary = $this->salarioParaGravar(request()->input('essentials_salary'), $user->essentials_salary);
+        $user->essentials_pay_period = request()->input('essentials_pay_period');
+        $user->essentials_pay_cycle = request()->input('essentials_pay_cycle');
+        $user->location_id = request()->input('location_id');
+        $user->save();
 
-            //delete  existing pay component
-            EssentialsUserAllowancesAndDeduction::where('user_id', $user->id)
-                    ->whereNotIn('allowance_deduction_id', $non_deleteable_pc_ids)
-                    ->delete();
+        $non_deleteable_pc_ids = $this->getNonDeletablePayComponents($user->business_id, $user->id);
 
-            //if pay component exist add to db
-            if (! empty(request()->input('pay_components'))) {
-                $pay_components = request()->input('pay_components');
-                foreach ($pay_components as $key => $pay_component) {
-                    EssentialsUserAllowancesAndDeduction::insert(['user_id' => $user->id, 'allowance_deduction_id' => $pay_component]);
-                }
+        //delete  existing pay component
+        EssentialsUserAllowancesAndDeduction::where('user_id', $user->id)
+                ->whereNotIn('allowance_deduction_id', $non_deleteable_pc_ids)
+                ->delete();
+
+        //if pay component exist add to db
+        if (! empty(request()->input('pay_components'))) {
+            $pay_components = request()->input('pay_components');
+            foreach ($pay_components as $key => $pay_component) {
+                EssentialsUserAllowancesAndDeduction::insert(['user_id' => $user->id, 'allowance_deduction_id' => $pay_component]);
             }
         }
+    }
+
+    /**
+     * Salário como o formulário manda → número para a coluna decimal(22,4).
+     *
+     * O campo do drawer aceita "1.500,00"; gravado cru, o MySQL não-estrito guardava 1.5. O parser é
+     * o `num_uf` do projeto (vírgula = decimal; ponto + 3 dígitos = milhar; ponto + 4 ou mais = decimal).
+     * Vazio → null, como antes. Se o texto é o próprio valor atual como o drawer o carrega
+     * (`(string) (float)`, ex. "1234.567"), o valor atual fica: sem isso o `num_uf` leria aquele ponto
+     * como milhar.
+     */
+    private function salarioParaGravar($valor, $atual)
+    {
+        if ($valor === null || trim((string) $valor) === '') {
+            return null;
+        }
+        if ($atual !== null && $atual !== '' && trim((string) $valor) === (string) (float) $atual) {
+            return $atual;
+        }
+
+        return (new ModuleUtil())->num_uf(trim((string) $valor));
     }
 
     public function profitLossReportData($data)

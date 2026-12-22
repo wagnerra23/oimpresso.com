@@ -146,6 +146,7 @@ jobs:
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/UsuarioRhHookTest.php \
             tests/Feature/Calculo/CalculoValorPayrollTest.php \
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
