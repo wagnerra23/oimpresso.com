@@ -2,12 +2,20 @@
 
 namespace Modules\Cms\Tests\Feature;
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Cms\Entities\CmsPage;
 use Tests\TestCase;
 
+/**
+ * `cms_pages` é global (sem business_id). A escrita roda em transação revertida.
+ *
+ * @covers-us US-CMS-009
+ */
 class ImporterWpTest extends TestCase
 {
+    use DatabaseTransactions;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -18,6 +26,9 @@ class ImporterWpTest extends TestCase
             'database' => ':memory:',
             'prefix' => '',
         ]);
+
+        // O comando usa CHAR_LENGTH (MySQL do WordPress), que o SQLite não tem.
+        DB::connection('wp_test')->getPdo()->sqliteCreateFunction('CHAR_LENGTH', 'mb_strlen', 1);
 
         DB::connection('wp_test')->statement('
             CREATE TABLE posts (
@@ -115,5 +126,41 @@ class ImporterWpTest extends TestCase
         $count2 = CmsPage::whereIn('title', ['O que e ERP fixture', 'Pagina teste fixture'])->count();
 
         $this->assertSame($count1, $count2, 'Rerun não deve duplicar registros');
+    }
+
+    public function test_titulo_com_acento_e_pontuacao_nao_duplica_na_segunda_execucao(): void
+    {
+        $titulos = ['Gráfica: Soluções & Impressão fixture', 'Comunicação visual, já! fixture'];
+        foreach ($titulos as $i => $titulo) {
+            DB::connection('wp_test')->table('posts')->insert([
+                'ID' => 10 + $i,
+                'post_title' => $titulo,
+                'post_content' => str_repeat('Conteúdo com acentuação. ', 20),
+                'post_excerpt' => '',
+                'post_type' => $i === 0 ? 'post' : 'page',
+                'post_status' => 'publish',
+                'post_date' => '2024-02-01 10:00:00',
+                'post_name' => 'acentuado-'.$i,
+            ]);
+        }
+
+        $this->artisan('cms:import-wp-officeimpresso', ['--connection' => 'wp_test'])
+            ->expectsOutputToContain('Imported 2 posts, 2 pages')
+            ->assertSuccessful();
+        $this->assertSame(2, CmsPage::whereIn('title', $titulos)->count());
+
+        $this->artisan('cms:import-wp-officeimpresso', ['--connection' => 'wp_test'])
+            ->expectsOutputToContain('Imported 0 posts, 0 pages')
+            ->assertSuccessful();
+        $this->assertSame(2, CmsPage::whereIn('title', $titulos)->count());
+    }
+
+    public function test_conexao_do_wordpress_vem_do_config_e_nao_de_env_no_provider(): void
+    {
+        $this->assertSame(config('cms.wp_officeimpresso'), config('database.connections.wp_officeimpresso'));
+        $this->assertSame('mysql', config('database.connections.wp_officeimpresso.driver'));
+
+        $provider = file_get_contents(base_path('Modules/Cms/Providers/CmsServiceProvider.php'));
+        $this->assertStringNotContainsString('env(', $provider);
     }
 }

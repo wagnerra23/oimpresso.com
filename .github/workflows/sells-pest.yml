@@ -171,6 +171,8 @@ on:
       # Sob teste em SellsCreateV3ContratoTest (UC-V302/V303). Sem este gatilho, mexer no
       # controller do preview não dispararia o teste dele — gate mudo com cara de cobertura.
       - 'app/Http/Controllers/SellsV3Controller.php'
+      # UC-V407: a aba Tributação da V3 lê esta prévia (SellsCreateV3ImpostosDoItemTest).
+      - 'Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php'
       # Sob teste em SalesOrderIndexContratoTest (UC-SORD-01..04, thread 06 venda-menu).
       - 'app/Http/Controllers/SalesOrderController.php'
       - 'resources/js/Pages/SalesOrder/**'
@@ -311,6 +313,7 @@ jobs:
               - 'Modules/Ponto/Config/config.php'
               - 'database/migrations/2026_10_20_120000_create_transaction_quote_accesses_table.php'
               - 'app/Http/Controllers/SellsV3Controller.php'
+              - 'Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php'
               - 'app/Http/Controllers/SalesOrderController.php'
               - 'resources/js/Pages/SalesOrder/**'
               - 'app/Utils/CashRegisterUtil.php'
@@ -722,6 +725,7 @@ jobs:
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \
+            tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php \
             tests/Feature/Sells/SellsProdutoRepetidoTravaTest.php \
             tests/Feature/Sells/SellsShowItensTextoContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
