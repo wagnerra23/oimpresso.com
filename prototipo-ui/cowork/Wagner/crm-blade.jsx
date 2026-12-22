@@ -51,7 +51,7 @@ const CATEGORIAS = [
   { id: "prospec", name: "Prospecção" }, { id: "orcamento", name: "Orçamento" }, { id: "posvenda", name: "Pós-venda" },
   { id: "cobranca", name: "Cobrança" }, { id: "instalacao", name: "Instalação" },
 ];
-const USUARIOS = ["Larissa Prado", "Wagner Ramos", "Eliana Souza", "Marcos Vinícius"];
+const USUARIOS = ["Bianca Lemos", "Rafael Torres", "Cláudia Nunes", "Marcos Vinícius"];
 const LOCAIS = [{ id: 1, name: "Matriz" }, { id: 2, name: "Filial Centro" }];
 // follow_up_by do blade (schedule.index / advance follow up)
 const POR = [{ id: "payment_status", name: "Status do pagamento" }, { id: "orders", name: "Pedidos" }];
@@ -77,8 +77,8 @@ const noPeriodo = (id, br) => { if (!id) return true; const p = PERIODOS.find((x
 // access_b2b_marketplace, access_sources, access_life_stage, business.settings.
 const PERMS = {
   administrador: { label: "Administrador", nega: [] },
-  comercial: { label: "Comercial (Larissa)", nega: ["crm.view_reports", "crm.access_b2b_marketplace", "crm.access_contact_login", "crm.add_proposal_template", "business.settings"] },
-  financeiro: { label: "Financeiro (Eliana)", nega: ["crm.access_all_leads", "crm.access_all_campaigns", "crm.access_b2b_marketplace", "crm.access_sources", "business.settings"] },
+  comercial: { label: "Comercial (Bianca)", nega: ["crm.view_reports", "crm.access_b2b_marketplace", "crm.access_contact_login", "crm.add_proposal_template", "business.settings"] },
+  financeiro: { label: "Financeiro (Cláudia)", nega: ["crm.access_all_leads", "crm.access_all_campaigns", "crm.access_b2b_marketplace", "crm.access_sources", "business.settings"] },
 };
 const PERM_DE = {
   leads: "crm.access_all_leads", acompanhamentos: "crm.access_all_schedule", campanhas: "crm.access_all_campaigns",
@@ -89,39 +89,39 @@ const PERM_DE = {
 
 // Leads — colunas do lead/index.blade.php (Contact com type=lead + custom_field_1..10).
 const LEADS = [
-  { id: 1, cod: "CO-0412", nome: "Padaria Estrela", tipo: "pj", cel: "(14) 99812-4410", email: "renato@padariaestrela.com.br", fonte: "whats", ult: "há 2h", ultTom: "recente", prox: dia(-1) + " " + hm(9, 30), fase: "novo", quem: "Larissa Prado", end: "Av. Bandeirantes, 1.204 — Jaú/SP", doc: "12.345.678/0001-90", criado: dia(0), cf1: "Renato Lopes", cf2: "Fachada + adesivos" },
+  { id: 1, cod: "CO-0412", nome: "Padaria Estrela", tipo: "pj", cel: "(14) 99812-4410", email: "renato@padariaestrela.com.br", fonte: "whats", ult: "há 2h", ultTom: "recente", prox: dia(-1) + " " + hm(9, 30), fase: "novo", quem: "Bianca Lemos", end: "Av. Bandeirantes, 1.204 — Jaú/SP", doc: "12.345.678/0001-90", criado: dia(0), cf1: "Renato Lopes", cf2: "Fachada + adesivos" },
   { id: 2, cod: "CO-0411", nome: "Clínica Vida Plena", tipo: "pj", cel: "(14) 3622-1180", email: "contato@vidaplena.com.br", fonte: "indic", ult: "ontem", ultTom: "recente", prox: dia(-2) + " " + hm(14, 0), fase: "contatado", quem: "Marcos Vinícius", end: "R. XV de Novembro, 88 — Jaú/SP", doc: "09.887.221/0001-14", criado: dia(1), cf1: "Marcos Vinícius", cf2: "Sinalização interna" },
-  { id: 3, cod: "CO-0409", nome: "João Reis", tipo: "pf", cel: "(14) 99140-7722", email: "joao.reis@gmail.com", fonte: "site", ult: "há 3d", ultTom: "fresc", prox: "—", fase: "novo", quem: "Larissa Prado", end: "R. Amaral Gurgel, 45 — Jaú/SP", doc: "321.998.440-11", criado: dia(3), cf1: "", cf2: "Placa de porta" },
-  { id: 4, cod: "CO-0404", nome: "Acme Comércio Ltda", tipo: "pj", cel: "(14) 3624-9010", email: "compras@acmecomercio.com.br", fonte: "tel", ult: "hoje", ultTom: "recente", prox: dia(0) + " " + hm(16, 30), fase: "qualificado", quem: "Wagner Ramos", end: "Rod. Mal. Rondon, km 302 — Jaú/SP", doc: "45.110.902/0001-77", criado: dia(6), cf1: "Camila Diniz", cf2: "Orçamento 3 lonas" },
+  { id: 3, cod: "CO-0409", nome: "João Reis", tipo: "pf", cel: "(14) 99140-7722", email: "joao.reis@gmail.com", fonte: "site", ult: "há 3d", ultTom: "fresc", prox: "—", fase: "novo", quem: "Bianca Lemos", end: "R. Amaral Gurgel, 45 — Jaú/SP", doc: "321.998.440-11", criado: dia(3), cf1: "", cf2: "Placa de porta" },
+  { id: 4, cod: "CO-0404", nome: "Acme Comércio Ltda", tipo: "pj", cel: "(14) 3624-9010", email: "compras@acmecomercio.com.br", fonte: "tel", ult: "hoje", ultTom: "recente", prox: dia(0) + " " + hm(16, 30), fase: "qualificado", quem: "Rafael Torres", end: "Rod. Mal. Rondon, km 302 — Jaú/SP", doc: "45.110.902/0001-77", criado: dia(6), cf1: "Camila Diniz", cf2: "Orçamento 3 lonas" },
   { id: 5, cod: "CO-0398", nome: "TechPro Equipamentos", tipo: "pj", cel: "(14) 99771-3388", email: "diego@techpro.com.br", fonte: "indic", ult: "há 1d", ultTom: "recente", prox: dia(-3) + " " + hm(10, 0), fase: "proposta", quem: "Marcos Vinícius", end: "R. Tenente Ary, 300 — Jaú/SP", doc: "22.400.118/0001-05", criado: dia(9), cf1: "Diego Vasconcellos", cf2: "Aguarda decisão" },
-  { id: 6, cod: "CO-0392", nome: "Construtora Vértice", tipo: "pj", cel: "(14) 3602-4400", email: "eduardo@vertice.eng.br", fonte: "site", ult: "há 3d", ultTom: "fresc", prox: dia(-1) + " " + hm(8, 0), fase: "proposta", quem: "Wagner Ramos", end: "Av. Zeferino Ferrari, 91 — Jaú/SP", doc: "31.552.006/0001-63", criado: dia(14), cf1: "Eduardo Pessoa", cf2: "Tapume de obra" },
-  { id: 7, cod: "CO-0388", nome: "Mercado União", tipo: "pj", cel: "(14) 99630-1187", email: "uniao@mercadouniao.com.br", fonte: "indic", ult: "há 6d", ultTom: "fresc", prox: dia(-5) + " " + hm(11, 0), fase: "negociacao", quem: "Larissa Prado", end: "R. Sete de Setembro, 512 — Jaú/SP", doc: "18.904.771/0001-20", criado: dia(21), cf1: "João Inst.", cf2: "Revisão de proposta" },
-  { id: 8, cod: "CO-0377", nome: "Posto BR Centro", tipo: "pj", cel: "(14) 3622-8877", email: "financeiro@postobrcentro.com.br", fonte: "tel", ult: "há 12d", ultTom: "frio", prox: dia(-4) + " " + hm(15, 0), fase: "negociacao", quem: "Wagner Ramos", end: "Av. Dr. Manoel Rocha, 1.900 — Jaú/SP", doc: "05.221.480/0001-38", criado: dia(30), cf1: "Marcos Vinícius", cf2: "Decide sexta" },
-  { id: 9, cod: "CO-0361", nome: "Studio Foco", tipo: "pj", cel: "(14) 99442-0021", email: "marina@studiofoco.com.br", fonte: "insta", ult: "há 21d", ultTom: "frio", prox: "—", fase: "cliente", quem: "Larissa Prado", end: "R. Prudente de Moraes, 77 — Jaú/SP", doc: "40.118.552/0001-92", criado: dia(48), cf1: "Marina T.", cf2: "Convertido em cliente" },
+  { id: 6, cod: "CO-0392", nome: "Construtora Vértice", tipo: "pj", cel: "(14) 3602-4400", email: "eduardo@vertice.eng.br", fonte: "site", ult: "há 3d", ultTom: "fresc", prox: dia(-1) + " " + hm(8, 0), fase: "proposta", quem: "Rafael Torres", end: "Av. Zeferino Ferrari, 91 — Jaú/SP", doc: "31.552.006/0001-63", criado: dia(14), cf1: "Eduardo Pessoa", cf2: "Tapume de obra" },
+  { id: 7, cod: "CO-0388", nome: "Mercado União", tipo: "pj", cel: "(14) 99630-1187", email: "uniao@mercadouniao.com.br", fonte: "indic", ult: "há 6d", ultTom: "fresc", prox: dia(-5) + " " + hm(11, 0), fase: "negociacao", quem: "Bianca Lemos", end: "R. Sete de Setembro, 512 — Jaú/SP", doc: "18.904.771/0001-20", criado: dia(21), cf1: "João Inst.", cf2: "Revisão de proposta" },
+  { id: 8, cod: "CO-0377", nome: "Posto BR Centro", tipo: "pj", cel: "(14) 3622-8877", email: "financeiro@postobrcentro.com.br", fonte: "tel", ult: "há 12d", ultTom: "frio", prox: dia(-4) + " " + hm(15, 0), fase: "negociacao", quem: "Rafael Torres", end: "Av. Dr. Manoel Rocha, 1.900 — Jaú/SP", doc: "05.221.480/0001-38", criado: dia(30), cf1: "Marcos Vinícius", cf2: "Decide sexta" },
+  { id: 9, cod: "CO-0361", nome: "Studio Foco", tipo: "pj", cel: "(14) 99442-0021", email: "marina@studiofoco.com.br", fonte: "insta", ult: "há 21d", ultTom: "frio", prox: "—", fase: "cliente", quem: "Bianca Lemos", end: "R. Prudente de Moraes, 77 — Jaú/SP", doc: "40.118.552/0001-92", criado: dia(48), cf1: "Marina T.", cf2: "Convertido em cliente" },
   { id: 10, cod: "CO-0344", nome: "Bar do Zeca", tipo: "pf", cel: "(14) 99118-4402", email: "", fonte: "balcao", ult: "há 62d", ultTom: "distante", prox: "—", fase: "perdido", quem: "Marcos Vinícius", end: "R. Rui Barbosa, 210 — Jaú/SP", doc: "112.887.330-04", criado: dia(90), cf1: "", cf2: "Preço fora do orçamento" },
 ];
 
 // Acompanhamentos (crm_schedules) — colunas do schedule/index.blade.php.
 const FOLLOWUPS = [
-  { id: 101, contato: "Padaria Estrela", inicio: dia(0) + " " + hm(9, 30), fim: dia(0) + " " + hm(10, 0), status: "scheduled", tipo: "call", cat: "prospec", quem: ["Larissa Prado"], desc: "Confirmar medidas da fachada antes do orçamento.", extra: "Cliente prefere ligação de manhã.", titulo: "Ligar — medidas da fachada", por: "Larissa Prado", criado: dia(1), prazo: "fresh" },
-  { id: 102, contato: "Acme Comércio Ltda", inicio: dia(0) + " " + hm(16, 30), fim: dia(0) + " " + hm(17, 0), status: "open", tipo: "meeting", cat: "orcamento", quem: ["Wagner Ramos"], desc: "Apresentar orçamento das 3 lonas 380g.", extra: "", titulo: "Reunião — orçamento 3 lonas", por: "Wagner Ramos", criado: dia(2), prazo: "aging" },
-  { id: 103, contato: "Mercado União", inicio: dia(1) + " " + hm(11, 0), fim: dia(1) + " " + hm(11, 30), status: "completed", tipo: "call", cat: "orcamento", quem: ["Larissa Prado"], desc: "Revisão de valores do orçamento COT-2026-0190.", extra: "Pediu desconto de 6%.", titulo: "Follow-up orçamento", por: "Larissa Prado", criado: dia(4), prazo: "fresh" },
-  { id: 104, contato: "Posto BR Centro", inicio: dia(-4) + " " + hm(15, 0), fim: dia(-4) + " " + hm(15, 30), status: "scheduled", tipo: "meeting", cat: "prospec", quem: ["Wagner Ramos", "Marcos Vinícius"], desc: "Visita técnica ao totem do posto.", extra: "Levar amostra de lona translúcida.", titulo: "Visita — totem", por: "Wagner Ramos", criado: dia(6), prazo: "fresh" },
+  { id: 101, contato: "Padaria Estrela", inicio: dia(0) + " " + hm(9, 30), fim: dia(0) + " " + hm(10, 0), status: "scheduled", tipo: "call", cat: "prospec", quem: ["Bianca Lemos"], desc: "Confirmar medidas da fachada antes do orçamento.", extra: "Cliente prefere ligação de manhã.", titulo: "Ligar — medidas da fachada", por: "Bianca Lemos", criado: dia(1), prazo: "fresh" },
+  { id: 102, contato: "Acme Comércio Ltda", inicio: dia(0) + " " + hm(16, 30), fim: dia(0) + " " + hm(17, 0), status: "open", tipo: "meeting", cat: "orcamento", quem: ["Rafael Torres"], desc: "Apresentar orçamento das 3 lonas 380g.", extra: "", titulo: "Reunião — orçamento 3 lonas", por: "Rafael Torres", criado: dia(2), prazo: "aging" },
+  { id: 103, contato: "Mercado União", inicio: dia(1) + " " + hm(11, 0), fim: dia(1) + " " + hm(11, 30), status: "completed", tipo: "call", cat: "orcamento", quem: ["Bianca Lemos"], desc: "Revisão de valores do orçamento COT-2026-0190.", extra: "Pediu desconto de 6%.", titulo: "Follow-up orçamento", por: "Bianca Lemos", criado: dia(4), prazo: "fresh" },
+  { id: 104, contato: "Posto BR Centro", inicio: dia(-4) + " " + hm(15, 0), fim: dia(-4) + " " + hm(15, 30), status: "scheduled", tipo: "meeting", cat: "prospec", quem: ["Rafael Torres", "Marcos Vinícius"], desc: "Visita técnica ao totem do posto.", extra: "Levar amostra de lona translúcida.", titulo: "Visita — totem", por: "Rafael Torres", criado: dia(6), prazo: "fresh" },
   { id: 105, contato: "Supermercado Bom Dia", inicio: dia(3) + " " + hm(9, 0), fim: dia(3) + " " + hm(9, 20), status: "completed", tipo: "email", cat: "posvenda", quem: ["Marcos Vinícius"], desc: "Enviar arte final aprovada.", extra: "", titulo: "Enviar arte final", por: "Marcos Vinícius", criado: dia(5), prazo: "fresh" },
-  { id: 106, contato: "Construtora Vértice", inicio: dia(6) + " " + hm(14, 0), fim: dia(6) + " " + hm(14, 30), status: "canceled", tipo: "call", cat: "prospec", quem: ["Wagner Ramos"], desc: "Cliente remarcou — obra parada.", extra: "Retomar em 30 dias.", titulo: "Ligar — tapume", por: "Wagner Ramos", criado: dia(8), prazo: "late" },
-  { id: 107, contato: "Rota Livre Transportes", inicio: dia(-1) + " " + hm(8, 30), fim: dia(-1) + " " + hm(9, 0), status: "scheduled", tipo: "call", cat: "cobranca", quem: ["Eliana Souza"], desc: "Boleto POS-2026-0482 com saldo de R$ 1.620,00.", extra: "", titulo: "Cobrança — saldo parcial", por: "Eliana Souza", criado: dia(2), prazo: "aging" },
-  { id: 108, contato: "Prefeitura de Jaú", inicio: dia(-3) + " " + hm(10, 0), fim: dia(-3) + " " + hm(11, 0), status: "open", tipo: "meeting", cat: "orcamento", quem: ["Wagner Ramos"], desc: "Empenho 2026/114 — conferir documentação.", extra: "Levar certidões.", titulo: "Reunião — empenho", por: "Wagner Ramos", criado: dia(7), prazo: "fresh" },
-  { id: 109, contato: "Martinho Oficina", inicio: dia(2) + " " + hm(17, 0), fim: dia(2) + " " + hm(17, 15), status: "completed", tipo: "sms", cat: "posvenda", quem: ["Larissa Prado"], desc: "Aviso de retirada do banner.", extra: "", titulo: "Aviso de retirada", por: "Larissa Prado", criado: dia(3), prazo: "fresh" },
+  { id: 106, contato: "Construtora Vértice", inicio: dia(6) + " " + hm(14, 0), fim: dia(6) + " " + hm(14, 30), status: "canceled", tipo: "call", cat: "prospec", quem: ["Rafael Torres"], desc: "Cliente remarcou — obra parada.", extra: "Retomar em 30 dias.", titulo: "Ligar — tapume", por: "Rafael Torres", criado: dia(8), prazo: "late" },
+  { id: 107, contato: "Via Sul Transportes", inicio: dia(-1) + " " + hm(8, 30), fim: dia(-1) + " " + hm(9, 0), status: "scheduled", tipo: "call", cat: "cobranca", quem: ["Cláudia Nunes"], desc: "Boleto POS-2026-0482 com saldo de R$ 1.620,00.", extra: "", titulo: "Cobrança — saldo parcial", por: "Cláudia Nunes", criado: dia(2), prazo: "aging" },
+  { id: 108, contato: "Prefeitura de Jaú", inicio: dia(-3) + " " + hm(10, 0), fim: dia(-3) + " " + hm(11, 0), status: "open", tipo: "meeting", cat: "orcamento", quem: ["Rafael Torres"], desc: "Empenho 2026/114 — conferir documentação.", extra: "Levar certidões.", titulo: "Reunião — empenho", por: "Rafael Torres", criado: dia(7), prazo: "fresh" },
+  { id: 109, contato: "Oficina Ferraz", inicio: dia(2) + " " + hm(17, 0), fim: dia(2) + " " + hm(17, 15), status: "completed", tipo: "sms", cat: "posvenda", quem: ["Bianca Lemos"], desc: "Aviso de retirada do banner.", extra: "", titulo: "Aviso de retirada", por: "Bianca Lemos", criado: dia(3), prazo: "fresh" },
   { id: 110, contato: "TechPro Equipamentos", inicio: dia(-3) + " " + hm(10, 0), fim: dia(-3) + " " + hm(10, 30), status: "scheduled", tipo: "call", cat: "prospec", quem: ["Marcos Vinícius"], desc: "Retomar proposta enviada há 9 dias.", extra: "Sem resposta no e-mail.", titulo: "Retomar proposta", por: "Marcos Vinícius", criado: dia(9), prazo: "expired" },
-  { id: 111, contato: "Agência Norte", inicio: dia(4) + " " + hm(13, 0), fim: dia(4) + " " + hm(13, 30), status: "completed", tipo: "call", cat: "instalacao", quem: ["Larissa Prado"], desc: "Combinar janela de instalação no shopping.", extra: "", titulo: "Agendar instalação", por: "Larissa Prado", criado: dia(6), prazo: "fresh" },
+  { id: 111, contato: "Agência Norte", inicio: dia(4) + " " + hm(13, 0), fim: dia(4) + " " + hm(13, 30), status: "completed", tipo: "call", cat: "instalacao", quem: ["Bianca Lemos"], desc: "Combinar janela de instalação no shopping.", extra: "", titulo: "Agendar instalação", por: "Bianca Lemos", criado: dia(6), prazo: "fresh" },
   { id: 112, contato: "Clínica Vida Plena", inicio: dia(-2) + " " + hm(14, 0), fim: dia(-2) + " " + hm(14, 30), status: "scheduled", tipo: "meeting", cat: "prospec", quem: ["Marcos Vinícius"], desc: "Levantamento de sinalização interna.", extra: "", titulo: "Levantamento no local", por: "Marcos Vinícius", criado: dia(1), prazo: "fresh" },
 ];
 
 // Acompanhamentos recorrentes (is_recursive = 1) — segunda aba do blade.
 const RECORRENTES = [
-  { id: 201, status: "open", tipo: "call", cat: "cobranca", por: "payment_status", dias: 7, quem: ["Eliana Souza"], desc: "Cobrança automática de títulos vencidos há 7 dias.", extra: "Gera 1 acompanhamento por título.", titulo: "Cobrança 7 dias", autor: "Eliana Souza", criado: dia(40) },
-  { id: 202, status: "open", tipo: "call", cat: "posvenda", por: "orders", dias: 90, quem: ["Larissa Prado"], desc: "Cliente sem pedido nos últimos 90 dias.", extra: "", titulo: "Reativação 90 dias", autor: "Wagner Ramos", criado: dia(120) },
-  { id: 203, status: "canceled", tipo: "email", cat: "prospec", por: "orders", dias: 30, quem: ["Marcos Vinícius"], desc: "Sem pedido em 30 dias — desativado por volume.", extra: "Substituído pelo de 90 dias.", titulo: "Reativação 30 dias", autor: "Wagner Ramos", criado: dia(150) },
+  { id: 201, status: "open", tipo: "call", cat: "cobranca", por: "payment_status", dias: 7, quem: ["Cláudia Nunes"], desc: "Cobrança automática de títulos vencidos há 7 dias.", extra: "Gera 1 acompanhamento por título.", titulo: "Cobrança 7 dias", autor: "Cláudia Nunes", criado: dia(40) },
+  { id: 202, status: "open", tipo: "call", cat: "posvenda", por: "orders", dias: 90, quem: ["Bianca Lemos"], desc: "Cliente sem pedido nos últimos 90 dias.", extra: "", titulo: "Reativação 90 dias", autor: "Rafael Torres", criado: dia(120) },
+  { id: 203, status: "canceled", tipo: "email", cat: "prospec", por: "orders", dias: 30, quem: ["Marcos Vinícius"], desc: "Sem pedido em 30 dias — desativado por volume.", extra: "Substituído pelo de 90 dias.", titulo: "Reativação 30 dias", autor: "Rafael Torres", criado: dia(150) },
 ];
 
 // Chamados de garantia (US-CRM-094) — acompanhamento com garantia=1. Prazo = abertura + horas da
@@ -130,14 +130,14 @@ const RECORRENTES = [
 const FILAS = ["Assistência", "Balcão", "Instalação"];
 const POLITICAS_SLA = [
   { cat: "defeito", tipo: "Defeito de fábrica", horas: 24, fila: "Assistência", quem: "Marcos Vinícius" },
-  { cat: "instalacao", tipo: "Instalação", horas: 48, fila: "Instalação", quem: "Larissa Prado" },
+  { cat: "instalacao", tipo: "Instalação", horas: 48, fila: "Instalação", quem: "Bianca Lemos" },
   { cat: null, tipo: "Padrão da empresa", horas: 72, fila: "Balcão", quem: "" },
 ];
 const GARANTIAS = [
   { id: 301, contato: "Padaria Estrela", origem: "Venda POS-2026-0471", cat: "defeito", fila: "Assistência", quem: "Marcos Vinícius", aberto: dia(-1) + " " + hm(10, 0), vence: dia(0) + " " + hm(10, 0), sla: "vencendo", status: "open", relato: "Lona desbotou em 2 meses na fachada." },
-  { id: 302, contato: "Martinho Oficina", origem: "OS OS-2026-0312", cat: "defeito", fila: "Assistência", quem: "Marcos Vinícius", aberto: dia(-2) + " " + hm(9, 0), vence: dia(-1) + " " + hm(9, 0), sla: "vencido", status: "open", relato: "Voltou com o mesmo ruído no compressor." },
-  { id: 303, contato: "Agência Norte", origem: "Venda POS-2026-0455", cat: "instalacao", fila: "Instalação", quem: "Larissa Prado", aberto: dia(0) + " " + hm(8, 0), vence: dia(2) + " " + hm(8, 0), sla: "ok", status: "open", relato: "Placa do shopping descolou no canto." },
-  { id: 304, contato: "Mercado União", origem: "Venda POS-2026-0390", cat: null, fila: "Balcão", quem: "Wagner Ramos", aberto: dia(-5) + " " + hm(14, 0), vence: dia(-2) + " " + hm(14, 0), sla: "ok", status: "completed", relato: "Adesivo da vitrine com bolha." },
+  { id: 302, contato: "Oficina Ferraz", origem: "OS OS-2026-0312", cat: "defeito", fila: "Assistência", quem: "Marcos Vinícius", aberto: dia(-2) + " " + hm(9, 0), vence: dia(-1) + " " + hm(9, 0), sla: "vencido", status: "open", relato: "Voltou com o mesmo ruído no compressor." },
+  { id: 303, contato: "Agência Norte", origem: "Venda POS-2026-0455", cat: "instalacao", fila: "Instalação", quem: "Bianca Lemos", aberto: dia(0) + " " + hm(8, 0), vence: dia(2) + " " + hm(8, 0), sla: "ok", status: "open", relato: "Placa do shopping descolou no canto." },
+  { id: 304, contato: "Mercado União", origem: "Venda POS-2026-0390", cat: null, fila: "Balcão", quem: "Rafael Torres", aberto: dia(-5) + " " + hm(14, 0), vence: dia(-2) + " " + hm(14, 0), sla: "ok", status: "completed", relato: "Adesivo da vitrine com bolha." },
 ];
 const SLA = { ok: { l: "No prazo", tom: "ok" }, vencendo: { l: "Vencendo", tom: "warn" }, vencido: { l: "Vencido", tom: "neg" } };
 
@@ -165,58 +165,58 @@ const PAINEL = {
     scheduled: [3, 2, 1, 2][i], open: [1, 1, 0, 1][i], completed: [4, 3, 2, 2][i], canceled: [0, 1, 0, 1][i],
     nenhum: [0, 0, 1, 0][i], total: [8, 7, 4, 6][i],
   })),
-  conversao: [{ quem: "Larissa Prado", total: 3 }, { quem: "Wagner Ramos", total: 2 }, { quem: "Marcos Vinícius", total: 1 }],
+  conversao: [{ quem: "Bianca Lemos", total: 3 }, { quem: "Rafael Torres", total: 2 }, { quem: "Marcos Vinícius", total: 1 }],
   chamadasPorUsuario: USUARIOS.map((u, i) => ({ user: u, hoje: [4, 2, 0, 1][i], mes: [62, 41, 8, 37][i], todas: [512, 388, 96, 301][i] })),
 };
 
 // Campanhas (crm_campaigns) — campaign/index.blade.php.
 const CAMPANHAS = [
-  { id: 1, nome: "Aniversariantes de agosto", tipo: "email", por: "Larissa Prado", criado: dia(2) + " " + hm(9, 12), assunto: "Parabéns! 10% em qualquer adesivo", destinos: 34, enviado: dia(2), corpo: "Feliz aniversário! Até o fim do mês, 10% em qualquer adesivo de recorte." },
-  { id: 2, nome: "Retomada de orçamentos parados", tipo: "email", por: "Wagner Ramos", criado: dia(9) + " " + hm(15, 40), assunto: "Seu orçamento ainda está valendo", destinos: 12, enviado: dia(9), corpo: "Seu orçamento segue válido por 7 dias. Responda este e-mail que a gente fecha." },
-  { id: 3, nome: "Semana da comunicação visual", tipo: "sms", por: "Larissa Prado", criado: dia(21) + " " + hm(8, 5), assunto: "12% OFF na semana da CV", destinos: 208, enviado: dia(21), corpo: "12% OFF em lonas e adesivos até sábado. Office Impresso — (14) 3622-0000." },
+  { id: 1, nome: "Aniversariantes de agosto", tipo: "email", por: "Bianca Lemos", criado: dia(2) + " " + hm(9, 12), assunto: "Parabéns! 10% em qualquer adesivo", destinos: 34, enviado: dia(2), corpo: "Feliz aniversário! Até o fim do mês, 10% em qualquer adesivo de recorte." },
+  { id: 2, nome: "Retomada de orçamentos parados", tipo: "email", por: "Rafael Torres", criado: dia(9) + " " + hm(15, 40), assunto: "Seu orçamento ainda está valendo", destinos: 12, enviado: dia(9), corpo: "Seu orçamento segue válido por 7 dias. Responda este e-mail que a gente fecha." },
+  { id: 3, nome: "Semana da comunicação visual", tipo: "sms", por: "Bianca Lemos", criado: dia(21) + " " + hm(8, 5), assunto: "12% OFF na semana da CV", destinos: 208, enviado: dia(21), corpo: "12% OFF em lonas e adesivos até sábado. Office Impresso — (14) 3622-0000." },
   { id: 4, nome: "Clientes sem compra há 90 dias", tipo: "sms", por: "Marcos Vinícius", criado: dia(45) + " " + hm(11, 22), assunto: "Sentimos sua falta", destinos: 76, enviado: dia(45), corpo: "Faz tempo! Traga sua arte e a gente imprime hoje mesmo." },
 ];
 
 // Propostas (crm_proposals) + modelo (crm_proposal_templates).
 const MODELO = { assunto: "Proposta comercial — Office Impresso", anexos: ["tabela-precos-2026.pdf", "portfolio-fachadas.pdf"], atualizado: dia(11) };
 const PROPOSTAS = [
-  { id: 1, contato: "Construtora Vértice", assunto: "Proposta comercial — tapume de obra 42 m²", por: "Wagner Ramos", data: dia(1) + " " + hm(17, 4), anexos: 2 },
+  { id: 1, contato: "Construtora Vértice", assunto: "Proposta comercial — tapume de obra 42 m²", por: "Rafael Torres", data: dia(1) + " " + hm(17, 4), anexos: 2 },
   { id: 2, contato: "TechPro Equipamentos", assunto: "Proposta comercial — sinalização interna", por: "Marcos Vinícius", data: dia(9) + " " + hm(10, 26), anexos: 1 },
-  { id: 3, contato: "Mercado União", assunto: "Proposta comercial — fachada + toldo", por: "Larissa Prado", data: dia(12) + " " + hm(9, 2), anexos: 3 },
-  { id: 4, contato: "Prefeitura de Jaú", assunto: "Proposta comercial — placas de obra (lote 2026/114)", por: "Wagner Ramos", data: dia(18) + " " + hm(14, 47), anexos: 2 },
+  { id: 3, contato: "Mercado União", assunto: "Proposta comercial — fachada + toldo", por: "Bianca Lemos", data: dia(12) + " " + hm(9, 2), anexos: 3 },
+  { id: 4, contato: "Prefeitura de Jaú", assunto: "Proposta comercial — placas de obra (lote 2026/114)", por: "Rafael Torres", data: dia(18) + " " + hm(14, 47), anexos: 2 },
 ];
 
 // Registro de chamadas (crm_call_logs) — call_logs/index.blade.php.
 const CHAMADAS = [
-  { id: 1, inicio: dia(0) + " " + hm(9, 12), fim: dia(0) + " " + hm(9, 18), dur: "00:06:12", tipo: "outgoing", numero: "(14) 99812-4410", contato: "Padaria Estrela", user: "Larissa Prado", criador: "Larissa Prado" },
+  { id: 1, inicio: dia(0) + " " + hm(9, 12), fim: dia(0) + " " + hm(9, 18), dur: "00:06:12", tipo: "outgoing", numero: "(14) 99812-4410", contato: "Padaria Estrela", user: "Bianca Lemos", criador: "Bianca Lemos" },
   { id: 2, inicio: dia(0) + " " + hm(10, 2), fim: dia(0) + " " + hm(10, 5), dur: "00:02:48", tipo: "incoming", numero: "(14) 3622-1180", contato: "Clínica Vida Plena", user: "Marcos Vinícius", criador: "Marcos Vinícius" },
-  { id: 3, inicio: dia(0) + " " + hm(11, 40), fim: dia(0) + " " + hm(11, 41), dur: "00:00:22", tipo: "missed", numero: "(14) 99140-7722", contato: "João Reis", user: "Larissa Prado", criador: "Larissa Prado" },
-  { id: 4, inicio: dia(1) + " " + hm(14, 22), fim: dia(1) + " " + hm(14, 39), dur: "00:17:03", tipo: "outgoing", numero: "(14) 3624-9010", contato: "Acme Comércio Ltda", user: "Wagner Ramos", criador: "Wagner Ramos" },
-  { id: 5, inicio: dia(1) + " " + hm(16, 50), fim: dia(1) + " " + hm(16, 58), dur: "00:08:31", tipo: "incoming", numero: "(14) 99630-1187", contato: "Mercado União", user: "Larissa Prado", criador: "Larissa Prado" },
-  { id: 6, inicio: dia(2) + " " + hm(8, 45), fim: dia(2) + " " + hm(8, 52), dur: "00:07:14", tipo: "outgoing", numero: "(14) 3622-8877", contato: "Posto BR Centro", user: "Wagner Ramos", criador: "Wagner Ramos" },
+  { id: 3, inicio: dia(0) + " " + hm(11, 40), fim: dia(0) + " " + hm(11, 41), dur: "00:00:22", tipo: "missed", numero: "(14) 99140-7722", contato: "João Reis", user: "Bianca Lemos", criador: "Bianca Lemos" },
+  { id: 4, inicio: dia(1) + " " + hm(14, 22), fim: dia(1) + " " + hm(14, 39), dur: "00:17:03", tipo: "outgoing", numero: "(14) 3624-9010", contato: "Acme Comércio Ltda", user: "Rafael Torres", criador: "Rafael Torres" },
+  { id: 5, inicio: dia(1) + " " + hm(16, 50), fim: dia(1) + " " + hm(16, 58), dur: "00:08:31", tipo: "incoming", numero: "(14) 99630-1187", contato: "Mercado União", user: "Bianca Lemos", criador: "Bianca Lemos" },
+  { id: 6, inicio: dia(2) + " " + hm(8, 45), fim: dia(2) + " " + hm(8, 52), dur: "00:07:14", tipo: "outgoing", numero: "(14) 3622-8877", contato: "Posto BR Centro", user: "Rafael Torres", criador: "Rafael Torres" },
   { id: 7, inicio: dia(3) + " " + hm(15, 5), fim: dia(3) + " " + hm(15, 9), dur: "00:04:02", tipo: "outgoing", numero: "(14) 99771-3388", contato: "TechPro Equipamentos", user: "Marcos Vinícius", criador: "Marcos Vinícius" },
-  { id: 8, inicio: dia(4) + " " + hm(9, 30), fim: dia(4) + " " + hm(9, 33), dur: "00:03:19", tipo: "incoming", numero: "(14) 99442-0021", contato: "Studio Foco", user: "Larissa Prado", criador: "Larissa Prado" },
+  { id: 8, inicio: dia(4) + " " + hm(9, 30), fim: dia(4) + " " + hm(9, 33), dur: "00:03:19", tipo: "incoming", numero: "(14) 99442-0021", contato: "Studio Foco", user: "Bianca Lemos", criador: "Bianca Lemos" },
 ];
 const TIPO_CHAMADA = { incoming: "Recebida", outgoing: "Efetuada", missed: "Perdida" };
 
 // Login de contatos (users com contact_id) + comissões (crm_contact_person_commissions).
 const LOGINS = [
-  { id: 1, contato: "Rota Livre Transportes", user: "rotalivre", nome: "Daniela Prado", email: "daniela@rotalivre.com.br", depto: "Compras", cargo: "Analista" },
-  { id: 2, contato: "Martinho Oficina", user: "martinho", nome: "Martinho Alves", email: "martinho@oficinamartinho.com.br", depto: "Diretoria", cargo: "Proprietário" },
+  { id: 1, contato: "Via Sul Transportes", user: "viasul", nome: "Daniela Prado", email: "daniela@viasultransportes.com.br", depto: "Compras", cargo: "Analista" },
+  { id: 2, contato: "Oficina Ferraz", user: "ferraz", nome: "Renato Ferraz", email: "renato@oficinaferraz.com.br", depto: "Diretoria", cargo: "Proprietário" },
   { id: 3, contato: "Prefeitura de Jaú", user: "pmj.compras", nome: "Regina Toledo", email: "compras@jau.sp.gov.br", depto: "Licitações", cargo: "Pregoeira" },
   { id: 4, contato: "Agência Norte", user: "agnorte", nome: "Paulo Serra", email: "paulo@agencianorte.com.br", depto: "Atendimento", cargo: "Diretor de arte" },
 ];
 const COMISSOES = [
   { id: 1, data: dia(1), contato: "Agência Norte", nome: "Paulo Serra", cel: "(14) 3622-1180", inv: "POS-2026-0479", loc: "Filial Centro", valor: 93.77 },
-  { id: 2, data: dia(2), contato: "Rota Livre Transportes", nome: "Daniela Prado", cel: "(14) 99812-4410", inv: "POS-2026-0482", loc: "Matriz", valor: 156.0 },
-  { id: 3, data: dia(5), contato: "Martinho Oficina", nome: "Martinho Alves", cel: "(14) 99640-2299", inv: "POS-2026-0478", loc: "Matriz", valor: 37.1 },
+  { id: 2, data: dia(2), contato: "Via Sul Transportes", nome: "Daniela Prado", cel: "(14) 99812-4410", inv: "POS-2026-0482", loc: "Matriz", valor: 156.0 },
+  { id: 3, data: dia(5), contato: "Oficina Ferraz", nome: "Renato Ferraz", cel: "(14) 99640-2299", inv: "POS-2026-0478", loc: "Matriz", valor: 37.1 },
   { id: 4, data: dia(9), contato: "Prefeitura de Jaú", nome: "Regina Toledo", cel: "(14) 3602-9000", inv: "POS-2026-0470", loc: "Filial Centro", valor: 624.0 },
 ];
 
 // Pedidos de ordem (order_request — transaction type sales_order do portal do contato).
 const PEDIDOS = [
-  { id: 1, data: dia(0) + " " + hm(8, 22), num: "SO-2026-0091", loc: "Matriz", status: "ordered", contato: "Rota Livre Transportes", restante: 12, total: 4380 },
-  { id: 2, data: dia(1) + " " + hm(16, 4), num: "SO-2026-0090", loc: "Matriz", status: "partial", contato: "Martinho Oficina", restante: 3, total: 690 },
+  { id: 1, data: dia(0) + " " + hm(8, 22), num: "SO-2026-0091", loc: "Matriz", status: "ordered", contato: "Via Sul Transportes", restante: 12, total: 4380 },
+  { id: 2, data: dia(1) + " " + hm(16, 4), num: "SO-2026-0090", loc: "Matriz", status: "partial", contato: "Oficina Ferraz", restante: 3, total: 690 },
   { id: 3, data: dia(4) + " " + hm(10, 41), num: "SO-2026-0088", loc: "Filial Centro", status: "completed", contato: "Agência Norte", restante: 0, total: 2210 },
   { id: 4, data: dia(8) + " " + hm(9, 15), num: "SO-2026-0084", loc: "Matriz", status: "ordered", contato: "Prefeitura de Jaú", restante: 24, total: 12480 },
 ];
@@ -673,7 +673,7 @@ function TelaAcompanhamentos({ avisar, densa, setDensa, abrir }) {
               const p = politicaDe(chamado.cat);
               setGarantias((gs) => [{
                 id: Date.now(), contato: chamado.contato, origem: chamado.origem, cat: chamado.cat, fila: chamado.fila || p.fila,
-                quem: chamado.quem || p.quem || "Wagner Ramos", aberto: dia(0) + " " + hm(9, 0), vence: "em " + p.horas + "h", sla: "ok", status: "open", relato: chamado.relato,
+                quem: chamado.quem || p.quem || "Rafael Torres", aberto: dia(0) + " " + hm(9, 0), vence: "em " + p.horas + "h", sla: "ok", status: "open", relato: chamado.relato,
               }, ...gs]);
               setChamado(null); avisar("Chamado de garantia aberto.", "ok");
             }}>Abrir chamado</button>
@@ -699,8 +699,8 @@ function TelaAcompanhamentos({ avisar, densa, setDensa, abrir }) {
               if (!novo.titulo || !novo.contato) return avisar("Título e cliente/lead são obrigatórios.", "warn");
               setLista((ls) => [{
                 id: Date.now(), contato: novo.contato, inicio: novo.inicio || dia(0) + " " + hm(9, 0), fim: novo.fim || dia(0) + " " + hm(9, 30),
-                status: novo.status, tipo: novo.tipo, cat: novo.cat || "prospec", quem: [novo.quem || "Wagner Ramos"],
-                desc: novo.desc || "", extra: "", titulo: novo.titulo, por: "Wagner Ramos", criado: dia(0), prazo: "fresh",
+                status: novo.status, tipo: novo.tipo, cat: novo.cat || "prospec", quem: [novo.quem || "Rafael Torres"],
+                desc: novo.desc || "", extra: "", titulo: novo.titulo, por: "Rafael Torres", criado: dia(0), prazo: "fresh",
               }, ...ls]);
               setNovo(null); avisar("Acompanhamento salvo.", "ok");
             }}>Salvar</button>

@@ -29,9 +29,9 @@ const Ic = ({ name, size = 14, rotulo = null }) => {
 };
 
 const CONTATOS = [
-  { id: 1, nome: "Rota Livre Transportes", user: "rotalivre", pessoa: "Daniela Prado", email: "daniela@rotalivre.com.br", tel: "(14) 99812-4410", tipo: "both", doc: "17.221.884/0001-02", end: "Rod. Mal. Rondon, km 302 — Jaú/SP",
+  { id: 1, nome: "Via Sul Transportes", user: "viasul", pessoa: "Daniela Prado", email: "daniela@viasultransportes.com.br", tel: "(14) 99812-4410", tipo: "both", doc: "17.221.884/0001-02", end: "Rod. Mal. Rondon, km 302 — Jaú/SP",
     totalVenda: 48210, vendaPaga: 41890, totalCompra: 6400, compraPaga: 6400, abertura: 0 },
-  { id: 2, nome: "Martinho Oficina", user: "martinho", pessoa: "Martinho Alves", email: "martinho@oficinamartinho.com.br", tel: "(14) 99640-2299", tipo: "customer", doc: "24.880.112/0001-51", end: "R. Tenente Ary, 118 — Jaú/SP",
+  { id: 2, nome: "Oficina Ferraz", user: "ferraz", pessoa: "Renato Ferraz", email: "renato@oficinaferraz.com.br", tel: "(14) 99640-2299", tipo: "customer", doc: "24.880.112/0001-51", end: "R. Tenente Ary, 118 — Jaú/SP",
     totalVenda: 12480, vendaPaga: 9800, totalCompra: 0, compraPaga: 0, abertura: 400 },
   { id: 3, nome: "Agência Norte", user: "agnorte", pessoa: "Paulo Serra", email: "paulo@agencianorte.com.br", tel: "(14) 3622-1180", tipo: "customer", doc: "31.004.667/0001-19", end: "R. Prudente de Moraes, 402 — Jaú/SP",
     totalVenda: 22150, vendaPaga: 20275, totalCompra: 0, compraPaga: 0, abertura: 0 },
