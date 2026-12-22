@@ -13,7 +13,8 @@
 // Backend (ONDA 1 — 2026-07-29): /kb servido por KbController@indexV2 (dado real) e
 // o LEITOR do corpo por GET /kb/nodes/{slug} (KbNodeController@show → JOIN
 // mcp_memory_documents.content_md), consumido pelo NodeReader via `useKbNodeBody`.
-// Ainda em mock: /kb/paths e /kb/decision-trees. Sem props, a página cai em MOCK_NODES.
+// Trilhas e árvores de decisão chegam do controller como props adiadas (paths, decision_trees).
+// Só sem props (fora do controller: storybook/dev) a página cai nos MOCK_*.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -37,7 +38,7 @@ import NodeList from './_components/NodeList';
 import NodeReader from './_components/NodeReader';
 import KbCommandPalette from './_components/KbCommandPalette';
 import PathsDialog from './_components/PathsDialog';
-import TroubleshooterDialog from './_components/TroubleshooterDialog';
+import TroubleshooterDialog, { fromDecisionTree } from './_components/TroubleshooterDialog';
 import HealthPanel from './_components/HealthPanel';
 
 import {
@@ -73,8 +74,13 @@ function KbIndexV2(props: KbIndexProps) {
   const usingMock = !props.nodes;
   const categories: KbCategory[] = props.categories ?? MOCK_CATEGORIES;
   const subcategories = props.subcategories ?? MOCK_SUBCATEGORIES;
-  const paths = props.paths ?? MOCK_PATHS;
-  const troubleshooters = MOCK_TROUBLESHOOTERS; // TODO[CL]: adapter pra props.decision_trees real
+  // Vindo do controller, nunca cai em exemplo: `undefined` = ainda carregando (Inertia::defer),
+  // `[]` = a empresa não tem trilha/árvore. O MOCK_* só vale fora do controller (usingMock).
+  const paths = usingMock ? MOCK_PATHS : props.paths;
+  const troubleshooters = React.useMemo(
+    () => (usingMock ? MOCK_TROUBLESHOOTERS : props.decision_trees?.map(fromDecisionTree)),
+    [usingMock, props.decision_trees],
+  );
   const baseNodes: KbNode[] = (props.nodes?.data as KbNode[]) ?? MOCK_NODES;
   const pinnedNodes = props.pinned ?? baseNodes.filter((n) => n.pinned);
   const can = props.can ?? {

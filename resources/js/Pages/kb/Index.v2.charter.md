@@ -96,7 +96,8 @@ documentos no meio, documento aberto à direita — com busca instantânea e `�
 > entregue pela metade: o dado existe, ninguém enxerga.
 >
 > A tela também **encosta** em US-KB-004 (trilhas) e US-KB-005 (troubleshooter) — os diálogos existem
-> na header —, mas o contrato aqui é a **001**; as outras têm charter próprio quando saírem do mock.
+> na header —, mas o contrato aqui é a **001**; as outras têm charter próprio. Desde 2026-12-22 os dois
+> diálogos leem dado real da empresa (`paths`/`decision_trees` adiados do `indexV2`, UC-KBV2-15), sem mock.
 
 ## 1-bis. O nome muda junto (achado do encaixe no template, [W] aprovou o mockup)
 
@@ -398,6 +399,7 @@ it('o drift de código de outro business NÃO vaza no payload')               //
 it('não escreve no banco ao abrir (GET é leitura)')
 it('não dispara Job/IA ao abrir')
 it('nenhuma ação afirma sucesso sem persistir')                   // UC-KBV2-10
+it('trilhas e troubleshooter vêm da empresa (adiados), nunca de exemplo')  // UC-KBV2-15 / V8
 it('abre em 1280px sem scroll horizontal')                        // visual/manual
 // + R1 OBRIGATÓRIO: smoke real em prod com screenshot ANTES de declarar pronto (v2.1)
 ```
