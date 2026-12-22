@@ -12,8 +12,10 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Facades\Schema;
+use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Macro;
 use Modules\Whatsapp\Entities\Tag;
+use Modules\Whatsapp\Services\Acesso\AcessoAoCanal;
 use Modules\Whatsapp\Services\Macros\MacroExecutor;
 
 /**
@@ -189,6 +191,11 @@ class MacrosController extends Controller
     {
         $businessId = (int) session('user.business_id');
         $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
+
+        // US-WA-069: macro envia mensagem e muda a conversa, então exige acesso ao canal dela.
+        // O executor confia que quem chama já conferiu.
+        $conversa = Conversation::query()->where('business_id', $businessId)->findOrFail($id);
+        AcessoAoCanal::exigirNaConversa($conversa, $businessId, $userId);
 
         $result = $executor->execute($businessId, $macroId, $id, $userId);
 
