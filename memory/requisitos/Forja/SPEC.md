@@ -3,8 +3,8 @@ id: requisitos-project-mgmt-spec
 module: Forja
 owners: [W]
 status: ativo
-version: "2.1.0"
-last_updated: "2026-08-04"
+version: "2.2.0"
+last_updated: "2026-12-22"
 project: PMG
 default_component: UI
 related_adrs:
@@ -12,6 +12,11 @@ related_adrs:
   - 0089-capterra-driven-module-evolution
   - 0093-multi-tenant-isolation-tier-0
   - 0100-projectmgmt-ui-redesign
+  - 0367-cockpit-unico-forja-project-mgmt-morre
+  - 0368-funil-admissao-feature-pesquisa-propoe-w-admite
+  - 0496-motor-de-decisao-regra-medida-ia-so-escreve
+  - 0500-motor-de-decisao-muda-da-forja-para-a-jana
+  - 0501-jana-modulo-nucleo-todo-modulo-se-conecta
 us_list:
   - US-TR-304
   - US-TR-305
@@ -21,18 +26,29 @@ us_list:
   - US-TR-309
   - US-TR-310
   - US-TR-311
-na_justified:
-  D9.b: "Forja sem jobs assíncronos por design (operações síncronas Kanban) — failed_jobs N/A."
+  - US-FORJA-006
+  - US-FORJA-009
+  - US-FORJA-010
+  - US-FORJA-012
+  - US-FORJA-013
+  - US-FORJA-014
+  - US-FORJA-015
+  - US-FORJA-016
+  - US-FORJA-017
+  - US-FORJA-018
+# na_justified.D9.b ("Forja sem jobs assíncronos por design") saiu em 2026-12-22: era falso.
+# Há 4 jobs em Modules/Forja/Jobs/Motor (MudarArtefatoJob, RespostaDaJanaAoDonoJob,
+# RetransmitirNfeJob, TrabalhoLongoJob), todos com tries=1, então failed_jobs se aplica.
 na_justified_v3:
   D6.a: "RoadmapGanttController NÃO usa Inertia::defer POR DECISÃO DE INCIDENTE, não por descuido. O HOTFIX de 2026-05-25 REMOVEU o defer da tela de origem porque o .tsx desestruturava direto e dava TypeError undefined.map — tela branca em prod. Os dropdowns usam closure, que roda no load cheio e pula no partial reload, entregando o mesmo ganho sem o risco. Reintroduzir defer só com <Deferred fallback> no .tsx: é mudança visual e exige aval [W]. Travado por UC-RGT-03 (Gantt.casos.md), pelo charter e pelo RUNBOOK-gantt §3. Decisão [W] 2026-08-05 ao ver o diagnóstico: a métrica pedia o que a produção proíbe."
 ---
 
 # Forja — SPEC
 
-> **Status**: Fases 1 e 2 entregues 2026-05-08 (7 PMG-*) · PMG-008 entregue 2026-08-04 ([PR #5261](https://github.com/wagnerra23/oimpresso.com/pull/5261)) · Fase 3 restante (PMG-009/010) e Fase 4 (PMG-011/012) seguem `todo` · Fase 5 **proposta**, aguardando [W].
+> **Status (2026-12-22)**: as telas das Fases 1-3 (Board, Triage, Inbox) foram revogadas na Onda 11 (ADR 0367, 2026-09-02); PMG-002 (busca) segue viva. A parte viva do módulo é o motor de decisão (US-FORJA-012..018), a Mesa de Aprovações (US-FORJA-010), `/forja/trabalho`, o Gantt, o Roadmap quarter e a infraestrutura do MCP. Fase 4 (PMG-011/012) segue `todo` e a Fase 6 tem 8 US `proposto`. O que vem a seguir está em §Fluxo de ponta a ponta e §Pendências registradas.
 > **Owner**: Wagner [W]
 > **ADR mãe redesign**: [0100](../../decisions/0100-projectmgmt-ui-redesign.md)
-> **Charter da Board**: [CHARTER-board.md](CHARTER-board.md)
+> **Charter da Board**: [CHARTER-board.md](CHARTER-board.md) (histórico: o Board foi apagado na Onda 11)
 > **CAPTERRA-FICHA**: [CAPTERRA-FICHA.md](CAPTERRA-FICHA.md) (24 capacidades)
 > **INVENTARIO**: [CAPTERRA-INVENTARIO.md](CAPTERRA-INVENTARIO.md) (✅🟡❌ por capacidade)
 > **Goal**: Linear-tier UX (≥70% fluidez Linear) em redesign incremental do `Modules/Forja`.
@@ -57,9 +73,16 @@ reprovação vem da **dívida pré-existente**, não da mudança
 O caminho barato: renomear um `PMG-*` **só quando trabalho real já for tocar aquela US** e pagar a
 dívida de âncora dela no mesmo PR.
 
-> As US da Fase 5 estão `status: proposto` e por isso **ainda não entram no `us_list`** — anunciar como
+> As US da Fase 6 com `status: proposto` **não entram no `us_list`** — anunciar como
 > escopo o que [W] não aprovou seria o SPEC afirmar o que ninguém decidiu. Entram no frontmatter no
 > mesmo PR que aprovar cada uma.
+>
+> **2026-12-22:** entraram no `us_list` as que já têm decisão ou código: US-FORJA-006 (decidida por
+> [W] em 2026-09-02), US-FORJA-009 (a lane `forja-pest.yml` existe), US-FORJA-010 (a Mesa de
+> Aprovações existe) e US-FORJA-012..018 (motor de decisão, `done`/`review`). Ficam fora as que seguem
+> `proposto`: 001-005, 007, 008 e 011. A 011 já tem parte do código (`app/Support/Privacy/CredentialShapes.php`
+> e o comando `cc:secret-sweep`), mas o caminho do dado no `CcIngestController` ainda grava sem redação;
+> o status dela não foi revisto neste lote.
 
 **Dúvida deixada explícita (não inventei resposta):** a key opcional `anchor_format: v1` **não** foi
 adicionada — ela declara que **todo** campo `**Implementado em:**` do corpo segue a gramática canônica
@@ -93,7 +116,7 @@ Module Jira-style já em prod desde 2026-05-04 (PRs #91/#92). Redesign UI em **4
 - [x] Frontend trata 409: revert otimismo + banner amarelo "Atualizado por outro usuário" + refetch silencioso
 - [x] Tests Pest: R-PMG-005 conflict + happy path com expected_updated_at correto
 
-**Implementado em:** `Modules/Forja/Http/Controllers/BoardController.php` + `Modules/Forja/Resources/js/Pages/Forja/Board/Index.tsx`
+**Implementado em:** _pendente_ — revogada na Onda 11 (2026-09-02, ADR 0367 D1): `BoardController.php` e `Pages/Forja/Board/Index.tsx` foram apagados, e o receptor `/forja/trabalho?visao=quadro` não tem o 409 por `expected_updated_at` (0 ocorrências em `Modules/` e `app/` em 2026-12-22). A âncora antiga apontava para os dois arquivos apagados.
 
 #### PMG-002 · Cmd+K Search Global
 
@@ -120,7 +143,7 @@ Module Jira-style já em prod desde 2026-05-04 (PRs #91/#92). Redesign UI em **4
 - [x] Diretório `Modules/Forja/Tests/Feature` registrado em `phpunit.xml`
 - [x] Padrão Repair/Whatsapp + helpers (`pmgBootstrapUser`, `pmgGivePerm`, `pmgEnsureProject`, `pmgCreateTask`)
 
-**Implementado em:** `Modules/Forja/Tests/Feature/BoardControllerTest.php`
+**Implementado em:** _pendente_ — `BoardControllerTest.php` saiu com o Board na Onda 11 (2026-09-02). Os testes vivos da Forja estão em `Modules/Forja/Tests/Feature/` e os que rodam no CI são a allowlist de `.github/workflows/forja-pest.yml` (ver US-FORJA-009).
 
 ### Fase 2 — Detail Sheet + interações (P1) ✅ DONE
 
@@ -408,8 +431,15 @@ As duas saídas, sem terceira via:
 
 #### US-FORJA-006 · Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código)
 
-> owner: [W] · priority: p1 · estimate: _pendente_ · status: proposto · type: chore
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: doing · type: chore
 > blocked_by: US-FORJA-005 (parcial — o que fizer com cycle muda o que sobra pra fundir)
+
+> **Estado em 2026-12-22 (era `proposto`, e o SCOPE dizia "decidida"):** a decisão está tomada (ver o
+> item marcado abaixo) e parte do código existe: `/forja/trabalho` (`TrabalhoController` +
+> `TrabalhoService`) funde as três listas, e a Onda 11 apagou as telas `/project-mgmt/*`. Falta tirar os
+> resíduos do cockpit: `team-mcp/Forja/Cockpit.tsx` ainda importa `_components/ForjaBacklog`,
+> `ForjaQuadro` e `ForjaTriage` (ADR 0367, onda 3). Com a ADR 0507 (proposta, PR #12994) o cockpit vira
+> abas de Chamados, e isso muda o que sobra para remover.
 
 **A decisão já está registrada e tem dono — não recopio aqui.** Ver
 [`BRIEFING.md`](BRIEFING.md) §*Decisões e riscos* + §*Próxima ação verificável*, e
@@ -420,11 +450,11 @@ foram **movidas, não fundidas**, e fundir = deletar uma implementação.
 Esta US existe só pra dar **prazo e evidência de conclusão** a algo que hoje é um parágrafo de risco:
 
 - [x] [W] decide qual implementação sobrevive — **2026-09-02, textual:** *"pode fazer igual ao protótipo e revogar todo o resto (…) se tiver que apagar para refazer de novo, faça. Eu apenas quero que trace uma meta de conseguir fazer o mesmo layout. O resto não importa. Não uso ainda essa tela."* Sobrevive o **protótipo** (`forja-page.jsx`: 6 views Aprovações · Trabalho · Saúde · MCP · Changelog · Integrador); as três implementações por pergunta e as 8 telas `/project-mgmt/*` são a perdedora. Meta e ondas em [PARIDADE §11](PARIDADE-area-forja-diagnostico-e-ondas.md).
-- [ ] A perdedora é **removida** (não deixada morta ao lado — duas implementações da mesma tela é o vetor)
+- [ ] A perdedora é **removida** (não deixada morta ao lado — duas implementações da mesma tela é o vetor). Em parte: as telas `/project-mgmt/*` saíram (301); os 3 componentes do cockpit seguem.
 - [ ] `SCOPE.md` §cockpit atualizado (é a evidência de conclusão que o próprio BRIEFING declara)
 - [ ] Charters/casos da tela sobrevivente reconciliados no mesmo PR
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — em parte: `Modules/Forja/Http/Controllers/TrabalhoController.php` e `Modules/Forja/Services/TrabalhoService.php` existem; a US só fecha quando os resíduos do cockpit saírem.
 
 #### US-FORJA-007 · WIP por pessoa vs máximo declarado
 
@@ -468,8 +498,14 @@ bloqueando o merge de quem for atender a US. O caminho é **oportunístico**:
 
 #### US-FORJA-010 · Mesa de Aprovações — a superfície do funil de admissão
 
-> owner: [W] · priority: p0 · estimate: _pendente_ · status: proposto · type: feature
+> owner: [W] · priority: p0 · estimate: _pendente_ · status: review · type: feature
 > blocked_by: —
+
+> **Estado em 2026-12-22 (era `proposto` com os 6 itens em aberto):** a tela existe e os 6 itens
+> abaixo conferem no código. Fica em `review`, e não `done`, porque o `AprovacoesMesaTest.php` cita os
+> UC-APROV mas não declara `@covers-us US-FORJA-010`, e o gate de entrada do `anchor-lint` exige isso
+> para aceitar a âncora. Pôr a anotação no teste é do lote "Testes e lanes". Com a ADR 0507 (proposta, PR #12994) esta tela vira a aba **Aprovar** de
+> Chamados; a rota `/forja/aprovacoes` continua.
 
 ⛔ **É SUPERFÍCIE DE MECANISMO EXISTENTE — proibido criar um 2º funil.**
 A [ADR 0368](../../decisions/0368-funil-admissao-feature-pesquisa-propoe-w-admite.md) (aceita
@@ -484,18 +520,22 @@ ADR 0368 §5) — tudo entregue em [#5283](https://github.com/wagnerra23/oimpres
 **O gap é só a TELA.** Verificado 2026-08-08: a fila existe no banco e não tem superfície nenhuma —
 o Daily Brief chega a anunciar a contagem sem que haja onde clicar.
 
-- [ ] Tela `/forja/aprovacoes` listando `pending_approval` em ordem de espera (mais antigo primeiro)
-- [ ] Decisão pela rota, delegando 100% ao `TaskCrudService` — **sem** segundo caminho de escrita
-- [ ] Botões derivados de `McpTask::TRANSITIONS` — **proibido** hardcodar a lista de saídas
-- [ ] Vocabulário da ADR 0368 §6 (`admitida`/`recusada`), **nunca** "aprovado" (colide com o `✅ APROVADO` do INVENTARIO)
-- [ ] Sem permission nova (ADR 0368 §4 — um só aprovador não justifica cerimônia)
-- [ ] Pest citando cada UC do `Aprovacoes/Index.casos.md`, na allowlist do `forja-pest.yml`
+**Aceite:**
+
+- [x] Tela `/forja/aprovacoes` listando `pending_approval` em ordem de espera (mais antigo primeiro) — rota `forja.aprovacoes.index`; `ForjaAprovacoesService` ordena por `created_at`
+- [x] Decisão pela rota, delegando 100% ao `TaskCrudService` — **sem** segundo caminho de escrita — `AprovacoesController::decidir` chama `TaskCrudService::update`
+- [x] Botões derivados de `McpTask::TRANSITIONS` — **proibido** hardcodar a lista de saídas — lê `McpTask::TRANSITIONS[McpTask::AWAITING_HUMAN]`
+- [x] Vocabulário da ADR 0368 §6 (`admitida`/`recusada`), **nunca** "aprovado" (colide com o `✅ APROVADO` do INVENTARIO)
+- [x] Sem permission nova (ADR 0368 §4 — um só aprovador não justifica cerimônia)
+- [x] Pest citando cada UC do `Aprovacoes/Index.casos.md`, na allowlist do `forja-pest.yml` — `AprovacoesMesaTest.php` cita UC-APROV-01 a 08 e está na allowlist
 
 ⚠️ **Fica FORA desta US** (dívida vizinha, medida no mesmo dia, PR próprio): a procedure do Daily
 Brief calcula `hitl_pending` como `status='blocked' AND owner='wagner'` — exatamente o proxy que a
 ADR 0368 §3 aposentou. Reconciliar exige migration de procedure + `ProcedureDriftSnapshotTest`.
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — código pronto, falta o teste declarar `@covers-us`: `Modules/Forja/Http/Controllers/AprovacoesController.php` · `Modules/Forja/Services/ForjaAprovacoesService.php` · `Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.tsx` (+ `Index.charter.md`, `Index.casos.md`)
+
+O teste que cita os UC-APROV-01 a 08 é o `AprovacoesMesaTest.php` (na allowlist do `forja-pest.yml`).
 
 #### US-FORJA-011 · Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela
 
@@ -769,13 +809,19 @@ cartão (ADR 0496); assunto, remetente e título de compromisso são dado de for
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — a TELA morreu, a capacidade virou a aba `/forja` (ADR 0367 D6)
 
-> Superfícies humanas das tools MCP `triage` e `my-inbox`. Telas: `Modules/Forja/Resources/js/Pages/Forja/{Triage,Inbox}/Index.tsx`.
+> **2026-12-22 — as 8 US abaixo passaram a `status: cancelled`.** Sete estavam em `review` e a
+> US-TR-308 em `todo`, mas as telas foram revogadas na Onda 11 (ADR 0367 D1/D5/D6, 2026-09-02):
+> a triagem virou aba de `/forja`, a caixa de entrada saiu sem receptor (o equivalente é a tool MCP
+> `my-inbox`) e o Board saiu com o DetailSheet onde a US-TR-308 viveria. O texto de cada US fica como
+> registro do que existia; os arquivos citados nelas não existem mais.
+>
+> Superfícies humanas das tools MCP `triage` e `my-inbox`. Telas: `Modules/Forja/Resources/js/Pages/Forja/{Triage,Inbox}/Index.tsx` (apagadas).
 > **PR #1940 — code-complete, segue DRAFT** aguardando gate visual do Wagner (ADR 0107/0114; Chrome MCP off).
 > Fonte funcional: [`TaskRegistry/SPEC-UI-FASE7.md`](../TaskRegistry/SPEC-UI-FASE7.md) (pasta `TaskRegistry/` é HISTORICAL→TeamMcp, mas **este arquivo segue a fonte viva** destas telas). RUNBOOK: [`RUNBOOK-index.md`](RUNBOOK-index.md). Visual: [`projectmgmt-index-visual-comparison.md`](projectmgmt-index-visual-comparison.md) (status draft).
 
 ### US-TR-309 · Triage — lista de tasks órfãs
 
-> owner: wagner · priority: p1 · estimate: codável (fator 10x) · status: review · type: feature
+> owner: wagner · priority: p1 · estimate: codável (fator 10x) · status: cancelled · type: feature
 
 Como membro do time, vejo uma tela **Triage** (`/project-mgmt/triage`) com todas as tasks órfãs (sem owner OU sem prioridade OU em backlog). A lista = MESMO conjunto que a tool MCP `triage` (scope `McpTask::triage()`, exclui done/cancelled). Vazio → empty state **"Nada pra triar"** (sem emoji — AP). Implementado em `Triage/Index.tsx` + `TriageController`.
 
@@ -783,7 +829,7 @@ Como membro do time, vejo uma tela **Triage** (`/project-mgmt/triage`) com todas
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — capacidade na aba `/forja` (ADR 0367 D6)
 
-> owner: wagner · priority: p1 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p1 · estimate: codável · status: cancelled · type: feature
 
 Na Triage, atribuo **owner + prioridade inline** sem abrir a task: select inline → `PATCH /triage/{taskId}/assign` (reusa `TaskCrudService::update`, mesma via da tool `tasks-update`) → UI otimista + rollback em erro; gera `mcp_task_events` + notifica o novo owner.
 
@@ -791,7 +837,7 @@ Na Triage, atribuo **owner + prioridade inline** sem abrir a task: select inline
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — capacidade na aba `/forja` (ADR 0367 D6)
 
-> owner: wagner · priority: p2 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p2 · estimate: codável · status: cancelled · type: feature
 
 Na Triage, movo a task pra um **cycle/epic** opcionalmente (dropdowns na mesma linha); persiste; a task **some da lista** quando deixa de ser órfã (`still_triage=false`).
 
@@ -799,7 +845,7 @@ Na Triage, movo a task pra um **cycle/epic** opcionalmente (dropdowns na mesma l
 
 **Implementado em:** _pendente_ — Caixa de entrada revogada na Onda 11 (2026-09-02) SEM receptor — perda consciente (ADR 0367 D5); o equivalente é a tool MCP `my-inbox`
 
-> owner: wagner · priority: p1 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p1 · estimate: codável · status: cancelled · type: feature
 
 Como membro, vejo uma tela **Inbox** (`/project-mgmt/inbox`) com minhas notificações: lê `mcp_inbox_notifications WHERE user_id=me` (não-lidas por default), **agrupado por tipo**. Paridade com a tool MCP `my-inbox`. Implementado em `Inbox/Index.tsx` + `InboxController`.
 
@@ -807,7 +853,7 @@ Como membro, vejo uma tela **Inbox** (`/project-mgmt/inbox`) com minhas notifica
 
 **Implementado em:** _pendente_ — revogada na Onda 11 (2026-09-02) SEM receptor — a 0367 D5 declara o custo aceito, e esta US estava em review quando isso foi decidido
 
-> owner: wagner · priority: p1 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p1 · estimate: codável · status: cancelled · type: feature
 
 No Inbox, **marco como lido** individual (`PATCH /inbox/{id}/read`) e "marcar todas" (`PATCH /inbox/read-all`), otimista com rollback. Escopo `user_id` (Tier 0). Badge realtime via Centrifugo ([ADR 0058](../../decisions/0058-reverb-substituido-por-centrifugo-frankenphp.md)) fica pra fase seguinte (polling 30s cobre agora).
 
@@ -815,7 +861,7 @@ No Inbox, **marco como lido** individual (`PATCH /inbox/{id}/read`) e "marcar to
 
 **Implementado em:** _pendente_ — revogada na Onda 11 (2026-09-02) SEM receptor — idem D5; estava em review na data da decisão
 
-> owner: wagner · priority: p1 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p1 · estimate: codável · status: cancelled · type: feature
 
 No Inbox, clico (ou Enter) numa notificação e vou direto pra **task** no Board com o `DetailSheet` aberto (`/project-mgmt/board?task=ID`), marcando lido no caminho.
 
@@ -823,13 +869,13 @@ No Inbox, clico (ou Enter) numa notificação e vou direto pra **task** no Board
 
 **Implementado em:** _pendente_ — Board, Triagem e Caixa de entrada revogados na Onda 11 (2026-09-02) — Board virou `/forja/trabalho?visao=quadro`, Triagem virou aba; Inbox sem receptor (ADR 0367 D1/D5/D6)
 
-> owner: wagner · priority: p2 · estimate: codável · status: review · type: feature
+> owner: wagner · priority: p2 · estimate: codável · status: cancelled · type: feature
 
 Como operador **não-técnico**, uso Board/Backlog/Triage/Inbox sem treino: labels PT-BR claros, empty states **sem emoji**, foco-teclado (J/K + Enter + ⌘K palette global), toque-friendly ≥360px. A revisar por `design:accessibility-review` no gate visual.
 
 ### US-TR-308 · Chips de ADRs/SPECs relacionados (memory-linked)
 
-> owner: wagner · priority: p2 · estimate: codável · status: todo · type: feature
+> owner: wagner · priority: p2 · estimate: codável · status: cancelled · type: feature
 
 Vejo no card os **ADRs/SPECs relacionados** (diferencial memory-linked): `mcp_task_memory_links` como chips no card/DetailSheet. Reusa o que o DetailSheet do Board já faz. **Não** entregue nesta Onda 2 (vive no Board) — registrado como gap.
 
@@ -845,8 +891,8 @@ Quando ele acessa qualquer endpoint do BoardController/SearchController
 Então recebe 403 Unauthorized
 ```
 
-**Implementado em:** Middleware `can:jana.mcp.usage.all` no constructor dos Controllers.
-**Testado em:** 6+ cenários `BoardControllerTest::*sem permission*`.
+**Implementado em:** `Modules/Forja/Http/Controllers/SearchController.php` (`can:jana.mcp.usage.all` no construtor). O BoardController foi apagado na Onda 11; as outras telas vivas usam a própria permissão (o Gantt usa `jana.mcp.tasks.read`/`write`, ver `RUNBOOK-gantt.md`), então a regra não vale mais para "qualquer endpoint".
+**Testado em:** `Modules/Forja/Tests/Feature/SearchControllerTest.php` (fora das duas lanes, `forja-pest.yml` e `.github/ci-sqlite-pest.list`, em 2026-12-22: não roda no CI). Os cenários de 403 do teste do Board saíram com ele.
 
 ### R-PMG-002 · Multi-tenant não aplicável (governance)
 
@@ -867,18 +913,75 @@ Então o segundo PATCH (com expected_updated_at obsoleto) retorna 409 Conflict c
 E o frontend do segundo usuário reverte otimismo + mostra banner + refeta silencioso
 ```
 
-**Implementado em:** `BoardController::updateStatus` + `Board/Index.tsx`.
-**Testado em:** `BoardControllerTest::R-PMG-005: PATCH com expected_updated_at obsoleto retorna 409`.
+**Implementado em:** _pendente_ — revogada com o Board na Onda 11 (2026-09-02, ADR 0367 D1); o receptor `/forja/trabalho?visao=quadro` não tem o 409. A âncora antiga (`BoardController::updateStatus` + `Board/Index.tsx`) apontava para arquivos apagados.
+**Testado em:** nenhum teste vivo; o teste do Board saiu com ele.
 
 ---
 
+## Fluxo de ponta a ponta (2026-12-22)
+
+Nenhum documento descrevia o caminho inteiro; esta seção é o dono dele até haver SDD. O código manda:
+os estados e as saídas são `McpTask::TRANSITIONS` (`Modules/Jana/Entities/Mcp/McpTask.php`) e toda
+escrita passa pelo `TaskCrudService` da Jana, o mesmo da tool MCP `tasks-update`.
+
+**1. A tarefa nasce.** Pela tool MCP `tasks-create`, pela tela da equipe ou, com a ADR 0507, ao aceitar
+um chamado. A proposta que espera decisão humana nasce em `pending_approval` (ADR 0368).
+
+**2. Aprovação.** A Mesa de Aprovações (`/forja/aprovacoes`, US-FORJA-010) lista o que está em
+`pending_approval`, o mais antigo primeiro. As saídas são três: `todo` (admitida), `backlog`
+(admitida e parqueada) e `cancelled` (recusada, motivo obrigatório pela ADR 0368 §5).
+
+**3. Trabalho.** `todo → doing → review → done`, com `blocked` em qualquer ponto e reabertura de
+`done` para `review` e de `cancelled` para `todo`. A lista é `/forja/trabalho` (visões lista e quadro).
+
+**4. Ciclo.** A tarefa entra num ciclo de duas semanas (`mcp_cycles`); `cycles-close --rollover` leva
+as incompletas para o próximo. Se o rito de ciclo continua é a decisão pendente da US-FORJA-005; a tela
+de fechamento (PMG-009) e a de planejamento (PMG-010) não existem.
+
+**5. Roadmap.** Duas leituras do mesmo backlog: o quarter (`/project-mgmt/roadmap`, épicos por
+`target_quarter`) e o Gantt (`/forja/roadmap-gantt`, tarefas por data, com reprogramação). Convivem
+pela ADR 0367 D7.
+
+**O caminho do chamado (ADR 0495, emendada pela ADR 0507 — proposta, PR #12994 aberto em 2026-12-22).**
+O dono deste lado é o módulo `VozDoCliente` (`memory/requisitos/VozDoCliente/SPEC.md`, US-VOZDOCLIENTE-004):
+
+1. Cada canal abre o chamado pelo contrato `AbrirChamado` (`Modules/VozDoCliente/Services/AbrirChamado.php`); o chamado cai na **Entrada**.
+2. **Aceitar** cria a tarefa pelo `TaskCrudService`, com o mesmo número (o chamado 12 vira o trabalho CHAM-12; aceito de novo, CHAM-12-2). Aceito pelo superadmin vai para **Em andamento**; por outra pessoa, espera em **Aprovar** (a Mesa do passo 2).
+3. O chamado acompanha a tarefa: recusada ou cancelada, volta para a Entrada com o motivo; concluída, o chamado fecha.
+4. **Fechar** (resolvido, duplicado, não vamos fazer) só vale na Entrada.
+
+Pela ADR 0507 a pessoa vê um módulo só, **Chamados**, com seis abas: **Entrada · Aprovar · Em andamento ·
+Concluídos · Planejamento · Técnico** (Técnico só para o superadmin). As rotas e permissões seguem
+`forja.*` e `jana.mcp.*`, e os módulos `VozDoCliente` e `Forja` continuam separados no código. Até o
+#12994 entrar no `main`, nada disso está em produção.
+
+**O motor de decisão** (US-FORJA-012..018) é um fluxo à parte, do dono de cada empresa: sinal →
+cartão → decisão do dono (recibo com o hash do texto visto) → execução → resultado medido contra o
+grupo de controle. Pela ADR 0501 (aceita em 2026-12-14) ele sai da Forja para a Jana; **em 2026-12-22
+isso não foi executado** — `Modules/Jana/Motor` não existe e o motor segue em `Modules/Forja/**/Motor`.
+
+## Pendências registradas (2026-12-22, sem mudar status de ADR)
+
+Registro do estado; mudar o status de qualquer ADR abaixo é decisão [W].
+
+| ADR / item | Status da ADR | Estado medido |
+|---|---|---|
+| [0501](../../decisions/0501-jana-modulo-nucleo-todo-modulo-se-conecta.md) §5 — o motor sai da Forja agora | aceito (2026-12-14) | não executado: o motor segue na Forja e continua recebendo commits |
+| [0367](../../decisions/0367-cockpit-unico-forja-project-mgmt-morre.md) — onda 3 do cockpit | aceito (2026-08-04) | `Cockpit.tsx` ainda importa `ForjaBacklog`, `ForjaQuadro` e `ForjaTriage`; com a ADR 0507 a condição de saída precisa ser revista |
+| 0367 D7 — quarter × Gantt | aceito | os dois seguem no ar |
+| [0402](../../decisions/0402-denominador-de-tela-inclui-pages-de-modulo.md) + errata [0403](../../decisions/0403-errata-0402-denominador-ja-inclui-pages-de-modulo.md) | proposto desde 2026-09-16 | paradas |
+| [0385](../../decisions/0385-sidebar-alinhado-ao-prototipo-diferenca-em-tres-categorias.md) — sidebar | proposto desde 2026-08-28 | parada; a ADR 0507 tira o item Forja do menu |
+| Rename Forja → Project, Fase 3.9 ([0079](../../decisions/0079-constituicao-oimpresso-7-camadas-governanca.md), [0088](../../decisions/0088-module-rename-php-only.md)) | 0079 `superseded`, 0088 aceito | a premissa "esperar a Fase 3.8" já não vale (`Modules/Project` não existe) e nenhuma ADR fecha ou cancela o rename; a ADR 0507 dá ao módulo o nome Chamados para a pessoa |
+| `BRIEFING.md` da Forja | — | desatualizado (números de 2026-08, sem o motor). Reescrever **depois do merge do #12994**, que é o dono dele e do `SUPERFICIE.md` agora |
+
 ## Status
 
-- **Última atualização**: 2026-08-04 — frontmatter migrado pro formato atual do schema, drift do PMG-008 corrigido (tinha shipado com `status: todo`), Fase 5 proposta.
+- **Última atualização**: 2026-12-22 — auditoria do módulo (lote Documentos): status de US-FORJA-006/009/010 e US-TR-304..311 conferidos contra o código, `us_list` com as US-FORJA vivas, `na_justified.D9.b` removido, âncoras mortas das PMG trocadas por `_pendente_`, fluxo de ponta a ponta e pendências registrados.
+  - _2026-08-04_ — frontmatter migrado pro formato atual do schema, drift do PMG-008 corrigido (tinha shipado com `status: todo`), Fase 5 proposta.
   - _2026-05-08_ — Fase 2 completa (PRs #220 #222 #224 #226 mergeadas). Mantido como marco histórico.
 - **Owner produto**: [W]
 - **Cobertura de teste**: não fixar número aqui (o "27 testes" da redação de 2026-05-08 apodreceu). Portas vivas: `node scripts/governance/module-surface.mjs Forja --check` (superfície, incl. arquivos Pest) e `npm run casos:report` (contrato por tela). Re-rode em vez de editar um número.
-- **Próximo passo**: as **duas decisões [W]** da Fase 5 destravam o resto — **US-FORJA-005** (rito de cycle: reativar ou aposentar; PMG-009/010 dependem dela) e **US-FORJA-006** (sobreposição cockpit × telas nativas). Codar PMG-009/010 antes da 005 é arriscar construir pra um rito que vai ser aposentado.
+- **Próximo passo**: **US-FORJA-005** (rito de cycle: reativar ou aposentar; PMG-009/010 dependem dela) segue sendo decisão [W]. A US-FORJA-006 já foi decidida (2026-09-02) e espera a saída dos resíduos do cockpit, que depende do destino em Chamados (ADR 0507). Codar PMG-009/010 antes da 005 é arriscar construir pra um rito que vai ser aposentado.
 
 ## Métricas (a coletar pós-Fase 2)
 
@@ -891,8 +994,14 @@ E o frontend do segundo usuário reverte otimismo + mostra banner + refeta silen
 
 #### US-FORJA-009 · Pôr os testes da Forja numa lane de CI (41+ nunca executam)
 
-> owner: [W] · priority: p0 · estimate: _pendente_ · status: proposto · type: chore
+> owner: [W] · priority: p0 · estimate: _pendente_ · status: doing · type: chore
 > blocked_by: —
+
+> **Estado em 2026-12-22 (era `proposto`):** a lane `.github/workflows/forja-pest.yml` existe, roda em
+> MySQL com allowlist de 28 arquivos e confere assertions (`junit-summary.mjs --check-assertions`).
+> Dos 4 arquivos da tabela abaixo, 3 saíram com as telas na Onda 11 (Board, Triage, Inbox). O
+> `SearchControllerTest.php` continua fora das duas lanes. Não medi se a lane passa nem quantos dos
+> arquivos de `Modules/Forja/Tests` ficam fora dela (isso é do lote "Testes e lanes" da onda 2).
 
 **Medido em 2026-08-04 contra `origin/main`** (grep nas duas allowlists, contagem de `it(`/`test(`):
 
@@ -919,7 +1028,7 @@ o trio existe e não pode ser provado.
 - [ ] Rodar no CT 100 (`oimpresso-staging`), **nunca local** ([ADR 0062](../../decisions/0062-separacao-runtime-hostinger-ct100.md))
 - [ ] DoD: `junit-summary.mjs` mostra **assertions > 0** por arquivo — não `0 failed` (§5 2026-07-24 · LC-13)
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — em parte: a lane é `.github/workflows/forja-pest.yml`; falta o `SearchControllerTest.php` e a conta de quem ficou fora.
 
 ## Referências
 

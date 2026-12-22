@@ -1,7 +1,7 @@
 ---
 module: Forja
-depends_on_phase: 3.8 (DELETE Project legado UltimatePOS)
-purpose: "Cockpit de trabalho do time interno (Kanban, Backlog, Roadmap, My Work, Inbox, Triage, Burndown) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP."
+# depends_on_phase (3.8, DELETE do Project legado) saiu em 2026-12-22: Modules/Project não existe mais.
+purpose: "Trabalho do time interno (Mesa de Aprovações, lista /forja/trabalho, Roadmap quarter e Gantt; pela ADR 0507, proposta, vira as abas de Chamados), motor de decisão do dono de cada empresa (ADR 0496; a ADR 0501 manda movê-lo para a Jana, ainda não executado) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP."
 migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "RoadmapController — roadmap quarterly (/project-mgmt/roadmap): epics agrupados por target_quarter"
@@ -62,9 +62,9 @@ contains:
   - "As páginas React seguem em Modules/Forja/Resources/js/Pages/team-mcp/* — não migram; renomear URL é decisão separada"
   # Cockpit /forja — recebido do TeamMcp em 2026-07-31; URLs /forja/* inalteradas
   - "ForjaController + Forja{Backlog,Changelog,Mcp,Quadro}Service + PrChecksResolver — 6 abas do loop Cowork"
-  - "⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação"
+  - "Sobreposição do cockpit com as telas nativas: decidida por [W] em 2026-09-02 (US-FORJA-006). As telas nativas Triage/Backlog/Board/Activity saíram na Onda 11; os componentes _components/ForjaBacklog, ForjaQuadro e ForjaTriage seguem importados pelo Cockpit (ADR 0367, onda 3)"
 not_contains:
-  - "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects) → Modules/Project (DELETE em Fase 3.8)"
+  - "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects): apagado na Fase 3.8, não existe mais"
   # Destino era o ADS até a remoção dele em 2026-07-31 (ADR 0363); skills foram pra Jana (#5129).
   # A história fica NESTE comentário: o catalog-graph deriva a aresta de TODO `Modules/X` que
   # aparecer no VALOR do item, então citar o nome morto ali recriaria a aresta pro módulo morto.
@@ -78,7 +78,9 @@ not_contains:
   - "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote) → Modules/ComunicacaoVisual (OrcamentoPelaConversa, ComunicacaoVisualLiberado)"
 trust_required: L2
 owner: wagner
-permission_prefix: projectmgmt.*
+permission_prefix: forja.*
+# 2026-12-22: era `projectmgmt.*`, que só existe como namespace de config. As permissões que as
+# rotas checam são `jana.mcp.*`, `jana.cc.*`, `brief.*` e `forja.*`; o motor usa o papel Admin#<empresa>.
 charter_adr: 0080
 related_adrs:
   - 0070-jira-style-task-management-current-md-removed
@@ -94,9 +96,10 @@ url_prefixes:
   - /team-mcp/* (tasks · team · scorecard · cc-sessions)
   # host das 9 rotas do Admin do MCP (parte 5/7, 2026-07-31) — URL do ADS mantida (ADR 0087)
   - /ads/admin/* (tools · team-scopes · projects · graph · kb→301 pra /kb; URL mantida pela ADR 0087)
-  - (futuro) /project/* — após Fase 3.9 (rename pra Project quando legado for deletado)
+  # (futuro) /project/* da Fase 3.9 saiu em 2026-12-22: o rename não tem ADR que o feche ou cancele, e a
+  # ADR 0507 (proposta) dá ao módulo o nome Chamados para a pessoa. Ver §Pendências.
   - /api/cc/*
-  - /api/mcp/* (co-provido por Modules/Jana — Mcp::web em Http/routes.php:392, so com MCP_TOOLS_EXPOSED=true)
+  - /api/mcp/* (co-provido por Modules/Jana — Mcp::web em Modules/Jana/Http/routes.php:478, dentro de if (config('mcp.tools_exposed')), so com MCP_TOOLS_EXPOSED=true)
 db_tables_owned:
   - mcp_jira_projects
   - mcp_epics
@@ -185,42 +188,86 @@ drift_alerts: []
   # URL /ads/admin/projects mantida — só namespace mudou.
 ---
 
-# Modules/Forja — Jira-style task management (futuro: Project)
+# Modules/Forja — trabalho do time, motor de decisão e infraestrutura do MCP
 
 ## Missão
 
-Gerenciamento de **trabalho do time interno** estilo Jira: Project → Epic → Cycle → Story → Subtask + Components cross-cut + Custom fields + Saved views + Inbox + Bidirectional git sync (ADR 0070).
+Três coisas moram aqui hoje, e o frontmatter `contains` é o inventário de cada uma:
 
-Renomeação Forja → Project prevista pra Fase 3.9 do ADR 0079, **após** delete do Project legado UltimatePOS (Fase 3.8).
+1. **Trabalho do time interno** no modelo Jira (Project → Epic → Cycle → Story → Subtask, ADR 0070): Mesa de Aprovações, `/forja/trabalho`, Roadmap quarter e Gantt. Pela ADR 0507 (proposta, PR #12994 aberto em 2026-12-22) a pessoa passa a ver isto como o módulo **Chamados**, com as abas Entrada · Aprovar · Em andamento · Concluídos · Planejamento · Técnico. Os nomes no código seguem `forja.*` e `jana.mcp.*`.
+2. **Motor de decisão do dono** de cada empresa (ADR 0496). A [ADR 0501](../../decisions/0501-jana-modulo-nucleo-todo-modulo-se-conecta.md) (aceita em 2026-12-14) manda o motor sair da Forja para a Jana; em 2026-12-22 isso **não foi executado**.
+3. **Infraestrutura do MCP** da plataforma: tokens, `/api/mcp`, `/api/cc`, Daily Brief, handoff e Admin do MCP.
+
+O caminho de ponta a ponta (tarefa → aprovação → ciclo → roadmap, e o do chamado) está no [SPEC §Fluxo de ponta a ponta](SPEC.md).
 
 ## Quando este módulo é tocado
 
 | Trigger | Quem | Ação |
 |---|---|---|
-| Wagner abre `/projectmgmt/board` | L2 | Kanban view de cycle ativo |
-| Wagner cria task | L2 | INSERT em mcp_tasks (com cycle_id, owner) |
-| Wagner abre My Work | L2 | filtra owned tasks status=doing/todo/blocked |
-| Time abre Triage | L2 | tasks novas sem owner/priority |
+| [W] abre `/forja/aprovacoes` | L2 | decide o que está em `pending_approval` (admitir, parquear, recusar) |
+| Alguém cria tarefa (tool MCP ou tela) | L2 | INSERT em `mcp_tasks` pelo `TaskCrudService` da Jana |
+| Time abre `/forja/trabalho` | L2 | lista e quadro das tarefas |
 | Cycle close | L1/L2 | `cycles-close --rollover` move incompletas |
+| Ciclo do motor (05:30 e a cada 15 min) | agenda | lê sinais da empresa e propõe cartões ao dono |
+| Dono abre `/forja/motor` ou o link do celular | dono da empresa | aprova, edita ou recusa cartões |
 
 ## Quando NÃO é tocado
 
-- ❌ UltimatePOS Project (clientes + timesheet) → Modules/Project legado (em DELETE Fase 3.8)
 - ❌ Skills governance → **Modules/Jana** (`SkillsService`; era `Modules/ADS` até a remoção de 2026-07-31, [ADR 0363](../../decisions/0363-governance-incorpora-ads-nucleo-sem-receptor.md))
-- ❌ Tokens / scopes / audit → Modules/Forja
+- ❌ O texto e o autor do chamado → **Modules/VozDoCliente** (contrato `AbrirChamado`, ADR 0495). A Forja recebe só a tarefa criada ao aceitar (ADR 0507, proposta)
+- ❌ Chat IA → **Modules/Jana**
+
+## Dependências medidas (fato, 2026-12-22)
+
+Isto é o que o código **faz**, não a norma do que **pode**: a norma por par é decisão [W] e fica em
+`depends_on:` quando houver (o `catalog-graph.mjs` explica por que não se preenche esse campo a partir do
+medido). Re-medir com `node scripts/governance/catalog-graph.mjs --acoplamento` e
+`governance/module-coupling-baseline.json`; os números abaixo são da auditoria de 2026-12-22 e apodrecem.
+
+**A Forja usa** (import `use Modules\X` em código de produção, ou o efeito descrito):
+
+| Módulo | Como |
+|---|---|
+| Jana | entidades `Mcp*`, `AcaoAprovacao`, `Conversa`, `TaskCrudService`, `AuthorizesMcpMutation` (cerca de 36 arquivos) |
+| Financeiro | `TituloBaixa` sem `class_exists` (o motor não sobe sem o Financeiro), `ValorDoTituloPeloDono`, `LinkDePagamentoDoTitulo` |
+| Governance | 9 services chamados pelo `GenerateBriefCommand`, sem `class_exists` |
+| Producao | `QuadroDaProducao`, com `class_exists` |
+| ComunicacaoVisual | `OrcamentoPelaConversa`, `OrcamentoNovoDaJana`, middleware `ComunicacaoVisualLiberado` |
+| Compras | `RequisicaoEstoqueMinimoService`, com `class_exists`; o `RascunhoDeCompraAcao` grava `transactions` e `purchase_lines` direto |
+| KB | `GraphController` registrado nas rotas da Forja |
+| NfeBrasil | pelo contrato `App\Contracts\Fiscal\RetransmissaoDeNota`; lê `nfe_emissoes` direto |
+| Whatsapp | pelos contratos `App\Contracts\Atendimento\*`, com fallback nulo |
+| Ponto, RecurringBilling, Crm | sinais do motor pelo contrato `SinaisDoModulo`; import só nos testes |
+| Repair, Vestuario | só em docblock, sem acoplamento |
+
+Leitura direta por `DB::table` de tabelas de outros módulos também existe (`contacts`, `transactions`,
+`fin_titulos`, `comvis_*`, `nfe_*`/`nfse_*`, `pcp_*`, `jana_metas`).
+
+**Quem usa a Forja:**
+
+| Quem | O quê |
+|---|---|
+| Jana | `OimpressoMcpServer` registra as tools `Mcp/Tools` da Forja; `LeitorDoMotor`, `MontagemDaTelaDoMotor`, `TelaUnicaController`, `MotorPerguntarTool` e `WhatsActiveTool` leem o motor |
+| Governance | `ActionGate` usa `ActorResolver`; `IngestLivenessChecker` usa `IngestLivenessService` |
+| KB | `GraphController` usa o `ToolRegistry` |
+| núcleo | `routes/api/app/motor.php` aponta para `AppMotorController` sem condicional |
+
+Forja ↔ Jana e Forja ↔ Governance são ciclos nos dois sentidos. O motor tem contratos em
+`App\Contracts\Motor\*`, mas a Jana importa os internos dele em vez de usar os contratos.
+
+## Pendências
+
+Estado de ADRs paradas e do rename "Project" (Fase 3.9) em [SPEC §Pendências registradas](SPEC.md).
+Resumo: a ADR 0501 (motor para a Jana) não foi executada; a onda 3 da ADR 0367 segue aberta; 0385, 0402
+e 0403 estão `proposto`; o rename para Project perdeu a premissa (`Modules/Project` não existe) e não tem
+ADR que o feche. Nenhum status de ADR foi mudado aqui.
 
 ## Drift resolvido (Fase 3.7 PR-1, 2026-05-06)
 
 Admin/ProjectsController absorvido do ADS. URL `/ads/admin/projects` mantida.
 
-## Renomeação Project pendente (Fase 3.9)
-
-Bloqueada por Fase 3.8 (delete Project legado). Sequência:
-
-1. **Fase 3.8** — auditar Modules/Project legado, extrair info útil (queries SQL: invoices/timesheets de clientes), preservar onde fizer sentido (Financeiro? Notas?), `git rm -rf Modules/Project/`
-2. **Fase 3.9** — `git mv Modules/Forja Modules/Project` + namespace + URLs + permissions
-
 ---
 
 - **v1.0.0** (2026-05-05) — SCOPE.md inicial. 1 controller pendente de migração + rename Project pendente Fase 3.8/3.9.
 - **v1.1.0** (2026-05-06) — Fase 3.7 PR-1: Admin/ProjectsController absorvido. drift_alerts vazio. Rename Project pendente Fase 3.8/3.9.
+- **v1.2.0** (2026-12-22) — auditoria do módulo (lote Documentos): missão, triggers e `purpose` sem as telas mortas; `permission_prefix` corrigido; ponteiro do `Mcp::web` corrigido (`Modules/Jana/Http/routes.php:478`); dependências medidas e consumidores declarados no corpo; sobreposição do cockpit marcada como decidida; rename Project e Fase 3.8 saem do caminho (o que fica pendente está no SPEC).

@@ -4,7 +4,7 @@ title: "RUNBOOK — Forja Triage + Inbox (`/project-mgmt/triage` · `/project-mg
 module: Forja
 tela: Forja/Triage/Index + Forja/Inbox/Index
 owner: W
-status: ativo
+status: historical
 last_validated: "2026-05-29"
 preconditions:
   - "Usuário autenticado com permission `jana.mcp.usage.all` (Spatie UPOS canon — mesmo gate do Board/MyWork)"
