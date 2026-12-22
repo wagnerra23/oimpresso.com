@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 212 arquivos em 16 papéis.
+**Total mapeado:** 214 arquivos em 16 papéis.
 
 ## Controllers — 16
 
@@ -129,7 +129,7 @@ module: PaymentGateway
 
 - [web.php](../../../Modules/PaymentGateway/Routes/web.php)
 
-## Migrations (schema) — 16
+## Migrations (schema) — 17
 
 - [2026_05_19_120000_create_payment_gateway_credentials_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120000_create_payment_gateway_credentials_table.php)
 - [2026_05_19_120001_create_cobrancas_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120001_create_cobrancas_table.php)
@@ -147,6 +147,7 @@ module: PaymentGateway
 - [2026_11_23_120000_copia_credenciais_rb_para_payment_gateway.php](../../../Modules/PaymentGateway/Database/Migrations/2026_11_23_120000_copia_credenciais_rb_para_payment_gateway.php)
 - [2026_12_15_120000_add_cora_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_120000_add_cora_to_payment_gateway_credentials.php)
 - [2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php)
+- [2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php)
 
 ## Config — 1
 
@@ -157,11 +158,12 @@ module: PaymentGateway
 - [CnabRetorno.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.tsx)
 - [Index.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.tsx)
 
-## Componentes / apoio de tela — 5
+## Componentes / apoio de tela — 6
 
 - [CheatSheetSettings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CheatSheetSettings.tsx)
 - [ConfirmToggleModal.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ConfirmToggleModal.tsx)
 - [DrawerGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/DrawerGateway.tsx)
+- [PreviaRetornoCnab.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PreviaRetornoCnab.tsx)
 - [SheetNovoGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/SheetNovoGateway.tsx)
 - [atoms-settings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/atoms-settings.tsx)
 

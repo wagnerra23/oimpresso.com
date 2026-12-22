@@ -8,8 +8,10 @@
 // Contrato backend (NÃO chutar — fonte de verdade):
 //   Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysCnabRetornoController.php
 //   props: credential{id,gateway_key,nome_display,ambiente,ativo} ·
-//          uploads[] (deferred) · limites{tamanho_max_kb,extensoes}
-//   rota POST: /settings/payment-gateways/{credential.id}/cnab-retorno (campo "arquivo")
+//          uploads[] (deferred) · limites{tamanho_max_kb,extensoes} ·
+//          previa_upload{id,arquivo_nome_original}|null · previa (deferred, com ?previa={uploadId})
+//   rota POST: /settings/payment-gateways/{credential.id}/cnab-retorno (campo "arquivo") — só guarda e abre a prévia;
+//   quem aplica é POST …/cnab-retorno/{uploadId}/confirmar (_components/PreviaRetornoCnab.tsx)
 //
 // Refs:
 //  - ADR 0170-bancos-nativos-top5-drivers-separados — Onda 4f.0
@@ -29,6 +31,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
+import PreviaRetornoCnab, { type Previa } from './_components/PreviaRetornoCnab';
 
 interface CredentialInfo {
   id: number;
@@ -42,6 +45,7 @@ interface UploadRow {
   id: number;
   arquivo_nome_original: string;
   arquivo_tamanho_bytes: number;
+  confirmado_em: string | null;
   processado_em: string | null;
   qtd_paga: number;
   qtd_cancelada: number;
@@ -60,6 +64,8 @@ interface Props {
   credential: CredentialInfo;
   uploads?: UploadRow[];
   limites: Limites;
+  previa_upload: { id: number; arquivo_nome_original: string } | null;
+  previa?: Previa | null;
 }
 
 function fmtBytes(b: number): string {
@@ -77,7 +83,7 @@ function fmtDate(iso: string | null): string {
   }
 }
 
-function CnabRetornoPage({ credential, uploads, limites }: Props) {
+function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUpload, previa }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const { data, setData, post, processing, errors, reset } = useForm<{ arquivo: File | null }>({
@@ -115,10 +121,7 @@ function CnabRetornoPage({ credential, uploads, limites }: Props) {
       if (!data.arquivo) return;
       post(`/settings/payment-gateways/${credential.id}/cnab-retorno`, {
         forceFormData: true,
-        onSuccess: () => {
-          clearFile();
-          router.reload({ only: ['uploads'] });
-        },
+        onSuccess: clearFile,
       });
     },
     [data.arquivo, post, credential.id, clearFile],
@@ -149,10 +152,16 @@ function CnabRetornoPage({ credential, uploads, limites }: Props) {
             <span className="text-muted-foreground">· {credential.ambiente}</span>
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Faça upload do arquivo de retorno CNAB (240 ou 400) enviado pelo banco. O processamento
-            roda em background e atualiza as cobranças (pagas, baixadas, vencidas).
+            Envie o arquivo de retorno CNAB (240 ou 400) do banco. Antes de aplicar, a tela mostra quais
+            cobranças vão mudar e com que valor. Nada muda até você confirmar.
           </p>
         </Card>
+
+        {previaUpload && (
+          <Deferred data="previa" fallback={<UploadsSkeleton />}>
+            <PreviaRetornoCnab credentialId={credential.id} upload={previaUpload} previa={previa ?? undefined} />
+          </Deferred>
+        )}
 
         <Card className="p-4">
           <form onSubmit={onSubmit}>
@@ -207,7 +216,7 @@ function CnabRetornoPage({ credential, uploads, limites }: Props) {
             )}
 
             <Button type="submit" disabled={!data.arquivo || processing} className="mt-4">
-              {processing ? 'Enviando…' : 'Enviar arquivo'}
+              {processing ? 'Enviando…' : 'Enviar e conferir'}
             </Button>
           </form>
         </Card>
@@ -215,7 +224,7 @@ function CnabRetornoPage({ credential, uploads, limites }: Props) {
         <div>
           <h3 className="mb-3 text-sm font-semibold text-foreground">Uploads recentes</h3>
           <Deferred data="uploads" fallback={<UploadsSkeleton />}>
-            <UploadsTable uploads={uploads} />
+            <UploadsTable uploads={uploads} credentialId={credential.id} />
           </Deferred>
         </div>
       </div>
@@ -223,7 +232,7 @@ function CnabRetornoPage({ credential, uploads, limites }: Props) {
   );
 }
 
-function UploadsTable({ uploads }: { uploads?: UploadRow[] }) {
+function UploadsTable({ uploads, credentialId }: { uploads?: UploadRow[]; credentialId: number }) {
   const rows = useMemo(() => uploads ?? [], [uploads]);
 
   if (rows.length === 0) {
@@ -255,7 +264,7 @@ function UploadsTable({ uploads }: { uploads?: UploadRow[] }) {
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((u) => (
-              <UploadRowItem key={u.id} upload={u} />
+              <UploadRowItem key={u.id} upload={u} credentialId={credentialId} />
             ))}
           </tbody>
         </table>
@@ -264,7 +273,7 @@ function UploadsTable({ uploads }: { uploads?: UploadRow[] }) {
   );
 }
 
-function UploadRowItem({ upload }: { upload: UploadRow }) {
+function UploadRowItem({ upload, credentialId }: { upload: UploadRow; credentialId: number }) {
   const [open, setOpen] = useState(false);
   const errorCount = upload.erros?.length ?? 0;
   const done = !!upload.processado_em;
@@ -281,7 +290,20 @@ function UploadRowItem({ upload }: { upload: UploadRow }) {
         <td className="px-3 py-2 text-right text-foreground">{upload.qtd_vencida}</td>
         <td className="px-3 py-2 text-right text-foreground">{upload.qtd_registrada}</td>
         <td className="px-3 py-2">
-          {!done ? (
+          {!done && !upload.confirmado_em ? (
+            <>
+              <Badge variant="warning">Aguardando confirmação</Badge>{' '}
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                aria-label={`Ver prévia de ${upload.arquivo_nome_original}`}
+                onClick={() => router.visit(`/settings/payment-gateways/${credentialId}/cnab-retorno?previa=${upload.id}`)}
+              >
+                Ver prévia
+              </Button>
+            </>
+          ) : !done ? (
             <Badge variant="secondary">Pendente</Badge>
           ) : errorCount > 0 ? (
             <div className="flex items-center gap-2">

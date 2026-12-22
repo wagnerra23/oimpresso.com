@@ -14,13 +14,14 @@ use Modules\PaymentGateway\Models\Concerns\TrilhaDeAuditoriaBuilder;
  *
  * Fonte de verdade do que foi processado pelo Job `CnabRetornoProcessor`.
  * Cada upload manual em `/settings/payment-gateways/{cred}/cnab-retorno`
- * gera 1 linha aqui (criada pelo Controller, atualizada pelo Job).
+ * gera 1 linha aqui (criada pelo Controller, confirmada por alguém na prévia,
+ * atualizada pelo Job).
  *
  * Multi-tenant Tier 0 — global scope via HasBusinessScope (ADR 0093).
  *
  * Sem LogsActivity — tabela já é audit log (cobertura idêntica). Append-only
  * garantido pelo TrilhaDeAuditoriaBuilder: delete recusado; só
- * `processado_em`/`qtd_*`/`erros_json` mudam após criação.
+ * `confirmado_*`/`processado_em`/`qtd_*`/`erros_json` mudam após criação.
  *
  * Refs: ADR 0170-bancos-nativos-top5-drivers-separados — Onda 4f.0
  */
@@ -30,8 +31,10 @@ class CnabRetornoUpload extends Model
 
     protected $table = 'cnab_retorno_uploads';
 
-    /** Colunas que o processamento preenche depois do INSERT. O resto não muda. */
+    /** Colunas que a confirmação e o processamento preenchem depois do INSERT. O resto não muda. */
     public const COLUNAS_DO_PROCESSAMENTO = [
+        'confirmado_em',
+        'confirmado_por_user_id',
         'processado_em',
         'qtd_paga',
         'qtd_cancelada',
@@ -46,6 +49,8 @@ class CnabRetornoUpload extends Model
         'arquivo_path',
         'arquivo_nome_original',
         'arquivo_tamanho_bytes',
+        'confirmado_em',
+        'confirmado_por_user_id',
         'processado_em',
         'qtd_paga',
         'qtd_cancelada',
@@ -57,6 +62,7 @@ class CnabRetornoUpload extends Model
 
     protected $casts = [
         'arquivo_tamanho_bytes'  => 'integer',
+        'confirmado_em'          => 'datetime',
         'processado_em'          => 'datetime',
         'qtd_paga'               => 'integer',
         'qtd_cancelada'          => 'integer',
