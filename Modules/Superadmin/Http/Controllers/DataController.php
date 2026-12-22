@@ -137,8 +137,9 @@ class DataController extends Controller
                     // [W] 2026-12-21: o dropdown `moduleNav` ao lado do título saiu; a navegação do
                     // módulo vira abas abaixo do PageHeader (`SuperadminTabs` → `ModuleTabs`), na
                     // ordem do protótipo (`superadmin-page.jsx` → SA_ABAS). Uma lista só para o
-                    // sidebar e as abas (ADR 0180). Instalação vem depois: o
-                    // protótipo não a desenha. "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
+                    // sidebar e as abas (ADR 0180). Módulos vem depois: o
+                    // protótipo não a desenha. Aponta para a lista, não para /superadmin/install, que abria
+                    // sozinho o diálogo "Reinstalar Superadmin?" ([W] 2026-12-22). "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
                     // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
                     'ghosts' => [
                         ['key' => 'visao',         'label' => 'Visão geral',     'href' => '/superadmin',                         'icon' => 'layout-dashboard'],
@@ -148,7 +149,7 @@ class DataController extends Controller
                         ['key' => 'usuarios',      'label' => 'Usuário 360°',    'href' => '/superadmin/usuarios',                'icon' => 'user-search'],
                         ['key' => 'comunicador',   'label' => 'Comunicador',     'href' => '/superadmin/communicator',            'icon' => 'messages-square'],
                         ['key' => 'configuracoes', 'label' => 'Configurações',   'href' => '/superadmin/settings',                'icon' => 'settings'],
-                        ['key' => 'instalacao',    'label' => 'Instalação',      'href' => '/superadmin/install',                 'icon' => 'wrench'],
+                        ['key' => 'modulos',       'label' => 'Módulos',         'href' => '/modulos',                            'icon' => 'wrench'],
                     ],
                 ]
             )->order(95);
