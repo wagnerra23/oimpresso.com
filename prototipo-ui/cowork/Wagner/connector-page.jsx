@@ -1,8 +1,9 @@
 // connector-page.jsx — módulo Conector (API) no app único. Espelha o que existe de UI no
-// Modules/Connector do main: clients/index.blade.php (lista de clients OAuth + modal de criação +
-// excluir + "regenerar") lido junto de ClientController, StoreOauthClientRequest, DataController
-// (menu + permissão connector.access), Routes/web.php (throttle 60,1 e 30,1) e InstallController
-// (passport:install --force pós-migração). Documentação e saúde vivem em connector-api.jsx.
+// Modules/Connector do main: Pages/Api/Index.tsx (lista, criar, "Ver quem usa", excluir e as abas
+// ?aba=docs|saude|modulo) lido junto de ClientController, StoreOauthClientRequest e InstallController
+// (o GET de instalar/atualizar/desinstalar não executa: leva para /modulos, onde se confirma).
+// Contrato: governance/design/contracts/connector-api.contract.json. Documentação e saúde vivem em
+// connector-api.jsx.
 // Views: clients · docs · saude · modulo — todas dentro desta rota, nenhum .html novo.
 // DS vivo via acessos-ds.jsx (Kpi · Nota · Confirm · Vazio) + Modal/Input do bundle onde cabe;
 // tabela, botões, busca e kebab seguem do shell de propósito.
@@ -24,11 +25,32 @@ const VIEWS = [
 const seg = (n) => Array.from({ length: n }, () => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[Math.floor(Math.random() * 62)]).join("");
 
 // O segredo não vive no estado da tela: o banco guarda hash e a lista nunca o recebe.
+// `acessos` são os tokens abertos de usuários DESTE negócio, do uso mais recente ao mais antigo:
+// top 5 + contagem do resto (UC-CONN-21). Datas de exemplo relativas a hoje, para não vencerem no arquivo.
+const quando = (dias, h, m) => {
+  const d = new Date(); d.setDate(d.getDate() + dias); d.setHours(h, m, 0, 0);
+  return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+};
+const acesso = (nome, uso, vence) => ({ nome, uso: quando(...uso), vence: quando(...vence) });
 const CLIENTS0 = [
-  { id:3, name:"WR Comercial — balcão ROTA LIVRE", user:"Wagner", criado:"04/02/2026", tokens:11 },
-  { id:5, name:"Delphi Oficina Martinho", user:"Wagner", criado:"18/03/2026", tokens:3 },
-  { id:7, name:"App do técnico (Android)", user:"Wagner", criado:"09/06/2026", tokens:0 },
+  { id:3, name:"WR Comercial — balcão ROTA LIVRE", user:"Wagner", criado:"04/02/2026", tokens:11, resto:6, acessos:[
+    acesso("Beatriz", [-1, 18, 2], [14, 8, 5]), acesso("Caio", [-1, 17, 40], [14, 8, 11]),
+    acesso("Denise", [-1, 16, 25], [13, 9, 0]), acesso("Elias", [-1, 15, 3], [13, 7, 52]),
+    acesso("Fabiana", [-1, 14, 47], [12, 8, 30]),
+  ] },
+  { id:5, name:"Delphi Oficina Martinho", user:"Wagner", criado:"18/03/2026", tokens:3, resto:0, acessos:[
+    acesso("Gustavo", [-1, 17, 55], [9, 7, 30]), acesso("Heloísa", [-1, 11, 20], [8, 10, 15]), acesso("Ivo", [-1, 9, 8], [6, 9, 8]),
+  ] },
+  { id:7, name:"App do técnico (Android)", user:"Wagner", criado:"09/06/2026", tokens:0, resto:0, acessos:[] },
 ];
+
+// "Ana, Bruno e mais 3 acessos" — a confirmação de excluir diz QUEM perde o acesso.
+const maisAcessos = (n) => `${n} acesso${n > 1 ? "s" : ""}`;
+function nomesQuePerdem(acessos, resto) {
+  const nomes = [...new Set(acessos.map((a) => a.nome))];
+  if (resto > 0) return `${nomes.join(", ")} e mais ${maisAcessos(resto)}`;
+  return nomes.length < 2 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
 
 // Kebab: delega pro CliKebab (adaptador do Kebab do DS). Eram SEIS cópias
 // idênticas deste componente no build; o DS publica um que ainda navega por teclado,
@@ -92,12 +114,50 @@ function NovoClient({ open, onClose, onSalvar, nomes }) {
   return <Modal open={open} onClose={onClose} title="Criar API client" footer={foot}>{corpo}</Modal>;
 }
 
+// ── Quem usa a credencial (drawer aprovado por [W] em 2026-10-05) ──
+function QuemUsa({ client, onClose }) {
+  const { Drawer } = ds();
+  const A = ADS();
+  if (!client) return null;
+  const titulo = `Quem usa “${client.name}”`;
+  const sub = "Acessos abertos com esta credencial, do uso mais recente ao mais antigo. Excluir o client derruba todos.";
+  const corpo = (
+    <div className="cnx-quem" data-contract="quem-usa">
+      {client.acessos.length > 0 ? (
+        <>
+          <table className="os-table">
+            <thead><tr><th>Colaborador</th><th>Último uso</th><th>Vence em</th></tr></thead>
+            <tbody>
+              {client.acessos.map((a, i) => (
+                <tr key={i}><td className="cnx-quem-n">{a.nome}</td><td className="tabular">{a.uso}</td><td className="tabular">{a.vence}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {client.resto > 0 && <p className="cnx-note">e mais {maisAcessos(client.resto)} aberto{client.resto > 1 ? "s" : ""}, mais antigos.</p>}
+        </>
+      ) : A.Vazio
+        ? <A.Vazio title="Ninguém com acesso aberto" description="Nenhum colaborador deste negócio tem token válido com esta credencial. Excluir não derruba ninguém."/>
+        : <div className="mod-empty"><b>Ninguém com acesso aberto</b><p>Excluir não derruba ninguém.</p></div>}
+    </div>
+  );
+  if (!Drawer) return (
+    <>
+      <div className="os-drawer-back" onClick={onClose}></div>
+      <aside className="os-drawer" role="dialog" aria-modal="true" aria-label={titulo}>
+        <h2>{titulo}</h2><p>{sub}</p>{corpo}<button className="os-btn" onClick={onClose}>Fechar</button>
+      </aside>
+    </>
+  );
+  return <Drawer open onClose={onClose} title={titulo} subtitle={sub} width={460}>{corpo}</Drawer>;
+}
+
 function ClientsView({ toast, cenario }) {
   const A = ADS();
   const [rows, setRows] = useState(CLIENTS0);
   const [q, setQ] = useState("");
   const [novo, setNovo] = useState(false);
   const [excluir, setExcluir] = useState(null);
+  const [quemUsa, setQuemUsa] = useState(null);
   const [criado, setCriado] = useState(null);
   const buscaRef = useRef(null);
 
@@ -122,7 +182,7 @@ function ClientsView({ toast, cenario }) {
   const salvar = (nome) => {
     const id = Math.max(...rows.map((r) => r.id)) + 2;
     const s = seg(40);
-    setRows((rs) => [...rs, { id, name:nome, user:"Wagner", criado:new Date().toLocaleDateString("pt-BR"), tokens:0 }]);
+    setRows((rs) => [...rs, { id, name:nome, user:"Wagner", criado:new Date().toLocaleDateString("pt-BR"), tokens:0, resto:0, acessos:[] }]);
     setCriado({ id, name:nome, secret:s });
     toast("API client criado.");
   };
@@ -137,7 +197,7 @@ function ClientsView({ toast, cenario }) {
 
       {A.Nota && !demo && (
         <div data-contract="aviso-permissao"><A.Nota tone="info" title="Só superadmin emite credencial de API">
-          Decisão de [W] em 19/08/2026: emitir e revogar credencial da API não se delega. A permissão <span className="mono">connector.access</span>, que está no catálogo do módulo e nunca foi verificada, sai do código.
+          Emitir e revogar acesso de app externo não se delega.
         </A.Nota></div>
       )}
 
@@ -193,6 +253,7 @@ function ClientsView({ toast, cenario }) {
                 <td className="tabular">{r.criado}</td>
                 <td className="mod-td-act">
                   <Kebab items={[
+                    { label: "Ver quem usa", action: () => setQuemUsa(r) },
                     { label: "Copiar client_id", action: () => copiar(String(r.id), "client_id copiado.") },
                     { label: "Emitir credencial nova", action: () => { setNovo(true); toast("Emita a nova, ponha no app e só então exclua a antiga."); } },
                     { sep: true },
@@ -232,14 +293,16 @@ function ClientsView({ toast, cenario }) {
 
       <NovoClient open={novo} onClose={() => setNovo(false)} onSalvar={salvar} nomes={rows.map((r) => r.name)}/>
 
+      <QuemUsa client={quemUsa} onClose={() => setQuemUsa(null)}/>
+
       {A.Confirm && (
         <A.Confirm open={!!excluir} title="Excluir este API client?" cta="Excluir client"
           onClose={() => setExcluir(null)}
           onConfirm={() => { setRows((rs) => rs.filter((r) => r.id !== excluir.id)); toast(`Client “${excluir.name}” excluído.`); }}>
           <p className="cnx-note">O client <b>{excluir?.name}</b> sai da lista e ninguém mais consegue pedir token novo com ele.</p>
-          <p className="cnx-warn-inline">{excluir?.tokens > 0
-            ? `Os ${excluir.tokens} acessos abertos com esta credencial caem na hora — a exclusão revoga os tokens junto (decisão de [W] em 19/08/2026).`
-            : "Nenhum acesso aberto com esta credencial agora — nada cai junto."}</p>
+          <p className="cnx-warn-inline" data-contract="confirm-quem-perde">{excluir?.acessos.length > 0
+            ? `Perdem o acesso na hora: ${nomesQuePerdem(excluir.acessos, excluir.resto)}. A exclusão revoga os tokens junto.`
+            : "Ninguém deste negócio tem acesso aberto com esta credencial — os tokens que existirem são revogados junto."}</p>
         </A.Confirm>
       )}
 
@@ -247,26 +310,18 @@ function ClientsView({ toast, cenario }) {
   );
 }
 
-// ── Módulo: estado, instalação (com o passo do Passport) e os achados da leitura ──
-const ACHADOS = [
-  { t:"Segredo em texto puro na lista", d:"A tabela do legado imprime client_secret direto no HTML e o controller chama makeVisible('secret'). [W] decidiu que ninguém vê segredo — nem o administrador: makeVisible sai, a coluna vira selo e o valor só aparece na resposta da criação. Sem hashClientSecrets: as credenciais em campo (Delphi/WR Comercial) precisam continuar autenticando pra sempre." },
-  { t:"Permissão órfã no catálogo", d:"DataController declara connector.access e nenhuma checagem usa. [W] decidiu manter tudo em superadmin — a permissão sai do catálogo pra não sugerir delegação que não existe." },
-  { t:"Excluir não revoga token", d:"destroy apaga a linha de oauth_clients; oauth_access_tokens fica intacto. Token vivo continua entrando até vencer." },
-  { t:"Regenerar chaves não é ação de tela", d:"O botão “Regenerate doc” executa passport:install --force (a geração de documentação está comentada) e derruba a integração de todos os negócios. [W] decidiu tirar da tela: passa a ser comando de operação, e a rota GET /connector/regenerate sai." },
-  { t:"Sem confirmação de exclusão", d:"O formulário de excluir do Blade não tem confirmação nem aviso de consequência." },
-  { t:"Rota de criação sem tela", d:"O menu do módulo aponta o primário “Novo API client” para /connector/client/create, e o create() do controller devolve uma view que não existe no módulo." },
-  { t:"Segredo não se troca — se revoga", d:"Não existe rotação de segredo por client, e [W] decidiu que não vai existir: credencial comprometida é excluída e emitida de novo. O contrato do desktop em campo não pode ser alterado." },
-];
-
-function ModuloView({ toast }) {
+// ── Módulo: estado medido; instalar, atualizar e desinstalar moram em /modulos ──
+// O GET /connector/install[/update|/uninstall] não executa nada: redireciona para /modulos, onde o
+// diálogo mostra o aviso do módulo e a ação roda no POST. Esta aba só leva até lá.
+function ModuloView({ cenario }) {
   const A = ADS();
-  const [instalado, setInstalado] = useState(true);
-  const [conf, setConf] = useState(null);
+  const instalado = cenario !== "nao-instalado";
+  const irParaModulos = () => (window.__go || window.__selectRoute)?.("modulos");
   return (
     <>
       {A.Nota && (
-        <A.Nota tone="info" title="Instalação tem um passo extra">
-          Depois das migrações, o instalador do Conector roda <span className="mono">passport:install --force</span> — é isso que cria as chaves de OAuth da API. Instalar de novo em ambiente com apps em campo derruba as credenciais.
+        <A.Nota tone="warn" title="Instalar e atualizar têm um passo extra">
+          Depois das migrações o instalador roda <span className="mono">passport:install --force</span>, que regera as chaves de OAuth da plataforma: todo app externo, inclusive o WR Comercial, precisa autenticar de novo. A confirmação é feita na tela Módulos; daqui nada é executado.
         </A.Nota>
       )}
       <div className="cnx-cards">
@@ -283,11 +338,12 @@ function ModuloView({ toast }) {
           <div className="cnx-acts">
             {instalado
               ? <>
-                  <button className="os-btn" onClick={() => setConf("update")}>Atualizar</button>
-                  <button className="os-btn danger" onClick={() => setConf("uninstall")}>Desinstalar</button>
+                  <button className="os-btn" onClick={irParaModulos}>Atualizar</button>
+                  <button className="os-btn danger" onClick={irParaModulos}>Desinstalar</button>
                 </>
-              : <button className="os-btn primary" onClick={() => setConf("install")}>Instalar</button>}
+              : <button className="os-btn primary" onClick={irParaModulos}>Instalar</button>}
           </div>
+          <p className="cnx-note">Os botões abrem a tela Módulos, onde a confirmação acontece.</p>
         </section>
         <section className="cnx-card">
           <h3>Onde o módulo aparece</h3>
@@ -301,44 +357,32 @@ function ModuloView({ toast }) {
           </ul>
         </section>
       </div>
-
-      <section className="cnx-group">
-        <header className="cnx-group-h" data-contract="modulo-achados"><h3>Achados da leitura do módulo<span className="cnx-group-n mono">{ACHADOS.length}</span></h3>
-          <p>Cada item saiu do código lido no repositório, não de suposição. Viram regra de charter e pedido pro Code.</p></header>
-        <ol className="cnx-achados">
-          {ACHADOS.map((a, i) => (
-            <li key={i}><b>{a.t}</b><p>{a.d}</p></li>
-          ))}
-        </ol>
-      </section>
-
-      {A.Confirm && (
-        <A.Confirm open={!!conf} title={conf === "uninstall" ? "Desinstalar o Conector?" : conf === "update" ? "Atualizar o Conector?" : "Instalar o Conector?"}
-          cta={conf === "uninstall" ? "Desinstalar" : conf === "update" ? "Atualizar" : "Instalar"}
-          ctaTone={conf === "uninstall" ? "danger" : "primary"}
-          onClose={() => setConf(null)}
-          onConfirm={() => {
-            if (conf === "uninstall") { setInstalado(false); toast("Conector desinstalado. A API externa para de responder."); }
-            else if (conf === "install") { setInstalado(true); toast("Conector instalado. Chaves de OAuth geradas."); }
-            else toast("Conector atualizado."); }}>
-          {conf === "uninstall"
-            ? <p className="cnx-warn-inline">Todos os endpoints <span className="mono">connector/api</span> deixam de responder — o WR Comercial em campo para de licenciar e de sincronizar.</p>
-            : <p className="cnx-note">Roda as 2 migrações e, em seguida, gera as chaves de OAuth. Apps que já têm credencial precisam pegar credencial nova.</p>}
-        </A.Confirm>
-      )}
     </>
   );
 }
 
-const CENARIOS = [
-  { id:"normal", label:"Com credenciais" },
-  { id:"vazio", label:"Primeira vez" },
-  { id:"demo", label:"Demonstração" },
-];
+// Estados que o protótipo mostra em cada aba (afordância de protótipo, não vai para a tela viva).
+const CENARIOS = {
+  clients: [
+    { id:"normal", label:"Com credenciais" },
+    { id:"vazio", label:"Primeira vez" },
+    { id:"demo", label:"Demonstração" },
+  ],
+  saude: [
+    { id:"normal", label:"Não medido" },
+    { id:"alerta", label:"Com alerta" },
+    { id:"sem-execucao", label:"Sem execução" },
+  ],
+  modulo: [
+    { id:"normal", label:"Instalado" },
+    { id:"nao-instalado", label:"Não instalado" },
+  ],
+};
 
 function ConnectorPage({ view = "clients" }) {
   const [aba, setAba] = useState(view);
-  const [cenario, setCenario] = useState("normal");
+  const [cenarios, setCenarios] = useState({});
+  const cenario = cenarios[aba] || "normal";
   useEffect(() => setAba(view), [view]);
   const [toast, setToast] = useState(null);
   useEffect(() => {
@@ -351,9 +395,9 @@ function ConnectorPage({ view = "clients" }) {
   const ROTA = { clients: "connector", docs: "conn-docs", saude: "conn-saude", modulo: "conn-modulo" };
   const sub = `${A.TOTAL || 0} endpoints · OAuth do Passport · 120 req/min por token`;
   const acoes = <>
-    {aba === "clients" && (
-      <window.CliSeg ariaLabel="Estado da tela" value={cenario} onChange={setCenario}
-        options={CENARIOS.map((c) => ({ key: c.id, label: c.label }))} />
+    {CENARIOS[aba] && (
+      <window.CliSeg ariaLabel="Estado da tela" value={cenario} onChange={(c) => setCenarios((s) => ({ ...s, [aba]: c }))}
+        options={CENARIOS[aba].map((c) => ({ key: c.id, label: c.label }))} />
     )}
     <span className="mod-scope">superadmin · cross-tenant</span>
   </>;
@@ -373,8 +417,8 @@ function ConnectorPage({ view = "clients" }) {
       <div className="cnx-body">
         {aba === "clients" && <ClientsView key={cenario} toast={setToast} cenario={cenario}/>}
         {aba === "docs" && A.DocsView && <A.DocsView/>}
-        {aba === "saude" && A.SaudeView && <A.SaudeView/>}
-        {aba === "modulo" && <ModuloView toast={setToast}/>}
+        {aba === "saude" && A.SaudeView && <A.SaudeView cenario={cenario}/>}
+        {aba === "modulo" && <ModuloView cenario={cenario}/>}
       </div>
 
       {toast && <div className="mod-toast">{toast}</div>}
