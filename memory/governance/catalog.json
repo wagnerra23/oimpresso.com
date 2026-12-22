@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1450,
-    "edges": 1966,
+    "nodes": 1448,
+    "edges": 1964,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 886,
+      "component": 884,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 895,
+      "hasComponent": 893,
       "dependsOn": 249,
       "delegatesTo": 200,
       "migratesTo": 1,
@@ -4252,13 +4252,6 @@
       "desc": ""
     },
     {
-      "id": "component:Essentials/AttendanceController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "AttendanceController",
-      "desc": "código parado: as rotas de presença são 301 para /ponto/* (ADR 0014 emenda 2026-09-24); fica até o dado de essentials_attendances migrar para o Ponto, em PR próprio"
-    },
-    {
       "id": "component:Essentials/CalendarioDaEmpresaService",
       "type": "component",
       "module": "Essentials",
@@ -4376,13 +4369,6 @@
       "module": "Essentials",
       "name": "SalesTargetController",
       "desc": ""
-    },
-    {
-      "id": "component:Essentials/ShiftController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "ShiftController",
-      "desc": "código parado: /hrm/shift é 301 para /ponto/escalas (ADR 0014 emenda 2026-09-29); fica até o dado de essentials_shifts migrar, em PR próprio"
     },
     {
       "id": "component:Essentials/ToDoController",
@@ -15435,12 +15421,6 @@
     },
     {
       "from": "module:Essentials",
-      "to": "component:Essentials/AttendanceController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Essentials",
       "to": "component:Essentials/CalendarioDaEmpresaService",
       "type": "hasComponent",
       "source": "contains"
@@ -15538,12 +15518,6 @@
     {
       "from": "module:Essentials",
       "to": "component:Essentials/SalesTargetController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Essentials",
-      "to": "component:Essentials/ShiftController",
       "type": "hasComponent",
       "source": "contains"
     },

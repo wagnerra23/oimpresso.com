@@ -84,7 +84,7 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 
 ## Arquitetura
 
-- Controllers em `Modules/Essentials/Http/Controllers/` (conte com `ls`); `AttendanceController` e `ShiftController` estão parados atrás de 301 para o Ponto ([SCOPE](SCOPE.md))
+- Controllers em `Modules/Essentials/Http/Controllers/` (conte com `ls`); `AttendanceController` e `ShiftController` saem no #13117, e as rotas antigas seguem como 301 para o Ponto ([SCOPE](SCOPE.md))
 - **18 Entities** em `Modules/Essentials/Entities/` — Models **sem global scope** (legado UltimatePOS); isolamento via `where('business_id', auth user business_id)` no Controller
 - **2 arquivos rota** em `Modules/Essentials/Routes/` (web.php, api.php) — ⚠️ ainda usa strings legacy `'ToDoController'` em alguns lugares (technical debt; ver [rules/routes.md](../../../.claude/rules/routes.md))
 - **Stack middleware UltimatePOS canônico:** `['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu']`
