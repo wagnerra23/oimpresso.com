@@ -12,9 +12,10 @@ name: Essentials · Pest (MySQL)
 # novo é adicionado na allowlist abaixo (mesma disciplina do jana-pest.yml).
 #
 # Reusa .github/actions/pest-mysql-setup: PHP 8.4 + deps + .env MySQL + migrate
-# (schema baseline) + seed biz=1 (fixture completa) E biz=2 (Tier 0 cross-tenant,
-# a origem do "foreign user" que o teste de SalesTarget usa).
-# Refs: ADR 0093 (multi-tenant Tier 0) · ADR 0101 (biz=1 vs biz=99).
+# (schema baseline) + seed das empresas 1 e 2 (legado) e dos tenants FICTÍCIOS 98
+# (canônico de teste) e 99 (adversário cross-tenant, com dono sup_owner_99). Teste
+# novo usa 98 × 99 dentro de DatabaseTransactions; nunca 4, e nunca grava no 1.
+# Refs: ADR 0093 (multi-tenant Tier 0) · ADR 0358 (tenant 98 × 99, supersede a 0101).
 
 on:
   workflow_dispatch: {}
@@ -142,6 +143,8 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php \
+            Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \

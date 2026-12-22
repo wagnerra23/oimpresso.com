@@ -2,168 +2,155 @@
 
 declare(strict_types=1);
 
+use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Essentials\Entities\ToDo;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Testa isolamento multi-tenant Tier 0 do Todo do Essentials.
+ * Isolamento multi-tenant Tier 0 do Todo do Essentials — pelo CAMINHO REAL.
  *
- * ToDo NÃO usa global scope BusinessScope (legado UltimatePOS) — o isolamento
- * vem do Controller (ToDoController filtra `where('business_id', auth user
- * business_id)`). Estes testes validam que dados criados em biz=1 NÃO vazam em
- * queries scoped por business_id=99 (fictício), cobrindo os 5 cenários:
- * list / show / edit / delete / complete.
+ * Até 2026-12-22 este arquivo testava o `where('business_id', 99)` que ele mesmo
+ * escrevia (tautologia: passava com o controller sem filtro nenhum) e gravava na
+ * empresa 1 real sem transação. Agora cada cenário passa pelo `ToDoController`
+ * (HTTP) ou pelo `ScopeByBusiness` do Model, com sessão do tenant 98 e alvo no 99,
+ * e cada um tem controle positivo no próprio tenant — senão o "não achou" pode ser
+ * só a rota quebrada.
  *
- * ADR 0093: multi-tenant Tier 0 IRREVOGÁVEL.
- * ADR 0101: tests sempre biz=1 (Wagner WR2) e biz=99 (fictício). NUNCA biz=4 (ROTA LIVRE produção).
+ * Fixtures por `DB::table`: o `ToDo` usa `HasBusinessScope`, e o fixture não pode
+ * depender do escopo que se mede. Admin#98: o controller não aplica o filtro
+ * "só próprias/atribuídas", isolando a pergunta de TENANT.
  *
- * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
- * @see memory/decisions/0101-tests-business-id-1-nunca-cliente.md
+ * ADR 0093 (Tier 0) · ADR 0358 (tenant 98 × adversário 99). NUNCA biz=4 nem biz=1.
  */
+const MTT_BIZ = 98;
+const MTT_BIZ_ALHEIO = 99;
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
-        $this->markTestSkipped('SQLite-incompatível: schema essentials_to_dos requer MySQL UltimatePOS (ADR 0101).');
+        $this->markTestSkipped('SQLite-incompatível: schema UltimatePOS requer MySQL (lane essentials-pest).');
     }
     if (! Schema::hasTable('essentials_to_dos')) {
-        $this->markTestSkipped('essentials_to_dos table missing — rode migrate do módulo Essentials primeiro.');
+        $this->markTestSkipped('essentials_to_dos ausente — rode o migrate do Essentials.');
     }
+    $this->seededTenant();
+    $this->seededSupportClientTenant();
+
+    $user = User::where('business_id', MTT_BIZ)->first();
+    if (! $user) {
+        $this->markTestSkipped('Sem user em business_id=98 — o seed canônico não rodou.');
+    }
+    $role = Role::firstOrCreate(['name' => 'Admin#'.MTT_BIZ, 'guard_name' => 'web'], ['business_id' => MTT_BIZ]);
+    if (! $user->hasRole($role->name)) {
+        $user->assignRole($role->name);
+    }
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->mttUser = $user;
+
+    session()->flush();
+    $this->actingAs($user);
 });
 
-const ESS_BIZ_WAGNER = 1;
-const ESS_BIZ_FICTICIO = 99;
-
-/**
- * Helper — cria Todo direto via Model (sem Controller) pra isolar a regra de scope.
- */
-function essCreateTodo(int $businessId, string $task, array $extras = []): ToDo
+function mttTarefa(int $biz, int $autor, string $task, string $status = 'new'): int
 {
-    return ToDo::create(array_merge([
-        'business_id' => $businessId,
-        'created_by'  => 1, // user_id stub — sem global scope no Model, OK
-        'task'        => $task,
-        'task_id'     => 'TEST-' . substr(md5($task), 0, 10),
-        'date'        => now(),
-        'status'      => 'new',
-        'priority'    => 'medium',
-    ], $extras));
+    return (int) DB::table('essentials_to_dos')->insertGetId([
+        'business_id' => $biz, 'task' => $task, 'task_id' => 'MTT-'.substr(md5(uniqid('', true)), 0, 10),
+        'date' => now(), 'status' => $status, 'priority' => 'medium',
+        'created_by' => $autor, 'created_at' => now(), 'updated_at' => now(),
+    ]);
 }
 
-// ------------------------------------------------------------------
-// 1. LIST — Todo biz=1 não aparece em query scoped biz=99
-// ------------------------------------------------------------------
+function mttInertia($test, string $url, ?string $partial = null)
+{
+    $manifest = public_path('build-inertia/manifest.json');
+    $headers = [
+        'X-Inertia' => 'true',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+    ];
+    if ($partial !== null) {
+        $headers['X-Inertia-Partial-Data'] = $partial;
+        $headers['X-Inertia-Partial-Component'] = 'Essentials/Todo/Index';
+    }
 
-it('Todo biz=1 não aparece em listagem scoped biz=99', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Wagner Isolamento');
+    return $test->withHeaders($headers)->get($url);
+}
 
-    $resultado = ToDo::where('business_id', ESS_BIZ_FICTICIO)
-        ->where('id', $todo->id)
-        ->get();
+function mttCampo(int $id, string $coluna): mixed
+{
+    return DB::table('essentials_to_dos')->where('id', $id)->value($coluna);
+}
 
-    expect($resultado)->toHaveCount(0);
-})->after(function () {
-    ToDo::where('task', 'Tarefa Wagner Isolamento')->delete();
+it('LIST · a lista do tenant 98 traz a tarefa do 98 e nunca a do 99', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT list minha '.uniqid());
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT list alheia '.uniqid());
+
+    // `todos` é Inertia::defer — sem o partial a lista viria vazia e o teste
+    // passaria por AUSÊNCIA de dado, não por isolamento.
+    $resp = mttInertia($this, '/essentials/todo', 'todos')->assertStatus(200);
+    $ids = collect($resp->json('props.todos.data') ?? [])->pluck('id')->all();
+
+    expect($ids)->toContain($minha);
+    expect($ids)->not->toContain($alheia);
 });
 
-// ------------------------------------------------------------------
-// 2. SHOW — Todo biz=1 não pode ser carregada via where biz=99
-// ------------------------------------------------------------------
+it('SHOW · tarefa do 99 devolve 404 com sessão do 98 (a do 98 abre)', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT show minha '.uniqid());
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT show alheia '.uniqid());
 
-it('Todo biz=1 NÃO pode ser carregada via show scoped biz=99', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Show Isolamento');
-
-    $achado = ToDo::where('business_id', ESS_BIZ_FICTICIO)
-        ->where('id', $todo->id)
-        ->first();
-
-    expect($achado)->toBeNull();
-})->after(function () {
-    ToDo::where('task', 'Tarefa Show Isolamento')->delete();
+    mttInertia($this, "/essentials/todo/{$minha}")->assertStatus(200);
+    expect(mttInertia($this, "/essentials/todo/{$alheia}")->status())->toBe(404);
 });
 
-// ------------------------------------------------------------------
-// 3. EDIT — Todo biz=1 não pode ser editada via where biz=99
-// ------------------------------------------------------------------
+it('EDIT · PUT na tarefa do 99 devolve 404 e não muda o título (a do 98 muda)', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT edit minha');
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT edit alheia');
+    $payload = ['task' => 'MTT INVADIDO', 'date' => now()->format('Y-m-d'), 'priority' => 'high', 'status' => 'new'];
 
-it('Todo biz=1 NÃO pode ser editada via update scoped biz=99', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Edit Isolamento');
+    $this->put("/essentials/todo/{$minha}", $payload)->assertSessionHasNoErrors()->assertRedirect();
+    expect(mttCampo($minha, 'task'))->toBe('MTT INVADIDO');
 
-    $affected = ToDo::where('business_id', ESS_BIZ_FICTICIO)
-        ->where('id', $todo->id)
-        ->update(['task' => 'INVADIDO']);
-
-    expect($affected)->toBe(0);
-
-    // Recarrega do banco — task original preservada
-    $fresh = ToDo::find($todo->id);
-    expect($fresh->task)->toBe('Tarefa Edit Isolamento');
-})->after(function () {
-    ToDo::where('id', '>', 0)
-        ->whereIn('task', ['Tarefa Edit Isolamento', 'INVADIDO'])
-        ->delete();
+    expect($this->put("/essentials/todo/{$alheia}", $payload)->status())->toBe(404);
+    expect(mttCampo($alheia, 'task'))->toBe('MTT edit alheia');
 });
 
-// ------------------------------------------------------------------
-// 4. DELETE — Todo biz=1 não pode ser deletada via where biz=99
-// ------------------------------------------------------------------
+it('DELETE · DELETE na tarefa do 99 não apaga a do 99 (a do 98 some)', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT delete minha '.uniqid());
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT delete alheia '.uniqid());
 
-it('Todo biz=1 NÃO pode ser deletada via destroy scoped biz=99', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Delete Isolamento');
+    $this->delete("/essentials/todo/{$minha}")->assertRedirect();
+    expect(DB::table('essentials_to_dos')->where('id', $minha)->exists())->toBeFalse();
 
-    $deleted = ToDo::where('business_id', ESS_BIZ_FICTICIO)
-        ->where('id', $todo->id)
-        ->delete();
-
-    expect($deleted)->toBe(0);
-
-    // Ainda existe no banco scoped biz=1
-    $sobreviveu = ToDo::where('business_id', ESS_BIZ_WAGNER)
-        ->where('id', $todo->id)
-        ->first();
-
-    expect($sobreviveu)->not->toBeNull();
-})->after(function () {
-    ToDo::where('task', 'Tarefa Delete Isolamento')->delete();
+    $this->delete("/essentials/todo/{$alheia}");
+    expect(DB::table('essentials_to_dos')->where('id', $alheia)->exists())->toBeTrue();
 });
 
-// ------------------------------------------------------------------
-// 5. COMPLETE — Todo biz=1 não pode ter status mudado via where biz=99
-// ------------------------------------------------------------------
+it('COMPLETE · trocar status da tarefa do 99 devolve 404 e não conclui (a do 98 conclui)', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT status minha '.uniqid(), 'in_progress');
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT status alheia '.uniqid(), 'in_progress');
+    $payload = ['only_status' => 1, 'status' => 'completed'];
 
-it('Todo biz=1 NÃO pode ser marcada completed via scope biz=99', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Complete Isolamento', [
-        'status' => 'in_progress',
-    ]);
+    $this->put("/essentials/todo/{$minha}", $payload)->assertSessionHasNoErrors();
+    expect(mttCampo($minha, 'status'))->toBe('completed');
 
-    $affected = ToDo::where('business_id', ESS_BIZ_FICTICIO)
-        ->where('id', $todo->id)
-        ->update(['status' => 'completed']);
-
-    expect($affected)->toBe(0);
-
-    // Status original preservado
-    $fresh = ToDo::find($todo->id);
-    expect($fresh->status)->toBe('in_progress');
-})->after(function () {
-    ToDo::where('task', 'Tarefa Complete Isolamento')->delete();
+    expect($this->put("/essentials/todo/{$alheia}", $payload)->status())->toBe(404);
+    expect(mttCampo($alheia, 'status'))->toBe('in_progress');
 });
 
-// ------------------------------------------------------------------
-// 6. (smoke) — biz=1 enxerga apenas o que é dele
-// ------------------------------------------------------------------
+it('ESCOPO · o Model, com sessão do 98, não acha a tarefa do 99 por id (e acha a do 98)', function () {
+    $minha = mttTarefa(MTT_BIZ, (int) $this->mttUser->id, 'MTT scope minha '.uniqid());
+    $alheia = mttTarefa(MTT_BIZ_ALHEIO, (int) $this->mttUser->id, 'MTT scope alheia '.uniqid());
 
-it('Todo biz=1 aparece em listagem scoped biz=1', function () {
-    $todo = essCreateTodo(ESS_BIZ_WAGNER, 'Tarefa Wagner Visivel');
+    // A rota popula a sessão (SetSessionData) — sem request o escopo ficaria sem empresa.
+    $this->get('/essentials/todo');
+    expect((int) session('user.business_id'))->toBe(MTT_BIZ);
 
-    $resultado = ToDo::where('business_id', ESS_BIZ_WAGNER)
-        ->where('id', $todo->id)
-        ->get();
-
-    expect($resultado)->toHaveCount(1);
-    expect($resultado->first()->task)->toBe('Tarefa Wagner Visivel');
-})->after(function () {
-    ToDo::where('task', 'Tarefa Wagner Visivel')->delete();
+    // Sem `where` no teste: quem filtra é o ScopeByBusiness (HasBusinessScope).
+    expect(ToDo::find($minha))->not->toBeNull();
+    expect(ToDo::find($alheia))->toBeNull();
 });
