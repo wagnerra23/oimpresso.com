@@ -1,5 +1,6 @@
 import { Button } from '@/Components/ui/button';
-import DashboardMockup from '@/Components/Site/DashboardMockup';
+import TelaDoSistema from '@/Components/Site/TelaDoSistema';
+import { Grid, Stack } from '@/Components/layout';
 import { motion, useReducedMotion } from 'framer-motion';
 
 interface CmsPageMeta {
@@ -19,15 +20,29 @@ interface HeroProps {
 }
 
 const FALLBACK_HERO = {
-  badge: 'Comunicação visual · Loja de roupa',
-  title_top: 'O ERP pra quem',
-  title_mid: 'orça, imprime, monta',
-  title_bottom: 'e entrega.',
+  title_top: 'Do orçamento à instalação,',
+  title_mid: 'sem perder dinheiro no caminho.',
+  title_bottom: '',
   subtitle:
-    'Orçamento por m², aprovação do cliente pelo celular, ordem de serviço por etapas, instalação agendada e contas a receber num lugar só.',
+    'Sistema para empresas de comunicação visual. O preço sai pela medida, o cliente aprova pelo celular e a equipe sabe o que produzir.',
   cta_primary: 'Agendar demonstração',
-  cta_secondary: 'Ver recursos',
+  cta_secondary: 'Ver um exemplo de preço',
 };
+
+const CELULARES = [
+  {
+    src: '/img/site/aprovacao.webp',
+    alt: 'Orçamento de uma lona aberto no celular do cliente, com o botão de aceitar',
+    legenda: 'O cliente aprova',
+    desce: false,
+  },
+  {
+    src: '/img/site/instalacao.webp',
+    alt: 'Instalação aberta no celular do instalador, com fotos e assinatura do cliente',
+    legenda: 'O instalador conclui',
+    desce: true,
+  },
+];
 
 function extractHeroMeta(page?: HeroPage | null): Partial<typeof FALLBACK_HERO> {
   if (!page) return {};
@@ -38,7 +53,7 @@ function extractHeroMeta(page?: HeroPage | null): Partial<typeof FALLBACK_HERO> 
   const out: Record<string, string> = {};
   for (const item of meta) {
     if (!item?.meta_key) continue;
-    const match = /^hero_(badge|title_top|title_mid|title_bottom|subtitle|cta_primary|cta_secondary)$/.exec(
+    const match = /^hero_(title_top|title_mid|title_bottom|subtitle|cta_primary|cta_secondary)$/.exec(
       item.meta_key,
     );
     if (!match || !match[1]) continue;
@@ -53,77 +68,38 @@ export default function Hero({ page }: HeroProps) {
   const hero = { ...FALLBACK_HERO, ...extractHeroMeta(page) };
 
   return (
-    <section className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_var(--color-primary)_0%,_transparent_55%)] opacity-[0.08]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-border to-transparent"
-      />
-
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-28">
-        <div className="flex flex-col justify-center">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-            {hero.badge}
-          </span>
-
+    <section className="overflow-hidden border-b border-border bg-primary/5">
+      <Grid gap={12} className="mx-auto max-w-7xl items-center px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
+        <div>
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...baseTransition, delay: 0 }}
-            className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.75rem]"
+            transition={baseTransition}
+            className="text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl"
           >
-            <span className="block text-foreground">{hero.title_top}</span>
-            <span className="block text-primary">{hero.title_mid}</span>
-            <span className="block text-primary">{hero.title_bottom}</span>
+            {[hero.title_top, hero.title_mid, hero.title_bottom].filter(Boolean).join(' ')}
           </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...baseTransition, delay: reduceMotion ? 0 : 0.15 }}
-            className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground"
-          >
-            {hero.subtitle}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...baseTransition, delay: reduceMotion ? 0 : 0.3 }}
-            className="mt-8 flex flex-col gap-3 sm:flex-row"
-          >
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">{hero.subtitle}</p>
+          <Stack gap={3} className="mt-8 sm:flex-row">
             <Button size="lg" asChild>
               <a href="/c/contact-us">{hero.cta_primary}</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <a href="#recursos">{hero.cta_secondary}</a>
+              <a href="#exemplo">{hero.cta_secondary}</a>
             </Button>
-          </motion.div>
-
-          <div className="mt-4 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-3">
-            <span>Demonstração de 30 minutos · Atendimento em português.</span>
-            <a
-              href="/c/contact-us"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              Não sabe qual plano? Me ajuda a escolher
-              <span aria-hidden>→</span>
-            </a>
-          </div>
+          </Stack>
+          <p className="mt-4 text-sm text-muted-foreground">Demonstração de 30 minutos, com alguém da nossa equipe.</p>
         </div>
 
-        <div className="relative flex items-center justify-center">
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10 rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent blur-2xl"
-          />
-          <DashboardMockup />
-        </div>
-      </div>
+        <Grid cols={2} gap={5} className="mx-auto w-full max-w-xl items-start">
+          {CELULARES.map((c) => (
+            <figure key={c.src} className={c.desce ? 'mt-10 sm:mt-16' : undefined}>
+              <TelaDoSistema src={c.src} alt={c.alt} width={780} height={1360} formato="celular" prioridade />
+              <figcaption className="mt-3 text-center text-sm font-semibold text-foreground">{c.legenda}</figcaption>
+            </figure>
+          ))}
+        </Grid>
+      </Grid>
     </section>
   );
 }

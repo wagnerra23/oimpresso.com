@@ -4,6 +4,9 @@ import SiteLayout from '@/Layouts/SiteLayout';
 import Hero from '@/Components/Site/Hero';
 import SocialProof from '@/Components/Site/SocialProof';
 import FeatureGrid from '@/Components/Site/FeatureGrid';
+import OrcamentoExemplo from '@/Components/Site/OrcamentoExemplo';
+import CaminhoDoPedido from '@/Components/Site/CaminhoDoPedido';
+import QuemFaz from '@/Components/Site/QuemFaz';
 import JanaSection from '@/Components/Site/JanaSection';
 import Faqs from '@/Components/Site/Faqs';
 import Testimonials from '@/Components/Site/Testimonials';
@@ -34,11 +37,17 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
         <SocialProof statistics={Array.isArray(statistics) ? statistics : null} />
       </Deferred>
 
-      <JanaSection />
+      <OrcamentoExemplo />
+
+      <CaminhoDoPedido />
 
       <Deferred data="page" fallback={<FeatureGrid page={null} />}>
         <FeatureGrid page={page} />
       </Deferred>
+
+      <JanaSection />
+
+      <QuemFaz />
 
       <Deferred data="testimonials" fallback={<Testimonials testimonials={null} />}>
         <Testimonials testimonials={Array.isArray(testimonials) ? testimonials : null} />
@@ -56,10 +65,10 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
         />
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Pronto pra ver o oimpresso rodando?
+            Traga três orçamentos seus. A gente refaz na sua frente.
           </h2>
           <p className="mt-4 text-base text-primary-foreground/80">
-            Em 30 minutos você vê o caminho do orçamento à instalação, com atendimento em português.
+            Em 30 minutos você compara o valor com o seu.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button size="lg" variant="secondary" asChild>
@@ -80,6 +89,6 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
   );
 }
 
-SiteHome.layout = (page: ReactNode) => <SiteLayout title="ERP completo pra sua empresa">{page}</SiteLayout>;
+SiteHome.layout = (page: ReactNode) => <SiteLayout title="Sistema para comunicação visual">{page}</SiteLayout>;
 
 export default SiteHome;

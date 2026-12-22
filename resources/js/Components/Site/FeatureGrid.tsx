@@ -1,4 +1,7 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import {
+  CalendarDays, CircleCheck, ClipboardList, CreditCard, Package, Ruler, ShoppingCart, Sparkles, type LucideIcon,
+} from 'lucide-react';
+import { Grid, Inline } from '@/Components/layout';
 
 interface Feature {
   title: string;
@@ -64,6 +67,22 @@ const FALLBACK_FEATURES: Feature[] = [
   },
 ];
 
+// O painel grava emoji; o site desenha o ícone do sistema. Emoji fora desta lista cai no brilho.
+const ICONES: Record<string, LucideIcon> = {
+  '📐': Ruler, '✅': CircleCheck, '🏭': ClipboardList, '📅': CalendarDays, '🛒': ShoppingCart, '📦': Package, '💳': CreditCard,
+};
+
+const TITULO_PADRAO = 'Do orçamento à instalação, num lugar só.';
+
+// Já contados com tela nas seções de cima. Somem daqui só enquanto o texto é o padrão:
+// destaque editado no painel aparece sempre.
+const JA_CONTADOS = ['Orçamento por m²', 'Aprovação pelo link', 'Ordem de serviço por etapas', 'Agenda de instalação', 'Jana, sua funcionária virtual'];
+
+function repetido(f: Feature): boolean {
+  const padrao = FALLBACK_FEATURES.find((p) => p.title === f.title);
+  return JA_CONTADOS.includes(f.title) && padrao?.description === f.description;
+}
+
 interface Destaques {
   titulo: string | null;
   descricao: string | null;
@@ -120,52 +139,30 @@ function extractFeaturesFromMeta(page?: CmsPage | null): Feature[] | null {
 }
 
 export default function FeatureGrid({ page }: FeatureGridProps) {
-  const reduceMotion = useReducedMotion();
   const destaques = extractDestaques(page);
-  const features = destaques?.itens ?? extractFeaturesFromMeta(page) ?? FALLBACK_FEATURES;
+  const features = (destaques?.itens ?? extractFeaturesFromMeta(page) ?? FALLBACK_FEATURES).filter((f) => !repetido(f));
+  const titulo = destaques?.titulo && destaques.titulo !== TITULO_PADRAO ? destaques.titulo : 'Também no sistema';
+
+  if (features.length === 0) return null;
 
   return (
-    <section id="recursos" className="py-20 sm:py-28">
+    <section className="border-b border-border bg-muted/40 py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Tudo num lugar
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {destaques?.titulo ?? 'Do orçamento à instalação, num lugar só.'}
-          </h2>
-          <p className="mt-4 text-base text-muted-foreground">
-            {destaques?.descricao ??
-              'O pedido segue da medida ao recebimento sem trocar de sistema.'}
-          </p>
-        </div>
-
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((feature, idx) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{
-                duration: reduceMotion ? 0 : 0.45,
-                delay: reduceMotion ? 0 : idx * 0.06,
-              }}
-              className="group relative rounded-xl border border-border bg-card p-6 transition-all hover:border-primary/50 hover:shadow-lg"
-            >
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-2xl"
-                aria-hidden
-              >
-                {feature.icon}
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-foreground">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {feature.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">{titulo}</h2>
+        <Grid gap={8} className="mt-8 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((feature) => {
+            const Icone = ICONES[feature.icon] ?? Sparkles;
+            return (
+              <Inline key={feature.title} gap={4} align="start">
+                <Icone className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
+                </div>
+              </Inline>
+            );
+          })}
+        </Grid>
       </div>
     </section>
   );
