@@ -737,6 +737,8 @@ function App() {
     "cvToque": "mouse",
     "cvPcp": true,
     "cvSalvar": true,
+    "equipeEstado": "dados",
+    "equipePapel": "equipe",
     "vozEstado": "dados",
     "vozPapel": "produto",
     "vozDensidade": "confortável",
@@ -990,8 +992,8 @@ function App() {
   if (route === "conn-docs") content = <window.ConnectorPage view="docs" />;else
   if (route === "conn-saude") content = <window.ConnectorPage view="saude" />;else
   if (route === "conn-modulo") content = <window.ConnectorPage view="modulo" />;else
-  if (route === "projects" || route === "teammcp") content = <window.ForjaPage modo="equipe" />;else
-  if (route === "manutencao") content = <window.ForjaPage modo="manutencao" />;
+  if (route === "projects" || route === "teammcp") content = <window.ForjaPage modo="equipe" estado={tweaks.equipeEstado} papel={tweaks.equipePapel} />;else
+  if (route === "manutencao") content = <window.ForjaPage modo="manutencao" estado={["carregando", "erro"].includes(tweaks.equipeEstado) ? tweaks.equipeEstado : "dados"} papel={tweaks.equipePapel} />;
   else if (route === "superadmin") content = <window.SuperadminPage view="visao" />;else
   if (route === "sa-negocios") content = <window.SuperadminPage view="negocios" />;else
   if (route === "sa-assinaturas") content = <window.SuperadminPage view="assinaturas" />;else
@@ -1256,12 +1258,20 @@ function App() {
             options={["sistema", "admin-center"]} onChange={(v) => setTweak("arqCasa", v)} />
         </>}
 
+        {(route === "projects" || route === "manutencao") && <>
+          <TweakSection label={route === "projects" ? "Equipe" : "Manutenção"} />
+          <TweakSelect label="Estado dos dados" value={tweaks.equipeEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("equipeEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.equipePapel}
+            options={["equipe", "leitura", "sem-acesso"]} onChange={(v) => setTweak("equipePapel", v)} />
+        </>}
+
         {route === "voz" && <>
-          <TweakSection label="Voz do Cliente" />
+          <TweakSection label="Chamados" />
           <TweakRadio label="Densidade da tela" value={tweaks.vozDensidade}
             options={["confortável", "compacto"]} onChange={(v) => setTweak("vozDensidade", v)} />
-          <TweakRadio label="Estado dos dados" value={tweaks.vozEstado}
-            options={["dados", "vazio", "carregando", "erro"]} onChange={(v) => setTweak("vozEstado", v)} />
+          <TweakSelect label="Estado dos dados" value={tweaks.vozEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("vozEstado", v)} />
           <TweakSelect label="Papel simulado" value={tweaks.vozPapel}
             options={["produto", "leitura", "sem-acesso"]} onChange={(v) => setTweak("vozPapel", v)} />
         </>}

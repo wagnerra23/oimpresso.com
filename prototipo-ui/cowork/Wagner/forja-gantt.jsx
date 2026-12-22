@@ -1,103 +1,86 @@
-// forja-gantt.jsx — Trabalho · Gantt (prazos): barras por módulo, progresso por status,
-// prazo arrastável e linha do hoje. Tela da Onda 6 da paridade (Forja/Roadmap/Gantt).
-const { useState: useStateG, useMemo: useMemoG, useEffect: useEffectG, useRef: useRefG } = React;
-// ─── Gantt (cópia do conceito Forja/Roadmap/Gantt.tsx @main): barras por módulo,
-// progresso por status (done=100 · doing/review=50), prazo arrastável (só o prazo — B2),
-// bloqueio sinalizado; clique abre o drawer único. Janela: −7d..+14d, linha do hoje. ───
-const FJ_G_DIAS = 22, FJ_G_INI = -7;
+// forja-gantt.jsx — Equipe · Planejamento: o que tem prazo, por módulo, com a linha do hoje.
+// Computador: arraste a barra ou use as setas do teclado. Celular: lista por prazo; o prazo muda na gaveta.
+const { useState: useStateG, useEffect: useEffectG, useRef: useRefG } = React;
+const FJ_G_DIAS = 22, FJ_G_INI = -7, FJ_DIA = 86400000;
+const fjHoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const FJ_G_BASE = {}; // situação em que a tarefa entrou: mudar a situação não mexe no prazo
 function fjGanttRange(i, shift) {
-  const hash = String(i.id).split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-  const j = hash % 3;
-  const st = i.exec || "backlog";
-  let s, e;
-  if (st === "done") { s = -7 + j; e = -2; }
-  else if (st === "doing") { s = -3 - j; e = 2 + j; }
-  else if (st === "review") { s = -4; e = -1 + j; }
-  else if (st === "blocked") { s = -2; e = 4 + j; }
-  else if (st === "todo") { s = 1 + j; e = 5 + j; }
-  else { s = 5 + j; e = 9 + j; }
-  return { s, e: e + (shift || 0) };
+  const base = FJ_G_BASE[i.id] || (FJ_G_BASE[i.id] = i.exec || "backlog");
+  const j = String(i.id).split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 3;
+  const [s, e] = { done: [-7 + j, -2], doing: [-3 - j, 2 + j], review: [-4, -1 + j], blocked: [-2, 4 + j], todo: [1 + j, 5 + j] }[base] || [5 + j, 9 + j];
+  const fim = e + (i.prazoDias || 0) + (shift || 0);
+  return { s: Math.min(s, fim - 1), e: fim };
 }
-function FjGanttView({ issues, onOpen }) {
-  const [shift, setShift] = useStateG({});
+const fjPrazo = (i, shift) => { const d = fjHoje(); d.setDate(d.getDate() + fjGanttRange(i, shift).e); return d; };
+const fjDiaMes = (d) => String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+const fjPlanejavel = (i) => ["todo", "doing", "review", "blocked"].includes(i.exec);
+
+function FjGanttView({ issues, onOpen, onPrazo, podeMudar }) {
   const [drag, setDrag] = useStateG(null);
-  const [toast, setToast] = useStateG(null);
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const dias = Array.from({ length: FJ_G_DIAS }, (_, k) => { const d = new Date(hoje.getTime() + (FJ_G_INI + k) * 86400000); return { k, d, dow: d.getDay(), dd: d.getDate() }; });
-  const grupos = useMemoG(() => {
-    const m = {};
-    issues.forEach(i => { (m[i.modulo] = m[i.modulo] || []).push(i); });
-    const ent = Object.entries(m).map(([mod, list]) => {
-      const sorted = [...list].sort((a, b) => fjGanttRange(a, shift[a.id] || 0).s - fjGanttRange(b, shift[b.id] || 0).s);
-      const prox = Math.min(...list.filter(i => (i.exec || "backlog") !== "done").map(i => fjGanttRange(i, shift[i.id] || 0).e).concat([99]));
-      return [mod, sorted, prox];
-    });
-    return ent.sort((a, b) => a[2] - b[2]);
-  }, [issues, shift]);
-  const fds = dias.filter(x => x.dow === 0 || x.dow === 6);
-  const FdsSpans = () => fds.map(x => <span key={x.k} className="fj-g-fds" style={{ left: (x.k / FJ_G_DIAS * 100) + "%", width: (100 / FJ_G_DIAS) + "%" }}/>);
-  const pct = (v) => ((v - FJ_G_INI) / FJ_G_DIAS * 100);
-  const fmt = (d) => String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
-  const onDown = (e, i) => { e.preventDefault(); const track = e.currentTarget.closest(".fj-g-track"); setDrag({ id: i.id, x0: e.clientX, pxDia: track.clientWidth / FJ_G_DIAS, d: 0 }); };
+  const moveu = useRefG(false);
+  const lista = issues.filter(fjPlanejavel);
+  const dias = Array.from({ length: FJ_G_DIAS }, (_, k) => { const d = fjHoje(); d.setDate(d.getDate() + FJ_G_INI + k); return { k, d, fds: d.getDay() % 6 === 0 }; });
+  const fim = (i) => fjGanttRange(i).e;
+  const porModulo = {};
+  lista.forEach(i => (porModulo[i.modulo] = porModulo[i.modulo] || []).push(i));
+  const grupos = Object.entries(porModulo).map(([m, l]) => [m, [...l].sort((a, b) => fim(a) - fim(b))]).sort((a, b) => fim(a[1][0]) - fim(b[1][0]));
+  const faixas = [["Prazo vencido", i => fim(i) < 0], ["Nos próximos 7 dias", i => fim(i) >= 0 && fim(i) <= 7], ["Depois", i => fim(i) > 7]].map(([t, f]) => [t, lista.filter(f).sort((a, b) => fim(a) - fim(b))]).filter(([, l]) => l.length);
+  const pct = (v) => (v - FJ_G_INI) / FJ_G_DIAS * 100;
+  const vencidas = lista.filter(i => fim(i) < 0).length;
   useEffectG(() => {
     if (!drag) return;
-    const mv = (e) => setDrag(g => g && ({ ...g, d: Math.round((e.clientX - g.x0) / g.pxDia) }));
-    const up = () => { setDrag(g => { if (g && g.d) { setShift(s => ({ ...s, [g.id]: (s[g.id] || 0) + g.d })); const base = issues.find(x => x.id === g.id) || { id: g.id }; const r = fjGanttRange(base, (shift[g.id] || 0) + g.d); const nd = new Date(hoje.getTime() + r.e * 86400000); setToast(g.id + " · prazo → " + fmt(nd) + " (proposta — registra mcp_task_events)"); setTimeout(() => setToast(null), 3500); } return null; }); };
-    window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up);
-    return () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); };
-  }, [drag, issues, shift]);
+    const passo = (e) => Math.round((e.clientX - drag.x0) / drag.px);
+    const mv = (e) => { const d = passo(e); if (d) moveu.current = true; setDrag(g => g && g.d !== d ? { ...g, d } : g); };
+    const up = (e) => { const d = passo(e); setDrag(null); if (d) onPrazo(drag.i, d); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+  }, [drag && drag.i.id, onPrazo]);
+  const tecla = (e, i) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && podeMudar) { e.preventDefault(); e.stopPropagation(); onPrazo(i, d); } };
+  if (!lista.length) return <div className="fj-empty"><p>Nenhuma tarefa com prazo neste filtro.</p></div>;
   return (
     <div className="fj-gantt">
-      <p className="fj-quadro-ancora">O que vence esta semana, por módulo. Arraste a barra para mudar o prazo; clique para abrir.</p>
-      <div className="fj-g-scale"><span className="fj-g-lbl"/><div className="fj-g-days">{dias.map(x => <span key={x.k} className={"fj-g-day" + (x.dow === 0 || x.dow === 6 ? " fds" : "") + (x.dow === 1 ? " seg" : "") + (x.k === -FJ_G_INI ? " hoje" : "")} title={x.d.toLocaleDateString("pt-BR")}>{x.dd}</span>)}</div></div>
-      <div className="fj-g-body">
-        {grupos.map(([mod, list]) => {
-          const rs = list.map(i => fjGanttRange(i, shift[i.id] || 0));
-          const mn = Math.min(...rs.map(r => r.s)), mx = Math.max(...rs.map(r => r.e));
-          return (
+      <p className="fj-quadro-ancora">
+        {vencidas > 0 && <b className="fj-vencidas">{vencidas} com prazo vencido. </b>}
+        <span className="fj-so-pc">{podeMudar ? "Arraste a barra para mudar o prazo ou clique para abrir." : "Clique na barra para abrir."}</span>
+        <span className="fj-so-cel">Toque para abrir{podeMudar ? " e mudar o prazo" : ""}.</span>
+      </p>
+      <div className="fj-so-pc">
+        <div className="fj-g-scale"><span className="fj-g-lbl"/><div className="fj-g-days">{dias.map(x => <span key={x.k} className={"fj-g-day" + (x.fds ? " fds" : "") + (x.k === -FJ_G_INI ? " hoje" : "")} title={x.d.toLocaleDateString("pt-BR")}>{x.d.getDate()}</span>)}</div></div>
+        <div className="fj-g-body">
+          {grupos.map(([mod, l]) => (
             <div key={mod} className="fj-g-grupo">
-              <div className="fj-g-row sum"><span className="fj-g-lbl">{mod}<b className="fj-g-n">{list.length}</b></span><div className="fj-g-track"><FdsSpans/><span className="fj-g-hoje" style={{ left: pct(0) + "%" }}/><div className="fj-g-bar sum" style={{ left: pct(Math.max(mn, FJ_G_INI)) + "%", width: (Math.min(mx, FJ_G_INI + FJ_G_DIAS) - Math.max(mn, FJ_G_INI)) / FJ_G_DIAS * 100 + "%" }}/></div></div>
-              {list.map(i => {
-                const r = fjGanttRange(i, (shift[i.id] || 0) + (drag && drag.id === i.id ? drag.d : 0));
-                const st = i.exec || "backlog";
-                const prog = st === "done" ? 100 : (st === "doing" || st === "review") ? 50 : 0;
-                const atras = r.e < 0 && st !== "done";
+              <div className="fj-g-row sum"><span className="fj-g-lbl">{mod}<b className="fj-g-n">{l.length}</b></span></div>
+              {l.map(i => {
+                const d = drag && drag.i.id === i.id ? drag.d : 0;
+                const r = fjGanttRange(i, d), ini = Math.max(r.s, FJ_G_INI), ate = Math.min(Math.max(r.e + 1, FJ_G_INI + 1), FJ_G_INI + FJ_G_DIAS), prazo = fjDiaMes(fjPrazo(i, d));
                 return (
                   <div key={i.id} className="fj-g-row">
-                    <span className="fj-g-lbl" title={i.titulo}><span className="fj-prio-dot" style={{ background: "oklch(0.6 0.18 " + FJ_PRIO[i.prio].hue + ")" }}/><span className="fj-id">{i.id}</span><span className="fj-g-t">{i.titulo}</span></span>
+                    <button className="fj-g-lbl" onClick={() => onOpen(i.id)} title={i.titulo}><span className="fj-g-t">{i.titulo}</span></button>
                     <div className="fj-g-track">
-                      <FdsSpans/>
+                      {dias.filter(x => x.fds).map(x => <span key={x.k} className="fj-g-fds" style={{ left: (x.k / FJ_G_DIAS * 100) + "%", width: (100 / FJ_G_DIAS) + "%" }}/>)}
                       <span className="fj-g-hoje" style={{ left: pct(0) + "%" }}/>
-                      {drag && drag.id === i.id && <span className="fj-g-drag-tip" style={{ left: Math.min(92, pct(Math.min(r.e, FJ_G_INI + FJ_G_DIAS))) + "%" }}>prazo → {fmt(new Date(hoje.getTime() + r.e * 86400000))}</span>}
-                      <button className={"fj-g-bar" + (atras ? " atrasada" : "") + (drag && drag.id === i.id ? " dragging" : "")} style={{ left: pct(Math.max(r.s, FJ_G_INI)) + "%", width: Math.max(2.2, (Math.min(r.e, FJ_G_INI + FJ_G_DIAS) - Math.max(r.s, FJ_G_INI)) / FJ_G_DIAS * 100) + "%", "--gh": FJ_PRIO[i.prio].hue }}
-                        onMouseDown={(e) => onDown(e, i)} onClick={() => { if (!drag) onOpen(i.id); }}
-                        title={i.id + " · " + i.titulo + " · prazo " + fmt(new Date(hoje.getTime() + r.e * 86400000)) + (i.bloqueado_por.length ? " · bloqueada por " + i.bloqueado_por.join(", ") : "")}>
-                        <i style={{ width: prog + "%" }}/>
-                        {i.bloqueado_por.length > 0 && <FjLockIco/>}
-                        <span className="fj-g-bar-t">{i.titulo}</span>
+                      <button className={"fj-g-bar" + (r.e < 0 ? " atrasada" : "") + (d ? " dragging" : "")} style={{ left: pct(ini) + "%", width: Math.max(2.2, (ate - ini) / FJ_G_DIAS * 100) + "%" }}
+                        aria-label={i.titulo + ", prazo " + prazo + (podeMudar ? ". Setas mudam o prazo" : "")} title={"Prazo " + prazo}
+                        onPointerDown={(e) => { if (!podeMudar || e.button) return; e.preventDefault(); e.currentTarget.focus(); moveu.current = false; setDrag({ i, x0: e.clientX, px: e.currentTarget.closest(".fj-g-track").clientWidth / FJ_G_DIAS, d: 0 }); }}
+                        onKeyDown={(e) => tecla(e, i)} onClick={() => { if (moveu.current) { moveu.current = false; return; } onOpen(i.id); }}>
+                        {i.bloqueado_por.length > 0 && <FjLockIco/>}<span className="fj-g-bar-t">{prazo}</span>
                       </button>
                     </div>
                   </div>
                 );
               })}
             </div>
-          );
-        })}
-        {issues.length === 0 && <div className="fj-empty"><p>Sem tarefas no filtro atual.</p></div>}
+          ))}
+        </div>
       </div>
-      <div className="fj-totalbar fj-g-foot">
-        <span><b>{issues.length}</b> tarefas</span>
-        <span className="fj-total-warn"><b>{issues.filter(i => { const r = fjGanttRange(i, shift[i.id] || 0); return r.e < 0 && (i.exec || "backlog") !== "done"; }).length}</b> com prazo vencido</span>
-        <span className="fj-g-leg"><i className="lg-prog"/>progresso</span>
-        <span className="fj-g-leg"><i className="lg-atr"/>prazo vencido</span>
-        <span className="fj-g-leg"><i className="lg-hoje"/>hoje</span>
-        <span className="fj-total-hint">arraste a barra = reagendar prazo · clique = detalhe</span>
+      <div className="fj-so-cel fj-prazos">
+        {faixas.map(([t, l]) => (
+          <section key={t}><h3>{t}<span className="fj-group-count">{l.length}</span></h3>
+            <ul>{l.map(i => <li key={i.id}><button onClick={() => onOpen(i.id)}><b>{i.titulo}</b><span className={fim(i) < 0 ? "fj-vencidas" : ""}>{fjDiaMes(fjPrazo(i))}</span><small>{i.modulo} · {fjQuem(i)}</small></button></li>)}</ul>
+          </section>
+        ))}
       </div>
-      {toast && <div className="ap-toast">{toast}</div>}
     </div>
   );
 }
-window.FjGanttView = FjGanttView;
-window.fjGanttRange = fjGanttRange;
-window.FJ_G_DIAS = FJ_G_DIAS;
-window.FJ_G_INI = FJ_G_INI;
+Object.assign(window, { FjGanttView, fjGanttRange, fjPrazo, fjDiaMes, fjHoje, fjPlanejavel, FJ_G_DIAS, FJ_G_INI });

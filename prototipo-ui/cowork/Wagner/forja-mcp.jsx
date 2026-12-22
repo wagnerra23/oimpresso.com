@@ -13,7 +13,7 @@ function HandoffPanel() {
   const all = window.FORJA.HANDOFFS;
   const hb = window.FORJA.HANDOFF_HEARTBEAT;
   const list = filtro === "all" ? all : all.filter(h => h.estado === filtro);
-  const tabs = [["all", "Todos", all.length]].concat(Object.keys(FJ_HO_STATE).map(s => [s, FJ_HO_STATE[s].lbl, all.filter(h => h.estado === s).length]));
+  const tabs = [["all", "Todos", all.length]].concat(Object.keys(FJ_HO_STATE).map(s => [s, FJ_HO_STATE[s].lbl, all.filter(h => h.estado === s).length])).filter(t => t[2]);
   return (
     <section className="fj-mcp-card fj-ho">
       <div className="fj-ho-head">
@@ -58,7 +58,9 @@ function HandoffPanel() {
   );
 }
 
-function ForjaMCPView() {
+function ForjaMCPView({ podeMudar, avisa }) {
+  const [cortados, setCortados] = useStateM([]);
+  const cortar = (tk) => { setCortados(c => [...c, tk.id]); avisa("Acesso cortado: " + tk.nome + ".", () => setCortados(c => c.filter(x => x !== tk.id))); };
   const permLbl = { ok: "Pode", propoe: "Pede antes", deny: "Não pode" };
   return (
     <div className="fj-mcp">
@@ -86,8 +88,8 @@ function ForjaMCPView() {
               <li key={tk.id}>
                 <span>{tk.nome}</span>
                 <span className="fj-token-scope">{tk.escopo}</span>
-                <span className="fj-token-meta">{tk.exp} · {tk.uso}</span>
-                <button className="fj-token-revoke">Cortar acesso</button>
+                <span className="fj-token-meta">{cortados.includes(tk.id) ? "Cortado agora" : tk.exp + " · " + tk.uso}</span>
+                {podeMudar && !cortados.includes(tk.id) && <button className="fj-token-revoke" onClick={() => cortar(tk)}>Cortar acesso</button>}
               </li>
             ))}
           </ul>

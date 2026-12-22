@@ -8,7 +8,7 @@
 // ONDA O2/O6: estado (dados/vazio/carregando/erro) · papel · densidade por Tweak.
 // Expõe window.VozDoClientePage.
 (() => {
-const { useState } = React;
+const { useState, useRef, useEffect } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 const A = () => window.AcessosDS || {};
 
@@ -17,6 +17,11 @@ const dt = (d) => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}
 const AGORA = window.CHAMADOS.AGORA;
 const idade = (d) => { const h = Math.round((AGORA - d) / 36e5); if (h < 1) return "agora"; if (h < 24) return `há ${h} h`; const x = Math.round(h / 24); return x === 1 ? "há 1 dia" : `há ${x} dias`; };
 const frescor = (d) => { const h = (AGORA - d) / 36e5; return h <= 24 ? "recente" : h <= 48 ? "fresc" : h <= 96 ? "frio" : "distante"; };
+
+// Tweak "muitos": enche a fila para ver a tela com volume e relato longo.
+const MUITOS = Array.from({ length: 70 }, (_, n) => ({ id: 300 - n, modulo: ["Vendas", "Financeiro", "Estoque", "Fiscal", "Compras", "Clientes", "Produção", "Oficina"][n % 8], at: new Date(AGORA.getTime() - (3 + n) * 36e5), empresa: "Empresa Exemplo", autor: "Pessoa Exemplo", texto: n % 6 ? "Relato de exemplo número " + (n + 1) + "." : "Relato de exemplo bem comprido. " + "A pessoa conta tudo o que fez, em que tela estava, o que esperava ver e o que apareceu no lugar. ".repeat(6), vista: "/exemplo", sev: ["baixa", "média", "alta"][n % 3], status: ["pending", "pending", "closed"][n % 3], fim: "Resolvido", resposta: "Resposta de exemplo.", hist: [] }));
+const POR_VEZ = 20;
+const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const ABAS = [
   { key: "pending", label: "Entrada", vazio: "Nenhum chamado esperando.", ajuda: "O que chegar pelo botão “Reclamar ou sugerir” aparece aqui." },
@@ -44,33 +49,46 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const [quem, setQuem] = useState("Claude");
   const [destino, setDestino] = useState("aceitar");
   const [aviso, setAviso] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [busca, setBusca] = useState("");
+  const [quantos, setQuantos] = useState(POR_VEZ);
+  const [refeito, setRefeito] = useState(false);
+  const segura = useRef(false), relogio = useRef(null);
+  useEffect(() => { setRefeito(false); }, [estado]);
 
-  const base = estado === "vazio" ? [] : lista;
+  const base = estado === "vazio" ? [] : estado === "muitos" ? [...lista, ...MUITOS] : lista;
   const daAba = base.filter((x) => x.status === aba);
   const modulos = [...new Set(daAba.map((x) => x.modulo))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const mod = modulos.includes(modulo) ? modulo : "";
-  const filtrada = mod ? daAba.filter((x) => x.modulo === mod) : daAba;
+  const doModulo = mod ? daAba.filter((x) => x.modulo === mod) : daAba;
+  const termo = semAcento(busca.trim());
+  const filtrada = termo ? doModulo.filter((x) => semAcento([x.id, x.texto, x.empresa, x.autor].join(" ")).includes(termo)) : doModulo;
   const atual = ABAS.find((x) => x.key === aba);
   const podeTriar = papel === "produto";
   const cls = "os-page vdc-page" + (dense ? " dense" : "");
 
-  const fala = (t) => { setAviso(t); setTimeout(() => setAviso(null), 5000); };
+  const fala = (t, faz, rot = "Desfazer", ruim) => { clearTimeout(relogio.current); setAviso({ t, faz, rot, ruim }); relogio.current = setTimeout(() => setAviso(null), ruim ? 15000 : 8000); };
+  const volta = () => { window.CHAMADOS.lista = lista; setLista(lista); };
   const mover = (id, muda, t) => {
-    const nova = lista.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Paula", at: AGORA }, ...(x.hist || [])] });
+    const nova = lista.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Wagner", at: AGORA }, ...(x.hist || [])] });
     window.CHAMADOS.lista = nova; // a Equipe lê a mesma lista
     setLista(nova);
   };
-  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(""); setResposta(""); setQuem("Claude"); setMotivo("Resolvido"); };
+  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(""); setResposta(""); setQuem("Claude"); setMotivo(x.status === "pending" ? "Não vamos fazer" : "Resolvido"); setErro(null); };
   const aplicar = () => {
-    if (destino === "aceitar" && !titulo.trim()) return;
-    if (destino === "fechar" && !resposta.trim()) return;
+    const falta = destino === "aceitar" ? !titulo.trim() && "Escreva o que precisa ser feito." : !resposta.trim() && "Escreva a resposta.";
+    if (falta) { segura.current = true; setErro({ campo: falta }); return; }
+    if (estado === "falha ao salvar" && !(erro && erro.geral)) { segura.current = true; setErro({ geral: "Não foi possível salvar. O que você escreveu continua aqui." }); return; }
     if (destino === "aceitar") {
       mover(triar.id, { status: "triaged", us: `CHAM-${triar.id}`, titulo: titulo.trim(), quem, espera: false }, `Aceito, com ${quem === "Claude" ? "o Claude" : "a equipe"}`);
-      fala(`O chamado ${triar.id} foi para Em andamento e para a Equipe, com o mesmo número.`);
-    } else { mover(triar.id, { status: "closed", fim: motivo, resposta: resposta.trim(), espera: false }, `Fechado: ${motivo.toLowerCase()}`); fala(`Chamado ${triar.id} concluído.`); }
+      fala(`O chamado ${triar.id} foi para Em andamento e para a Equipe, com o mesmo número.`, volta);
+    } else { mover(triar.id, { status: "closed", fim: motivo, resposta: resposta.trim(), espera: false }, `Fechado: ${motivo.toLowerCase()}`); fala(`Chamado ${triar.id} concluído.`, volta); }
     setTriar(null);
   };
-  const reabrir = (x) => { mover(x.id, { status: "pending", us: null, quem: null, espera: false }, "Reaberto"); fala(`Chamado ${x.id} voltou para a Entrada.`); };
+  const reabrir = (x, insiste) => {
+    if (estado === "falha ao salvar" && !insiste) { fala("Não foi possível salvar. Nada mudou.", () => reabrir(x, true), "Tentar de novo", true); return; }
+    mover(x.id, { status: "pending", us: null, quem: null, espera: false }, "Reaberto"); fala(`Chamado ${x.id} voltou para a Entrada.`, volta);
+  };
 
   const selo = (tone, label) => StatusBadge ? <StatusBadge tone={tone} label={label} /> : <b>{label}</b>;
   const andamento = (x) => x.espera ? "Espera a decisão na Jana" : x.quem === "Claude" ? "O Claude está resolvendo" : x.quem === "Equipe" ? "Esperando alguém da equipe pegar" : `${x.quem} está resolvendo`;
@@ -87,26 +105,26 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   if (papel === "sem-acesso") {
     return (
       <div className={cls} data-screen-label="Plataforma · Chamados">
-        {PageHeader && <PageHeader title="Chamados" subtitle="acesso negado" />}
+        {PageHeader && <PageHeader title="Chamados" subtitle="Sem acesso" />}
         {Vazio && <Vazio variant="no-perm" title="Sua função não lê os chamados."
-          description="O que as pessoas relataram inclui nome e tela de origem — é dado de pessoa identificada (LGPD Art. 7º). Só quem cuida de produto vê a caixa." />}
+          description="Os relatos têm o nome de quem escreveu. Quem administra a empresa pode liberar em Usuários e funções." />}
       </div>
     );
   }
   if (estado === "carregando") {
     return (
       <div className={cls} data-screen-label="Plataforma · Chamados">
-        {PageHeader && <PageHeader title="Chamados" subtitle={sub} />}
-        <div className="vdc-lista">{Skeleton ? <Skeleton variant="row" count={6} /> : <p>Carregando…</p>}</div>
+        {PageHeader && <PageHeader title="Chamados" subtitle="Carregando" />}
+        <div className="vdc-lista" aria-busy="true">{Skeleton ? <Skeleton variant="row" count={6} /> : <p>Carregando…</p>}</div>
       </div>
     );
   }
-  if (estado === "erro") {
+  if (estado === "erro" && !refeito) {
     return (
       <div className={cls} data-screen-label="Plataforma · Chamados">
-        {PageHeader && <PageHeader title="Chamados" subtitle={sub} />}
+        {PageHeader && <PageHeader title="Chamados" subtitle="Sem conexão com os chamados" />}
         {Vazio && <Vazio variant="error" title="Não foi possível ler os chamados."
-          description="A tabela de sinais não respondeu. Nenhum chamado foi perdido — eles continuam gravados; recarregue a tela." />}
+          description="Nenhum chamado foi perdido. Tente de novo em alguns segundos." action={<button className="os-btn primary" onClick={() => setRefeito(true)}>Tentar de novo</button>} />}
       </div>
     );
   }
@@ -120,28 +138,33 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
       </div>
 
       <div data-contract="abas">
-        <window.CliTabs ariaLabel="Situação dos chamados" active={aba} onChange={(k) => { setAba(k); setModulo(""); setEscolhido(null); }}
+        <window.CliTabs ariaLabel="Situação dos chamados" active={aba} onChange={(k) => { setAba(k); setModulo(""); setBusca(""); setQuantos(POR_VEZ); setEscolhido(null); }}
           tabs={ABAS.map((x) => ({ key: x.key, label: x.label, count: cont(x.key) }))} />
       </div>
 
       {modulos.length > 1 &&
         <nav className="vdc-filtros" data-contract="filtros" aria-label="Módulo">
           {["", ...modulos].map((m) => (
-            <button key={m} className={"vdc-f" + (mod === m ? " active" : "")} aria-pressed={mod === m} onClick={() => { setModulo(m); setEscolhido(null); }}>
+            <button key={m} className={"vdc-f" + (mod === m ? " active" : "")} aria-pressed={mod === m} onClick={() => { setModulo(m); setQuantos(POR_VEZ); setEscolhido(null); }}>
               {m || "Todos os módulos"}<span className="mono">{m ? daAba.filter((x) => x.modulo === m).length : daAba.length}</span>
             </button>
           ))}
         </nav>}
 
+      {daAba.length > 8 &&
+        <input className="vdc-busca" type="search" aria-label="Buscar chamado" placeholder="Buscar por número, texto, empresa ou pessoa" value={busca} onChange={(e) => { setBusca(e.target.value); setQuantos(POR_VEZ); setEscolhido(null); }} />}
+
       <div data-contract="lista">
         {base.length === 0
           ? (Vazio ? <Vazio variant="first" title="Nenhum chamado ainda."
               description="Quando alguém usar o botão “Reclamar ou sugerir”, o chamado aparece aqui, com a tela em que aconteceu." /> : <p>Nenhum chamado ainda.</p>)
+          : termo && filtrada.length === 0
+            ? (Vazio ? <Vazio variant="filtered" title="Nenhum chamado com essa busca." action={<button className="os-btn ghost" onClick={() => { setBusca(""); setModulo(""); }}>Limpar busca</button>} /> : <p>Nenhum chamado com essa busca.</p>)
           : filtrada.length === 0
             ? (Vazio ? <Vazio variant="filtered" title={atual.vazio} description={atual.ajuda} /> : <p>{atual.vazio}</p>)
             : <div className={"vdc-caixa" + (marcado ? " aberta" : "")}>
                 <ul className="vdc-fila" aria-label="Fila de chamados">
-                  {filtrada.map((x) => (
+                  {filtrada.slice(0, quantos).map((x) => (
                     <li key={x.id}>
                       <button className={"vdc-item" + (x.status === "closed" ? " fechado" : "")} aria-current={x.id === aberto.id ? "true" : undefined} onClick={() => setEscolhido(x.id)}>
                         <span className="vdc-item-t">{x.texto}</span>
@@ -150,6 +173,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                       </button>
                     </li>
                   ))}
+                  {filtrada.length > quantos && <li className="vdc-mais"><button className="os-btn ghost" onClick={() => setQuantos((q) => q + POR_VEZ)}>Mostrar mais {Math.min(POR_VEZ, filtrada.length - quantos)}</button></li>}
                 </ul>
                 <article className="vdc-det" aria-label={`Chamado ${aberto.id}`}>
                   <button className="vdc-btn vdc-voltar" onClick={() => setEscolhido(null)}>Voltar para a fila</button>
@@ -182,19 +206,19 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
       </div>
 
       <p className="vdc-fine">
-        A resposta fica guardada no chamado. Quem pediu ainda não recebe aviso.{!podeTriar && " Sua função lê, mas não tria."}
+        A resposta fica guardada no chamado. Quem pediu ainda não recebe aviso.{!podeTriar && " Sua função só consulta."}
       </p>
 
       {Confirm &&
         <Confirm open={!!triar} title={triar ? (destino === "aceitar" ? `Aceitar o chamado ${triar.id}` : `Concluir o chamado ${triar.id}`) : ""}
-          cta={destino === "aceitar" ? "Aceitar chamado" : "Concluir chamado"} ctaTone="primary" onClose={() => setTriar(null)} onConfirm={aplicar}>
+          cta={erro && erro.geral ? "Tentar de novo" : destino === "aceitar" ? "Aceitar chamado" : "Concluir chamado"} ctaTone="primary" onClose={() => { if (segura.current) { segura.current = false; return; } setTriar(null); }} onConfirm={aplicar}>
           {triar && <>
             <p className="vdc-modal-m">{destino === "aceitar" ? "Vai para Em andamento e aparece na Equipe com o mesmo número."
               : "A resposta fica no chamado. Dá para reabrir depois."}</p>
             <div className="vdc-modal-f">
               {destino === "aceitar"
                 ? <>
-                    {Input ? <Input label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} help="Toda a equipe vê este título: não escreva nome nem dado do cliente." />
+                    {Input ? <Input label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} error={erro && erro.campo} help="Toda a equipe vê este título: não escreva nome nem dado do cliente." />
                       : <input aria-label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} />}
                     {[["Claude", "O Claude tenta primeiro"], ["Equipe", "Vai direto para a equipe"]].map(([k, l]) => (
                       <label key={k} className="vdc-motivo"><input type="radio" name="vdc-quem" checked={quem === k} onChange={() => setQuem(k)} /> {l}</label>))}
@@ -202,14 +226,15 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                 : <>
                     {["Resolvido", "Duplicado", "Não vamos fazer"].map((m) => (
                       <label key={m} className="vdc-motivo"><input type="radio" name="vdc-motivo" checked={motivo === m} onChange={() => setMotivo(m)} /> {m}</label>))}
-                    {Input ? <Input label="Resposta" value={resposta} onChange={(e) => setResposta(e.target.value)} help="Diga em uma frase como terminou." />
+                    {Input ? <Input label="Resposta" value={resposta} onChange={(e) => setResposta(e.target.value)} error={erro && erro.campo} help="Diga em uma frase como terminou." />
                       : <input aria-label="Resposta" value={resposta} onChange={(e) => setResposta(e.target.value)} />}
                   </>}
+              {erro && erro.geral && <p className="fj-erro" role="alert">{erro.geral}</p>}
             </div>
           </>}
         </Confirm>}
 
-      {aviso && <div className="vdc-toast" role="status"><b>Feito.</b> {aviso}</div>}
+      {aviso && <div className={"vdc-toast fj-aviso" + (aviso.ruim ? " erro" : "")} role={aviso.ruim ? "alert" : "status"}><span>{aviso.t}</span><button className="os-btn ghost" onClick={() => { const f = aviso.faz; setAviso(null); f(); }}>{aviso.rot}</button></div>}
     </div>
   );
 }

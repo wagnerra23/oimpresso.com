@@ -1,7 +1,8 @@
 // forja-issue-drawer.jsx — gaveta da tarefa (PT-02): situação, quem faz, passos, anexos e comentários.
 // Chamado: a situação é do chamado (Chamados e Jana decidem); aqui só se troca quem faz.
 const { useState: useStateD, useEffect: useEffectD } = React;
-function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch, onQuem, onComment, onLink }) {
+const isoDia = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function FjIssueDrawer({ issue, relations, podeMudar, following, onFollow, onClose, onPatch, onPrazo, onQuem, onComment, onLink }) {
   const chamado = issue.tipo === "chamado" ? +issue.id.replace(/\D/g, "") : null;
   const situacao = window.FORJA.STATUS.find(s => s.id === (issue.exec || "backlog"));
   const [editing, setEditing] = useStateD(false);
@@ -9,11 +10,16 @@ function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch
   const [comment, setComment] = useStateD("");
   const [lightbox, setLightbox] = useStateD(null);
   useEffectD(() => { setEditing(false); setDraft(issue.desc || ""); setComment(""); setLightbox(null); }, [issue.id]);
-  const muda = (partial, t) => onPatch(issue.id, partial, { ator: "W", t, quando: "agora" });
-  const comentar = () => { if (!comment.trim()) return; onComment(issue.id, comment.trim()); setComment(""); };
-  const anexa = (name, file) => { const r = new FileReader(); r.onload = () => muda({ anexos: [...(issue.anexos || []), { name, url: r.result }] }, "anexou uma imagem"); r.readAsDataURL(file); };
+  // o que foi escrito só sai da tela depois de salvo
+  useEffectD(() => { setEditing(false); setDraft(issue.desc || ""); }, [issue.desc]);
+  const nComentarios = issue.atividade.filter(a => a.comment).length;
+  useEffectD(() => { setComment(""); }, [nComentarios]);
+  useEffectD(() => { const esc = (e) => { if (e.key === "Escape" && lightbox) { e.stopImmediatePropagation(); setLightbox(null); } }; window.addEventListener("keydown", esc, true); return () => window.removeEventListener("keydown", esc, true); }, [lightbox]);
+  const muda = (partial, t, msg) => onPatch(issue.id, partial, { ator: "W", t, quando: "agora" }, msg);
+  const comentar = () => { if (!comment.trim()) return; onComment(issue.id, comment.trim()); };
+  const anexa = (name, file) => { const r = new FileReader(); r.onload = () => muda({ anexos: [...(issue.anexos || []), { name, url: r.result }] }, "anexou uma imagem", "Imagem anexada."); r.readAsDataURL(file); };
   const onFile = (e) => { const f = e.target.files && e.target.files[0]; if (f) anexa(f.name, f); e.target.value = ""; };
-  const onPaste = (e) => { for (const it of (e.clipboardData && e.clipboardData.items) || []) if (it.type.indexOf("image") === 0) anexa("imagem colada", it.getAsFile()); };
+  const onPaste = (e) => { if (podeMudar) for (const it of (e.clipboardData && e.clipboardData.items) || []) if (it.type.indexOf("image") === 0) anexa("imagem colada", it.getAsFile()); };
   const quem = issue.assignee ? (window.FORJA.ACTORS[issue.assignee].kind === "agent" ? "claude-code" : "wagner") : issue.ownerNome || "";
   const pessoa = (role) => role && window.FORJA.ACTORS[role] ? (window.FORJA.ACTORS[role].kind === "agent" ? "Claude" : "Wagner") : role;
   const comments = issue.atividade.filter(a => a.comment);
@@ -39,14 +45,14 @@ function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch
           {!editing ? (
             <div className="fj-dr-desc-row">
               <p className="fj-dr-desc">{issue.desc || "Sem detalhes."}</p>
-              {!chamado && <button className="fj-mini-edit" onClick={() => setEditing(true)} title="Editar" aria-label="Editar a descrição"><I.pencil size={11}/></button>}
+              {!chamado && podeMudar && <button className="fj-mini-edit" onClick={() => setEditing(true)} title="Editar" aria-label="Editar a descrição"><I.pencil size={11}/></button>}
             </div>
           ) : (
             <div className="fj-dr-edit">
               <textarea aria-label="Descrição" value={draft} onChange={e => setDraft(e.target.value)} rows={4}/>
               <div className="fj-dr-edit-act">
                 <button className="os-btn ghost" onClick={() => { setEditing(false); setDraft(issue.desc || ""); }}>Cancelar</button>
-                <button className="os-btn primary" onClick={() => { muda({ desc: draft }, "mudou a descrição"); setEditing(false); }}>Salvar</button>
+                <button className="os-btn primary" onClick={() => { if (draft === (issue.desc || "")) setEditing(false); else muda({ desc: draft }, "mudou a descrição", "Descrição salva."); }}>Salvar</button>
               </div>
             </div>
           )}
@@ -57,9 +63,10 @@ function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch
             </div>
           )}
           <div className="fj-dr-sec fj-campos">
-            {!chamado && <label className="fj-campo"><span>Situação</span><select value={situacao.id} onChange={e => { const n = window.FORJA.STATUS.find(s => s.id === e.target.value); muda({ exec: n.id }, "mudou para " + n.label); }}>{window.FORJA.STATUS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
-            <label className="fj-campo"><span>Quem faz</span><select value={quem} disabled={issue.exec === "done" || (chamado && issue.exec === "review")} onChange={e => onQuem(issue, e.target.value)}>{window.FJ_PESSOAS.concat(quem && !window.FJ_PESSOAS.some(p => p[0] === quem) ? [[quem, fjQuem(issue)]] : []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-            <label className="fj-campo"><span>Prioridade</span><select value={issue.prio} onChange={e => muda({ prio: e.target.value }, "mudou a prioridade para " + FJ_PRIO[e.target.value].label)}>{Object.entries(FJ_PRIO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+            {!chamado && <label className="fj-campo"><span>Situação</span><select value={situacao.id} disabled={!podeMudar} onChange={e => { const n = window.FORJA.STATUS.find(s => s.id === e.target.value); muda({ exec: n.id }, "mudou para " + n.label, "Situação: " + n.label + "."); }}>{window.FORJA.STATUS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
+            <label className="fj-campo"><span>Quem faz</span><select value={quem} disabled={!podeMudar || issue.exec === "done" || (chamado && issue.exec === "review")} onChange={e => onQuem(issue, e.target.value)}>{window.FJ_PESSOAS.concat(quem && !window.FJ_PESSOAS.some(p => p[0] === quem) ? [[quem, fjQuem(issue)]] : []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="fj-campo"><span>Prioridade</span><select value={issue.prio} disabled={!podeMudar} onChange={e => muda({ prio: e.target.value }, "mudou a prioridade para " + FJ_PRIO[e.target.value].label, "Prioridade: " + FJ_PRIO[e.target.value].label + ".")}>{Object.entries(FJ_PRIO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+            {fjPlanejavel(issue) && <label className="fj-campo"><span>Prazo</span><input type="date" value={isoDia(fjPrazo(issue))} disabled={!podeMudar} onChange={e => { if (!e.target.value) return; const d = Math.round((new Date(e.target.value + "T00:00:00") - fjPrazo(issue)) / 86400000); if (d) onPrazo(issue, d); }}/></label>}
             <div className="fj-campo"><span>Módulo</span><b>{issue.modulo}</b></div>
           </div>
           {issue.subtarefas.length > 0 && (
@@ -67,7 +74,7 @@ function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch
               <h3>Passos · {feitos} de {issue.subtarefas.length}</h3>
               <ul className="fj-subtasks">
                 {issue.subtarefas.map((s, i) => (
-                  <li key={i} className={s.done ? "done" : ""}><button className="fj-check-box" role="checkbox" aria-checked={s.done} aria-label={s.t} onClick={() => onPatch(issue.id, { subtarefas: issue.subtarefas.map((x, j) => j === i ? { ...x, done: !x.done } : x) })}>{s.done && <I.check size={10}/>}</button>{s.t}</li>
+                  <li key={i} className={s.done ? "done" : ""}><button className="fj-check-box" role="checkbox" disabled={!podeMudar} aria-checked={s.done} aria-label={s.t} onClick={() => onPatch(issue.id, { subtarefas: issue.subtarefas.map((x, j) => j === i ? { ...x, done: !x.done } : x) }, null, s.done ? "Passo desmarcado." : "Passo feito.")}>{s.done && <I.check size={10}/>}</button>{s.t}</li>
                 ))}
               </ul>
             </div>
@@ -79,16 +86,18 @@ function FjIssueDrawer({ issue, relations, following, onFollow, onClose, onPatch
             <h3>Anexos</h3>
             <div className="fj-anexos">
               {(issue.anexos || []).map((a, i) => (<button key={i} className="fj-anexo" onClick={() => setLightbox(a.url)} title={a.name}><img src={a.url} alt={a.name}/></button>))}
-              <label className="fj-anexo-add"><input type="file" accept="image/*" style={{ display: "none" }} onChange={onFile}/><I.plus size={13}/>Anexar</label>
+              {!podeMudar && !(issue.anexos || []).length && <p className="fj-dr-desc">Nenhum anexo.</p>}
+              {podeMudar && <label className="fj-anexo-add"><input type="file" accept="image/*" style={{ display: "none" }} onChange={onFile}/><I.plus size={13}/>Anexar</label>}
             </div>
           </div>
           <div className="fj-dr-sec">
             <h3>Comentários da equipe</h3>
             {comments.length > 0 && <ul className="fj-comments">{comments.map((c, i) => <li key={c.cid || i}><div className="fj-cm-body"><b>{pessoa(c.ator)}</b> <span className="fj-act-when">{c.quando}</span><p className="fj-cm-t">{c.t}</p></div></li>)}</ul>}
-            <div className="fj-comment-box">
+            {!podeMudar && !comments.length && <p className="fj-dr-desc">Nenhum comentário.</p>}
+            {podeMudar && <div className="fj-comment-box">
               <input aria-label="Comentar" value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === "Enter" && comentar()} placeholder="Só a equipe vê"/>
               <button className="os-btn ghost" aria-label="Enviar comentário" onClick={comentar} disabled={!comment.trim()}><I.send size={11}/></button>
-            </div>
+            </div>}
           </div>
           {historico.length > 0 && (
             <div className="fj-dr-sec">
