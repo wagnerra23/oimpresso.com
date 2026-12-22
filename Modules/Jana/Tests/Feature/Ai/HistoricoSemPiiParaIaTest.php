@@ -20,7 +20,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * O que NÃO muda, e o teste confere: a mensagem segue gravada crua no banco, porque o
  * próprio usuário vê o texto que escreveu.
  *
- * CPF usado: 111.444.777-35 — número de teste de domínio público, não é de ninguém.
+ * CPF usado: 111.444.777-35 — número de teste de domínio público, não é de ninguém. (pii-allowlist)
  * Tenant fictício via `seededTenant()` (98, ADR 0358). NUNCA biz=4.
  *
  * ⚠️ NÃO RODADO LOCAL: Pest é CT 100/CI only (proibicoes.md §Ambiente).
@@ -52,13 +52,13 @@ function historicoSemPiiPayload(Conversa $conversa): array
 it('UC-JANA-L1-01 — CPF dito no turno 1 não aparece no payload do turno 2', function () {
     $conversa = historicoSemPiiConversa();
 
-    Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'user', 'content' => 'Meu CPF é 111.444.777-35, confere o cadastro?']);
-    Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'assistant', 'content' => 'Conferi o cadastro do CPF 111.444.777-35.']);
+    Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'user', 'content' => 'Meu CPF é 111.444.777-35, confere o cadastro?']); // pii-allowlist (CPF de teste)
+    Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'assistant', 'content' => 'Conferi o cadastro do CPF 111.444.777-35.']); // pii-allowlist (CPF de teste)
 
     $payload = historicoSemPiiPayload($conversa);
 
     expect($payload)->toHaveCount(2);
-    expect(implode("\n", $payload))->not->toContain('111.444.777-35');
+    expect(implode("\n", $payload))->not->toContain('111.444.777-35'); // pii-allowlist (CPF de teste)
     expect($payload[0])->toContain('[REDACTED:CPF]');
     expect($payload[1])->toContain('[REDACTED:CPF]');
     // O resto da frase continua indo: a redação troca o documento, não a mensagem.
@@ -66,7 +66,7 @@ it('UC-JANA-L1-01 — CPF dito no turno 1 não aparece no payload do turno 2', f
 
     // Por design o banco guarda o texto original (o usuário vê o que escreveu).
     expect(Mensagem::query()->where('conversa_id', $conversa->id)->where('role', 'user')->value('content'))
-        ->toContain('111.444.777-35');
+        ->toContain('111.444.777-35'); // pii-allowlist (CPF de teste)
 });
 
 it('UC-JANA-L1-02 — o texto do motor (`para_ia`) também passa pela redação', function () {
@@ -88,7 +88,7 @@ it('UC-JANA-L1-02 — o texto do motor (`para_ia`) também passa pela redação'
 
 it('UC-JANA-L1-03 — o resumo dos turnos antigos também passa pela redação', function () {
     $conversa = historicoSemPiiConversa();
-    $conversa->update(['metadata' => ['summary' => 'O usuário informou o CPF 111.444.777-35 no começo.']]);
+    $conversa->update(['metadata' => ['summary' => 'O usuário informou o CPF 111.444.777-35 no começo.']]); // pii-allowlist (CPF de teste)
 
     Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'user', 'content' => 'E agora?']);
 
@@ -96,6 +96,6 @@ it('UC-JANA-L1-03 — o resumo dos turnos antigos também passa pela redação',
 
     expect($payload)->toHaveCount(2);
     expect($payload[0])->toContain('Resumo do histórico anterior');
-    expect($payload[0])->not->toContain('111.444.777-35');
+    expect($payload[0])->not->toContain('111.444.777-35'); // pii-allowlist (CPF de teste)
     expect($payload[0])->toContain('[REDACTED:CPF]');
 });

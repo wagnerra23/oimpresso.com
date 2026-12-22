@@ -26,11 +26,11 @@ uses(Tests\TestCase::class);
  * também as do chat, então redigir a saída delas cobre os dois caminhos. A tela do Pro
  * lê o `BriefDiarioService` direto e não muda.
  *
- * Dados fictícios: e-mail e CPF de teste (111.444.777-35), não são de ninguém.
+ * Dados fictícios: e-mail e CPF de teste (111.444.777-35), não são de ninguém. (pii-allowlist)
  *
  * ⚠️ NÃO RODADO LOCAL: Pest é CT 100/CI only (proibicoes.md §Ambiente).
  */
-const DCS_CPF = '111.444.777-35';
+const DCS_CPF = '111.444.777-35'; // pii-allowlist (CPF de teste)
 const DCS_EMAIL = 'contato@exemplo.com.br';
 
 dataset('dcs_tools_brief', [

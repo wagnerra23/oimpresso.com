@@ -27,12 +27,12 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * - P5.2: a memória recuperada (`recallMemoria`) e o nome da meta no snapshot entravam
  *   no prompt sem redação.
  *
- * CPF de teste de domínio público (111.444.777-35), não é de ninguém.
+ * CPF de teste de domínio público (111.444.777-35), não é de ninguém. (pii-allowlist)
  * Tenant fictício via `seededTenant()` (98), adversário 99 (ADR 0358). NUNCA biz=4.
  *
  * ⚠️ NÃO RODADO LOCAL: Pest é CT 100/CI only (proibicoes.md §Ambiente).
  */
-const FMS_CPF = '111.444.777-35';
+const FMS_CPF = '111.444.777-35'; // pii-allowlist (CPF de teste)
 
 beforeEach(function () {
     config([
