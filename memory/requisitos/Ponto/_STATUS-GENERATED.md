@@ -17,7 +17,7 @@ authority: generated
 | Elo | Quantidade |
 |---|---:|
 | US no SPEC | 22 |
-| CU no SDD | 14 |
+| CU no SDD | 21 |
 | Telas (.tsx) | 26 |
 | Telas com `casos.md` | 26 |
 | UC declarados | 177 |
@@ -27,6 +27,13 @@ authority: generated
 
 | Lacuna | O que falta escrever |
 |---|---|
+| `CU-PONTO-15` sem UC | caso de uso que o exercite — Registrar a marcação no REP-P com NSR e hash, sem coletar imagem |
+| `CU-PONTO-16` sem UC | caso de uso que o exercite — Apurar o dia aplicando as regras da CLT com o parâmetro da empresa |
+| `CU-PONTO-17` sem UC | caso de uso que o exercite — Fechar a competência sem reabrir e sem tocar a marcação |
+| `CU-PONTO-18` sem UC | caso de uso que o exercite — Mostrar as violações CLT da competência citando a lei e os números |
+| `CU-PONTO-19` sem UC | caso de uso que o exercite — Registrar a ciência do espelho de mês fechado, uma vez e sem alteração |
+| `CU-PONTO-20` sem UC | caso de uso que o exercite — Gerar AFD, AEJ e a exportação da folha só com o dado legal presente |
+| `CU-PONTO-21` sem UC | caso de uso que o exercite — Avisar férias vencidas antes do pagamento em dobro |
 | `US-PONTO-001` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Relogio web pra registrar entrada/saida (REP-P) |
 | `US-PONTO-005` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Apuracao automatica de jornada (Art. 66 + 71 CLT) |
 | `US-PONTO-011` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Fechar o append-only do ledger de banco de horas |
