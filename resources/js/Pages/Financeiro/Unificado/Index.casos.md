@@ -5,10 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **`last_run` 2026-12-21 → 2026-12-22 (G-6) — drawer no tema escuro: só COR e um rótulo.**
+> O [#12948](https://github.com/wagnerra23/oimpresso.com/pull/12948) troca cores fixas do drawer por tokens (Conferir, Comentários, rodapé, selos "em atraso" e "Pendente aprovação", Anexos) e o rótulo "Per-user audit" por "Registra quem conferiu". Zero handler, prop, rota ou cálculo alterado; nenhum UC cita esse rótulo.
+> A lane PHP / Pest (Financeiro · MySQL) passou no PR. O texto dos UCs não muda.
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
 seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-FUNI-20; os demais UCs não mudam. -->
