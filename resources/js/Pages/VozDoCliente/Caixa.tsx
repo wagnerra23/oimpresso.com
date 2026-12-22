@@ -9,8 +9,7 @@
 // Charter: ./Caixa.charter.md · Casos: ./Caixa.casos.md · RUNBOOK: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 // Âncora de design: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx → VozDoClientePage()
 //
-// Só leitura: a triagem (Virar US / Fechar com motivo) do protótipo é onda própria — o motivo do
-// fechamento ainda não tem coluna em voz_sinais.
+// Ações do chamado (virar tarefa, fechar, reabrir): ./_components/AcoesDoChamado.tsx.
 
 import { useState, type ReactNode } from 'react';
 import { Deferred, Head, router } from '@inertiajs/react';
@@ -24,11 +23,20 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
-
-type Situacao = 'pending' | 'triaged' | 'closed';
+import AcoesDoChamado, { type Situacao } from './_components/AcoesDoChamado';
 
 const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
 const CANAL_ROTULO: Record<string, string> = { sistema: 'Botão no sistema', whatsapp: 'WhatsApp', web_form: 'Formulário por link' };
+
+/** Uma ação feita no chamado, da mais nova para a mais antiga. */
+interface Movimento {
+  id: number;
+  acao: string;
+  motivo: string | null;
+  tarefa: string | null;
+  quem: string | null;
+  quando: string | null;
+}
 
 interface Sinal {
   id: number;
@@ -47,6 +55,7 @@ interface Sinal {
   severidade: number | null;
   status: Situacao;
   us: string | null;
+  historico?: Movimento[];
 }
 
 interface Props {
@@ -99,6 +108,14 @@ const caminhoInterno = (onde: string | null) => (onde && /^\/(?![/\\])/.test(ond
 
 const juntar = (partes: Array<string | null | undefined>) => partes.filter(Boolean).join(' · ');
 
+const textoDoMovimento = (m: Movimento) =>
+  ({
+    virou_tarefa: `Virou a tarefa ${m.tarefa ?? ''}`,
+    tarefa_recusada: `Tarefa ${m.tarefa ?? ''} recusada${m.motivo ? `: ${m.motivo}` : ''}`,
+    fechado: `Fechado${m.motivo ? `: ${m.motivo}` : ''}`,
+    reaberto: 'Reaberto',
+  })[m.acao] ?? m.acao;
+
 function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
@@ -119,6 +136,19 @@ function ChamadoAberto({ sinal, limiar, todasEmpresas }: { sinal: Sinal; limiar:
       </Inline>
 
       <p className="max-w-prose whitespace-pre-line break-words text-lg leading-relaxed">{sinal.texto}</p>
+
+      <AcoesDoChamado key={sinal.id} id={sinal.id} status={sinal.status} tarefa={sinal.us} decideDireto={todasEmpresas} />
+
+      {!!sinal.historico?.length && (
+        <ol aria-label="Histórico" className="space-y-2 border-t pt-5">
+          {sinal.historico.map((m) => (
+            <li key={m.id} className="text-sm">
+              <span className="break-words">{textoDoMovimento(m)}</span>
+              <span className="block text-xs text-muted-foreground">{juntar([m.quem, fmtQuando(m.quando)])}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <dl className="grid gap-x-6 gap-y-4 border-t pt-5 sm:grid-cols-2">
         {todasEmpresas && <Dado rotulo="Empresa">{sinal.empresa || '—'}</Dado>}
@@ -281,7 +311,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Por enquanto esta tela só mostra os chamados. Quem abriu ainda não recebe resposta por aqui.
+            Quem abriu o chamado ainda não recebe resposta por aqui.
           </p>
         </div>
       </div>

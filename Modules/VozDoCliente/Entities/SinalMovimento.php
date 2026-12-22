@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\VozDoCliente\Entities;
+
+use App\Concerns\HasBusinessScope;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Uma ação sobre o chamado. Append-only: nunca se edita nem se apaga.
+ *
+ * @property int         $id
+ * @property int         $business_id
+ * @property int         $sinal_id
+ * @property string      $acao
+ * @property string|null $motivo
+ * @property string|null $tarefa
+ * @property int|null    $user_id
+ * @property string|null $autor_nome
+ * @property \Illuminate\Support\Carbon|null $created_at
+ */
+class SinalMovimento extends Model
+{
+    use HasBusinessScope;
+
+    public const VIROU_TAREFA = 'virou_tarefa';
+
+    public const TAREFA_RECUSADA = 'tarefa_recusada';
+
+    public const FECHADO = 'fechado';
+
+    public const REABERTO = 'reaberto';
+
+    protected $table = 'voz_sinal_movimentos';
+
+    public const UPDATED_AT = null;
+
+    protected $fillable = ['business_id', 'sinal_id', 'acao', 'motivo', 'tarefa', 'user_id', 'autor_nome'];
+
+    protected $casts = ['created_at' => 'datetime'];
+}
