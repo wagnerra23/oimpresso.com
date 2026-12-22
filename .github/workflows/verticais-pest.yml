@@ -1556,6 +1556,7 @@ jobs:
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
