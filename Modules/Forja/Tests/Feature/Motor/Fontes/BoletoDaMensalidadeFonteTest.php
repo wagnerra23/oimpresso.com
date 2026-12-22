@@ -95,7 +95,7 @@ it('UC-MOTOR-509 [T0]: recusada e sem resposta viram cartão, com o motivo do ba
     $c = bdmCartoes(98);
 
     expect(array_map(fn (Candidata $x) => [$x->chave, $x->explicacao['situacao']], $c))->toBe([['fatura:1', 'recusado'], ['fatura:2', 'sem_resposta']])
-        ->and($c[0]->titulo)->toBe('Resolver o boleto da mensalidade de Cliente Alfa: o banco recusou o boleto (pagador.cep: CEP inexistente). Fatura RB-1, R$ 149,90, vence 16/12')
+        ->and($c[0]->titulo)->toBe('Resolver o boleto da mensalidade de Cliente Alfa: o banco recusou o boleto (pagador.cep: CEP inexistente). Fatura RB-1, R$ '.number_format(149.90, 2, ',', '.').', vence 16/12')
         ->and($c[0]->objetivo)->toBe('caixa')
         ->and($c[0]->rsEmJogo)->toBe(149.90)
         ->and($c[0]->explicacao['tentativas'])->toBe(2)
