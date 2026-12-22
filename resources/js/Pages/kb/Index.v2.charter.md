@@ -22,6 +22,7 @@ related_adrs:
   - 0093-multi-tenant-isolation-tier-0
 related_briefing: ../../../memory/requisitos/KB/BRIEFING.md
 related_schema: ../../../memory/requisitos/KB/SCHEMA-DB-V1.md
+related_runbook: memory/requisitos/KB/RUNBOOK-kb-index-v2.md
 related_prototype: prototipo-ui/cowork/Wagner/kb-page.jsx
 mwart_pattern_reuse:
   blueprint_cowork: prototipo-ui/cowork/Wagner/kb-page.jsx
