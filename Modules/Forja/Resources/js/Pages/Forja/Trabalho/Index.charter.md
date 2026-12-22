@@ -54,7 +54,7 @@ sem-recorte que só o `team-mcp/Tasks` tinha.
 ## Sem chip de frente
 
 Decisão [W] 2026-08-08: a lista abre com **todas** as `mcp_tasks`. O recorte por projeto se faz
-**agrupando** (a tela agrupa por Frente) ou **buscando** — não por um chip que esconde o resto.
+**buscando** (até 2026-12-22 também se agrupava por Frente; saiu no protótipo aprovado, ADR 0508) — não por um chip que esconde o resto.
 O filtro `frente` existe no service para quem chegar por URL, mas a UI não o oferece.
 
 ## Sub-visões — Lista e Quadro sobre a MESMA lista

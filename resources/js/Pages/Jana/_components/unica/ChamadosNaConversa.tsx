@@ -1,4 +1,4 @@
-// O canal Chamados da Jana (ADR 0507, UC-VOZ-36 a UC-VOZ-38): o que espera a decisão do dono da plataforma.
+// O canal Chamados da Jana (ADR 0508, UC-VOZ-36 e UC-VOZ-39): o que espera a decisão do dono da plataforma.
 // Duas esperas: começar um chamado que outra pessoa aceitou, e dar por pronto o que foi resolvido.
 // Aprovar conclui o chamado e responde a quem relatou; não publica nada.
 // Âncora de design: prototipo-ui/cowork/Wagner/jana-unica-page.jsx (canal `cham`).

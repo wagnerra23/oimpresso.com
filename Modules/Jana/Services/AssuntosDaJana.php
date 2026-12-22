@@ -45,7 +45,7 @@ class AssuntosDaJana
         self::CHAMADOS   => [],
     ];
 
-    /** Só do superadmin: é onde ele decide o que a equipe e o Claude resolveram (ADR 0507, UC-VOZ-37). */
+    /** Só do superadmin: é onde ele decide o que a equipe e o Claude resolveram (ADR 0508, UC-VOZ-39). */
     public const CHAMADOS = 'Chamados';
 
     /**

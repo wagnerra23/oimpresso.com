@@ -1,4 +1,4 @@
-// O canal Chamados da Jana: o dono decide o que a equipe e o Claude resolveram (UC-VOZ-37, ADR 0507).
+// O canal Chamados da Jana: o dono decide o que a equipe e o Claude resolveram (UC-VOZ-36, ADR 0507).
 // Quem pode ler e decidir é do Pest (tests/Feature/VozDoCliente/ConversaContratoTest.php).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,7 @@ afterEach(cleanup);
 
 const cartao = async (id = 1) => within(await screen.findByRole('article', { name: `Chamado ${id}` }));
 
-describe('UC-VOZ-37 · decidir na Jana', () => {
+describe('UC-VOZ-36 · decidir na Jana', () => {
   it('mostra o relato, o que muda e o texto exato que a pessoa recebe; aprovar envia esse mesmo texto', async () => {
     render(<ChamadosNaConversa onQuantas={quantas} />);
     const c = await cartao();

@@ -112,6 +112,23 @@ last_run: "2026-09-02"
 - **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
   que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
 
+## UC-SHELL-10 · Fotos no relato 🧪
+- **Aceite:** Quando relato · Então posso juntar fotos escolhendo, colando ou arrastando · A que não serve é recusada com
+  o motivo, sem perder o texto.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-10`; servidor em `UC-VOZ-32`.
+
+## UC-SHELL-11 · Nada do que foi escrito se perde 🧪
+- **Aceite:** Quando fecho a janela no meio ou o envio falha · Então o texto continua lá quando abro de novo.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-11`.
+
+## UC-SHELL-12 · A resposta chega no botão 🧪
+- **Aceite:** Quando a equipe responde · Então o botão avisa, e "Meus chamados" abre com a novidade à frente.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-12`; servidor em `UC-VOZ-27`.
+
+## UC-SHELL-13 · Conversar e dizer que não resolveu 🧪
+- **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-13`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
+
 ---
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)

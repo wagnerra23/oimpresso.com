@@ -188,15 +188,17 @@ entregues pela existência deste módulo:
 
 **Implementado em:** _pendente_
 
-> Entregue nesta fatia: critérios 1 a 4 (`Modules/VozDoCliente/Services/TriarChamado.php`, `DataController::abas`; testes
-> UC-VOZ-21 a 25, UC-FORJA-03, 20 e 21). Faltam 5 e 6.
+> Entregue: critérios 1 a 6 (`Modules/VozDoCliente/Services/TriarChamado.php`, `MeusChamadosController`,
+> `DecisaoController`, `DataController::abasDaEquipe`; testes UC-VOZ-21 a 40, UC-FORJA-03, 20 e 21). Falta o 7.
+> Critérios 1, 2, 5 e 6 reescritos pela [ADR 0508](../../decisions/0508-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md).
 
-1. Item "Chamados" com as abas Entrada, Aprovar, Em andamento, Concluídos, Planejamento e Técnico, no lugar do item "Forja".
-2. Aceitar cria o trabalho com o número do chamado; superadmin vai direto, os outros passam por Aprovar.
-3. Recusado volta com o motivo; concluído fecha; fechar à mão pede motivo; fechado reabre.
-4. O relato, o nome e a empresa não vão para o trabalho; ninguém age em chamado de outra empresa.
-5. Entrada com uma lista só: chamados de clientes e pedidos da equipe.
-6. Concluídos mostrando os chamados entregues, separados do registro técnico.
+1. Chamados tem só o que os clientes relataram: Entrada, Em andamento e Concluídos. Equipe e Manutenção são itens próprios.
+2. Aceitar cria a tarefa com o número do chamado; superadmin libera na hora, os outros esperam a decisão dele na Jana.
+3. Recusado volta com o motivo; concluído fecha; fechar à mão pede motivo e resposta; fechado reabre.
+4. O relato, o nome e a empresa não vão para a tarefa; ninguém age em chamado de outra empresa.
+5. Quem relatou recebe a resposta no sistema, responde pergunta e pode dizer que ainda não resolveu.
+6. O dono aprova, pede ajuste ou recusa no canal Chamados da Jana.
+7. O Claude pega chamados sozinho. Só liga com o ok do [W].
 
 ## Referências
 

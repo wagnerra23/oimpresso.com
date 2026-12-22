@@ -7,9 +7,9 @@ owner: wagner
 status: draft
 last_validated: "2026-12-22"
 parent_module: VozDoCliente
-related_adrs: [93, 104, 105, 358, 495, 507]
+related_adrs: [93, 104, 105, 358, 495, 507, 508]
 tier: C
-charter_version: 3
+charter_version: 4
 related_runbook: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 related_us: [US-INFRA-002, US-VOZDOCLIENTE-009]
 ---
@@ -28,6 +28,10 @@ related_us: [US-INFRA-002, US-VOZDOCLIENTE-009]
 > **v3, 2026-12-22 (ADR 0507, [W]: "o Modulo Forja vai se tornar Chamados"):** esta tela é a aba **Entrada** do módulo
 > Chamados. O topo tem as abas do caminho do chamado, as mesmas das telas da equipe, e o chamado ganha ações.
 
+> **v4, 2026-12-22 (ADR 0508, [W]: "acho que precisa separar melhor os assuntos"):** a tela é só dos chamados, em três
+> abas: **Entrada**, **Em andamento** e **Concluídos**. O trabalho da equipe foi para Equipe, a parte técnica para
+> Manutenção e a decisão do dono para o canal Chamados da Jana. Quem relatou passa a receber resposta.
+
 ## Mission
 
 Deixar quem cuida do produto ver, num lugar só, o que as pessoas relataram de dentro do sistema — com a tela em que
@@ -39,19 +43,17 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Goals
 
-- Fila à esquerda (texto, empresa, quem, idade, selos) e chamado aberto à direita, com o texto inteiro em destaque e
-  empresa, quem, quando, tipo, gravidade, canal e tela. Pendente primeiro, mais novo primeiro.
-- O topo diz quantos esperam, há quanto tempo espera o mais antigo e quantos pendentes são de gravidade alta.
-- Filtro por situação com contagem (Todos / Pendentes / Aceitos / Fechados).
-- Frescor visível: data e idade do relato.
-- Aceitar (vira o trabalho de mesmo número), fechar com motivo e reabrir, com o histórico no chamado.
-- O aceito diz em que aba está e acompanha o trabalho: recusado volta com o motivo, concluído fecha.
+- Três abas com número. Fila à esquerda (texto, empresa, quem, idade, selos) e chamado aberto à direita, com o texto
+  inteiro, as fotos, a tela, o pedido e a conversa com quem relatou. Na Entrada, quem espera há mais tempo vem primeiro.
+- O topo diz há quanto tempo espera o mais antigo.
+- Filtro por módulo e busca quando a fila é longa; 20 por vez.
+- Aceitar (vira a tarefa de mesmo número), perguntar, concluir com resposta, fechar sem fazer e reabrir, com Desfazer.
+- O aceito diz com quem está: Claude, uma pessoa, a equipe ou a decisão na Jana.
 
 ## Non-Goals
 
-- ❌ Cada relato é um chamado (ADR 0495), mas esta tela ainda não promete SLA nem responde quem relatou: a resposta
-  entra com a US-VOZDOCLIENTE-007.
-- ❌ NÃO notifica ninguém — nem ao aceitar, nem ao fechar.
+- ❌ Esta tela ainda não promete prazo (SLA) a quem relatou.
+- ❌ NÃO avisa por e-mail, SMS nem WhatsApp: a resposta chega dentro do sistema, em "Meus chamados".
 - ❌ NÃO leva o relato, o nome ou a empresa para o trabalho, que toda a equipe vê.
 - ❌ NÃO edita nem apaga o texto do relato (é registro do que a pessoa disse).
 - ❌ NÃO cruza tenants para quem tem só `vozdocliente.triar` (`business_id` da sessão, Tier 0). **Exceção:** o
@@ -61,9 +63,6 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Automation hooks
 
-- Classifica a gravidade auto-declarada (0–4) em Alta / Média / Baixa pelo limiar `vozdocliente.severidade_que_exige_triagem`
-  (padrão 3): `≥ limiar` Alta · `limiar − 1` Média · abaixo Baixa · sem valor "—".
-- Marca com selo o chamado de gravidade alta e atenua o texto do fechado.
 - "Abrir esta tela" só vira link quando `url_vista` é caminho deste site; endereço de fora ou `javascript:` fica em texto.
 
 ## Anti-hooks
@@ -83,11 +82,10 @@ antes de a flag ser avaliada.
 ## UX targets
 
 - Cabe em 1280px sem rolagem horizontal. Abaixo de `lg`, mostra a fila **ou** o chamado, com "Voltar para a fila".
-- Copy do vazio: "Nenhum chamado ainda."
+- Copy do vazio: "Nenhum chamado esperando."
 - Estados: cheia · filtrada-vazia · vazia · carregando.
 
 ## Pendências antes de `status: live`
 
 - [ ] [W] aprova Non-Goals + Anti-hooks.
 - [ ] Screenshot da Page com a flag ligada (biz=1) + smoke de produção.
-- [ ] Uma lista só de Entrada: hoje "Dos clientes" (esta) e "Da equipe" (`/forja/triagem`) são duas telas.

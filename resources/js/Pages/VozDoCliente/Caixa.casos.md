@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
 last_run: "2026-12-22"
-revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
+revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 
 # Casos de Uso & Aceite — Chamados (Voz do Cliente · Caixa)
@@ -15,17 +15,17 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 > da Blade `caixa.blade.php` + `SinalController::index`, do caso proposto pelo [CC]
 > (`cowork-inbox/modulos-faltantes/voz-do-cliente.casos.md`, UC-VOZ-01…12) e da decisão `PERM-VOZ` — não do `.tsx`.
 > Teste: [`tests/Feature/VozDoCliente/CaixaContratoTest.php`](../../../../tests/Feature/VozDoCliente/CaixaContratoTest.php),
-> lane `acessos-pest.yml` (MySQL).
+> `ConversaContratoTest.php` e `ReclamarContratoTest.php`, lane `acessos-pest.yml` (MySQL).
 >
 > **Status:** ✅ passa (prova no manifesto G-7) · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ---
 
-## UC-VOZ-01 · Abrir a caixa em React
+## UC-VOZ-01 · Abrir a tela
 - **Persona:** quem prioriza o produto.
 - **Aceite:** Dado `vozdocliente.triar` · Quando faço
   `GET /voz-do-cliente` como o browser faz (`X-Inertia` **e** `X-Requested-With`) · Então renderiza Inertia
-  **`VozDoCliente/Caixa`** com `contagem` (3 pendentes / 2 triados / 1 fechado para esse cenário) e `sinais` adiado.
+  **`VozDoCliente/Caixa`** na Entrada, com a `contagem` de cada aba e `sinais` adiado.
 - **Status: 🧪**
 
 ## UC-VOZ-02 · A Blade saiu (F5 2026-10-27)
@@ -34,14 +34,14 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Histórico:** até 2026-10-27 este caso dizia "flag desligada ou `?legacy=1` mantém a Blade".
 - **Status: 🧪**
 
-## UC-VOZ-03 · Filtro por situação
-- **Aceite:** Dado sinais nas três situações · Quando peço `?situacao=pending` · Então `sinais` traz só pendentes, e
-  `filtro` volta `pending` · E situação desconhecida é ignorada (volta todos).
+## UC-VOZ-03 · Três abas: Entrada, Em andamento e Concluídos
+- **Aceite:** Dado chamados nas três situações · Quando abro cada aba · Então a lista traz só os daquela situação ·
+  Situação desconhecida no endereço abre a Entrada.
+- **Histórico:** até 2026-12-22 a tela abria em "Todos", com filtro por situação.
 - **Status: 🧪**
 
-## UC-VOZ-04 · Ordem da caixa
-- **Aceite:** Quando a lista abre em "Todos" · Então pendentes vêm antes de triados, e triados antes de fechados; dentro
-  da situação, o mais novo primeiro — a mesma ordem da Blade.
+## UC-VOZ-04 · Ordem da fila
+- **Aceite:** Quando a Entrada abre · Então quem espera há mais tempo vem primeiro · Nas outras abas, o mais novo primeiro.
 - **Status: 🧪**
 
 ## UC-VOZ-07 · Relato anônimo
@@ -79,7 +79,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 ## UC-VOZ-18 · Chamados tem item próprio no menu, com o número dos que esperam triagem
 - **Persona:** Wagner (superadmin), lendo o que chegou pelo botão "Reclamar ou sugerir".
 - **Aceite:** Dado um superadmin · Quando abre o grupo PLATAFORMA · Então vê "Chamados" abaixo de Clientes, que leva a
-  `/voz-do-cliente`, com o total pendente de todas as empresas ao lado · O item não se repete em SISTEMA. Quem só tem
+  `/voz-do-cliente`, com o total pendente de todas as empresas ao lado, sem submenu · O item não se repete em SISTEMA. Quem só tem
   `vozdocliente.triar` vê "Chamados" em SISTEMA, e o número conta só a empresa dele. Com zero, não há número. A tela se
   chama "Chamados" nos dois casos.
 - **Teste:** `tests/js/voz-chamados-titulo.test.tsx` (tela), `tests/js/sidebar-superadmin-plataforma.test.tsx` (número)
@@ -88,9 +88,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Status: 🧪**
 
 ## UC-VOZ-19 · O topo diz o que está esperando
-- **Aceite:** Dado pendentes de idades diferentes e um chamado grave já fechado · Quando a caixa abre · Então
-  `mais_antigo` é a data do pendente mais antigo e `contagem.alta` conta só pendentes · O subtítulo junta os três
-  números · Sem pendente, `mais_antigo` é nulo.
+- **Aceite:** Dado pendentes de idades diferentes · Quando a tela abre · Então o subtítulo diz há quanto tempo o mais
+  antigo espera, e cada aba mostra o seu número · Sem pendente e com chamado em andamento, diz que tudo já tem alguém cuidando.
 - **Teste:** `UC-VOZ-19` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Status: 🧪**
 
@@ -113,12 +112,13 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 
 ## UC-VOZ-21 · Aceitar põe o chamado para andar com o mesmo número
 - **Persona:** Wagner (superadmin) ou quem tria os chamados da empresa.
-- **Aceite:** Dado um chamado pendente · Quando aceito com um título · Então nasce o trabalho `CHAM-<número do chamado>`:
-  em Em andamento quando aceita o superadmin, em Aprovar quando aceita outra pessoa · O trabalho leva número, tela e
-  título, nunca o relato, o nome ou a empresa · A Entrada mostra onde ele está, com link para quem abre a aba · Dois
-  cliques não criam dois trabalhos.
+- **Aceite:** Dado um chamado pendente · Quando aceito com um título · Então nasce a tarefa `CHAM-<número do chamado>`:
+  liberada quando aceita o superadmin, esperando a decisão dele na Jana quando aceita outra pessoa · Dá para dizer se o
+  Claude tenta primeiro ou se vai direto para a equipe · A tarefa leva número, tela e título, nunca o relato, o nome ou
+  a empresa · A tela diz com quem está · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
+  aberta com o que foi escrito.
 - **Teste:** `UC-VOZ-21` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
-- **Fonte:** ADR 0507 ([W] 2026-12-22, "o Modulo Forja vai se tornar Chamados" · "Pode seguir").
+- **Fonte:** ADR 0507 e ADR 0508.
 - **Status: 🧪**
 
 ## UC-VOZ-22 · Recusado volta com o motivo
@@ -131,9 +131,10 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
   `CHAM` criada por fora não mexe em chamado que nunca foi aceito.
 - **Status: 🧪**
 
-## UC-VOZ-24 · Fechar com motivo e reabrir
-- **Aceite:** Dado um pendente · Quando fecho sem motivo da lista · Então é recusado · Com motivo, fecha e o motivo fica
-  no histórico · Fechado reabre como pendente · Chamado já aceito não se fecha à mão.
+## UC-VOZ-24 · Concluir com resposta, fechar sem fazer e reabrir
+- **Aceite:** Dado um chamado · Quando concluo sem resposta, ou fecho sem motivo da lista · Então é recusado e a tela diz
+  o que falta · Com motivo e resposta, fecha, e os dois ficam no histórico · Duplicado pede qual é o outro chamado ·
+  Fechado reabre como pendente.
 - **Teste:** `UC-VOZ-24` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Status: 🧪**
 
@@ -142,12 +143,102 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
   nenhum trabalho é criado.
 - **Status: 🧪**
 
+## UC-VOZ-26 · Meus chamados
+- **Aceite:** Dado que relatei · Quando abro "Meus chamados" no botão da barra · Então vejo só os meus, na empresa em que estou, sem o andamento interno da equipe.
+- **Teste:** `UC-VOZ-26` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-27 · A resposta chega a quem relatou
+- **Aceite:** Quando o chamado é concluído · Então quem relatou recebe a resposta no sistema, com aviso no botão, e o aviso some depois de lido.
+- **Teste:** `UC-VOZ-27` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-28 · "Ainda não resolveu"
+- **Aceite:** Dado um chamado concluído · Quando quem relatou diz que não resolveu, com a explicação · Então ele volta para a Entrada com ela à vista.
+- **Teste:** `UC-VOZ-28` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-29 · Perguntar e responder
+- **Aceite:** Quando a equipe pergunta · Então a pessoa recebe e responde no mesmo lugar, e o chamado não muda de aba · Enquanto espera a pessoa, não se pergunta de novo · Relato sem usuário não oferece Perguntar.
+- **Teste:** `UC-VOZ-29` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-30 · Repetidos recebem a mesma resposta
+- **Aceite:** Dados chamados iguais ligados a um original · Quando o original termina · Então todos recebem a resposta.
+- **Teste:** `UC-VOZ-30` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-31 · A resposta de uma empresa não vai para outra · `[T0]`
+- **Aceite:** Dado um repetido de outra empresa · Quando quem só cuida da própria empresa conclui · Então a outra recebe o texto padrão, nunca o que ele escreveu.
+- **Teste:** `UC-VOZ-31` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-32 · Fotos e o número do pedido
+- **Aceite:** Quando relato com fotos ou de dentro de um pedido · Então eles vão junto, e a foto só abre para quem pode ler o chamado.
+- **Teste:** `UC-VOZ-32` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-33 · Módulo certo e elogio
+- **Aceite:** Quando aceito trocando o módulo · Então o chamado e a tarefa ficam com o certo · Elogio não vira tarefa: só recebe resposta.
+- **Teste:** `UC-VOZ-33` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-34 · Concluir e desfazer mexem na tarefa junto
+- **Aceite:** Quando concluo · Então a tarefa conclui junto · Desfazer o aceite só vale antes de alguém começar.
+- **Teste:** `UC-VOZ-34` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-35 · A Equipe lê o relato pela tarefa · `[T0]`
+- **Aceite:** Dada uma tarefa que nasceu de um chamado · Quando toco em "Ver relato" na Equipe · Então leio o texto ao vivo, com a permissão do chamado; sem ela, 403 · Nada é copiado para a tarefa.
+- **Teste:** `UC-VOZ-35` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-36 · Decidir no canal Chamados da Jana
+- **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada.
+- **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-37 · Relatar duas vezes
+- **Aceite:** Dado um chamado aberto · Quando a mesma pessoa manda o mesmo texto · Então é o mesmo chamado · Depois de concluído, abre outro.
+- **Teste:** `UC-VOZ-37` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-38 · Fila longa
+- **Aceite:** Então a fila mostra 20 por vez, filtra por módulo e busca · O link que traz o número abre aquele chamado na aba certa.
+- **Teste:** `UC-VOZ-38` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-39 · O canal Chamados é só do superadmin · `[T0]`
+- **Aceite:** Então só o superadmin vê o canal na Jana, e deixa de ver quando deixa de ser · Quem já tinha um assunto com esse nome fica com o dela.
+- **Teste:** `UC-VOZ-39` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-40 · A parte técnica está em Manutenção
+- **Aceite:** Então saúde do sistema, MCP, integrador, acesso ao MCP e sessões aparecem em Manutenção, só para quem abre cada tela.
+- **Teste:** `UC-VOZ-40` em `ConversaContratoTest.php`.
+- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
 ## Sem teste ainda
 
-- [BACKLOG] Lista vazia mostra "Nenhum chamado ainda." sem filtro; filtro sem resultado mostra "Nada nesta situação." (E2E).
+- [BACKLOG] A tela inteira no navegador, do relato à resposta (E2E).
 
 ## Anti-regressão
 
 - Nenhum caminho de escrita sobre o texto do relato.
 - A caixa não dispara e-mail, SMS, WhatsApp nem webhook.
-- Sem `localStorage` de filtro (a caixa abre sempre em "Todos").
+- Sem `localStorage` de filtro (a tela abre sempre na Entrada).

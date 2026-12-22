@@ -223,7 +223,7 @@ describe('UC-VOZ-24 · concluir, fechar sem fazer e reabrir', () => {
   });
 });
 
-describe('UC-VOZ-28 · elogio', () => {
+describe('UC-VOZ-33 · elogio', () => {
   it('só pede resposta: ninguém aceita nem pergunta sobre um elogio', () => {
     abrir([chamado(1, { tipo: 'elogio' })]);
     expect(within(screen.getByRole('article', { name: 'Chamado 1' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Responder']);
@@ -261,7 +261,7 @@ describe('UC-VOZ-29 · a conversa', () => {
   });
 });
 
-describe('UC-VOZ-26 · fotos e documento', () => {
+describe('UC-VOZ-32 · fotos e documento', () => {
   it('a foto cresce no lugar e o pedido aparece nos dados', () => {
     abrir([chamado(1, { fotos: ['/voz-do-cliente/1/foto/5'], documento: 'OS 412' })]);
     const foto = screen.getByRole('button', { name: /Foto 1/ });
