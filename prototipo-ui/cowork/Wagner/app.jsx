@@ -831,10 +831,13 @@ function App() {
 
   // Contador do item "Jana" no menu = decisões esperando na tela única (jana-unica-page.jsx avisa).
   const [, setDecisoes] = useStateA(0);
+  const [, redesenhaMenu] = useStateA(0);
   useEffectA(() => {
     const ouvir = (e) => {if (window.MOCK?.SIDEBAR_COUNTS) window.MOCK.SIDEBAR_COUNTS.chat = e.detail;setDecisoes(e.detail);};
+    const chamados = () => redesenhaMenu((n) => n + 1); // redesenha o menu: número de chamados novos e de respostas
     window.addEventListener("oi:jana-decisoes", ouvir);
-    return () => window.removeEventListener("oi:jana-decisoes", ouvir);
+    window.addEventListener("oi:chamados", chamados);
+    return () => {window.removeEventListener("oi:jana-decisoes", ouvir);window.removeEventListener("oi:chamados", chamados);};
   }, []);
 
   // Abas de área da Jana — Metas como seção do Painel (canon) ou aba própria (tweak).
@@ -1065,6 +1068,8 @@ function App() {
       {!isMobile && sbMode === "hidden" &&
       <window.SidebarReopenHandle onOpen={() => escolherModo("expanded")} />
       }
+      {!isMobile && sbMode === "hidden" && <div className="sb-relatar solto"><window.BotaoRelatar compacto /></div>}
+      <window.RelatarChamado route={route} estado={tweaks.vozEstado} />
       {isMobile &&
       <button
         className="sb-mobile-toggle"

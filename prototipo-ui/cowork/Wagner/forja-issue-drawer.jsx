@@ -4,6 +4,8 @@ const { useState: useStateD, useEffect: useEffectD } = React;
 const isoDia = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function FjIssueDrawer({ issue, relations, podeMudar, following, onFollow, onClose, onPatch, onPrazo, onQuem, onComment, onLink }) {
   const chamado = issue.tipo === "chamado" ? +issue.id.replace(/\D/g, "") : null;
+  // o relato é lido do chamado na hora, nunca copiado para a tarefa
+  const relato = chamado && window.CHAMADOS.lista.find(c => c.id === chamado);
   const situacao = window.FORJA.STATUS.find(s => s.id === (issue.exec || "backlog"));
   const [editing, setEditing] = useStateD(false);
   const [draft, setDraft] = useStateD(issue.desc || "");
@@ -42,7 +44,15 @@ function FjIssueDrawer({ issue, relations, podeMudar, following, onFollow, onClo
         </header>
         <div className="fj-dr-body">
           <h2 className="fj-dr-title">{issue.titulo}</h2>
-          {!editing ? (
+          {relato && podeMudar ? (
+            <div className="vdc-resp">
+              <h3>O que a pessoa contou</h3>
+              <p>{relato.texto}</p>
+              <small>{[relato.autor || "Sem nome", relato.empresa, relato.tela && "Tela: " + relato.tela].filter(Boolean).join(" · ")}</small>
+              <window.FotosDoChamado x={relato} />
+              {relato.conversa && relato.conversa.map((c, i) => <p key={i}><b>{c.eq ? "Equipe" : relato.autor}:</b> {c.t}</p>)}
+            </div>
+          ) : !editing ? (
             <div className="fj-dr-desc-row">
               <p className="fj-dr-desc">{issue.desc || "Sem detalhes."}</p>
               {!chamado && podeMudar && <button className="fj-mini-edit" onClick={() => setEditing(true)} title="Editar" aria-label="Editar a descrição"><I.pencil size={11}/></button>}
@@ -60,6 +70,7 @@ function FjIssueDrawer({ issue, relations, podeMudar, following, onFollow, onClo
             <div className="fj-dr-acoes">
               {issue.exec === "review" && <button className="os-btn primary" onClick={() => window.abrirCanalDaJana && window.abrirCanalDaJana("cham")}>Decidir na Jana</button>}
               <button className={"os-btn " + (issue.exec === "review" ? "ghost" : "primary")} onClick={() => { window.__chamadoAbrir = chamado; window.__go && window.__go("voz"); }}>Abrir o chamado</button>
+              {relato && relato.rota && <button className="os-btn ghost" onClick={() => window.__go && window.__go(relato.rota)}>Abrir a tela</button>}
             </div>
           )}
           <div className="fj-dr-sec fj-campos">

@@ -33,6 +33,8 @@ const verNaEquipe = (us) => {
   try { localStorage.setItem("oimpresso.forja.view", "trabalho"); localStorage.setItem("oimpresso.forja.trabvis", "lista"); } catch (e) {}
   if (window.__go) window.__go("projects");
 };
+// Título proposto quando a Jana não sugeriu um: só o tipo e a tela, nunca o texto do cliente.
+const sugere = (x) => x.tipo === "elogio" ? "" : `${x.tipo === "sugestão" ? "Avaliar a sugestão sobre" : "Corrigir o problema em"} ${x.tela || x.modulo}`;
 const SEV = { alta: { t: "danger", l: "Alta" }, "média": { t: "warning", l: "Média" }, baixa: { t: "neutral", l: "Baixa" } };
 
 function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }) {
@@ -47,6 +49,8 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const [motivo, setMotivo] = useState("Resolvido");
   const [resposta, setResposta] = useState("");
   const [quem, setQuem] = useState("Claude");
+  const [modCerto, setModCerto] = useState("");
+  const [igual, setIgual] = useState("");
   const [destino, setDestino] = useState("aceitar");
   const [aviso, setAviso] = useState(null);
   const [erro, setErro] = useState(null);
@@ -55,9 +59,11 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const [refeito, setRefeito] = useState(false);
   const segura = useRef(false), relogio = useRef(null);
   useEffect(() => { setRefeito(false); }, [estado]);
+  useEffect(() => { const f = () => setLista(window.CHAMADOS.lista); window.addEventListener("oi:chamados", f); return () => window.removeEventListener("oi:chamados", f); }, []);
 
   const base = estado === "vazio" ? [] : estado === "muitos" ? [...lista, ...MUITOS] : lista;
   const daAba = base.filter((x) => x.status === aba);
+  if (aba === "pending") daAba.sort((a, b) => (b.sev === "alta") - (a.sev === "alta")); // quem não consegue trabalhar vem primeiro
   const modulos = [...new Set(daAba.map((x) => x.modulo))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const mod = modulos.includes(modulo) ? modulo : "";
   const doModulo = mod ? daAba.filter((x) => x.modulo === mod) : daAba;
@@ -68,31 +74,37 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const cls = "os-page vdc-page" + (dense ? " dense" : "");
 
   const fala = (t, faz, rot = "Desfazer", ruim) => { clearTimeout(relogio.current); setAviso({ t, faz, rot, ruim }); relogio.current = setTimeout(() => setAviso(null), ruim ? 15000 : 8000); };
-  const volta = () => { window.CHAMADOS.lista = lista; setLista(lista); };
+  const volta = (x) => { window.CHAMADOS.lista = window.CHAMADOS.lista.map((y) => y.id === x.id ? x : y); }; // só o chamado mexido: o que chegou depois fica
   const mover = (id, muda, t) => {
-    const nova = lista.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Wagner", at: AGORA }, ...(x.hist || [])] });
-    window.CHAMADOS.lista = nova; // a Equipe lê a mesma lista
-    setLista(nova);
+    window.CHAMADOS.lista = window.CHAMADOS.lista.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Wagner", at: AGORA }, ...(x.hist || [])] }); // a Equipe e quem relatou leem a mesma lista
   };
-  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(""); setResposta(""); setQuem("Claude"); setMotivo(x.status === "pending" ? "Não vamos fazer" : "Resolvido"); setErro(null); };
+  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(x.sugestao || sugere(x)); setResposta(x.tipo === "elogio" ? "Obrigado! A equipe toda leu." : ""); setQuem("Claude"); setMotivo(x.tipo === "elogio" ? "Respondido" : x.status === "pending" ? "Não vamos fazer" : "Resolvido"); setModCerto(x.modulo); setIgual(""); setErro(null); };
+  const repetido = destino === "fechar" && motivo === "Duplicado";
   const aplicar = () => {
-    const falta = destino === "aceitar" ? !titulo.trim() && "Escreva o que precisa ser feito." : !resposta.trim() && "Escreva a resposta.";
+    const falta = destino === "aceitar" ? !titulo.trim() && "Escreva o que precisa ser feito." : repetido ? !igual && "Escolha o chamado que já existe." : !resposta.trim() && (destino === "perguntar" ? "Escreva a pergunta." : "Escreva a resposta.");
     if (falta) { segura.current = true; setErro({ campo: falta }); return; }
     if (estado === "falha ao salvar" && !(erro && erro.geral)) { segura.current = true; setErro({ geral: "Não foi possível salvar. O que você escreveu continua aqui." }); return; }
     if (destino === "aceitar") {
-      mover(triar.id, { status: "triaged", us: `CHAM-${triar.id}`, titulo: titulo.trim(), quem, espera: false }, `Aceito, com ${quem === "Claude" ? "o Claude" : "a equipe"}`);
-      fala(`O chamado ${triar.id} foi para Em andamento e para a Equipe, com o mesmo número.`, volta);
-    } else { mover(triar.id, { status: "closed", fim: motivo, resposta: resposta.trim(), espera: false }, `Fechado: ${motivo.toLowerCase()}`); fala(`Chamado ${triar.id} concluído.`, volta); }
+      mover(triar.id, { status: "triaged", us: `CHAM-${triar.id}`, titulo: titulo.trim(), quem, modulo: modCerto, respondeu: false, espera: false }, `Aceito, com ${quem === "Claude" ? "o Claude" : "a equipe"}`);
+      fala(`O chamado ${triar.id} foi para Em andamento e para a Equipe, com o mesmo número.`, () => volta(triar));
+    } else if (destino === "perguntar") {
+      mover(triar.id, { aguardando: true, respondeu: false, conversa: [...(triar.conversa || []), { eq: true, t: resposta.trim() }] }, "Pergunta enviada");
+      fala(`${triar.autor} recebe a pergunta aqui no sistema.`, () => volta(triar));
+    } else if (repetido) {
+      mover(triar.id, { status: "closed", fim: "Duplicado", igual: +igual, juntou: false, resposta: "Já estamos cuidando disso. Quando terminar, a resposta chega aqui.", lida: false, aguardando: false }, `Junto com o chamado ${igual}`);
+      fala(`Chamado ${triar.id} junto com o ${igual}. Os dois recebem a mesma resposta.`, () => volta(triar));
+    } else { mover(triar.id, { status: "closed", fim: motivo, resposta: resposta.trim(), espera: false, lida: false, aguardando: false, respondeu: false }, `Fechado: ${motivo.toLowerCase()}`); fala(`Chamado ${triar.id} concluído.` + (triar.autor ? ` ${triar.autor} recebe a resposta.` : ""), () => volta(triar)); }
     setTriar(null);
   };
   const reabrir = (x, insiste) => {
     if (estado === "falha ao salvar" && !insiste) { fala("Não foi possível salvar. Nada mudou.", () => reabrir(x, true), "Tentar de novo", true); return; }
-    mover(x.id, { status: "pending", us: null, quem: null, espera: false }, "Reaberto"); fala(`Chamado ${x.id} voltou para a Entrada.`, volta);
+    mover(x.id, { status: "pending", us: null, quem: null, espera: false, resposta: null, lida: false, igual: null, juntou: false }, "Reaberto"); fala(`Chamado ${x.id} voltou para a Entrada.`, () => volta(x));
   };
 
   const selo = (tone, label) => StatusBadge ? <StatusBadge tone={tone} label={label} /> : <b>{label}</b>;
   const andamento = (x) => x.espera ? "Espera a decisão na Jana" : x.quem === "Claude" ? "O Claude está resolvendo" : x.quem === "Equipe" ? "Esperando alguém da equipe pegar" : `${x.quem} está resolvendo`;
-  const situacao = (x) => x.status === "triaged" ? selo(x.espera ? "warning" : "info", andamento(x)) : x.status === "closed" ? selo(x.fim === "Resolvido" ? "success" : "neutral", x.fim) : x.sev === "alta" ? selo("danger", "Gravidade alta") : null;
+  const situacao = (x) => x.status !== "closed" && x.aguardando ? selo("neutral", "Esperando quem relatou") : x.status !== "closed" && x.respondeu ? selo("info", "Quem relatou respondeu") : x.status === "triaged" ? selo(x.espera ? "warning" : "info", andamento(x)) : x.status === "closed" ? selo(["Resolvido", "Respondido", "Era uma dúvida"].includes(x.fim) ? "success" : "neutral", x.fim) : x.sev === "alta" ? selo("danger", "Gravidade alta") : null;
+  const tipo = (x) => x.tipo && x.tipo !== "problema" ? <span className="vdc-mod">{x.tipo === "elogio" ? "Elogio" : "Sugestão"}</span> : null;
   const marcado = filtrada.find((x) => x.id === escolhido);
   const aberto = marcado || filtrada[0];
 
@@ -169,7 +181,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                       <button className={"vdc-item" + (x.status === "closed" ? " fechado" : "")} aria-current={x.id === aberto.id ? "true" : undefined} onClick={() => setEscolhido(x.id)}>
                         <span className="vdc-item-t">{x.texto}</span>
                         <span className="vdc-item-m">{[x.id, x.empresa, idade(x.at)].join(" · ")}</span>
-                        <span className="vdc-item-s"><span className="vdc-mod">{x.modulo}</span>{situacao(x)}</span>
+                        <span className="vdc-item-s"><span className="vdc-mod">{x.modulo}</span>{tipo(x)}{situacao(x)}</span>
                       </button>
                     </li>
                   ))}
@@ -177,15 +189,19 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                 </ul>
                 <article className="vdc-det" aria-label={`Chamado ${aberto.id}`}>
                   <button className="vdc-btn vdc-voltar" onClick={() => setEscolhido(null)}>Voltar para a fila</button>
-                  <header className="vdc-det-h"><h2>Chamado {aberto.id}</h2><span className="vdc-mod">{aberto.modulo}</span>{situacao(aberto)}</header>
+                  <header className="vdc-det-h"><h2>Chamado {aberto.id}</h2><span className="vdc-mod">{aberto.modulo}</span>{tipo(aberto)}{situacao(aberto)}</header>
                   <p className="vdc-det-t">{aberto.texto}</p>
+                  {aberto.volta && aberto.status !== "closed" && <section className="vdc-resp" aria-label="Ainda não resolveu"><h3>Quem relatou diz que ainda não resolveu</h3><p>{aberto.volta}</p></section>}
                   {aberto.status === "closed" && aberto.resposta && <section className="vdc-resp" aria-label="Resposta"><h3>Resposta</h3><p>{aberto.resposta}</p></section>}
+                  <window.FotosDoChamado x={aberto} />
+                  {!!aberto.conversa?.length && <section className="vdc-resp" aria-label="Perguntas e respostas">{aberto.conversa.map((c, i) => <p key={i}><b>{c.eq ? "Equipe" : aberto.autor}:</b> {c.t}</p>)}</section>}
                   {podeTriar && <div className="vdc-det-a" data-contract="triagem">
-                    {aberto.status === "pending" && <button className="os-btn primary" onClick={() => abrirAcao(aberto, "aceitar")}>Aceitar</button>}
+                    {aberto.status === "pending" && (aberto.tipo === "elogio" ? <button className="os-btn primary" onClick={() => abrirAcao(aberto, "fechar")}>Responder</button> : <button className="os-btn primary" onClick={() => abrirAcao(aberto, "aceitar")}>Aceitar</button>)}
                     {aberto.espera && <button className="os-btn primary" onClick={() => window.abrirCanalDaJana("cham")}>Decidir na Jana</button>}
                     {aberto.status === "triaged" && <button className="os-btn ghost" onClick={() => verNaEquipe(aberto.us)}>Ver na Equipe</button>}
+                    {aberto.status !== "closed" && !aberto.espera && !aberto.aguardando && aberto.autor && aberto.tipo !== "elogio" && <button className="os-btn ghost" onClick={() => abrirAcao(aberto, "perguntar")}>Perguntar</button>}
                     {aberto.status === "triaged" && !aberto.espera && <button className="os-btn ghost" onClick={() => abrirAcao(aberto, "fechar")}>Concluir</button>}
-                    {aberto.status === "pending" && <button className="os-btn ghost" onClick={() => abrirAcao(aberto, "fechar")}>Fechar sem fazer</button>}
+                    {aberto.status === "pending" && aberto.tipo !== "elogio" && <button className="os-btn ghost" onClick={() => abrirAcao(aberto, "fechar")}>Fechar sem fazer</button>}
                     {aberto.status === "closed" && <button className="os-btn ghost" onClick={() => reabrir(aberto)}>Reabrir</button>}
                   </div>}
                   {!!aberto.hist?.length && <ol className="vdc-hist" aria-label="Histórico">
@@ -194,39 +210,44 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                   <dl className="vdc-dados">
                     <div><dt>Empresa</dt><dd>{aberto.empresa}</dd></div>
                     <div><dt>Quem relatou</dt><dd>{aberto.autor || "—"}</dd></div>
+                    {aberto.doc && <div><dt>Pedido, OS ou nota</dt><dd>{aberto.doc}</dd></div>}
                     <div><dt>Quando</dt><dd>{dt(aberto.at)} · {idade(aberto.at)}</dd></div>
-                    <div><dt>Gravidade</dt><dd>{selo(SEV[aberto.sev].t, SEV[aberto.sev].l)}</dd></div>
-                    <div><dt>Tela em que aconteceu</dt><dd><code>{aberto.vista}</code></dd></div>
+                    {SEV[aberto.sev] && <div><dt>Gravidade</dt><dd>{selo(SEV[aberto.sev].t, SEV[aberto.sev].l)}</dd></div>}
+                    <div><dt>Tela em que aconteceu</dt><dd>{aberto.tela || aberto.vista}</dd></div>
                   </dl>
                   <div className="vdc-det-a">
-                    <button className="os-btn ghost">Abrir esta tela</button>
+                    <button className="os-btn ghost" disabled={!aberto.rota} onClick={() => window.__go(aberto.rota)}>Abrir esta tela</button>
                   </div>
                 </article>
               </div>}
       </div>
 
       <p className="vdc-fine">
-        A resposta fica guardada no chamado. Quem pediu ainda não recebe aviso.{!podeTriar && " Sua função só consulta."}
+        Ao concluir, quem relatou recebe a resposta aqui no sistema, em “Meus chamados”.{!podeTriar && " Sua função só consulta."}
       </p>
 
       {Confirm &&
-        <Confirm open={!!triar} title={triar ? (destino === "aceitar" ? `Aceitar o chamado ${triar.id}` : `Concluir o chamado ${triar.id}`) : ""}
-          cta={erro && erro.geral ? "Tentar de novo" : destino === "aceitar" ? "Aceitar chamado" : "Concluir chamado"} ctaTone="primary" onClose={() => { if (segura.current) { segura.current = false; return; } setTriar(null); }} onConfirm={aplicar}>
+        <Confirm open={!!triar} title={triar ? (destino === "aceitar" ? `Aceitar o chamado ${triar.id}` : destino === "perguntar" ? `Perguntar sobre o chamado ${triar.id}` : triar.tipo === "elogio" ? `Responder o chamado ${triar.id}` : `Concluir o chamado ${triar.id}`) : ""}
+          cta={erro && erro.geral ? "Tentar de novo" : destino === "aceitar" ? "Aceitar chamado" : destino === "perguntar" ? "Enviar pergunta" : triar && triar.tipo === "elogio" ? "Enviar resposta" : "Concluir chamado"} ctaTone="primary" onClose={() => { if (segura.current) { segura.current = false; return; } setTriar(null); }} onConfirm={aplicar}>
           {triar && <>
             <p className="vdc-modal-m">{destino === "aceitar" ? "Vai para Em andamento e aparece na Equipe com o mesmo número."
-              : "A resposta fica no chamado. Dá para reabrir depois."}</p>
+              : destino === "perguntar" ? `${triar.autor} responde aqui no sistema, em “Meus chamados”. O chamado continua onde está.`
+              : repetido ? "Quando o outro terminar, quem relatou este recebe a mesma resposta."
+              : triar.autor ? `${triar.autor} recebe esta resposta aqui no sistema. Dá para reabrir depois.` : "O relato veio sem nome: a resposta fica só no chamado."}</p>
             <div className="vdc-modal-f">
               {destino === "aceitar"
                 ? <>
-                    {Input ? <Input label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} error={erro && erro.campo} help="Toda a equipe vê este título: não escreva nome nem dado do cliente." />
+                    {Input ? <Input label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} error={erro && erro.campo} help="Título sugerido: confira e mude se precisar. Toda a equipe vê, então não escreva nome nem dado do cliente." />
                       : <input aria-label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} />}
                     {[["Claude", "O Claude tenta primeiro"], ["Equipe", "Vai direto para a equipe"]].map(([k, l]) => (
                       <label key={k} className="vdc-motivo"><input type="radio" name="vdc-quem" checked={quem === k} onChange={() => setQuem(k)} /> {l}</label>))}
+                    <label className="fj-campo"><span>Módulo</span><select value={modCerto} onChange={(e) => setModCerto(e.target.value)}>{[...new Set([...lista.map((x) => x.modulo), triar.modulo])].sort((a, b) => a.localeCompare(b, "pt-BR")).map((m) => <option key={m}>{m}</option>)}</select></label>
                   </>
                 : <>
-                    {["Resolvido", "Duplicado", "Não vamos fazer"].map((m) => (
+                    {destino === "fechar" && triar.tipo !== "elogio" && ["Resolvido", "Era uma dúvida", "Duplicado", "Não vamos fazer"].map((m) => (
                       <label key={m} className="vdc-motivo"><input type="radio" name="vdc-motivo" checked={motivo === m} onChange={() => setMotivo(m)} /> {m}</label>))}
-                    {Input ? <Input label="Resposta" value={resposta} onChange={(e) => setResposta(e.target.value)} error={erro && erro.campo} help="Diga em uma frase como terminou." />
+                    {repetido ? <label className="fj-campo"><span>É igual a qual chamado?</span><select value={igual} aria-invalid={!!(erro && erro.campo)} onChange={(e) => { setIgual(e.target.value); setErro(null); }}><option value="">Escolha</option>{lista.filter((x) => x.id !== triar.id && x.status !== "closed").map((x) => <option key={x.id} value={x.id}>{x.id} · {x.texto.slice(0, 60)}</option>)}</select>{erro && erro.campo && <span className="fj-erro" role="alert">{erro.campo}</span>}</label>
+                      : Input ? <Input label={destino === "perguntar" ? "Pergunta" : "Resposta"} value={resposta} onChange={(e) => setResposta(e.target.value)} error={erro && erro.campo} help={destino === "perguntar" ? "Uma pergunta por vez ajuda a pessoa a responder." : "Diga em uma frase como terminou."} />
                       : <input aria-label="Resposta" value={resposta} onChange={(e) => setResposta(e.target.value)} />}
                   </>}
               {erro && erro.geral && <p className="fj-erro" role="alert">{erro.geral}</p>}

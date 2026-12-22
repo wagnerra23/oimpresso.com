@@ -91,12 +91,14 @@ function ForjaPage({ modo = "equipe", estado = "dados", papel = "equipe" }) {
 
 
   const backlogIssues = useMemoF(() => ISSUES.filter(i => (i.estado || "backlog") === "backlog"), [ISSUES]);
+  const [vezChamados, setVezChamados] = useStateF(0);
+  useEffectF(() => { const f = () => setVezChamados(n => n + 1); window.addEventListener("oi:chamados", f); return () => window.removeEventListener("oi:chamados", f); }, []);
   const unifiedAll = useMemoF(() => {
     if (estado === "vazio") return backlogIssues;
     const tk = (window.FORJA.TK || []).map(t => ({ id: t.id, frente: t.module, titulo: t.title, tipo: "task", prio: t.priority, fase: null, exec: t.status, assignee: null, ownerNome: t.owner, onda: t.sprint, modulo: t.module, origem: "mcp_tasks", vinculos: [], bloqueado_por: t.blocked_by, desc: t.desc || "", subtarefas: [], atividade: [], estimate_h: t.estimate_h, criados: "", atualizado: "mcp_tasks", ...(patches[t.id] || {}) }));
-    const chamados = window.CHAMADOS.lista.filter(c => c.us).map(c => ({ id: c.us, frente: "Chamados", titulo: c.titulo || c.texto, tipo: "chamado", prio: { alta: "P1", "média": "P2", baixa: "P3" }[c.sev], fase: null, exec: c.status === "closed" ? "done" : c.espera ? "review" : c.quem && c.quem !== "Equipe" ? "doing" : "todo", assignee: null, ownerNome: { Claude: "claude-code", Equipe: null }[c.quem] === undefined ? (c.quem || "").toLowerCase() : { Claude: "claude-code", Equipe: null }[c.quem], onda: null, modulo: c.modulo, origem: "chamado", vinculos: [], bloqueado_por: [], desc: "Veio do chamado " + c.id + ". O relato completo fica em Chamados.", subtarefas: [], atividade: [], criados: "", atualizado: "Chamados", ...(patches[c.us] || {}) }));
+    const chamados = window.CHAMADOS.lista.filter(c => c.us).map(c => ({ id: c.us, frente: "Chamados", titulo: c.titulo || c.texto, tipo: "chamado", prio: { alta: "P1", "média": "P2", baixa: "P3" }[c.sev] || "P3", fase: null, exec: c.status === "closed" ? "done" : c.espera ? "review" : c.quem && c.quem !== "Equipe" ? "doing" : "todo", assignee: null, ownerNome: { Claude: "claude-code", Equipe: null }[c.quem] === undefined ? (c.quem || "").toLowerCase() : { Claude: "claude-code", Equipe: null }[c.quem], onda: null, modulo: c.modulo, origem: "chamado", vinculos: [], bloqueado_por: [], desc: "Veio do chamado " + c.id + ". O relato completo fica em Chamados.", subtarefas: [], atividade: [], criados: "", atualizado: "Chamados", ...(patches[c.us] || {}) }));
     return [...chamados, ...backlogIssues.map(i => ({ ...i, frente: "Interno" })), ...tk];
-  }, [backlogIssues, patches, estado]);
+  }, [backlogIssues, patches, estado, vezChamados]);
   const open = useMemoF(() => ISSUES.find(i => i.id === openId) || unifiedAll.find(i => i.id === openId) || null, [openId, ISSUES, unifiedAll]);
   const relations = useMemoF(() => {
     if (!open) return null;
@@ -125,7 +127,7 @@ function ForjaPage({ modo = "equipe", estado = "dados", papel = "equipe" }) {
     if (estado === "falha ao salvar" && !insiste) { avisa("Não foi possível salvar. Nada mudou.", () => grava(t, ids, fn, true), "Tentar de novo", true); return; }
     const antes = ids.map(id => [id, patches[id]]), chamados = window.CHAMADOS.lista;
     fn();
-    avisa(t, () => { window.CHAMADOS.lista = chamados; setPatches(p => { const n = { ...p }; antes.forEach(([id, v]) => { if (v) n[id] = v; else delete n[id]; }); return n; }); });
+    avisa(t, () => { window.CHAMADOS.lista = window.CHAMADOS.lista.map(x => ids.includes("CHAM-" + x.id) && chamados.find(y => y.id === x.id) || x); setPatches(p => { const n = { ...p }; antes.forEach(([id, v]) => { if (v) n[id] = v; else delete n[id]; }); return n; }); });
   };
   const mudar = (id, partial, act, texto) => grava(texto || "Salvo.", [id], () => patchIssue(id, partial, act));
   const addComment = (id, text) => grava("Comentário publicado para a equipe.", [id], () => patchIssue(id, {}, { ator: "W", t: text, quando: "agora", comment: true, cid: "c" + Date.now() }));
