@@ -18,8 +18,8 @@
 .pl-chev{color:var(--text-mute);transition:transform .12s}
 .pl-chev.open{transform:rotate(90deg)}
 .pl-pasta-n{padding:1px 7px;border-radius:999px;border:1px solid var(--border);font-size:10.5px;color:var(--text-mute);font-variant-numeric:tabular-nums}
-.pl-pasta-acts{display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .12s}
-.pl-pasta-h:hover .pl-pasta-acts,.pl-pasta-acts:focus-within{opacity:1}
+/* Ações da pasta sempre visíveis: em toque não existe hover para revelá-las. */
+.pl-pasta-acts{display:flex;align-items:center;gap:6px}
 
 .pl-sheets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pl-sheet{display:flex;align-items:center;gap:10px;padding:9px 12px 9px 30px;border-bottom:1px solid var(--border-2)}
@@ -33,7 +33,7 @@
 .pl-sheet-txt small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--text-mute)}
 .pl-sep{color:var(--border)}
 .pl-sheet-acts{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.pl-kebab{display:grid;place-items:center;color:var(--text-mute)}
+.pl-kebab{display:grid;place-items:center;width:28px;height:28px;padding:0;border:none;border-radius:var(--r-1);background:none;color:var(--text-mute);cursor:pointer}
 .pl-kebab:hover{color:var(--text)}
 .pl-vazia{padding:12px 12px 12px 30px;font-size:12px;color:var(--text-mute)}
 .pl-tag{padding:2px 8px;border-radius:6px;border:1px solid var(--border);font-size:10.5px;color:var(--text-dim)}
@@ -41,6 +41,17 @@
 .pl-rodape code,.pl-ed-hint code{font-family:var(--font-mono,"IBM Plex Mono",monospace);font-size:11.5px}
 
 .pl-toast{position:fixed;right:22px;bottom:22px;z-index:60}
+.pl-toast:empty{display:none}
+.pl-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.pl-sim{background:var(--bg-2);border:1px dashed var(--border);border-radius:var(--r-1);color:var(--text-dim);font:inherit;font-size:var(--fs-2);padding:6px 8px}
+.pl-skel{display:flex;flex-direction:column;gap:10px}
+.pl-skel-pasta{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--r-3);background:var(--surface)}
+.pl-skel-pasta i{display:block;height:14px;border-radius:var(--r-1);background:linear-gradient(90deg,var(--bg-2),var(--surface),var(--bg-2));background-size:200% 100%;animation:plshim 1.4s linear infinite}
+.pl-skel-pasta i:first-child{width:28%;height:16px}
+.pl-skel-pasta i:nth-child(3){width:64%}
+@keyframes plshim{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.pl-skel-pasta i{animation:none}}
+.pl-ed-erro{padding:10px 12px 0}
 .pl-toast-fb{padding:9px 12px;border:1px solid color-mix(in oklch,var(--accent,oklch(0.55 0.15 295)) 24%,transparent);background:var(--surface);border-radius:6px;font-size:12.5px}
 .pl-modal-alt{margin-top:8px;font-size:12px;color:var(--text-dim)}
 .pl-campo{display:flex;flex-direction:column;gap:5px;margin-top:4px}

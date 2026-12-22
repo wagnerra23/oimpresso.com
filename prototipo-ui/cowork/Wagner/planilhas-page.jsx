@@ -4,7 +4,7 @@
 // pastas → planilhas, busca, expandir/recolher, ações por linha só para o criador, "Untitled" = sem pasta,
 // meta updated_at + created_by + compartilhado com usuários/funções/todos), create/show.blade.php (editor
 // Luckysheet: importar .xlsx via LuckyExcel, salvar name+sheet_data, "Download" ainda não implementado no repo),
-// partials/share_sheet.blade.php (compartilhar com Todos · Usuários · Funções), lang/pt (Planilha, Minhas
+// partials/share_sheet.blade.php (compartilhar com Usuários · Funções · Tarefas — o `todo` do backend é Tarefa do Essentials), lang/pt (Planilha, Minhas
 // planilhas, Criar planilha, Compartilhar planilha), memory/modulos/Spreadsheet.md (permissões access./create.spreadsheet,
 // tabelas sheet_spreadsheets / sheet_spreadsheet_shares).
 // Expõe window.PlanilhasPage.
@@ -74,10 +74,29 @@ function Btn({ children, ...p }) {
   return <Button {...p}>{children}</Button>;
 }
 
+// Região viva fica sempre montada: leitor de tela só anuncia mudança dentro de região que já existia.
 function Toast({ texto }) {
   const { Toast: T } = DS();
-  if (!texto) return null;
-  return <div className="pl-toast">{T ? <T tone="ok">{texto}</T> : <div className="pl-toast-fb">{texto}</div>}</div>;
+  return <div className="pl-toast" role="status" aria-live="polite">{texto && (T ? <T tone="ok">{texto}</T> : <div className="pl-toast-fb">{texto}</div>)}</div>;
+}
+
+// Afordância de protótipo (não vai pro F3): simula os estados que a tela real precisa ter.
+const ESTADOS = {
+  normal: "Com planilhas",
+  carregando: "Carregando",
+  erro: "Falha ao carregar",
+  primeiro: "Primeiro acesso (vazio)",
+  "sem-criar": "Sem permissão para criar",
+  "sem-acesso": "Sem acesso ao módulo",
+  "falha-salvar": "Salvar/importar falha",
+};
+function SimEstado({ valor, onChange }) {
+  return (
+    <select className="pl-sim" value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Estado da tela (protótipo)"
+      title="Afordância de protótipo — não vai pro F3">
+      {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+    </select>
+  );
 }
 
 function Tag({ children, tone }) {
@@ -95,15 +114,15 @@ function Campo({ label, value, onChange, placeholder, autoFocus }) {
   );
 }
 
-function MultiPick({ label, opcoes, valor, onChange, vazio }) {
+function MultiPick({ id, label, opcoes, valor, onChange, vazio }) {
   return (
     <div className="pl-pick">
-      <span className="pl-pick-l">{label}</span>
-      <div className="pl-pick-opts">
+      <span className="pl-pick-l" id={id}>{label}</span>
+      <div className="pl-pick-opts" role="group" aria-labelledby={id}>
         {opcoes.map((o) => {
           const on = valor.includes(o);
           return (
-            <button key={o} type="button" className={"pl-chip" + (on ? " on" : "")}
+            <button key={o} type="button" className={"pl-chip" + (on ? " on" : "")} aria-pressed={on}
               onClick={() => onChange(on ? valor.filter((x) => x !== o) : [...valor, o])}>{o}</button>
           );
         })}
@@ -115,7 +134,8 @@ function MultiPick({ label, opcoes, valor, onChange, vazio }) {
 
 // ── Linha de planilha ───────────────────────────────────────────────
 function LinhaSheet({ s, pastas, onAbrir, onCompartilhar, onMover, onExcluir, busca }) {
-  const { DropdownMenu } = DS();
+  const { Kebab, DropdownMenu } = DS();
+  const rotuloAcoes = `Mais ações — ${s.name}`;
   const compart = [
     s.shares.users.length && `${s.shares.users.length} usuário${s.shares.users.length > 1 ? "s" : ""}`,
     s.shares.roles.length && `${s.shares.roles.length} função${s.shares.roles.length > 1 ? "ões" : ""}`,
@@ -151,70 +171,116 @@ function LinhaSheet({ s, pastas, onAbrir, onCompartilhar, onMover, onExcluir, bu
       <span className="pl-sheet-acts">
         {!s.mine && <Tag tone="neutral">compartilhada com você</Tag>}
         <Btn size="default" onClick={onAbrir}>Abrir</Btn>
-        {DropdownMenu
-          ? <DropdownMenu align="end" items={itens} trigger={<span className="pl-kebab" aria-hidden="true"><IcKebab /></span>} />
-          : <Btn size="sm" icon onClick={s.mine ? onExcluir : undefined}><IcKebab /></Btn>}
+        {/* O Kebab do DS já é <button> com nome, aria-haspopup e teclado. Sem DS, as ações ficam no
+            "Abrir": o "…" nunca vira atalho de Excluir (excluir só pelo menu, com confirmação). */}
+        {Kebab
+          ? <Kebab align="end" size="sm" label={rotuloAcoes} items={itens} />
+          : DropdownMenu
+            ? <DropdownMenu align="end" items={itens}
+                trigger={<button type="button" className="pl-kebab" aria-label={rotuloAcoes} title={rotuloAcoes}><IcKebab /></button>} />
+            : null}
       </span>
     </li>
   );
 }
 
 // ── Editor (create/show) ────────────────────────────────────────────
-function Editor({ sheet, onVoltar, fala }) {
+function Editor({ sheet, pasta, falhar, onVoltar, fala, sim }) {
   const [nome, setNome] = useState(sheet ? sheet.name : "Planilha sem título");
   const [sel, setSel] = useState("F2");
   const [dados, setDados] = useState(() => (sheet ? { ...CELULAS } : {}));
   const [aba, setAba] = useState(0);
   const [sujo, setSujo] = useState(false);
+  const [erro, setErro] = useState(null);
+  const [sair, setSair] = useState(false);
   const file = useRef(null);
+  const grade = useRef(null);
   const abas = sheet ? ["Caixa", "Resumo"] : ["Planilha1"];
   const linhas = 14;
+  const destino = pasta || "Sem pasta";
 
   const setCel = (ref, v) => { setDados((d) => ({ ...d, [ref]: v })); setSujo(true); };
   const importar = (e) => {
     const f = e.target.files && e.target.files[0];
+    e.target.value = "";
     if (!f) return;
-    if (!/\.xlsx$/i.test(f.name)) { fala("Só arquivos .xlsx — o conversor do módulo não lê .xls.", 6000); return; }
+    if (!/\.xlsx$/i.test(f.name)) { setErro({ tipo: "importar", txt: `“${f.name}” não é .xlsx. Salve o arquivo como .xlsx no Excel e importe de novo — o formato .xls antigo não é lido.` }); return; }
+    if (falhar) { setErro({ tipo: "importar", txt: `Não conseguimos ler “${f.name}”. O arquivo pode estar corrompido ou protegido por senha. Nada mudou na planilha.` }); return; }
+    setErro(null);
     setNome(f.name.replace(/\.xlsx$/i, ""));
     setDados({ ...CELULAS });
     setSujo(true);
     fala(`“${f.name}” carregado na planilha — revise e salve para gravar.`, 6000);
   };
+  const salvar = () => {
+    if (!nome.trim()) { setErro({ tipo: "salvar", txt: "Dê um nome à planilha antes de salvar." }); return; }
+    if (falhar) { setErro({ tipo: "salvar", txt: "Não foi possível salvar agora. Suas alterações continuam aqui — tente de novo em instantes.", retry: true }); return; }
+    setErro(null);
+    setSujo(false);
+    fala(sheet ? "Planilha atualizada." : `Planilha criada em ${destino}.`, 5000);
+  };
+  const voltar = () => (sujo ? setSair(true) : onVoltar());
+
+  // Grade: tabulação itinerante (só a célula ativa entra no Tab); setas movem a seleção.
+  const ir = (ref) => {
+    setSel(ref);
+    const el = grade.current && grade.current.querySelector(`[data-ref="${ref}"]`);
+    if (el) el.focus();
+  };
+  const tecla = (e, c, r) => {
+    const ci = COLS.indexOf(c);
+    const fim = e.target.selectionStart === e.target.value.length;
+    const ini = e.target.selectionEnd === 0;
+    let alvo = null;
+    if (e.key === "ArrowUp" && r > 1) alvo = c + (r - 1);
+    else if ((e.key === "ArrowDown" || e.key === "Enter") && r < linhas) alvo = c + (r + 1);
+    else if (e.key === "ArrowLeft" && ini && ci > 0) alvo = COLS[ci - 1] + r;
+    else if (e.key === "ArrowRight" && fim && ci < COLS.length - 1) alvo = COLS[ci + 1] + r;
+    if (alvo) { e.preventDefault(); ir(alvo); }
+  };
 
   return (
     <div className="pl-editor">
       <div className="pl-ed-bar">
-        <Btn onClick={onVoltar}>← Voltar</Btn>
+        <Btn onClick={voltar}>← Voltar</Btn>
         <input className="pl-ed-nome" value={nome} onChange={(e) => { setNome(e.target.value); setSujo(true); }} aria-label="Nome da planilha" />
-        <span className="pl-ed-estado">{sujo ? "alterações não salvas" : sheet ? `salva ${rel(sheet.upd)}` : "nunca salva"}</span>
+        <span className="pl-ed-estado">{sujo ? "alterações não salvas" : sheet ? `salva ${rel(sheet.upd)}` : `nova · vai para ${destino}`}</span>
         <span className="pl-ed-sp" />
+        {sim}
         <input ref={file} type="file" accept=".xlsx" className="pl-ed-file" onChange={importar} id="pl-import" />
         <Btn onClick={() => file.current && file.current.click()}>Importar .xlsx</Btn>
-        <Btn disabled title="Não implementado no módulo — a rota de download ainda não existe no repo.">Baixar</Btn>
-        <Btn variant="primary" onClick={() => { setSujo(false); fala(sheet ? "Planilha atualizada." : "Planilha criada em Sem pasta.", 5000); }}>
-          {sheet ? "Atualizar" : "Salvar"}
-        </Btn>
+        <Btn disabled title="Baixar ainda não existe no módulo.">Baixar</Btn>
+        <Btn variant="primary" onClick={salvar}>{sheet ? "Atualizar" : "Salvar"}</Btn>
       </div>
+      {erro && (
+        <div className="pl-ed-erro">
+          <Nota tone="danger" title={erro.tipo === "importar" ? "Importação não concluída" : "Planilha não salva"}>
+            {erro.txt}{" "}
+            {erro.retry && <Btn size="sm" onClick={salvar}>Tentar de novo</Btn>}
+          </Nota>
+        </div>
+      )}
       <div className="pl-ed-formula">
-        <span className="pl-ed-ref">{sel}</span>
-        <input value={FORMULAS[sel] || dados[sel] || ""} onChange={(e) => setCel(sel, e.target.value)} placeholder="Valor ou fórmula" aria-label="Barra de fórmula" />
+        <span className="pl-ed-ref" aria-hidden="true">{sel}</span>
+        <input value={FORMULAS[sel] || dados[sel] || ""} onChange={(e) => setCel(sel, e.target.value)} placeholder="Valor ou fórmula" aria-label={`Barra de fórmula — célula ${sel}`} />
       </div>
-      <div className="pl-grid-wrap">
-        <table className="pl-grid">
+      <div className="pl-grid-wrap" ref={grade}>
+        <table className="pl-grid" role="grid" aria-label={`Células de ${nome || "planilha"}`}>
           <thead>
-            <tr><th className="pl-gc" />{COLS.map((c) => <th key={c} style={{ width: LARG[c] || 92 }} className={sel[0] === c ? "on" : ""}>{c}</th>)}</tr>
+            <tr><th className="pl-gc" aria-hidden="true" />{COLS.map((c) => <th key={c} scope="col" style={{ width: LARG[c] || 92 }} className={sel[0] === c ? "on" : ""}>{c}</th>)}</tr>
           </thead>
           <tbody>
             {Array.from({ length: linhas }, (_, i) => i + 1).map((r) => (
               <tr key={r}>
-                <th className={"pl-gr" + (String(r) === sel.slice(1) ? " on" : "")}>{r}</th>
+                <th scope="row" className={"pl-gr" + (String(r) === sel.slice(1) ? " on" : "")}>{r}</th>
                 {COLS.map((c) => {
                   const ref = c + r;
                   const v = dados[ref] || "";
                   return (
                     <td key={ref} className={(sel === ref ? "sel " : "") + (r === 1 && v ? "head " : "") + (r === 7 && v ? "tot " : "") + (NUMERICAS.includes(c) ? "num" : "")}
-                      onClick={() => setSel(ref)}>
-                      <input value={v} onChange={(e) => setCel(ref, e.target.value)} onFocus={() => setSel(ref)} tabIndex={-1} />
+                      onClick={() => setSel(ref)} aria-selected={sel === ref}>
+                      <input value={v} data-ref={ref} aria-label={`Célula ${ref}`} tabIndex={sel === ref ? 0 : -1}
+                        onChange={(e) => setCel(ref, e.target.value)} onFocus={() => setSel(ref)} onKeyDown={(e) => tecla(e, c, r)} />
                     </td>
                   );
                 })}
@@ -227,16 +293,22 @@ function Editor({ sheet, onVoltar, fala }) {
         <window.CliTabs ariaLabel="Abas da planilha" pad={0} size="sm" active={aba} onChange={setAba}
           tabs={abas.map((a, i) => ({ key: i, label: a }))} />
         <button className="pl-aba pl-aba-add" onClick={() => fala("Abas novas são criadas no editor do módulo ao salvar.", 4500)} aria-label="Nova aba"><IcPlus /></button>
-        <span className="pl-ed-hint">O conteúdo vai para <code>sheet_data</code> (JSON) ao salvar — o payload inteiro, não a célula.</span>
+        <span className="pl-ed-hint">Setas movem entre células · Enter desce · Tab sai da grade. Ao salvar, a planilha inteira é gravada de uma vez.</span>
       </div>
+      <Confirm open={sair} title="Sair sem salvar?" cta="Sair sem salvar" onClose={() => setSair(false)} onConfirm={onVoltar}>
+        <p>As alterações em <b>{nome || "Planilha sem título"}</b> desde o último salvamento serão perdidas.</p>
+      </Confirm>
     </div>
   );
 }
 
 // ── Página ──────────────────────────────────────────────────────────
-function PlanilhasPage({ view = "lista", permissao = "criar" }) {
+function PlanilhasPage({ view = "lista", permissao = "criar", estado: estadoIni = "normal" }) {
   const { PageHeader } = DS();
-  const podeCriar = permissao === "criar";
+  const [estado, setEstado] = useState(permissao === "criar" ? estadoIni : "sem-criar");
+  const semAcesso = estado === "sem-acesso";
+  const podeCriar = !semAcesso && estado !== "sem-criar";
+  const vazioIni = estado === "primeiro";
   const [pastas, setPastas] = useState(PASTAS);
   const [lista, setLista] = useState(PLANILHAS);
   const [busca, setBusca] = useState("");
@@ -248,24 +320,29 @@ function PlanilhasPage({ view = "lista", permissao = "criar" }) {
   const [share, setShare] = useState(null);
   const [aviso, setAviso] = useState(null);
   const fala = (t, ms = 5000) => { setAviso(t); setTimeout(() => setAviso(null), ms); };
+  const trocaEstado = (v) => { setEstado(v); setBusca(""); };
+  const pastasVis = vazioIni ? [] : pastas;
+  const listaVis = vazioIni ? [] : lista;
 
   const grupos = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const filtra = (arr) => (q ? arr.filter((s) => s.name.toLowerCase().includes(q)) : arr);
-    const g = pastas.map((p) => ({ ...p, sheets: filtra(lista.filter((s) => s.folder === p.id)) }));
-    g.push({ id: 0, name: "Sem pasta", sheets: filtra(lista.filter((s) => s.folder === null)) });
+    const g = pastasVis.map((p) => ({ ...p, sheets: filtra(listaVis.filter((s) => s.folder === p.id)) }));
+    g.push({ id: 0, name: "Sem pasta", sheets: filtra(listaVis.filter((s) => s.folder === null)) });
     return g;
-  }, [pastas, lista, busca]);
+  }, [pastasVis, listaVis, busca]);
 
   const totalVis = grupos.reduce((a, g) => a + g.sheets.length, 0);
-  const minhas = lista.filter((s) => s.mine).length;
+  const minhas = listaVis.filter((s) => s.mine).length;
   const toggle = (id) => setAbertas((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const todas = (abrir) => setAbertas(abrir ? new Set(grupos.map((g) => g.id)) : new Set());
+  const sim = <SimEstado valor={estado} onChange={trocaEstado} />;
 
   if (editor) {
     return (
       <div className="os-page pl-page" data-screen-label="Planilhas · Editor">
-        <Editor sheet={editor.sheet} fala={fala} onVoltar={() => setEditor(null)} />
+        <Editor sheet={editor.sheet} pasta={editor.pasta} falhar={estado === "falha-salvar"} fala={fala} sim={sim}
+          onVoltar={() => setEditor(null)} />
         <Toast texto={aviso} />
       </div>
     );
@@ -273,81 +350,123 @@ function PlanilhasPage({ view = "lista", permissao = "criar" }) {
 
   const acoes = (
     <div className="pl-h-acts">
-      <Btn disabled={!podeCriar} onClick={() => setNovaPasta({ nome: "", id: null })}>Nova pasta</Btn>
-      <Btn variant="primary" disabled={!podeCriar} onClick={() => setEditor({ sheet: null })}><IcPlus /> Criar planilha</Btn>
+      {sim}
+      {!semAcesso && <>
+        <Btn disabled={!podeCriar} onClick={() => setNovaPasta({ nome: "", id: null })}>Nova pasta</Btn>
+        <Btn variant="primary" disabled={!podeCriar} onClick={() => setEditor({ sheet: null })}><IcPlus /> Criar planilha</Btn>
+      </>}
     </div>
   );
+  const sub = estado === "carregando" ? "Carregando planilhas…"
+    : semAcesso || estado === "erro" ? "Minhas planilhas e as compartilhadas comigo"
+    : `${listaVis.length} planilhas em ${pastasVis.length} pastas · ${minhas} criadas por você`;
+
+  let corpo;
+  if (semAcesso) {
+    corpo = <Vazio variant="no-perm" title="Você não tem acesso às planilhas"
+      description="Sua função não inclui o módulo Planilhas. Peça ao administrador da empresa para liberar o acesso na sua função." />;
+  } else if (estado === "carregando") {
+    corpo = (
+      <div className="pl-skel" aria-busy="true" aria-label="Carregando planilhas">
+        {[0, 1, 2].map((i) => <div key={i} className="pl-skel-pasta"><i /><i /><i /></div>)}
+      </div>
+    );
+  } else if (estado === "erro") {
+    corpo = (
+      <Nota tone="danger" title="Não conseguimos carregar suas planilhas">
+        Verifique a conexão e tente de novo. Nenhuma planilha foi alterada.{" "}
+        <Btn size="sm" onClick={() => trocaEstado("normal")}>Tentar de novo</Btn>
+      </Nota>
+    );
+  } else if (listaVis.length === 0 && pastasVis.length === 0) {
+    corpo = <Vazio variant="first" title="Nenhuma planilha ainda"
+      description={podeCriar
+        ? "Crie uma planilha em branco ou importe um arquivo .xlsx do Excel. Depois você pode organizar em pastas e compartilhar com o time."
+        : "Quando alguém compartilhar uma planilha com você, ela aparece aqui."}
+      action={podeCriar ? <span className="pl-h-acts">
+        <Btn variant="primary" onClick={() => setEditor({ sheet: null })}><IcPlus /> Criar primeira planilha</Btn>
+        <Btn onClick={() => setEditor({ sheet: null })}>Importar .xlsx</Btn>
+      </span> : undefined} />;
+  } else if (busca && totalVis === 0) {
+    corpo = <Vazio variant="no-results" title={`Nenhuma planilha com “${busca}”.`} description="A busca olha só o nome da planilha — não o conteúdo das células." />;
+  } else {
+    corpo = grupos.map((g) => {
+      const open = abertas.has(g.id) || (!!busca && g.sheets.length > 0);
+      if (busca && g.sheets.length === 0) return null;
+      return (
+        <section key={g.id} className={"pl-pasta" + (open ? " open" : "")}>
+          <div className="pl-pasta-h">
+            <button className="pl-pasta-t" onClick={() => toggle(g.id)} aria-expanded={open}>
+              <IcChev open={open} />
+              <span className="pl-pasta-ic" aria-hidden="true"><IcFolder /></span>
+              <b>{g.name}</b>
+              <span className="pl-pasta-n" aria-label={`${g.sheets.length} planilhas`}>{g.sheets.length}</span>
+            </button>
+            <span className="pl-pasta-acts">
+              {/* O Button do DS não repassa aria-label: o complemento vai como texto só para leitor de tela. */}
+              {podeCriar && <Btn size="sm" onClick={() => setEditor({ sheet: null, pasta: g.id === 0 ? null : g.name })}>
+                Criar aqui<span className="pl-sr"> — planilha nova em {g.name}</span></Btn>}
+              {podeCriar && g.id !== 0 && <Btn size="sm" onClick={() => setNovaPasta({ nome: g.name, id: g.id })}>
+                Renomear<span className="pl-sr"> a pasta {g.name}</span></Btn>}
+            </span>
+          </div>
+          {open && (
+            <ul className="pl-sheets">
+              {g.sheets.length === 0
+                ? <li className="pl-vazia">Pasta vazia{podeCriar ? " — crie a primeira planilha aqui." : "."}</li>
+                : g.sheets.map((s) => (
+                  <LinhaSheet key={s.id} s={s} pastas={pastas} busca={busca.trim()}
+                    onAbrir={() => setEditor({ sheet: s })}
+                    onCompartilhar={() => setShare({ s, users: [...s.shares.users], roles: [...s.shares.roles], todos: [...s.shares.todos] })}
+                    onMover={() => setMover({ s, destino: s.folder || "" })}
+                    onExcluir={() => setExcluir(s)} />
+                ))}
+            </ul>
+          )}
+        </section>
+      );
+    });
+  }
+  const temArvore = !semAcesso && estado !== "carregando" && estado !== "erro" && listaVis.length + pastasVis.length > 0;
 
   return (
     <div className="os-page pl-page" data-screen-label="Planilhas · Minhas planilhas">
       <div data-contract="cabecalho">
         {PageHeader
-          ? <PageHeader title="Planilhas" subtitle={`${lista.length} planilhas em ${pastas.length} pastas · ${minhas} criadas por você`} actions={acoes} />
+          ? <PageHeader title="Planilhas" subtitle={sub} actions={acoes} />
           : <header className="os-page-h"><div className="os-page-h-l"><h1>Planilhas</h1></div><div className="os-page-h-r">{acoes}</div></header>}
       </div>
 
-      {!podeCriar && (
+      {estado === "sem-criar" && (
         <div className="pl-nota">
-          <Nota tone="info" title="Você só tem acesso de leitura">
-            Sua função tem <code>access.spreadsheet</code> mas não <code>create.spreadsheet</code> — dá para abrir e editar o que
-            foi compartilhado com você, não para criar pasta ou planilha nova.
+          <Nota tone="info" title="Você não pode criar pastas nem planilhas">
+            Sua função permite abrir as planilhas compartilhadas com você, mas não criar pasta ou planilha nova. Para criar,
+            peça ao administrador da empresa para liberar essa permissão na sua função.
           </Nota>
         </div>
       )}
 
-      <div className="pl-toolbar">
-        <label className="pl-search">
-          <IcSearch />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar planilha por nome" aria-label="Buscar planilha" />
-        </label>
-        <div className="pl-toolbar-r">
-          <Btn size="sm" onClick={() => todas(true)}>Expandir tudo</Btn>
-          <Btn size="sm" onClick={() => todas(false)}>Recolher tudo</Btn>
+      {temArvore && (
+        <div className="pl-toolbar">
+          <label className="pl-search">
+            <IcSearch />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar planilha por nome" aria-label="Buscar planilha" />
+          </label>
+          <div className="pl-toolbar-r">
+            <Btn size="sm" onClick={() => todas(true)}>Expandir tudo</Btn>
+            <Btn size="sm" onClick={() => todas(false)}>Recolher tudo</Btn>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="pl-arvore" data-contract="arvore">
-        {busca && totalVis === 0 ? (
-          <Vazio variant="no-results" title={`Nenhuma planilha com “${busca}”.`} description="A busca olha só o nome da planilha — não o conteúdo das células." />
-        ) : grupos.map((g) => {
-          const open = abertas.has(g.id) || (!!busca && g.sheets.length > 0);
-          if (busca && g.sheets.length === 0) return null;
-          return (
-            <section key={g.id} className={"pl-pasta" + (open ? " open" : "")}>
-              <div className="pl-pasta-h">
-                <button className="pl-pasta-t" onClick={() => toggle(g.id)} aria-expanded={open}>
-                  <IcChev open={open} />
-                  <span className="pl-pasta-ic" aria-hidden="true"><IcFolder /></span>
-                  <b>{g.name}</b>
-                  <span className="pl-pasta-n">{g.sheets.length}</span>
-                </button>
-                <span className="pl-pasta-acts">
-                  {podeCriar && <Btn size="sm" onClick={() => setEditor({ sheet: null, folder: g.id })}>Criar aqui</Btn>}
-                  {podeCriar && g.id !== 0 && <Btn size="sm" onClick={() => setNovaPasta({ nome: g.name, id: g.id })}>Renomear</Btn>}
-                </span>
-              </div>
-              {open && (
-                <ul className="pl-sheets">
-                  {g.sheets.length === 0
-                    ? <li className="pl-vazia">Pasta vazia{podeCriar ? " — crie a primeira planilha aqui." : "."}</li>
-                    : g.sheets.map((s) => (
-                      <LinhaSheet key={s.id} s={s} pastas={pastas} busca={busca.trim()}
-                        onAbrir={() => setEditor({ sheet: s })}
-                        onCompartilhar={() => setShare({ s, users: [...s.shares.users], roles: [...s.shares.roles], todos: [...s.shares.todos] })}
-                        onMover={() => setMover({ s, destino: s.folder || "" })}
-                        onExcluir={() => setExcluir(s)} />
-                    ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      <div className="pl-arvore" data-contract="arvore">{corpo}</div>
 
-      <p className="pl-rodape">
-        Sem pasta é o grupo <code>folder_id = null</code> do módulo. Compartilhar, mover e excluir aparecem só para quem criou a
-        planilha — quem recebeu abre e edita, mas não redistribui.
-      </p>
+      {temArvore && (
+        <p className="pl-rodape">
+          “Sem pasta” reúne as planilhas que não estão em nenhuma pasta. Compartilhar, mover e excluir aparecem só para quem
+          criou a planilha — quem recebeu abre a planilha, mas não a redistribui.
+        </p>
+      )}
 
       <Toast texto={aviso} />
 
@@ -380,10 +499,11 @@ function PlanilhasPage({ view = "lista", permissao = "criar" }) {
         {mover && <>
           <p>Mover <b>{mover.s.name}</b> — hoje em {mover.s.folder ? pastas.find((p) => p.id === mover.s.folder).name : "Sem pasta"}.</p>
           <div className="pl-pick">
-            <span className="pl-pick-l">Pasta de destino</span>
-            <div className="pl-pick-opts">
+            <span className="pl-pick-l" id="pl-dest-l">Pasta de destino</span>
+            <div className="pl-pick-opts" role="radiogroup" aria-labelledby="pl-dest-l">
               {[...pastas, { id: 0, name: "Sem pasta" }].map((p) => (
                 <button key={p.id} type="button" className={"pl-chip" + (String(mover.destino) === String(p.id) ? " on" : "")}
+                  role="radio" aria-checked={String(mover.destino) === String(p.id)}
                   onClick={() => setMover((s) => ({ ...s, destino: p.id }))}>{p.name}</button>
               ))}
             </div>
@@ -402,11 +522,12 @@ function PlanilhasPage({ view = "lista", permissao = "criar" }) {
         }}>
         {share && <>
           <p className="pl-modal-alt">Quem recebe pode <b>abrir e editar</b> — o módulo não tem acesso somente-leitura.</p>
-          <MultiPick label="Usuários" opcoes={USUARIOS.filter((u) => u !== EU)} valor={share.users} vazio="Ninguém nominal."
+          <p className="pl-modal-alt">Só aparecem pessoas, funções e tarefas desta empresa — não dá para compartilhar com quem é de fora.</p>
+          <MultiPick id="pl-sh-u" label="Pessoas da empresa" opcoes={USUARIOS.filter((u) => u !== EU)} valor={share.users} vazio="Ninguém nominal."
             onChange={(v) => setShare((s) => ({ ...s, users: v }))} />
-          <MultiPick label="Funções" opcoes={FUNCOES} valor={share.roles} vazio="Nenhuma função — só quem for nomeado acima."
+          <MultiPick id="pl-sh-f" label="Funções" opcoes={FUNCOES} valor={share.roles} vazio="Nenhuma função — só quem for nomeado acima."
             onChange={(v) => setShare((s) => ({ ...s, roles: v }))} />
-          <MultiPick label="Tarefas" opcoes={TODOS_LISTA} valor={share.todos} vazio="Sem vínculo com tarefa."
+          <MultiPick id="pl-sh-t" label="Tarefas" opcoes={TODOS_LISTA} valor={share.todos} vazio="Sem vínculo com tarefa."
             onChange={(v) => setShare((s) => ({ ...s, todos: v }))} />
           <p className="pl-modal-alt">Vincular a uma tarefa deixa a planilha aberta para todos os envolvidos nela — o vínculo segue a tarefa, não a pessoa.</p>
         </>}
