@@ -140,6 +140,7 @@ jobs:
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
+            Modules/Essentials/Tests/Feature/HrmLicencaHistoricoPermissaoTest.php \
             Modules/Essentials/Tests/Feature/HrmLicencaTest.php \
             Modules/Essentials/Tests/Feature/HrmMenuRotaTest.php \
             Modules/Essentials/Tests/Feature/HrmMetasTest.php \
