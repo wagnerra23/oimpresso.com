@@ -92,7 +92,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
                 <small>Cor (hue)</small>
                 <input type="number" value={meta.hue} onChange={e => setMeta({...meta, hue: e.target.value})}
                        min="0" max="360" step="10"/>
-                <span className="kb-te-hue-preview" style={{ background: `oklch(0.55 0.13 ${meta.hue})` }}/>
+                <span className="kb-te-hue-preview" style={{ background: window.kbTone(meta.hue) }}/>
               </label>
             </div>
             <label>
@@ -113,7 +113,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
               {steps.map((step, i) => (
                 <div key={i} className={"kb-te-node" + (editingStep === i ? " editing" : "")}>
                   <div className="kb-te-node-h">
-                    <span className="kb-te-node-n" style={{ background: `oklch(0.94 0.06 ${meta.hue})`, color: `oklch(0.36 0.13 ${meta.hue})` }}>
+                    <span className="kb-te-node-n" style={{ background: window.kbToneSoft(meta.hue), color: window.kbToneText(meta.hue) }}>
                       {i + 1}
                     </span>
                     <input
@@ -151,8 +151,8 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
           {/* Preview da árvore */}
           <div className="kb-te-preview">
             <small>Preview</small>
-            <div className="kb-te-preview-card" style={{ borderLeftColor: `oklch(0.55 0.13 ${meta.hue})` }}>
-              <small style={{ color: `oklch(0.42 0.13 ${meta.hue})` }}>{meta.equip}</small>
+            <div className="kb-te-preview-card" style={{ borderLeftColor: window.kbTone(meta.hue) }}>
+              <small style={{ color: window.kbToneText(meta.hue) }}>{meta.equip}</small>
               <b>{meta.title || "Sem título"}</b>
               <p>Use quando {meta.when || "—"}.</p>
               <span className="kb-te-preview-n">{steps.length} pergunta{steps.length > 1 ? "s" : ""}</span>

@@ -449,6 +449,19 @@ function useKBDialog(onClose) {
 }
 window.useKBDialog = useKBDialog;
 
+// Cor por categoria/trilha/árvore = paleta categórica do DS (--av-c1..8), pelo matiz mais
+// próximo. Tons derivados por color-mix com --text/--surface: seguem o tema claro e o escuro.
+const KB_AV = [[255, 1], [145, 2], [60, 3], [25, 4], [280, 5], [165, 6], [320, 7], [200, 8]];
+function kbTone(hue) {
+  let best = 1, dist = 999;
+  for (const [h, n] of KB_AV) { const d = Math.min(Math.abs(h - hue), 360 - Math.abs(h - hue)); if (d < dist) { dist = d; best = n; } }
+  return "var(--av-c" + best + ")";
+}
+window.kbTone = kbTone;                                                                       // fio, borda, barra
+window.kbToneText = (h) => "color-mix(in oklch, " + kbTone(h) + " 62%, var(--text))";        // texto
+window.kbToneSoft = (h) => "color-mix(in oklch, " + kbTone(h) + " 14%, var(--surface))";     // fundo
+window.kbToneLine = (h) => "color-mix(in oklch, " + kbTone(h) + " 40%, var(--border))";      // contorno
+
 function articlesByCat(articles, catId) {
   if (catId === "all") return articles;
   return articles.filter(a => a.cat === catId);
@@ -809,13 +822,13 @@ FORMATO:
           <p>
             {stats.total} artigos · {stats.totalReads.toLocaleString("pt-BR")} leituras totais ·
             {" "}{stats.linkedOS} vínculos com OS
-            {stats.outdated > 0 && <> · <b style={{color: "oklch(0.50 0.16 25)"}}>{stats.outdated} desatualizados</b></>}
+            {stats.outdated > 0 && <> · <b style={{color: "var(--neg)"}}>{stats.outdated} desatualizados</b></>}
           </p>
         </div>
         <div className="os-page-h-r">
           <button className="os-btn ghost" onClick={() => setPathsOpen(true)}>Trilhas</button>
           <button className="os-btn ghost" onClick={() => setAiOpen(true)}>
-            <span style={{color:"oklch(0.55 0.13 240)", fontWeight: 700, marginRight: 4}}>✦</span>Perguntar ao KB
+            <span style={{color:"var(--accent)", fontWeight: 700, marginRight: 4}}>✦</span>Perguntar ao KB
           </button>
           <button className="os-btn ghost" onClick={() => setHealthOpen(true)}>Saúde do KB</button>
           <button className="os-btn ghost" onClick={() => { setTroubleOpen(true); setTroubleStep(0); setTroubleFix(null); }}>
@@ -906,11 +919,11 @@ FORMATO:
                         setSubFilter(null);
                         setActiveId(null);
                       }}
-                      style={active ? { borderLeftColor: `oklch(0.55 0.13 ${c.hue})` } : null}>
+                      style={active ? { borderLeftColor: kbTone(c.hue) } : null}>
                       {hasSub && (
                         <span className={"kb-side-caret" + (expanded ? " open" : "")}>›</span>
                       )}
-                      <span className="kb-side-dot" style={{ background: `oklch(0.62 0.13 ${c.hue})` }}/>
+                      <span className="kb-side-dot" style={{ background: kbTone(c.hue) }}/>
                       <span className="kb-side-l">{c.label}</span>
                       <span className="kb-side-n">{count}</span>
                     </button>
@@ -1070,10 +1083,10 @@ FORMATO:
                     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openArticle(a.id); setMobileView("reader"); } }}
                     onClick={() => { openArticle(a.id); setMobileView("reader"); }}>
                     <div className="kb-row-top">
-                      <span className="kb-cat-pill" style={{ '--kb-hue': cm.hue }}>
+                      <span className="kb-cat-pill" style={{ '--kb-tone': kbTone(cm.hue) }}>
                         {cm.label}
                       </span>
-                      {nm && <span className="kb-level" style={{ color: `oklch(0.50 0.13 ${nm.hue})` }}>{nm.label}</span>}
+                      {nm && <span className="kb-level" style={{ color: window.kbToneText(nm.hue) }}>{nm.label}</span>}
                       {a.equip && a.equip !== "—" && <span className="kb-equip">{a.equip}</span>}
                       {a.pinned && <span className="kb-pin">fixo</span>}
                       {isOutdated && <span className="kb-warn-pill">revisar</span>}
@@ -1261,10 +1274,9 @@ FORMATO:
           onClose={() => setHealthOpen(false)}/>
       )}
 
-      {conflict && (
-        <>
+      {conflict && <KBConflictDialog onClose={() => setConflict(null)}>
           <div className="kb-modal-back" onClick={() => setConflict(null)}/>
-          <div className="kb-modal kb-composer" role="alertdialog">
+          <div className="kb-modal kb-composer" role="alertdialog" aria-modal="true" aria-label="Conflito de versão">
             <header className="kb-modal-h">
               <div>
                 <small>Conflito de versão</small>
@@ -1280,8 +1292,8 @@ FORMATO:
               </div>
             </div>
           </div>
-        </>
-      )}
+        </KBConflictDialog>
+      }
 
       {toast && (
         <div className={"kb-toast" + (toast.tone === "bad" ? " bad" : "")} role="status">
@@ -1290,6 +1302,12 @@ FORMATO:
       )}
     </div>
   );
+}
+
+// Conflito de versão: só liga o hook de diálogo (foco, Tab, Esc) em volta do alertdialog.
+function KBConflictDialog({ onClose, children }) {
+  const ref = window.useKBDialog(onClose);
+  return <div ref={ref} style={{ display: "contents" }}>{children}</div>;
 }
 
 // Carregando: mesma silhueta da tela (KPIs + lista + leitor) com o Skeleton do DS.
@@ -1363,10 +1381,10 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
     <article className="kb-article" data-screen-label="02 Leitor de artigo">
       <header className="kb-art-h">
         <div className="kb-art-eyebrow">
-          <span className="kb-cat-pill" style={{ '--kb-hue': cm.hue }}>
+          <span className="kb-cat-pill" style={{ '--kb-tone': kbTone(cm.hue) }}>
             {cm.label}
           </span>
-          {nm && <span className="kb-level" style={{ color: `oklch(0.50 0.13 ${nm.hue})` }}>{nm.label}</span>}
+          {nm && <span className="kb-level" style={{ color: window.kbToneText(nm.hue) }}>{nm.label}</span>}
           {article.equip && article.equip !== "—" && <span className="kb-equip">{article.equip}</span>}
           {article.pinned && <span className="kb-pin">fixo</span>}
           {isOutdated && <span className="kb-warn-pill">precisa revisão</span>}
@@ -1406,7 +1424,7 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
       {summary && (
         <div className="kb-art-summary">
           <div className="kb-art-summary-h">
-            <span style={{color:"oklch(0.55 0.13 240)", fontWeight: 700}}>✦</span>
+            <span style={{color:"var(--accent)", fontWeight: 700}}>✦</span>
             <small>Resumo gerado por IA</small>
           </div>
           <div className="kb-ai-a" dangerouslySetInnerHTML={{__html: window.kbRenderMD ? window.kbRenderMD(summary) : summary}}/>
@@ -1466,14 +1484,14 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
           </button>
           {totalComments > 0 && (
             <span className="kb-comments-count">
-              <span style={{color:"oklch(0.55 0.13 240)", fontWeight:700}}>✎</span>
+              <span style={{color:"var(--accent)", fontWeight:700}}>✎</span>
               {totalComments} comentário{totalComments > 1 ? "s" : ""}
             </span>
           )}
         </div>
         <div className="kb-art-actions">
           <button className="os-btn ghost" onClick={onSummarize} disabled={summarizing}>
-            <span style={{color: summarizing ? "var(--text-mute)" : "oklch(0.55 0.13 240)", fontWeight: 700, marginRight: 4}}>✦</span>
+            <span style={{color: summarizing ? "var(--text-mute)" : "var(--accent)", fontWeight: 700, marginRight: 4}}>✦</span>
             {summarizing ? "Resumindo..." : (summary ? "Resumo já gerado" : "Resumir com IA")}
           </button>
           {window.kbPode() && <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>}
@@ -1547,7 +1565,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
                   className={"kb-palette-row" + (i === idx ? " active" : "")}
                   onMouseEnter={() => setIdx(i)}
                   onClick={() => onSelect(a.id)}>
-                  <span className="kb-palette-cat" style={{ background: `oklch(0.62 0.13 ${cm.hue})` }}/>
+                  <span className="kb-palette-cat" style={{ background: kbTone(cm.hue) }}/>
                   <div className="kb-palette-r">
                     <b>{a.title}</b>
                     <span>{cm.label} · {a.author} · {a.readTime} min</span>
@@ -1714,6 +1732,7 @@ function HealthPanel({ articles, onPick, onClose }) {
 
 // Seletor de OS: o usuário escolhe a OS (número ou cliente); entregues/canceladas ficam fora.
 function AttachOSDialog({ article, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [q, setQ] = useState("");
   const all = ((window.OS_DATA && window.OS_DATA.OS_LIST) || []).filter(o => !/entregue|cancel/.test(o.stage || ""));
   const linked = (article && article.osIds) || [];
@@ -1722,7 +1741,7 @@ function AttachOSDialog({ article, onPick, onClose }) {
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-composer" role="dialog">
+      <div className="kb-modal kb-composer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Escolha a OS">
         <header className="kb-modal-h">
           <div>
             <small>Anexar artigo</small>
