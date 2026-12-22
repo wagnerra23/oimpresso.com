@@ -4205,12 +4205,12 @@
 .fin-cowork .fin-conferido-toggle {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 12px 6px 6px; border-radius: 6px;
-  border: 1.5px solid oklch(0.78 0.10 145); background: oklch(0.97 0.04 145);
+  border: 1.5px solid color-mix(in oklab, var(--color-success) 45%, var(--surface)); background: color-mix(in oklab, var(--color-success) 12%, var(--surface));
   font-family: inherit; font-size: var(--fs-3); font-weight: 600;
-  color: oklch(0.32 0.13 145);
+  color: color-mix(in oklab, var(--color-success) 35%, var(--text));
   cursor: pointer; transition: all var(--t-1) var(--ease);
 }
-.fin-cowork .fin-conferido-toggle:hover { background: oklch(0.94 0.06 145); }
+.fin-cowork .fin-conferido-toggle:hover { background: color-mix(in oklab, var(--color-success) 20%, var(--surface)); }
 .fin-cowork .fin-conferido-toggle.on {
   background: oklch(0.55 0.13 145); color: white;
   border-color: oklch(0.55 0.13 145);
@@ -4218,8 +4218,8 @@
 .fin-cowork .fin-conferido-toggle .fin-conf-check {
   display: inline-grid; place-items: center;
   width: 22px; height: 22px; border-radius: 4px;
-  background: white; color: oklch(0.55 0.13 145);
-  border: 1.5px solid oklch(0.78 0.10 145);
+  background: var(--surface); color: oklch(0.55 0.13 145);
+  border: 1.5px solid color-mix(in oklab, var(--color-success) 45%, var(--surface));
   font-size: var(--fs-3); font-weight: 700;
 }
 .fin-cowork .fin-conferido-toggle.on .fin-conf-check {

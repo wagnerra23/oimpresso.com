@@ -755,10 +755,6 @@
   --fin-bg-soft:   oklch(0.30 0.008 240);
 }
 .dark [role="dialog"].fin-cowork .fin-ai-panel { background: none; }
-/* (4) "Conferir" no dark: as regras-donas pintam verde-claro cru, sem par escuro. */
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle { background: color-mix(in oklab, var(--pos) 18%, var(--surface)); border-color: color-mix(in oklab, var(--pos) 45%, var(--surface)); color: var(--text); }
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle:is(:hover, .on) { background: color-mix(in oklab, var(--pos) 32%, var(--surface)); }
-.dark [role="dialog"].fin-cowork .fin-conferido-toggle .fin-conf-check { background: var(--surface); border-color: var(--pos); color: var(--pos); }
 .fin-cowork .fin-curadoria .fin-footer-tips .spacer { flex: 1; }
 
 /* ─── Filtro por campo de data (paridade WR · 2026-06-03) ──────────────────
