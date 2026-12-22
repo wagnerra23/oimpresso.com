@@ -1,14 +1,17 @@
 // CobrancaDrawer.tsx — drawer lateral canon 2 modos (view / form)
 // Port literal pg-vendas-integration.jsx Cowork F1.5 — refator P0 (modal → drawer lateral).
-// ESC + scroll lock + focus trap (WCAG 2.1). ADR 0144 + ADR 0170.
+// Gaveta do DS (Sheet): foco preso, rolagem travada e Esc fechando só esta camada — ela abre por cima
+// da gaveta da venda. Cores por token, para valer nos temas claro e escuro. ADR 0144 + ADR 0170.
 // Onda 4d.5: wire-up emissão real via POST /sells/{id}/emitir-cobranca.
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { X, Check, RotateCw, ArrowRight, Copy } from 'lucide-react';
+import { Check, RotateCw, ArrowRight, Copy } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { Textarea } from '@/Components/ui/textarea';
 import { Stack } from '@/Components/layout';
 import { hojeLocal } from './visaoSalva';
@@ -56,7 +59,7 @@ function CodigoPagamento({ pixEmv, linhaDigitavel }: { pixEmv?: string | null; l
   return (
     <Stack gap={3} className="border border-border rounded-md p-3" data-testid="cobranca-codigo">
       {pixEmv && (
-        <Stack align="center" className="bg-card p-2">
+        <Stack align="center" className="bg-white p-2 rounded">
           <QRCode value={pixEmv} size={176} aria-label="QR code do Pix" />
         </Stack>
       )}
@@ -83,7 +86,6 @@ const TIPOS_LABEL: Record<string, string> = {
 };
 
 export default function CobrancaDrawer({ venda, state, onClose }: Props) {
-  const drawerRef = useRef<HTMLDivElement>(null);
   const isView = state.kind === 'paid' || state.kind === 'pending' || state.kind === 'overdue';
   const [tipo, setTipo] = useState(isView && state.cob ? state.cob.tipo : 'boleto');
   const [venc, setVenc] = useState(() => {
@@ -131,62 +133,41 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
     }
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    setTimeout(() => {
-      const focusable = drawerRef.current?.querySelector<HTMLElement>('button, input, select');
-      focusable?.focus();
-    }, 100);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
   const goToCobranca = () => {
     router.visit('/financeiro/cobranca');
     onClose();
   };
 
-  const drv = state.cob ? DRIVERS_INFO[state.cob.gateway] : null;
+  // Gateway fora da lista (Sicoob, Cora, Bradesco…) também mostra a cobrança e o código, com o nome que veio.
+  const gateway = state.cob?.gateway || 'Gateway';
+  const drv = DRIVERS_INFO[gateway] ?? { nome: gateway, sigla: gateway.slice(0, 2).toUpperCase(), bg: 'bg-stone-800' };
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Cobrança da venda">
-      <div className="absolute inset-0 bg-stone-900/30" />
-      <aside
-        ref={drawerRef}
-        className="relative w-[480px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col pg-shell-scope font-sans"
-        onClick={e => e.stopPropagation()}
-      >
-        <header className="px-5 py-3 border-b border-stone-200 flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">
-              {isView && state.cob ? `Cobrança #${state.cob.id}` : 'Nova cobrança'}
-            </div>
-            <div className="text-[15px] font-semibold mt-0.5 truncate">{venda.customer_name || 'Venda'}</div>
-            <p className="text-[11px] text-stone-500 mt-0.5">
-              Venda #{venda.id} · {(venda.final_total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-            </p>
+    <Sheet open onOpenChange={aberta => { if (!aberta) onClose(); }}>
+      <SheetContent side="right" className="w-full sm:max-w-[480px] gap-0 p-0">
+        <header className="px-5 py-3 pr-14 border-b border-border">
+          <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
+            {isView && state.cob ? `Cobrança #${state.cob.id}` : 'Nova cobrança'}
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-stone-100 inline-grid place-items-center text-stone-500" aria-label="Fechar (ESC)">
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <SheetTitle className="text-[15px] mt-0.5 truncate">
+            <span className="sr-only">Cobrança da venda: </span>{venda.customer_name || 'Venda'}
+          </SheetTitle>
+          <SheetDescription className="text-[11px] mt-0.5">
+            Venda #{venda.id} · {(venda.final_total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+          </SheetDescription>
         </header>
 
         <div className="flex-1 overflow-auto">
 
           {/* Resumo herdado da venda */}
-          <div className="border-b border-stone-200 bg-stone-50/40 p-4 grid grid-cols-2 gap-3 text-[12px]">
+          <div className="border-b border-border bg-muted/40 p-4 grid grid-cols-2 gap-3 text-[12px]">
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Pagador</div>
-              <div className="mt-0.5 font-medium text-stone-900">{venda.customer_name || '—'}</div>
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Pagador</div>
+              <div className="mt-0.5 font-medium text-foreground">{venda.customer_name || '—'}</div>
             </div>
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Valor</div>
-              <div className="mt-0.5 font-semibold text-[14px] tabular-nums text-stone-900">
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Valor</div>
+              <div className="mt-0.5 font-semibold text-[14px] tabular-nums text-foreground">
                 {((isView && state.cob ? state.cob.valor : venda.final_total) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </div>
             </div>
@@ -201,34 +182,34 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
           )}
 
           {/* VIEW: cobrança existente */}
-          {isView && state.cob && drv && (
+          {isView && state.cob && (
             <div className="p-4 space-y-3">
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-3">
+              <div className="bg-muted/50 border border-border rounded-md p-3">
                 <div className="flex items-center gap-2 text-[12px]">
                   <span className={`w-4 h-4 rounded-sm grid place-items-center text-white text-[8.5px] font-bold tracking-tight ${drv.bg}`}>
                     {drv.sigla}
                   </span>
-                  <strong className="text-stone-900">{drv.nome}</strong>
-                  <span className="text-stone-500">· {TIPOS_LABEL[state.cob.tipo] || state.cob.tipo}</span>
-                  <span className="ml-auto text-[10.5px] text-stone-500">
+                  <strong className="text-foreground">{drv.nome}</strong>
+                  <span className="text-muted-foreground">· {TIPOS_LABEL[state.cob.tipo] || state.cob.tipo}</span>
+                  <span className="ml-auto text-[10.5px] text-muted-foreground">
                     emitida {fmtDateBR(state.cob.emitida_em?.slice(0, 10) ?? null)}
                   </span>
                 </div>
 
                 {state.kind === 'paid' && state.cob.paga_em && (
-                  <div className="mt-2 pt-2 border-t border-stone-200 text-[11.5px] text-success flex items-center gap-1.5">
+                  <div className="mt-2 pt-2 border-t border-border text-[11.5px] text-success flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-success" />
                     Paga em {fmtDateBR(state.cob.paga_em.slice(0, 10))} — liquidação automática via webhook
                   </div>
                 )}
                 {state.kind === 'pending' && (
-                  <div className="mt-2 pt-2 border-t border-stone-200 text-[11.5px] text-blue-700 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                  <div className="mt-2 pt-2 border-t border-border text-[11.5px] text-info flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-info" />
                     Vence {fmtDateBR(state.cob.vencimento)} — aguardando pagamento
                   </div>
                 )}
                 {state.kind === 'overdue' && (
-                  <div className="mt-2 pt-2 border-t border-stone-200 text-[11.5px] text-destructive flex items-center gap-1.5">
+                  <div className="mt-2 pt-2 border-t border-border text-[11.5px] text-destructive flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-destructive" />
                     Vencida há {-daysFrom(state.cob.vencimento)}d — smart retry agendado
                   </div>
@@ -240,12 +221,9 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
               )}
 
               <div className="flex gap-2">
-                <button
-                  className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium rounded-md bg-stone-900 text-white hover:bg-stone-800"
-                  onClick={goToCobranca}
-                >
-                  Ver em /financeiro/cobrança <ArrowRight className="h-3 w-3" />
-                </button>
+                <Button type="button" size="sm" onClick={goToCobranca}>
+                  Ver em Financeiro › Cobrança <ArrowRight className="h-3 w-3" />
+                </Button>
               </div>
             </div>
           )}
@@ -261,7 +239,7 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
               )}
 
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-2">Tipo de cobrança</div>
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-2">Tipo de cobrança</div>
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { id: 'boleto',   label: 'Boleto' },
@@ -269,11 +247,11 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
                     { id: 'pix_recv', label: 'PIX Aut.', disabled: true, why: 'só pra assinaturas' },
                     { id: 'card',     label: 'Cartão' },
                   ].map(t => (
-                    <button key={t.id} disabled={t.disabled} onClick={() => !t.disabled && setTipo(t.id)} title={t.why || ''}
+                    <button key={t.id} type="button" aria-pressed={tipo === t.id} disabled={t.disabled} onClick={() => !t.disabled && setTipo(t.id)} title={t.why || ''}
                       className={`p-2.5 border rounded-md text-[11.5px] font-medium transition disabled:opacity-40 disabled:cursor-not-allowed ${
                         tipo === t.id
-                          ? 'border-stone-900 bg-stone-50 text-stone-900 font-semibold ring-2 ring-stone-900/10'
-                          : 'border-stone-200 text-stone-700 hover:border-stone-400 hover:bg-stone-50'
+                          ? 'border-primary bg-accent text-accent-foreground font-semibold ring-2 ring-primary/20'
+                          : 'border-border text-foreground hover:bg-muted'
                       }`}>
                       {t.label}
                     </button>
@@ -282,37 +260,36 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
               </div>
 
               <div>
-                <label className="block">
-                  <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-1">Vencimento</div>
-                  <input type="date" value={venc} onChange={e => setVenc(e.target.value)}
-                    className="w-full h-8 px-2 text-[12.5px] bg-white border border-stone-300 rounded text-stone-900" />
+                <label className="block" htmlFor="cobranca-vencimento">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-1">Vencimento</div>
+                  <Input id="cobranca-vencimento" type="date" value={venc} onChange={e => setVenc(e.target.value)} className="h-8 text-[12.5px]" />
                 </label>
               </div>
 
-              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
+              <div className="bg-muted/50 border border-border rounded p-3 text-[11px] text-foreground">
                 A cobrança leva o saldo em aberto da venda. Não é possível emitir outra enquanto esta estiver valendo.
               </div>
             </div>
           )}
         </div>
 
-        <footer className="border-t border-stone-200 p-3 flex items-center gap-2 bg-stone-50/60">
-          <button onClick={onClose} className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50">
-            Fechar (ESC)
-          </button>
+        <footer className="border-t border-border p-3 flex items-center gap-2 bg-muted/40">
+          <Button type="button" size="sm" variant="outline" onClick={onClose}>
+            Fechar (Esc)
+          </Button>
           <div className="flex-1" />
           {!isView && !emitida && (
-            <button onClick={emitir} disabled={submitting} className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium rounded-md bg-stone-900 text-white hover:bg-stone-800 disabled:opacity-50">
+            <Button type="button" size="sm" onClick={emitir} disabled={submitting}>
               <Check className="h-3 w-3" />{submitting ? 'Emitindo…' : 'Emitir cobrança'}
-            </button>
+            </Button>
           )}
           {state.kind === 'error' && !emitida && (
-            <button onClick={emitir} disabled={submitting} className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium rounded-md bg-stone-900 text-white hover:bg-stone-800 disabled:opacity-50">
+            <Button type="button" size="sm" onClick={emitir} disabled={submitting}>
               <RotateCw className="h-3 w-3" />{submitting ? 'Reemitindo…' : 'Reemitir'}
-            </button>
+            </Button>
           )}
         </footer>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
