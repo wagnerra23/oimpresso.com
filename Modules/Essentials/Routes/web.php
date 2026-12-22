@@ -3,7 +3,9 @@
 // use App\Http\Controllers\Modules;
 // use Illuminate\Support\Facades\Route;
 
-Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu')->group(function () {
+// CheckUserLogin (stack canônica): usuário sem login (allow_login=0) ou que não é `user` não entra
+// no HRM nem no Essentials, como no resto do app (auditoria Essentials 2026-12-22, D15).
+Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin')->group(function () {
     Route::prefix('essentials')->group(function () {
         Route::get('/dashboard', [Modules\Essentials\Http\Controllers\DashboardController::class, 'essentialsDashboard']);
         Route::post('/install', [Modules\Essentials\Http\Controllers\InstallController::class, 'index']);
