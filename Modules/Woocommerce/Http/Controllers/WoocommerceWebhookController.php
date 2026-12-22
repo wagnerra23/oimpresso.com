@@ -184,9 +184,19 @@ class WoocommerceWebhookController extends Controller
                 ]);
 
                 $transaction = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id)
+                                ->where('woocommerce_order_id', $order_data->id ?? null)
                                 ->with('sell_lines')
                                 ->first();
+
+                // Pedido que nunca virou venda aqui (ou já foi tratado): nada a desfazer.
+                if (empty($transaction)) {
+                    \Log::info('[woocommerce.webhook.order_deleted] pedido sem venda', [
+                        'business_id' => $business_id,
+                        'order_id'    => $order_data->id ?? null,
+                    ]);
+
+                    return;
+                }
 
                 $log_data[] = $transaction->invoice_no;
 
@@ -197,16 +207,21 @@ class WoocommerceWebhookController extends Controller
                     $transaction->status = 'draft';
                     $transaction->save();
 
-                    $input['location_id'] = $transaction->location_id;
+                    // Uma entrada por linha da venda: adjustProductStockForInvoice itera
+                    // $input['products'] como LISTA de linhas (antes cada linha sobrescrevia
+                    // a anterior com escalares e o estoque não voltava).
+                    $input = ['location_id' => $transaction->location_id, 'products' => []];
                     foreach ($transaction->sell_lines as $sell_line) {
-                        $input['products']['transaction_sell_lines_id'] = $sell_line->id;
-                        $input['products']['product_id'] = $sell_line->product_id;
-                        $input['products']['variation_id'] = $sell_line->variation_id;
-                        $input['products']['quantity'] = $sell_line->quantity;
+                        $input['products'][] = [
+                            'transaction_sell_lines_id' => $sell_line->id,
+                            'product_id' => $sell_line->product_id,
+                            'variation_id' => $sell_line->variation_id,
+                            'quantity' => $sell_line->quantity,
+                        ];
                     }
 
-                    //Update product stock
-                    $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
+                    // Quantidade vem do banco (número), não de formulário: sem num_uf.
+                    $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input, false);
 
                     $business = ['id' => $business_id,
                         'accounting_method' => $business->accounting_method,
