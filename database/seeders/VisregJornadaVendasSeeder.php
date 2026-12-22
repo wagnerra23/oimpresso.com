@@ -130,11 +130,13 @@ class VisregJornadaVendasSeeder extends Seeder
             ]);
         $antes = array_sum(array_map(fn (array $i) => $i['preco'] * $i['vendidas'], $itens));
         $total = round($antes * 0.9, 2);
+        // Sempre hoje: a lista abre em "Hoje", e 5 minutos atrás, logo depois da meia-noite, já é ontem.
+        $quando = max(now()->subMinutes(5), now()->startOfDay())->toDateTimeString();
         // Pelo Model: os observers do Financeiro reagem como numa venda de verdade.
         $venda = Transaction::create([
             'business_id' => self::BIZ, 'location_id' => self::BIZ, 'type' => 'sell', 'status' => 'final',
             'payment_status' => 'due', 'contact_id' => $clienteId, 'invoice_no' => self::VENDA,
-            'transaction_date' => now()->subMinutes(5)->toDateTimeString(), 'total_before_tax' => $antes,
+            'transaction_date' => $quando, 'total_before_tax' => $antes,
             'discount_type' => 'percentage', 'discount_amount' => 10, 'tax_amount' => 0, 'final_total' => $total,
             'is_direct_sale' => 1, 'exchange_rate' => 1, 'created_by' => self::USER,
         ]);
@@ -151,7 +153,7 @@ class VisregJornadaVendasSeeder extends Seeder
         }
         TransactionPayment::create([
             'transaction_id' => $venda->id, 'business_id' => self::BIZ, 'amount' => $total, 'method' => 'cash',
-            'paid_on' => now()->subMinutes(5)->toDateTimeString(), 'created_by' => self::USER, 'payment_for' => $clienteId,
+            'paid_on' => $quando, 'created_by' => self::USER, 'payment_for' => $clienteId,
             'payment_ref_no' => 'UX98-PG-TROCA',
         ]);
         $venda->payment_status = 'paid';
