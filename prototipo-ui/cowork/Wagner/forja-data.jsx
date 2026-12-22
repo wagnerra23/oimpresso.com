@@ -15,13 +15,13 @@ const FORJA_ACTORS = {
 
 // ─── 7 fases (PROTOCOL.md §2) — cada fase tem DONO, o que FAZ e o que DESTRAVA a saída ───
 const FORJA_PHASES = [
-  { id: "F0",   label: "Brief",      hue: 250, owner: "W",  faz: "você escreve o pedido",             sai: "brief aceito → agente assume" },
-  { id: "F1",   label: "Design",     hue: 295, owner: "CC", faz: "protótipo visual no Cowork",        sai: "handoff + ✓ lido @main" },
-  { id: "F1.5", label: "Critique",   hue: 270, owner: "CD", faz: "avaliação heurística do design",    sai: "score ≥ 80" },
-  { id: "F2",   label: "Screenshot", hue: 60,  owner: "W2", faz: "VOCÊ aprova o visual",              sai: "seu aprovo (gate F2)" },
-  { id: "F3",   label: "Code",       hue: 195, owner: "CL", faz: "implementação Inertia/React real",  sai: "PR aberto + gates verdes" },
-  { id: "F3.5", label: "A11y",       hue: 150, owner: "CA", faz: "acessibilidade WCAG 2.1 AA",        sai: "a11y verde" },
-  { id: "F4",   label: "Merge",      hue: 145, owner: "W2", faz: "VOCÊ funde o PR",                   sai: "merge → entra no changelog" },
+  { id: "F0",   label: "Pedido",      hue: 250, owner: "W",  faz: "você escreve o pedido", sai: "pedido aceito" },
+  { id: "F1",   label: "Desenho",     hue: 295, owner: "CC", faz: "o Claude desenha a tela", sai: "desenho pronto" },
+  { id: "F1.5", label: "Revisão",   hue: 270, owner: "CD", faz: "o desenho é conferido", sai: "nota 80 ou mais" },
+  { id: "F2",   label: "Aprovar", hue: 60,  owner: "W2", faz: "você aprova o desenho", sai: "sua aprovação" },
+  { id: "F3",   label: "Fazer",       hue: 195, owner: "CL", faz: "a tela é feita no sistema", sai: "testes certos" },
+  { id: "F3.5", label: "Leitura",       hue: 150, owner: "CA", faz: "leitura e uso sem mouse", sai: "leitura certa" },
+  { id: "F4",   label: "Publicar",      hue: 145, owner: "W2", faz: "você libera para publicar", sai: "aparece em Entregas" },
 ];
 
 // ─── Status de execução (canon taskTokens.ts @main: dot Stripe, ativos primeiro) ───
