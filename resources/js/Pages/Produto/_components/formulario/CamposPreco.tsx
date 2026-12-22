@@ -18,10 +18,14 @@ interface Props {
   aliquota: number;
   /** Margem mínima da empresa em % (UC-FLX-35, Fluxos). Null = regra desligada, sem aviso. */
   margemMinima?: number | null;
+  /** UC-PCAD-38: o erro do servidor no preço de compra. */
+  erroCompra?: string;
 }
 
-export function CamposPreco({ valor, mudar, aliquota, margemMinima }: Props) {
+export function CamposPreco({ valor, mudar, aliquota, margemMinima, erroCompra }: Props) {
   const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
+  // UC-PCAD-38: custo negativo é recusado pelo servidor; a tela avisa antes de salvar.
+  const erroDaCompra = erroCompra ?? (valor.compra < 0 ? 'O preço de compra não pode ser negativo.' : undefined);
 
   return (
     <Grid cols={5} gap={4} className="col-span-full" role="group" aria-label="Preço do produto">
@@ -33,7 +37,14 @@ export function CamposPreco({ valor, mudar, aliquota, margemMinima }: Props) {
           onChange={(n) => mudar(mudarCompra(valor, n))}
           precision={CASAS_PRECO}
           className="text-right"
+          aria-invalid={erroDaCompra ? true : undefined}
+          aria-describedby={erroDaCompra ? 'single_dpp-erro' : undefined}
         />
+        {erroDaCompra && (
+          <p id="single_dpp-erro" data-testid="erro-compra" className="text-[12px] text-destructive mt-1">
+            {erroDaCompra}
+          </p>
+        )}
       </div>
       <div>
         <Label htmlFor="single_dpp_inc_tax">Compra com imposto</Label>

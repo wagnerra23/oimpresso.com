@@ -2732,6 +2732,41 @@ class ProductController extends Controller
     }
 
     /**
+     * Campos de preço de compra que o store() e o update() passam ao `num_uf`.
+     *
+     * @var list<string>
+     */
+    protected const CUSTOS_DO_PRODUTO = [
+        'single_dpp',
+        'single_dpp_inc_tax',
+        'item_level_purchase_price_total',
+        'purchase_price_inc_tax',
+    ];
+
+    /**
+     * UC-PCAD-38: preço de compra negativo é recusado. O `num_uf` lê "-5,00" como -5 e o produto
+     * nascia com custo negativo. Lê pelo próprio `num_uf`, para recusar exatamente o que seria
+     * gravado. Zero e vazio continuam valendo. A venda e o % de lucro não entram: lucro negativo é
+     * vender abaixo do custo, que existe. Fora do `try`, como os outros.
+     */
+    protected function recusarCustoNegativo(Request $request): void
+    {
+        $erros = [];
+        foreach (self::CUSTOS_DO_PRODUTO as $campo) {
+            $valor = $request->input($campo);
+            if ($valor === null || $valor === '' || is_array($valor)) {
+                continue;
+            }
+            if ((float) $this->productUtil->num_uf($valor) < 0) {
+                $erros[$campo] = 'O preço de compra não pode ser negativo.';
+            }
+        }
+        if ($erros !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
      * O que o store() e o update() gravam da política de preço. A margem alvo só fica com a política
      * `margem`; nas outras volta a nula, porque a tela nem mostra o campo.
      *
@@ -2816,6 +2851,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, (int) $uc_pcad_05_bid);
         $this->validarPoliticaDePreco($request);
+        $this->recusarCustoNegativo($request);
         $this->validarSkuDigitado($request, (int) $uc_pcad_05_bid);
 
         try {
@@ -3379,6 +3415,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, (int) $business_id, (int) $id);
         $this->validarPoliticaDePreco($request);
+        $this->recusarCustoNegativo($request);
         // UC-PCAD-34: só confere o SKU que mudou. Um SKU repetido que já estava gravado não impede
         // de editar o resto do produto.
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {

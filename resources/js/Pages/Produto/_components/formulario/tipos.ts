@@ -134,7 +134,8 @@ export type ErrosProduto = Partial<
     | 'altura_cm'
     | 'comprimento_cm'
     | 'politica_preco'
-    | 'margem_alvo_pct',
+    | 'margem_alvo_pct'
+    | 'single_dpp',
     string
   >
 >;

@@ -113,7 +113,7 @@ export function ProdutoFormulario({
         definir={definir}
         opcoes={opcoes}
         tipoAtual={tipoAtual}
-        preco={preco}
+        preco={preco ? { ...preco, erroCompra: errors.single_dpp } : undefined}
         grade={grade}
         gradeGravada={gradeGravada}
         metodoCusto={metodoCusto}

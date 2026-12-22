@@ -66,6 +66,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
+| UC-PCAD-38 | Preço de compra negativo é recusado no Novo e no Editar, com o aviso no campo "Compra sem imposto" (a tela avisa ao digitar e mostra o erro do servidor); zero continua valendo; venda e % de lucro ficam de fora | must | `CU-PROD-01.4` · REGRA MESTRE de valor | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest) · `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local, Pest aguarda a lane |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -321,6 +322,17 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 >
 > Enquanto não decide, o `UC-PCAD-04` defende o que **é** testável (o endpoint parseia pt-BR sem
 > inflar) e este § guarda o que **não é**. Não é esquecimento; é a fila.
+
+---
+
+## UC-PCAD-38 · Custo negativo é recusado · `must`
+- **Persona:** quem digita o custo com o sinal de menos sem querer. Antes o produto nascia com custo −5,00 e o lucro saía distorcido; o salvar não reclamava.
+- **Aceite:** Dado o Novo ou o Editar produto · Quando a compra fica negativa · Então o campo "Compra sem imposto" mostra "O preço de compra não pode ser negativo." já ao digitar · E se o envio chegar ao servidor com `single_dpp = "-5,00"` ele é recusado com o mesmo erro no campo e nada é gravado · E compra 0 continua valendo, sem aviso.
+- **Teste:** `CadastroProdutoContratoTest` (recusa e controle com 0 e 10) · `ProdutoEditContratoTest` (o custo gravado não muda) · [`produto-preco.test.tsx`](../../../../tests/js/produto-preco.test.tsx) (aviso ao digitar, erro do servidor no campo e o controle com zero).
+- **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (`recusarCustoNegativo`, compra do produto simples e do combo) e lê pelo próprio `num_uf`. O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
+- **Fora:** venda e % de lucro negativos (lucro negativo é vender abaixo do custo, que existe) e o custo por linha do produto variável.
+- **Mordida (2026-12-22):** sem a mudança no `CamposPreco.tsx`, os 2 casos de aviso ficam vermelhos.
+- **Status: 🧪** — Vitest verde local (86 testes em 5 arquivos do formulário); Pest aguarda a lane `PHP / Pest (Estoque · MySQL)`.
 
 ---
 

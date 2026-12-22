@@ -35,7 +35,7 @@ interface Props {
   /** Editar: o rótulo do tipo, que não muda depois de criado. */
   tipoAtual?: string;
   /** Produto simples: o preço. Sem ele (variável, composto) o card não mostra preço. */
-  preco?: { valor: PrecoSimples; mudar: (p: PrecoSimples) => void; aliquota: number; margemMinima?: number | null };
+  preco?: { valor: PrecoSimples; mudar: (p: PrecoSimples) => void; aliquota: number; margemMinima?: number | null; erroCompra?: string };
   /** UC-PCAD-32: a grade do produto variável no Novo. */
   grade?: { valor: Grade; mudar: (g: Grade) => void; aliquota: number; margemPadrao: number; erro?: string };
   /** UC-PEDIT-32: a grade do produto variável no Editar (as variações gravadas). */
@@ -235,7 +235,7 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
           </div>
         )}
         {preco && (
-          <CamposPreco valor={preco.valor} mudar={preco.mudar} aliquota={preco.aliquota} margemMinima={preco.margemMinima} />
+          <CamposPreco valor={preco.valor} mudar={preco.mudar} aliquota={preco.aliquota} margemMinima={preco.margemMinima} erroCompra={preco.erroCompra} />
         )}
         {grade && (
           <BlocoGrade

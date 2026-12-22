@@ -8,6 +8,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 
 const enviado: { payload: Record<string, unknown> | null } = { payload: null }
+// Erros que o servidor devolveu (UC-PCAD-38). Vazio nos outros casos.
+const erroDoServidor: { atual: Record<string, string> } = { atual: {} }
 
 vi.mock('@inertiajs/react', async () => {
   const React = await import('react')
@@ -28,7 +30,7 @@ vi.mock('@inertiajs/react', async () => {
           enviado.payload = transformar.current(data)
         },
         processing: false,
-        errors: {},
+        errors: erroDoServidor.atual,
       }
     },
   }
@@ -143,5 +145,39 @@ describe('UC-PCAD-09 · Novo produto — o preço sai da tela', () => {
       single_dsp: '125',
       single_dsp_inc_tax: '125',
     })
+  })
+})
+
+// UC-PCAD-38 (Create.casos.md): custo negativo é recusado pelo servidor e a tela avisa no campo.
+describe('UC-PCAD-38 · custo negativo', () => {
+  it('UC-PCAD-38 · digitar compra negativa mostra o aviso no campo', () => {
+    erroDoServidor.atual = {}
+    render(<ProdutoCreate {...props} />)
+    expect(screen.queryByTestId('erro-compra')).toBeNull()
+
+    const compra = screen.getByLabelText('Compra sem imposto')
+    fireEvent.focus(compra)
+    fireEvent.change(compra, { target: { value: '-5' } })
+    fireEvent.blur(compra)
+
+    expect(screen.getByTestId('erro-compra').textContent).toBe('O preço de compra não pode ser negativo.')
+    expect(compra.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('UC-PCAD-38 · o erro que o servidor devolve no single_dpp aparece no campo de compra', () => {
+    erroDoServidor.atual = { single_dpp: 'O preço de compra não pode ser negativo.' }
+    render(<ProdutoCreate {...props} />)
+    expect(screen.getByTestId('erro-compra').textContent).toBe('O preço de compra não pode ser negativo.')
+    erroDoServidor.atual = {}
+  })
+
+  it('UC-PCAD-38 · controle: compra zero não avisa', () => {
+    erroDoServidor.atual = {}
+    render(<ProdutoCreate {...props} />)
+    const compra = screen.getByLabelText('Compra sem imposto')
+    fireEvent.focus(compra)
+    fireEvent.change(compra, { target: { value: '0' } })
+    fireEvent.blur(compra)
+    expect(screen.queryByTestId('erro-compra')).toBeNull()
   })
 })

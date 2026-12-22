@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06 (Create.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06, UC-PCAD-38 (Create.casos.md) - G-2 rastreabilidade caso-teste.
 // UC-PCAD-02/03 removidos (gaps de paridade, não bugs) · UC-PCAD-05 no backlog (achado Tier 0, US própria) — correção [F] 2026-07-17.
 
 use App\User;
@@ -209,6 +209,33 @@ it('UC-PCAD-05 · category_id de outro business não vincula', function () {
     // O produto NÃO pode nascer carimbado com a categoria alheia — o guard recusa o FK.
     $vazou = DB::table('products')->where('category_id', $catAlheiaId)->count();
     expect($vazou)->toBe(0, 'store() gravou category_id de outro business (vazamento Tier 0).');
+});
+
+// =============================================================================
+// UC-PCAD-38 — custo negativo é recusado. O `num_uf` lê "-5,00" como -5 e o produto nascia com
+//   custo negativo. Venda e % de lucro ficam de fora: lucro negativo é vender abaixo do custo.
+// =============================================================================
+
+it('UC-PCAD-38 · custo -5,00 é recusado e o produto não nasce', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '-5,00', 'single_dsp' => '10,00']);
+
+    $this->post('/products', $payload)->assertSessionHasErrors('single_dpp');
+
+    expect(produtoPorNome($payload['name'], $bizId))->toBeNull('Gravou o produto com custo negativo.');
+});
+
+it('UC-PCAD-38 · controle: custo zero com venda 10 grava 0 e 10', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '0,00', 'single_dsp' => '10,00']);
+
+    $this->post('/products', $payload)->assertSessionHasNoErrors();
+
+    $produto = produtoPorNome($payload['name'], $bizId);
+    expect($produto)->not->toBeNull('O produto com custo zero não nasceu.');
+    $variacao = variacaoDoProduto((int) $produto->id);
+    expect((float) $variacao->default_purchase_price)->toEqualWithDelta(0.0, 0.001);
+    expect((float) $variacao->default_sell_price)->toEqualWithDelta(10.0, 0.001);
 });
 
 // =============================================================================

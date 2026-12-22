@@ -324,3 +324,25 @@ it('UC-PEDIT-04 · custo fracionário com ponto NÃO infla ×100k no update', fu
         . 'agora pelo endpoint de EDIÇÃO. Correção é decisão [W], não deste teste.'
     );
 });
+
+// UC-PCAD-38 no Editar: custo negativo é recusado e o custo gravado não muda.
+it('UC-PCAD-38 · editar com custo -5,00 é recusado e o custo gravado fica como estava', function () {
+    $bizId = (int) $this->business->id;
+    $p = EstoqueFixture::singleProduct($bizId);
+    $produto = \App\Product::findOrFail($p->productId);
+    $antes = \Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_purchase_price');
+
+    $payload = peditPayloadBase($produto, [
+        'single_variation_id' => $p->variationId(0),
+        'single_dpp' => '-5,00',
+        'single_dpp_inc_tax' => '-5,00',
+        'profit_percent' => '0',
+        'single_dsp' => '10,00',
+        'single_dsp_inc_tax' => '10,00',
+    ]);
+    $this->put("/products/{$p->productId}", $payload)->assertSessionHasErrors('single_dpp');
+
+    expect(\App\Product::findOrFail($p->productId)->name)->toBe($produto->name, 'O editar gravou mesmo com o custo recusado.');
+    expect(\Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_purchase_price'))
+        ->toEqual($antes, 'O custo mudou depois de um envio recusado.');
+});
