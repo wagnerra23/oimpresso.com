@@ -124,11 +124,9 @@ const CFG = {
 };
 
 // ── Achados da leitura do main (viram aviso na tela, não decoração) ──
+// A2/A3 (validação e limite da licença) e A4 (exclusão de tipo) saíram: corrigidos no main por #6797 e #6789.
 const ACHADOS = [
   { id:"A1", tom:"danger", t:"A tradução PT do módulo está quebrada na cara do cliente", d:"Resources/lang/pt/lang.php traduz leave como “Sair”, all_leaves como “Todas as folhas”, attendance como “Comparecimento” e holidays como “Férias”. A tela do balcão mostra isso hoje. Esta reconstrução usa o vocabulário certo (licença · presença · feriado) e o F3 precisa corrigir as chaves." },
-  { id:"A2", tom:"danger", t:"Pedir licença não valida nada", d:"EssentialsLeaveController::store lê essentials_leave_type_id, start_date, end_date e reason cru — sem FormRequest. Fim antes do início passa, tipo de outro negócio passa, período vazio passa." },
-  { id:"A3", tom:"warn",   t:"max_leave_count do tipo não é aplicado", d:"O limite existe no cadastro e aparece no resumo, mas nada bloqueia a 31ª diária de férias: a checagem não existe no store." },
-  { id:"A4", tom:"warn",   t:"Turno e tipo de licença não têm exclusão", d:"ShiftController::destroy e EssentialsLeaveTypeController::destroy estão vazios — o registro fica pra sempre. A tela reflete isso: só editar." },
   { id:"A5", tom:"warn",   t:"Meta de venda aceita faixas sobrepostas", d:"saveSalesTarget grava faixa a faixa sem comparar; a consulta usa target_start<=venda<=target_end e pega a primeira — duas faixas sobrepostas viram comissão indeterminada." },
   { id:"A6", tom:"info",   t:"Presença aqui não é o ponto legal", d:"Este é o clock-in/out web do Essentials (IP + geolocalização opcional). O ponto sob a Portaria MTP 671/2021 é o módulo Ponto WR2 — os dois convivem e não se conversam hoje." },
   { id:"A7", tom:"info",   t:"Importar presença insere sem conferir duplicidade", d:"importAttendance valida e-mail e turno linha a linha, mas o insert final não usa a mesma checagem de sobreposição do validateClockInClockOut." },

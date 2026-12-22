@@ -266,7 +266,6 @@ function Licencas({ lic, setLic }) {
           desc={q ? "A busca cobre referência, colaborador e tipo." : "Ajuste situação e tipo, ou registre o primeiro pedido."}
           acao={<button className="os-btn ghost" onClick={() => { setQ(""); setFSt("all"); setFTipo("all"); }}>Limpar busca e filtros</button>}/>}
 
-        <p className="hrm-card-sub" style={{ marginTop:10 }}>Pedir licença hoje <b>não valida nada</b> no servidor: fim antes do início passa, e o limite do tipo não é conferido (achados A2 e A3). O formulário desta tela recusa os dois.</p>
       </>}
 
       {subview === "saldo" && <>
@@ -288,8 +287,8 @@ function Licencas({ lic, setLic }) {
       </>}
 
       {subview === "tipos" && <>
-        <Nota tone="warn" title="Tipo de licença não pode ser excluído">
-          <code>EssentialsLeaveTypeController::destroy</code> está vazio — o cadastro só cresce. O limite é <b>informativo</b>: nada bloqueia o pedido que passa dele.
+        <Nota tone="info" title="Tipo em uso não pode ser excluído">
+          Tipo com licença registrada fica: o servidor recusa a exclusão e diz por quê. O limite do tipo é conferido no pedido — o que passa dele é recusado.
         </Nota>
         <div className="hrm-toolbar"><span className="usr-count">{tipos.length} tipos</span><span className="hrm-spacer"></span><button className="os-btn primary" disabled={!A.pode("gerir_licenca") || A.demo} onClick={() => setFormTipo({})}>Novo tipo</button></div>
         {tipos.length ? <div className="os-table-wrap"><table className="os-table">
