@@ -142,6 +142,7 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/LocalVerbaTipoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
