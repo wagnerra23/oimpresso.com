@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
 last_run: "2026-12-22"
-last_run_ci: "PR de 2026-12-22 (preço ao salvar sem mexer, UC-PBULK-09): no CT 100 os 13 testes do ProdutoBulkEditPrecoTest passaram, todos vermelhos antes da correção; ProdutoBulkEditRecusaTest (14) e ProdutoBulkEditContratoTest (6) seguem verdes; 5 testes de tela no Vitest. O CI deste PR é a prova que vale."
+last_run_ci: "PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
 ---
 
 # Casos de Uso & Aceite — Edição em massa de produtos
@@ -67,6 +67,8 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 | UC-PBULK-06 | Preço em pt-BR (`"1.234,56"`) persiste 1234.56 — sem inflar | must `[V0]` | `CU-PROD-06`.3 + `AR-PROD-006/008` + REGRA MESTRE | `ProdutoBulkEditContratoTest` | 🧪 (verde esperado) |
 | UC-PBULK-07 | O lote recusa vínculo com cadastro de outra empresa e nada grava | must `[T0]` `[V0]` | ADR 0093 · `CU-PROD-10`.1 · `CU-PROD-06`.4 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | UC-PBULK-09 | Só o preço que a pessoa mexeu muda; salvar sem mexer não altera nada | must `[V0]` | REGRA MESTRE de valor · `AR-PROD-007` | `ProdutoBulkEditPrecoTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-10 | Na tela Blade, salvar sem mexer mantém as quatro casas do preço | must `[V0]` | REGRA MESTRE de valor | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-11 | Na tela Blade, tabela sem preço continua sem preço | must `[V0]` | REGRA MESTRE de valor · `UC-PTAB-01` | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | UC-PBULK-08 | O lote recusa preço negativo e nada grava | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-06`.3 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 
 > 🧪 **e não ✅/❌**: eu não rodo teste (CT 100 · [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
@@ -285,17 +287,40 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 
 ---
 
+## UC-PBULK-10 · Na tela Blade, salvar sem mexer mantém as quatro casas · `must` `[V0]`
+
+- **Aceite:** *Dado* preços gravados com quatro casas, que a tela mostra com duas · *Quando* a pessoa salva sem
+  mexer, uma ou mais vezes · *Então* tudo fica como estava, inclusive o preço da tabela de preço. Campo que volta
+  igual ao mostrado não foi mexido; um centavo de diferença já é mudança e fica gravado.
+- **Teste:** [`ProdutoBulkEditBladePrecoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditBladePrecoTest.php),
+  que abre a tela e devolve o formulário como o navegador.
+- **Medido antes da correção (CT 100, 2026-12-22):** 33,3333 virava 33,33 e 36,6666 virava 36,67.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-11 · Na tela Blade, tabela sem preço continua sem preço · `must` `[V0]`
+
+- **Aceite:** *Dado* um produto sem preço numa tabela de preço, que a tela mostra como 0 · *Quando* o lote é salvo
+  com 0 ou vazio nesse campo · *Então* nenhum preço é criado e a venda por essa tabela segue usando o preço normal.
+  Preço digitado é gravado. Preço que já existe pode mudar, inclusive para zero.
+- **Teste:** [`ProdutoBulkEditBladePrecoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditBladePrecoTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** salvar sem mexer gravava `0,0000`, e `getVariationGroupPrice`
+  passava a devolver esse zero para o PDV.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = **órfão** = violação no `casos-gate` (e trava o
 > merge de quem for atendê-lo). Contrato em **1 fonte só** ou achado sem âncora fica aqui, como
 > prosa visível.
 
-- **[BACKLOG] `[V0]` A tela Blade cria preço zero na tabela de preço** — medido no CT 100 em 2026-12-22: salvar
-  sem mexer grava `0,0000` para cada tabela de preço em que o produto não tinha preço, e `getVariationGroupPrice`
-  passa a devolver esse zero. É a tela que o operador abre hoje (fato 1). Muda valor: decisão [W].
-- **[BACKLOG] `[V0]` A tela Blade arredonda o preço ao salvar sem mexer** — medido no mesmo dia: 33,3333 vira
-  33,33 e 36,6666 vira 36,67. Na segunda vez não muda mais. Decisão [W].
+- **[BACKLOG] `[V0]` Preço zero já gravado em tabela de preço** — a correção do UC-PBULK-11 não desfaz as linhas
+  `0,0000` que a tela Blade criou antes, e ninguém mediu quantas existem. Conferir e limpar é decisão [W].
+- **[BACKLOG] `[V0]` A tela Tabelas de preço também grava zero** — `add-selling-prices` (Blade) mostra 0 em tabela
+  sem preço e o `saveSellingPrices` grava o que vier. Lido no código em 2026-12-22, não medido.
 - ~~**[BACKLOG] O destino do submit da tela não existe**~~ — **DECIDIDO [W] 2026-07-27: repontar.**
   Era: `BulkEdit.tsx` postava em `/products/mass-update` (0× em `routes/`), com o charter §Goals e o
   RUNBOOK §3.2 declarando a mesma rota fantasma. [W] escolheu **repontar a tela** pro
