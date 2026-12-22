@@ -98,6 +98,9 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   relatórios: BarChart3,
   reservas: Calendar,
   cocina: Utensils,
+  cozinha: Utensils,
+  mesas: LayoutGrid,
+  modificadores: ListChecks,
   pedidos: ClipboardList,
   'modelos de notificação': Bell,
   configurações: Settings,
@@ -209,6 +212,7 @@ const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
+  restaurante: Utensils,    // restaurante ([W] 2026-12-22)
   financas:  Wallet,        // dinheiro
   fiscal:    FileText,      // NF-e/NFSe/SPED (Wagner 2026-05-22)
   producao:  Factory,       // fábrica/produção
@@ -342,6 +346,15 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     ordem: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
+    // [W] 2026-12-22: "o Restaurante deve criar um grupo para essa vertical". O grupo é declarado no
+    // DataController do Restaurante, só com o pacote `restaurante_module`. Sem fallback por rótulo:
+    // "Pedidos" e "Reservas" são nomes comuns. Ordem = abas do protótipo; Modificadores (cadastro) no fim.
+    key: 'restaurante',
+    label: 'RESTAURANTE',
+    items: [],
+    ordem: ['Mesas', 'Reservas', 'Cozinha', 'Pedidos', 'Modificadores'],
+  },
+  {
     key: 'financas',
     label: 'FINANÇAS',
     // Wagner 2026-05-22: Fiscal SAI de FINANÇAS → vira grupo próprio FISCAL abaixo.
@@ -380,14 +393,14 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     key: 'producao',
     label: 'PRODUÇÃO',
     // Wagner 2026-05-22: Fabricação/Manufacturing/Produção MOVIDOS pra CADASTRO
-    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS + restaurant.
+    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS.
     // Wagner 2026-05-25: 'Oficina Auto' MOVIDO pra COMERCIAL — dedup 2026-05-31
     // (entry duplicada aqui era dead code; findGroupKey já resolvia p/ COMERCIAL
     // por vir antes na ordem canon). Removida da whitelist PRODUÇÃO.
-    items: ['Reservas', 'Cocina', 'Cozinha', 'Pedidos',
-            'Comunicação Visual', 'Reparar', 'Assistência técnica',
+    // Wagner 2026-12-22: Reservas/Cozinha/Pedidos foram para o grupo RESTAURANTE.
+    items: ['Comunicação Visual', 'Reparar', 'Assistência técnica',
             'Ordens de Serviço'],
-    // Protótipo `data.jsx`. Reservas/Cozinha/Pedidos (pacote restaurante) vão depois.
+    // Protótipo `data.jsx`.
     ordem: ['Painel de produção', 'Ordens de Serviço', 'Comunicação Visual', 'Assistência técnica'],
   },
   {
