@@ -227,6 +227,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 **Implementado em:** _parcial_ · `Modules/Ponto/Entities/BancoHorasMovimento.php` · `Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — a camada do ORM fechou: `static::updating` recusa o `save()` de movimento existente (`BancoHorasMovimento::booted`, PR #12370), provado pelo `UC-BHSHOW-01`. Falta a 2a camada, o trigger MySQL em `ponto_banco_horas_movimentos` (nenhuma migration do ledger tem trigger; medido 2026-12-22), que e do lote 2 da auditoria de 2026-12-22. Ate 2026-12-22 esta linha dizia `_pendente_` (GAP-PONTO-010; era GAP-PONTO-003 ate 2026-12-22, renomeado porque o `AUDIT-SENIOR-2026-05-25.md` ja usava o 003 para outro gap).
 
+**Testado em:** `Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php`
+
 **Como** auditor de banco de horas,
 **preciso** que movimento gravado nao possa ser alterado por nenhum caminho do ORM,
 **para que** o extrato mantenha valor probatorio em reclamatoria (CLT Art. 59 §5o).
@@ -270,6 +272,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 ### US-PONTO-013 · Consertar as duas telas que nao persistem
 
 **Implementado em:** `Modules/Ponto/Http/Controllers/IntercorrenciaController.php` · `Modules/Ponto/Http/Controllers/EscalaController.php` · `Modules/Ponto/Http/Requests/StoreEscalaRequest.php` · `Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php` · `Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — `IntercorrenciaController@store` injeta o `business_id` da sessao e `EscalaController@update` recebe o `StoreEscalaRequest`; `UC-INTCRE-01` e `UC-ESCF-02` constam ✅ verde na lane nos `casos.md`. GAP-PONTO-012 (era GAP-PONTO-005 ate 2026-12-22, renomeado pela colisao com o `AUDIT-SENIOR-2026-05-25.md`): dois caminhos de escrita quebrados, causas independentes, ambos provados pela lane em 2026-08-03. Ate 2026-12-22 esta linha dizia `_pendente_`.
+
+**Testado em:** `Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php` · `Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php`
 
 **Como** operador de RH,
 **preciso** que registrar intercorrencia e salvar escala gravem de fato,

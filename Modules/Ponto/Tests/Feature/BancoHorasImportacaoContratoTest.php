@@ -52,6 +52,7 @@ uses(PontoTestCase::class);
  * Sem RefreshDatabase: a lane ponto-pest proíbe (dropa schema + limpa seed biz=1).
  *
  * @covers-us US-PONTO-002 US-PONTO-004 US-PONTO-007 US-PONTO-008
+ * @covers-us US-PONTO-011
  */
 
 const BHIMP_MARCADOR = 'SDD-BH-IMP-CONTRATO';
