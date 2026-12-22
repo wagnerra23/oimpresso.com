@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 22 |
 | CU no SDD | 14 |
-| Telas (.tsx) | 26 |
-| Telas com `casos.md` | 26 |
-| UC declarados | 177 |
-| UC com teste que os cita | 176 |
+| Telas (.tsx) | 25 |
+| Telas com `casos.md` | 25 |
+| UC declarados | 175 |
+| UC com teste que os cita | 174 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -185,8 +185,6 @@ authority: generated
 | UC-PTF-07 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-08 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-09 | Fechamento/Index | 🧪 aguarda veredito da lane |
-| UC-PWEL-01 | Welcome | 🧪 aguarda veredito da lane |
-| UC-PWEL-02 | Welcome | 🧪 aguarda veredito da lane |
 | UC-RELIDX-01 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-02 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-03 | Relatorios/Index | 🧪 aguarda veredito da lane |
