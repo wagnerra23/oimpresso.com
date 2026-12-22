@@ -344,3 +344,34 @@ it('createVariableProductVariations recusa sozinho o modelo de outra empresa, se
         ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
     expect(DB::table('variation_value_templates')->where('variation_template_id', $alheio)->pluck('name')->all())->toBe(['Azul']);
 });
+
+it('UC-PEDIT-38 · grupo antigo ligado a modelo de outra empresa aceita variação nova sem gravar no modelo dela [T0]', function () {
+    $biz = (int) $this->business->id;
+    $feito = EstoqueFixture::variableProduct($biz, 1);
+    $p = Product::findOrFail($feito->productId);
+    $grupo = $feito->variations[0]['product_variation_id'];
+    $precos = ['default_purchase_price' => '10,00', 'dpp_inc_tax' => '10,00', 'profit_percent' => '0', 'default_sell_price' => '20,00', 'sell_price_inc_tax' => '20,00'];
+    $envio = fn (string $novo) => vincEditar($p, ['sku_type' => 'with_out_variation', 'product_variation_edit' => [$grupo => [
+        'name' => 'Cor',
+        'variations_edit' => Variation::where('product_id', $p->id)->get()->mapWithKeys(fn ($v) => [$v->id => ['value' => $v->name] + $precos])->all(),
+        'variations' => [['value' => $novo, 'sub_sku' => ''] + $precos],
+    ]]]);
+    $valoresDe = fn (int $modelo) => DB::table('variation_value_templates')->where('variation_template_id', $modelo)->orderBy('id')->pluck('name')->all();
+
+    [$alheio] = vincModelo((int) $this->vizinho->id);
+    DB::table('product_variations')->where('id', $grupo)->update(['variation_template_id' => $alheio]);
+    foreach (['INVASOR', 'Azul'] as $novo) { // valor que não existe no modelo dela e valor que existe
+        $this->put("/products/{$p->id}", $envio($novo))->assertSessionHasNoErrors();
+        expect($valoresDe($alheio))->toBe(['Azul']);
+        $gravada = Variation::where('product_id', $p->id)->where('name', $novo)->firstOrFail();
+        expect($gravada->variation_value_id)->toBeNull();
+        expect((float) $gravada->default_sell_price)->toBe(20.0);
+    }
+
+    // Controle positivo: com o modelo da própria empresa o valor novo entra nele, como antes.
+    [$meu] = vincModelo($biz);
+    DB::table('product_variations')->where('id', $grupo)->update(['variation_template_id' => $meu]);
+    $this->put("/products/{$p->id}", $envio('Verde'))->assertSessionHasNoErrors();
+    expect($valoresDe($meu))->toBe(['Azul', 'Verde']);
+    expect(Variation::where('product_id', $p->id)->where('name', 'Verde')->firstOrFail()->variation_value_id)->not->toBeNull();
+});
