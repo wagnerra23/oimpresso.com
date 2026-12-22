@@ -103,7 +103,7 @@ class ContactBookingController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  Request  $request
-     * @return Response
+     * @return array<string, mixed>
      */
     public function store(Request $request)
     {
