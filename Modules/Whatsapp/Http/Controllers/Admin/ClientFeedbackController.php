@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Http\Controllers\Admin;
 
+use App\Contact;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Modules\Whatsapp\Entities\ClientFeedback;
 use Modules\Whatsapp\Entities\Conversation;
+use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\FeedbackRelevanceService;
 
 /**
@@ -81,6 +83,16 @@ class ClientFeedbackController extends Controller
             if (! $conv) {
                 return response()->json(['errors' => ['conversation_id' => 'Conversa não encontrada neste business.']], 404);
             }
+        }
+
+        // Mesma regra para cliente e mensagem de origem: id de outra empresa responde como inexistente.
+        if (! empty($data['contact_id'])
+            && ! Contact::query()->where('business_id', $businessId)->where('id', $data['contact_id'])->exists()) {
+            return response()->json(['errors' => ['contact_id' => 'Cliente não encontrado neste business.']], 404);
+        }
+        if (! empty($data['source_message_id'])
+            && ! Message::query()->where('business_id', $businessId)->where('id', $data['source_message_id'])->exists()) {
+            return response()->json(['errors' => ['source_message_id' => 'Mensagem não encontrada neste business.']], 404);
         }
 
         // Dedup por signature (últimos 90d): mesma persona + módulo + ação + literal
