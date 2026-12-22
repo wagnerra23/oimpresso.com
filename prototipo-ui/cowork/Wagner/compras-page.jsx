@@ -5,7 +5,11 @@
 const { useState, useMemo, useEffect } = React;
 
 const fmt = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtDate = (d) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+// Data sem hora ("2026-05-08") vira meio-dia local: new Date() a leria como meia-noite UTC, que no
+// Brasil ainda é o dia anterior.
+const dataLocal = (d) => new Date(typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d + "T12:00" : d);
+const fmtDate = (d) => dataLocal(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+const fmtDataCurta = (d) => dataLocal(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 
 // ─── FSM compras ───
 const STAGES = [
@@ -99,6 +103,32 @@ const PAG = {
 };
 const prazoDiasDe = (t) => { const m = String(t || "").match(/\d+/); return m ? +m[0] : 0; };
 const vencimentoDe = (p) => { const d = new Date(p.date + "T12:00"); d.setDate(d.getDate() + prazoDiasDe(p.payTerm)); return d; };
+// Parcelas da condição de pagamento ("30/60" = duas, "30 dias" = uma, "À vista" = nenhuma a prazo),
+// contadas da emissão. A entrada que veio com a compra fica fora delas; os pagamentos registrados
+// depois abatem as parcelas mais antigas primeiro.
+function parcelasDe(p) {
+  const prazos = (String(p.payTerm || "").match(/\d+/g) || []).map(Number);
+  const registrados = (p.pagamentos || []).reduce((t, g) => t + g.valor, 0);
+  const base = centavos(p.total - (p.paid - registrados));
+  if (!prazos.length || base <= 0) return [];
+  const cada = Math.floor(base * 100 / prazos.length) / 100;
+  let abater = registrados;
+  return prazos.map((dias, i) => {
+    const valor = i === prazos.length - 1 ? centavos(base - cada * (prazos.length - 1)) : cada;
+    const pago = Math.min(valor, abater); abater = centavos(abater - pago);
+    const vence = dataLocal(p.date); vence.setDate(vence.getDate() + dias);
+    return { n: i + 1, de: prazos.length, dias, vence, valor, aberto: centavos(valor - pago) };
+  });
+}
+const parcelasAbertas = (p) => p.due > 0 ? parcelasDe(p).filter(q => q.aberto > 0) : [];
+// Próximo vencimento de cada compra em aberto: quantas já venceram e a próxima data a vencer.
+function resumoVencimentos() {
+  const proximos = PURCHASES.map(p => parcelasAbertas(p)[0]).filter(Boolean);
+  const vencidas = proximos.filter(q => q.vence < CMP_HOJE).length;
+  const futuras = proximos.filter(q => q.vence >= CMP_HOJE).sort((a, b) => a.vence - b.vence);
+  return { vencidas, proximo: futuras[0] ? fmtDate(futuras[0].vence) : "—" };
+}
+const textoVencidas = (n) => n ? n + (n > 1 ? " vencidas · " : " vencida · ") : "";
 function situacaoPagamento(p) {
   if (p.total > 0 && p.paid >= p.total) return "pago";
   if (p.due <= 0) return null; // rascunho ou pedido ainda sem nada a pagar
@@ -165,18 +195,13 @@ function comprasPainelData() {
     v: PURCHASES.filter(p => p.supplier === k).reduce((s, p) => s + p.total, 0)
   })).sort((a, b) => b.v - a.v);
 
-  // Vencimento = emissão da NF-e + primeiro prazo da condição de pagamento.
-  const prazoDias = (t) => { const m = String(t || "").match(/\d+/); return m ? +m[0] : 0; };
-  const vencimentos = aberto.map(p => {
-    const d = new Date(p.date);
-    d.setDate(d.getDate() + prazoDias(p.payTerm));
-    return { p, quando: d, dia: fmtDate(d) };
-  }).sort((a, b) => a.quando - b.quando);
+  const venc = resumoVencimentos();
+  const vencimentos = PURCHASES.flatMap(p => parcelasAbertas(p).map(q => ({ p, q }))).sort((a, b) => a.q.vence - b.q.vence);
 
   return {
-    vencPrimeiro: vencimentos[0] ? vencimentos[0].dia : "—",
+    vencTexto: (venc.vencidas ? (venc.vencidas > 1 ? venc.vencidas + " já vencidas" : "uma já vencida") + " e a próxima vencendo em " : "a próxima vencendo em ") + venc.proximo,
     kpis: [
-      { label: "A pagar", value: fmt(abertoV), icon: "coins", sub: aberto.length + " compras · 1º venc. " + (vencimentos[0] ? vencimentos[0].dia : "—"), emphasize: true },
+      { label: "A pagar", value: fmt(abertoV), icon: "coins", sub: aberto.length + " compras · " + textoVencidas(venc.vencidas) + "próx. venc. " + venc.proximo, emphasize: true },
       { label: "Em trânsito", value: String(transito.length), icon: "truck", sub: fmt(transito.reduce((s, p) => s + p.total, 0)) + " a caminho" },
       { label: "Volume do mês", value: fmt(total), icon: "chart", delta: "+12,4% vs. abr/26", deltaCls: "green" },
       { label: "A conferir", value: String(receb.length), icon: "receipt", sub: receb.length ? "recebido sem conferência" : "nada pendente" }
@@ -200,13 +225,13 @@ function comprasPainelData() {
         origem: ["Contagem e valor por etapa da compra (requisição → pago)."] },
       { id: "vencimentos", kind: "list", icon: "clock", title: "Próximos vencimentos",
         sub: "o que sai do caixa primeiro",
-        list: vencimentos.map(v => ({
-          left: v.dia + " · " + nomeCurto(SUPPLIERS[v.p.supplier].name),
-          right: fmt(v.p.due)
+        list: vencimentos.map(({ p, q }) => ({
+          left: fmtDate(q.vence) + " · " + nomeCurto(SUPPLIERS[p.supplier].name) + (q.de > 1 ? " · " + q.n + "/" + q.de : ""),
+          right: fmt(q.aberto)
         })),
         footer: <span className="mp-total">soma dos vencidos e a vencer <b>{fmt(abertoV)}</b></span>,
         footnote: "Prazo contado da emissão da NF-e, não do recebimento.",
-        origem: ["Emissão da NF-e + primeiro prazo do campo `condição de pagamento` de cada compra com saldo.", "Cruzar com o Financeiro antes de programar o pagamento."] }
+        origem: ["Emissão da NF-e + cada prazo do campo `condição de pagamento` (30/60 = duas parcelas). Pagamentos abatem as parcelas mais antigas.", "Cruzar com o Financeiro antes de programar o pagamento."] }
     ],
     acoes: [
       { id: "conferir", tone: "peach", icon: "receipt", title: "Conferir a NF-e 4521 recebida ontem",
@@ -226,14 +251,13 @@ function ComprasPainel({ onFiltro, onAbrir }) {
   const MP = window.ModuloPadrao;
   const [drill, setDrill] = useState(null);
   const d = useMemo(comprasPainelData, []);
-  const vencPrimeiro = d.vencPrimeiro;
   if (!MP) return null;
   return (
     <>
       <MP.Resumo
         quando="08/05, 09:42"
         linhas={[
-          <>Sete compras em mai/26, <b>{fmt(PURCHASES.reduce((s, p) => s + p.total, 0))}</b> em volume. O que pesa hoje é o <b>a pagar</b>: {fmt(PURCHASES.reduce((s, p) => s + p.due, 0))} em {PURCHASES.filter(p => p.due > 0).length} notas, o primeiro vencendo em {vencPrimeiro}.</>,
+          <>Sete compras em mai/26, <b>{fmt(PURCHASES.reduce((s, p) => s + p.total, 0))}</b> em volume. O que pesa hoje é o <b>a pagar</b>: {fmt(PURCHASES.reduce((s, p) => s + p.due, 0))} em {PURCHASES.filter(p => p.due > 0).length} notas, {d.vencTexto}.</>,
           <>Uma carga em trânsito e uma nota recebida ontem <b>ainda sem conferência</b> — enquanto ela não fecha, o custo médio do estoque está desatualizado.</>
         ]}
         destaque={<>Comece pela conferência da NF-e 4521: ela destrava custo, margem e o pagamento de 30 dias.</>}
@@ -678,7 +702,7 @@ function ComprasPage() {
                 Produção. Clicar filtra a lista; os valores e as legendas são os de antes. */}
             {DSK.KpiCard ? <div className="kpis" role="group" aria-label="Contadores (filtram a lista)">
               <DSK.KpiCard variant="filter" label="A pagar" value={fmt(kpi.aberto)} tone="amber" icon={kpiIc("cash")}
-                sub={PURCHASES.filter(p => p.due > 0).length + " compras em aberto · próx. venc. 09/05"}
+                sub={(venc => PURCHASES.filter(p => p.due > 0).length + " em aberto · " + textoVencidas(venc.vencidas) + "próx. venc. " + venc.proximo)(resumoVencimentos())}
                 selected={filter === "abertas"} onClick={() => setFilter(filter === "abertas" ? "all" : "abertas")} />
               <DSK.KpiCard variant="filter" label="Em trânsito" value={kpi.transito} tone="violet" icon={kpiIc("truck")}
                 sub={"aguardando entrega · " + fmt(PURCHASES.filter(p => etapa(p) === "transito").reduce((s, p) => s + p.total, 0))}
@@ -987,7 +1011,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
 
         {tab === "documentos" && (p.xmlChave ? <>
           <DrawerSection title="NF-e de entrada">
-            <Alert tone="info" title={"NF-e " + p.ref + " autorizada · status SEFAZ 100"}>
+            <Alert tone="info" title={p.ref + " autorizada · status SEFAZ 100"}>
               Chave de acesso <span className="cmp-chave">{p.xmlChave}</span>
             </Alert>
             <div className="cmp-drw-botoes">
@@ -1009,7 +1033,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
             {pagoAntes > 0 && (
               <div className="pay-row">
                 <div className="pay-icon" style={{ background: "var(--cmp-ok-soft)", color: "var(--cmp-ok)" }}>PIX</div>
-                <div><b>Pagamento à vista</b><small>05/05/26 14:23 · Banco do Brasil · doc 8842</small></div>
+                <div><b>{/vista/i.test(p.payTerm || "") ? "Pagamento à vista" : "Entrada"}</b><small>{fmtDataCurta(p.date) + (p.hora ? " " + p.hora : "")} · Banco do Brasil · doc 8842</small></div>
                 <span className="val paid">{fmt(pagoAntes)}</span>
               </div>
             )}
@@ -1020,13 +1044,13 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
                 <span className="val paid">{fmt(g.valor)}</span>
               </div>
             ))}
-            {p.due > 0 && (
-              <div className="pay-row">
-                <div className="pay-icon" style={{ background: "var(--cmp-warn-soft)", color: "var(--cmp-warn)" }}>BL</div>
-                <div><b>Boleto · vence 07/06/26</b><small>30 dias · cód. barras gerado · 837900000...</small></div>
-                <span className="val due">{fmt(p.due)}</span>
+            {parcelasAbertas(p).map(q => (
+              <div className="pay-row" key={q.n}>
+                <div className="pay-icon" style={{ background: q.vence < CMP_HOJE ? "var(--cmp-err-soft)" : "var(--cmp-warn-soft)", color: q.vence < CMP_HOJE ? "var(--cmp-err)" : "var(--cmp-warn)" }}>BL</div>
+                <div><b>{"Boleto · " + (q.vence < CMP_HOJE ? "venceu " : "vence ") + fmtDataCurta(q.vence)}</b><small>{[q.de > 1 && "parcela " + q.n + " de " + q.de, q.dias + " dias", "cód. barras gerado · 837900000..."].filter(Boolean).join(" · ")}</small></div>
+                <span className={"val " + (q.vence < CMP_HOJE ? "late" : "due")}>{fmt(q.aberto)}</span>
               </div>
-            )}
+            ))}
             {p.paid === 0 && p.due === 0 && cmpVazio("Sem pagamentos lançados", "Esta compra ainda não tem valor a pagar nem pagamento registrado.")}
             {p.due > 0 && (
               <div className="cmp-drw-botoes">
