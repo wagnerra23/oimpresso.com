@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1756,8 +1756,8 @@ Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as a
 - **Quando** o operador abre o detalhe do item (pela lupa ou por "Impostos"),
 - **Então** as abas são **Geral**, **Produção** e **Observação**, com o aviso do UC-V407; "Impostos" abre em Geral.
 - **E** Geral mostra código, descrição, unidade, as medidas do lançamento (peças, altura, largura, área) e os valores da linha, só para leitura. Espessura, tipo de preço e a comissão por item não aparecem: não têm onde gravar.
-- **E** em Produção o operador escolhe o tipo de impressão e o local de aplicação ("Não informado" limpa), e a escolha vai para a linha e daí para `producao_linhas` (UC-V417). O funcionário vinculado aparece só para leitura: ele vem do lançamento. Os demais campos de produção não aparecem, e a aba diz que ainda não são gravados.
-- **E** em Observação, a observação do item (a que sai no documento do cliente) vai em `products[].sell_line_note`, sem espaços nas pontas; vazia, a chave não vai. A observação interna não aparece.
+- **E** em Produção o operador escolhe o tipo de impressão e o local de aplicação ("Não informado" limpa), e a escolha vai para a linha e daí para `producao_linhas` (UC-V417). O funcionário vinculado aparece só para leitura: ele vem do lançamento. Os demais campos de produção são o UC-V449.
+- **E** em Observação, a observação do item (a que sai no documento do cliente) vai em `products[].sell_line_note`, sem espaços nas pontas; vazia, a chave não vai. A observação interna é o UC-V450.
 - **E** reaberto o orçamento (UC-V419), a observação volta na linha (`nota`); salvo sem ela, o `sell_line_note` fica vazio.
 - **E** sem a gravação, o detalhe segue com as 7 abas da cena.
 
@@ -1931,3 +1931,32 @@ Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a 
 - **E** o cliente abre `GET /quote/{token}/orcamento.pdf` sem login: o mesmo papel do UC-V446, contado no termômetro da proposta (US-SELL-070). O link vale enquanto for orçamento, como o `/quote/{token}`; depois de virar venda, leva à página da venda.
 - **E** quem não altera venda (`direct_sell.update`), as outras telas de venda e o orçamento que a V3 não reabre voltam à lista de Cotações, como antes. O aviso vale só para o orçamento que acabou de ser gravado: outra venda aberta em seguida vai para o editor dela.
 - **E** token de outro orçamento não existe por id: quem não tem o link recebe 404.
+
+## UC-V449 · Gravando, a aba Produção do item grava as instruções de produção
+
+**Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, verde local em 2026-12-22) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido de 2026-12-22, *"agora faça os campos de produção"*, sobre os campos da aba Produção do drawer `sells-item-detail.jsx` (`prototipo-ui/cowork/Wagner/venda-v3.jsx`) que o UC-V433 deixou de fora.
+
+- **Dado** a venda gravando e um item na venda,
+- **Quando** o operador abre a aba **Produção** do detalhe do item,
+- **Então** além do tipo de impressão, do local de aplicação e do funcionário (UC-V433) ele preenche: **Acabamento** (lista da venda; na linha montada pelo cadastro de materiais aparece "Do cadastro de materiais", só para leitura), **Equipamento / setor** (os postos ativos da Produção desta empresa; sem o módulo, o campo não aparece), **Prioridade** (Normal, Urgente, Programada), **Requisitar do estoque** (os locais da empresa, ou "Não requisita (serviço)"), **Prazo da equipe** e **Prazo da etapa** (dd/mm/aaaa), **Observação de produção** e o **caminho do arquivo de arte** na rede.
+- **E** tudo vai para a linha e daí em `producao_linhas[]`, e o servidor guarda em `sell_line_producao` (`MedidasDaLinhaV3`). Reaberto o orçamento (UC-V419), os campos voltam como foram gravados.
+- **E** posto ou local de outra empresa não grava (Tier 0); prioridade fora da lista e data inválida também não, e a tela avisa a data inválida antes de enviar.
+- **E** "Requisitar do estoque" é só instrução para a produção: **não reserva nem baixa estoque**. Nada disto sai no documento do cliente.
+- Não estão aqui: "Em produção" (a situação vem das etapas da venda) e "Anexar arquivo" (a venda ainda não guarda arquivo; só o caminho). A OS da produção ainda não copia estes campos: hoje copia só as medidas, a impressão, o local e o funcionário (UC-PCROT-09).
+
+Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o Pest, que o total do orçamento segue 130,00.
+
+## UC-V450 · Gravando, a observação interna do item grava e não sai no documento
+
+**Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, verde local em 2026-12-22) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: o mesmo pedido de 2026-12-22, *"e a observação interna"*; o protótipo separa as duas observações de propósito (CU-SELL-12: a nota interna vazava no documento do cliente).
+
+- **Dado** a venda gravando e um item na venda,
+- **Quando** o operador escreve a **Observação interna** na aba Observação,
+- **Então** ela vai em `producao_linhas[].obs_interna` e fica em `sell_line_producao`, **nunca** em `sell_line_note` (que é a observação que sai no documento do cliente, UC-V433).
+- **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
+- **E** reaberto o orçamento, a observação interna volta na linha.
+

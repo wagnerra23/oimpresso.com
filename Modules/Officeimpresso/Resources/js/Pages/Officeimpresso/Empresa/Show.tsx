@@ -2,7 +2,7 @@
 //
 //   rotas:    /officeimpresso/computadores (empresa da sessão) e
 //             /officeimpresso/licenca_computado/licencas/{id} (qualquer empresa — decisão D1 [W] 2026-10-12),
-//             atrás da flag useV2OfficeimpressoEmpresa; flag OFF = Blade computadores, rota de fuga
+//             sem flag nem Blade desde 2026-12-22 ([W])
 //   padrão:   PT-03 Detalhe
 //   charter:  ./Show.charter.md · casos: ./Show.casos.md
 //
@@ -64,12 +64,7 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura, mensalida
   return (
     <div className="pb-8">
       <div data-contract="header">
-        <PageHeader title="Licenças Office Impresso" subtitle="Gestão de desktops Delphi por empresa"
-          actions={
-            <Button asChild variant="ghost" size="sm">
-              <a href={`${typeof window !== 'undefined' ? window.location.pathname : ''}?legacy=1`}>Abrir na tela antiga</a>
-            </Button>
-          } />
+        <PageHeader title="Licenças Office Impresso" subtitle="Gestão de desktops Delphi por empresa" />
         <OfficeimpressoSubNav active={abaAtiva} />
       </div>
       <div className="flex flex-col gap-4 px-6 pt-4">
