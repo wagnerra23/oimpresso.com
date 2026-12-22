@@ -6,6 +6,7 @@ import { Button } from '@/Components/ui/button';
 
 const NAV_FIXO = [
   { label: 'Recursos', href: '/#recursos' },
+  { label: 'Jana', href: '/c/page/Jana' },
   { label: 'Preços', href: '/pricing' },
 ];
 
