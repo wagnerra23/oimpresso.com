@@ -1905,6 +1905,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         }
         abaInicial={abaDoItem}
         gravando={!!gravacao}
+        ufDestino={cli.uf}
         onAlterar={(alteracao) =>
           setItens((s) => s.map((l, i) => (i === itemAberto ? { ...l, ...alteracao } : l)))
         }
