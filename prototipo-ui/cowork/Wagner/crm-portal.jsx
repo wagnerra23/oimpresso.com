@@ -77,11 +77,11 @@ const CATALOGO = [
 const FASES_OS = ["Recepção", "Diagnóstico", "Aguardando peça", "Em reparo", "Pronto"];
 const OS_ = (o) => ({ fases: FASES_OS, recebido: o.andamento[o.andamento.length - 1].quando.slice(0, 5) + "/2026", ...o });
 const ASSIST = {
-  1: [OS_({ os: "JS-2026-0418", eq: "Plotter de recorte · Roland GR2-540", status: { nome: "Orçamento enviado", cor: "oklch(0.68 0.14 75)" }, fase: 1, prev: "29/08/2026", serie: "RL-GR2-88123", orc: "aguardando", codigo: "K7PM-4QXR",
+  1: [OS_({ os: "JS-2026-0418", eq: "Plotter de recorte · Roland GR2-540", status: { nome: "Orçamento enviado", cor: "var(--warn)" }, fase: 1, prev: "29/08/2026", serie: "RL-GR2-88123", orc: "aguardando", codigo: "K7PM-4QXR",
         andamento: [{ ev: "Orçamento enviado pelo WhatsApp", quando: "24/08 17:02" }, { ev: "Diagnóstico concluído", quando: "24/08 15:12", nota: "Correia de tração gasta." }, { ev: "Equipamento recebido no balcão", quando: "24/08 09:40" }] }),
-      OS_({ os: "JS-2026-0390", eq: "Impressora látex · Epson S60600", status: { nome: "Pronto p/ retirada", cor: "oklch(0.6 0.13 150)" }, fase: 4, prev: "22/08/2026", serie: "EP-S606-1172", orc: "aprovado", codigo: "3HNW-8TQA", prontoHa: 4,
+      OS_({ os: "JS-2026-0390", eq: "Impressora látex · Epson S60600", status: { nome: "Pronto p/ retirada", cor: "var(--pos)" }, fase: 4, prev: "22/08/2026", serie: "EP-S606-1172", orc: "aprovado", codigo: "3HNW-8TQA", prontoHa: 4,
         andamento: [{ ev: "Pronto para retirada", quando: "20/08 08:15" }, { ev: "Reparo concluído", quando: "19/08 17:30" }, { ev: "Equipamento recebido", quando: "12/08 10:02" }] })],
-  2: [OS_({ os: "JS-2026-0417", eq: "Notebook · Dell Latitude 5440", status: { nome: "Aguardando peça", cor: "oklch(0.6 0.18 25)" }, fase: 2, prev: "02/09/2026", serie: "DL-5440-A991", orc: "aprovado", codigo: "R2XD-6MKP",
+  2: [OS_({ os: "JS-2026-0417", eq: "Notebook · Dell Latitude 5440", status: { nome: "Aguardando peça", cor: "var(--neg)" }, fase: 2, prev: "02/09/2026", serie: "DL-5440-A991", orc: "aprovado", codigo: "R2XD-6MKP",
         andamento: [{ ev: "Peça encomendada ao fornecedor", quando: "24/08 09:05" }, { ev: "Equipamento recebido", quando: "23/08 11:20" }] })],
 };
 const TITULOS = { assistencia: "Assistência", painel: "Início", perfil: "Meu perfil", compras: "Minhas compras", vendas: "Minhas vendas", extrato: "Extrato", agendamentos: "Agendamentos", agendar: "Pedir horário", pedidos: "Pedidos", novo: "Nova solicitação de pedido" };

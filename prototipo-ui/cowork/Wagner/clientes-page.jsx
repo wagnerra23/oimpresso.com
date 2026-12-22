@@ -13,16 +13,12 @@ function cliHash(s) {
   return Math.abs(h);
 }
 
-const CLI_AVATAR_PALETTE = [
-  { bg: "oklch(0.62 0.13 255)", fg: "#fff" },
-  { bg: "oklch(0.65 0.14 145)", fg: "#fff" },
-  { bg: "oklch(0.68 0.13 60)",  fg: "#fff" },
-  { bg: "oklch(0.62 0.14 25)",  fg: "#fff" },
-  { bg: "oklch(0.60 0.10 280)", fg: "#fff" },
-  { bg: "oklch(0.55 0.08 200)", fg: "#fff" },
-  { bg: "oklch(0.58 0.12 165)", fg: "#fff" },
-  { bg: "oklch(0.62 0.13 320)", fg: "#fff" },
-];
+// Fundo = paleta de avatar do DS (--av-c1..c8, colors_and_type.css). A ordem segue a antiga, por
+// valor, para cada cliente manter a cor. O DS não tem token de texto de avatar: o branco fica
+// literal até existir um (token novo é decisão do [W]).
+const CLI_AVATAR_FG = "#fff";
+const CLI_AVATAR_PALETTE = ["--av-c1", "--av-c2", "--av-c3", "--av-c4", "--av-c5", "--av-c8", "--av-c6", "--av-c7"]
+  .map((t) => ({ bg: "var(" + t + ")", fg: CLI_AVATAR_FG }));
 function avatarColor(name) { return CLI_AVATAR_PALETTE[cliHash(name) % CLI_AVATAR_PALETTE.length]; }
 function initialsOf(name) {
   return String(name).split(/\s+/).map((p) => p.replace(/[^\p{L}]/gu, "")).filter(Boolean)
