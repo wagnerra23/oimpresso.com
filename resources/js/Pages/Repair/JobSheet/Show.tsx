@@ -606,7 +606,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
                       ? 'Esta OS foi concluída e não gerou cobrança.'
                       : 'A cobrança nasce quando a OS chega ao status de concluída.'
                   }
-                  semValor="A OS foi concluída sem valor de serviço: a cobrança ficou zerada."
+                  semValor="A OS foi concluída sem serviço nem peça a cobrar: a cobrança ficou zerada."
                 />
               </section>
             )}
