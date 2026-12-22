@@ -147,9 +147,10 @@ jobs:
         # (git_sha sintético, Helpers.php) + assert escopado ao doc do próprio teste no
         # CrossTenant. Medido nesse dia: 21 dos 40 arquivos do módulo não rodavam em lane
         # nenhuma (test-lane-coverage --modulo KB), entre eles os 12 Unit e o KbGraphContrato
-        # (UC-KBG-01..03 creditados sem execução). Agora a lane roda os 40 menos os 3
-        # sqlite-only da lane compartilhada (KbCodeScan, KbCodeGraph, LgpdCompliance) — o
-        # KbDriftPersistence roda nas duas. O texto do BLOQUEIO fica como registro histórico.
+        # (UC-KBG-01..03 creditados sem execução). Agora a lane roda os 40 menos os 2
+        # sqlite-only da lane compartilhada (KbCodeScan, KbCodeGraph) — KbDriftPersistence e
+        # LgpdCompliance rodam nas duas (o LGPD deixou de pular fora do sqlite no PR 2.3).
+        # O texto do BLOQUEIO fica como registro histórico.
         #
         # Os 13: provados verdes na DB EFÊMERA do CI (PR #4725 + follow-ups). GAP 1 fechado;
         # GAP 2 tem os 4 bugs de comportamento CORRIGIDOS no código (ver abaixo), mas os 6
@@ -279,6 +280,7 @@ jobs:
             Modules/KB/Tests/Feature/KbRagDegradacaoSinalTest.php \
             Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php \
             Modules/KB/Tests/Feature/KbRagasEvalTest.php \
+            Modules/KB/Tests/Feature/LgpdComplianceTest.php \
             Modules/KB/Tests/Feature/MultiTenantTraitTest.php \
             Modules/KB/Tests/Feature/Wave26KbScaffoldTest.php \
             Modules/KB/Tests/Feature/Wave26KbSmokeTest.php \

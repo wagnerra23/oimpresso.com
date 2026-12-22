@@ -251,5 +251,6 @@ function guessKbBridgeJobClass(): string
             return $candidate;
         }
     }
-    test()->markTestSkipped('KbBridgeFromMcpJob ainda não criado pelo Agent A. Esperado em Modules\\KB\\Jobs\\KbBridgeFromMcpJob.');
+    // Tier 0: ausência é FALHA, não skip — renomear a classe/rota não pode virar verde (LC-13).
+    throw new \RuntimeException('KbBridgeFromMcpJob não encontrado em nenhum namespace esperado (Modules\\KB\\Jobs\\KbBridgeFromMcpJob).');
 }
