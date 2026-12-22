@@ -57,23 +57,18 @@ class SendScheduleNotification extends Command
                         ->get();
 
         foreach ($schedules as $key => $schedule) {
-            $notifiy_before = 0;
             $current_datetime = Carbon::now();
             $start_datetime = Carbon::parse($schedule->start_datetime);
-            if ($schedule->notify_type == 'minute') {
-                $notifiy_before = $current_datetime->diffInMinutes($start_datetime);
-            } elseif ($schedule->notify_type == 'hour') {
-                $notifiy_before = $current_datetime->diffInHours($start_datetime);
-            } elseif ($schedule->notify_type == 'day') {
-                $notifiy_before = $start_datetime->diffInDays($current_datetime);
-            }
 
-            if ($notifiy_before == $schedule->notify_before) {
+            if ($this->chegouAHoraDoLembrete($schedule, $start_datetime, $current_datetime)) {
                 //get notifiable users
                 $business_id = $schedule->business_id;
                 $contact_id = $schedule->contact_id;
                 $users = User::where('business_id', $business_id)
-                            ->where('contact_id', $contact_id)
+                            // A coluna é `crm_contact_id` (login do contato, migration do Crm de
+                            // 2020-03-19). `contact_id` não existe em `users`: o erro ficava escondido
+                            // porque o lembrete nunca chegava aqui (I-01).
+                            ->where('crm_contact_id', $contact_id)
                             ->get();
 
                 $notifiable_users = $users->merge($schedule->users);
@@ -97,17 +92,41 @@ class SendScheduleNotification extends Command
 
                 //get delivery channel for notification
                 $delivery_channel = ['database'];
-                if ($schedule->notify_via['mail']) {
+                if (! empty($schedule->notify_via['mail'])) {
                     $delivery_channel[] = 'mail';
                 }
 
-                //send notifiction
+                // SMS não é canal do lembrete (auditoria Crm 2026-12-22, I-12): o envio nunca foi
+                // escrito e a tela não oferece mais a opção. Um `notify_via.sms` antigo é ignorado.
                 Notification::send($notifiable_users, new ScheduleNotification($schedule, $delivery_channel));
-                if ($schedule->notify_via['sms']) {
-                    //TODO: add numbers, add tags, replace tags, send sms
-                    // $this->notificationUtil->sendSms($schedule);
-                }
             }
         }
+    }
+
+    /**
+     * O lembrete sai no tick do cron (everyMinute) em que o relógio passa de
+     * `start_datetime - notify_before`: a janela é [hora do lembrete, +1 minuto).
+     *
+     * Antes comparava `diffInMinutes/Hours/Days` com o inteiro `notify_before`. No Carbon 3 essas
+     * funções devolvem float com sinal, o cron nunca roda no segundo 00 exato e a igualdade quase
+     * nunca batia; no ramo `day` a ordem invertida dava número negativo (auditoria Crm 2026-12-22,
+     * I-01). Janela de 1 minuto: um único tick casa, então o lembrete não se repete.
+     */
+    private function chegouAHoraDoLembrete($schedule, Carbon $inicio, Carbon $agora): bool
+    {
+        $antes = (int) $schedule->notify_before;
+        $unidade = match ($schedule->notify_type) {
+            'minute' => 'minutes',
+            'hour' => 'hours',
+            'day' => 'days',
+            default => null,
+        };
+        if ($unidade === null || $antes < 0) {
+            return false;
+        }
+
+        $horaDoLembrete = $inicio->copy()->sub($antes, $unidade);
+
+        return $agora->gte($horaDoLembrete) && $agora->lt($horaDoLembrete->copy()->addMinute());
     }
 }
