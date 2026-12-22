@@ -11,6 +11,8 @@
 <!-- Main content -->
 <section class="content">
     {!! Form::open(['action' => '\Modules\Woocommerce\Http\Controllers\WoocommerceController@updateSettings', 'method' => 'post']) !!}
+    {{-- Campo de segredo em branco mantém o valor salvo: a página nunca recebe o segredo (lote 1.3). --}}
+    <input type="hidden" name="manter_segredos" value="1">
     <div class="row">
         <div class="col-xs-12">
            <!--  <pos-tab-container> -->
