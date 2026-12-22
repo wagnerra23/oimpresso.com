@@ -86,6 +86,9 @@ class Banco:
             if sql.startswith("SET SESSION TRANSACTION ISOLATION LEVEL"):
                 self.isolamento = sql.rsplit("LEVEL ", 1)[1]  # o SQLite não tem; o teste confere o pedido
                 return "SELECT 1"
+            if sql == "START TRANSACTION READ ONLY":  # o SQLite não tem; o teste confere que pediu e que nada mudou
+                self.so_leitura = True
+                return "SELECT 1"
             if "GET_LOCK" in sql:
                 self.fechadas = 0  # conta só o que fecha depois de pedir a trava
             sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)
