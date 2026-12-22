@@ -1,0 +1,33 @@
+---
+id: resources-js-pages-jana-conexoes-ia-casos
+casos: Conexões de IA · quem ligou o Claude por empresa · uso em 30 dias · cortar acesso · /superadmin/conexoes-ia
+irmaos: ConexoesIa.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-conexoes-ia.md (runbook) · governance/design/contracts/jana-conexoes-ia.contract.json (contrato visual)
+tecnica: Caso de uso = narrativa + critério de aceite verificável
+owner: wagner
+last_run: "2026-12-22"
+---
+
+# Casos de uso — /superadmin/conexoes-ia
+
+> **Status:** ✅ passa (provado por teste) · 🧪 em teste (escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+> Origem: conversa com [W] em 2026-12-22 e US-COPI-156.
+
+## UC-CONIA-01 — Vejo quem conectou, em qual empresa e quanto usa
+Status: 🧪 (`ConexoesIaTest` · `jana-conexoes-ia.test.tsx`)
+
+**Aceite:** Dado conexões em duas empresas · Quando o superadmin abre a tela · Então cada uma aparece na empresa certa, com a pessoa, o último uso e as consultas dos últimos 30 dias. Desligada e vencida não aparecem, e nem a chave nem o hash vão nas props.
+
+## UC-CONIA-02 — Corto uma conexão
+Status: 🧪 (`ConexoesIaTest` · `jana-conexoes-ia.test.tsx`)
+
+**Aceite:** Quando confirmo o corte · Então só ela é desligada, com quem cortou e quando.
+
+## UC-CONIA-03 — Corto todas de uma empresa
+Status: 🧪 (`ConexoesIaTest` · `jana-conexoes-ia.test.tsx`)
+
+**Aceite:** Quando confirmo Cortar todas · Então as da empresa são desligadas e as das outras seguem. Na empresa da equipe o botão não existe e o servidor recusa.
+
+## UC-CONIA-04 — Dono de empresa não abre nem corta
+Status: 🧪 (`ConexoesIaTest`)
+
+**Aceite:** Dado o dono de uma empresa · Quando pede a tela ou um corte, até o da própria empresa · Então é recusado e nada muda.

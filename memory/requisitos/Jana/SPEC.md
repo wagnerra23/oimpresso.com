@@ -2354,9 +2354,26 @@ Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude. Até aqui 
 - **Conexões:** só as do próprio usuário, até 5 ligadas, cada uma com nome e validade.
 - **Chave:** vai dentro do arquivo baixado, uma vez. Não aparece na tela nem fica guardada em claro.
 - **Depende de** US-COPI-154: o que a chave alcança é decidido no servidor MCP.
-- **Falta:** tirar a Jana do pacote não desliga chave já emitida. Fica para a aba "Conexões de IA", em Plataforma › Manutenção.
+- **Limite:** tirar a Jana do pacote não desliga chave já emitida. O corte é feito em US-COPI-156.
 
 **DoD:** (1) baixar cria uma conexão do usuário logado e devolve o arquivo; (2) desligar corta só a própria; (3) conexão de outra pessoa ou empresa é "não encontrada"; (4) quem não é dono recebe 403.
+
+### US-COPI-156 · Conexões de IA: quem ligou o Claude, uso e corte
+
+> owner: claude · priority: p1 · estimate: 4h · status: review · type: story
+
+**Implementado em:** `Modules/Jana/Http/Controllers/ConexoesIaController.php` · `resources/js/Pages/Jana/ConexoesIa.tsx`
+
+**Testado em:** `Modules/Jana/Tests/Feature/ConexoesIaTest.php` · `tests/js/jana-conexoes-ia.test.tsx`
+
+Origem: [W] 2026-12-22. Com o cliente ligando o próprio Claude (US-COPI-155), quem cuida da plataforma precisa ver quem conectou e cortar. Caminho: Plataforma › Manutenção › Conexões de IA.
+
+- **Quem:** só superadmin da plataforma (middleware `superadmin`). O dono de empresa não abre.
+- **Lista:** por empresa, com a pessoa, o último uso, a validade e as consultas dos últimos 30 dias.
+- **Cortar:** uma conexão, ou todas de uma empresa cliente. As da equipe só uma a uma.
+- **Limite:** o dono pode conectar de novo. Para impedir, tira-se a Jana do pacote da empresa.
+
+**DoD:** (1) mostra todas as conexões ligadas e nenhuma chave; (2) cortar grava quem cortou e quando; (3) cortar todas de uma empresa não toca nas outras; (4) dono de empresa recebe recusa.
 
 ### US-COPI-153 · Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2**
 

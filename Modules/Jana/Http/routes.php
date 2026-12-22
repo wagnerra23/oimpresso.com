@@ -340,6 +340,17 @@ Route::group(
     }
 );
 
+// Conexões de IA (US-COPI-156): aba de Plataforma › Manutenção. Fora do grupo /ia de propósito: vê
+// todas as empresas, então o portão é o middleware `superadmin`, não a permissão da Jana.
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'superadmin', 'throttle:60,1'])
+    ->prefix('superadmin/conexoes-ia')->name('jana.conexoes-ia.')->group(function () {
+        Route::get('/', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'index'])->name('index');
+        Route::delete('/{id}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortar'])
+            ->whereNumber('id')->name('cortar');
+        Route::delete('/empresa/{empresa}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortarEmpresa'])
+            ->whereNumber('empresa')->name('cortar-empresa');
+    });
+
 // ===========================================================================
 // 1.b) Redirects 301 — URLs antigas após modularização (TeamMcp + KB)
 // ===========================================================================
