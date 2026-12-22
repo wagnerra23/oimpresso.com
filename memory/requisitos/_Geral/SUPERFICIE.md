@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 150 arquivos em 6 papéis.
+**Total mapeado:** 153 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 106
+## Componentes compartilhados (React) — 109
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -26,18 +26,21 @@ module: _Geral
 - [PageHeader.tsx](../../../resources/js/Components/PageHeader/PageHeader.tsx)
 - [PageHeaderPrimary.tsx](../../../resources/js/Components/PageHeader/PageHeaderPrimary.tsx)
 - [index.ts](../../../resources/js/Components/PageHeader/index.ts)
-- [DashboardMockup.tsx](../../../resources/js/Components/Site/DashboardMockup.tsx)
+- [CaminhoDoPedido.tsx](../../../resources/js/Components/Site/CaminhoDoPedido.tsx)
 - [Faqs.tsx](../../../resources/js/Components/Site/Faqs.tsx)
 - [FeatureGrid.tsx](../../../resources/js/Components/Site/FeatureGrid.tsx)
 - [GoogleIcon.tsx](../../../resources/js/Components/Site/GoogleIcon.tsx)
 - [Hero.tsx](../../../resources/js/Components/Site/Hero.tsx)
 - [JanaSection.tsx](../../../resources/js/Components/Site/JanaSection.tsx)
 - [MicrosoftIcon.tsx](../../../resources/js/Components/Site/MicrosoftIcon.tsx)
+- [OrcamentoExemplo.tsx](../../../resources/js/Components/Site/OrcamentoExemplo.tsx)
 - [PricingFaq.tsx](../../../resources/js/Components/Site/PricingFaq.tsx)
 - [PricingTiers.tsx](../../../resources/js/Components/Site/PricingTiers.tsx)
+- [QuemFaz.tsx](../../../resources/js/Components/Site/QuemFaz.tsx)
 - [SiteFooter.tsx](../../../resources/js/Components/Site/SiteFooter.tsx)
 - [SiteHeader.tsx](../../../resources/js/Components/Site/SiteHeader.tsx)
 - [SocialProof.tsx](../../../resources/js/Components/Site/SocialProof.tsx)
+- [TelaDoSistema.tsx](../../../resources/js/Components/Site/TelaDoSistema.tsx)
 - [Testimonials.tsx](../../../resources/js/Components/Site/Testimonials.tsx)
 - [BoardColumn.tsx](../../../resources/js/Components/board/BoardColumn.tsx)
 - [TaskCard.tsx](../../../resources/js/Components/board/TaskCard.tsx)
