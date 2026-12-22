@@ -19,7 +19,9 @@ use Modules\Producao\Entities\Ordem;
 use Modules\Producao\Entities\Programacao;
 use Modules\Producao\Services\CriarOsDaVenda;
 use Modules\Producao\Services\MedidasDoItemDaVenda;
+use Modules\Producao\Services\FichaDaOrdem;
 use Spatie\Permission\Models\Role;
+use Tests\Support\EstoqueFixture;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -318,4 +320,48 @@ it('UC-PCROT-09 · o leitor de medidas lê sell_line_producao só da empresa; se
     expect($m[$this->linhaLona]['tipo_impressao'])->toBe('Digital solvente');
     // Texto vazio vira nulo; funcionário de outra empresa não vai para a OS.
     expect($m[$this->linhaLona]['local_aplicacao'])->toBeNull()->and($m[$this->linhaLona]['funcionario_id'])->toBeNull();
+});
+
+it('UC-PCROT-16 · a OS nasce com as instruções de produção do item, e a Ficha as mostra; o item de outra empresa e a observação interna não vêm', function () {
+    if (! Schema::hasTable(MedidasDoItemDaVenda::TABELA) || ! Schema::hasColumn(MedidasDoItemDaVenda::TABELA, 'acabamento')
+        || ! Schema::hasColumn('pcp_ordens', 'prioridade')) {
+        $this->markTestSkipped('colunas das instruções (UC-V449) ausentes — migrations não rodaram.');
+    }
+    $tx = v3osVenda($this, 'grafica');
+    v3osRoteiro($this->b98, 'Padrão da casa', true);
+    $posto = (int) DB::table('pcp_postos')->insertGetId(['business_id' => $this->b98, 'codigo' => 'V3OS-'.uniqid(), 'nome' => 'Látex HP 3600',
+        'setor' => 'Impressão', 'tipo_custo' => 'maquina', 'custo_hora' => '30.00', 'created_at' => now(), 'updated_at' => now()]);
+    $postoAlheio = (int) DB::table('pcp_postos')->insertGetId(['business_id' => $this->b99, 'codigo' => 'V3OS-'.uniqid(), 'nome' => 'Posto da 99',
+        'tipo_custo' => 'maquina', 'custo_hora' => '30.00', 'created_at' => now(), 'updated_at' => now()]);
+    $local = EstoqueFixture::locationId($this->b98, '-V3OS');
+    $localAlheio = EstoqueFixture::locationId($this->b99, '-V3OS');
+    $base = ['business_id' => $this->b98, 'transaction_id' => $tx->id, 'pecas' => 1, 'created_at' => now(), 'updated_at' => now()];
+    DB::table(MedidasDoItemDaVenda::TABELA)->insert([
+        $base + ['transaction_sell_line_id' => $this->linhaLona, 'acabamento' => 'Ilhós', 'posto_id' => $posto, 'prioridade' => 'urgente',
+            'local_estoque_id' => $local, 'prazo_equipe' => '2026-12-29', 'prazo_etapa' => '2026-12-30', 'obs_producao' => 'Conferir a cor',
+            'arquivo_arte' => '\\\\servidor\\artes\\lona.pdf', 'obs_interna' => 'Cliente paga no fim do mês'],
+        // O item aponta posto e local da 99: os nomes não podem vir para a OS da 98 (Tier 0).
+        $base + ['transaction_sell_line_id' => $this->linhaAdesivo, 'posto_id' => $postoAlheio, 'local_estoque_id' => $localAlheio, 'prioridade' => 'normal'],
+    ]);
+
+    app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
+    v3osAprovar($this, $tx);
+
+    $ordens = v3osOrdens($this->b98, $tx->id)->keyBy('transaction_sell_line_id');
+    expect($ordens)->toHaveCount(2);
+    $lona = $ordens[$this->linhaLona];
+    $adesivo = $ordens[$this->linhaAdesivo];
+    $nomeLocal = (string) DB::table('business_locations')->where('id', $local)->value('name');
+    expect([$lona->equipamento, $lona->prioridade, $lona->requisitar_de, substr((string) $lona->prazo_equipe, 0, 10), substr((string) $lona->prazo_etapa, 0, 10),
+        $lona->obs_producao, $lona->arquivo_arte, $lona->acabamentos])
+        ->toBe(['Látex HP 3600 · Impressão', 'urgente', $nomeLocal, '2026-12-29', '2026-12-30', 'Conferir a cor', '\\\\servidor\\artes\\lona.pdf', 'Ilhós']);
+    // Controle: a outra linha copiou o que era dela (prioridade), e só os nomes alheios ficaram de fora.
+    expect([$adesivo->prioridade, $adesivo->equipamento, $adesivo->requisitar_de])->toBe(['normal', null, null]);
+    expect(Schema::hasColumn('pcp_ordens', 'obs_interna'))->toBeFalse();
+    expect((float) $lona->quantidade)->toBe(2.0);
+
+    $os = app(FichaDaOrdem::class)->montar($this->b98, (int) $lona->id)['os'];
+    expect([$os['equipamento'], $os['prioridade'], $os['requisitar_de'], $os['prazo_equipe'], $os['prazo_etapa'], $os['obs_producao'], $os['arquivo_arte']])
+        ->toBe(['Látex HP 3600 · Impressão', 'urgente', $nomeLocal, '2026-12-29', '2026-12-30', 'Conferir a cor', '\\\\servidor\\artes\\lona.pdf']);
+    expect(json_encode($os))->not->toContain('paga no fim');
 });
