@@ -88,6 +88,11 @@ class DataController extends Controller
                 'label'   => __('copiloto::copiloto.permissao_metas'),
                 'default' => false,
             ],
+            [
+                'value'   => 'jana.acoes.aprovar',
+                'label'   => __('copiloto::copiloto.permissao_acoes_aprovar'),
+                'default' => false,
+            ],
             // `jana.superadmin` NÃO entra (decisão [W] 2026-10-14, resíduo (1) da ADR 0415).
             // É permissão de plataforma (`AuthServiceProvider::permissoesDePlataforma()`):
             // ofertá-la aqui deixava o dono da empresa concedê-la a um papel, e

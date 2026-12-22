@@ -414,7 +414,15 @@ class ChatController extends Controller
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
-        $conversa->update($request->only(['titulo', 'status']));
+        // O `status` que a pessoa pode pôr é arquivar/desarquivar. `assunto` é da
+        // máquina dos assuntos (AssuntosDaJana) e qualquer outro valor quebrava a lista
+        // (auditoria Jana 2026-12-22, P4.5).
+        $dados = $request->validate([
+            'titulo' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'string', 'in:ativa,arquivada'],
+        ]);
+
+        $conversa->update($dados);
 
         return response()->json(['ok' => true]);
     }
