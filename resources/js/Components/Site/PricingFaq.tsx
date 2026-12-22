@@ -1,27 +1,23 @@
 const FAQ = [
   {
-    q: 'Posso testar antes de pagar?',
-    a: 'Pode. O plano Profissional tem 14 dias grátis sem cartão de crédito. O Essencial tem versão demo.',
+    q: 'Posso ver funcionando antes de contratar?',
+    a: 'Pode. A demonstração dura 30 minutos e, depois dela, refazemos três orçamentos seus para você comparar.',
   },
   {
-    q: 'Tem fidelidade ou multa pra cancelar?',
-    a: 'Não. Cancela quando quiser. Se for no plano anual, devolvemos proporcional ao tempo não usado.',
+    q: 'Como funciona o contrato?',
+    a: 'São 12 meses, com reajuste anual pelo IPCA. A implantação é cobrada à parte e vem descrita na proposta.',
   },
   {
-    q: 'Posso emitir NF-e em todos os planos?',
-    a: 'Sim. NF-e, NFC-e e NFS-e estão disponíveis desde o Essencial. CT-e e MDF-e a partir do Profissional.',
+    q: 'A nota fiscal está incluída?',
+    a: 'Os dois planos preveem nota fiscal, mas ela só é liberada depois da primeira nota autorizada com o seu certificado. Até lá, você continua emitindo onde emite hoje.',
   },
   {
-    q: 'O que acontece com meus dados se eu cancelar?',
-    a: 'Você consegue exportar tudo (vendas, estoque, clientes, fiscal) em CSV/XML antes de cancelar. Mantemos backup por 90 dias após cancelamento, depois deletamos.',
+    q: 'Boleto e Pix estão incluídos?',
+    a: 'No Profissional. Eles entram depois que a credencial do seu banco é cadastrada e a primeira cobrança é conferida.',
   },
   {
-    q: 'Vocês ajudam na migração de outro sistema?',
-    a: 'Sim. No Profissional fazemos a importação dos cadastros (produtos, clientes, fornecedores). No Enterprise temos onboarding guiado completo.',
-  },
-  {
-    q: 'O suporte é em português? Que horários?',
-    a: 'Sim, sempre em português. Chat e e-mail das 8h às 22h, todos os dias. No Enterprise tem WhatsApp dedicado e SLA garantido.',
+    q: 'Vocês trazem meus cadastros?',
+    a: 'Sim. Clientes e produtos entram por planilha durante a implantação, e cadastramos os seus materiais com você.',
   },
 ];
 

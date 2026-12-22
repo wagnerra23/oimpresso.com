@@ -67,6 +67,14 @@ execução da série; ela muda sozinha quando a tarefa é medida de novo, o text
 | Acha quem está devendo e dá baixa no recebimento em 2 cliques. [T2] | Financeiro/Unificado · UC-F02 |
 | Cadastra cliente novo com CPF e o endereço preenchido pelo CEP. [T5] | Cliente/Index (drawer "Novo cliente") |
 | Acha uma venda já feita e reimprime o recibo em 3 cliques. [T6] | Sells/Index |
+| Orçamento por m²: o preço sai pela medida, com o material e o acabamento do seu catálogo. [T8] | destaque da página inicial |
+| Aprovação pelo link: o cliente abre o link no celular e aprova, sem senha. [T7] | destaque da página inicial |
+| Ordem de serviço por etapas: da arte à instalação, um clique por etapa. [T11] | destaque da página inicial |
+| Agenda de instalação: marque o instalador e abra a instalação pela ordem de serviço. [T12] | destaque da página inicial |
+| Venda de balcão: vários itens, desconto e pagamento em dinheiro e cartão na mesma venda. [T1] | destaque da página inicial |
+| Compras: lance a compra de material já recebida, com filial e fornecedor. [T13] | destaque da página inicial |
+| Contas a receber: veja quem está devendo e dê baixa em 2 cliques. [T2] | destaque da página inicial |
+| Jana, sua funcionária virtual: ela traz as decisões do dia; você aprova ou recusa. [T18] | destaque da página inicial |
 
 As outras frases da base (nota fiscal, duas notas, WhatsApp, Jana, dados separados, permissão)
 estão na §5 até ganharem tarefa.

@@ -1185,6 +1185,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsPaginaDaJanaTest.php \
             Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
