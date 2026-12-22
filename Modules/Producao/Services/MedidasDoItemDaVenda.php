@@ -66,7 +66,7 @@ class MedidasDoItemDaVenda
      * acabamento escolhido na venda entra em `acabamentos` só quando a linha não tem composição, que já diz
      * os acabamentos com a quantidade. A observação interna do item não vem (UC-V450).
      *
-     * @param  \Illuminate\Support\Collection<int, object>  $linhas
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
      * @param  array<int, array<string, mixed>>  $medidas
      * @return array<int, array<string, mixed>>
      */
