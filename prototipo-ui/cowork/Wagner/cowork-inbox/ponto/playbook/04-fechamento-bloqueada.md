@@ -1,6 +1,8 @@
 ---
 sessao: "04"
-titulo: Fechamento da competência — BLOQUEADA (W1–W4)
+titulo: Fechamento da competência — ENTREGUE (era bloqueada por W1–W4)
+estado: entregue
+recibo: _saida-04.md
 dono: "[W]"
 base: e86130722de1
 prefixo: nenhum até W1–W4. Quando destravar: Modules/Ponto/Http/routes.php (rota nova) · Http/Controllers/FechamentoController.php · Database/Migrations (se W1 = tabela) · resources/js/Pages/Ponto/Fechamento/** · governance/design/contracts/ponto-fechamento.contract.json · Tests/Feature/FechamentoContratoTest.php
@@ -8,6 +10,9 @@ nao_toca: Services/ApuracaoService.php (consolidar CARIMBA, não recalcula — U
 depende: W1 · W2 · W3 · W4
 ---
 # 04 · Fechamento — bloqueada, de propósito
+
+> **Estado (2026-12-22): ENTREGUE.** Entregue em 6 PRs (domínio → serviço → rota → F1 → tela e contrato → GET e menu), com a ADR 0413 como fonte. Recibo: [`_saida-04.md`](_saida-04.md). O nome do arquivo ainda diz `bloqueada` porque o índice e o recibo apontam para ele; o estado vale pelo recibo, não pelo nome. O texto abaixo é o pedido original, mantido como histórico.
+
 
 ## Por que não abre
 Não existe rota nem Page de fechamento no `main` (medido em `routes.php`: 10 grupos, nenhum "fechamento"). Abrir sem as 4 respostas é **inventar lei**: onde vive o estado da competência (W1), quem pode fechar (W2), onde persistem as exceções assinadas e se bloqueiam o AFD (W3), e se reabrir é auditado ou definitivo (W4). Nenhuma dessas é decisão de tela.

@@ -85,6 +85,7 @@ const fmtMin = (min) => {
   return sinal + String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
 };
 const DIA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const hm = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const addMin = (hhmm, delta) => {
   const [h, m] = hhmm.split(":").map(Number);
   const t = h * 60 + m + delta;
@@ -101,7 +102,10 @@ function apuracaoDoMes(colab, comp) {
     const dow = new Date(comp.ano, comp.mesNum - 1, d).getDay();
     const semana = dow >= 1 && dow <= 5;
     const seed = (colab.id * 31 + d * 17 + comp.mesNum * 5) % 23;
-    if (!semana) {
+    // Plantão de fim de semana na 2ª semana da escala 12x36: emenda 12 dias sem folga — o caso
+    // que a verificação de descanso semanal (Art. 67 CLT) precisa demonstrar.
+    const plantaoFds = !semana && esc.tipo === "ESCALA_12X36" && d > 7 && d <= 14;
+    if (!semana && !plantaoFds) {
       dias.push({ dia: d, dow, folga: true, estado: "CALCULADO", prevista_entrada: null, prevista_saida: null,
         realizada_entrada: null, realizada_saida: null, marcacoes: [], trabalhado: 0, atraso: 0, saida_antecipada: 0,
         falta: 0, he_diurna: 0, he_noturna: 0, adicional_noturno: 0, bh_credito: 0, bh_debito: 0 });
@@ -115,8 +119,10 @@ function apuracaoDoMes(colab, comp) {
     const almocoCurto = seed === 5;
     const heEstourada = seed === 9;
     const nsrFora = seed === 11;
+    // Saída às 23:15 sem adicional apurado — o caso da verificação de hora noturna (Art. 73 CLT).
+    const noturno = seed === 13;
     const atraso = seed % 11 === 1 ? 8 + seed % 5 : seed % 7 === 4 ? 3 : 0;
-    const he = heEstourada ? 150 : seed % 9 === 2 ? 45 + seed % 30 : seed % 13 === 5 ? 20 : 0;
+    const he = noturno ? hm("23:15") - hm(t.saida) : heEstourada ? 150 : seed % 9 === 2 ? 45 + seed % 30 : seed % 13 === 5 ? 20 : 0;
     const entrada = falta ? null : addMin(t.entrada, atraso);
     const saida = falta ? null : addMin(t.saida, he);
     const retorno = almocoCurto ? addMin(t.saida_almoco, 35) : t.retorno_almoco;

@@ -1,6 +1,6 @@
 # Ponto — ponte do módulo · reescrita 2026-09-09 (2ª volta, com leitura do `main`)
 
-> **Este arquivo é ponteiro, não pedido.** O canon do módulo é o playbook `prototipo-ui/design-docs/cowork-inbox/ponto/playbook/` (00-INDICE + 12 threads + `_saida-NN.md`; placar derivado por `placar-indice.mjs`). Aqui ficam só: o que o ciclo mudou no **build**, o que ainda **não** desceu, e a fila de [W].
+> **Este arquivo é ponteiro, não pedido.** O canon do módulo é o playbook [`prototipo-ui/cowork/Wagner/cowork-inbox/ponto/playbook/`](cowork-inbox/ponto/playbook/00-INDICE.md) (00-INDICE + threads + `_saida-NN.md`; placar derivado por `scripts/qa/placar.mjs --indice`). _Caminho corrigido em 2026-12-22: `prototipo-ui/design-docs/` não existe desde a ADR 0397._ Aqui ficam só: o que o ciclo mudou no **build**, o que ainda **não** desceu, e a fila de [W].
 > **Reexport com ancoragem dupla (2026-09-09):** threads **13 · 14 · 15** emitidas em `cowork-inbox/ponto/playbook/` + `_delta-indice-13a15.md` (patch do `00-INDICE`: 3 objetos no §7.threads, 2 no §7.decisoes, 3 linhas no §2). Elas dependem de `cowork-inbox/ds-atomos/playbook/` 01–03. As outras **17** Pages estão medidas na ficha do delta e **não** foram emitidas de propósito.
 > Anti-scatter (§2-ter): este ciclo **não** emitiu `COLAR-NO-CODE-*` novo nem thread nova. Reescreveu este. **Zero pedido pro Code** — o motivo está em "Contagem" abaixo, e ele é o oposto do que eu supunha.
 
@@ -66,8 +66,10 @@ W1–W4 fechamento (travam 04·05) · W7 ordem AFD/AFDT/AEJ (12) · W8 `/ponto/r
 **W13 (mantida):** `ponto-mobile.jsx` é simulação de aparelho — migra pro DS ou fica com CSS próprio?
 **W14 (nova, é a mais séria):** o `KpiCard` do bundle tem `variant="filter"` com paleta `primary/amber/rose/emerald/violet` (o look Clientes/CRM); o `shared/KpiCard.tsx` de produção tem `tone default/success/warning/danger/info` e **nenhum** `variant`. Meu build usa o primeiro. Qual vocabulário é o canon do KPI-filtro? Enquanto não houver resposta, é **divergência declarada** — não regredir a produção pelo meu lado, nem o contrário.
 
-## Placar (render 2026-09-06, não remedido neste turno)
-`Ponto: entregue 0 de 12 · próximo 5 · pendente 4 · bloqueada 3` — **PRÓXIMO: 01 · 02 · 08 · 10 · 11.** `_saida-01.md` e `_saida-02.md` já existem no `main` (9,5 KB · 12,5 KB) e são **posteriores** a esse render: o placar acima está velho e **não** foi rerodado daqui. Quem abrir thread roda `PLACAR Ponto`.
+## Placar (medido em 2026-12-22)
+`Ponto: entregue 29 de 29 · próximo 0 · em curso 0 · pendente 0 · bloqueada 0`, saída de `node scripts/qa/placar.mjs --indice prototipo-ui/cowork/Wagner/cowork-inbox/ponto/playbook/00-INDICE.md`. O índice tem hoje 29 threads no placar (as 12 originais cresceram); as threads 18, 29, 30 e 31 ficam em `fora_do_placar`. Este número é uma foto: quem abrir thread roda o comando de novo.
+
+_Histórico: o render de 2026-09-06 dizia `entregue 0 de 12 · próximo 5 · pendente 4 · bloqueada 3`, e já estava velho quando foi escrito._
 
 ## Ciclo fechado SEM pacote (bloqueio do canal)
 Os 5 arquivos estão abaixo do piso de ~48 KB do `DesignSync.get_file`, logo não descem pela rota avulsa — exigem o pacote. **Não regenerei** (`gerar-payload-partes.mjs` quer os arquivos em disco):
