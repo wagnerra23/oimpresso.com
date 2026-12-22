@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1450,
-    "edges": 1962,
+    "nodes": 1452,
+    "edges": 1964,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 886,
+      "component": 888,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 895,
+      "hasComponent": 897,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -5678,6 +5678,20 @@
       "module": "Jana",
       "name": "ChatController",
       "desc": "UI chat principal"
+    },
+    {
+      "id": "component:Jana/ConectarClaudeController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConectarClaudeController",
+      "desc": "o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
+    },
+    {
+      "id": "component:Jana/ConexoesIaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConexoesIaController",
+      "desc": "conexões de IA de todas as empresas, só para o superadmin (/superadmin/conexoes-ia)"
     },
     {
       "id": "component:Jana/Console/Commands/HealthCheckCommand",
@@ -18209,6 +18223,18 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/ChatController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConectarClaudeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConexoesIaController",
       "type": "hasComponent",
       "source": "contains"
     },
