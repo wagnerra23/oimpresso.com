@@ -973,6 +973,7 @@ function App() {
   if (route === "entregas") content = <window.EntregasPage />;else
   if (route === "planilhas") content = <window.PlanilhasPage view="lista" />;else
   if (route === "planilha-nova") content = <window.PlanilhasPage view="nova" />;else
+  if (route === "planilhas-editor") content = <window.PlanilhasPage view="nova" />;else
   if (route === "programa-doc") content = <window.ProgramaDocPage />;else
   if (route === "documentacao-casos") content = window.CasosPorTelaPage ? <window.CasosPorTelaPage /> : <ModuleStub routeId={route} />;else
   if (route === "site") content = <window.CmsPage view="paginas" />;else
