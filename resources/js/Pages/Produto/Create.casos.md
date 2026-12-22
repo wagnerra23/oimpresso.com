@@ -332,6 +332,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
   do produto; o sub-SKU da grade é o `UC-PCAD-33`. _Texto original:_ `CU-PROD-01` item 2, segunda
   metade. O `UC-PCAD-01` cobre o SKU **vazio**; a validação de duplicado vive em `validateVaritionSkus`
   e é contrato do produto **variável** (`CU-PROD-02` item 2) — vira UC junto com o `casos.md` da grade/variação.
+- **Duplicar traz o SKU do original e o salvar falha (defeito, 2026-12-22)** — `CU-PROD-07`. O Blade abre a cópia com o SKU em branco (`create.blade.php`, `Form::text('sku', null)` sem modelo) e o servidor gera um novo (`UC-PCAD-01`); a tela React preenche o SKU do original (`Create.tsx`, `sku: dup?.sku`) e o `UC-PCAD-34` recusa o salvar. Reproduzido em [`produto-duplicar-sku.test.tsx`](../../../../tests/js/produto-duplicar-sku.test.tsx) com `it.fails`, que fica vermelho quando o defeito for corrigido. Vira UC no PR do conserto.
 - **Submit retorna `/products`** — `CU-PROD-01` item 6. É paridade de **navegação**, não de dado;
   o Pest vê o 302 mas o que importa (o operador chega na lista) é smoke da US-PROD-023.
 - **Natureza fiscal (mercadoria × serviço) no cadastro** — `CU-PROD-19`. A natureza existe (`nfe_naturezas_produto`) e é decidida pelo contador na Tributação. Desde 2026-10-21 o Editar a mostra (`UC-PEDIT-14` em `Edit.casos.md`); no Novo produto não há o que mostrar, porque o produto ainda não existe para o contador decidir. Falta a ficha.
