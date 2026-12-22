@@ -324,3 +324,100 @@ it('UC-PEDIT-04 · custo fracionário com ponto NÃO infla ×100k no update', fu
         . 'agora pelo endpoint de EDIÇÃO. Correção é decisão [W], não deste teste.'
     );
 });
+
+// =============================================================================
+// UC-PEDIT-38 — CU-PROD-10 `[T0]` + ADR 0093: o Editar não aceita insumo de outra empresa.
+//   O store() já recusava (UC-PCAD-05); o update() mandava `$request->only()` cru para o
+//   `save()` e gravava categoria, marca, unidade e imposto alheios. Failing-first: os asserts
+//   saem do contrato, não do código.
+// =============================================================================
+
+function pedit38Categoria(int $bizId, int $userId): int
+{
+    return (int) \Illuminate\Support\Facades\DB::table('categories')->insertGetId([
+        'name' => 'Cat UC-PEDIT-38 ' . uniqid(),
+        'business_id' => $bizId,
+        'category_type' => 'product',
+        'created_by' => $userId,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+function pedit38Imposto(int $bizId, int $userId): int
+{
+    return (int) \Illuminate\Support\Facades\DB::table('tax_rates')->insertGetId([
+        'name' => 'Imposto UC-PEDIT-38 ' . uniqid(),
+        'business_id' => $bizId,
+        'amount' => 10,
+        'is_tax_group' => 0,
+        'created_by' => $userId,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+it('UC-PEDIT-38 · editar com categoria de outra empresa é recusado e nada é gravado', function () {
+    $outroBizId = EstoqueFixture::secondBusinessId();
+    if ($outroBizId === null) {
+        $this->markTestSkipped('DB só tem 1 business — sem par cross-tenant pra provar isolamento.');
+    }
+    $p = EstoqueFixture::singleProduct((int) $this->business->id);
+    $produto = \App\Product::findOrFail($p->productId);
+    $catAlheia = pedit38Categoria($outroBizId, (int) $this->user->id);
+
+    $payload = peditPayloadBase($produto, ['category_id' => $catAlheia]);
+    $this->put("/products/{$p->productId}", $payload)->assertSessionHasErrors('category_id');
+
+    $depois = \App\Product::findOrFail($p->productId);
+    expect((int) $depois->category_id)->not->toBe($catAlheia, 'update() gravou categoria de outra empresa (Tier 0).');
+    expect($depois->name)->toBe($produto->name, 'A recusa tem que barrar o salvamento inteiro, não só o campo.');
+});
+
+it('UC-PEDIT-38 · editar com imposto de outra empresa é recusado', function () {
+    $outroBizId = EstoqueFixture::secondBusinessId();
+    if ($outroBizId === null) {
+        $this->markTestSkipped('DB só tem 1 business — sem par cross-tenant pra provar isolamento.');
+    }
+    $p = EstoqueFixture::singleProduct((int) $this->business->id);
+    $produto = \App\Product::findOrFail($p->productId);
+    $impostoAlheio = pedit38Imposto($outroBizId, (int) $this->user->id);
+
+    $this->put("/products/{$p->productId}", peditPayloadBase($produto, ['tax' => $impostoAlheio]))
+        ->assertSessionHasErrors('tax');
+
+    expect((int) \App\Product::findOrFail($p->productId)->tax)->not->toBe($impostoAlheio, 'update() gravou imposto de outra empresa (Tier 0).');
+});
+
+it('UC-PEDIT-38 · controle: categoria e imposto da própria empresa são gravados', function () {
+    $bizId = (int) $this->business->id;
+    $p = EstoqueFixture::singleProduct($bizId);
+    $produto = \App\Product::findOrFail($p->productId);
+    $cat = pedit38Categoria($bizId, (int) $this->user->id);
+    $imposto = pedit38Imposto($bizId, (int) $this->user->id);
+
+    $payload = peditPayloadBase($produto, ['category_id' => $cat, 'tax' => $imposto]);
+    $this->put("/products/{$p->productId}", $payload);
+
+    peditExigePersistido($p->productId, $payload['name'], 'UC-PEDIT-38');
+    $depois = \App\Product::findOrFail($p->productId);
+    expect((int) $depois->category_id)->toBe($cat);
+    expect((int) $depois->tax)->toBe($imposto);
+});
+
+it('UC-PEDIT-38 · produto antigo com categoria alheia gravada continua editável se ela não muda', function () {
+    $outroBizId = EstoqueFixture::secondBusinessId();
+    if ($outroBizId === null) {
+        $this->markTestSkipped('DB só tem 1 business — sem par cross-tenant pra provar isolamento.');
+    }
+    $p = EstoqueFixture::singleProduct((int) $this->business->id);
+    $catAlheia = pedit38Categoria($outroBizId, (int) $this->user->id);
+    // Dado sujo de antes do guarda: gravado direto, como estaria no banco.
+    \Illuminate\Support\Facades\DB::table('products')->where('id', $p->productId)->update(['category_id' => $catAlheia]);
+    $produto = \App\Product::findOrFail($p->productId);
+
+    $payload = peditPayloadBase($produto, ['category_id' => $catAlheia]);
+    $this->put("/products/{$p->productId}", $payload)->assertSessionHasNoErrors();
+
+    peditExigePersistido($p->productId, $payload['name'], 'UC-PEDIT-38');
+});

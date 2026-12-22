@@ -2716,6 +2716,38 @@ class ProductController extends Controller
      * obrigatória e fica acima de 0 e abaixo de 100: ela é sobre o preço de venda, então 100% não
      * existe. O Blade não manda nenhum dos dois e não muda nada. Fora do `try`, como os outros.
      */
+    /**
+     * UC-PCAD-05 · UC-PEDIT-38 (Tier 0 · ADR 0093): categoria, subcategoria, marca, unidade,
+     * unidade secundária, garantia e imposto só podem ser do business atual. O dropdown já é
+     * escopado; o que faltava era o servidor não confiar no que chega. Vazio conta como ausente
+     * (produto sem categoria ou sem imposto é legítimo). Com `$atual` (Editar), só confere o
+     * campo que mudou em relação ao gravado.
+     */
+    protected function recusarInsumoDeOutraEmpresa(Request $request, int $business_id, ?Product $atual = null): void
+    {
+        $tabelas = [
+            'category_id' => 'categories', 'sub_category_id' => 'categories',
+            'brand_id' => 'brands', 'unit_id' => 'units', 'secondary_unit_id' => 'units',
+            'warranty_id' => 'warranties', 'tax' => 'tax_rates',
+        ];
+        $erros = [];
+        foreach ($tabelas as $campo => $tabela) {
+            $valor = $request->input($campo);
+            if (empty($valor) || is_array($valor)) {
+                continue;
+            }
+            if ($atual !== null && (string) $valor === (string) $atual->getAttribute($campo)) {
+                continue;
+            }
+            if (! DB::table($tabela)->where('id', $valor)->where('business_id', $business_id)->exists()) {
+                $erros[$campo] = "O {$campo} selecionado não pertence a este negócio.";
+            }
+        }
+        if (! empty($erros)) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
     protected function validarPoliticaDePreco(Request $request): void
     {
         $request->validate(
@@ -2771,28 +2803,10 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // UC-PCAD-05 (Tier 0 multi-tenant · ADR 0093) — os FKs de insumo (categoria/marca/
-        // unidade/garantia) só podem ser do business atual. Sem isto o `$request->only()`
-        // abaixo gravava id ALHEIO (achado [M]/[F] no #4417, casos UC-PCAD-05; mesma família
-        // do UC-PTAB-04/#4300). Validação ANTES do `try` — o `catch (\Exception)` engoliria a
-        // ValidationException num redirect genérico. `! empty()` trata ''/null como AUSENTE
-        // (produto sem categoria/marca é legítimo — não quebra o fluxo antigo).
+        // UC-PCAD-05 (Tier 0 multi-tenant · ADR 0093): os insumos do produto só podem ser do
+        // business atual. Antes do `try`, porque o `catch (\Exception)` engoliria a recusa.
         $uc_pcad_05_bid = $request->session()->get('user.business_id');
-        $fk_scoped = [
-            'category_id' => 'categories', 'sub_category_id' => 'categories',
-            'brand_id' => 'brands', 'unit_id' => 'units', 'secondary_unit_id' => 'units',
-            'warranty_id' => 'warranties',
-        ];
-        $fk_alheio = [];
-        foreach ($fk_scoped as $field => $table) {
-            $val = $request->input($field);
-            if (! empty($val) && ! DB::table($table)->where('id', $val)->where('business_id', $uc_pcad_05_bid)->exists()) {
-                $fk_alheio[$field] = "O {$field} selecionado não pertence a este negócio.";
-            }
-        }
-        if (! empty($fk_alheio)) {
-            throw \Illuminate\Validation\ValidationException::withMessages($fk_alheio);
-        }
+        $this->recusarInsumoDeOutraEmpresa($request, (int) $uc_pcad_05_bid);
 
         // UC-PCAD-31: nome e unidade são obrigatórios também aqui, como no cadastro rápido. O Blade
         // barrava na tela; a tela React deixava passar e o produto nascia sem unidade, invisível na
@@ -3372,6 +3386,11 @@ class ProductController extends Controller
         // UC-PIDX-45: o excluído só se edita depois de restaurar.
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
 
+        // UC-PEDIT-38 (Tier 0 · ADR 0093): o Editar gravava categoria, marca, unidade e imposto de
+        // outra empresa (o `$request->only()` abaixo vai cru para o `save()`). Mesmo guarda do
+        // store() (UC-PCAD-05), conferindo só o que mudou: produto antigo com dado sujo continua
+        // editável, mas ninguém troca para um insumo alheio.
+        $this->recusarInsumoDeOutraEmpresa($request, (int) $business_id, $alvo);
         $this->validarOrigemMercadoria($request);
         $this->validarTipoDoItem($request);
         $this->validarNcm($request);

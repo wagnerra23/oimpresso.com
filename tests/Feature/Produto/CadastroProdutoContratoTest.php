@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06 (Create.casos.md) - G-2 rastreabilidade caso-teste.
-// UC-PCAD-02/03 removidos (gaps de paridade, não bugs) · UC-PCAD-05 no backlog (achado Tier 0, US própria) — correção [F] 2026-07-17.
+// UC-PCAD-02/03 removidos (gaps de paridade, não bugs) · UC-PCAD-05 era backlog em 2026-07-17 [F]; o guarda entrou no store() depois (imposto em 2026-12-22).
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -209,6 +209,31 @@ it('UC-PCAD-05 · category_id de outro business não vincula', function () {
     // O produto NÃO pode nascer carimbado com a categoria alheia — o guard recusa o FK.
     $vazou = DB::table('products')->where('category_id', $catAlheiaId)->count();
     expect($vazou)->toBe(0, 'store() gravou category_id de outro business (vazamento Tier 0).');
+});
+
+it('UC-PCAD-05 · imposto de outro business é recusado e o produto não nasce', function () {
+    $outroBizId = EstoqueFixture::secondBusinessId();
+    if ($outroBizId === null) {
+        $this->markTestSkipped('DB só tem 1 business — sem par cross-tenant pra provar isolamento.');
+    }
+
+    $impostoAlheio = DB::table('tax_rates')->insertGetId([
+        'name' => 'Imposto alheio UC-PCAD-05 ' . uniqid(),
+        'business_id' => $outroBizId,
+        'amount' => 10,
+        'is_tax_group' => 0,
+        'created_by' => (int) $this->user->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['tax' => $impostoAlheio]);
+
+    $this->post('/products', $payload)->assertSessionHasErrors('tax');
+
+    expect(produtoPorNome($payload['name'], $bizId))
+        ->toBeNull('store() criou produto com imposto de outro business (vazamento Tier 0).');
 });
 
 // =============================================================================
