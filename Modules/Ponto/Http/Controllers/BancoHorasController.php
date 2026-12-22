@@ -209,7 +209,9 @@ class BancoHorasController extends Controller
     {
         $request->validate([
             'minutos' => 'required|integer',
-            'observacao' => 'required|string|max:500',
+            // Mínimo de 5 caracteres no servidor, igual ao front (`BancoHoras/Show.tsx`):
+            // o movimento é append-only e a observação é a única justificativa que fica.
+            'observacao' => 'required|string|min:5|max:500',
         ]);
 
         $this->service->ajustarManual(

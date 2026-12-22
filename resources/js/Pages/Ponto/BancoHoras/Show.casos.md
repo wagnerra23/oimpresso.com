@@ -68,11 +68,12 @@ last_run_ci: "2026-09-29 (PR #8113, forma igual ao render do protótipo medida p
 - **Persona:** RH corrigindo um saldo após acordo com o colaborador. A correção é legítima — o que não
   pode é ser anônima ou silenciosa.
 - **Aceite:** Dado um colaborador com saldo · Quando registro um ajuste manual **sem observação** · Então
-  o ajuste é **recusado**. E quando registro **com** observação · Então um **novo** movimento aparece no
+  o ajuste é **recusado** — e também com observação de menos de 5 caracteres, no servidor e não só no
+  front (auditoria 2026-12-22). E quando registro **com** observação · Então um **novo** movimento aparece no
   extrato, sem que nenhum movimento anterior mude.
 - **Teste:** `BancoHorasImportacaoContratoTest.php` — `UC-BHSHOW-02`.
 - **Contrato:** `CU-PONTO-09` · `BancoHorasController@ajustarManual`
-  (`'minutos' => 'required|integer'`, `'observacao' => 'required|string|max:500'`) ·
+  (`'minutos' => 'required|integer'`, `'observacao' => 'required|string|min:5|max:500'`) ·
   US-PONTO-004 (tipo `AJUSTE` entre os movimentos canon) · CLT Art. 59 §5º.
 - **Regressão que defende:** "ajustar saldo" é o caminho natural para alguém implementar como **UPDATE no
   saldo** — o que apagaria a rastreabilidade e contornaria o ledger. O UC fixa que ajuste é **acréscimo**,

@@ -37,6 +37,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-IMPSH-04 | As contagens exibidas refletem o que foi processado | must | `CU-PONTO-11` + US-PONTO-002 | `BancoHorasImportacaoContratoTest` | ✅ verde na lane |
 | UC-IMPSH-05 | A importação que falhou mostra o motivo da falha | must | `CU-PONTO-11` + charter §Goals | `ImportacaoShowContratoTest` | ✅ verde na lane |
 | UC-IMPSH-06 | A importação com linhas rejeitadas mostra a amostra de erros (linha, NSR, tipo, mensagem) | must | `D-IMP-EXTRAS` ([W] 2026-09-14) + charter §Goals + US-PONTO-002 | `ImportacaoShowContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-IMPSH-07 | Baixar o AFD original exige `ponto.importacoes.manage` | must | auditoria 2026-12-22 + LGPD Art. 46 | `ImportacaoShowContratoTest` | 🧪 teste cita o UC, sem veredito |
 
 > ⛓ **SUPERADO em 2026-09-05 — o texto abaixo é fato datado, preservado porque a razão de os
 > quatro seguirem `🧪` MUDOU, e saber qual razão vale hoje importa.**
@@ -232,6 +233,16 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **O que este caso NÃO cobre:** a redação da mensagem. Quem mascara é o produtor
   (`AfdParserService` → `PiiRedactor`), e isso tem teste próprio (`AFD-1510-06` em
   `AfdLeiaute671ContratoTest`). O controller entrega o que foi gravado, sem redigir de novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+## UC-IMPSH-07 · Baixar o AFD original exige `ponto.importacoes.manage` · `must`
+
+- **Persona:** gestor que só consulta o Ponto (`ponto.access`). Ele vê o detalhe da importação, mas o
+  arquivo original traz PIS e marcações de todos os colaboradores.
+- **Aceite:** Dado um usuário só com `ponto.access` · Quando abro o detalhe · Então a tela abre (200) · E
+  `GET /ponto/importacoes/{id}/original` → **403**. Controle: quem tem a permissão de importar baixa (200).
+- **Teste:** `Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php` — `UC-IMPSH-07`.
+- **Contrato:** auditoria do Ponto 2026-12-22 (lote 1.3); mesma permissão do `ImportacaoAfdRequest`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 ## Trilha do tempo

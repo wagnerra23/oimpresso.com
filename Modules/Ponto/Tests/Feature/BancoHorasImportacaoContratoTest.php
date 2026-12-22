@@ -291,6 +291,16 @@ it('UC-BHSHOW-02 · ajuste exige justificativa e vira movimento novo [must][V0]'
         . 'a rastreabilidade do saldo (CU-PONTO-09).'
     );
 
+    // (a2) observação curta (< 5) → recusado no servidor, não só no front (auditoria 2026-12-22)
+    $this->from("/ponto/banco-horas/{$colab->id}")
+        ->post("/ponto/banco-horas/{$colab->id}/ajuste", ['minutos' => 30, 'observacao' => 'ok'])
+        ->assertSessionHasErrors('observacao');
+    $this->assertSame(
+        $antes,
+        DB::table('ponto_banco_horas_movimentos')->where('colaborador_config_id', $colab->id)->count(),
+        'Observação com menos de 5 caracteres não justifica o ajuste (CU-PONTO-09).'
+    );
+
     // (b) com observação → NOVO movimento, sem alterar os anteriores
     $this->from("/ponto/banco-horas/{$colab->id}")
         ->post("/ponto/banco-horas/{$colab->id}/ajuste", [
