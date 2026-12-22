@@ -19,15 +19,10 @@ uses(Tests\TestCase::class);
  *   por isso o teste não usa `actingAs` nem toca banco. Ele prova que o
  *   middleware está ARMADO na rota; quem executa a decisão é o Laravel.
  *
- * ⚠️ O QUE ELE NÃO PROVA — declarado para ninguém ler verde onde não há:
- *   Que o acesso está FECHADO para o dono de uma empresa. `AuthServiceProvider`
- *   registra um `Gate::before` que devolve `true` para a role `Admin#{business_id}`
- *   em toda ability fora das três reservadas e de `permissoesDePlataforma()`
- *   (ADR 0415, aceita 2026-09-24). `governance.*` não está nessa lista, então
- *   `can:` barra o usuário sem a permission e NÃO barra o dono. Tratar
- *   `governance.*` como plataforma é o passo 3 da ADR 0392, decisão [W] em
- *   aberto (estado conferido em 2026-11-19). A recusa HTTP de quem não tem a
- *   permission é provada em tests/Feature/Governance/DashboardAcessoGateTest.php.
+ * O QUE ELE NÃO PROVA: a recusa em si. Quem não tem a permission é coberto por
+ *   tests/Feature/Governance/DashboardAcessoGateTest.php; o dono de uma empresa
+ *   (`Admin#{business_id}`), pela HTTP em GovernanceTenantIsolationTest.php e pela
+ *   lista de plataforma em GovernancePlataformaTest.php (ADR 0508).
  *
  * ⚠️ POR QUE NENHUM `toContain(needle, mensagem)` AQUI:
  *   `toContain` do Pest é VARIÁDICO — o 2º argumento vira outro needle, não
@@ -38,7 +33,7 @@ uses(Tests\TestCase::class);
  * Refs:
  *   - memory/decisions/0392-fronteira-governance-audiencia-enforcement-na-concessao.md
  *   - memory/decisions/0393-governanca-da-empresa-aparece-no-fluxo.md
- *   - Modules/Governance/Http/Controllers/DataController.php (user_permissions)
+ *   - memory/decisions/0508-governance-so-da-plataforma.md
  */
 
 /** Middleware efetivo da rota nomeada, resolvido pelo registry (não pelo arquivo). */

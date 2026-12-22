@@ -657,6 +657,8 @@ Modules/Governance/Tests/Feature/GovernanceModuleSubscriptionGateTest.php
 # Gate `can:` por rota do Governance (ADR 0392 D-D passo 2, 2026-09-08): le o REGISTRY
 # de rotas (gatherMiddleware), nao o texto do routes.php — roda sem migrate.
 Modules/Governance/Tests/Feature/GovernanceRotasCanGateTest.php
+# governance.* e so da plataforma (ADR 0508): le registry de rotas + lista do provider, sem banco.
+Modules/Governance/Tests/Feature/GovernancePlataformaTest.php
 # Testes do artisan jana:validate-memory. Estavam FORA de qualquer lane desde que o
 # arquivo nasceu (medido 2026-08-11: nao aparece em jana-pest.yml, jana-logica-pura-pest.yml
 # nem aqui) — teste no repo fora do CI e LC-13, "verde por nao-execucao". O comando tambem
