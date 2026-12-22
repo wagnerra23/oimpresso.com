@@ -66,7 +66,7 @@ Route::middleware(['web'])->prefix('project-mgmt')->group(function () {
     Route::permanentRedirect('/board', '/forja/trabalho?visao=quadro');
     Route::permanentRedirect('/backlog', '/forja/trabalho?visao=lista');
     // A triagem virou aba do hub (ADR 0367 D6 — "morre a tela, fica a aba").
-    Route::permanentRedirect('/triage', '/forja');
+    Route::permanentRedirect('/triage', '/forja/triagem');
     // Sem receptor (D5/D1): caem no ponto da area mais proximo do que faziam.
     Route::permanentRedirect('/my-work', '/forja/trabalho');
     Route::permanentRedirect('/inbox', '/forja');
@@ -263,7 +263,10 @@ Route::group(
         'namespace'  => 'Modules\Forja\Http\Controllers',
     ],
     function () {
-        Route::get('/',          'ForjaController@triagem')->name('forja.triagem');
+        // `/forja` é só a porta ([W] 2026-12-22): leva às Decisões do dia. A Triagem, que morava
+        // aqui, ganhou endereço próprio. FQCN em rota nova (.claude/rules/routes.md).
+        Route::get('/', [\Modules\Forja\Http\Controllers\ForjaController::class, 'entrada'])->name('forja.entrada');
+        Route::get('/triagem', [\Modules\Forja\Http\Controllers\ForjaController::class, 'triagem'])->name('forja.triagem');
         Route::get('/backlog',   'ForjaController@backlog')->name('forja.backlog');
         Route::get('/quadro',    'ForjaController@quadro')->name('forja.quadro');
         Route::get('/changelog', 'ForjaController@changelog')->name('forja.changelog');

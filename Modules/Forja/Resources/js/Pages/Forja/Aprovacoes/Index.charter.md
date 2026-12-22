@@ -5,12 +5,12 @@ component: Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/forja-aprova.jsx
 owner: wagner
 status: draft
-last_validated: "2026-09-02"
+last_validated: "2026-12-22"
 parent_module: Forja
 related_us: [US-FORJA-010]
 related_adrs: [70, 93, 368, 385, 388]
 tier: B
-charter_version: 2
+charter_version: 3
 ---
 
 # Page Charter — /forja/aprovacoes
@@ -78,6 +78,10 @@ contra o Cowork vivo em 2026-09-02T11:17Z (sha `cc4cde3692da`, ledger de frescor
 Saíram da tela o `PageHeader` canon e o `KpiGrid`/`KpiCard`: o protótipo põe o número no
 **herói** (`.fj-hj-n`) e não tem um segundo cabeçalho. O `ui:lint` R4 (que pede o PageHeader
 canon) vira item da lista de inconsistências, não veto — é exatamente o que a 0388 D-2 decide.
+
+> **2026-12-22 (um topo só, [W]):** o cabeçalho do hub, acima da mesa, passou a ser o `PageHeader`
+> canon com as abas da Jana, igual ao de Decisões do dia (UC-FORJA-21 em `Cockpit.casos.md`). O herói
+> com o número continua sendo desta tela.
 
 ### Tipografia da seção — medida em 2026-09-03 (Onda 6)
 

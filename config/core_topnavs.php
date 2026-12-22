@@ -101,12 +101,9 @@ return [
     'Forja' => [
         'label' => 'Forja',
         'icon'  => 'Hammer',
-        // 2026-09-02 · PARIDADE §11 Onda 2 — 9 → 6, a lista do protótipo (forja-page.jsx),
-        // na MESMA ordem de FORJA_TABS (ForjaHub.tsx): UC-FORJA-14 cruza as duas.
-        // Saíram do topo (rotas vivas): Triagem, Handoffs, Equipe, CC Sessions.
         'items' => [
-            // 2026-12-12 · ADR 0496 — só o motor e a mesa (mesma ordem de FORJA_TABS,
-            // UC-FORJA-14). Trabalho, Saúde, MCP, Changelog e Integrador saíram do topo;
+            // 2026-12-12 · ADR 0496 — só o motor e a mesa, na mesma ordem das abas da Jana
+            // (`ghosts` do DataController dela, que o ForjaHub mostra: UC-FORJA-14). Trabalho, Saúde, MCP, Changelog e Integrador saíram do topo;
             // as rotas seguem vivas. Motor sem `can`: a tela é do dono da empresa e o
             // controller checa Admin#<empresa>; o time vê pelo mesmo caminho.
             ['label' => 'Decisões do dia', 'href' => '/forja/motor',      'icon' => 'Target'],
