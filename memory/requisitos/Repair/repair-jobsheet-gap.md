@@ -22,3 +22,13 @@ comparacao: memory/requisitos/Repair/jobsheet-visual-comparison.md
 | Paginação e rodapé | Busca 200 linhas fixas (`length: '200'`, Index.tsx:70); rodapé "N OS exibida(s)" (Index.tsx:204-206); sem paginação | Nada — já registrado. O charter declara a migração do motor de dados (paginator server-side) onda própria, decisão de [W] (Index.charter.md:26-27); o `Pagination` do mockup (repair-page.jsx:240-245) e o teto de 200 são o mesmo item. |
 | Drawer da folha | O clique na OS leva à tela própria `JobSheet/Show.tsx` (Index.tsx:178; `Show.charter.md` e `Show.casos.md` existem ao lado) | Nada — paridade em tela própria (PT-03 Detalhe). O `FolhaDrawer` do mockup (repair-page.jsx:427-527, abas Folha／Checklist／Peças／Atividades) é assunto do charter do Show, não desta lista. |
 | Estados (carregando · vazio · erro) | Skeleton `aria-busy` (Index.tsx:136-141) e `EmptyState` com variantes erro／vazio／filtro-sem-resultado (Index.tsx:142-159) | Nada — paridade com o `EmptyState` da aba (repair-page.jsx:237-238) e com skeleton／erro do shell (repair-page.jsx:718-729). |
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- **igual** (código) — abas Pendentes/Concluídas/Entrega vencida/Todas, busca e cor do status (`JobSheet/Index.tsx:70,179,273`). As linhas "Decidir" de abas e cor estão fechadas.
+- **diferente** — filtro por técnico (a prop chega, não há dropdown) e as colunas prazo/série/custo/fase. Custo toca valor: **[W]**.
+- **diferente** — ações por linha e lote: lista só-leitura no charter, **[W]**.
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.
