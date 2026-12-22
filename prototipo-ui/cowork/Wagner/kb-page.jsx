@@ -446,8 +446,33 @@ function categoryMeta(id) {
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────────
 
-function KBPage() {
+// Artigo de exemplo longo (estado "longo"): título comprido, 12 etapas e URL sem quebra natural.
+const LONG_ARTICLE = {
+  id: "a99", cat: "sistema", nivel: "avancado", equip: "—",
+  title: "Fechamento mensal completo: conferência de caixa, conciliação bancária, comissões e pacote para o contador, com as exceções que mais aparecem",
+  excerpt: "Roteiro de ponta a ponta do fechamento do mês. Longo de propósito: serve para conferir quebra de linha, sumário e rolagem.",
+  author: "Sônia Fin.", updated: "há 2 dias", reads: 12, helpful: 3, outdated: 0,
+  osLinked: 0, readTime: 18, status: "ok", tags: ["fechamento", "contador", "conciliação"],
+  body: Array.from({ length: 12 }, (_, i) => [
+    { kind: "h2", t: "Etapa " + (i + 1) + " — conferência " + ["do caixa", "dos bancos", "das comissões", "dos impostos"][i % 4] },
+    { kind: "para", t: "Abra o relatório da etapa, compare com o extrato e anote a diferença antes de seguir. Link de referência: https://portal.exemplo.gov.br/servicos/nfse/consulta-de-lote-de-rps/situacao-do-processamento/detalhe-completo-do-lote-numero-000000123456789" },
+  ]).flat(),
+};
+
+function KBPage({ estado = "dados", papel = "editor", salvar = "ok" } = {}) {
+  // Estados do protótipo (tweaks): dados · vazio (empresa nova) · carregando (Inertia::defer) ·
+  // erro (falha ao carregar) · conflito (outra pessoa salvou) · longo. Papel leitor = sem escrita.
+  const pode = papel === "editor";
+  window.kbPode = () => pode;
+  const [loadState, setLoadState] = useState(estado);
+  const [conflict, setConflict] = useState(null); // draft que esbarrou em versão mais nova
   const [articles, setArticles] = useState(INITIAL_ARTICLES);
+  useEffect(() => {
+    setLoadState(estado);
+    if (estado === "vazio") setArticles([]);
+    else if (estado === "longo") setArticles([LONG_ARTICLE, ...INITIAL_ARTICLES]);
+    else setArticles(INITIAL_ARTICLES);
+  }, [estado]);
   const [activeId, setActiveId] = useState(null);
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
@@ -541,7 +566,7 @@ function KBPage() {
         const i = activeId ? ids.indexOf(activeId) : ids.length;
         const prev = ids[Math.max(0, i - 1)];
         if (prev) openArticleRef.current(prev);
-      } else if (e.key === "n" && !aiOpen) {
+      } else if (e.key === "n" && !aiOpen && window.kbPode()) {
         e.preventDefault();
         setComposer({mode:"new"});
       } else if (e.key === "a" && e.shiftKey === false) {
@@ -671,6 +696,11 @@ FORMATO:
 
   // Save final article from full composer (com snapshot da versão antiga)
   const saveArticle = (draft) => {
+    if (salvar === "falha") {
+      setToast({ t: "Não foi possível salvar. Sua edição continua aberta — tente de novo.", tone: "bad" });
+      return; // composer fica aberto, nada se perde
+    }
+    if (estado === "conflito" && draft.id && !draft.forcar) { setConflict(draft); return; }
     const id = draft.id || ("a" + Date.now());
     const tags = typeof draft.tags === "string"
       ? draft.tags.split(",").map(s => s.trim()).filter(Boolean)
@@ -751,10 +781,26 @@ FORMATO:
           <button className="os-btn ghost" onClick={() => setPaletteOpen(true)}>
             <span className="kb-kbd">⌘K</span> Buscar
           </button>
-          <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Novo artigo</button>
+          {pode
+            ? <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Novo artigo</button>
+            : <span className="kb-readonly">Modo leitura · para escrever, peça o papel de editor</span>}
         </div>
       </header>
 
+      {loadState === "carregando" && <KBLoading/>}
+      {loadState === "erro" && (
+        <KBState variant="offline" title="Não conseguimos carregar a base de conhecimento"
+          description="A conexão falhou antes de os artigos chegarem. Nada foi perdido."
+          action={<button className="os-btn primary" onClick={() => setLoadState("dados")}>Tentar de novo</button>}/>
+      )}
+      {loadState !== "carregando" && loadState !== "erro" && articles.length === 0 && (
+        <KBState variant={pode ? "first" : "no-perm"} title="A base de conhecimento ainda está vazia"
+          description={pode
+            ? "Escreva o primeiro procedimento da empresa — limpeza de máquina, como abrir OS, conferência de arquivo. Ele aparece aqui para toda a equipe."
+            : "Ainda não há artigos. Quem escreve é quem tem o papel de editor; peça a um editor para começar."}
+          action={pode ? <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Escrever o primeiro artigo</button> : null}/>
+      )}
+      {!(loadState === "carregando" || loadState === "erro" || articles.length === 0) && <>
       <div className="os-stats kb-stats">
         <div className="os-stat">
           <small>Mais lido</small>
@@ -1051,6 +1097,7 @@ FORMATO:
           )}
         </section>
       </div>
+      </>}
 
       {/* Command palette ⌘K */}
       {paletteOpen && (
@@ -1066,7 +1113,7 @@ FORMATO:
       {troubleOpen && window.KBTroubleshooterDialog && (
         <window.KBTroubleshooterDialog
           customTroubles={customTroubles}
-          onCreateNew={() => setTroubleEditorOpen(true)}
+          onCreateNew={pode ? () => setTroubleEditorOpen(true) : undefined}
           onPickArticle={(id) => { setTroubleOpen(false); openArticle(id); }}
           onClose={() => setTroubleOpen(false)}/>
       )}
@@ -1133,7 +1180,7 @@ FORMATO:
           articleId={active.id}
           articles={articles}
           versions={versionsFor(active.id)}
-          onRestore={restoreVersion}
+          onRestore={pode ? restoreVersion : undefined}
           onClose={() => setVersionsOpen(false)}/>
       )}
 
@@ -1161,9 +1208,55 @@ FORMATO:
           onClose={() => setHealthOpen(false)}/>
       )}
 
-      {toast && <div className="kb-toast">✓ {toast}</div>}
+      {conflict && (
+        <>
+          <div className="kb-modal-back" onClick={() => setConflict(null)}/>
+          <div className="kb-modal kb-composer" role="alertdialog">
+            <header className="kb-modal-h">
+              <div>
+                <small>Conflito de versão</small>
+                <h3>Outra pessoa salvou este artigo enquanto você editava</h3>
+              </div>
+            </header>
+            <div className="kb-composer-body">
+              <p>Rafael Acab. salvou uma versão há 2 min. Se você salvar agora, a versão dele vira histórico e pode ser restaurada.</p>
+              <div className="kb-conflict-acts">
+                <button className="os-btn primary" onClick={() => { const d = conflict; setConflict(null); saveArticle({ ...d, forcar: true }); }}>Salvar a minha como nova versão</button>
+                <button className="os-btn ghost" onClick={() => { setConflict(null); setComposer(false); setToast("Edição descartada · a versão mais nova foi mantida"); }}>Descartar a minha</button>
+                <button className="os-btn ghost" onClick={() => setConflict(null)}>Voltar a editar</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {toast && (
+        <div className={"kb-toast" + (toast.tone === "bad" ? " bad" : "")} role="status">
+          {toast.tone === "bad" ? "!" : "✓"} {typeof toast === "string" ? toast : toast.t}
+        </div>
+      )}
     </div>
   );
+}
+
+// Carregando: mesma silhueta da tela (KPIs + lista + leitor) com o Skeleton do DS.
+function KBLoading() {
+  const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const S = DS.Skeleton;
+  if (!S) return <p className="kb-readonly" role="status">Carregando artigos…</p>;
+  return (
+    <div className="mp-skel" role="status" aria-label="Carregando artigos">
+      <div className="os-stats kb-stats">{[0, 1, 2, 3].map(i => <S key={i} variant="card"/>)}</div>
+      <S variant="row" count={6}/>
+    </div>
+  );
+}
+
+// Vazio / erro / sem permissão com o EmptyState do DS (fallback em texto se o DS não carregou).
+function KBState({ variant, title, description, action }) {
+  const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  if (DS.EmptyState) return <DS.EmptyState variant={variant} title={title} description={description} action={action}/>;
+  return <div className="kb-empty"><p><b>{title}</b></p><p>{description}</p>{action}</div>;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1330,14 +1423,14 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
             <span style={{color: summarizing ? "var(--text-mute)" : "oklch(0.55 0.13 240)", fontWeight: 700, marginRight: 4}}>✦</span>
             {summarizing ? "Resumindo..." : (summary ? "Resumo já gerado" : "Resumir com IA")}
           </button>
-          <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>
+          {window.kbPode() && <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>}
           <button className="os-btn ghost" onClick={onHistory} title="Histórico de versões">
             Histórico{historyCount > 0 && <span className="mono" style={{marginLeft:4, fontSize:10.5, color:"var(--text-mute)"}}>{historyCount}</span>}
           </button>
           <button className="os-btn ghost" onClick={onAttach}>Anexar a uma OS</button>
           <button className="os-btn ghost" onClick={onPresent} title="Modo apresentação (slides)">Apresentar</button>
           <button className="os-btn ghost" onClick={onPrint} title="Imprimir SOP com header Oimpresso">Imprimir SOP</button>
-          <button className="os-btn primary" onClick={onEdit}>Editar</button>
+          {window.kbPode() && <button className="os-btn primary" onClick={onEdit}>Editar</button>}
         </div>
       </footer>
 
