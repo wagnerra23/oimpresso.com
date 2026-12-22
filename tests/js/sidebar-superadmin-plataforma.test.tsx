@@ -77,6 +77,32 @@ describe('aninharSuperadmin', () => {
   });
 });
 
+// Como o backend publica hoje: o item já traz as telas do módulo como ghosts.
+const COM_TELAS: ShellMenuItem[] = MENU.map((i) => (i.label === 'Super Admin'
+  ? { ...i, ghosts: [
+    { key: 'visao', label: 'Resumo', href: '/superadmin' },
+    { key: 'negocios', label: 'Negócios', href: '/superadmin/business' },
+  ] }
+  : i));
+
+describe('Super Admin com telas do módulo', () => {
+  it('não cria "Painel" quando /superadmin já está entre as sub-telas', () => {
+    const sa = aninharSuperadmin(COM_TELAS).menu.find((i) => i.label === 'Super Admin')!;
+    expect(sa.children!.map((c) => c.label)).toEqual(['Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']);
+  });
+
+  it('uma só linha abre /superadmin e o número é o total de linhas', () => {
+    render(<SidebarMenu items={aninharSuperadmin(COM_TELAS).menu} />);
+    fireEvent.click(screen.getByText('PLATAFORMA'));
+    const botao = screen.getByRole('button', { name: /Super Admin/ });
+    expect(botao.querySelector('.sb-ghost-count')?.textContent).toBe('7');
+    fireEvent.click(botao);
+    const hrefs = [...document.querySelectorAll('a.sb-ghost')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toHaveLength(7);
+    expect(hrefs.filter((h) => h === '/superadmin')).toHaveLength(1);
+  });
+});
+
 describe('Sidebar · Super Admin na PLATAFORMA', () => {
   it('abre os sub-itens dentro do sidebar, no grupo PLATAFORMA', () => {
     render(<SidebarMenu items={aninharSuperadmin(MENU).menu} />);

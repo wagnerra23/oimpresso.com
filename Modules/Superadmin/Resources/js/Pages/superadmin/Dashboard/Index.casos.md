@@ -129,13 +129,15 @@ Status: 🧪
 
 Status: 🧪
 
-## UC-SADASH-08 · O painel e as Páginas do site estão na navegação do módulo · `should`
+## UC-SADASH-08 · O painel está na navegação do módulo, sem Páginas do site · `should`
 
 **Dado** que sou superadmin autenticado
 **Quando** abro qualquer tela do Superadmin
 **Então** a navegação do módulo (as abas abaixo do PageHeader, lidas dos `ghosts` do item Super Admin)
-leva ao painel (`/superadmin`) e às Páginas do site (`/superadmin/frontend-pages`), além das telas
-que já tinha.
+leva ao painel (`/superadmin`) e às demais telas, e não mostra Páginas do site
+(`/superadmin/frontend-pages`), que segue abrindo pelo endereço direto.
+
+> [W] 2026-12-22: Páginas do site saiu do menu. Repetia o CMS e não tinha nenhuma página cadastrada.
 
 > Auditoria do Superadmin (2026-11-05, eixo 5 §5): as duas eram telas do grupo sem item de menu —
 > só se chegava digitando a URL. `/all-subscriptions` não entra: é endpoint DataTables, não tela.

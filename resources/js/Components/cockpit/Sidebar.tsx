@@ -845,6 +845,10 @@ function SidebarMenuItem({
   // Ghost com o mesmo href de um filho: a marca fica no filho, nunca nos dois.
   const marcaNoFilho = hasChildren && item.children!.some((c) => c.href === ghostMarcado);
   const [isOpen, setIsOpen] = useState(filhoAtivo);
+  // Contador do item com filhos: filhos E ghosts, uma vez por tela. Contar só os filhos
+  // mostrava "6" no Super Admin com 15 linhas abertas ([W] 2026-12-22).
+  const filhos = item.children ?? [];
+  const totalDeTelas = filhos.length + ghosts.filter((g) => !filhos.some((c) => c.href === g.href)).length;
   const href = item.href ?? '#';
   const Icon = findMenuIcon(item.label);
 
@@ -910,7 +914,7 @@ function SidebarMenuItem({
         >
           <Icon size={16} strokeWidth={1.6} className="ic" />
           <span className="label">{item.label}</span>
-          <ItemEnd atalho={atalho} telas={item.children!.length} />
+          <ItemEnd atalho={atalho} telas={totalDeTelas} />
           <ChevronDown
             size={11}
             className="sb-item-chev"
