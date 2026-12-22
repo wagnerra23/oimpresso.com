@@ -6,6 +6,7 @@ related_prototype: prototipo-ui/cowork/Wagner/connector-page.jsx
 owner: wagner
 status: live
 last_validated: "2026-10-05"
+smoke: "2026-10-05 — render prod OK: screenshot em produção a 1280px aprovado por [W], depois do ajuste de espaçamento (#8677)."
 parent_module: Connector
 related_adrs: [21, 93, 155, 180, 190, 286, 300]
 tier: A

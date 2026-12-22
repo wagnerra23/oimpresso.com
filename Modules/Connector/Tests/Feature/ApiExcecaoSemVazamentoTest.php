@@ -57,12 +57,12 @@ it('erro de banco não vaza SQL nem valor, e o código da resposta está no log'
 it('exceção de biblioteca ou de tipo também sai genérica, e o log não leva CPF', function () {
     Log::spy();
 
-    [, $msg] = excResposta(new RuntimeException('falhou para 111.444.777-35 em /home/x/y.php'));
+    [, $msg] = excResposta(new RuntimeException('falhou para 111.444.777-35 em /home/x/y.php')); // pii-allowlist (CPF de teste)
 
     expect($msg)->toStartWith('Erro interno');
     expect($msg)->not->toContain('/home/x');
     Log::shouldHaveReceived('error')->once()->withArgs(
-        fn ($evento, $ctx) => ! str_contains($ctx['mensagem'], '111.444.777-35')
+        fn ($evento, $ctx) => ! str_contains($ctx['mensagem'], '111.444.777-35') // pii-allowlist (CPF de teste)
     );
 });
 
