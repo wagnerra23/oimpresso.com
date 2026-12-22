@@ -58,10 +58,11 @@ describe('Drawer V2.1 — CSS canon align (Cowork bundle)', function () {
         expect($css)->toContain('oklch(0.55 0.18 25)'); // rose
     });
 
-    it('Edit panel canon: gradient amber + animate finEditOpen + grid 3 col', function () {
+    it('Edit panel canon: fundo âmbar do tema + animate finEditOpen + grid 3 col', function () {
         $css = file_get_contents(FIN_CSS_V21);
         expect($css)->toContain('@keyframes finEditOpen');
-        expect($css)->toContain('linear-gradient(135deg, oklch(0.98 0.025 60)');
+        // Desde o #12967 o âmbar vem do token de aviso do tema (claro e escuro), não de gradiente literal.
+        expect($css)->toMatch('/\.fin-edit-panel\s*\{[^}]*background:\s*var\(--color-warning-soft\)/');
         expect($css)->toContain('.fin-edit-grid');
         expect($css)->toContain('grid-template-columns: 1fr 1fr 1fr');
         expect($css)->toContain('.fin-edit-wide');
