@@ -150,10 +150,10 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Teste:** `tests/js/sidebar-filhos-inline.test.tsx` (render, 8 casos, lane
   `cockpit-sidebar-jsdom-gate`).
 
-### UC-SB-16 · PLATAFORMA tem 8 itens, com "Visão geral" em primeiro e sem submenu 🧪
+### UC-SB-16 · PLATAFORMA tem 7 itens, com "Visão geral" em primeiro e sem submenu 🧪
 - **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA · Então vê, nesta
-  ordem, *Visão geral*, *Clientes*, *Chamados*, *Office Impresso*, *Site*, *Associações e clínicas*,
-  *Manutenção* e *Forja*. *Chamados* mostra ao lado quantos esperam triagem, e nada quando é zero. Nenhum item abre linhas embaixo: as telas irmãs são abas dentro da tela. O item fica marcado em
+  ordem, *Visão geral*, *Clientes*, *Chamados*, *Office Impresso*, *Site*, *Associações e clínicas* e
+  *Manutenção*. *Forja* saiu em 2026-12-22: as telas dela são abas de *Chamados* (ADR 0507). *Chamados* mostra ao lado quantos esperam triagem, e nada quando é zero. Nenhum item abre linhas embaixo: as telas irmãs são abas dentro da tela. O item fica marcado em
   qualquer tela dele, e só ele. Sem o item "Super Admin" no menu, os itens de admin seguem na cascata do
   avatar, como antes.
 - **Origem:** pedidos [W] 2026-12-22 ("o submenu Super admin não preciso mais?" · "Visão geral deve ir para
