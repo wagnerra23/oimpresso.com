@@ -37,7 +37,7 @@ final class ConferirEmissaoPendente
 
     public function __construct(private readonly PaymentGatewayService $gateway) {}
 
-    /** @return self::* */
+    /** @return self::CONFIRMADA|self::NAO_SAIU|self::CANCELADA|self::SEM_CERTEZA|self::SEM_CONSULTA */
     public function conferir(int $businessId, int $cobrancaId): string
     {
         // SUPERADMIN: CLI sem sessão; o business_id de quem chama filtra a busca.
@@ -81,7 +81,10 @@ final class ConferirEmissaoPendente
         return $this->adotar($cobranca, $saiu[0]);
     }
 
-    /** @param  array{codigo: string, status: string, valor_centavos: int, dados: array<string, ?string>, payload: array<string, mixed>}  $doBanco */
+    /**
+     * @param  array{codigo: string, status: string, valor_centavos: int, dados: array<string, ?string>, payload: array<string, mixed>}  $doBanco
+     * @return self::CONFIRMADA|self::CANCELADA|self::SEM_CERTEZA
+     */
     private function adotar(Cobranca $cobranca, array $doBanco): string
     {
         $cancelada = $doBanco['status'] === 'cancelada';
