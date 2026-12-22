@@ -105,7 +105,7 @@ function Tarefas({ view }) {
 
   const aplicarStatus = (status) => {
     const ids = modal.map((t) => t.id);
-    const marca = (t) => ({ ...t, status, hist:[...(t.hist || []), ["21/08/2026 10:12", status, A.eu]] });
+    const marca = (t) => ({ ...t, status, hist:[...(t.hist || []), [H.agora(), status, A.eu]] });
     setTar(tar.map((t) => ids.includes(t.id) ? marca(t) : t));
     setSel((s) => s && ids.includes(s.id) ? marca(s) : s);
     setModal(null); setSelLinhas([]);
@@ -113,7 +113,7 @@ function Tarefas({ view }) {
   };
   const concluir = (itens) => {
     const ids = itens.map((t) => t.id);
-    const marca = (t) => ({ ...t, status:"completed", hist:[...(t.hist || []), ["21/08/2026 10:12", "completed", A.eu]] });
+    const marca = (t) => ({ ...t, status:"completed", hist:[...(t.hist || []), [H.agora(), "completed", A.eu]] });
     setTar(tar.map((t) => ids.includes(t.id) ? marca(t) : t));
     setSel((s) => s && ids.includes(s.id) ? marca(s) : s);
     setSelLinhas([]);
@@ -126,13 +126,13 @@ function Tarefas({ view }) {
       setAviso(`Tarefa ${t.ref} atualizada.`);
     } else {
       const ref = "TAR2026/" + String(13 + tar.length - E.TAREFAS.length).padStart(4, "0");
-      setTar([{ ...t, id:Date.now(), ref, criado:"21/08/2026 09:40", por:A.eu, docs:[], coments:[], hist:[["21/08/2026 09:40", t.status, A.eu]] }, ...tar]);
+      setTar([{ ...t, id:Date.now(), ref, criado:H.agora(), por:A.eu, docs:[], coments:[], hist:[[H.agora(), t.status, A.eu]] }, ...tar]);
       setAviso(`Tarefa ${ref} criada e atribuída.`);
     }
     setForm(null);
   };
   const comentar = (t, texto) => {
-    const c = { por:A.eu, q:"21/08/2026 09:55", t:texto };
+    const c = { por:A.eu, q:H.agora(), t:texto };
     setTar(tar.map((x) => x.id === t.id ? { ...x, coments:[...x.coments, c] } : x));
     setSel((s) => s && s.id === t.id ? { ...s, coments:[...s.coments, c] } : s);
     setAviso("Comentário publicado na tarefa.");
@@ -148,7 +148,7 @@ function Tarefas({ view }) {
     const com = (x) => ({ ...x, docs:[...x.docs, ...novos] });
     setTar(tar.map((x) => x.id === t.id ? com(x) : x));
     setSel((s) => s && s.id === t.id ? com(s) : s);
-    setAviso(`${novos.length} anexo(s) enviado(s).`);
+    setAviso(H.plural(novos.length, "1 anexo enviado.", "{n} anexos enviados."));
   };
   const excluir = (ids) => {
     const chaves = ids.map(String);
@@ -178,7 +178,7 @@ function Tarefas({ view }) {
     cells:{
       criado:{ primary:t.criado.split(" ")[0], sub:t.criado.split(" ")[1] },
       ref:<span className="hrm-mono">{t.ref}</span>,
-      tarefa:{ primary:t.tarefa, sub:[t.docs.length ? t.docs.length + " anexo(s)" : "", t.coments.length ? t.coments.length + " comentário(s)" : ""].filter(Boolean).join(" · ") || undefined },
+      tarefa:{ primary:t.tarefa, sub:[t.docs.length ? H.plural(t.docs.length, "1 anexo", "{n} anexos") : "", t.coments.length ? H.plural(t.coments.length, "1 comentário", "{n} comentários") : ""].filter(Boolean).join(" · ") || undefined },
       prio:<Badge tone={E.PRIO[t.prio].tone}>{E.PRIO[t.prio].l}</Badge>,
       acoes:<span className="ess-acoes">
         {A.pode("editar_tarefa") && <button className="os-btn ghost sm" disabled={A.demo} onClick={(ev) => { ev.stopPropagation(); setForm(t); }}>Editar</button>}
@@ -358,7 +358,7 @@ function FormTarefa({ item, onClose, onSalvar, podeAtribuir }) {
   const [a, setA] = useState(item?.a || []);
   const [prio, setPrio] = useState(item?.prio || "medium");
   const [status, setStatus] = useState(item?.status || "new");
-  const [ini, setIni] = useState(item?.ini || "21/08/2026");
+  const [ini, setIni] = useState(item?.ini || H.dt(H.HOJE));
   const [fim, setFim] = useState(item?.fim || "");
   const [horas, setHoras] = useState(item ? String(item.horas || "") : "");
   const [desc, setDesc] = useState(item?.desc || "");
@@ -501,8 +501,8 @@ function FormArquivo({ memo, onClose, onSalvar }) {
     if (memo && !desc.trim()) { setErro("O memorando precisa de corpo."); return; }
     if (!memo && !arq) { setErro("Escolha o arquivo antes de enviar."); return; }
     onSalvar(memo
-      ? { id:Date.now(), tit, desc, data:"21/08/2026 10:05", por:A.eu, comp:[] }
-      : { id:Date.now(), arq:arq.nome, tipo:arq.tipo, tam:arq.tam, desc, data:"21/08/2026 10:05", por:A.eu, comp:[] });
+      ? { id:Date.now(), tit, desc, data:H.agora(), por:A.eu, comp:[] }
+      : { id:Date.now(), arq:arq.nome, tipo:arq.tipo, tam:arq.tam, desc, data:H.agora(), por:A.eu, comp:[] });
   };
   return (
     <div className="ess-upload">
@@ -531,13 +531,17 @@ function FormArquivo({ memo, onClose, onSalvar }) {
 function Lembretes() {
   const A = useAmbiente();
   const [lemb, setLemb] = usePersist("lemb", A.dados.lemb);
-  const [mes, setMes] = useState(7); // agosto/2026
-  const ano = 2026;
+  const hojeAno = +H.HOJE.slice(0, 4), hojeMes = +H.HOJE.slice(5, 7) - 1, hojeDia = +H.HOJE.slice(8, 10);
+  const [ref, setRef] = useState({ ano:hojeAno, mes:hojeMes });
+  const { ano, mes } = ref;
+  const anda = (n) => setRef((r) => { const m = r.mes + n; return { ano:r.ano + Math.floor(m / 12), mes:((m % 12) + 12) % 12 }; });
+  const ehHoje = (d) => ano === hojeAno && mes === hojeMes && d === hojeDia;
+  const [dia, setDia] = useState(null); // dia com mais lembretes do que cabem na célula
   const [fOrig, setFOrig] = useState("");
   const [form, setForm] = useState(null); // {} = novo · lembrete = edição (vivo: Editar no detalhe)
   const [sel, setSel] = useState(null);
   const [apagar, setApagar] = useState(null);
-  const [foco, setFoco] = useState(21);
+  const [foco, setFoco] = useState(hojeDia);
   const [aviso, setAviso] = useAviso();
   const grade = useRef(null);
   const carregando = useCarga();
@@ -571,13 +575,13 @@ function Lembretes() {
   return (
     <>
       <div className="hrm-toolbar">
-        <div className="hrm-seg" role="tablist">
-          <button onClick={() => setMes((m) => Math.max(0, m - 1))}>Anterior</button>
+        <div className="hrm-seg" role="group" aria-label="Mês do calendário">
+          <button onClick={() => anda(-1)}>Anterior</button>
           <button className="on">{MESES[mes]} de {ano}</button>
-          <button onClick={() => setMes((m) => Math.min(11, m + 1))}>Próximo</button>
+          <button onClick={() => anda(1)}>Próximo</button>
         </div>
-        {mes !== 7 && <button className="os-btn ghost sm" onClick={() => { setMes(7); setFoco(21); }}>Voltar pra hoje</button>}
-        <span className="hrm-meta">{lemb.length} lembrete(s) cadastrado(s)</span>
+        {(ano !== hojeAno || mes !== hojeMes) && <button className="os-btn ghost sm" onClick={() => { setRef({ ano:hojeAno, mes:hojeMes }); setFoco(hojeDia); }}>Voltar pra hoje</button>}
+        <span className="hrm-meta">{H.plural(lemb.length, "1 lembrete cadastrado", "{n} lembretes cadastrados")}</span>
         <select className="hrm-sel" value={fOrig} onChange={(e) => setFOrig(e.target.value)} aria-label="Origem">
           <option value="">Origem: todas</option>
           {Object.entries(E.ORIGEM).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}
@@ -591,15 +595,15 @@ function Lembretes() {
           {celulas.map((d, i) => (
             <div key={i} role={d ? "gridcell" : "presentation"} data-dia={d || undefined}
               tabIndex={d ? (d === foco ? 0 : -1) : undefined}
-              aria-label={d ? `${d} de ${MESES[mes]}, ${doDia(d).length} lembrete(s)` : undefined}
-              className={`ess-cal-d ${d ? "" : "vazio"} ${d === 21 ? "hoje" : ""}`}
+              aria-label={d ? `${d} de ${MESES[mes]}, ${H.plural(doDia(d).length, "1 lembrete", "{n} lembretes")}` : undefined}
+              className={`ess-cal-d ${d ? "" : "vazio"} ${ehHoje(d) ? "hoje" : ""}`}
               onFocus={() => d && setFoco(d)} onKeyDown={(e) => d && teclas(e, d)}>
               {d && <><span className="ess-cal-n">{d}</span>
                 {doDia(d).slice(0, 3).map((l) => (
-                  <button key={l.id + "-" + d} className={`ess-ev o-${l.origem}`} onClick={() => setSel(l)} title={`${l.nome} · ${E.ORIGEM[l.origem].l}`} tabIndex={-1}>
+                  <button key={l.id + "-" + d} className={`ess-ev o-${l.origem}`} onClick={() => setSel(l)} title={`${l.nome} · ${E.ORIGEM[l.origem].l}`} tabIndex={d === foco ? 0 : -1}>
                     <span className="hrm-mono">{l.h}</span> {l.nome}
                   </button>))}
-                {doDia(d).length > 3 && <span className="hrm-meta">+{doDia(d).length - 3}</span>}</>}
+                {doDia(d).length > 3 && <button className="ess-ev ess-ev-mais" tabIndex={d === foco ? 0 : -1} onClick={() => setDia(d)} aria-label={`Ver todos os ${doDia(d).length} lembretes do dia ${d}`}>+{doDia(d).length - 3}</button>}</>}
             </div>))}
         </div>
       </div>}
@@ -607,9 +611,16 @@ function Lembretes() {
         {Object.entries(E.ORIGEM).map(([k, v]) => <span key={k} className="ess-leg"><i className={`ess-leg-c o-${k}`}></i>{v.l}</span>)}
         {lemb.length === 0
           ? <span className="hrm-meta">Nenhum lembrete cadastrado. Use <b>Adicionar lembrete</b> — ele aparece no dia marcado, e repete conforme a recorrência escolhida.</span>
-          : <span className="hrm-meta">Setas percorrem os dias · Enter abre o primeiro lembrete do dia</span>}
+          : <span className="hrm-meta">Setas percorrem os dias · Tab entra nos lembretes do dia · Enter abre o primeiro</span>}
       </div>
 
+      {dia && (
+        <Drawer title={`Lembretes de ${dia} de ${MESES[mes]}`} sub={H.plural(doDia(dia).length, "1 lembrete", "{n} lembretes")} onClose={() => setDia(null)}>
+          <div className="hrm-list">{doDia(dia).map((l) => (
+            <button key={l.id} className="hrm-row hrm-pick" onClick={() => { setDia(null); setSel(l); }}>
+              <span className="hrm-row-l"><span className="hrm-row-t">{l.nome}</span><span className="hrm-row-s">{l.h} · {E.ORIGEM[l.origem].l}</span></span>
+            </button>))}</div>
+        </Drawer>)}
       {sel && (
         <Drawer title={sel.nome} sub={`${E.REPETE[sel.rep]} · ${E.ORIGEM[sel.origem].l}`} onClose={() => setSel(null)}
           footer={<><button className="os-btn ghost" onClick={() => setSel(null)}>Fechar</button>
@@ -642,7 +653,7 @@ function FormLembrete({ item, onClose, onSalvar }) {
   const [falha, tentar] = useSalvar();
   const [nome, setNome] = useState(item?.nome || "");
   const [rep, setRep] = useState(item?.rep || E.CFG.reminder_default_repeat);
-  const [data, setData] = useState(item?.data || "2026-08-21");
+  const [data, setData] = useState(item?.data || H.HOJE);
   const [h, setH] = useState(item?.h || "09:00");
   const [fim, setFim] = useState(item?.fim || "");
   const [erro, setErro] = useState("");
@@ -682,7 +693,7 @@ function Mensagens() {
   const naoLidas = msg.filter((m) => !m.lida).length;
   const enviar = () => {
     if (!texto.trim()) return;
-    setMsg([...msg, { id:Date.now(), lida:true, por:A.eu, local:local || "Todas as lojas", q:"21/08/2026 09:52", t:texto.trim() }]);
+    setMsg([...msg, { id:Date.now(), lida:true, por:A.eu, local:local || "Todas as lojas", q:H.agora(), t:texto.trim() }]);
     setTexto(""); setAviso("Mensagem publicada no mural.");
   };
   return (
