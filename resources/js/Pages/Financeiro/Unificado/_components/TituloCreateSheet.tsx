@@ -26,6 +26,7 @@ import { ClienteCombobox } from './ClienteCombobox';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 // PR I (2026-05-25) G5 — sugestão de valor último/médio por contraparte.
 interface ValorSugerido {
@@ -57,8 +58,6 @@ interface TituloCreateSheetProps {
   rascunho?: RascunhoDaJana | null;
 }
 
-const hojeIso = () => new Date().toISOString().slice(0, 10);
-
 /** Só exibição (texto da sugestão). Não entra em valor gravado. */
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -80,7 +79,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
     observacoes: '',
     categoria_id: '' as number | '',
     plano_conta_id: null as number | null,
-    vencimento: hojeIso(),
+    vencimento: hojeLocal(),
     valor_total: 0,
     forma_pagamento: '' as string,
   });
@@ -93,7 +92,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       observacoes: rascunho?.observacoes ?? '',
       categoria_id: '' as number | '',
       plano_conta_id: null as number | null,
-      vencimento: rascunho?.vencimento ?? hojeIso(),
+      vencimento: rascunho?.vencimento ?? hojeLocal(),
       valor_total: rascunho?.valor_total ?? 0,
       forma_pagamento: '' as string,
     });

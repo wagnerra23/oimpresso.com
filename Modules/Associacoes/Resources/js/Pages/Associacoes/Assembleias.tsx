@@ -32,6 +32,7 @@ import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;
@@ -81,7 +82,7 @@ const itensDaPauta = (pauta: string) => pauta.split(/\r?\n/).map((l) => l.replac
 /** Convocar (canvas AssocConvocar): formulário em 2 passos e a prévia do edital ao lado. */
 function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { associacao: Props['associacao']; associacoes: Props['associacoes']; ativas: number; comWhatsapp: number; onClose: () => void }) {
   const form = useForm({
-    tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: new Date().toISOString().slice(0, 10), associacao_id: associacao?.id ?? (null as number | null),
+    tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: hojeLocal(), associacao_id: associacao?.id ?? (null as number | null),
     // US-ASSOC-032 (canvas AssocConvocar): "3 · Edital e aviso".
     avisar_whatsapp: true, mostrar_no_portal: true,
   });

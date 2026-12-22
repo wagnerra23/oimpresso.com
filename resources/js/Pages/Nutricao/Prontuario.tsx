@@ -40,6 +40,7 @@ import {
 } from './_components/tipos';
 import { PlanoAlimentarNutricao, type PlanoAlimentarVigente, type Recordatorio } from './_components/PlanoAlimentar';
 import { TelenutricaoNutricao, type PrescricaoSuplemento, type TermoTelenutricao } from './_components/Telenutricao';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   plano: PlanoNutricao;
@@ -175,7 +176,7 @@ function NovoRegistro({ plano, tipos, retifica, onClose }: { plano: PlanoNutrica
 
 function NovaMedida({ plano, ultima, onClose }: { plano: PlanoNutricao; ultima: Medida | null; onClose: () => void }) {
   const form = useForm({
-    medido_em: new Date().toISOString().slice(0, 10),
+    medido_em: hojeLocal(),
     peso_kg: '',
     altura_cm: ultima ? String(ultima.altura_cm) : '',
     cintura_cm: '',

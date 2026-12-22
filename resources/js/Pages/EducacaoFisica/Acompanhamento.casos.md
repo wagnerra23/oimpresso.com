@@ -5,10 +5,13 @@ irmaos: Acompanhamento.charter.md (lei) · Acompanhamento.tsx (tela)
 tecnica: Caso de uso = narrativa do educador físico da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prescrição sem encaminhamento ou sem o conselho do autor fere a Res. CONFEF 542/2024; plano a distância sem prazo também; dose ajustada por IA ou sem registro da decisão tira o controle do profissional; outra profissão lendo o acompanhamento é quebra de sigilo.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar EducacaoFisicaAcompanhamentoContratoTest."
 related_us: [US-EF-001, US-EF-002, US-EF-003, US-EF-004, US-EF-005]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-EFA-09; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Acompanhamento de educação física (`/educacao-fisica/planos/{id}`)
 
@@ -72,6 +75,12 @@ related_us: [US-EF-001, US-EF-002, US-EF-003, US-EF-004, US-EF-005]
 - **Aceite:** Dado uma turma de terça às 9h com 1 vaga · Quando A e B se matriculam · Então A entra e B fica na espera na posição 1; quando A sai, B entra. Dado 8h50 de terça (janela de 15 min antes até o fim) · Então o educador gera o QR (URL assinada que vence no fim da aula); a 99 recebe 404. O check-in sem assinatura ou com token de portal inválido é recusado (403); com o token e o PIN do portal de B grava a presença (201) uma vez só (repetir = 200); o portal de A, que saiu, recebe 404. Fora da janela não há QR (422). Duas aulas seguintes sem presença · Então a matrícula mostra 2 faltas seguidas e retomar. A presença não se apaga.
 - **Teste:** `EducacaoFisicaTurmasContratoTest` — `UC-EFA-08`.
 - **Status: 🧪**
+
+## UC-EFA-09 · Depois das 21h, a bateria é registrada com a data de hoje `[must]`
+- **Persona:** o profissional que lança os testes à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro a bateria · Então a data sugerida e enviada é 20/12 (21/12 seria recusada por ser futura).
+- **Teste:** `tests/js/saude-hoje-no-fuso-do-brasil.test.tsx` — `UC-EFA-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

@@ -5,10 +5,13 @@ irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 anos pela Lei 13.787/2018) e o editor do programa que o paciente executa sozinho em casa. Editar evolução assinada, apagar paciente ou prescrever contra uma contraindicação sem aviso são falhas legais e clínicas.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
 related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-081, US-FISIO-082, US-FISIO-083, US-FISIO-085, US-FISIO-086, US-FISIO-087, US-FISIO-088, US-FISIO-089, US-FISIO-090]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-FSO-06; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Fisio · Ficha do paciente (`/fisio/pacientes/{id}`)
 
@@ -442,6 +445,12 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 - **Aceite:** As listas fechadas (`opcoes_sociais`) vão junto com a página; os valores (`dados_sociais`) chegam por prop deferida em grupo próprio. A seção abre recolhida, explica a finalidade e é editável só por quem tem `fisio.editar`. Cada gravação deixa uma linha no `activity_log` com os NOMES dos campos alterados, nunca os valores.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioDadosSociaisTest.php`
 - **Status: 🧪**
+
+## UC-FSO-06 · Depois das 21h, o afastamento do atestado parte de hoje `[must]`
+- **Persona:** o fisioterapeuta que emite o atestado à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando emito o atestado com afastamento · Então o início sugerido e enviado é 20/12.
+- **Teste:** `tests/js/fisio-hoje-no-fuso-do-brasil.test.tsx` — `UC-FSO-06` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

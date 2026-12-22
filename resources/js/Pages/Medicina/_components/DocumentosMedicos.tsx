@@ -14,7 +14,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { fmtDataHoraBr } from '@/Lib/datetime-br';
+import { fmtDataHoraBr, hojeLocal } from '@/Lib/datetime-br';
 
 export interface DocumentoMedico {
   id: number;
@@ -180,7 +180,7 @@ function NovoEncaminhamento({ planoId, profissionais, onClose }: { planoId: numb
 }
 
 function NovoAtestado({ planoId, onClose }: { planoId: number; onClose: () => void }) {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   const form = useForm({ finalidade: 'afastamento', inicio: hoje, dias: '1', cid_principal: '', cid_autorizado: false });
   const erros = form.errors as Record<string, string | undefined>;
   const enviar = (e: FormEvent) => {

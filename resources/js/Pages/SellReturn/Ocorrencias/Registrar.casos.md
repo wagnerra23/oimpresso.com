@@ -8,6 +8,9 @@ last_run: "2026-12-21"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) mudou o caminho sem escolha financeira do UC-DVREG-14 (parcela a pagar em vez de abater a parcela da venda), teste em Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest; decisão 8 do Luiz (2026-12-10) trouxe UC-MM-03 (de qual parcela sai o abatimento; a próxima em aberto vem marcada), teste em DevolucaoAbaterParcelaEscolhidaTest; decisão 4 do Luiz (2026-12-10) trouxe UC-DVREG-26 (o abater agrupa sozinho, com a prévia na tela), teste em DevolucaoFinanceiroOnda3Test e tests/js/devolucao-agrupa-sozinho.test.tsx"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-DVREG-27; os demais UCs não mudam. -->
+
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou): "Abrir a venda da troca" vai para a venda que o servidor
@@ -238,3 +241,9 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Aceite:** Dado a venda a prazo com P1 30,00 (vence em 30 dias) e P2 20,00 (60 dias) · Quando conclui 2 un (20,00) abatendo · Então a parcela a pagar de 20,00 sai agrupada sozinha com a parcela escolhida no "Abater" (UC-MM-03; sem trocar, a próxima em aberto, P1): parcela nova de 30,00 − 20,00 = 10,00 a receber, vencendo com P1; P2 não muda; o cliente deve 20,00 + 10,00 = 30,00 = 50,00 − 20,00 · Se o valor passa do aberto da parcela escolhida, sobra a pagar ao cliente, vencendo com ela (nunca antes de hoje) · Dado a parcela escolhida com boleto registrado no banco · Então não agrupa sozinho: a ocorrência guarda o aviso "boleto registrado no banco" e o Financeiro agrupa depois de cancelar o boleto (UC-COB-08) · Venda quitada: "Abater" segue bloqueado ("Não há parcela em aberto.") e nada muda · Escolha gravada antes de 2026-12-10 (sem `agrupar_sozinho`) segue à mão; nada gravado muda · O agrupamento do 98 só junta parcelas do 98; nada do 99 muda · Na tela: antes de concluir, o efeito mostra "Ao receber, agrupada com a parcela X (30,00): fica 10,00 a receber, vence em dd/mm", ou o aviso do boleto.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-26` (com UC-FDEV-08..10, 18, 20..24). · tela: `tests/js/devolucao-agrupa-sozinho.test.tsx` (Vitest).
 - **Status: 🧪**
+
+## UC-DVREG-27 · Depois das 21h, a parcela ao cliente vence 7 dias depois de hoje `[V0]` `[must]`
+- **Persona:** quem registra a devolução à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando escolho gerar parcela a pagar · Então o vencimento sugerido é 27/12 e o mínimo é 20/12.
+- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-DVREG-27` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

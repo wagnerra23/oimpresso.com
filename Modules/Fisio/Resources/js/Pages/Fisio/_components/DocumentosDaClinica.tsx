@@ -20,6 +20,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { mandar } from './salvarSecao';
 import { enviar as requisitar, errosDe } from '../Public/_components/portal';
 import CamposDoModelo, { type CampoModelo } from './CamposDoModelo';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface DocumentoClinica { id: number; tipo: string; titulo: string; emitido_em: string | null; profissional: string; origem: 'ficha' | 'recepcao'; hash: string }
 export interface SessaoRealizada { id: number; data: string; dia: string; entrada: string; saida: string }
@@ -128,7 +129,7 @@ function Emitir({ pacienteId, opcoes, sessoes, modelos, sugestoes }: { pacienteI
   const [crefito, setCrefito] = useState('');
   const [destino, setDestino] = useState('');
   const [diasAfastamento, setDiasAfastamento] = useState('');
-  const [inicioAfastamento, setInicioAfastamento] = useState(() => new Date().toISOString().slice(0, 10));
+  const [inicioAfastamento, setInicioAfastamento] = useState(() => hojeLocal());
   const [obs, setObs] = useState('');
   const [itens, setItens] = useState<Item[]>([itemVazio('orientacao')]);
   const [campos, setCampos] = useState<string[]>([]);
