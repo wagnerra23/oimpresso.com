@@ -1,7 +1,7 @@
 ---
 page: /essentials/knowledge-base
 component: resources/js/Pages/Essentials/Knowledge/Index.tsx
-related_prototype: prototipo-ui/cowork/Wagner/essenciais-extras.jsx#BaseConhecimento (:127-188)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-extras.jsx#BaseConhecimento (:124-185)
 related_us: [US-ESS-013]
 bundle_source: essenciais-page.jsx
 owner: wagner
@@ -20,7 +20,7 @@ charter_version: 2
 > **`related_prototype` (2026-09-09) — o campo NÃO EXISTIA neste charter.** Não é o caso do
 > `n/a` vencido das telas irmãs: aqui simplesmente não havia declaração, e o `design-coverage`
 > contava a tela como não-declarada. A fonte é `essenciais-extras.jsx#BaseConhecimento`
-> (`:127-188`) — o `essenciais-page.jsx:649` só despacha a rota `ess-kb` pra lá, e é por isso
+> (`:124-185`) — o `essenciais-page.jsx:649` só despacha a rota `ess-kb` pra lá, e é por isso
 > que o `bundle_source` aponta o page (arquivo de entrada do bundle) enquanto o
 > `related_prototype` aponta o extras. Os dois são verdade e não conflitam.
 >

@@ -2,7 +2,7 @@
 id: resources-js-pages-essentials-todo-create-charter
 page: /essentials/todo/create
 component: resources/js/Pages/Essentials/Todo/Create.tsx
-related_prototype: n/a (herda PT-02 Formulário; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#FormTarefa (:354-410) — vista ess-tarefa-nova da tabela ROTAS (:30-43), painel lateral PT-02
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
