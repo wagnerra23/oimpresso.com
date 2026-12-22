@@ -21,6 +21,7 @@ uses(Tests\TestCase::class);
  *
  * @covers-us US-OI-014
  * @covers-us US-OI-015
+ * @covers-us US-OI-017
  * @see Modules\Officeimpresso\Http\Controllers\LicencaComputadorController::businessall
  */
 
