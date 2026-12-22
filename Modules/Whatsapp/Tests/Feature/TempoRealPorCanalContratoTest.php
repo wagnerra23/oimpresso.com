@@ -121,10 +121,12 @@ it('US-WA-069 · os três caminhos que avisam mensagem publicam no canal da conv
 
     // 2. recebimento de Instagram, Messenger e e-mail
     $avisos = [];
-    app(RecebimentoNoCanal::class)->receber($canal, new MensagemRecebida(
+    $instagram = ($this->canal)($this->biz->id, 'Instagram');
+    $instagram->forceFill(['type' => Channel::TYPE_INSTAGRAM])->save();
+    app(RecebimentoNoCanal::class)->receber($instagram, new MensagemRecebida(
         remetenteExterno: 'cliente-'.Str::random(6), idNoProvedor: 'mid-'.Str::random(8), texto: 'segredo', tipo: 'text',
     ));
-    expect($avisos)->not->toBeEmpty()->and(array_values(array_unique($avisos)))->toBe([$esperado]);
+    expect($avisos)->not->toBeEmpty()->and(array_values(array_unique($avisos)))->toBe([trCanal($this->biz->id, $instagram->id)]);
 
     // 3. webhook do whatsmeow
     $avisos = [];

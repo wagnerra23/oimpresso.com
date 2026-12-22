@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Listeners;
 
+use App\Scopes\ScopeByBusiness;
+use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Events\OmnichannelMessageReceived;
 use Modules\Whatsapp\Events\OmnichannelMessageSent;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 
 /**
- * Publica no channel `omnichannel:business:{businessId}` quando uma
+ * Publica no channel `omnichannel:business:{businessId}:channel:{channelId}` quando uma
  * `Message` inbound/outbound do schema novo é criada/atualizada.
  *
  * Handle único pros 2 eventos (received + sent) — diferencia via
@@ -17,9 +20,9 @@ use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
  * `/atendimento/inbox` faz partial reload conforme `type` (US-WA-059).
  *
  * Síncrono (não-queued) — falha silenciosa em CentrifugoPublisher.
- * Channel é segregado por business_id (Tier 0 ADR 0093): biz=99 nunca
- * vaza pra biz=1, porque cada cliente subscrita SÓ no seu channel via
- * token Centrifugo emitido pelo `InboxController` (CentrifugoTokenIssuer).
+ * Channel é segregado por business_id (Tier 0 ADR 0093) e por canal de
+ * atendimento (US-WA-069): o aviso leva o corpo da mensagem, e só recebe quem
+ * tem o canal no token emitido pela `CaixaUnificadaController`.
  *
  * Coexiste com `PublishMessageReceivedToCentrifugo`/`PublishMessageSentToCentrifugo`
  * que publicam em `whatsapp:business:{id}` pro schema legacy. Canais
@@ -41,12 +44,22 @@ class PublishOmnichannelToCentrifugo
             ? 'message.received'
             : 'message.sent';
 
+        // SUPERADMIN: em fila não há sessão; a empresa vai explícita na consulta.
+        $canalId = $message->conversation?->channel_id ?? Conversation::query()
+            ->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $message->business_id)
+            ->where('id', $message->conversation_id)
+            ->value('channel_id');
+        if ($canalId === null) {
+            return; // conversa antiga sem canal: ninguém escuta, a tela atualiza pelo polling
+        }
+
         $this->publisher->publish(
-            "omnichannel:business:{$message->business_id}",
+            CanalDeTempoReal::nome((int) $message->business_id, (int) $canalId),
             [
                 'type' => $type,
                 'conversation_id' => $message->conversation_id,
-                'channel_id' => $message->conversation?->channel_id,
+                'channel_id' => (int) $canalId,
                 'message' => [
                     'id' => $message->id,
                     'direction' => $message->direction,

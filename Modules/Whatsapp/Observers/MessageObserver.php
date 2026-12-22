@@ -17,7 +17,7 @@ use Modules\Whatsapp\Jobs\DownloadMediaJob;
  *
  * Dispara eventos `OmnichannelMessageReceived`/`OmnichannelMessageSent`
  * que o listener `PublishOmnichannelToCentrifugo` (US-WA-059) consome
- * pra publicar em `omnichannel:business:{id}` real-time.
+ * pra publicar em `omnichannel:business:{id}:channel:{canal}` real-time.
  *
  * NÃO duplica com `WhatsappMessageObserver` — esse opera na entidade
  * legacy `WhatsappMessage` (tabela `whatsapp_messages`). Channel
