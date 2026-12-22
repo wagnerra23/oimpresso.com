@@ -833,7 +833,7 @@ function Importacoes({ avisar, sub, onSub }) {
           <div className="pt-cols">
             <window.PtEscolha label={"Tipo de arquivo"} req value={tipo} onChange={(e) => setTipo(e.target.value)}>
                 <option value="AFD">AFD — Arquivo Fonte de Dados</option>
-                <option value="AFDT">AFDT — Arquivo Fonte de Dados Tratados</option>
+                <option value="AFDT">AFDT legado — Arquivo Fonte de Dados Tratados (só importação)</option>
               </window.PtEscolha>
             <div className="pt-fld wide"><label htmlFor="im-arq">Arquivo <span className="pt-req">*</span></label>
               <input id="im-arq" type="file" />
@@ -892,14 +892,14 @@ function Relatorios({ avisar }) {
   const D = P();
   const { Card, Nota, Legal, Pill, Tabela, Vazio, Ic } = U();
   const [alvo, setAlvo] = useState(null); // relatório escolhido → wizard de filtros
-  const [f, setF] = useState({ mes: D.MES, colaborador: "", formato: "pdf", incluir_anuladas: false });
+  const [f, setF] = useState({ mes: D.MES, colaborador: "", formato: "pdf" });
   const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const [fila, setFila] = useState([]);
 
   const gerar = () => {
     const comp = D.comp(f.mes);
     const quem = f.colaborador ? D.colab(Number(f.colaborador)).nome : "todos os colaboradores";
-    const legal = ["afd", "afdt", "aej"].includes(alvo.chave);
+    const legal = !!alvo.legal;
     setFila((q) => [{ id: Date.now(), chave: alvo.chave, titulo: alvo.titulo, comp: comp.extenso, quem, formato: legal ? "txt" : f.formato, estado: alvo.disponivel ? "GERADO" : "NAO_IMPLEMENTADO" }, ...q]);
     avisar(alvo.disponivel
       ? alvo.titulo + " gerado para " + comp.extenso + " (" + quem + ")."
@@ -910,7 +910,7 @@ function Relatorios({ avisar }) {
   return (
     <>
       <Nota tom="info" titulo="Relatórios disponíveis">
-        Escolha o tipo, confira os filtros (competência, colaborador, formato) e gere. AFD/AFDT/AEJ saem em texto conforme <b>Portaria MTP 671/2021 Anexo I</b>; espelho e gerenciais saem em PDF/CSV.
+        Escolha o tipo, confira os filtros (competência, colaborador, formato) e gere. AFD e AEJ saem em texto no leiaute oficial da <b>Portaria MTP 671/2021</b>; espelho e gerenciais saem em PDF/CSV. O AFDT não é mais exportado (substituído pelo AEJ) — a importação de AFDT legado continua em Importações.
       </Nota>
 
       {alvo &&
@@ -926,9 +926,14 @@ function Relatorios({ avisar }) {
                 </window.PtEscolha>
               <window.PtCampo label={"Formato"} help={<>Arquivo legal: texto {D.CONFIG.afd.encoding}, formato fixo do Anexo I.</>} value="TXT (posicional)" readOnly />
             </div>
-            <window.PtCheck checked={f.incluir_anuladas} onChange={set("incluir_anuladas")} label={<>Incluir marcações anuladas (exigido no AFD — a anulação também é registro)</>} />
+            {alvo.legal &&
+              <Nota contrato="relatorios-anuladas-fixo" tom="info" titulo="Marcações anuladas entram sempre">
+                O {alvo.chave.toUpperCase()} sai com <b>todas</b> as marcações do período, inclusive as anuladas e os registros de anulação — a anulação também é registro e o arquivo legal não admite filtro (Portaria MTP 671/2021). Não há opção para tirá-las.
+              </Nota>}
+            {alvo.legal &&
+              <Nota tom="warn">Só gera com a configuração legal do empregador preenchida; período com dado legal ausente é recusado com a contagem do que falta.</Nota>}
             {!alvo.disponivel &&
-              <Nota tom="warn">Hoje só o <b>Espelho de Ponto</b> tem geração implementada em <span className="mono">ReportService</span>; os demais retornam HTTP 501 no vivo. O pedido entra na fila abaixo para não sumir.</Nota>}
+              <Nota tom="warn">Este relatório ainda não tem geração implementada — no vivo retorna HTTP 501. O pedido entra na fila abaixo para não sumir.</Nota>}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <window.PtBtn  onClick={() => setAlvo(null)}>Cancelar</window.PtBtn>
               <window.PtBtn primary onClick={gerar}><Ic name="download" />Gerar</window.PtBtn>
@@ -944,7 +949,7 @@ function Relatorios({ avisar }) {
               <b>{r.titulo}</b>
               <small>{r.descricao}</small>
               <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                <window.PtBtn primary={r.disponivel} onClick={() => { setAlvo(r); setF((o) => ({ ...o, formato: ["afd", "afdt", "aej"].includes(r.chave) ? "txt" : "pdf" })); }}>Gerar</window.PtBtn>
+                <window.PtBtn primary={r.disponivel} onClick={() => { setAlvo(r); setF((o) => ({ ...o, formato: r.legal ? "txt" : "pdf" })); }}>Gerar</window.PtBtn>
                 {!r.disponivel && <Pill tom="warn">em implementação</Pill>}
               </span>
             </div>
@@ -967,7 +972,7 @@ function Relatorios({ avisar }) {
           </Tabela>
         </Card>}
 
-      <Legal>Relatórios legais (AFD/AFDT/AEJ) seguem o layout da Portaria 671/2021 Anexo I. Hoje só o Espelho está implementado em ReportService.</Legal>
+      <Legal>Relatórios legais (AFD e AEJ) seguem o leiaute oficial da Portaria MTP 671/2021 e saem a qualquer momento, sem depender do fechamento: o AFD lê <span className="mono">ponto_marcacoes</span> (append-only) e o AEJ lê a apuração (ADR 0420).</Legal>
     </>
   );
 }
