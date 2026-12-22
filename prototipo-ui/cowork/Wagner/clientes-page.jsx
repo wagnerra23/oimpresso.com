@@ -816,11 +816,11 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={sort} onSort={ordenar}>Cliente</ThSort>
-            <th>Tipo</th><th>Documento</th><th>Cidade/UF</th>
+            <th scope="col">Tipo</th><th scope="col">Documento</th><th scope="col">Cidade/UF</th>
             <ThSort k="frescor" sort={sort} onSort={ordenar}>Frescor</ThSort>
             <ThSort k="saldo" sort={sort} onSort={ordenar} num>Saldo</ThSort>
             <ThSort k="os" sort={sort} onSort={ordenar} num>OS</ThSort>
-            <th>Tags</th><th>Última OS</th><th></th><th></th>
+            <th scope="col">Tags</th><th scope="col">Última OS</th><th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {carregando && [0,1,2,3,4,5].map((i) => (
@@ -1156,7 +1156,7 @@ function ClienteDetailDrawer({ client, stats, derived, osList, onClose }) {
               </div>
             </div>
           </div>
-          <button className="os-icon-btn" onClick={onClose}><I.close size={16}/></button>
+          <button className="os-icon-btn" onClick={onClose} aria-label="Fechar"><I.close size={16}/></button>
         </div>
         <div className="os-drawer-body">
           <div className="cli-kpis">
@@ -1437,14 +1437,14 @@ function SupplierView({ papeisOutros = {} }) {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Fornecedor</ThSort>
-            <th>Categoria</th><th>CNPJ</th>
+            <th scope="col">Categoria</th><th scope="col">CNPJ</th>
             <ThSort k="lead" sort={L.sort} onSort={L.ordenar} num>Lead</ThSort>
-            <th>Frequência</th>
+            <th scope="col">Frequência</th>
             <ThSort k="apagar" sort={L.sort} onSort={L.ordenar} num>A pagar</ThSort>
-            <th>Vencimento</th>
-            <th>Último pedido</th>
+            <th scope="col">Vencimento</th>
+            <th scope="col">Último pedido</th>
             <ThSort k="abertos" sort={L.sort} onSort={L.ordenar} num>Pedidos abertos</ThSort>
-            <th></th><th></th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1601,11 +1601,11 @@ function EmployeeView() {
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Funcionário</ThSort>
             <ThSort k="role" sort={L.sort} onSort={L.ordenar}>Cargo</ThSort>
-            <th>Setor</th><th>Vínculo</th>
+            <th scope="col">Setor</th><th scope="col">Vínculo</th>
             <ThSort k="admissao" sort={L.sort} onSort={L.ordenar}>Admissão</ThSort>
-            <th>Turno</th><th>Acesso</th>
-            <th>Status</th><th>Aniversário</th>
-            <th></th><th></th>
+            <th scope="col">Turno</th><th scope="col">Acesso</th>
+            <th scope="col">Status</th><th scope="col">Aniversário</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1751,13 +1751,13 @@ function RepresentativeView() {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Representante</ThSort>
-            <th>CNPJ</th><th>Região</th>
+            <th scope="col">CNPJ</th><th scope="col">Região</th>
             <ThSort k="pct" sort={L.sort} onSort={L.ordenar} num>Comissão</ThSort>
             <ThSort k="carteira" sort={L.sort} onSort={L.ordenar} num>Carteira</ThSort>
             <ThSort k="vendas" sort={L.sort} onSort={L.ordenar} num>Vendas no mês</ThSort>
             <ThSort k="comissao" sort={L.sort} onSort={L.ordenar} num>A pagar</ThSort>
-            <th>Última venda</th><th>Status</th>
-            <th></th><th></th>
+            <th scope="col">Última venda</th><th scope="col">Status</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1894,12 +1894,12 @@ function OtherView({ setRole, papeis = {}, alternarPapel }) {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="nome" sort={L.sort} onSort={L.ordenar}>Contato</ThSort>
-            <th>Documento</th>
+            <th scope="col">Documento</th>
             <ThSort k="origem" sort={L.sort} onSort={L.ordenar}>Origem</ThSort>
-            <th>Interesse</th>
+            <th scope="col">Interesse</th>
             <ThSort k="criado" sort={L.sort} onSort={L.ordenar}>Cadastrado</ThSort>
             <ThSort k="contato" sort={L.sort} onSort={L.ordenar}>Último contato</ThSort>
-            <th>Responsável</th><th></th><th></th>
+            <th scope="col">Responsável</th><th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={9}/>}
@@ -2053,9 +2053,9 @@ function AllView({ setRole, counts = {}, papeisOutros = {} }) {
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Nome</ThSort>
             <ThSort k="kind" sort={L.sort} onSort={L.ordenar}>Tipo</ThSort>
-            <th>Documento</th>
-            <th>Contato / Cargo / Categoria</th><th>Detalhe</th>
-            <th></th><th></th>
+            <th scope="col">Documento</th>
+            <th scope="col">Contato / Cargo / Categoria</th><th scope="col">Detalhe</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={7}/>}
@@ -2119,7 +2119,7 @@ function KpiHero({ l, v, s, aside, dark, tone, icon: Icon, onClick, on }) {
 function ThSort({ k, sort, onSort, num, children }) {
   const ativo = sort.key === k;
   return (
-    <th className={(num ? "num " : "") + "cli-th-sort" + (ativo ? " on" : "")}>
+    <th scope="col" className={(num ? "num " : "") + "cli-th-sort" + (ativo ? " on" : "")}>
       <button onClick={() => onSort(k)} aria-label={`Ordenar por ${children}`}>
         {children}<span className="cli-th-ic" aria-hidden="true">{ativo ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span>
       </button>

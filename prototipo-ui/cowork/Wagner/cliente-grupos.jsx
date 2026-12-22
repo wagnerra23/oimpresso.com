@@ -69,9 +69,9 @@ function ClienteGruposPage() {
       <div className="os-table-wrap">
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
-            <th>Grupo</th><th>Cálculo do preço</th>
-            <th className="num">Desconto</th><th>Tabela de preço</th>
-            <th className="num">Cadastros</th><th></th>
+            <th scope="col">Grupo</th><th scope="col">Cálculo do preço</th>
+            <th scope="col" className="num">Desconto</th><th scope="col">Tabela de preço</th>
+            <th scope="col" className="num">Cadastros</th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {grupos.map((g) => (

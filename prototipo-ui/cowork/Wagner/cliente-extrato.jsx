@@ -110,7 +110,7 @@ function ClienteExtratoPage({ clientId }) {
       <div className="os-table-wrap">
         {formato === "resumido" ? (
           <table className="os-table ce-table">
-            <thead><tr><th>Mês</th><th className="num">Débitos</th><th className="num">Créditos</th><th className="num">Resultado</th></tr></thead>
+            <thead><tr><th scope="col">Mês</th><th scope="col" className="num">Débitos</th><th scope="col" className="num">Créditos</th><th scope="col" className="num">Resultado</th></tr></thead>
             <tbody>
               {porMes.map((m) => (
                 <tr key={m.mes}>
@@ -126,8 +126,8 @@ function ClienteExtratoPage({ clientId }) {
         ) : (
           <table className="os-table ce-table">
             <thead><tr>
-              <th>Data</th><th>Documento</th><th>Descrição</th><th>Local</th>
-              <th className="num">Débito</th><th className="num">Crédito</th><th className="num">Saldo</th>
+              <th scope="col">Data</th><th scope="col">Documento</th><th scope="col">Descrição</th><th scope="col">Local</th>
+              <th scope="col" className="num">Débito</th><th scope="col" className="num">Crédito</th><th scope="col" className="num">Saldo</th>
             </tr></thead>
             <tbody>
               {linhas.map((l, i) => (
