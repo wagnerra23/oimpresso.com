@@ -276,7 +276,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
     <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }, { label: 'Entrada' }]}>
       <Head title="Chamados" />
 
-      <div className="pb-8">
+      <div className="pb-8" data-screen-label="Chamados · Entrada">
         <div data-contract="cabecalho">
           <PageHeader title="Chamados" subtitle={sub} below={<ModuleTabs modulo={MODULO_CHAMADOS} active="entrada" />} />
         </div>

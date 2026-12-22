@@ -1,7 +1,7 @@
 ---
 module: VozDoCliente
 status: em-construcao
-status_nota: "Fundação entregue (entidade + canal autenticado + caixa). Sem uso em produção ainda — nenhum business tem o pacote habilitado."
+status_nota: "Botão para todos e módulo Chamados entregues. Pouco uso até aqui: 1 chamado pendente em produção em 2026-12-22."
 updated_at: "2026-12-22"
 owner: W
 ---
@@ -47,11 +47,8 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 
 ## Como se vende
 
-Add-on: nasce `default => false` no pacote do superadmin. Business só passa a ter depois
-de contratar. A categoria de mercado é *Voice of Customer* — o que Enterpret, Unwrap e o
-Insights do Productboard vendem. O diferencial aqui é que o sinal já nasce dentro do ERP
-onde a dor aconteceu, com a tela junto, em vez de num formulário separado que alguém
-precisa lembrar de abrir.
+Abrir chamado não se vende: é de todo usuário, de toda empresa ([ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md)).
+O pacote `vozdocliente_module` vale só para a empresa que quer o item Chamados no próprio menu e triar os dela.
 
 ## Decisões que valem lembrar
 
@@ -64,8 +61,6 @@ precisa lembrar de abrir.
 
 ## Riscos conhecidos
 
-- **Caixa vazia por falta de porta de entrada.** O botão de relatar ainda não vive em
-  nenhuma tela — sem isso o módulo existe e ninguém usa.
 - **Caixa que ninguém abre.** Enquanto não houver contagem no brief, a triagem depende de
   alguém lembrar de entrar. É o mesmo modo de falha que o mercado chama de dashboard morto.
 

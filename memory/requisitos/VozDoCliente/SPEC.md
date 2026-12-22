@@ -2,7 +2,7 @@
 id: requisitos-voz-do-cliente-spec
 module: VozDoCliente
 version: "1.0"
-last_updated: "2026-07-30"
+last_updated: "2026-12-22"
 anchor_format: "v1"
 status: ativo
 owner: wagner
@@ -34,7 +34,7 @@ caixa de triagem do mesmo tenant.
 
 Critérios de aceite:
 
-- [x] `vozdocliente.reportar` ou `superadmin` autorizou o envio.
+- [x] `vozdocliente.reportar` ou `superadmin` autorizou o envio. (Desde 2026-12-11, ADR 0495, basta estar logado.)
 - [x] O relato aceitou texto entre 5 e 2.000 caracteres, severidade opcional de 0 a 4
   e URL opcional de até 500 caracteres.
 - [x] O `business_id` foi obtido da sessão, nunca do request.
@@ -65,16 +65,16 @@ Prova automatizada:
 | R-VOZ-002 | O cliente não escolhe `business_id`; a sessão é a autoridade. | `SinalController::store` |
 | R-VOZ-003 | O mesmo relato normalizado não cria duplicata dentro do tenant. | unique `(business_id, hash_origem)` + teste |
 | R-VOZ-004 | O mesmo texto em tenants diferentes representa sinais diferentes. | hash inclui `business_id` + teste |
-| R-VOZ-005 | Relatar e triar exigem permissões distintas. | `StoreSinalRequest` + `SinalController::index` |
+| R-VOZ-005 | Relatar é de todo usuário logado, sem permissão nem pacote (ADR 0495). Ver e agir nos chamados exige `vozdocliente.triar` ou superadmin. | `StoreSinalRequest` (UC-SHELL-05) + `SinalController` (UC-VOZ-25) |
 
 ## Backlog ativo
 
 Os itens abaixo permaneceram backlog em 2026-07-28 e não podem ser inferidos como
 entregues pela existência deste módulo:
 
-- botão global de relato no shell;
+- ~~botão global de relato no shell~~ (entregue em 2026-12-11, US-VOZDOCLIENTE-005);
 - roteamento automático para o módulo dono;
-- ação de triagem que converte sinal em US;
+- ~~ação de triagem que converte sinal em US~~ (entregue em 2026-12-22 como Aceitar, US-VOZDOCLIENTE-009);
 - contagem no brief diário;
 - tools MCP;
 - captura automática de erro do browser;
@@ -89,7 +89,8 @@ entregues pela existência deste módulo:
 
 **Implementado em:** _pendente_
 
-- Hoje a caixa fica vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
+- **Entregue por outro caminho:** o botão "Reclamar ou sugerir" já está no shell para todos (US-VOZDOCLIENTE-005, UC-SHELL-05 a 08), sem o pacote citado abaixo. Falta só o smoke em produção para fechar esta US.
+- Quando a US foi escrita, a caixa ficava vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
 - Botão no shell (AppShellV2), postando no canal autenticado que já existe; aparece só onde o pacote `vozdocliente_module` estiver habilitado.
 - Janela planejada (cronograma de 2026-10-14): 15 → 21/out/2026.
 - Pronto quando: teste Pest no tenant 98 + smoke na biz=1.

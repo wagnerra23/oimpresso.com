@@ -20,14 +20,14 @@ const idade = (d) => { const h = Math.round((AGORA - d) / 36e5); if (h < 1) retu
 const frescor = (d) => { const h = (AGORA - d) / 36e5; return h <= 24 ? "recente" : h <= 48 ? "fresc" : h <= 96 ? "frio" : "distante"; };
 
 const INICIAIS = [
-  { id: 91, at: atras(2), empresa: "Loja Exemplo", autor: "Larissa Prado", texto: "O total da venda mudou depois que troquei o cliente — precisei refazer a linha do banner.", vista: "/sells/create", sev: "alta", status: "pending" },
-  { id: 90, at: atras(5), empresa: "Gráfica Exemplo", autor: "Eliana Souza", texto: "Baixa de boleto pago não aparece no extrato no mesmo dia. Fico sem saber se entrou.", vista: "/financeiro/receber", sev: "alta", status: "triaged", us: "CHAM-90", hist: [{ t: "Aceito", q: "Wagner", at: atras(4) }] },
-  { id: 89, at: atras(9), empresa: "Vestuário Exemplo", autor: "Larissa Prado", texto: "Na busca de cliente, digitar CNPJ com ponto não acha ninguém.", vista: "/contacts?type=all", sev: "média", status: "triaged", us: "CHAM-89", espera: true, hist: [{ t: "Aceito", q: "Wagner", at: atras(8) }] },
-  { id: 88, at: atras(26), empresa: "Oficina Exemplo", autor: "Marcos Vinícius", texto: "No tablet da oficina o botão de iniciar execução fica atrás do teclado.", vista: "/oficina-auto/os/8815", sev: "média", status: "pending", hist: [{ t: "Voltou para a Entrada: esperar a tela nova do tablet", q: "Wagner", at: atras(20) }, { t: "Aceito", q: "Ana", at: atras(24) }] },
+  { id: 91, at: atras(2), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "O total da venda mudou depois que troquei o cliente — precisei refazer a linha do banner.", vista: "/sells/create", sev: "alta", status: "pending" },
+  { id: 90, at: atras(5), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "Baixa de boleto pago não aparece no extrato no mesmo dia. Fico sem saber se entrou.", vista: "/financeiro/receber", sev: "alta", status: "triaged", us: "CHAM-90", hist: [{ t: "Aceito", q: "Paula", at: atras(4) }] },
+  { id: 89, at: atras(9), empresa: "Vestuário Exemplo", autor: "Renata Prado", texto: "Na busca de cliente, digitar CNPJ com ponto não acha ninguém.", vista: "/contacts?type=all", sev: "média", status: "triaged", us: "CHAM-89", espera: true, hist: [{ t: "Aceito", q: "Paula", at: atras(8) }] },
+  { id: 88, at: atras(26), empresa: "Oficina Exemplo", autor: "Marcos Vinícius", texto: "No tablet da oficina o botão de iniciar execução fica atrás do teclado.", vista: "/oficina-auto/os/8815", sev: "média", status: "pending", hist: [{ t: "Voltou para a Entrada: esperar a tela nova do tablet", q: "Paula", at: atras(20) }, { t: "Aceito", q: "Ana", at: atras(24) }] },
   { id: 87, at: atras(31), empresa: "Loja Exemplo", autor: null, texto: "Etiqueta saiu com o preço cortado na direita.", vista: "/vestuario/etiquetas", sev: "baixa", status: "pending" },
-  { id: 86, at: atras(52), empresa: "WR2 Sistemas", autor: "Wagner Ramos", texto: "Relatório de estoque demora uns 20 segundos com filtro de local vazio.", vista: "/reports/stock-report", sev: "baixa", status: "closed", hist: [{ t: "Fechado: Resolvido", q: "Wagner", at: atras(40) }] },
-  { id: 85, at: atras(74), empresa: "Loja Exemplo", autor: "Larissa Prado", texto: "Não consigo imprimir a OS sem passar pelo orçamento antes.", vista: "/os/1187", sev: "média", status: "closed", hist: [{ t: "Fechado: Não vamos fazer", q: "Wagner", at: atras(60) }] },
-  { id: 84, at: atras(96), empresa: "Gráfica Exemplo", autor: "Eliana Souza", texto: "A conciliação some do menu quando entro pela empresa da matriz.", vista: "/financeiro/conciliacao", sev: "alta", status: "closed", hist: [{ t: "Fechado: Duplicado", q: "Wagner", at: atras(90) }] },
+  { id: 86, at: atras(52), empresa: "Papelaria Exemplo", autor: "Otávio Ramos", texto: "Relatório de estoque demora uns 20 segundos com filtro de local vazio.", vista: "/reports/stock-report", sev: "baixa", status: "closed", hist: [{ t: "Fechado: Resolvido", q: "Paula", at: atras(40) }] },
+  { id: 85, at: atras(74), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "Não consigo imprimir a OS sem passar pelo orçamento antes.", vista: "/os/1187", sev: "média", status: "closed", hist: [{ t: "Fechado: Não vamos fazer", q: "Paula", at: atras(60) }] },
+  { id: 84, at: atras(96), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "A conciliação some do menu quando entro pela empresa da matriz.", vista: "/financeiro/conciliacao", sev: "alta", status: "closed", hist: [{ t: "Fechado: Duplicado", q: "Paula", at: atras(90) }] },
 ];
 
 const FILTROS = [
@@ -67,7 +67,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const cls = "os-page vdc-page" + (dense ? " dense" : "");
 
   const fala = (t) => { setAviso(t); setTimeout(() => setAviso(null), 5000); };
-  const mover = (id, muda, t) => setLista((l) => l.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Wagner", at: AGORA }, ...(x.hist || [])] }));
+  const mover = (id, muda, t) => setLista((l) => l.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Paula", at: AGORA }, ...(x.hist || [])] }));
   const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(""); setMotivo("Resolvido"); };
   const aplicar = () => {
     if (destino === "aceitar" && !titulo.trim()) return;
@@ -204,7 +204,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
           </>}
         </Confirm>}
 
-      {aviso && <div className="vdc-toast"><b>Feito.</b> {aviso}</div>}
+      {aviso && <div className="vdc-toast" role="status"><b>Feito.</b> {aviso}</div>}
     </div>
   );
 }

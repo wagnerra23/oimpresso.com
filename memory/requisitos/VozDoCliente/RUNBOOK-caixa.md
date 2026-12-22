@@ -31,7 +31,8 @@ related_adrs:
 - `contagem` — total, pendentes, triados, fechados e gravidade alta entre os pendentes (eager, barato);
 - `mais_antigo` — data do pendente mais antigo, ou nulo;
 - `filtro` — situação pedida em `?situacao=` (`pending|triaged|closed`, ou ausente = todos);
-- `sinais` — paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
+- `sinais` — só a empresa da sessão; o superadmin recebe todas as empresas (UC-VOZ-15). Cada item leva `tipo` e `tela`
+  (migration `2026_12_02_120000`). É paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
 
 `?legacy=1` não tem mais efeito (UC-VOZ-02).
 

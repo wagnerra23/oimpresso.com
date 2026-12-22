@@ -3,7 +3,7 @@ module: VozDoCliente
 purpose: "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado."
 depends_on:
   - Jana
-migracao_ui: "pendente — tem Blade servido, sem duvida de escopo; fila em module-surface --migracao"
+migracao_ui: "concluida — a Blade saiu no F5 de 2026-10-27; a única tela é a Page VozDoCliente/Caixa"
 contains:
   - "SinalController — grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
   - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
@@ -13,7 +13,7 @@ contains:
   - "Services/AbrirChamado — porta de entrada do chamado"
   - "Services/TriarChamado — aceitar, fechar, reabrir e acompanhar o trabalho; cria a tarefa pelo TaskCrudService da Jana"
   - "Listeners/AcompanharTarefaDoChamado — ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
-  - "Database/Migrations — tabelas voz_sinais e voz_sinal_movimentos"
+  - "Database/Migrations — tabelas voz_sinais (tipo e tela desde 2026_12_02) e voz_sinal_movimentos"
 excludes:
   - "Captura automática de erro do browser → sinal (é o wire da US-INFRA-003, ainda não construído)"
   - "Roteamento automático ao módulo pelo dicionário de domínio (coluna existe, preenchimento é PR seguinte)"
@@ -55,9 +55,7 @@ Este módulo é onde o sinal passa a existir como dado.
 - **Tabela `voz_sinais`, não `mcp_client_signals`.** O prefixo `mcp_` é do MCP server (governança
   interna). Isto é dado de tenant num módulo de produto, então segue o padrão de prefixo por
   módulo, como `fin_*` no Financeiro.
-- **Add-on vendável.** `default => false` no pacote do superadmin: o business só passa a ter
-  depois de contratar.
-- **O botão deixou de ser add-on** ([ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md),
+- **Abrir chamado não é add-on** ([ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md),
   [W] 2026-12-11). Abrir chamado é de todo usuário logado, sem pacote nem permissão; o pacote
   `vozdocliente_module` segue só para o item da caixa no sidebar. Toda escrita do chamado passa
   pelo contrato `Services/AbrirChamado` — outro módulo chama o contrato, nunca a tabela.
@@ -68,11 +66,9 @@ Este módulo é onde o sinal passa a existir como dado.
 
 | # | O quê | Depende de |
 |---|---|---|
-| 1 | Botão de relatar acessível de qualquer tela | definir onde mora no shell |
 | 2 | Roteamento ao módulo pelo vocabulário do dicionário de domínio | medir taxa de erro antes de ligar |
 | 4 | Contagem no brief diário | tabela com volume real |
 | 5 | Captura de erro do browser → sinal automático | US-INFRA-003 |
-| 6 | Caixa em Inertia | charter + Padrão de Tela + gate visual |
 
 ## Referências
 
