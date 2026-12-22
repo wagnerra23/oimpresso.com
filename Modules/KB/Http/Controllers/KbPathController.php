@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\KB\Entities\KbPath;
 use Modules\KB\Entities\KbPathStep;
+use Modules\KB\Http\Requests\KbTenantRules;
 use Modules\KB\Http\Requests\StoreKbPathRequest;
 
 /**
@@ -98,7 +99,7 @@ class KbPathController extends Controller
             'hue'         => 'nullable|integer|min:0|max:360',
             'status'      => 'sometimes|string|in:draft,published,archived',
             'steps'       => 'nullable|array',
-            'steps.*.node_id'   => 'required_with:steps|integer|exists:kb_nodes,id',
+            'steps.*.node_id'   => ['required_with:steps', 'integer', KbTenantRules::exists('kb_nodes')],
             'steps.*.step_type' => 'sometimes|string|in:leitura,pratica,decisao',
             'steps.*.note'      => 'nullable|string|max:500',
         ]);
