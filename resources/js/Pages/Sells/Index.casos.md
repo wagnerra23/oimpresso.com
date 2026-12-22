@@ -937,7 +937,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 ## UC-SIDX-20 · A gaveta "Emitir cobrança" dá para ler nos dois temas `[must]`
 - **Persona:** quem cobra pela gaveta da venda, no balcão, com o sistema no tema escuro.
 - **Como usa:** abre a venda, clica em "Emitir cobrança", confere pagador e valor, escolhe o tipo e o vencimento; ou reabre uma cobrança em aberto para mostrar o código ao cliente.
-- **Aceite:** Dado o tema claro ou o escuro · Quando abro a gaveta · Então a superfície e o texto seguem o tema (nada de cor fixa) · Quando aperto Esc · Então fecha só a cobrança, e a venda continua aberta · Dado uma cobrança em aberto por qualquer gateway, mesmo um que a tela não conhece · Então ela aparece com o código para pagar.
+- **Aceite:** Dado o tema claro ou o escuro · Quando abro a gaveta · Então a superfície e o texto seguem o tema (nada de cor fixa) · Quando aperto Esc · Então fecha só a cobrança, a venda continua aberta e o foco volta ao botão · Dado uma cobrança em aberto por qualquer gateway, mesmo um que a tela não conhece · Então ela aparece com o código para pagar.
 - **Âncora de contrato:** gaveta do DS (`@/Components/ui/sheet`) · [ADR UI-0013](../../../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md) · defeito visto em produção em 2026-12-22 (texto claro sobre fundo branco no tema escuro).
 - **Não muda:** o que é enviado ao emitir (tipo, vencimento, chave de idempotência) nem o valor.
 - **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).

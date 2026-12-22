@@ -10,7 +10,7 @@
 // Lane: Vitest do `Frontend / Vite build` (.github/workflows/ci.yml).
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({ router: { visit: vi.fn(), reload: vi.fn() } }));
 
@@ -38,7 +38,7 @@ describe('UC-SIDX-20 · gaveta Emitir cobrança', () => {
     expect(classes).not.toMatch(/(?:bg|text|border)-stone-|bg-white/);
   });
 
-  it('UC-SIDX-20 o Esc fecha a cobrança e deixa a gaveta da venda aberta', () => {
+  it('UC-SIDX-20 o Esc fecha a cobrança e deixa a gaveta da venda aberta, com o foco no botão que abriu', async () => {
     const fecharVenda = vi.fn();
     render(
       <Sheet open onOpenChange={fecharVenda}>
@@ -49,12 +49,15 @@ describe('UC-SIDX-20 · gaveta Emitir cobrança', () => {
         </SheetContent>
       </Sheet>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Emitir cobrança' }));
+    const botao = screen.getByRole('button', { name: 'Emitir cobrança' });
+    botao.focus();
+    fireEvent.click(botao);
     expect(screen.getByRole('dialog', { name: /Cobrança da venda/ })).toBeTruthy();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: /Cobrança da venda/ })).toBeNull();
     expect(fecharVenda).not.toHaveBeenCalled();
     expect(screen.getByText('Venda V-42')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(botao));
   });
 
   it.each(['inter', 'sicoob_cnab'])('UC-SIDX-20 cobrança em aberto pelo gateway %s mostra o código para pagar', gateway => {

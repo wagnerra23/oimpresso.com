@@ -14,6 +14,7 @@ import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { Textarea } from '@/Components/ui/textarea';
 import { Stack } from '@/Components/layout';
+import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
 import { hojeLocal } from './visaoSalva';
 import type { CobrancaState, VendaContext } from './CobrancaChip';
 
@@ -86,6 +87,7 @@ const TIPOS_LABEL: Record<string, string> = {
 };
 
 export default function CobrancaDrawer({ venda, state, onClose }: Props) {
+  const devolverFoco = useDevolverFoco();
   const isView = state.kind === 'paid' || state.kind === 'pending' || state.kind === 'overdue';
   const [tipo, setTipo] = useState(isView && state.cob ? state.cob.tipo : 'boleto');
   const [venc, setVenc] = useState(() => {
@@ -144,7 +146,7 @@ export default function CobrancaDrawer({ venda, state, onClose }: Props) {
 
   return (
     <Sheet open onOpenChange={aberta => { if (!aberta) onClose(); }}>
-      <SheetContent side="right" className="w-full sm:max-w-[480px] gap-0 p-0">
+      <SheetContent side="right" className="w-full sm:max-w-[480px] gap-0 p-0" onCloseAutoFocus={devolverFoco}>
         <header className="px-5 py-3 pr-14 border-b border-border">
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
             {isView && state.cob ? `Cobrança #${state.cob.id}` : 'Nova cobrança'}
