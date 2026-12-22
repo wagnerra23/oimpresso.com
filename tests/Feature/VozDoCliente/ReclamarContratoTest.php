@@ -11,6 +11,8 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Http\Controllers\SinalController;
@@ -71,6 +73,25 @@ test('UC-SHELL-05 o botão aparece para todo usuário logado, sem pacote nem per
 
     // Sem empresa não há a quem pertencer o chamado: o botão some.
     expect($middleware->vozDoClienteAtivo(0, $semNada))->toBeFalse();
+});
+
+test('UC-SHELL-05 erro ao decidir o botão esconde o botão e deixa rastro no log, sem nome da pessoa', function () {
+    $user = reclamarEntrar($this, []);
+    $middleware = app(HandleInertiaRequests::class);
+
+    Route::shouldReceive('has')->andThrow(new RuntimeException('falha simulada'));
+    Log::spy();
+
+    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $user))->toBeFalse();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(function ($mensagem, $contexto) use ($user) {
+        return str_contains($mensagem, 'Reclamar ou sugerir')
+            && $contexto['business_id'] === (int) $this->business->id
+            && $contexto['user_id'] === $user->getAuthIdentifier()
+            && $contexto['erro'] === RuntimeException::class
+            // Só ids e o tipo do erro: nenhum campo de nome, e-mail ou mensagem livre.
+            && array_keys($contexto) === ['business_id', 'user_id', 'erro', 'onde'];
+    });
 });
 
 test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio da sessão', function () {
