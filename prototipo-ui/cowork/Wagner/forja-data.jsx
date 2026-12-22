@@ -153,68 +153,50 @@ const FORJA_CHANGELOG = [
 
 // ─── Gates de CI (checks por fase) ───
 const FORJA_GATES = [
-  { id:"ui:lint",          fase:"F3",   estado:"green" },
-  { id:"conformance-gate", fase:"F1",   estado:"green" },
-  { id:"foundation-guard", fase:"F3",   estado:"green" },
-  { id:"stylelint",        fase:"F3",   estado:"green" },
-  { id:"eslint ds/*",      fase:"F3",   estado:"green" },
-  { id:"a11y (WCAG AA)",   fase:"F3.5", estado:"amber" },
-  { id:"e2e (Playwright)", fase:"F3.5", estado:"red"   },
+  { id:"ui:lint",          nome:"Visual das telas",        nota:"cores, letras e espaços do sistema", estado:"green" },
+  { id:"conformance-gate", nome:"Igual ao protótipo",      nota:"a tela segue o desenho aprovado",    estado:"green" },
+  { id:"foundation-guard", nome:"Base do sistema",         nota:"menu, topo e tamanhos",              estado:"green" },
+  { id:"stylelint",        nome:"Folhas de estilo",        nota:"sem regra repetida ou inválida",     estado:"green" },
+  { id:"eslint ds/*",      nome:"Botões e campos",         nota:"usam os mesmos componentes",         estado:"green" },
+  { id:"a11y (WCAG AA)",   nome:"Leitura e teclado",       nota:"contraste e uso sem mouse",          estado:"amber" },
+  { id:"e2e (Playwright)", nome:"Caminho completo da venda", nota:"do balcão até a nota",             estado:"red"   },
 ];
 
 // ─── Camada MCP (mockada · contrato + tokens + auditoria) ───
 const FORJA_MCP_TOOLS = [
-  { tool:"backlog.read",     acao:"ler issues / filtros",     perm:"ok",     nota:"leitura livre" },
-  { tool:"changelog.read",   acao:"o que shippou",            perm:"ok",     nota:"leitura livre" },
-  { tool:"issue.transition", acao:"mover fase",               perm:"propoe", nota:"propõe → [W] aprova" },
-  { tool:"changelog.append", acao:"registrar entrega",        perm:"propoe", nota:"propõe → transporte" },
-  { tool:"adr.propose",      acao:"cria _PROPOSTA",           perm:"propoe", nota:"nunca decisions/NNNN" },
-  { tool:"git.merge",        acao:"fechar PR",                perm:"deny",   nota:"só [W2]" },
-  { tool:"constituicao.edit",acao:"ADR/PROTOCOL/BRIEFING",    perm:"deny",   nota:"só [W]" },
-  { tool:"handoff-pending",  acao:"puxar handoff F1→F3",      perm:"ok",     nota:"Code lê, assinado" },
-  { tool:"handoff-ack",      acao:"confirmar aplicado + gate", perm:"propoe", nota:"422 sem gate verde" },
+  { tool:"backlog.read",     nome:"Ver as tarefas",             perm:"ok",     nota:"livre" },
+  { tool:"changelog.read",   nome:"Ver as entregas",            perm:"ok",     nota:"livre" },
+  { tool:"handoff-pending",  nome:"Pegar um pedido de tela",    perm:"ok",     nota:"livre" },
+  { tool:"issue.transition", nome:"Mudar a situação da tarefa", perm:"propoe", nota:"Wagner aprova" },
+  { tool:"changelog.append", nome:"Registrar uma entrega",      perm:"propoe", nota:"entra depois de publicada" },
+  { tool:"adr.propose",      nome:"Propor uma decisão",         perm:"propoe", nota:"Wagner aprova" },
+  { tool:"handoff-ack",      nome:"Avisar que o pedido ficou pronto", perm:"propoe", nota:"só com os testes certos" },
+  { tool:"git.merge",        nome:"Publicar no sistema",        perm:"deny",   nota:"só Wagner" },
+  { tool:"constituicao.edit",nome:"Mudar as regras do projeto", perm:"deny",   nota:"só Wagner" },
 ];
 const FORJA_MCP_TOKENS = [
-  { id:"frj_cc_live", papel:"CC", escopo:"read + propose", exp:"30d", uso:"há 2 min" },
-  { id:"frj_cl_ci",   papel:"CL", escopo:"read + propose", exp:"90d", uso:"há 1 h" },
-  { id:"frj_cd_rev",  papel:"CD", escopo:"read",           exp:"30d", uso:"há 3 h" },
+  { id:"frj_cc_live", nome:"Claude, desenho das telas", escopo:"vê e propõe", exp:"vence em 30 dias", uso:"usado há 2 min" },
+  { id:"frj_cl_ci",   nome:"Claude, código",            escopo:"vê e propõe", exp:"vence em 90 dias", uso:"usado há 1 h" },
+  { id:"frj_cd_rev",  nome:"Claude, revisão",           escopo:"só vê",       exp:"vence em 30 dias", uso:"usado há 3 h" },
 ];
 const FORJA_MCP_AUDIT = [
-  { ts:"14:21", ator:"CC", tool:"backlog.read",     args:"onda=FA-1",      res:"ok · 3 issues",        deny:false },
-  { ts:"14:19", ator:"CC", tool:"adr.propose",      args:"--origin-DEV",   res:"proposta criada",      deny:false },
-  { ts:"13:50", ator:"CL", tool:"issue.transition", args:"T-141 →F3",  res:"aguarda [W]",          deny:false },
-  { ts:"12:30", ator:"CC", tool:"git.merge",        args:"#2417",          res:"NEGADO — só [W2]",     deny:true  },
-  { ts:"11:05", ator:"CD", tool:"changelog.read",   args:"desde 09/06",    res:"ok · 8 entradas",      deny:false },
-  { ts:"10:02", ator:"CC", tool:"constituicao.edit",args:"ADR 0235",       res:"NEGADO — só [W]",      deny:true  },
+  { ts:"14:21", quem:"Claude, desenho", fez:"viu as tarefas do Financeiro",         res:"Feito",             deny:false },
+  { ts:"14:19", quem:"Claude, desenho", fez:"propôs a cor do selo de tarefa interna", res:"Espera Wagner",   deny:false },
+  { ts:"13:50", quem:"Claude, código",  fez:"pediu para avançar a T-141",           res:"Espera Wagner",     deny:false },
+  { ts:"12:30", quem:"Claude, desenho", fez:"tentou publicar no sistema",           res:"Negado: só Wagner", deny:true  },
+  { ts:"11:05", quem:"Claude, revisão", fez:"viu as entregas da semana",            res:"Feito",             deny:false },
+  { ts:"10:02", quem:"Claude, desenho", fez:"tentou mudar uma regra do projeto",    res:"Negado: só Wagner", deny:true  },
 ];
 
-// ─── Handoffs F1→F3 (Cowork→Code via MCP · mockado · espelha cowork_handoffs) ───
-// estado: pending (aguarda Code puxar) · applied (PR aberto, gates rodando) ·
-//         merged (gate verde + auto-merge) · stale (pending > 3d, alerta ops) ·
-//         blocked (gate vermelho — volta pro [CC])
-// gate: do CI REAL (required checks do PR), não do auto-relato do ack. gateConflito=true
-//       quando o ack diz verde mas o CI não confirma (adversário Gap 2).
-// lastIngest: heartbeat do sync (PR-6) — empty-state distingue ocioso de quebrado (Gap 7).
+// ─── Pedidos de tela (dados fictícios) ───
 const FORJA_HANDOFF_HEARTBEAT = { lastIngest: "há 6 min", saudavel: true };
 const FORJA_HANDOFFS = [
-  { slug:"compras-reconciliacao", v:2, tela:"Compras /purchases", onda:"FA-6", estado:"pending",
-    sig:"ok", arquivos:4, gate:null, gateConflito:false, pr:null, quando:"há 8 min", autor:"CC",
-    nota:"drawer overlay + PageHeader canon + KPI R$ + sort acessível" },
-  { slug:"caixa-filtros-2botoes", v:1, tela:"Caixa unificada", onda:"FA-5", estado:"applied",
-    sig:"ok", arquivos:3, gate:"rodando", gateConflito:false, pr:"#2461", quando:"há 1 h", autor:"CC",
-    nota:"conformance ok · critique 86 · a11y rodando" },
-  { slug:"fa5-drawer-975", v:1, tela:"Financeiro/Unificado", onda:"FA-5", estado:"merged",
-    sig:"ok", arquivos:2, gate:"verde", gateConflito:false, pr:"#2458", quando:"há 3 h", autor:"CC",
-    nota:"3 gates verdes · auto-merge" },
-  { slug:"ondas-financeiro-aplicar", v:3, tela:"Financeiro (FA-1..4)", onda:"FA-4", estado:"blocked",
-    sig:"ok", arquivos:6, gate:"vermelho", gateConflito:false, pr:"#2440", quando:"há 5 h", autor:"CC",
-    nota:"critique 74 (<80) — cor crua no delta · volta pro [CC]" },
-  { slug:"censo-adocao-ds", v:1, tela:"DS adoption", onda:"FA-3", estado:"stale",
-    sig:"ok", arquivos:1, gate:null, gateConflito:false, pr:null, quando:"há 4 d", autor:"CC",
-    nota:"pending > 3d — alerta no inbox ops (anti feedback-void)" },
-  { slug:"vendas-aplus-drawer", v:2, tela:"Vendas /sells", onda:"FA-6", estado:"applied",
-    sig:"ok", arquivos:5, gate:"verde", gateConflito:true, pr:"#2463", quando:"há 22 min", autor:"CC",
-    nota:"ack diz verde, mas a11y do PR ainda vermelho — CONFLITO" },
+  { slug:"compras-reconciliacao",    tela:"Compras",                  estado:"pending", quando:"há 8 min",  nota:"Gaveta da compra e ordenar pela coluna" },
+  { slug:"vendas-aplus-drawer",      tela:"Vendas",                   estado:"applied", quando:"há 22 min", nota:"O Claude avisou que ficou pronto, mas o teste de leitura e teclado ainda falha" },
+  { slug:"caixa-filtros-2botoes",    tela:"Atendimento",              estado:"applied", quando:"há 1 h",    nota:"Filtros em dois botões, testes rodando" },
+  { slug:"fa5-drawer-975",           tela:"Financeiro, gaveta do título", estado:"merged",  quando:"há 3 h", nota:"Todos os testes certos" },
+  { slug:"ondas-financeiro-aplicar", tela:"Financeiro, lista",        estado:"blocked", quando:"há 5 h",    nota:"Uma cor fora do padrão, voltou para acerto" },
+  { slug:"censo-adocao-ds",          tela:"Guia visual",              estado:"stale",   quando:"há 4 dias", nota:"Ninguém pegou em mais de 3 dias" },
 ];
 
 // ─── Placar por agente (Hoje) — agregação mockada do que JÁ existe: cc_sessions (custo/sessões),

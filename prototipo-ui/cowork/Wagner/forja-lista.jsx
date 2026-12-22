@@ -25,8 +25,8 @@ function FjListaView({ ctx }) {
                           {o && <span className={"fj-onda-estado " + o.estado}>{o.estado}</span>}
                           {o && <span className="fj-onda-janela">{o.janela}</span>}
                           {carga && <span className="fj-onda-carga" title="Carga da onda por tamanho (P/M/G/GG) — responde: cabe na janela?">carga {carga}</span>}
-                          {o && o.estado === "ativa" && <button className="fj-onda-encerrar" onClick={() => encerrarOnda(g)} title="Encerra o ciclo: não-concluídos carregam pra próxima onda e o fechamento entra no changelog">encerrar onda</button>}
-                          <button className="fj-group-ia" onClick={() => setIaPanel({ mode: "digest", onda: g })} title="Resumir onda"><span className="fj-ia-spark">✦</span>resumir</button>
+                          {o && o.estado === "ativa" && <button className="fj-onda-encerrar" onClick={() => encerrarOnda(g)} title="Encerra o ciclo: não-concluídos carregam pra próxima onda e o fechamento entra no changelog">Encerrar etapa</button>}
+                          <button className="fj-group-ia" onClick={() => setIaPanel({ mode: "digest", onda: g })} title="Resumir onda"><span className="fj-ia-spark">✦</span>Resumir</button>
                         </span>
                       );
                     })()}
@@ -53,19 +53,12 @@ function FjListaView({ ctx }) {
           {selected.size > 0 && (
             <div className="fj-bulkbar">
               <span className="fj-bulk-n"><b>{selected.size}</b> selecionados</span>
-              <span className="fj-bulk-lbl">fase</span>
-              {window.FORJA.PHASES.map(p => <button key={p.id} className="fj-bulk-fase" onClick={() => bulkPhase(p.id)}>{p.id}</button>)}
-              <span className="fj-bulk-lbl">papel</span>
-              {Object.keys(window.FORJA.ACTORS).map(r => <button key={r} className="fj-bulk-fase" onClick={() => bulkAssign(r)} title={window.FORJA.ACTORS[r].name}>[{r}]</button>)}
-              <span className="fj-bulk-lbl">prio</span>
-              {["P0", "P1", "P2", "P3"].map(p => <button key={p} className="fj-bulk-fase" onClick={() => bulkPrio(p)}>{p}</button>)}
-              <span className="fj-bulk-lbl">onda</span>
-              {window.FORJA.ONDAS.map(o => <button key={o.id} className="fj-bulk-fase" onClick={() => bulkOnda(o.id)} title={o.nome}>~{o.id}</button>)}
-              <button className="fj-bulk-fase" onClick={() => bulkOnda(null)} title="Tirar da onda">—</button>
-              <span className="fj-bulk-lbl">status</span>
+              <span className="fj-bulk-lbl">Prioridade</span>
+              {["P0", "P1", "P2", "P3"].map(p => <button key={p} className="fj-bulk-fase" onClick={() => bulkPrio(p)}>{{ P0: "Urgente", P1: "Alta", P2: "Normal", P3: "Baixa" }[p]}</button>)}
+              <span className="fj-bulk-lbl">Situação</span>
               {["doing", "review", "done"].map(s => <button key={s} className="fj-bulk-fase" onClick={() => { selected.forEach(id => moveExec(id, s)); setSelected(new Set()); }}>{window.FORJA.STATUS.find(x => x.id === s).label}</button>)}
-              <button className="fj-bulk-act" onClick={bulkFav}>★ favoritar</button>
-              <button className="fj-bulk-act" onClick={() => setSelected(new Set())}>limpar</button>
+              <button className="fj-bulk-act" onClick={bulkFav}>Favoritar</button>
+              <button className="fj-bulk-act" onClick={() => setSelected(new Set())}>Limpar seleção</button>
             </div>
           )}
           <div className="fj-totalbar">

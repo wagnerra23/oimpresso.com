@@ -74,8 +74,8 @@ function ForjaPage({ modo = "equipe" }) {
   useEffectF(() => { try { localStorage.setItem("oimpresso.forja.views", JSON.stringify(savedViews)); } catch (e) {} }, [savedViews]);
   const applyView = (v) => { setGroupBy(v.groupBy); setQuery(v.query || ""); setFavOnly(!!v.favOnly); setHealthFilter(v.healthFilter || null); setAssigneeFilter(v.assignee || null); goLista(); };
   const saveView = () => {
-    const parts = [{ onda: "por onda", fase: "por fase", assignee: "por papel", prio: "por prio", modulo: "por módulo" }[groupBy]];
-    if (favOnly) parts.push("★"); if (assigneeFilter) parts.push("[" + assigneeFilter + "]"); if (healthFilter) parts.push(healthFilter); if (query) parts.push('"' + query + '"');
+    const parts = [{ status: "por situação", onda: "por etapa", assignee: "por pessoa", prio: "por prioridade", modulo: "por módulo" }[groupBy]];
+    if (favOnly) parts.push("★"); if (assigneeFilter) parts.push(assigneeFilter); if (healthFilter) parts.push(healthFilter); if (query) parts.push('"' + query + '"');
     setSavedViews(vs => [...vs, { name: parts.join(" · "), groupBy, query, favOnly, healthFilter, assignee: assigneeFilter }]);
   };
   const delView = (idx) => setSavedViews(vs => vs.filter((_, i) => i !== idx));
@@ -164,7 +164,7 @@ function ForjaPage({ modo = "equipe" }) {
       return true;
     });
     if (origem !== "tudo") arr = arr.filter(i => (i.tipo === "chamado") === (origem === "chamados"));
-    if (assigneeFilter) arr = arr.filter(i => i.assignee === assigneeFilter);
+    if (assigneeFilter) arr = arr.filter(i => fjQuem(i) === assigneeFilter);
     if (favOnly) arr = arr.filter(i => fav.has(i.id));
     if (healthFilter === "inferido") arr = arr.filter(i => i.frescor === "inferido");
     else if (healthFilter === "blocked") arr = arr.filter(i => i.bloqueado_por.length || i.exec === "blocked");
@@ -212,7 +212,7 @@ function ForjaPage({ modo = "equipe" }) {
   const applySugg = (tok) => { setQuery(q => q.replace(/(\S*)$/, tok) + (tok.endsWith(":") ? "" : " ")); searchRef.current?.focus(); };
 
   const groups = useMemoF(() => {
-    const key = (i) => groupBy === "status" ? (i.exec || "backlog") : groupBy === "onda" ? (i.onda || "Sem onda") : groupBy === "frente" ? (i.frente || "FORJA") : groupBy === "fase" ? (i.fase || "Execução (sem fase)") : groupBy === "assignee" ? i.assignee : groupBy === "prio" ? i.prio : i.modulo;
+    const key = (i) => groupBy === "status" ? (i.exec || "backlog") : groupBy === "onda" ? (i.onda || "Sem onda") : groupBy === "frente" ? (i.frente || "FORJA") : groupBy === "fase" ? (i.fase || "Execução (sem fase)") : groupBy === "assignee" ? fjQuem(i) : groupBy === "prio" ? i.prio : i.modulo;
     const map = {};
     filtered.forEach(i => { (map[key(i)] = map[key(i)] || []).push(i); });
     const ordem = window.FORJA.STATUS.map(x => x.id);
@@ -283,8 +283,6 @@ function ForjaPage({ modo = "equipe" }) {
   }), [filtered]);
 
   const [ondaMsg, setOndaMsg] = useStateF(null);
-  const [quadroEixo, setQuadroEixo] = useStateF(() => { try { return localStorage.getItem("oimpresso.equipe.quadro") || "exec"; } catch (e) { return "exec"; } });
-  useEffectF(() => { try { localStorage.setItem("oimpresso.equipe.quadro", quadroEixo); } catch (e) {} }, [quadroEixo]);
   const encerrarOnda = (id) => {
     const O = window.FORJA.ONDAS;
     const o = O.find(x => x.id === id); if (!o) return;
@@ -299,13 +297,13 @@ function ForjaPage({ modo = "equipe" }) {
 
   const groupLabel = (g) => {
     if (groupBy === "status") return window.FORJA.STATUS.find(x => x.id === g)?.label || g;
-    if (groupBy === "onda" && g !== "Sem onda") { const o = window.FORJA.ONDAS.find(x => x.id === g); return o ? `${g} · ${o.nome}` : g; }
+    if (groupBy === "onda" && g !== "Sem onda") { const o = window.FORJA.ONDAS.find(x => x.id === g); return o ? o.nome : g; }
     if (groupBy === "fase") { const p = window.FORJA.PHASES.find(x => x.id === g); return p ? `${g} ${p.label}` : g; }
-    if (groupBy === "assignee") { const a = window.FORJA.ACTORS[g]; return a ? `[${g}] ${a.name}` : g; }
+    if (groupBy === "prio") return { P0: "Urgente", P1: "Alta", P2: "Normal", P3: "Baixa" }[g] || g;
     return g;
   };
   const toggleGroup = (g) => setCollapsed(c => ({ ...c, [g]: !c[g] }));
-  const hfLabel = { inferido: "não-verificados", blocked: "bloqueados", p0: "P0", doing: "fazendo" };
+  const hfLabel = { inferido: "Sem conferir", blocked: "Paradas", p0: "Urgentes", doing: "Fazendo" };
 
   const vivas = unifiedAll.filter(i => !["done", "backlog"].includes(i.exec || "backlog"));
   const conta = (n, um, varios) => n + " " + (n === 1 ? um : varios);
@@ -338,31 +336,30 @@ function ForjaPage({ modo = "equipe" }) {
   const Toolbar = (
     <div className="fj-toolbar">
       <div className="fj-groupby">
-        <span className="fj-groupby-lbl">{isQuadro ? "Eixo" : "Agrupar"}</span>
-        {isQuadro && [["fases", "Pipeline de telas"], ["exec", "Execução (status)"]].map(([id, lbl]) => (<button key={id} className={"fj-gb-btn" + (quadroEixo === id ? " active" : "")} onClick={() => setQuadroEixo(id)}>{lbl}</button>))}
+        {isLista && <span className="fj-groupby-lbl">Agrupar</span>}
         {isLista && FJ_GROUPS.map(g => (<button key={g.id} className={"fj-gb-btn" + (groupBy === g.id ? " active" : "")} onClick={() => setGroupBy(g.id)}>{g.label}</button>))}
         {isLista && <span className="fj-groupby-lbl" style={{ marginLeft: 8 }}>Ordem</span>}
-        {isLista && [["rank", "rank"], ["exec", "execução"]].map(([id, lbl]) => (<button key={id} className={"fj-gb-btn" + ((ordemBy[trabFrente] || (trabFrente === "forja" ? "rank" : "exec")) === id ? " active" : "")} onClick={() => setOrdemBy(o => ({ ...o, [trabFrente]: id }))} title={id === "rank" ? "prio × parado × destrava (pin fura)" : "status → prio → id (canon Tasks)"}>{lbl}</button>))}
-        {isLista && <button className="fj-gb-btn" onClick={() => setDenso(x => !x)}>{denso ? "densidade: compacta" : "densidade: normal"}</button>}
-        <button className={"fj-gb-btn fj-fav-toggle" + (favOnly ? " active" : "")} onClick={() => setFavOnly(f => !f)} title="Só favoritos"><svg className={"fj-fav-glyph" + (favOnly ? " on" : "")} width="13" height="13" viewBox="0 0 24 24" fill={favOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8"><polygon points="12 2.5 15 9 22 9.6 16.5 14.2 18.2 21 12 17.3 5.8 21 7.5 14.2 2 9.6 9 9"/></svg>favoritos</button>
+        {isLista && [["rank", "Mais urgente"], ["exec", "Situação"]].map(([id, lbl]) => (<button key={id} className={"fj-gb-btn" + ((ordemBy[trabFrente] || (trabFrente === "forja" ? "rank" : "exec")) === id ? " active" : "")} onClick={() => setOrdemBy(o => ({ ...o, [trabFrente]: id }))} title={id === "rank" ? "Mais urgente e parado há mais tempo primeiro" : "Pela situação da tarefa"}>{lbl}</button>))}
+        {isLista && <button className="fj-gb-btn" onClick={() => setDenso(x => !x)}>{denso ? "Linhas mais altas" : "Linhas mais baixas"}</button>}
+        <button className={"fj-gb-btn fj-fav-toggle" + (favOnly ? " active" : "")} onClick={() => setFavOnly(f => !f)} title="Só favoritos"><svg className={"fj-fav-glyph" + (favOnly ? " on" : "")} width="13" height="13" viewBox="0 0 24 24" fill={favOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8"><polygon points="12 2.5 15 9 22 9.6 16.5 14.2 18.2 21 12 17.3 5.8 21 7.5 14.2 2 9.6 9 9"/></svg>Favoritas</button>
         {healthFilter && <button className="fj-fchip" onClick={() => setHealthFilter(null)}>{hfLabel[healthFilter]} ✕</button>}
       </div>
-      <button className="fj-ia-btn" onClick={() => setRunbook(true)} title="Trilhas de papel"><I.users size={11}/>Papéis</button>
-      <button className="fj-ia-btn" onClick={() => setIaPanel({ mode: "ask" })} title="Perguntar à memória"><span className="fj-ia-spark">✦</span>Perguntar</button>
+      
+      <button className="fj-ia-btn" onClick={() => setIaPanel({ mode: "ask" })} title="Perguntar à Jana"><span className="fj-ia-spark">✦</span>Perguntar</button>
     </div>
   );
 
   const FilterBar = (
     <div className="fj-filterbar2">
-      <span className="fj-groupby-lbl">Papel</span>
-      <button className={"fj-gb-btn" + (!assigneeFilter ? " active" : "")} onClick={() => setAssigneeFilter(null)}>todos</button>
-      {Object.keys(window.FORJA.ACTORS).map(r => (<button key={r} className={"fj-gb-btn" + (assigneeFilter === r ? " active" : "")} onClick={() => setAssigneeFilter(a => a === r ? null : r)}>[{r}]</button>))}
+      <span className="fj-groupby-lbl">Quem</span>
+      <button className={"fj-gb-btn" + (!assigneeFilter ? " active" : "")} onClick={() => setAssigneeFilter(null)}>Todos</button>
+      {[...new Set(unifiedAll.map(fjQuem))].sort().map(r => (<button key={r} className={"fj-gb-btn" + (assigneeFilter === r ? " active" : "")} onClick={() => setAssigneeFilter(a => a === r ? null : r)}>{r}</button>))}
       {isLista && (
         <React.Fragment>
           <span className="fj-fb-sep"/>
-          <span className="fj-groupby-lbl">Visões</span>
-          {savedViews.map((v, i) => (<button key={i} className="fj-view-chip" onClick={() => applyView(v)} title="aplicar visão">{v.name}<span className="fj-view-x" onClick={(e) => { e.stopPropagation(); delView(i); }}>✕</span></button>))}
-          <button className="fj-view-save" onClick={saveView}>+ salvar visão</button>
+          <span className="fj-groupby-lbl">Filtros salvos</span>
+          {savedViews.map((v, i) => (<button key={i} className="fj-view-chip" onClick={() => applyView(v)} title="Usar este filtro">{v.name}<span className="fj-view-x" onClick={(e) => { e.stopPropagation(); delView(i); }}>✕</span></button>))}
+          <button className="fj-view-save" onClick={saveView}>Salvar este filtro</button>
         </React.Fragment>
       )}
     </div>
@@ -408,11 +405,11 @@ function ForjaPage({ modo = "equipe" }) {
 
       {isLista && <FjListaView ctx={{ ondaMsg, denso, groups, collapsed, toggleGroup, groupLabel, groupBy, encerrarOnda, setIaPanel, flat, sel, setSel, setOpenId, fav, toggleFav, selected, toggleSel, pin, togglePin, blocksCount, kidsOf, expanded, toggleExpand, filtered, bulkPhase, bulkAssign, bulkPrio, bulkOnda, bulkFav, setSelected, moveExec, totals }}/>}
 
-      {isQuadro && <FjKanbanView issues={filtered} eixo={quadroEixo} onOpen={setOpenId} onMove={moveFase} onMoveExec={moveExec} fav={fav} onFav={toggleFav}/>}
+      {isQuadro && <FjKanbanView issues={filtered} onOpen={setOpenId} onMoveExec={moveExec} fav={fav} onFav={toggleFav}/>}
       {view === "trabalho" && trabVis === "gantt" && <FjGanttView issues={filtered} onOpen={setOpenId}/>}
       {view === "changelog" && <FjChangelogFeed/>}
       {view === "mcp" && <window.ForjaMCPView/>}
-      {view === "saude" && <FjSaudeView issues={ISSUES} onDrill={drill} rules={rules} onToggleRule={toggleRule}/>}
+      {view === "saude" && <FjSaudeView issues={unifiedAll} onDrill={drill} rules={rules} onToggleRule={toggleRule}/>}
       {view === "integra" && <window.ForjaIntegrador/>}
 
       {open && <FjIssueDrawer issue={open} relations={relations} following={follow.has(open.id)} onFollow={toggleFollow} rules={rules} onClose={() => setOpenId(null)} onPatch={patchIssue} onReverify={reverify} onComment={addComment} onReact={react} onLink={resolveLink}/>}

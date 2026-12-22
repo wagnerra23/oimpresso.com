@@ -8,8 +8,8 @@ const FJ_PRIO = {
 };
 const FJ_GROUPS = [
   { id: "status", label: "Situação" },
-  { id: "onda", label: "Onda" }, { id: "frente", label: "Frente" }, { id: "fase", label: "Fase" },
-  { id: "assignee", label: "Papel" }, { id: "prio", label: "Prioridade" },
+  { id: "onda", label: "Etapa" },
+  { id: "assignee", label: "Quem" }, { id: "prio", label: "Prioridade" },
   { id: "modulo", label: "Módulo" },
 ];
 
@@ -51,9 +51,9 @@ function fjParseQuery(q) {
 
 // Regras de automação (toggle persistido) — gateBlock e reverifyF1 têm efeito vivo no avanço
 const FJ_RULES = [
-  { id: "gateBlock",  label: "Gate vermelho trava o avanço de fase", nota: "e2e/a11y vermelho bloqueia F3.5→F4", live: true },
-  { id: "reverifyF1", label: "F1 exige ✓ lido @main antes de avançar", nota: "mecaniza o Portão 1 (Regra 6)", live: true },
-  { id: "prMergeF4",  label: "PR merged → move issue p/ F4 (auto)",   nota: "via webhook do round-trip git", live: false },
+  { id: "gateBlock",  label: "Teste com falha impede publicar", nota: "A mudança só vai ao ar com todos os testes certos.", live: true },
+  { id: "reverifyF1", label: "Conferir a versão atual antes de começar", nota: "Evita refazer o que já foi feito.", live: true },
+  { id: "prMergeF4",  label: "Concluir a tarefa quando a mudança for ao ar", nota: "Ainda falta ligar ao GitHub.", live: false },
 ];
 
 function FjRoleBadge({ role, showName }) {
@@ -95,10 +95,16 @@ function FjFrescorPill({ issue, full }) {
 const FjIcHoje = ({ size = 11 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>;
 function FjStatusPill({ s }) {
   const st = window.FORJA.STATUS.find(x => x.id === (s || "backlog")) || { label: s || "—", neutral: true };
-  return <span className="fj-exec" title={"Status de execução: " + st.label + " (fora do pipeline de telas)"}><i style={{ background: st.neutral ? "var(--text-mute)" : "oklch(0.6 0.14 " + st.hue + ")" }}/>{st.label}</span>;
+  return <span className="fj-exec" title={"Status de execução: " + st.label}><i style={{ background: st.neutral ? "var(--text-mute)" : "oklch(0.6 0.14 " + st.hue + ")" }}/>{st.label}</span>;
 }
 const FJ_AGENTES_NOME = ["claude-cc", "claude-code", "claude-design", "claude-a11y", "claude-analista"];
 function FjLockIco() { return <svg className="fj-lockico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-label="bloqueada"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>; }
+// Nome de quem faz: "Claude" para qualquer agente, o primeiro nome para pessoas.
+function fjQuem(issue) {
+  const papel = window.FORJA.ACTORS[issue.assignee];
+  const o = papel ? (papel.kind === "agent" ? "claude-code" : "wagner") : issue.ownerNome;
+  return !o ? "Sem dono" : FJ_AGENTES_NOME.includes(o) ? "Claude" : o.charAt(0).toUpperCase() + o.slice(1);
+}
 function FjOwnerSeal({ issue, showName }) {
   const papel = window.FORJA.ACTORS[issue.assignee];
   if (papel && showName) return <FjRoleBadge role={issue.assignee} showName/>;
@@ -123,7 +129,7 @@ function FjEpicRoll({ kids }) {
   const PH = window.FORJA.PHASES;
   const done = kids.filter(k => k.fase === "F4").length;
   return (
-    <span className="fj-epic-roll" title={kids.length + " sub-issues · " + done + " em F4"}>
+    <span className="fj-epic-roll" title={kids.length + " tarefas dentro, " + done + " prontas"}>
       <span className="fj-epic-bars">{kids.map(k => { const p = PH.find(x => x.id === k.fase); return <i key={k.id} style={{ background: `oklch(0.58 0.13 ${p ? p.hue : 250})` }} title={k.id + " · " + k.fase}/>; })}</span>
       <span className="fj-epic-n">{done}/{kids.length}</span>
     </span>
@@ -165,6 +171,7 @@ window.FJ_PRIO = FJ_PRIO;
 window.FJ_GROUPS = FJ_GROUPS;
 window.FJ_PRIO_W = FJ_PRIO_W;
 window.FJ_RULES = FJ_RULES;
+window.fjQuem = fjQuem;
 window.fjAging = fjAging;
 window.fjScore = fjScore;
 window.fjWhyRank = fjWhyRank;
