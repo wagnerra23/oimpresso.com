@@ -58,10 +58,11 @@ describe('Drawer V2.1 — CSS canon align (Cowork bundle)', function () {
         expect($css)->toContain('oklch(0.55 0.18 25)'); // rose
     });
 
-    it('Edit panel canon: gradient amber + animate finEditOpen + grid 3 col', function () {
+    it('Edit panel canon: fundo de aviso do DS + animate finEditOpen + grid 3 col', function () {
         $css = file_get_contents(FIN_CSS_V21);
         expect($css)->toContain('@keyframes finEditOpen');
-        expect($css)->toContain('linear-gradient(135deg, oklch(0.98 0.025 60)');
+        // Token do DS no lugar do degradê fixo, que ficava claro no tema escuro (#12967).
+        expect($css)->toMatch('/\.fin-edit-panel \{[^}]*background: var\(--color-warning-soft\)/');
         expect($css)->toContain('.fin-edit-grid');
         expect($css)->toContain('grid-template-columns: 1fr 1fr 1fr');
         expect($css)->toContain('.fin-edit-wide');
