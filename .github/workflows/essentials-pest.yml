@@ -141,6 +141,7 @@ jobs:
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
             Modules/Essentials/Tests/Feature/HrmLicencaTest.php \
+            Modules/Essentials/Tests/Feature/HrmMenuRotaTest.php \
             Modules/Essentials/Tests/Feature/HrmMetasTest.php \
             Modules/Essentials/Tests/Feature/HrmPainelTest.php \
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \

@@ -56,6 +56,17 @@ last_run: "2026-12-14"
 
 ---
 
+## UC-PAINEL-04 · Empresa sem o pacote do Essentials não abre o painel
+- **Persona:** usuário de uma empresa que não assina o Essentials.
+- **Aceite:** Dado que a empresa não tem o pacote `essentials_module` · Quando abre `/hrm/dashboard` ·
+  Então recebe 403. Com o pacote, a mesma rota abre (200).
+- **Regressão que defende:** a rota voltar a abrir sem checar o pacote que o charter exige
+  (auditoria Essentials 2026-12-22, D16).
+- **Prova:** `Modules/Essentials/Tests/Feature/HrmMenuRotaTest.php`.
+- **Status: ⬜**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** KPI "Licenças pendentes" com número — exige agregado que o controller não calcula hoje.

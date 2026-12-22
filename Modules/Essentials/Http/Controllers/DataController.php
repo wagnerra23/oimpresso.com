@@ -339,7 +339,15 @@ class DataController extends Controller
             $taxonomia = fn (string $key, string $label, string $href): array => $taxonomiaReact
                 ? ['key' => $key, 'label' => $label, 'href' => $href]
                 : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia) {
+            // Cada sub-tela aparece só para quem a rota deixa entrar (auditoria Essentials
+            // 2026-12-22, D14): Tipos de Folga exige `essentials.crud_leave_type`
+            // (EssentialsLeaveTypeController::index) e Configurações exige ser admin da empresa
+            // (EssentialsSettingsController::authorizeAdmin). Folha fica para todos: o index da
+            // folha só pede o pacote e lista o próprio contracheque de quem não vê todos.
+            $usuario = auth()->user();
+            $podeTiposDeFolga = (bool) $usuario?->can('essentials.crud_leave_type');
+            $ehAdmin = $usuario !== null && (bool) $module_util->is_admin($usuario, $business_id);
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia, $podeTiposDeFolga, $ehAdmin) {
                 // ADR 0180 Fase 4 Wave D FINANÇAS+PESSOAS (2026-05-21): entry HRM é
                 // principal do grupo PESSOAS — declara atalho kbd + primary action
                 // + ghosts tabs no `attributes` propagados pelo LegacyMenuAdapter
@@ -371,7 +379,7 @@ class DataController extends Controller
                                 ['key' => 'dashboard',    'label' => 'Dashboard HRM',  'href' => '/hrm/dashboard'],
                                 ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users'],
                                 ['key' => 'leave',        'label' => 'Solicitações',   'href' => '/hrm/leave'],
-                                ['key' => 'leave-type',   'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type'],
+                                ...($podeTiposDeFolga ? [['key' => 'leave-type', 'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type']] : []),
                                 ['key' => 'holiday',      'label' => 'Feriados',       'href' => '/hrm/holiday'],
                                 // [W] 2026-11-06: tela existia (SalesTargetController, Page Essentials/Metas) sem
                                 // porta no menu. Rótulo e posição do protótipo (`data.jsx`, ghosts do HRM: hrm-metas).
@@ -383,7 +391,7 @@ class DataController extends Controller
                                 $taxonomia('departments', 'Departamentos', '/taxonomies?type=hrm_department'),
                                 $taxonomia('designations', 'Cargos', '/taxonomies?type=hrm_designation'),
                                 ['key' => 'payroll',      'label' => 'Folha',          'href' => '/hrm/payroll'],
-                                ['key' => 'settings',     'label' => 'Configurações',  'href' => '/hrm/settings'],
+                                ...($ehAdmin ? [['key' => 'settings', 'label' => 'Configurações', 'href' => '/hrm/settings']] : []),
                             ],
                         ]
                     )
