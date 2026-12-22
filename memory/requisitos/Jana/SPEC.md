@@ -2325,7 +2325,7 @@ Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinet
 
 ### US-COPI-154 · A chave do Claude de um cliente só enxerga a empresa dele
 
-> owner: claude · priority: p0 · estimate: 4h · status: review · type: story
+> owner: claude · priority: p0 · estimate: 4h · type: story
 
 **Implementado em:** `Modules/Jana/Services/Mcp/EquipeDaPlataforma.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` · `Modules/Jana/Http/Middleware/McpAuthMiddleware.php`
 
