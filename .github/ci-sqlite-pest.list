@@ -122,7 +122,10 @@ Modules/KB/Tests/Feature/KbCodeGraphTest.php
 # (CPF/CNPJ/email/telefone), LogsActivity em KbNode/KbComment e os buckets de
 # retenção. Medido pelo eixo 2 do test-lane-coverage (--mudos) em 2026-08-10.
 Modules/KB/Tests/Feature/LgpdComplianceTest.php
-# NOTA: KbHealthSnapshotTest NÃO entra aqui — é MySQL-only (roda na lane kb-pest.yml).
+# NOTA: KbHealthSnapshotTest NÃO entra aqui — é MySQL-only. Até 2026-12-22 esta linha dizia
+# que ele "roda na lane kb-pest.yml" e era FALSO: não estava na allowlist de lá e não rodava
+# em lane nenhuma (test-lane-coverage --modulo KB). Passou a rodar na kb-pest.yml no lote 2
+# da auditoria KB.
 # Suas asserções de contagem por-business + multi-tenant divergem no sqlite :memory:
 # da lane compartilhada (o comando enxerga resíduo que a re-query do teste não vê;
 # artefato de conexão, mesmo motivo de estoque-pest/essentials-pest). Passa em MySQL.
