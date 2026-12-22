@@ -18,6 +18,10 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   # Dispatch manual re-roda os testes de browser num ref (sem modo update de baseline).
   workflow_dispatch:
+  # Diário no main (2026-12-22): a suíte saiu dos PRs sem a etiqueta `testar-telas`, então alguém
+  # precisa rodá-la inteira. Fora de pull_request não há diff para classificar: roda tudo.
+  schedule:
+    - cron: '17 7 * * *'
 
 permissions:
   contents: read
@@ -41,6 +45,10 @@ concurrency:
 
 jobs:
   visual-regression:
+    # 2026-12-22: em PR, só com a etiqueta `testar-telas`. Medido em 60 PRs: 13,3 min de máquina por
+    # PR numa lane que não bloqueia o merge. Sem a etiqueta o job é pulado e não ocupa máquina.
+    # `tema-escuro-producao` não muda: compara com a baseline e não tem run diário que o cubra.
+    if: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'testar-telas') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -106,12 +114,12 @@ jobs:
           fi
           node scripts/governance/ui-impact.mjs --base="$DIFF_BASE" --head=HEAD --github-output="$GITHUB_OUTPUT"
 
-      # Fonte única do "roda o pesado?": dispatch = sempre true (modo update);
+      # Fonte única do "roda o pesado?": dispatch e agendamento = sempre true;
       # pull_request = decisão estruturada do ui-impact.mjs.
       - name: Modo de execução (ui efetivo)
         id: mode
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           else
             echo "ui=${{ steps.impact.outputs.visual_required }}" >> "$GITHUB_OUTPUT"
