@@ -70,6 +70,20 @@ class DataController extends Controller
      *
      * @return array
      */
+    /** Permissão que abre o menu da Jana: a mesma do grupo de rotas `/ia`. */
+    public const PERMISSAO_DO_MENU = 'jana.access';
+
+    /**
+     * Quem vê o menu da Jana no sidebar. Pura (recebe o `can`) para o teste comparar com o
+     * gate do grupo `/ia` sem montar o sidebar (Http/MenuIgualARotaTest).
+     *
+     * @param  callable(string): bool  $pode
+     */
+    public static function podeVerMenu(callable $pode): bool
+    {
+        return $pode(self::PERMISSAO_DO_MENU);
+    }
+
     public function user_permissions()
     {
         return [
@@ -205,12 +219,10 @@ class DataController extends Controller
             return;
         }
 
-        // Superadmin sempre vê; usuário comum precisa ao menos de copiloto.access.
-        $usuario_pode_ver = auth()->user()->can('superadmin')
-            || auth()->user()->can('jana.access')
-            || auth()->user()->can('jana.chat');
-
-        if (! $usuario_pode_ver) {
+        // Quem vê o menu é quem passa no grupo `/ia` (`can:jana.access`, routes.php).
+        // Antes também entravam `superadmin` e `jana.chat`, e quem tinha só um deles via o
+        // item e tomava 403 em todo destino (auditoria Jana 2026-12-22, P6.1).
+        if (! self::podeVerMenu(fn (string $p): bool => (bool) auth()->user()->can($p))) {
             return;
         }
 
@@ -259,17 +271,17 @@ class DataController extends Controller
                             ]
                         );
 
-                        // Metas
-                        if (auth()->user()->can('superadmin') || auth()->user()->can('jana.metas.manage')) {
-                            $sub->url(
-                                route('jana.metas.index'),
-                                __('copiloto::copiloto.menu.metas'),
-                                [
-                                    'icon'   => 'fa fas fa-bullseye',
-                                    'active' => request()->segment(2) == 'metas',
-                                ]
-                            );
-                        }
+                        // Metas — ler a lista pede só `jana.access`, como a rota `jana.metas.index`;
+                        // criar e editar seguem com `jana.metas.manage` nas rotas de escrita. O item
+                        // pedia `jana.metas.manage` e escondia a leitura de quem podia ler (P6.2).
+                        $sub->url(
+                            route('jana.metas.index'),
+                            __('copiloto::copiloto.menu.metas'),
+                            [
+                                'icon'   => 'fa fas fa-bullseye',
+                                'active' => request()->segment(2) == 'metas',
+                            ]
+                        );
 
                         // Alertas — REATIVADO em 2026-09-02: a tela deixou de ser stub
                         // (`AlertasController@index` → Inertia `Jana/Alertas`, lista do
