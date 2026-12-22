@@ -216,7 +216,7 @@ Route::group([
     // user do MESMO business — Tier 0 validado no Controller).
     Route::patch('/inbox/{id}/assign', [InboxController::class, 'assign'])
         ->whereNumber('id')
-        ->middleware('can:whatsapp.send')
+        ->middleware('can:whatsapp.assign')
         ->name('atendimento.inbox.assign');
 
     // US-WA-305: mover conversa entre filas (override manual vence heurística;
@@ -460,7 +460,7 @@ Route::group([
     // (gap P0 #4 do COMPARATIVO-MERCADO-2026-05-12). Lê snapshot diário
     // agregado em `whatsapp_conversation_metricas` (cron 02:30 BRT).
     Route::get('/metricas', [MetricsController::class, 'index'])
-        ->middleware('can:whatsapp.access')
+        ->middleware('can:whatsapp.metricas.view')
         ->name('atendimento.metricas.index');
 
     // PR-6 CYCLE-07 — Dashboard CSAT (pesquisa pós-resolução).
