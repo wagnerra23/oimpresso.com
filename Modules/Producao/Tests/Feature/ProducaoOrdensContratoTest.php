@@ -213,10 +213,11 @@ it('UC-PCOS-03 · valor de cada fonte para quem vê venda; vazio para quem não 
     $op = ordPcp($this->b98, $this->u, 'na_fila', null);
 
     $com = ordLista($this, $this->gestor);
-    expect($com["oficina:$of"]['valor'])->toBe(150.0)        // peça 100,00 + mão de obra 50,00
-        ->and($com["assistencia:$js"]['valor'])->toBe(90.0)  // custo estimado da ficha
-        ->and($com["cv:$cv"]['valor'])->toBe(480.0)
-        ->and($com["producao:$op"]['valor'])->toBe(360.0);   // 120,00 × 3
+    // toEqual: o JSON devolve 150, não 150.0; o valor comparado é o mesmo.
+    expect($com["oficina:$of"]['valor'])->toEqual(150.0)        // peça 100,00 + mão de obra 50,00
+        ->and($com["assistencia:$js"]['valor'])->toEqual(90.0)  // custo estimado da ficha
+        ->and($com["cv:$cv"]['valor'])->toEqual(480.0)
+        ->and($com["producao:$op"]['valor'])->toEqual(360.0);   // 120,00 × 3
     $sem = ordLista($this, $this->semValor);
     foreach (["oficina:$of", "assistencia:$js", "cv:$cv", "producao:$op"] as $k) {
         expect($sem[$k]['valor'])->toBeNull();
