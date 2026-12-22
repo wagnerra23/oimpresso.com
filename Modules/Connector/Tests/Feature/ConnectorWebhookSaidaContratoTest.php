@@ -61,6 +61,44 @@ it('US-CONN-021 · sem destino cadastrado nada é criado nem enfileirado', funct
     Queue::assertNothingPushed();
 });
 
+it('US-CONN-021 · com a fila padrão em sync, o envio não roda dentro da gravação da venda', function () {
+    config(['queue.default' => 'sync']);
+    Http::fake(['*' => Http::response('erro', 500)]);
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+    $antes = DB::table('jobs')->count();
+
+    DB::transaction(function () use ($antes) {
+        app(VendaFinalizadaParaWebhookSaida::class)->handle(new SellCreatedOrModified(whVenda($this->b98, 'final')));
+        expect(DB::table('jobs')->count())->toBe($antes); // antes do commit, nada na fila
+    });
+
+    Http::assertNothingSent();
+    $job = DB::table('jobs')->orderByDesc('id')->first();
+    expect(DB::table('jobs')->count())->toBe($antes + 1)
+        ->and($job->queue)->toBe('default')
+        ->and(json_decode($job->payload, true)['displayName'])->toBe(EnviarWebhookSaidaJob::class)
+        // SUPERADMIN: leitura da entrega da fixture.
+        ->and(WebhookEntrega::withoutGlobalScopes()->where('destino_id', $d->id)->value('status'))->toBe(WebhookEntrega::PENDENTE);
+});
+
+it('US-CONN-021 · fila fora do ar não derruba a venda e a entrega fica falhou com o motivo', function () {
+    config(['queue.connections.database.table' => 'tabela_de_jobs_inexistente']);
+    $d = whDestino($this->b98, 'https://destino-98.example/hook');
+
+    // A falha acontece no commit, depois do try/catch do listener: não pode sair daqui.
+    $gravou = DB::transaction(function () {
+        app(VendaFinalizadaParaWebhookSaida::class)->handle(new SellCreatedOrModified(whVenda($this->b98, 'final')));
+
+        return true;
+    });
+
+    // SUPERADMIN: leitura da entrega da fixture.
+    $entrega = WebhookEntrega::withoutGlobalScopes()->where('destino_id', $d->id)->firstOrFail();
+    expect($gravou)->toBeTrue()
+        ->and($entrega->status)->toBe(WebhookEntrega::FALHOU)
+        ->and($entrega->ultimo_erro)->toStartWith('não entrou na fila');
+});
+
 it('US-CONN-021 · venda da 98 avisa só o destino da 98, uma vez, sem dado pessoal', function () {
     Queue::fake();
     $d98 = whDestino($this->b98, 'https://destino-98.example/hook');
