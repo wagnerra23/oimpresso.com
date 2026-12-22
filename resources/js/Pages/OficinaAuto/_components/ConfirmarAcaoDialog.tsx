@@ -21,6 +21,8 @@ interface Props {
   /** Rótulo do botão que desiste. */
   cancelar?: string;
   destrutivo?: boolean;
+  /** Descrição ou rótulo longos: no tamanho pequeno o texto do botão vaza. */
+  largo?: boolean;
   onConfirmar: () => void;
   onFechar: () => void;
 }
@@ -32,12 +34,13 @@ export function ConfirmarAcaoDialog({
   confirmar,
   cancelar = 'Voltar',
   destrutivo = false,
+  largo = false,
   onConfirmar,
   onFechar,
 }: Props) {
   return (
     <AlertDialog open={aberto} onOpenChange={(o) => !o && onFechar()}>
-      <AlertDialogContent size="sm">
+      <AlertDialogContent size={largo ? 'default' : 'sm'}>
         <AlertDialogHeader>
           <AlertDialogTitle>{titulo}</AlertDialogTitle>
           <AlertDialogDescription>{descricao}</AlertDialogDescription>

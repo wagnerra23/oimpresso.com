@@ -3,6 +3,7 @@
 namespace Modules\Compras\Http\Controllers;
 
 use App\Contracts\Motor\CartoesDoTrabalho;
+use App\Contracts\Producao\OrdensDoMaterial;
 use App\Services\Purchase\PedidosAtrasados;
 use App\Support\Motor\CartoesDoTrabalhoJuntos;
 use App\Utils\ModuleUtil;
@@ -96,9 +97,35 @@ class ComprasController extends Controller
             ),
 
             'compra_detalhe' => Inertia::defer(
-                fn () => $compraId ? $this->comprasService->buscarDetalhe($compraId, $businessId) : null
+                fn () => $compraId ? $this->detalheComOrdens($compraId, $businessId) : null
             ),
         ]);
+    }
+
+    /**
+     * Detalhe da compra com as OS de produção que usam o material comprado (`ordens`, UC-CMP-15), para a gaveta
+     * levar da compra à OS que espera por ela. Lista só com o pacote de Produção ligado e `producao.access`
+     * (sem isso o link daria 403); compra de outra empresa segue nula.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function detalheComOrdens(int $compraId, int $businessId): ?array
+    {
+        $detalhe = $this->comprasService->buscarDetalhe($compraId, $businessId);
+        if ($detalhe === null) {
+            return null;
+        }
+        $user = auth()->user();
+        $super = $user->can('superadmin');
+        $ve = $detalhe['type'] === 'purchase' && $detalhe['location'] !== null
+            && app()->bound(OrdensDoMaterial::class)
+            && ($super || $user->can('producao.access'))
+            && ($super || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'producao_module'));
+
+        return $detalhe + ['ordens' => $ve
+            ? app(OrdensDoMaterial::class)->abertas($businessId, (int) $detalhe['location']['id'],
+                $this->comprasService->materiaisDaCompra($compraId, $businessId))
+            : []];
     }
 
     /**

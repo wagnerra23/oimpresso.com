@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "2026-09-09 CT100 (oimpresso-staging, main 755f6de79, MySQL oimpresso_staging): 49 passed / 10 failed (146 assertions) nos 12 arquivos citados pelos UCs. As 10 falhas sao PRE-EXISTENTES e nao vem desta tela — o container roda o main SEM a mudanca do PR. Causa medida: 3 do ServiceOrderStagePipelineTest esperam os stages disponivel/locada/recolhida, dominio LOCACAO erradicado (proibicoes.md 2026-06-09 + RUNBOOK-erradicacao-locacao.md, que nomeia este teste entre os 7 pendentes); as demais sao comparacao estrita int x float (145 vs 145.0). Status dos UC segue 🧪 — nenhum sobe a ✅ com este run."
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-035, US-OFICINA-038, US-OFICINA-039, US-OFICINA-040, US-OFICINA-041, US-OFICINA-047]
 related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, CU-OFI-11, CU-OFI-13, CU-OFI-15, CU-OFI-16]
@@ -261,6 +261,27 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
+## UC-OSH-27 · A OS mostra a cobrança que gerou e leva ao título
+- **Persona:** atendente que acabou de concluir o serviço e precisa cobrar.
+- **Aceite:** Dado uma OS concluída com peça e mão de obra · Então a página da OS e a gaveta do quadro mostram "Cobrança" com o valor a receber e o link para o título no Financeiro, já filtrado nele. Quem não vê contas a receber lê que a cobrança existe, sem valor nem link. OS sem venda diz por quê (ainda não concluída, ou concluída sem cliente).
+- **Regressão que defende:** a OS faturava e não dizia onde estava o título; "Abrir #venda" na gaveta não fazia nada fora da lista de Vendas.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · `tests/js/oficina-os-cobranca.test.tsx` · e2e `tarefas2-servicos.spec.ts` (T27)
+- **Status: 🧪**
+
+## UC-OSH-28 · A etapa que cobra diz cliente e valor antes de confirmar `[V0]`
+- **Persona:** mecânico que clica em "Concluir serviço" ou "Entregar ao cliente".
+- **Aceite:** Dado uma etapa que gera a venda · Quando clica nela (checklist da gaveta ou painel) · Então um diálogo diz o valor e o cliente que serão cobrados, e só confirmar executa. Dado uma OS sem cliente (nem na OS, nem no veículo) · Então a etapa fica travada no checklist, com o link para Editar OS; o servidor recusa e nem o gerente libera ([W] 2026-12-21). OS já concluída antes dessa regra segue para a entrega. O valor e o cliente vêm do servidor, com a regra de quem gera a venda. Etapa que não cobra segue sem diálogo novo.
+- **Regressão que defende:** o botão do checklist faturava no primeiro clique, e a OS sem cliente fechava sem cobrar ninguém e sem avisar.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · `tests/js/oficina-os-cobranca.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-29 · Na primeira requisição depois do login, a OS de outra empresa não abre `[T0]`
+- **Persona:** invariante de isolamento.
+- **Aceite:** Dado um usuário autenticado cuja sessão ainda não tem empresa (primeiro acesso depois do login ou do "lembrar de mim") · Quando abre pela URL a OS, a edição ou o veículo de outra empresa · Então recebe 404. A empresa dona abre normalmente.
+- **Regressão que defende:** o `{order}` da rota é resolvido antes do `SetSessionData`; sem empresa na sessão o filtro sumia e a OS alheia abria com cliente e valores.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · e2e `tarefas2-servicos.spec.ts` (QA T27)
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -292,6 +313,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 | UC-OSH-24 | should | CU-OFI-05 · US-OFICINA-001 |
 | UC-OSH-25 | must | CU-OFI-04 · US-OFICINA-001 |
 | UC-OSH-26 | should | CU-OFI-07 · US-OFICINA-003 · ADR 0143 |
+| UC-OSH-27 | must `[V0]` | CU-OFI-16 · US-OFICINA-001 |
+| UC-OSH-28 | must `[V0]` | CU-OFI-07 · CU-OFI-16 · US-OFICINA-003 |
+| UC-OSH-29 | must `[T0]` | CU-OFI-15 · US-OFICINA-001 |
 | UC-OSPECA-01 | must | US-AUTO-008 |
 | UC-OSPECA-02 | should | US-AUTO-008 |
 | UC-OSPECA-03 | must `[T0]` | US-AUTO-008 |
@@ -319,6 +343,8 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-21 · [W+CC] UC-OSH-28: OS sem cliente não conclui (antes só avisava). Decisão do [W].
+- 2026-12-21 · [CC] UC-OSH-27..29 — a OS mostra a cobrança, a etapa que cobra confirma com valor e cliente, e o isolamento vale na 1ª requisição depois do login. Pest escrito, ainda sem run.
 - 2026-10-21 · [CC] UC-OSH-17..22 — assinatura do cliente na entrega (US-OFICINA-048 · UC-FLX-22), por empresa e desligada por padrão. Fecha o que o UC-OSH-12..16 deixou parcial.
 - 2026-10-20 · [CC] UC-OSH-12..16 — entrega exige foto do serviço (US-OFICINA-047 · UC-FLX-22). Parcial: assinatura do cliente fica fora (não existe na Oficina).
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto (dente da régua).

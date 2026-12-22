@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "o técnico só vê a OS que atende" e "o painel FSM aponta para o Repair" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Detalhe da OS
@@ -80,6 +80,20 @@ last_run: "2026-12-14"
 - **Teste:** `tests/js/repair-jobsheet-show-ux.test.tsx`
 - **Status: 🧪**
 
+## UC-JSS-08 · A folha abre em OS que tem peça
+- **Persona:** técnico abrindo a OS com peça lançada.
+- **Aceite:** Dado uma OS com peças · Quando abre a folha · Então as peças chegam como lista e aparecem na tela.
+- **Regressão que defende:** as peças vinham indexadas pela variação, viravam objeto no JSON e a folha inteira ficava em branco.
+- **Teste:** `JobSheetShowContratoTest` — *"UC-JSS-08: as peças da OS chegam como lista, não como mapa por variação"*.
+- **Status: 🧪**
+
+## UC-JSS-09 · A OS mostra a cobrança que gerou e leva ao título `[V0]`
+- **Persona:** atendente que entregou o aparelho e vai receber.
+- **Aceite:** Dado uma OS que chegou a um status concluído · Então a folha mostra "Cobrança" com o valor e o link para o título no Financeiro. OS ainda aberta diz quando a cobrança nasce; OS sem valor diz que a cobrança ficou zerada. Quem não vê contas a receber não vê valor nem link.
+- **Regressão que defende:** a venda nascia na entrega e a folha não dizia nada: o atendente procurava o cliente de novo no Financeiro.
+- **Teste:** `JobSheetShowContratoTest` — *"UC-JSS-09: a OS que chega ao status concluído mostra a cobrança do valor dela"* · e2e `tarefas2-servicos.spec.ts` (T28).
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade
@@ -91,6 +105,8 @@ last_run: "2026-12-14"
 | 03 | `JobSheetShowContratoTest` | risco R1 do RUNBOOK — reuso entre módulos |
 | 04 | `JobSheetShowContratoTest` | coexistência legado × pipeline (ADR 0143) |
 | 06, 07 | `tests/js/repair-jobsheet-show-ux.test.tsx` | leitura do payload deferido e confirmação acessível |
+| 08 | `JobSheetShowContratoTest` | forma do payload deferido |
+| 09 | `JobSheetShowContratoTest` | cobrança gerada pela OS |
 
 ## Onde estes casos são provados — e onde **não** são
 

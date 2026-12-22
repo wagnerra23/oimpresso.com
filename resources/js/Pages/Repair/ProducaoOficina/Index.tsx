@@ -134,6 +134,15 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
 
   // Sincroniza state local quando props mudam (Inertia re-render após POST sucesso).
   useEffect(() => setLocalColumns(columns), [columns]);
+  // "Abrir #venda" do card avisa por evento, e só a lista de Vendas escutava: aqui não fazia nada.
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const id = (e as CustomEvent<{ venda_id?: number }>).detail?.venda_id;
+      if (id) router.visit(`/sells/${id}`);
+    };
+    window.addEventListener('oimpresso:open-venda', abrir);
+    return () => window.removeEventListener('oimpresso:open-venda', abrir);
+  }, []);
 
   // Move card no state local (otimistic update). Para mock (card.id ausente)
   // só atualiza visualmente; pra live data dispara POST que persiste no backend.

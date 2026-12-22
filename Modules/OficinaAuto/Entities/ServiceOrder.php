@@ -160,6 +160,14 @@ class ServiceOrder extends Model
         return $this->belongsTo(\App\Contact::class, 'contact_id');
     }
 
+    /** De quem a OS cobra: o cliente dela ou, na falta, o dono do veículo (regra do ServiceOrderObserver). */
+    public function clienteDaCobranca(): ?int
+    {
+        $id = $this->contact_id ?? $this->vehicle?->getAttribute('contact_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     /**
      * Itens da OS (peças + mão-de-obra + serviços terceiros) — US-OFICINA-027.
      *

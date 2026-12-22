@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-05-15"
 parent_module: Repair
+related_us: [US-REPA-007]
 related_adrs: [104, 143, 93, 149]
 tier: A
 mwart_pattern_reuse:
@@ -31,6 +32,7 @@ Detalhe completo de OS com FSM panel pra executar transições canônicas (ADR 0
 - Anexos (foto + docs via `HasArquivos`)
 - Timeline activities (activity_log)
 - **FSM Panel** lateral: actions disponíveis ou "Iniciar pipeline"
+- **Cobrança** abaixo do painel: valor e link para o título da venda que a OS gerou, ou por que ainda não há (UC-JSS-09). Só leitura
 
 ## Non-Goals
 
@@ -68,3 +70,4 @@ Detalhe completo de OS com FSM panel pra executar transições canônicas (ADR 0
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | Agent W3-E | Charter inicial Wave 3 B6 Repair |
+| 2026-12-21 | [CC] | Seção Cobrança e peças em lista (UC-JSS-08/09) |

@@ -262,3 +262,11 @@ it('UC-CVMENU-02 · quem só cuida do catálogo ou só muda a etapa tem aba (e i
     cvFichaSessao($this, $this->usuarioComPermissoes([], $this->biz));
     expect(DataController::abas())->toBe([]);
 });
+
+it('UC-CVOSF-10 · a ficha só oferece a NFS-e para quem emite nota', function () {
+    $emissor = $this->usuarioComPermissoes(['comvis.os.view', 'nfse.emit'], $this->biz);
+
+    expect(cvFicha($this, $emissor, $this->aqui['os'])['props']['podeEmitirNfse'])->toBeTrue()
+        ->and(cvFicha($this, $this->operador, $this->aqui['os'])['props']['podeEmitirNfse'])->toBeFalse()
+        ->and(cvFicha($this, $emissor, $this->la['os'])['status'])->toBe(404);
+});

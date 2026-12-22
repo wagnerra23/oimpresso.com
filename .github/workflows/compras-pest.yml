@@ -67,6 +67,8 @@ on:
       - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
       - 'app/Http/Controllers/PurchaseOrderController.php'
       - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
+      # UC-CMP-15: a gaveta da compra lista as OS que usam o material.
+      - 'Modules/Producao/Services/OrdensDoMaterialService.php'
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/compras-pest.yml'
       - '.github/actions/pest-mysql-setup/**'
@@ -111,6 +113,7 @@ jobs:
               - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
               - 'app/Http/Controllers/PurchaseOrderController.php'
               - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
+              - 'Modules/Producao/Services/OrdensDoMaterialService.php'
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/compras-pest.yml'
               - '.github/actions/pest-mysql-setup/**'
@@ -197,6 +200,7 @@ jobs:
             Modules/Compras/Tests/Feature/ComprasIndexTest.php \
             Modules/Compras/Tests/Feature/ComprasInstallGravaVersaoTest.php \
             Modules/Compras/Tests/Feature/ComprasListagemNPlusUmTest.php \
+            Modules/Compras/Tests/Feature/ComprasOrdensDoMaterialContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasPacoteGateTest.php \
             Modules/Compras/Tests/Feature/ComprasScaffoldTest.php \
             Modules/Compras/Tests/Feature/ComprasSmokeRoutesTest.php \

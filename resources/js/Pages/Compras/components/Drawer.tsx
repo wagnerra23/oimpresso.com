@@ -6,6 +6,7 @@
 // FSM stepper 6 estágios highlight current.
 
 import { useMemo, useState } from 'react';
+import { Link } from '@inertiajs/react';
 
 type Stage = 'rascunho' | 'pedido' | 'transito' | 'recebido' | 'conferido' | 'pago' | 'cancelada';
 
@@ -88,6 +89,18 @@ export interface CompraDetalhe {
     created_at: string | null;
     properties: Record<string, unknown> | null;
   }>;
+  /** Vazia sem o módulo de Produção ou sem permissão de abrir a OS. */
+  ordens?: OrdemDoMaterial[];
+}
+
+/** OS de produção que usa o material desta compra e ainda não baixou (UC-CMP-15). */
+export interface OrdemDoMaterial {
+  id: number;
+  numero: string;
+  produto: string | null;
+  cliente: string | null;
+  situacao: string;
+  situacao_nome: string;
 }
 
 interface DrawerProps {
@@ -117,8 +130,11 @@ function fmtDateTime(d: string | null): string {
   });
 }
 
+// O backend manda o status do núcleo em inglês; sem traduzir, nenhum estágio acendia na régua.
+const DO_NUCLEO: Record<string, Stage> = { draft: 'rascunho', ordered: 'pedido', pending: 'transito', received: 'recebido' };
+
 function stageIdx(s: string): number {
-  return STAGES.findIndex((x) => x.id === s);
+  return STAGES.findIndex((x) => x.id === (DO_NUCLEO[s] ?? s));
 }
 
 function methodLabel(m: string | null): string {
@@ -257,6 +273,8 @@ function ResumoTab({
 }) {
   return (
     <>
+      {!!compra.ordens?.length && <OrdensQueUsam ordens={compra.ordens} />}
+
       <div className="sec">
         <h4>Fornecedor</h4>
         <div className="card">
@@ -425,6 +443,31 @@ function ResumoTab({
         </div>
       </div>
     </>
+  );
+}
+
+/** Da compra à OS que espera por ela: o link abre a Ficha da OS no Quadro, onde o PCP confere o material. */
+function OrdensQueUsam({ ordens }: { ordens: OrdemDoMaterial[] }) {
+  return (
+    <div className="sec" data-contract="compra-ordens">
+      <h4>
+        OS que usam este material <span className="badge">{ordens.length}</span>
+      </h4>
+      <div className="card">
+        {ordens.map((o) => (
+          <div key={o.id} className="pay-row">
+            <div>
+              <Link href={`/producao/quadro?os=${o.id}`} className="text-primary underline-offset-2 hover:underline">
+                <b>
+                  {o.numero} · {o.produto ?? 'Produto'}
+                </b>
+              </Link>
+              <small>{[o.cliente, o.situacao_nome].filter(Boolean).join(' · ')}</small>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

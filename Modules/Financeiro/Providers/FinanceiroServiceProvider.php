@@ -148,6 +148,8 @@ class FinanceiroServiceProvider extends ServiceProvider
             \App\Contracts\Financeiro\AprovacaoDePagamento::class,
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
+        // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
 
         // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
         $this->app->bind(

@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\Repair\Concerns\LogsWithPiiRedactor;
 use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
@@ -304,8 +305,9 @@ class JobSheetController extends Controller
 
                     return $html;
                 })
-                ->removeColumn('id')
-                ->rawColumns(['action', 'service_type', 'delivery_date', 'repair_no', 'status', 'estimated_cost', 'created_at'])
+                // A lista React usa `id` (link da OS) e o nome puro do status; `status` é o HTML do Blade.
+                ->addColumn('status_nome', fn ($row) => $row->status)
+                ->rawColumns(['action', 'service_type', 'delivery_date', 'repair_no', 'status', 'estimated_cost', 'created_at', 'status_nome'])
                 ->make(true);
         }
 
@@ -588,6 +590,12 @@ class JobSheetController extends Controller
                     'delete' => (bool) auth()->user()->can('job_sheet.delete'),
                     'print' => true,
                 ],
+                // Venda que a OS gerou (JobSheetObserver) → título no Financeiro (UC-JSS-09).
+                'cobranca' => app(CobrancaDasVendas::class)->das(
+                    auth()->user(),
+                    (int) $business_id,
+                    $job_sheet->getRelationValue('invoices')->where('business_id', $business_id)->pluck('id'),
+                ) + ['concluida' => (bool) $job_sheet->getRelationValue('status')?->is_completed_status],
             ]);
         }
 
@@ -658,7 +666,9 @@ class JobSheetController extends Controller
                 'unit_price' => isset($p->unit_price) ? (float) $p->unit_price : (isset($p['unit_price']) ? (float) $p['unit_price'] : null),
                 'unit' => $p->unit ?? $p['unit'] ?? null,
             ];
-        })->toArray();
+        // values(): as peças vêm indexadas pela variação; sem isto o JSON sai objeto, não lista, e a
+        // folha de toda OS com peça ficava em branco (UC-JSS-08).
+        })->values()->toArray();
     }
 
     private function buildJobSheetActivitiesPayload($activities): array

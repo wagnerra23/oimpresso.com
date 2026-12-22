@@ -54,6 +54,12 @@ const MARCA_INI = '<!-- usabilidade-historico:inicio (seção GERADA por scripts
 const MARCA_FIM = '<!-- usabilidade-historico:fim -->';
 const MAX_EXECUCOES = 400;
 
+/** T23–T28 = jornadas entre telas de Vendas, Produção e Serviços (tabela "T23+" na §11 do doc dono).
+ *  Bloco à parte: a lista de cima é editada por mais de uma frente ao mesmo tempo. */
+const JORNADAS_TELAS = { T23: 5, T24: 10, T25: 7, T26: 3, T27: 4, T28: 5 };
+Object.assign(META_CLIQUES, JORNADAS_TELAS);
+TAREFAS.push(...Object.keys(JORNADAS_TELAS));
+
 const contar = (v) => (Array.isArray(v) ? v.length : Number(v) || 0);
 const arred = (n) => Math.round(n * 100) / 100;
 

@@ -287,6 +287,19 @@ class ComprasService
     }
 
     /**
+     * Variações compradas (sem repetir), para achar as OS que usam o material.
+     *
+     * @return list<int>
+     */
+    public function materiaisDaCompra(int $id, int $businessId): array
+    {
+        return DB::table('purchase_lines as pl')
+            ->join('transactions as t', 't.id', '=', 'pl.transaction_id')
+            ->where('t.business_id', $businessId)->where('t.id', $id)
+            ->distinct()->pluck('pl.variation_id')->map(static fn ($v): int => (int) $v)->values()->all();
+    }
+
+    /**
      * @internal Wrapped pelo span OTel em buscarDetalhe.
      */
     private function buscarDetalheInterno(int $id, int $businessId): ?array
@@ -338,7 +351,7 @@ class ComprasService
         $payments = collect($compra->payment_lines ?? [])->map(function ($p) {
             return [
                 'id' => $p->id,
-                'paid_on' => optional($p->paid_on)->toIso8601String(),
+                'paid_on' => $this->iso($p->paid_on),
                 'amount' => (float) ($p->amount ?? 0),
                 'method' => $p->method ?? null,
                 'card_transaction_number' => $p->card_transaction_number ?? null,
@@ -377,7 +390,7 @@ class ComprasService
             // `Transaction` não a declara (`$guarded = ['id']`, sem docblock), e o acesso dinâmico
             // vira `property.notFound` no PHPStan — hoje baseline apenas para PurchaseXmlController.
             'chave_entrada' => $compra->getAttribute('chave_entrada') ?: null,
-            'transaction_date' => optional($compra->transaction_date)->toIso8601String(),
+            'transaction_date' => $this->iso($compra->transaction_date),
             'type' => $compra->type,
             'status' => $compra->status,
             'payment_status' => $compra->payment_status,
@@ -408,5 +421,11 @@ class ComprasService
             'amount_paid' => array_sum(array_column($payments, 'amount')),
             'amount_due' => max(0, ((float) $compra->final_total) - array_sum(array_column($payments, 'amount'))),
         ];
+    }
+
+    /** `transaction_date` e `paid_on` chegam como texto do banco (o núcleo não faz cast): `optional()` devolvia nulo. */
+    private function iso(mixed $data): ?string
+    {
+        return $data ? Carbon::parse($data)->toIso8601String() : null;
     }
 }

@@ -64,8 +64,14 @@ beforeEach(function () {
         ->where('p.business_id', $this->biz)->where('p.key', 'oficina_mecanica_os')->where('s.key', $key)
         ->value('s.id');
 
+    // Entregar fatura, e sem cliente a OS não conclui: o dono do veículo é o cliente.
+    $dono = DB::table('contacts')->insertGetId([
+        'business_id' => $this->biz, 'type' => 'customer', 'name' => 'Dono do Veiculo Teste', 'mobile' => '',
+        'created_by' => (int) DB::table('business')->where('id', $this->biz)->value('owner_id'),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
     $veiculo = DB::table('vehicles')->insertGetId([
-        'business_id' => $this->biz, 'plate' => 'ASS' . random_int(1000, 9999), 'vehicle_type' => 'caminhao',
+        'business_id' => $this->biz, 'contact_id' => $dono, 'plate' => 'ASS' . random_int(1000, 9999), 'vehicle_type' => 'caminhao',
         'created_at' => now(), 'updated_at' => now(),
     ]);
     $this->os = DB::table('service_orders')->insertGetId([

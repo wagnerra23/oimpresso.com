@@ -236,9 +236,12 @@ it('UC-SCOND-02 · a venda grava o sinal trocado pelo vendedor e ele vale no lug
 });
 
 it('UC-SCOND-03 · sinal acima de 100% é recusado e a venda não é gravada', function () {
+    // Produto da própria empresa: com o de outra, a venda é recusada antes de chegar no sinal (UC-SPRE-07).
+    $produto = EstoqueFixture::singleProduct($this->bizId);
+    $variacaoId = (int) $produto->variations[0]['variation_id'];
     $antes = (int) DB::table('transactions')->where('business_id', $this->bizId)->count();
 
-    $this->post('/pos', condicaoPayload($this->locationId, $this->contactId, 1, 1, ['sinal_minimo_pct' => 101]))
+    $this->post('/pos', condicaoPayload($this->locationId, $this->contactId, $produto->productId, $variacaoId, ['sinal_minimo_pct' => 101]))
         ->assertSessionHasErrors('sinal_minimo_pct');
 
     expect((int) DB::table('transactions')->where('business_id', $this->bizId)->count())->toBe($antes);

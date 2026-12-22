@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a lista vem do mesmo endpoint do Blade" e "OS de outro negócio não aparece" valem em qualquer troca do motor da tabela
 owner: wagner
 autor: "[CL] 2026-09-30"
-last_run: "2026-12-06"
+last_run: "2026-12-21"
 ---
 
 # Casos de Uso & Aceite — Lista de OS
@@ -138,13 +138,20 @@ last_run: "2026-12-06"
 - **Teste:** `tests/js/repair-jobsheet-lista.test.tsx`
 - **Status: 🧪**
 
+## UC-JSIDX-11 · A linha leva à OS certa e mostra o status sem HTML
+- **Persona:** atendente que clica no número da OS.
+- **Aceite:** Dado a lista · Então cada linha traz o id da OS, o número leva a `/repair/job-sheet/{id}` e o status aparece como texto.
+- **Regressão que defende:** o endpoint removia o `id` (todo link ia para `/repair/job-sheet/undefined`, 404) e a coluna Status mostrava a marcação HTML do Blade.
+- **Teste:** `RepairJobSheetIndexContratoTest` · `tests/js/repair-jobsheet-lista.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Ainda sem teste (prosa, sem id)
 
 - [BACKLOG] Filtrar por local, status e cliente devolve só as OS daquele recorte — Goal do charter e item do DoD da US-REPA-004; nenhum teste exercita os filtros hoje.
 - [BACKLOG] A tela não escreve no banco ao listar — Automation Anti-hook do charter (*"Não escreve no banco"*, *"Não muda status de OS"*); sem teste.
-- [BACKLOG] A tela não renderiza as colunas HTML do payload (`action`, `status`, `estimated_cost`) — UX Target do charter (R-OWASP); sem teste.
+- [BACKLOG] A tela não renderiza as colunas HTML do payload (`action`, `estimated_cost`; `status` virou UC-JSIDX-11) — UX Target do charter (R-OWASP); sem teste.
 
 ## Rastreabilidade
 
@@ -156,3 +163,4 @@ last_run: "2026-12-06"
 | 06 | `RepairJobSheetIndexContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 07 | `RepairJobSheetIndexContratoTest` | recorte (abas) — decisão [W] 2026-10-02 |
 | 09, 10 | `tests/js/repair-jobsheet-lista.test.tsx` | busca local e recuperação de erro |
+| 11 | `RepairJobSheetIndexContratoTest` + `tests/js/repair-jobsheet-lista.test.tsx` | link da OS e status legível |

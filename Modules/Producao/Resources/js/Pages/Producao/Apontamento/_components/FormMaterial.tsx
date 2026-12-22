@@ -15,7 +15,9 @@ export interface RascunhoDaJana { id: number; variation_id: number; quantidade: 
 export default function FormMaterial({ materiais, rascunho, onEnviar }: { materiais: Material[]; rascunho?: RascunhoDaJana; onEnviar: (corpo: Record<string, unknown>) => void }) {
   // Só usa o rascunho se o material dele ainda está entre os da etapa (o servidor recusaria outro).
   const doRascunho = rascunho && materiais.some((m) => m.variation_id === rascunho.variation_id) ? rascunho : undefined;
-  const [vid, setVid] = useState(doRascunho ? String(doRascunho.variation_id) : '');
+  // UC-PCAPA-09: com um material só, ele já vem escolhido; a quantidade é sempre de quem gastou.
+  const unico = materiais.length === 1 ? materiais[0] : undefined;
+  const [vid, setVid] = useState(doRascunho ? String(doRascunho.variation_id) : unico?.variation_id ? String(unico.variation_id) : '');
   const [qtd, setQtd] = useState(doRascunho ? br(doRascunho.quantidade) : '');
   const [lote, setLote] = useState('auto');
   const material = materiais.find((m) => String(m.variation_id) === vid);

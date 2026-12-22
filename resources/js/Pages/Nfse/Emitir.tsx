@@ -39,6 +39,8 @@ interface Venda {
   contact_cpf: string | null;
   contact_email: string | null;
   final_total: number;
+  /** Só com `?separada=1`: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
+  servico?: { total?: number; descricao?: string; lc116?: string | null; recusa?: string };
 }
 
 interface Props {
@@ -84,15 +86,17 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
+  const servico = venda?.servico;
+
   const { data, setData, post, processing, errors } = useForm({
     competencia:    venda?.transaction_date ?? mesAtual,
     tomador_nome:   venda?.contact_nome ?? '',
     tomador_cnpj:   venda?.contact_cnpj ?? '',
     tomador_cpf:    venda?.contact_cpf ?? '',
     tomador_email:  venda?.contact_email ?? '',
-    descricao:      venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
-    lc116_codigo:   config?.lc116_codigo_default ?? '1.05',
-    valor_servicos: venda ? String(venda.final_total) : '',
+    descricao:      servico ? servico.descricao ?? '' : venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
+    lc116_codigo:   servico?.lc116 ?? config?.lc116_codigo_default ?? '1.05',
+    valor_servicos: servico ? String(servico.total ?? '') : venda ? String(venda.final_total) : '',
     aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '0.05',
     iss_retido:     false as boolean,
     retencao_federal_sujeito: false as boolean,
@@ -128,7 +132,9 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     ? 'Emissão bloqueada: o módulo NFSe não está configurado para esta empresa.'
     : certAlerta
       ? 'Emissão bloqueada: falta um certificado digital válido.'
-      : null;
+      : servico?.recusa
+        ? 'Emissão bloqueada: veja o aviso da venda no topo.'
+        : null;
 
   return (
     <AppShellV2 title="Emitir NFSe">
@@ -172,6 +178,13 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
               )}
             </div>
           </div>
+        )}
+
+        {servico?.recusa && (
+          <Inline role="alert" data-contract="nfse-recusa-venda" gap={3} align="start" className="rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
+            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <span>{servico.recusa}</span>
+          </Inline>
         )}
 
         {config?.cert_expira && config.cert_valido && (
@@ -490,7 +503,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
               </Button>
               <Button
                 type="submit"
-                disabled={processing || semConfig || !!certAlerta}
+                disabled={processing || !!motivoBloqueio}
                 aria-describedby={motivoBloqueio ? 'emitir-bloqueio' : undefined}
               >
                 <Send size={15} className="mr-1.5" />
@@ -547,6 +560,16 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                       </p>
                     </div>
                   </div>
+
+                  {servico?.total != null && (
+                    <Inline gap={2} align="start">
+                      <DollarSign size={13} className="text-[color:var(--text-mute)] mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-xs text-[color:var(--text-mute)]">Parte de serviço, que vai na nota</p>
+                        <p className="font-semibold tabular-nums">{brl(servico.total)}</p>
+                      </div>
+                    </Inline>
+                  )}
 
                   <p className="text-xs text-[color:var(--text-mute)] pt-1 border-t border-[color:var(--border)]">
                     Dados pré-preenchidos a partir desta venda. Você pode editar antes de emitir.

@@ -23,6 +23,8 @@ import ServiceOrderFsmActionPanel from './_components/ServiceOrderFsmActionPanel
 import ApprovalGateCard from './_components/ApprovalGateCard';
 import FiscalSplitCard from './_components/FiscalSplitCard';
 import ServiceOrderStatusBadge from './_components/ServiceOrderStatusBadge';
+import { CobrancaOficina } from './_components/CobrancaOficina';
+import type { CobrancaDaOficina } from './_components/avisoDaCobranca';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 
 interface ServiceOrder {
@@ -49,6 +51,8 @@ interface ServiceOrder {
 
 interface Props {
   order: ServiceOrder;
+  /** Venda da conclusão → título no Financeiro (UC-OSH-27). */
+  cobranca?: CobrancaDaOficina;
 }
 
 function getCsrfToken(): string {
@@ -66,7 +70,7 @@ function formatBRL(value: number | string | null | undefined): string {
   return toFloat(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export default function ServiceOrdersShow({ order }: Props) {
+export default function ServiceOrdersShow({ order, cobranca }: Props) {
   // Estado local de items (optimistic UI — espelha order.items inicial do payload Inertia).
   const [items, setItems] = useState<ServiceOrderItemDto[]>(order.items ?? []);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -220,7 +224,11 @@ export default function ServiceOrdersShow({ order }: Props) {
             {order.transaction_id && (
               <div className="col-span-2">
                 <dt className="text-muted-foreground">Venda vinculada</dt>
-                <dd className="font-mono">#{order.transaction_id}</dd>
+                <dd className="font-mono">
+                  <Link href={`/sells/${order.transaction_id}`} className="hover:underline">
+                    #{order.transaction_id}
+                  </Link>
+                </dd>
               </div>
             )}
             {order.vehicle && (
@@ -305,6 +313,12 @@ export default function ServiceOrdersShow({ order }: Props) {
             onTransition={() => router.reload()}
           />
         </section>
+
+        {cobranca && (
+          <section className="mt-4 rounded-md border bg-card p-4" data-contract="os-cobranca">
+            <CobrancaOficina cobranca={cobranca} />
+          </section>
+        )}
 
         {/* Gate de aprovação do cliente (US-OFICINA-041) — execução travada até aprovar */}
         <ApprovalGateCard serviceOrderId={order.id} status={order.status} />

@@ -40,13 +40,14 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 - Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
 - Instalação: as instalações da OS com link para a tela de cada uma, e "Agendar instalação", que abre a Agenda com a OS já escolhida (UC-CVOSF-05)
 - Recusa da API aparece no alerta "Não enviado"
+- OS entregue e com venda: "Emitir NFS-e" abre a emissão com a parte de serviço da venda, só para quem tem `nfse.emit` (UC-CVOSF-10)
 - Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não mostra preço, custo nem margem (isso fica no orçamento)
 - ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele
-- ❌ Não fatura nem emite nota: a venda mora na Venda V3; a ficha só leva até ela
+- ❌ Não fatura nem emite nota: a venda mora na Venda V3 e a nota na emissão da NFS-e; a ficha só leva até elas
 - ❌ Não substitui o quadro do PCP (Modules/Producao)
 
 ## Alcance
