@@ -520,7 +520,7 @@ function StatusPill({ s }: { s: LancamentoStatus }) {
 function ApprovalPill({ s }: { s: 'pendente' | 'aprovado' | 'rejeitado' | null }) {
   if (!s) return null;
   const map = {
-    pendente:  { cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: '⏳', label: 'Aprov?' },
+    pendente:  { cls: 'bg-warning-soft text-warning-fg border-warning/20', icon: '⏳', label: 'Aprov?' },
     aprovado:  { cls: 'bg-success-soft text-success-fg border-success/20', icon: '✓', label: 'Aprov.' },
     rejeitado: { cls: 'bg-destructive-soft text-destructive-fg border-destructive/20', icon: '✗', label: 'Rejeit.' },
   }[s];
@@ -731,7 +731,7 @@ function DrawerLens({ icon: Icon, title, status, tone = 'muted', hue = 'accent',
     accent: 'bg-primary/10 text-primary',
     pos: 'bg-success/10 text-success-fg',
     warn: 'bg-warning/10 text-warning-fg',
-    neg: 'bg-destructive/10 text-destructive',
+    neg: 'bg-destructive/10 text-destructive-fg',
     muted: 'bg-muted text-muted-foreground',
   }[hue];
   return (
@@ -767,7 +767,7 @@ function CopyVal({ text, children, mono = false }: { text: string; children?: Re
       }}
     >
       <span className={'fin-copyval-txt' + (mono ? ' font-mono tabular-nums' : '')}>{children ?? text}</span>
-      <span className={'fin-copyval-ic ' + (ok ? 'text-success-foreground' : 'text-muted-foreground')} aria-hidden>
+      <span className={'fin-copyval-ic ' + (ok ? 'text-success-fg' : 'text-muted-foreground')} aria-hidden>
         {ok ? '✓' : '⧉'}
       </span>
     </button>
@@ -831,8 +831,8 @@ function printReciboTitulo(t: Lancamento) {
 // (#V-/#OS-/#PC-/#BL- na descrição) + nfe_numero. Não inventa dado — estrutura o que já existe.
 const FIN_XLINK_DEFS = [
   { kind: 'venda', re: /#V-(\d{1,8})/g, label: (n: string) => `Venda #${n}`, href: (n: string) => `/sells/${n}`, Icon: ShoppingBag, cls: 'text-primary' },
-  { kind: 'os', re: /#OS-(\d{1,8})/g, label: (n: string) => `OS #${n}`, href: (n: string) => `/repair/job/${n}`, Icon: Wrench, cls: 'text-warning-foreground' },
-  { kind: 'compra', re: /#PC-(\d{1,8})/g, label: (n: string) => `Compra #${n}`, href: (n: string) => `/compras/${n}`, Icon: Package, cls: 'text-success-foreground' },
+  { kind: 'os', re: /#OS-(\d{1,8})/g, label: (n: string) => `OS #${n}`, href: (n: string) => `/repair/job/${n}`, Icon: Wrench, cls: 'text-warning-fg' },
+  { kind: 'compra', re: /#PC-(\d{1,8})/g, label: (n: string) => `Compra #${n}`, href: (n: string) => `/compras/${n}`, Icon: Package, cls: 'text-success-fg' },
   { kind: 'boleto', re: /#BL-(\d{1,8})/g, label: (n: string) => `Boleto #${n}`, href: (_n: string) => '/financeiro/cobranca', Icon: Receipt, cls: 'text-muted-foreground' },
 ] as const;
 
@@ -1147,7 +1147,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
     : undefined;
   return (
     <tr
-      className={`${dens.row} ${dens.text} border-b border-border hover:bg-muted/50 cursor-pointer ${selected ? 'bg-amber-50/40' : ''} ${bulkSelected ? 'bg-primary/5' : ''}`}
+      className={`${dens.row} ${dens.text} border-b border-border hover:bg-muted/50 cursor-pointer ${selected ? 'bg-warning-soft/40' : ''} ${bulkSelected ? 'bg-primary/5' : ''}`}
       onClick={onSelect}
     >
       {/* Onda 12 (2026-05-20): checkbox bulk-select. stopPropagation pra nao abrir drawer. */}
@@ -1164,15 +1164,14 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
             Receivable = ↘ entrada (emerald), Payable = ↗ saída (rose).
             Settled tem opacidade reduzida (cor "tomada"). */}
         {/* Tema escuro (tema-escuro 03, 2026-10-13): fundo e cor saíram do `style` inline — lá o
-            `dark:` não alcança e a pílula ficava clara no escuro (sonda: oklch 0.94). No claro as
-            classes carregam os MESMOS valores de antes; no escuro, os tokens success/destructive
-            -soft/-fg (dark-aware). Fio e sombra derivam de `currentColor`, que no claro é a cor
-            de texto de antes — mesmo resultado. */}
+            `dark:` não alcança e a pílula ficava clara no escuro (sonda: oklch 0.94). Desde
+            2026-12-22 os dois temas usam os tokens success/destructive -soft/-fg do DS; fio e sombra
+            derivam de `currentColor`. */}
         <span
           className={`inline-grid place-items-center rounded ${isIn
-            ? (settled ? 'bg-[oklch(0.94_0.04_145_/_0.6)] dark:bg-success-soft/60' : 'bg-[oklch(0.94_0.06_145)] dark:bg-success-soft')
-            : (settled ? 'bg-[oklch(0.95_0.03_25_/_0.6)] dark:bg-destructive-soft/60' : 'bg-[oklch(0.95_0.04_25)] dark:bg-destructive-soft')
-          } ${isIn ? 'text-[oklch(0.40_0.13_145)] dark:text-success-fg' : 'text-[oklch(0.50_0.18_25)] dark:text-destructive-fg'}`}
+            ? (settled ? 'bg-success-soft/60' : 'bg-success-soft')
+            : (settled ? 'bg-destructive-soft/60' : 'bg-destructive-soft')
+          } ${isIn ? 'text-success-fg' : 'text-destructive-fg'}`}
           style={{
             width: 22,
             height: 22,
@@ -1202,7 +1201,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           <div className="text-[10px] text-muted-foreground">pago {row.liquidacao}</div>
         )}
         {!row.liquidacao && (row.status === 'atrasado' || row.status === 'vencendo') && (
-          <div className={`text-[10px] ${row.status === 'atrasado' ? 'text-destructive' : 'text-amber-600'}`}>
+          <div className={`text-[10px] ${row.status === 'atrasado' ? 'text-destructive-fg' : 'text-warning-fg'}`}>
             {row.status === 'atrasado' ? 'em atraso' : 'vencendo'}
           </div>
         )}
@@ -1231,7 +1230,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           é redundante com o DirIcon (↘/↗) e a cor do valor. */}
       <td className="px-2 truncate max-w-[140px]">
         <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isIn ? 'bg-success' : 'bg-amber-500'}`} aria-hidden />
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isIn ? 'bg-success' : 'bg-warning'}`} aria-hidden />
           <span className="truncate">{row.categoria}</span>
         </span>
       </td>
@@ -2186,8 +2185,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 const settled = selected.status === 'recebido' || selected.status === 'pago';
                 const isIn = selected.kind === 'receivable';
                 const labelTone =
-                  selected.status === 'atrasado' ? 'text-destructive'
-                  : selected.status === 'vencendo' ? 'text-warning-foreground'
+                  selected.status === 'atrasado' ? 'text-destructive-fg'
+                  : selected.status === 'vencendo' ? 'text-warning-fg'
                   : 'text-muted-foreground';
                 const [intPart, decPart] = (selected.valor ?? 0)
                   .toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -2225,7 +2224,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                         </div>
                         <Inline align="baseline" gap={0} className="mt-0.5">
                           <span className="text-[13.5px] text-muted-foreground font-mono whitespace-nowrap mr-1">{isIn ? '+ R$' : '− R$'}</span>
-                          <span className={`text-[length:var(--fs-9,38px)] leading-none font-semibold tracking-tight font-mono tabular-nums ${isIn ? 'text-success-foreground' : 'text-foreground'}`}>{intPart}</span>
+                          <span className={`text-[length:var(--fs-9,38px)] leading-none font-semibold tracking-tight font-mono tabular-nums ${isIn ? 'text-success-fg' : 'text-foreground'}`}>{intPart}</span>
                           <span className="text-[13.5px] text-muted-foreground font-mono">,{decPart}</span>
                         </Inline>
                         {vsAvg && (
@@ -2370,9 +2369,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           ? { tone: 'warn' as const, glyph: '!', head: dias != null && dias > 0 ? `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}.` : 'Vence hoje — preparar cobrança.', sub: selected.contraparte || 'Prepare a cobrança.' }
                           : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
                     const t = {
-                      pos: { box: 'bg-success/10 ring-success/25', ic: 'bg-success text-white' },
-                      warn: { box: 'bg-warning/10 ring-warning/30', ic: 'bg-warning text-white' },
-                      neg: { box: 'bg-destructive/10 ring-destructive/25', ic: 'bg-destructive text-white' },
+                      pos: { box: 'bg-success/10 ring-success/25', ic: 'bg-success text-success-foreground' },
+                      warn: { box: 'bg-warning/10 ring-warning/30', ic: 'bg-warning text-warning-foreground' },
+                      neg: { box: 'bg-destructive/10 ring-destructive/25', ic: 'bg-destructive text-destructive-foreground' },
                       muted: { box: 'bg-muted ring-border', ic: 'bg-muted-foreground/25 text-muted-foreground' },
                     }[v.tone];
                     return (
@@ -2885,7 +2884,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-3 text-[12px] text-destructive border-destructive/40 hover:bg-destructive/5"
+              className="h-7 px-3 text-[12px] text-destructive-fg border-destructive/40 hover:bg-destructive/5"
               onClick={() => setBulkCancelOpen(true)}
             >
               Cancelar lote
