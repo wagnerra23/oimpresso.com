@@ -62,7 +62,7 @@ function auditCompactar(string $action, ?array $before, ?array $after, string $s
     return (int) DB::table('feature_flag_audits')->insertGetId([
         'created_at' => now(),
         'actor_label' => 'cli:tinker',
-        'flag_key' => 'useV2TesteCompactar',
+        'flag_key' => 'compactar',
         'action' => $action,
         'environment' => 'production',
         'payload_before' => $before === null ? null : json_encode($before),
