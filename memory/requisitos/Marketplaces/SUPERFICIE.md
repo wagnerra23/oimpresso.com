@@ -14,7 +14,7 @@ module: Marketplaces
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Marketplaces/**` + `resources/js/Pages/Marketplaces/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 55 arquivos em 16 papéis.
+**Total mapeado:** 57 arquivos em 16 papéis.
 
 ## Controllers — 7
 
@@ -56,8 +56,9 @@ module: Marketplaces
 - [RenovarTokenContaJob.php](../../../Modules/Marketplaces/Jobs/RenovarTokenContaJob.php)
 - [VirarVendaJob.php](../../../Modules/Marketplaces/Jobs/VirarVendaJob.php)
 
-## Console / Commands — 1
+## Console / Commands — 2
 
+- [CifrarPedidosCommand.php](../../../Modules/Marketplaces/Console/CifrarPedidosCommand.php)
 - [RenovarTokensCommand.php](../../../Modules/Marketplaces/Console/RenovarTokensCommand.php)
 
 ## Providers — 2
@@ -69,12 +70,13 @@ module: Marketplaces
 
 - [web.php](../../../Modules/Marketplaces/Routes/web.php)
 
-## Migrations (schema) — 4
+## Migrations (schema) — 5
 
 - [2026_10_26_000001_create_mkt_tables.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000001_create_mkt_tables.php)
 - [2026_10_26_000002_seed_mkt_marketplaces.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000002_seed_mkt_marketplaces.php)
 - [2026_10_26_000003_add_location_id_to_mkt_account_credentials.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000003_add_location_id_to_mkt_account_credentials.php)
 - [2026_10_27_000004_seed_mkt_nuvemshop.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_27_000004_seed_mkt_nuvemshop.php)
+- [2026_12_22_000005_mkt_orders_comprador_longtext.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_000005_mkt_orders_comprador_longtext.php)
 
 ## Seeders — 1
 
