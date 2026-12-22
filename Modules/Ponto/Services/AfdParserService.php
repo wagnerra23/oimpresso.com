@@ -58,6 +58,15 @@ class AfdParserService
     /** @var string|null Hash do último tipo 7 (671) lido — base do encadeamento SHA-256. */
     private $hashAnterior7 = null;
 
+    /** @var array<string,int>|null Contadores declarados no trailer (tipo => qtd); null = sem trailer. */
+    private $trailerDeclarado = null;
+
+    /** @var bool O arquivo trouxe cabeçalho (tipo 1)? Sem ele é exportação parcial, sem trailer. */
+    private $temCabecalho = false;
+
+    /** @var array<int,string> Tipos 4/5/6 lidos, já descritos sem PII (ajuste, cadastro, evento). */
+    private $registrosRep = [];
+
     /** @var MarcacaoService */
     protected $marcacoes;
 
@@ -115,6 +124,9 @@ class AfdParserService
         $this->repAtual = null;
         $this->contadores = [];
         $this->hashAnterior7 = null;
+        $this->trailerDeclarado = null;
+        $this->temCabecalho = false;
+        $this->registrosRep = [];
 
         try {
             while (($linha = fgets($handle)) !== false) {
@@ -221,6 +233,16 @@ class AfdParserService
                 }
             }
 
+            // Trailer e tipos 4/5/6 (Portaria 671/2021): ficam no log, que vai à tela da importação.
+            $conferencia = $this->conferenciaDoTrailer();
+            if ($conferencia !== null) {
+                $log = ($log !== null ? $log . "\n\n" : '') . $conferencia;
+            }
+            $resumoRep = $this->resumoRegistrosRep();
+            if ($resumoRep !== null) {
+                $log = ($log !== null ? $log . "\n\n" : '') . $resumoRep;
+            }
+
             if (!empty($avisos)) {
                 $linhas = ['Avisos de integridade (' . count($avisos)
                     . ' registro(s) — importados assim mesmo, o arquivo NÃO foi rejeitado):'];
@@ -258,6 +280,8 @@ class AfdParserService
                 'linhas_erro'                  => $erros,
                 'pis_nao_cadastrados_distintos' => count($pisNaoCadastrados),
                 'avisos_integridade'           => count($avisos),
+                'trailer_confere'              => $conferencia === null,
+                'registros_rep_sem_marcacao'   => count($this->registrosRep),
             ]);
         }
     }
@@ -301,6 +325,8 @@ class AfdParserService
      */
     protected function parseHeader($linha, Importacao $importacao)
     {
+        $this->temCabecalho = true;
+
         if (strlen($linha) >= 302 && $this->ehDataHora671(substr($linha, 226, 24))) {
             // Leiaute 671: CNPJ/CPF 012-025, nº fabricação (REP-C) / processo (REP-A) / INPI (REP-P) 190-206.
             $this->repAtual = $this->repDoCabecalho(
@@ -511,19 +537,92 @@ class AfdParserService
         ]);
     }
 
+    /**
+     * Tipos 4, 5 e 6 não viram marcação, mas são trilha do REP (Portaria 671/2021, Anexo I):
+     * antes eram descartados em silêncio. Agora cada um vira uma linha descritiva no log da
+     * importação — só NSR, data/hora e código; CPF/PIS e nome NUNCA (LGPD Art. 6º III).
+     * O arquivo original continua guardado, com o registro inteiro.
+     *
+     * Posições lidas (as que o leiaute fixa logo depois do tipo; o resto não é lido):
+     *   671  — DH 011-034 (24, "AAAA-MM-ddThh:mm:00ZZZZZ"); tipo 4: DH ajustada 035-058;
+     *          tipo 5: operação 035 (I/A/E); tipo 6: código do evento 035-036.
+     *   1510 — data 011-018 (DDMMAAAA) + hora 019-022; tipo 4: data/hora ajustada 023-034;
+     *          tipo 5: operação 023 (I/A/E).
+     * Campo que não bate com o formato esperado é omitido, nunca inventado.
+     */
     protected function parseAjuste($linha, Importacao $importacao)
     {
-        // Tipo 4 — Ajuste de relógio. Log, sem marcação.
+        // Tipo 4 — ajuste do relógio do REP.
+        $de = $this->dataHoraDoRegistro($linha, 10);
+        $para = $this->ehDataHora671(substr($linha, 10, 24))
+            ? $this->dataHoraDoRegistro($linha, 34)
+            : $this->dataHora1510(substr($linha, 22, 12));
+        $this->anotarRegistroRep($linha, 'ajuste do relógio'
+            . ($de !== null ? " de {$de}" : '')
+            . ($para !== null ? " para {$para}" : ''));
     }
 
     protected function parseEmpregado($linha, Importacao $importacao)
     {
-        // Tipo 5 — Alterações cadastrais de empregado. Log, sem marcação.
+        // Tipo 5 — inclusão/alteração/exclusão de empregado no REP.
+        $eh671 = $this->ehDataHora671(substr($linha, 10, 24));
+        $op = substr($linha, $eh671 ? 34 : 22, 1);
+        $nomes = ['I' => 'inclusão', 'A' => 'alteração', 'E' => 'exclusão'];
+        $this->anotarRegistroRep($linha, 'cadastro de empregado'
+            . (isset($nomes[$op]) ? " ({$nomes[$op]})" : ''));
     }
 
     protected function parseEvento($linha, Importacao $importacao)
     {
-        // Tipo 6 — Eventos sensíveis do REP (abertura da tampa, bateria fraca, etc.). Log.
+        // Tipo 6 — evento sensível do REP (abertura, bateria, falha etc.).
+        $codigo = substr($linha, 34, 2);
+        $this->anotarRegistroRep($linha, 'evento sensível do REP'
+            . (ctype_digit($codigo) ? " código {$codigo}" : ''));
+    }
+
+    private function anotarRegistroRep($linha, $descricao)
+    {
+        $dh = $this->dataHoraDoRegistro($linha, 10);
+        $this->registrosRep[] = 'NSR ' . (int) substr($linha, 0, 9)
+            . ($dh !== null ? " ({$dh})" : '') . ': ' . $descricao;
+    }
+
+    /** DH do 671 (24) ou data+hora do 1510 (12) a partir da posição dada; null se não bate. */
+    private function dataHoraDoRegistro($linha, $inicio)
+    {
+        $dh = substr($linha, $inicio, 24);
+        if ($this->ehDataHora671($dh)) {
+            return substr($dh, 8, 2) . '/' . substr($dh, 5, 2) . '/' . substr($dh, 0, 4) . ' ' . substr($dh, 11, 5);
+        }
+
+        return $this->dataHora1510(substr($linha, $inicio, 12));
+    }
+
+    private function dataHora1510($v)
+    {
+        if (!preg_match('/^(\d{2})(\d{2})(\d{4})(\d{2})(\d{2})$/', (string) $v, $m) || !checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return null;
+        }
+
+        return "{$m[1]}/{$m[2]}/{$m[3]} {$m[4]}:{$m[5]}";
+    }
+
+    /** @return string|null resumo dos tipos 4/5/6 para o log; null se o arquivo não tem nenhum */
+    private function resumoRegistrosRep()
+    {
+        if ($this->registrosRep === []) {
+            return null;
+        }
+        $linhas = ['Registros do REP sem marcação (' . count($this->registrosRep)
+            . ' — ajuste de relógio, cadastro de empregado ou evento sensível):'];
+        foreach (array_slice($this->registrosRep, 0, 50) as $r) {
+            $linhas[] = '  - ' . $r;
+        }
+        if (count($this->registrosRep) > 50) {
+            $linhas[] = '  … e mais ' . (count($this->registrosRep) - 50) . '.';
+        }
+
+        return implode("\n", $linhas);
     }
 
     protected function parseRetificacaoAnterior($linha, Importacao $importacao)
@@ -540,13 +639,59 @@ class AfdParserService
     }
 
     /**
-     * Tipo 9 — Trailer. Formato: NSR(9) + tipo(1='9') + total por tipo 2..8 (9 dígitos cada).
-     * Aqui apenas validamos contagens; divergências viram amostra de erro.
+     * Tipo 9 — Trailer: "999999999" + um contador de 9 dígitos por tipo + "9" no fim.
+     * 671 (64 posições) conta os tipos 2..7; 1510 (46) conta os tipos 2..5.
+     * Aqui só guardamos o declarado; a conferência contra o lido é no fim do arquivo
+     * (`conferenciaDoTrailer`), porque registro depois do trailer também conta.
      */
     protected function parseTrailer($linha, Importacao $importacao)
     {
-        // Parse defensivo: nem todo gerador respeita 100% do layout.
-        // Se quiser validar: extrair totais dos tipos 2..8 e comparar com $this->contadores.
+        $tipos = strlen($linha) === 64 ? ['2', '3', '4', '5', '6', '7'] : ['2', '3', '4', '5'];
+        $declarado = [];
+        foreach ($tipos as $i => $tipo) {
+            $campo = substr($linha, 9 + $i * 9, 9);
+            if (!ctype_digit($campo)) {
+                throw new \RuntimeException('Trailer com contador não numérico (tipo ' . $tipo . ').');
+            }
+            $declarado[$tipo] = (int) $campo;
+        }
+        $this->trailerDeclarado = $declarado;
+    }
+
+    /**
+     * Confere o trailer contra o que o arquivo trouxe. Arquivo com cabeçalho e SEM trailer,
+     * ou com contagem menor que a declarada, é o sinal de arquivo truncado (cópia
+     * interrompida, pendrive removido): antes passava sem aviso nenhum.
+     * Como os avisos de CRC/hash ([W] 2026-09-28), aqui se REGISTRA, não se rejeita: o que
+     * foi lido já foi importado, e o operador decide se pede o arquivo de novo.
+     *
+     * @return string|null texto para o log; null quando confere (ou arquivo sem cabeçalho,
+     *                     que é exportação parcial e não tem trailer por construção)
+     */
+    private function conferenciaDoTrailer()
+    {
+        if ($this->trailerDeclarado === null) {
+            return $this->temCabecalho
+                ? 'Conferência do trailer: o arquivo tem cabeçalho mas termina sem o registro '
+                    . 'final (tipo 9). Pode estar TRUNCADO — confira com o arquivo do relógio.'
+                : null;
+        }
+
+        $divergencias = [];
+        foreach ($this->trailerDeclarado as $tipo => $qtd) {
+            $lido = isset($this->contadores[$tipo]) ? (int) $this->contadores[$tipo] : 0;
+            if ($lido !== $qtd) {
+                $divergencias[] = "  - tipo {$tipo}: o trailer declara {$qtd}, o arquivo trouxe {$lido}";
+            }
+        }
+        if ($divergencias === []) {
+            return null;
+        }
+
+        return implode("\n", array_merge(
+            ['Conferência do trailer: as contagens NÃO batem — o arquivo pode estar truncado ou alterado:'],
+            $divergencias
+        ));
     }
 
     /**
