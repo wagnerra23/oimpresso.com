@@ -6,7 +6,7 @@ tldr: "Tela /fiscal/nfe: situação de nota cancelada/inutilizada (#12920), bot�
 decided_by: [F]
 cycle: null
 prs: [12972, 12920, 12753, 12850]
-us: ["UC-FNFE-03", "UC-FNFE-94", "UC-FNFE-95", "UC-FNFE-96", "UC-SIDX-17"]
+us: []                    # casos da tela: UC-FNFE-03, UC-FNFE-94, UC-FNFE-95, UC-FNFE-96, UC-SIDX-17
 next_steps:
   - "#12972 (Cobrança na gaveta): esperar a aprovação do [W]; o Auto-fix está ligado. Não mergear sem o OK do usuário"
   - "Smoke em produção, só leitura, biz=1: inutilizadas sem 'ação' e total batendo com o topo (#12920); 'Abrir a venda' abrindo na aba Fiscal; Eventos e Enviar p/ contabilidade (#12753) sem disparar o e-mail ao contador"
