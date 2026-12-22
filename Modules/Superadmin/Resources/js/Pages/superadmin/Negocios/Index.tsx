@@ -1,12 +1,13 @@
 // @memcofre
 //   tela: /superadmin/business
 //   module: Superadmin
-//   stories: SA-O2 (Blade/AdminLTE + DataTables → Inertia)
+//   stories: SA-O2 (Blade/AdminLTE + DataTables → Inertia) · lista única de Clientes ([W] 2026-12-22)
 //   permissao: superadmin
 //
-// Lista de negócios da plataforma. Responde: "quem é este cliente e o que ele tem contratado?".
+// Lista única de CLIENTES da plataforma, Office e online. Responde: "quem é este cliente, de qual
+// sistema, ele usa, e o que tem contratado?".
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md
-// Âncora de design: prototipo-ui/cowork/Wagner/superadmin-page.jsx → ViewNegocios() (L860+)
+// Âncora de design: prototipo-ui/cowork/Wagner/clientes-plataforma.html (aprovada por [W] 2026-12-22)
 // RUNBOOK: memory/requisitos/Superadmin/RUNBOOK-negocios.md
 //
 // Paginação é SERVER-SIDE (o backend devolve uma página por vez). O protótipo pagina no
@@ -28,7 +29,23 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
 import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
+import { cn } from '@/Lib/utils';
 import { Select, plural, tomDaAssinatura } from '../_components/assinatura';
+import {
+  AvisoConferir,
+  linhasDeUso,
+  maquinasEVersao,
+  SecaoOffice,
+  SeloDoSistema,
+  SituacaoDaAssinatura,
+  SituacaoDaLicenca,
+  SituacaoDeUso,
+  textoDePessoas,
+  type Maquinas,
+  type Pessoas,
+  type Sinal,
+  type Sistema,
+} from './_components/SistemaDoCliente';
 import {
   Linha,
   Secao,
@@ -45,11 +62,14 @@ import { AdicionarAssinatura, type OpcoesAssinatura } from './_components/Adicio
 
 interface Filtros {
   q: string;
+  sistema: Sistema | null;
+  uso: string | null;
+  contrato: string | null;
   pacote: string | null;
-  assinatura: string | null;
-  status: string | null;
-  venda: string | null;
+  ordem: string;
 }
+
+type Contagens = Record<'todos' | Sistema, { total: number; em_uso: number }>;
 
 interface PacoteOpcao {
   id: number;
@@ -65,7 +85,10 @@ interface NegocioLinha {
   pacote: string | null;
   ativo: boolean;
   assinatura: string;
-  criado: string | null;
+  sistema: Sistema;
+  bloqueado: boolean;
+  uso: Sinal;
+  maquinas: Maquinas;
 }
 
 interface Pagina {
@@ -113,12 +136,19 @@ interface Detalhe {
   locais: Local[];
   usuarios: Usuarios;
   opcoes_assinatura: OpcoesAssinatura;
+  sistema: Sistema;
+  bloqueado: boolean;
+  sinal: Sinal;
+  maquinas: Maquinas;
+  pessoas: Pessoas | null;
+  suporte: boolean;
 }
 
 interface Props {
   filtros: Filtros;
   aberto?: number | null;
   pacotes?: PacoteOpcao[];
+  contagens?: Contagens;
   negocios?: Pagina;
   detalhe?: Detalhe | null;
   novo?: boolean;
@@ -127,31 +157,34 @@ interface Props {
 
 const ROTA = '/superadmin/business';
 
-const ASSINATURAS = [
-  { v: '', label: 'Assinatura: todas' },
-  { v: 'vigente', label: 'Vigente' },
-  { v: 'vencida', label: 'Vencida' },
-  { v: 'sem', label: 'Sem assinatura' },
+const ABAS: { v: Sistema | null; label: string }[] = [
+  { v: null, label: 'Todos' },
+  { v: 'office', label: 'Office' },
+  { v: 'online', label: 'Online' },
 ];
 
-const STATUS = [
-  { v: '', label: 'Status: todos' },
-  { v: 'ativo', label: 'Ativo' },
-  { v: 'inativo', label: 'Inativo' },
+const USOS = [
+  { v: '', label: 'Uso: todos' },
+  { v: 'em', label: 'Em uso' },
+  { v: 'sem', label: 'Sem uso recente' },
+  { v: 'conferir', label: 'Para conferir' },
 ];
 
-const VENDAS = [
-  { v: '', label: 'Última venda: qualquer' },
-  { v: 'today', label: 'Vendeu hoje' },
-  { v: 'yesterday', label: 'Desde ontem' },
-  { v: 'this_week', label: 'Últimos 7 dias' },
-  { v: 'this_month', label: 'Este mês' },
-  { v: 'this_year', label: 'Este ano' },
+/** O contrato é o do sistema do cliente: a aba escolhida só oferece o que existe nela. */
+const CONTRATOS: { v: string; label: string; de?: Sistema }[] = [
+  { v: '', label: 'Contrato: todos' },
+  { v: 'liberado', label: 'Licença liberada', de: 'office' },
+  { v: 'bloqueado', label: 'Licença bloqueada', de: 'office' },
+  { v: 'ativa', label: 'Assinatura vigente', de: 'online' },
+  { v: 'pendente', label: 'Assinatura pendente', de: 'online' },
+  { v: 'vencida', label: 'Assinatura vencida', de: 'online' },
+  { v: 'bloqueada', label: 'Assinatura bloqueada', de: 'online' },
+  { v: 'cancelada', label: 'Assinatura cancelada', de: 'online' },
+  { v: 'sem', label: 'Sem assinatura', de: 'online' },
+  { v: 'inativo', label: 'Cadastro desativado' },
 ];
 
-/** Tom do badge por rótulo já traduzido — a tela nunca vê o enum cru. */
-
-function NegociosIndex({ filtros, aberto, pacotes, negocios, detalhe, novo, formNovo }: Props) {
+function NegociosIndex({ filtros, aberto, pacotes, contagens, negocios, detalhe, novo, formNovo }: Props) {
   const [q, setQ] = useState(filtros.q ?? '');
   const buscaRef = useRef<HTMLInputElement>(null);
   const primeiraRodada = useRef(true);
@@ -247,71 +280,105 @@ function NegociosIndex({ filtros, aberto, pacotes, negocios, detalhe, novo, form
     return () => document.removeEventListener('keydown', h);
   }, [aberto]);
 
-  const filtrosAtuais = () => ({
+  const filtrosAtuais = (): Record<string, string | number | undefined> => ({
     q: filtros.q || undefined,
+    sistema: filtros.sistema || undefined,
+    uso: filtros.uso || undefined,
+    contrato: filtros.contrato || undefined,
     pacote: filtros.pacote || undefined,
-    assinatura: filtros.assinatura || undefined,
-    status: filtros.status || undefined,
-    venda: filtros.venda || undefined,
+    ordem: filtros.ordem === 'uso' ? undefined : filtros.ordem,
   });
 
   /** Toda navegação preserva os demais filtros — trocar um não zera os outros. */
   const irPara = (mudanca: Record<string, string | number | undefined>) => {
-    const base: Record<string, string | number | undefined> = {
-      q: filtros.q || undefined,
-      pacote: filtros.pacote || undefined,
-      assinatura: filtros.assinatura || undefined,
-      status: filtros.status || undefined,
-      venda: filtros.venda || undefined,
-    };
     router.get(
       ROTA,
-      { ...base, ...mudanca },
+      { ...filtrosAtuais(), ...mudanca },
       { only: ['negocios', 'filtros'], preserveState: true, preserveScroll: true, replace: true },
     );
   };
 
-  const temFiltro =
-    (filtros.q ?? '') !== '' || !!filtros.pacote || !!filtros.assinatura || !!filtros.status || !!filtros.venda;
+  /** A aba leva junto os filtros, menos o que não existe no sistema escolhido. */
+  const trocarAba = (sistema: Sistema | null) => {
+    const contrato = CONTRATOS.find((c) => c.v === filtros.contrato);
+    const some = sistema !== null && contrato?.de !== undefined && contrato.de !== sistema;
+    irPara({
+      sistema: sistema ?? undefined,
+      page: undefined,
+      ...(some ? { contrato: undefined } : {}),
+      // O filtro de pacote só aparece no online: fora dele ficaria ligado sem ninguém ver.
+      ...(sistema === 'online' ? {} : { pacote: undefined }),
+    });
+  };
+
+  const temFiltro = (filtros.q ?? '') !== '' || !!filtros.uso || !!filtros.contrato || !!filtros.pacote;
+  const limpar = () => {
+    setQ('');
+    irPara({ q: undefined, uso: undefined, contrato: undefined, pacote: undefined, page: undefined });
+  };
+  const daAba = contagens?.[filtros.sistema ?? 'todos'];
+  const ondeDaAba = filtros.sistema === 'office' ? 'no Office' : filtros.sistema === 'online' ? 'no online' : 'cadastrados';
 
   return (
     <div className="pb-8">
       <PageHeader below={<SuperadminTabs />}
-        title="Negócios"
-        subtitle="Todos os clientes da plataforma"
+        title="Clientes"
+        subtitle={daAba ? `${daAba.em_uso} em uso de ${daAba.total} ${ondeDaAba}` : 'Quem usa o Office e quem usa o online'}
         actions={
           <Button size="sm" className="h-8 text-xs" onClick={abrirNovo} data-contract="superadmin.negocios.novo-botao">
-            Novo negócio <kbd className="ml-1 rounded border px-1 text-[10px] opacity-70">n</kbd>
+            Novo cliente <kbd className="ml-1 rounded border px-1 text-[10px] opacity-70">n</kbd>
           </Button>
         }
       />
+
+      <nav aria-label="Sistema do cliente" className="flex gap-1 border-b px-6 pt-2" data-contract="superadmin.negocios.sistemas">
+        {ABAS.map((aba) => (
+          <button
+            key={aba.label}
+            type="button"
+            aria-current={filtros.sistema === aba.v ? 'true' : undefined}
+            onClick={() => trocarAba(aba.v)}
+            className={cn(
+              'min-h-11 border-b-2 px-3 text-base',
+              filtros.sistema === aba.v ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {aba.label}
+            {contagens && <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{contagens[aba.v ?? 'todos'].total}</span>}
+          </button>
+        ))}
+      </nav>
 
       <div className="flex flex-wrap items-center gap-2 px-6 pt-4" data-contract="superadmin.negocios.busca-filtros">
         <Input
           ref={buscaRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por nome, dono, e-mail ou número…"
-          className="h-9 w-full max-w-sm text-xs"
+          placeholder="Buscar por empresa, dono, cidade ou número"
+          aria-label="Buscar cliente"
+          className="h-9 w-full max-w-sm text-sm"
         />
 
-        <Deferred data="pacotes" fallback={<Skeleton className="h-9 w-40" />}>
-          <FiltroPacote pacotes={pacotes} valor={filtros.pacote ?? ''} onChange={(v) => irPara({ pacote: v || undefined, page: undefined })} />
-        </Deferred>
-
-        <Select rotulo="Assinatura" valor={filtros.assinatura ?? ''} opcoes={ASSINATURAS} onChange={(v) => irPara({ assinatura: v || undefined, page: undefined })} />
-        <Select rotulo="Status do negócio" valor={filtros.status ?? ''} opcoes={STATUS} onChange={(v) => irPara({ status: v || undefined, page: undefined })} />
-        <Select rotulo="Última venda" valor={filtros.venda ?? ''} opcoes={VENDAS} onChange={(v) => irPara({ venda: v || undefined, page: undefined })} />
+        <Select rotulo="Uso" valor={filtros.uso ?? ''} opcoes={USOS} onChange={(v) => irPara({ uso: v || undefined, page: undefined })} />
+        <Select
+          rotulo="Contrato"
+          valor={filtros.contrato ?? ''}
+          opcoes={CONTRATOS.filter((c) => !c.de || !filtros.sistema || c.de === filtros.sistema)}
+          onChange={(v) => irPara({ contrato: v || undefined, page: undefined })}
+        />
+        {/* Pacote é do online; no Office o filtro só confundiria. */}
+        {filtros.sistema === 'online' && (
+          <Deferred data="pacotes" fallback={<Skeleton className="h-9 w-40" />}>
+            <FiltroPacote pacotes={pacotes} valor={filtros.pacote ?? ''} onChange={(v) => irPara({ pacote: v || undefined, page: undefined })} />
+          </Deferred>
+        )}
 
         {temFiltro && (
           <Button
             variant="ghost"
             size="sm"
             className="h-9 text-xs"
-            onClick={() => {
-              setQ('');
-              router.get(ROTA, {}, { only: ['negocios', 'filtros'], preserveState: true, preserveScroll: true, replace: true });
-            }}
+            onClick={limpar}
           >
             Limpar
           </Button>
@@ -320,7 +387,7 @@ function NegociosIndex({ filtros, aberto, pacotes, negocios, detalhe, novo, form
 
       <div className="px-6 pt-4">
         <Deferred data="negocios" fallback={<Card><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>}>
-          <Tabela negocios={negocios} busca={filtros.q ?? ''} temFiltro={temFiltro} irPara={irPara} onAbrir={abrir} />
+          <Tabela negocios={negocios} busca={filtros.q ?? ''} temFiltro={temFiltro} ordem={filtros.ordem} irPara={irPara} onAbrir={abrir} />
         </Deferred>
       </div>
 
@@ -359,12 +426,14 @@ function Tabela({
   negocios,
   busca,
   temFiltro,
+  ordem,
   irPara,
   onAbrir,
 }: {
   negocios?: Pagina;
   busca: string;
   temFiltro: boolean;
+  ordem: string;
   irPara: (m: Record<string, string | number | undefined>) => void;
   onAbrir: (id: number) => void;
 }) {
@@ -376,19 +445,32 @@ function Tabela({
       <Card>
         <CardContent className="p-0">
           <EmptyState
-            title={temFiltro ? 'Nenhum negócio com esses filtros' : 'Nenhum negócio cadastrado'}
+            title={temFiltro ? 'Nenhum cliente com esses filtros' : 'Nenhum cliente cadastrado'}
             description={
               busca
                 ? `A busca por "${busca}" não retornou resultado. Tente outro termo ou limpe os filtros.`
                 : temFiltro
                   ? 'Ajuste ou limpe os filtros para ver a lista completa.'
-                  : 'Quando um negócio for cadastrado, ele aparece aqui.'
+                  : 'Quando um cliente for cadastrado, ele aparece aqui.'
             }
           />
         </CardContent>
       </Card>
     );
   }
+
+  const cabecalho = (campo: 'nome' | 'uso', rotulo: string) => {
+    const ativo = ordem.replace('-', '') === campo;
+    const desc = ordem.startsWith('-');
+    return (
+      <th className="px-4 py-2 font-medium" aria-sort={ativo ? (desc ? 'descending' : 'ascending') : 'none'}>
+        <button type="button" className="min-h-8 hover:text-foreground" onClick={() => irPara({ ordem: ativo && !desc ? `-${campo}` : campo, page: undefined })}>
+          {rotulo}
+          {ativo ? (desc ? ' ↓' : ' ↑') : ''}
+        </button>
+      </th>
+    );
+  };
 
   const inicio = (p!.pagina - 1) * p!.por_pagina + 1;
   const fim = Math.min(p!.pagina * p!.por_pagina, p!.total);
@@ -397,45 +479,59 @@ function Tabela({
     <Card>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" data-contract="superadmin.negocios.tabela">
+          <table className="w-full text-base" data-contract="superadmin.negocios.tabela">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Negócio</th>
+              <tr className="border-b text-left text-sm text-muted-foreground">
+                {cabecalho('nome', 'Cliente')}
+                <th className="px-4 py-2 font-medium">Sistema</th>
+                {cabecalho('uso', 'Uso')}
+                <th className="px-4 py-2 font-medium">Contrato</th>
                 <th className="px-4 py-2 font-medium">Dono</th>
-                <th className="px-4 py-2 font-medium">Pacote</th>
-                <th className="px-4 py-2 font-medium">Assinatura</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">Cadastro</th>
               </tr>
             </thead>
             <tbody>
               {linhas.map((n) => (
-                <tr
-                  key={n.id}
-                  onClick={() => onAbrir(n.id)}
-                  className="cursor-pointer border-b last:border-0 hover:bg-muted/50"
-                >
+                <tr key={n.id} onClick={() => onAbrir(n.id)} className="cursor-pointer border-b align-top last:border-0 hover:bg-muted/50">
                   <td className="px-4 py-2.5">
-                    <div className="flex flex-col">
-                      <span className="font-medium">{n.nome}</span>
-                      <span className="text-[11px] text-muted-foreground">
-                        negócio #{n.id}
-                        {n.cidade ? ` · ${n.cidade}` : ''}
+                    {/* Botão: a linha inteira abre no mouse, e o nome abre no teclado. */}
+                    <button
+                      type="button"
+                      className="text-left font-semibold"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAbrir(n.id);
+                      }}
+                    >
+                      {n.nome}
+                    </button>
+                    <span className="block text-sm text-muted-foreground">
+                      nº {n.id}
+                      {n.cidade ? `, ${n.cidade}` : ''}
+                      {n.ativo ? '' : ' · cadastro desativado'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <SeloDoSistema sistema={n.sistema} />
+                    {n.uso.conferir && <span className="mt-0.5 block text-sm text-warning-fg">Conferir</span>}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <SituacaoDeUso sinal={n.uso} />
+                    {linhasDeUso(n.sistema, n.uso).map((l) => (
+                      <span key={l} className="block text-sm text-muted-foreground">
+                        {l}
                       </span>
-                    </div>
+                    ))}
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="flex flex-col">
-                      <span className="text-muted-foreground">{n.dono ?? '—'}</span>
-                      {n.email && <span className="text-[11px] text-muted-foreground/80">{n.email}</span>}
-                    </div>
+                    {n.sistema === 'office' ? <SituacaoDaLicenca bloqueado={n.bloqueado} /> : <SituacaoDaAssinatura rotulo={n.assinatura} />}
+                    <span className="block text-sm text-muted-foreground">
+                      {n.sistema === 'office' ? maquinasEVersao(n.maquinas) : n.pacote ? `Pacote ${n.pacote}` : 'Nenhum pacote'}
+                    </span>
                   </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{n.pacote ?? '—'}</td>
                   <td className="px-4 py-2.5">
-                    <Badge variant={tomDaAssinatura(n.assinatura)}>{n.assinatura}</Badge>
+                    {n.dono ?? '—'}
+                    {n.email && <span className="block text-sm text-muted-foreground">{n.email}</span>}
                   </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{n.ativo ? 'Ativo' : 'Inativo'}</td>
-                  <td className="px-4 py-2.5 tabular-nums text-muted-foreground">{n.criado ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -443,8 +539,8 @@ function Tabela({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3" data-contract="superadmin.negocios.paginacao">
-          <span className="text-[11px] text-muted-foreground">
-            {inicio}–{fim} de {plural(p!.total, 'negócio', 'negócios')}
+          <span className="text-sm text-muted-foreground">
+            {inicio}–{fim} de {plural(p!.total, 'cliente', 'clientes')}
           </span>
           <div className="flex gap-1.5">
             <Button variant="outline" size="sm" className="h-8 text-xs" disabled={p!.pagina <= 1} onClick={() => irPara({ page: p!.pagina - 1 })}>
@@ -462,7 +558,7 @@ function Tabela({
 
 function DrawerEsqueleto({ onFechar }: { onFechar: () => void }) {
   return (
-    <Casca onFechar={onFechar} titulo="Carregando negócio">
+    <Casca onFechar={onFechar} titulo="Carregando cliente">
       <div className="flex flex-col gap-3 p-5">
         <Skeleton className="h-5 w-48" />
         <Skeleton className="h-3 w-32" />
@@ -504,9 +600,9 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
   const [assinar, setAssinar] = useState(false);
   if (!detalhe) {
     return (
-      <Casca onFechar={onFechar} titulo="Negócio não encontrado">
+      <Casca onFechar={onFechar} titulo="Cliente não encontrado">
         <div className="p-5">
-          <EmptyState title="Negócio não encontrado" description="Ele pode ter sido removido enquanto a lista estava aberta." />
+          <EmptyState title="Cliente não encontrado" description="Ele pode ter sido removido enquanto a lista estava aberta." />
         </div>
       </Casca>
     );
@@ -516,13 +612,12 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
   const vigente = d.historico.length > 0 ? d.historico[0] : null;
 
   return (
-    <Casca onFechar={onFechar} titulo={`Negócio ${d.nome}`}>
+    <Casca onFechar={onFechar} titulo={`Cliente ${d.nome}`} largo>
       <header className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="min-w-0">
-          <span className="text-[11px] tabular-nums text-muted-foreground">negócio #{d.id}</span>
-          <h2 className="truncate text-base font-semibold">{d.nome}</h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {d.cidade ? `${d.cidade} · ` : ''}
+          <h2 className="text-lg font-semibold">{d.nome}</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            nº {d.id} · {d.sistema === 'office' ? 'Office' : 'Online'} · {d.cidade ? `${d.cidade} · ` : ''}
             {d.criado ? `cadastro ${d.criado}` : 'sem data de cadastro'}
           </p>
         </div>
@@ -532,11 +627,15 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
       </header>
 
       <div className="flex-1 overflow-y-auto" data-contract="superadmin.negocios.drawer">
+        {d.sinal.conferir && <AvisoConferir />}
+        <SecaoOffice id={d.id} sistema={d.sistema} bloqueado={d.bloqueado} sinal={d.sinal} maquinas={d.maquinas} />
         <Secao titulo="Assinatura">
           <div className="flex flex-col gap-2">
             <Linha rotulo="Situação" valor={vigente ? <Badge variant={tomDaAssinatura(vigente.situacao)}>{vigente.situacao}</Badge> : 'Sem assinatura'} />
             <Linha rotulo="Pacote" valor={vigente?.pacote} />
             <Linha rotulo="Vigência" valor={vigente?.inicio ? `${vigente.inicio} → ${vigente.fim ?? 'sem fim'}` : null} />
+            <Linha rotulo="Última venda" valor={d.ultima_venda ?? 'nunca vendeu'} />
+            {d.pessoas && <Linha rotulo="Pessoas atendidas" valor={textoDePessoas(d.pessoas)} />}
           </div>
           <p className="mt-3 rounded border bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
             O <strong>valor</strong> desta assinatura não aparece aqui: a cobrança recorrente vive
@@ -560,7 +659,6 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
             <Linha rotulo="Celular" valor={d.fone_dono} />
             <Linha rotulo="Telefone do negócio" valor={d.fone_negocio} />
             <Linha rotulo="Acesso" valor={d.ativo ? 'Ativo' : 'Inativo'} />
-            <Linha rotulo="Última venda" valor={d.ultima_venda ?? 'nunca vendeu'} />
           </div>
         </Secao>
 
@@ -603,9 +701,15 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
 
       {/* Rodapé do protótipo (NegocioDrawer): a ação de assinatura fica fixa, fora da rolagem. */}
       <footer className="flex justify-end gap-2 border-t px-5 py-3" data-contract="superadmin.negocios.drawer-rodape">
-        <Button size="sm" className="h-8 text-xs" onClick={() => setAssinar(true)}>
+        <Button variant="outline" className="min-h-11" onClick={() => setAssinar(true)}>
           Adicionar assinatura
         </Button>
+        {/* Entrar é só pelo Suporte, que pede o motivo e registra o acesso (ADR 0305). */}
+        {d.suporte && (
+          <Button className="min-h-11" onClick={() => router.visit(`/suporte/empresas/${d.id}`)}>
+            Entrar pelo suporte
+          </Button>
+        )}
       </footer>
       <AdicionarAssinatura negocio={{ id: d.id, nome: d.nome }} opcoes={d.opcoes_assinatura} aberto={assinar} onFechar={() => setAssinar(false)} />
     </Casca>

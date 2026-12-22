@@ -108,14 +108,14 @@ it('UC-SADASH-01 · Dashboard monta em Inertia como superadmin, com KPIs resolvi
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
-it('UC-SANEG-01 · Negócios monta em Inertia como superadmin, com a tabela resolvida e sem violação axe CRITICAL', function () {
+it('UC-SANEG-01 · Clientes monta em Inertia como superadmin, com a tabela resolvida e sem violação axe CRITICAL', function () {
     // O tenant de CI tem os businesses 1, 98 e 99: a tabela tem linha, nunca o vazio.
     $page = spPlatAbrir('/superadmin/business', [
-        'superadmin.negocios.novo-botao', 'superadmin.negocios.busca-filtros',
+        'superadmin.negocios.novo-botao', 'superadmin.negocios.sistemas', 'superadmin.negocios.busca-filtros',
         'superadmin.negocios.tabela', 'superadmin.negocios.paginacao',
     ]);
 
-    $page->assertSee('Negócios');
+    $page->assertSee('Clientes');
     $page->assertNoAccessibilityIssues(level: 0);
 });
 

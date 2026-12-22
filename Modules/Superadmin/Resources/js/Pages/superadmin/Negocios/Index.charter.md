@@ -2,19 +2,23 @@
 id: modules-superadmin-pages-superadmin-negocios-index-charter
 page: /superadmin/business
 component: Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx
-related_prototype: prototipo-ui/cowork/Wagner/superadmin-page.jsx
+related_prototype: prototipo-ui/cowork/Wagner/clientes-plataforma.html
 owner: wagner
 status: draft
-last_validated: "2026-08-19"
+last_validated: "2026-12-22"
 related_us: [US-SUPER-001]
 parent_module: Superadmin
 related_adrs: [104, 93]
 tier: B
-charter_version: 1
+charter_version: 2
 related_runbook: memory/requisitos/Superadmin/RUNBOOK-negocios.md
 ---
 
-# Page Charter — /superadmin/business
+# Page Charter — /superadmin/business (Clientes)
+
+> **v2, 2026-12-22 — lista única de Clientes.** [W] aprovou o desenho `clientes-plataforma.html`: Office e
+> online separados, uso e contrato de cada sistema. Substitui também `/plataforma/clientes`, que redireciona
+> para cá. "Negócios" virou "Clientes" na tela; rota, pasta e âncoras `superadmin.negocios.*` não mudaram.
 
 > **Status:** criado em 2026-08-19 na onda SA-O2 (DataTables → Inertia). Nasce `draft`: o
 > `charter-live-signal` exige **sinal de prod**, e a tela ainda não foi ao ar. Vai a `live` no
@@ -32,7 +36,7 @@ related_runbook: memory/requisitos/Superadmin/RUNBOOK-negocios.md
 
 ## Mission
 
-Responde **uma** pergunta: *"quem é este cliente e o que ele tem contratado?"*. É a porta de
+Responde **uma** pergunta: *"quem é este cliente, de qual sistema, ele usa, e o que tem contratado?"*. É a porta de
 entrada para atender um chamado — achar o negócio, ver o que ele assinou e em que estado está.
 Não é BI e não administra o dado operacional do cliente.
 
@@ -44,16 +48,25 @@ Persona única: [W], escritório, 1440px. Admin de negócio toma 403.
 
 O que a tela entrega **hoje**:
 
-- Busca por nome, dono, e-mail e **número do negócio**, com `/` focando o campo e debounce de
-  300 ms — sem submit.
-- 4 filtros combináveis: pacote · assinatura (vigente/vencida/sem) · status do negócio · última
-  venda. Trocar um **preserva** os outros, e todos vivem na query string (sobrevivem a refresh).
+- Abas **Todos · Office · Online** com contagem; o subtítulo diz quantos estão em uso.
+- **Uso** pelo sinal do próprio sistema: programa aberto em 30 dias (Office) ou venda em 90 dias (online).
+  Marcado online que abre o programa aparece em "Para conferir".
+- **Contrato** do próprio sistema: licença, máquinas e versão (Office); assinatura e pacote (online).
+- Busca por empresa, dono, e-mail, cidade e **número**, com `/` focando o campo e debounce de 300 ms.
+- Filtros de uso, contrato e (no online) pacote, e ordem por cliente ou uso. Trocar um **preserva** os
+  outros, e todos vivem na query string. Trocar de aba só solta o filtro que não existe nela.
+- Pessoas atendidas por associação ou clínica: só o **número**, nunca quem (ADR 0469).
+- "Entrar pelo suporte" leva ao Suporte, que pede o motivo e registra (ADR 0305).
 - Lista paginada **no servidor**, 20 por página, com total dito em texto.
-- Vocabulário PT-BR fechado: negócio, assinatura, pacote. O enum do banco **nunca** aparece.
-- Vazio que distingue *"nenhum negócio cadastrado"* de *"nenhum resultado para estes filtros"*,
+- Vocabulário PT-BR fechado: cliente, assinatura, licença, pacote. O enum do banco **nunca** aparece.
+- Vazio que distingue *"nenhum cliente cadastrado"* de *"nenhum resultado para estes filtros"*,
   citando o termo buscado.
 
 ## Non-Goals — Features (NÃO faz)
+
+- **Não edita o cadastro** — o desenho tem "Editar cadastro", mas não existe gravação no servidor; o botão
+  fica fora até existir.
+- **Não bloqueia nem libera licença do Office** — isso segue em Office Impresso › Empresas.
 
 > Do F1 §Non-goals. Cada item vira Pest GUARD quando [W] ratificar.
 
@@ -80,14 +93,18 @@ O que a tela entrega **hoje**:
 
 Travado por [`governance/design/contracts/superadmin-negocios.contract.json`](../../../../../../../governance/design/contracts/superadmin-negocios.contract.json)
 (ADR 0286), verificado no CI por `contrato-de-tela.mjs` — âncora `data-contract` + **copy literal** +
-ordem. Fonte da copy: o §3 do F1 [CC] (`cowork-inbox/SUPERADMIN-F1-2026-08-18.md`).
+ordem. Fonte da copy: o desenho aprovado em 2026-12-22.
 
 | Seção | Copy travada |
 |---|---|
-| `superadmin.negocios.busca-filtros` | Assinatura · Status do negócio · Última venda |
-| `superadmin.negocios.tabela` | Negócio · Dono · Pacote · Assinatura · Status · Cadastro |
+| `superadmin.negocios.sistemas` | Todos · Office · Online |
+| `superadmin.negocios.busca-filtros` | Uso · Contrato |
+| `superadmin.negocios.tabela` | Cliente · Sistema · Uso · Contrato · Dono |
 | `superadmin.negocios.paginacao` | — (estrutura, sem copy fixa) |
 | `superadmin.negocios.drawer` | Assinatura · Uso contra o limite do pacote · Dono e contato · Histórico de assinaturas |
+
+> As dívidas abaixo foram medidas contra o F1 antigo (`superadmin-page.jsx`). Tabela e paginação fecharam em
+> 2026-12-22: o desenho aprovado tem as 5 colunas e as 20 linhas que a tela usa.
 
 ⚠️ **4 das 7 seções do F1**, e ~~duas divergências DECLARADAS~~ **quatro DÍVIDAS A FECHAR**,
 registradas em vez de escondidas:

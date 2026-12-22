@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * O que a PLATAFORMA vê (PR U2 · ADR 0464/0469 · ADR 0474 D9): só agregado. Contagens de empresas,
  * de associados e de uso das clínicas, nunca nome de paciente nem dado clínico — as consultas abaixo
- * só fazem COUNT sobre colunas de id, data e situação. A lista de clientes mostra o NOME DA EMPRESA
- * (o cliente da plataforma) e números; nenhuma pessoa atendida aparece.
+ * só fazem COUNT sobre colunas de id, data e situação. A lista de clientes é
+ * a do Superadmin ({@see ClientesDaPlataforma}).
  *
  * Um teste lê este arquivo e falha se uma coluna de nome de pessoa, contato, evolução ou nota entrar.
  */
@@ -69,47 +69,5 @@ final class PainelDaPlataforma
             ],
             'semanas' => $semanas,
         ];
-    }
-
-    /**
-     * Clientes da plataforma: a empresa, o tipo (pelo mesmo espaço que decide o menu), quando nasceu e
-     * QUANTAS pessoas ela cuida — o número, nunca quem. A empresa OPERADORA (a própria plataforma) não é
-     * cliente e fica fora: o "Entrar com registro" de cada linha leva ao Suporte, que nunca entra nela
-     * (ADR 0305) — link que daria 403 não aparece.
-     *
-     * @return array{clientes: list<array{id: int, nome: string, tipo: string, criada_em: string|null, pessoas: int|null}>, total: int, pagina: int, paginas: int}
-     */
-    public function clientes(string $busca = '', int $pagina = 1, int $porPagina = 25): array
-    {
-        $q = DB::table('business')->where('id', '!=', $this->suporte->operatorBusinessId())->when($busca !== '', fn ($w) => $w->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $busca).'%'));
-        $total = (int) (clone $q)->count();
-        $paginas = max(1, (int) ceil($total / $porPagina));
-        $pagina = min(max(1, $pagina), $paginas);
-        $linhas = $q->orderByDesc('id')->forPage($pagina, $porPagina)->get(['id', 'name', 'created_at']);
-
-        $ids = $linhas->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $associados = Schema::hasTable('assoc_associadas')
-            ? DB::table('assoc_associadas')->whereIn('business_id', $ids)->where('situacao', 'ativa')->groupBy('business_id')
-                ->select('business_id', DB::raw('COUNT(*) as n'))->pluck('n', 'business_id') : collect();
-        $pacientes = DB::table('contacts')->whereIn('business_id', $ids)->whereIn('type', ['customer', 'both'])->where('is_default', 0)
-            ->whereNull('deleted_at')->groupBy('business_id')->select('business_id', DB::raw('COUNT(*) as n'))->pluck('n', 'business_id');
-
-        $clientes = $linhas->map(function ($b) use ($associados, $pacientes) {
-            $tipo = $this->espacos->chave((int) $b->id) ?? 'empresa';
-
-            return [
-                'id' => (int) $b->id,
-                'nome' => (string) $b->name,
-                'tipo' => $tipo,
-                'criada_em' => $b->created_at !== null ? substr((string) $b->created_at, 0, 10) : null,
-                'pessoas' => match ($tipo) {
-                    'associacao' => (int) ($associados[$b->id] ?? 0),
-                    'clinica' => (int) ($pacientes[$b->id] ?? 0),
-                    default => null,
-                },
-            ];
-        })->values()->all();
-
-        return ['clientes' => $clientes, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
     }
 }
