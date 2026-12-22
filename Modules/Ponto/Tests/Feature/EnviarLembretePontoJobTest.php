@@ -21,12 +21,12 @@ uses(PontoTestCase::class);
  *
  * @covers-us US-PONTO-001
  *
- * Tier 0: tenant fictício 98 (ADR 0358) contra o business 2 semeado pela lane. Transação
+ * Tier 0: tenant fictício 98 (ADR 0358) contra o 99, adversário padrão do módulo e semeado pela lane. Transação
  * revertida por caso.
  */
 
 const ELJ_BIZ = 98;
-const ELJ_BIZ_OUTRO = 2;
+const ELJ_BIZ_OUTRO = 99;
 
 function eljAparelho(int $biz, int $userId, string $token): void
 {
