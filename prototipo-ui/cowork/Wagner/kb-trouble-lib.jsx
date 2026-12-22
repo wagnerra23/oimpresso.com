@@ -73,7 +73,7 @@ const KB_TROUBLES = [
         no:  3 },
       { q: "É código 402 (origem da mercadoria)?",
         yes: { fix: "Cadastre origem 0 (nacional) ou 1 (estrangeira) no produto. Re-emita." },
-        no:  { fix: "Erro fora da lista frequente. Abra o XML da rejeição (Fiscal → Logs → última transmissão) e poste o código no #financeiro pra Eliana analisar. Antes de re-emitir: SEMPRE inutilize o número rejeitado pra não furar a sequência." } },
+        no:  { fix: "Erro fora da lista frequente. Abra o XML da rejeição (Fiscal → Logs → última transmissão) e poste o código no #financeiro pra equipe fiscal analisar. Antes de re-emitir: SEMPRE inutilize o número rejeitado pra não furar a sequência." } },
     ],
   },
 ];
