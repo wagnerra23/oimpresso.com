@@ -91,7 +91,7 @@ function Kpi({ valor, rotulo, nota, tom }: { valor: ReactNode; rotulo: string; n
       <CardContent className="flex flex-col gap-1 p-4">
         <span className={`text-2xl font-semibold leading-tight tabular-nums ${corValor}`}>{valor}</span>
         <span className="text-xs text-muted-foreground">{rotulo}</span>
-        <span className="mt-0.5 text-[11px] text-muted-foreground/80">{nota}</span>
+        <span className="mt-0.5 text-[11px] text-muted-foreground">{nota}</span>
       </CardContent>
     </Card>
   );

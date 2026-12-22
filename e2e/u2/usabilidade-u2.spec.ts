@@ -185,7 +185,7 @@ test('U2-01 · UC-AMB-18 · o associado vê só a barra do app: 5 destinos, nada
   await expect(page.getByRole('complementary')).toHaveCount(0);
 });
 
-test('U2-01 · UC-PLAHUB-01 · a Visão geral do superadmin mostra a plataforma só em números; Clientes fica no grupo PLATAFORMA', async ({ page }) => {
+test('U2-01 · UC-PLAHUB-01 · a Visão geral do superadmin mostra a plataforma só em números, e Clientes não mostra paciente', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.plataforma.user_id, '/plataforma');
   // O hub se juntou à Visão geral em 2026-12-22: o endereço antigo leva a ela.
@@ -193,10 +193,11 @@ test('U2-01 · UC-PLAHUB-01 · a Visão geral do superadmin mostra a plataforma 
   await expect(page.getByText(/Só números/)).toBeVisible();
   await expect(page.getByText(/Pessoa Fictícia U2/)).toHaveCount(0);
   await expandirSidebar(page);
-  const menu = page.getByRole('complementary');
-  await expect(menu.getByRole('link', { name: 'Plataforma', exact: true })).toHaveCount(0);
-  await menu.locator('a[href$="/superadmin/business"]').click();
-  await expect(page).toHaveURL(/\/superadmin\/business/);
+  await expect(page.getByRole('complementary').getByRole('link', { name: 'Plataforma', exact: true })).toHaveCount(0);
+  // Os itens da PLATAFORMA não montam aqui: o banco desta lane não registra `superadmin_version`, e
+  // registrar ligaria a checagem de pacote em todos os módulos. Quem prova os 7 itens e seus
+  // endereços é `tests/js/sidebar-superadmin-plataforma.test.tsx`.
+  await page.goto('/superadmin/business');
   await expect(page.getByRole('table')).toContainText('Clínica');
   // Nenhum paciente na plataforma.
   await expect(page.getByText(/Pessoa Fictícia U2/)).toHaveCount(0);
