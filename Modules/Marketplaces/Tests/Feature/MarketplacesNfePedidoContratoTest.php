@@ -168,3 +168,56 @@ it('US-MKT-009 · NF-e que não sai fica gravada no pedido: motivo do avaliar, n
     app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
     expect($linha()->falha_etapa)->toBeNull()->and($linha()->falha_motivo)->toBeNull();
 });
+
+it('US-MKT-009 · dois despachos da mesma venda emitem uma nota só (fila única + reserva sob lockForUpdate)', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasColumn('mkt_orders', 'nfe_reservada_em')) {
+        $this->markTestSkipped('Precisa do schema MySQL com as tabelas mkt_* (ADR 0358).');
+    }
+    config(['marketplaces.nfe.automatica' => true, 'marketplaces.nfe.cfop_mesma_uf' => '5102', 'marketplaces.nfe.cfop_outra_uf' => '6102']);
+    $biz = (int) $this->seededTenant()->id;
+    $b99 = (int) $this->seededSupportClientTenant()->id;
+    $loc = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    if ($loc === 0) {
+        $this->markTestSkipped('Tenant 98 sem local de venda no seed.');
+    }
+    DB::table('business_locations')->where('id', $loc)->update(['state' => 'SC']);
+    $user = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $loc, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'transaction_date' => now(), 'total_before_tax' => 10, 'final_total' => 10, 'created_by' => $user,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // SUPERADMIN: fixture da conta e do pedido da 98, com destinatário completo.
+    $conta = ContaVendedor::withoutGlobalScopes()->create(['business_id' => $biz, 'marketplace_id' => $ml->id, 'seller_id_external' => 'nfe-unica']);
+    $pedido = PedidoMarketplace::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'account_id' => $conta->id, 'marketplace_id' => $ml->id, 'order_id_external' => 'NFE-U-'.uniqid(),
+        'transaction_id' => $tx, 'status_external' => 'paid', 'shipping_type' => 'me2',
+        'buyer_external' => ['id' => 1, 'documento' => '12345678909', 'uf' => 'SP', 'destinatario' => ['tax_number' => '12345678909', 'name' => 'Ana Teste', 'state' => 'SP', 'city' => 'Sao Paulo', 'city_code' => '3550308']],
+    ]);
+
+    // (a) Na fila: o segundo despacho da mesma venda é descartado; o de outra venda/empresa não.
+    Queue::fake();
+    EmitirNfeDoPedidoJob::dispatch($biz, $tx);
+    EmitirNfeDoPedidoJob::dispatch($biz, $tx);
+    EmitirNfeDoPedidoJob::dispatch($b99, $tx);
+    Queue::assertPushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $biz && $j->transactionId === $tx);
+    expect(Queue::pushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $biz && $j->transactionId === $tx))->toHaveCount(1)
+        ->and(Queue::pushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $b99))->toHaveCount(1);
+
+    // (b) Dois jobs rodando ao mesmo tempo: o segundo entra enquanto o primeiro está na SEFAZ
+    // (simulado chamando o segundo de dentro da emissão). A reserva o barra: uma emissão só.
+    $nfe = Mockery::mock(\Modules\NfeBrasil\Services\NfeService::class);
+    $nfe->shouldReceive('emitirParaTransaction')->once()->andReturnUsing(function () use ($biz, $tx) {
+        expect(DB::table('mkt_orders')->where('business_id', $biz)->where('transaction_id', $tx)->value('nfe_reservada_em'))->not->toBeNull();
+        app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+
+        return (new \Modules\NfeBrasil\Models\NfeEmissao())->forceFill(['status' => 'autorizada']);
+    });
+    app()->instance(\Modules\NfeBrasil\Services\NfeService::class, $nfe);
+
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+
+    // Terminou: a reserva é liberada (a nota gravada pelo NfeService é que impede a próxima).
+    expect(DB::table('mkt_orders')->where('id', $pedido->id)->value('nfe_reservada_em'))->toBeNull();
+});
