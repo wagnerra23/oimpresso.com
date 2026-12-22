@@ -272,6 +272,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **quero** que a estrutura de arquivos PHP vire nós do KB (`kb:code-scan`) e que os `use` entre classes virem arestas de dependência (`kb:code-graph`),
 **para** o KB saber qual documento fala de qual código sem eu mapear à mão.
 
+**Testado em:** `Modules/KB/Tests/Feature/KbCodeScanTest.php` · `Modules/KB/Tests/Feature/KbCodeGraphTest.php`
+
 **Critérios de aceite:**
 - `kb:code-scan` gera nós `type=reference` lendo o código por AST (`nikic/php-parser`, [ADR 0350](../../decisions/0350-nikic-php-parser-require-direto-doc-gen.md))
 - `kb:code-graph` materializa `kb_edges` "classe usa classe" a partir dos `use`
@@ -283,6 +285,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **Como** Wagner,
 **quero** ser avisado quando um artigo do KB cita um arquivo que foi apagado ou movido no git,
 **para** não manter documentação apontando para código que não existe mais.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php` · `Modules/KB/Tests/Feature/KbDriftPersistenceTest.php`
 
 **Critérios de aceite:**
 - `kb:drift-detector` confere as referências de arquivo dos nós contra o git
@@ -296,6 +300,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **quero** que os nós que chegam sem categoria sejam classificados pelas regras `auto_match` das subcategorias,
 **para** a lista de categorias da tela não ficar com o acervo inteiro em "sem categoria".
 
+**Testado em:** `Modules/KB/Tests/Feature/KbAutoClassifierTest.php`
+
 **Critérios de aceite:**
 - `kb:classify` roda em dry-run por padrão; grava só com a opção explícita
 - Usa as regras `auto_match` de `kb_subcategories`; não inventa categoria
@@ -308,6 +314,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **quero** que o health-check do KB grave uma linha por empresa por dia,
 **para** ver se o acervo, a ponte e a régua doc↔código melhoram ou pioram com o tempo.
 
+**Testado em:** `Modules/KB/Tests/Unit/KbHealthCommandTest.php` · `Modules/KB/Tests/Feature/KbHealthSnapshotTest.php`
+
 **Critérios de aceite:**
 - `kb:health-check` mede corpus, ponte, latência, curadoria e drift sem julgar (ADR 0256)
 - `--snapshot` grava em `kb_health_history`; re-rodar no mesmo dia atualiza a linha (UNIQUE empresa + dia)
@@ -318,6 +326,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **Como** Wagner,
 **quero** ver num grafo como memória, skills, políticas e tools se ligam,
 **para** entender a governança do sistema sem abrir dezenas de arquivos.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php`
 
 **Critérios de aceite:**
 - Rota `ads.admin.graph.index` (`/ads/admin/graph`), registrada na Forja e servida pelo `Admin/GraphController` do KB
@@ -330,6 +340,8 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 **Como** dono da empresa,
 **quero** ver e corrigir o que a Jana lembra (`/ia/memoria`) e de onde vem o número de uma meta (`/ia/metas/{id}/fonte`),
 **para** confiar na resposta da Jana.
+
+**Testado em:** `Modules/Jana/Tests/Feature/Http/MemoriaPermissaoTest.php` · `Modules/Jana/Tests/Feature/FontesControllerCrossTenantTest.php`
 
 **Critérios de aceite:**
 - As rotas `jana.memoria.*` e `jana.fontes.*` (prefixo `/ia`) ficam em `Modules/Jana/Http/routes.php`, mas os controllers são do KB (movidos na Fase 3.7)
