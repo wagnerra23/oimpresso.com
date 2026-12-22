@@ -2325,7 +2325,7 @@ Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinet
 
 ### US-COPI-154 · A chave do Claude de um cliente só enxerga a empresa dele
 
-> owner: claude · priority: p0 · estimate: 4h · status: review · type: story
+> owner: claude · priority: p0 · estimate: 4h · type: story
 
 **Implementado em:** `Modules/Jana/Services/Mcp/EquipeDaPlataforma.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` · `Modules/Jana/Http/Middleware/McpAuthMiddleware.php`
 
@@ -2342,7 +2342,7 @@ Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude ao sistema.
 
 ### US-COPI-155 · Conectar meu Claude: o dono liga e desliga sozinho
 
-> owner: claude · priority: p1 · estimate: 6h · status: review · type: story
+> owner: claude · priority: p1 · estimate: 6h · type: story
 
 **Implementado em:** `Modules/Jana/Http/Controllers/ConectarClaudeController.php` · `resources/js/Pages/Jana/ConectarClaude.tsx` · `Modules/Jana/Services/Mcp/PacoteClaudeDesktop.php`
 
