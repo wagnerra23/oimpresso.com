@@ -403,7 +403,8 @@ class ServiceOrderController extends Controller
             'dvi_done'          => $dviDone,
             'dvi_total'         => $dviTotal,
             'dvi_critico'       => $dviCritico,
-            'valor'             => (float) $order->total_items,
+            // Mesma soma do accessor total_items, sobre os itens já carregados (sem consulta por OS).
+            'valor'             => round((float) $order->items->sum('valor_total'), 2),
             // box + mechanic_id alimentam o re-pivot client-side do quadro (menu Visão:
             // Foco Box/Mecânico) e a capacidade "x/y boxes" — Onda 1 paridade Cowork.
             'box'               => is_string($boxLabel) && $boxLabel !== '' ? $boxLabel : null,

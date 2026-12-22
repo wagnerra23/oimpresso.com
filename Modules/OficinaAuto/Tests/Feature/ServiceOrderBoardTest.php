@@ -549,6 +549,17 @@ it('15. Pátio — mais OS no quadro não faz mais consultas', function () {
     }
 
     expect($consultas())->toBe($com3);
+
+    // O valor do card sai dos itens já carregados e tem de bater com a soma feita no banco.
+    $os = boardOs(BIZ_BOARD, PLATE_PREFIX . '130', $stages['recepcao']->id);
+    boardItem($os, 0.10);
+    boardItem($os, 0.20);
+    boardItem($os, 1234.56);
+    $apagado = ServiceOrderItem::withoutGlobalScopes()->where('service_order_id', $os->id)->where('valor_unitario', 0.20)->first(); // SUPERADMIN: fixture
+    $apagado->delete();
+    $valor = boardCard(invokeBoard(), 'recepcao', $os->id)['valor'];
+    expect($valor)->toEqual(1234.66);
+    expect($valor)->toEqual($os->fresh()->total_items);
 })->after(fn () => boardCleanup());
 
 /**
