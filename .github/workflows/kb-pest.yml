@@ -249,6 +249,7 @@ jobs:
             Modules/KB/Tests/Feature/KbRagDegradacaoSinalTest.php \
             Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php \
             Modules/KB/Tests/Feature/KbRagasEvalTest.php \
+            Modules/KB/Tests/Feature/KbValidacaoPorEmpresaTest.php \
             Modules/KB/Tests/Feature/MultiTenantTraitTest.php \
             Modules/KB/Tests/Feature/Wave26KbScaffoldTest.php \
             Modules/KB/Tests/Feature/Wave26KbSmokeTest.php \
