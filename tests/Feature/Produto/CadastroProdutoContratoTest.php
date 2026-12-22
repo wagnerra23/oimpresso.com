@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06 (Create.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-PCAD-01, UC-PCAD-04, UC-PCAD-06, UC-PCAD-36 (Create.casos.md) - G-2 rastreabilidade caso-teste.
 // UC-PCAD-02/03 removidos (gaps de paridade, não bugs) · UC-PCAD-05 no backlog (achado Tier 0, US própria) — correção [F] 2026-07-17.
 
 use App\User;
@@ -174,6 +174,49 @@ it('UC-PCAD-04 · custo fracionário com ponto NÃO infla ×100k', function () {
     expect($variacao)->not->toBeNull('Produto single nasceu SEM variação.');
     expect((float) $variacao->default_purchase_price)
         ->toBeLessThan(1000.0, 'Custo 204.99605 virou ordem de grandeza maior — é o ×100k de 2026-06-05.');
+});
+
+// =============================================================================
+// UC-PCAD-36 — número mal formado no preço é recusado, não gravado pela metade
+//   O `num_uf` lê "12,3,4" como 12 e "1,234.56" como 1,23456, sem avisar. O store() passa a
+//   recusar antes de gravar. Os valores esperados do controle foram conferidos à mão.
+// =============================================================================
+
+it('UC-PCAD-36 · preço de venda 12,3,4 é recusado e o produto não nasce', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '10,00', 'single_dsp' => '12,3,4']);
+
+    $this->post('/products', $payload)->assertSessionHasErrors('single_dsp');
+
+    expect(produtoPorNome($payload['name'], $bizId))->toBeNull('Gravou o produto com o preço 12,3,4 (o num_uf lê 12).');
+});
+
+it('UC-PCAD-36 · custo 1,234.56 é recusado e o produto não nasce', function () {
+    $bizId = (int) $this->business->id;
+    $payload = postProdutoMinimo($bizId, ['single_dpp' => '1,234.56', 'single_dsp' => '20,00']);
+
+    $this->post('/products', $payload)->assertSessionHasErrors('single_dpp');
+
+    expect(produtoPorNome($payload['name'], $bizId))->toBeNull('Gravou o produto com o custo 1,234.56 (o num_uf lê 1,23456).');
+});
+
+it('UC-PCAD-36 · controle: formatos que a tela e o Blade mandam continuam gravando o valor certo', function () {
+    $bizId = (int) $this->business->id;
+    // À mão: "1.234,56" = 1234,56 · "R$ 2.500,80" = 2500,80 · ",5" = 0,5 (alerta de estoque).
+    $payload = postProdutoMinimo($bizId, [
+        'single_dpp' => '1.234,56',
+        'single_dsp' => 'R$ 2.500,80',
+        'alert_quantity' => ',5',
+    ]);
+
+    $this->post('/products', $payload)->assertSessionHasNoErrors();
+
+    $produto = produtoPorNome($payload['name'], $bizId);
+    expect($produto)->not->toBeNull('O produto com números válidos não nasceu.');
+    $variacao = variacaoDoProduto((int) $produto->id);
+    expect((float) $variacao->default_purchase_price)->toEqualWithDelta(1234.56, 0.001);
+    expect((float) $variacao->default_sell_price)->toEqualWithDelta(2500.80, 0.001);
+    expect((float) $produto->alert_quantity)->toEqualWithDelta(0.5, 0.001);
 });
 
 // =============================================================================

@@ -324,3 +324,25 @@ it('UC-PEDIT-04 · custo fracionário com ponto NÃO infla ×100k no update', fu
         . 'agora pelo endpoint de EDIÇÃO. Correção é decisão [W], não deste teste.'
     );
 });
+
+// UC-PCAD-36 no Editar: o mesmo número mal formado é recusado e o preço gravado não muda.
+it('UC-PCAD-36 · editar com preço 12,3,4 é recusado e o preço gravado fica como estava', function () {
+    $bizId = (int) $this->business->id;
+    $p = EstoqueFixture::singleProduct($bizId);
+    $produto = \App\Product::findOrFail($p->productId);
+    $antes = \Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_sell_price');
+
+    $payload = peditPayloadBase($produto, [
+        'single_variation_id' => $p->variationId(0),
+        'single_dpp' => '10,00',
+        'single_dpp_inc_tax' => '10,00',
+        'profit_percent' => '0',
+        'single_dsp' => '12,3,4',
+        'single_dsp_inc_tax' => '12,3,4',
+    ]);
+    $this->put("/products/{$p->productId}", $payload)->assertSessionHasErrors('single_dsp');
+
+    expect(\App\Product::findOrFail($p->productId)->name)->toBe($produto->name, 'O editar gravou mesmo com o preço recusado.');
+    expect(\Illuminate\Support\Facades\DB::table('variations')->where('id', $p->variationId(0))->value('default_sell_price'))
+        ->toEqual($antes, 'O preço de venda mudou depois de um envio recusado.');
+});

@@ -66,6 +66,7 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
+| UC-PCAD-36 | Número mal formado no preço ou no alerta de estoque ("12,3,4", "1,234.56") é recusado com mensagem no campo, em vez de gravado pela metade; os formatos que a tela e o Blade mandam seguem gravando o valor certo | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-04` | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest, lane Estoque · MySQL) | 🧪 escrito; aguarda a lane |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -321,6 +322,16 @@ last_run_ci: "PR de 2026-11-25 (cabeçalho fixo com o fundo da página, bg-page-
 >
 > Enquanto não decide, o `UC-PCAD-04` defende o que **é** testável (o endpoint parseia pt-BR sem
 > inflar) e este § guarda o que **não é**. Não é esquecimento; é a fila.
+
+---
+
+## UC-PCAD-36 · Número mal formado no preço é recusado · `must`
+- **Persona:** quem digita ou cola o preço errado, como "12,3,4". Antes o servidor gravava 12 sem avisar; agora o campo volta com "O preço de venda não é um número válido. Use vírgula para os centavos, como 12,34."
+- **Aceite:** Dado o Novo ou o Editar produto · Quando chega `single_dsp = "12,3,4"` (ou `single_dpp = "1,234.56"`) · Então o salvar é recusado com o erro no campo e nada é gravado · E "1.234,56", "1234,56", "50.0000", "204.99605", "R$ 2.500,80", ",5" e vazio continuam valendo como antes.
+- **Teste:** `CadastroProdutoContratoTest` (3 casos: dois recusados e o controle com valores conferidos à mão) e `ProdutoEditContratoTest` (o preço gravado não muda).
+- **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (preços e alerta de estoque do produto). O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
+- **Fica para decisão do [W]:** número negativo (o "-5,00" continua aceito) e o arredondamento do meio centavo.
+- **Status: 🧪** — aguarda a lane `PHP / Pest (Estoque · MySQL)`.
 
 ---
 

@@ -2732,6 +2732,57 @@ class ProductController extends Controller
     }
 
     /**
+     * Preços e alerta de estoque que o store() e o update() passam ao `num_uf`.
+     *
+     * @var array<string, string>
+     */
+    protected const NUMEROS_DO_PRODUTO = [
+        'single_dpp' => 'preço de compra',
+        'single_dpp_inc_tax' => 'preço de compra com imposto',
+        'profit_percent' => '% de lucro',
+        'single_dsp' => 'preço de venda',
+        'single_dsp_inc_tax' => 'preço de venda com imposto',
+        'item_level_purchase_price_total' => 'preço de compra',
+        'purchase_price_inc_tax' => 'preço de compra com imposto',
+        'selling_price' => 'preço de venda',
+        'selling_price_inc_tax' => 'preço de venda com imposto',
+        'alert_quantity' => 'alerta de estoque',
+    ];
+
+    /**
+     * UC-PCAD-36: recusa número mal formado nos preços e no alerta de estoque, em vez de gravar só
+     * um pedaço dele. O `num_uf` lê "12,3,4" como 12 e "1,234.56" como 1,23456 sem avisar.
+     *
+     * Aceita o que a tela e o Blade mandam: vírgula decimal com ou sem milhar ("1.234,56", "1234,56"),
+     * ponto decimal ("50.0000", "204.99605"), inteiro, "R$" e espaços na frente, e o número do JSON.
+     * Vazio não valida, como antes. O sinal de menos continua aceito: recusar negativo é outra regra,
+     * ainda sem decisão. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     */
+    protected function recusarNumeroMalFormado(Request $request): void
+    {
+        $erros = [];
+        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
+            $valor = $request->input($campo);
+            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor)) {
+                continue;
+            }
+            $texto = preg_replace('/^R\$|\s+/u', '', trim((string) $valor));
+            if ($texto === '') {
+                continue;
+            }
+            $ptBr = '/^-?(\d{1,3}(\.\d{3})+|\d+)?(,\d*)?$/';
+            $pontoDecimal = '/^-?\d*\.\d+$/';
+            $temDigito = preg_match('/\d/', $texto) === 1;
+            if (! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto))) {
+                $erros[$campo] = "O {$rotulo} não é um número válido. Use vírgula para os centavos, como 12,34.";
+            }
+        }
+        if ($erros !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
      * O que o store() e o update() gravam da política de preço. A margem alvo só fica com a política
      * `margem`; nas outras volta a nula, porque a tela nem mostra o campo.
      *
@@ -2816,6 +2867,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, (int) $uc_pcad_05_bid);
         $this->validarPoliticaDePreco($request);
+        $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, (int) $uc_pcad_05_bid);
 
         try {
@@ -3379,6 +3431,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, (int) $business_id, (int) $id);
         $this->validarPoliticaDePreco($request);
+        $this->recusarNumeroMalFormado($request);
         // UC-PCAD-34: só confere o SKU que mudou. Um SKU repetido que já estava gravado não impede
         // de editar o resto do produto.
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
