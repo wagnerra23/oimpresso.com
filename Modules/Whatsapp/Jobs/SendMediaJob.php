@@ -148,7 +148,8 @@ class SendMediaJob implements ShouldQueue
                 $bodyField => $mediaPublicUrl,
                 'Caption' => $message->body ?? null,
                 'FileName' => $message->media_filename ?? null,
-                'Id' => strtoupper(str_replace('-', '', (string) \Illuminate\Support\Str::uuid())),
+                // Derivado da mensagem: o retry leva o mesmo Id e o cliente não recebe duas vezes.
+                'Id' => strtoupper(substr(hash('sha256', "send-media|{$this->businessId}|{$message->id}"), 0, 32)),
             ], fn ($v) => $v !== null && $v !== '');
             $authHeaders = ['Token' => $userToken, 'Content-Type' => 'application/json'];
         } else {

@@ -62,6 +62,26 @@ class WhatsmeowDriver implements DriverInterface
      */
     public const EVENTOS_ASSINADOS = ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut', 'HistorySync'];
 
+    private ?string $idDeEnvio = null;
+
+    /**
+     * Cópia do driver que envia com este Id. Quem tenta de novo passa o MESMO Id, e o WhatsApp
+     * reconhece a repetição em vez de entregar duas vezes. Cópia, porque o driver é singleton.
+     */
+    public function comIdDeEnvio(string $id): static
+    {
+        $copia = clone $this;
+        $copia->idDeEnvio = $id;
+
+        return $copia;
+    }
+
+    /** Formato do Id aceito pelo WhatsApp: hexadecimal maiúsculo, 32 caracteres. */
+    public static function novoIdDeEnvio(): string
+    {
+        return strtoupper(str_replace('-', '', (string) Str::uuid()));
+    }
+
     public function sendTemplate(
         WhatsappBusinessConfig|WhatsappBusinessPhone $config,
         string $to,
@@ -107,7 +127,7 @@ class WhatsmeowDriver implements DriverInterface
             ->post('/chat/send/text', [
                 'Phone' => $this->normalizePhone($to),
                 'Body' => $body,
-                'Id' => strtoupper(str_replace('-', '', (string) Str::uuid())),
+                'Id' => $this->idDeEnvio ?? self::novoIdDeEnvio(),
             ]);
 
         return $this->mapSendResponse($response);
@@ -153,6 +173,7 @@ class WhatsmeowDriver implements DriverInterface
         $payload = [
             'Phone' => $this->normalizePhone($to),
             $bodyField => $mediaUrl,
+            'Id' => $this->idDeEnvio ?? self::novoIdDeEnvio(),
         ];
 
         if ($caption !== null && in_array($type, ['image', 'document', 'pdf'], true)) {
@@ -572,6 +593,8 @@ class WhatsmeowDriver implements DriverInterface
         if ($response->successful()) {
             $messageId = $response->json('Id')
                 ?? $response->json('Data.Id')
+                ?? $response->json('data.Id') // envelope real do WuzAPI: {code, data: {...}, success}
+                ?? $this->idDeEnvio
                 ?? Str::uuid()->toString();
 
             return WhatsappSendResult::ok((string) $messageId);
