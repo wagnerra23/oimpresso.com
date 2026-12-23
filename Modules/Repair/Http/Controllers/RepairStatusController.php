@@ -23,6 +23,11 @@ class RepairStatusController extends Controller
      */
     protected $moduleUtil;
 
+    protected RepairUtil $repairUtil;
+
+    /** Cor sugerida para um status novo. Sai daqui, e não da tela: é dado do status, não estilo. */
+    private const COR_PADRAO = '#2563eb';
+
     /**
      * Constructor
      *
@@ -128,7 +133,7 @@ class RepairStatusController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return Response
+     * @return \Illuminate\View\View|\Inertia\Response
      */
     public function create()
     {
@@ -196,7 +201,7 @@ class RepairStatusController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @return Response
+     * @return \Illuminate\View\View|\Inertia\Response|void
      */
     public function edit($id)
     {
@@ -313,6 +318,7 @@ class RepairStatusController extends Controller
                 ->where('status_id', $status->id)
                 ->count()),
             'tags' => array_values($tags['tags'] ?? []),
+            'cor_padrao' => self::COR_PADRAO,
         ];
     }
 }
