@@ -32,6 +32,8 @@ class RegisterUserRequest extends FormRequest
             'email' => ['required', 'unique:users'],
             'user_type' => ['required'],
             'role' => ['exclude_unless:user_type,user', 'required', 'integer', $this->papelPermitido()],
+            'location_permissions' => [$this->daEmpresa('business_locations', 'Filial não encontrada nesta empresa.')],
+            'selected_contact_ids' => [$this->daEmpresa('contacts', 'Contato não encontrado nesta empresa.')],
         ];
     }
 
@@ -42,6 +44,16 @@ class RegisterUserRequest extends FormRequest
             'role.integer' => 'Papel inválido.',
             'role.exists' => 'Papel não encontrado nesta empresa.',
         ];
+    }
+
+    /** Tier 0 (ADR 0093): a mesma conferência do createUser, aqui para responder 422 com o campo. */
+    private function daEmpresa(string $tabela, string $mensagem): \Closure
+    {
+        return function (string $campo, mixed $ids, \Closure $fail) use ($tabela, $mensagem): void {
+            if (app(\App\Utils\Util::class)->temIdDeFora((int) Auth::user()?->business_id, $tabela, $ids)) {
+                $fail($mensagem);
+            }
+        };
     }
 
     /**

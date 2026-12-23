@@ -125,6 +125,29 @@ test('Tier 0 store/update — contato de outra empresa não entra nos contatos p
     expect($u->contactAccess()->pluck('contacts.id')->all())->toBe([]);
 });
 
+test('Tier 0 store/update — filial de outra empresa é recusada e nada é gravado', function () {
+    $minha = \Tests\Support\EstoqueFixture::locationId($this->business->id, '-USR');
+    $alheia = \Tests\Support\EstoqueFixture::locationId($this->outro->id, '-USR');
+    foreach ([...DB::table('business_locations')->where('business_id', $this->business->id)->pluck('id'), $alheia] as $loc) {
+        Permission::findOrCreate('location.'.$loc, 'web');
+    }
+    $papel = usrtPapel($this->business->id);
+    $dados = usrtPayload($papel->id, ['location_permissions' => ['location.'.$alheia]]);
+
+    $this->post('/users', $dados)->assertNotFound();
+    expect(\App\User::where('first_name', $dados['first_name'])->exists())->toBeFalse();
+
+    // Contraprova: com a filial própria o mesmo corpo grava.
+    $this->post('/users', ['location_permissions' => ['location.'.$minha]] + $dados)->assertSessionHas('status.success', 1);
+    $u = \App\User::where('first_name', $dados['first_name'])->firstOrFail();
+    expect($u->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$minha]);
+
+    $this->put("/users/{$u->id}", ['first_name' => 'Trocado', 'location_permissions' => ['location.'.$alheia]])->assertNotFound();
+    $u = \App\User::findOrFail($u->id);
+    expect($u->first_name)->toBe($dados['first_name']);
+    expect($u->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$minha]);
+});
+
 test('Tier 0 show — usuário de outra empresa responde 404', function () {
     $alheio = \App\User::factory()->create(['business_id' => $this->outro->id]);
 
