@@ -5,7 +5,7 @@ irmaos: Empresas.charter.md (lei) · Empresas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11). Cada associação na sua empresa isola o prontuário; sem papel de rede (ADR 0469), só a plataforma vincula a empresa e só ela vê os números de todas.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-22"
 related_us: [US-ASSOC-006, US-ASSOC-026]
 ---
 

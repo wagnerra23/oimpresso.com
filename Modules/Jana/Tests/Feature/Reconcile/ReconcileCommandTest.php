@@ -381,16 +381,36 @@ it('tolera FQCN inexistente na config (class_exists-guard) sem derrubar o loop',
         ->and($report[0]['name'])->toBe('index');
 });
 
-it('config vazia LEGÍTIMA (sem --only) → exit 0 e nenhum reconciler rodado', function () {
-    // Contraponto ao caso typo: config vazia SEM --only é "nada registrado, nada a
-    // fazer" = SUCCESS honesto. O fix preserva isso — só o --only-não-casou virou
-    // FAILURE; a ausência de reconcilers continua SUCCESS.
+it('config vazia (sem --only) no modo report → exit 0 e nenhum reconciler rodado', function () {
+    // Contraponto ao caso typo: config vazia SEM --only e SEM --check é "nada
+    // registrado, nada a fazer" = SUCCESS honesto.
+    config(['copiloto.reconcilers' => []]);
+
+    $exit = Artisan::call('jana:reconcile');
+
+    expect($exit)->toBe(0);
+    expect(FakeReconcilerState::$lastOpts)->toBe([]);
+});
+
+it('config vazia + --check → exit 1: gate que não rodou reconciler não mediu nada', function () {
+    // Até 2026-12-22 este caso saía 0 (o teste afirmava isso). Com o comando agendado
+    // como medidor (auditoria Jana L5), config vazia ou reconcilers todos sem classe
+    // fariam o gate sair verde sem medir. Agora é falha visível.
     config(['copiloto.reconcilers' => []]);
 
     $exit = Artisan::call('jana:reconcile', ['--check' => true]);
 
-    expect($exit)->toBe(0);
+    expect($exit)->toBe(1);
     expect(FakeReconcilerState::$lastOpts)->toBe([]);
+    expect(Artisan::output())->toContain('nada foi medido');
+});
+
+it('--check com FQCN que não existe (único da lista) → exit 1, não verde vazio', function () {
+    config(['copiloto.reconcilers' => ['Modules\\Jana\\Services\\Reconcile\\Reconcilers\\NaoExisteL5Reconciler']]);
+
+    $exit = Artisan::call('jana:reconcile', ['--check' => true]);
+
+    expect($exit)->toBe(1);
 });
 
 it('config vazia + --only → exit 1 (não há nome pra casar; lista disponíveis = nenhum)', function () {
