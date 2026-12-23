@@ -15,10 +15,15 @@
  * Uso: php scripts/deploy/envio-teste-numero-do-dono.php · Tier 0: a empresa está escrita aqui (1).
  */
 
+use App\Scopes\ScopeByBusiness;
 use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\Pessoa\CelularDoContato;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Modules\Whatsapp\Entities\Channel;
+use Modules\Whatsapp\Entities\Conversation;
+use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Jobs\DespacharMensagemDoSistemaJob;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
@@ -75,10 +80,27 @@ if ($celular === null) {
     $termina('nenhum cadastro do Wagner na empresa 1 tem o número que ele deu');
 }
 
-$canal = app(NotificadorClienteWhatsapp::class)->canalDeSaida(EMPRESA);
-$saida['canal'] = $canal === null ? null : ['id' => (int) $canal->id, 'tipo' => (string) $canal->type, 'saude' => (string) $canal->channel_health];
-if ($canal === null) {
-    $termina('a empresa 1 não tem canal de WhatsApp de saída no ar');
+// Quem manda: as conexões que o [W] disse que estão ligadas (Suporte, depois Jana; 23/12, 11h48). O
+// aviso de verdade usa o canal de saída padrão; o teste de 23/12, 13h57, mostrou que a empresa 1 não
+// tem um, então nenhum aviso automático dela sai hoje. Aqui nada disso muda: o canal é só do teste.
+$saida['canal_de_saida_padrao'] = app(NotificadorClienteWhatsapp::class)->canalDeSaida(EMPRESA)?->id;
+$ordem = fn (Channel $c): array => [
+    (int) ($c->status !== 'active' || in_array($c->channel_health, ['disconnected', 'banned'], true)),
+    (int) (stripos((string) $c->label, 'suporte') === false),
+    (int) $c->id,
+];
+// SUPERADMIN: script sem sessão; filtro explícito por business_id (ADR 0093).
+$canais = Channel::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', EMPRESA)
+    ->whereIn('type', [Channel::TYPE_WHATSAPP_WHATSMEOW, Channel::TYPE_WHATSAPP_BAILEYS])->get();
+$saida['canais'] = $canais->map(fn (Channel $c) => [
+    'id' => (int) $c->id, 'tipo' => (string) $c->type, 'status' => (string) $c->status, 'saude' => (string) $c->channel_health,
+    'suporte' => stripos((string) $c->label, 'suporte') !== false, 'jana' => stripos((string) $c->label, 'jana') !== false,
+    'saida_padrao' => (bool) $c->handles_outbound_default,
+])->values()->all();
+$canais = $canais->filter(fn (Channel $c) => preg_match('/suporte|jana/i', (string) $c->label) === 1)
+    ->sort(fn (Channel $x, Channel $y) => $ordem($x) <=> $ordem($y))->values();
+if ($canais->isEmpty()) {
+    $termina('a empresa 1 não tem conexão de WhatsApp Suporte nem Jana');
 }
 // O destino não pode ser um dos nossos canais: Suporte e Jana responderiam um ao outro sem parar.
 foreach (DB::table('channels')->pluck('display_identifier') as $nosso) {
@@ -100,7 +122,8 @@ if (in_array(false, $prova, true)) {
     $termina('a trava não se comportou como esperado');
 }
 
-if (! Cache::add('envio-teste-numero-do-dono:'.now('America/Sao_Paulo')->toDateString(), true, now()->addDay())) {
+$jaSaiu = 'envio-teste-numero-do-dono:'.now('America/Sao_Paulo')->toDateString();
+if (Cache::has($jaSaiu)) {
     $termina('o teste de hoje já saiu');
 }
 
@@ -117,25 +140,50 @@ $avisos = [
     'pesquisa' => "Como voce avalia este atendimento? Responda com um numero de 1 a 5.\n\n1 = Ruim\n2 = Regular\n3 = Bom\n4 = Otimo\n5 = Excelente",
 ];
 $total = count($avisos);
+$numero = NotificadorClienteWhatsapp::numeroE164($celular);
+
+/** Grava e manda na hora, pelo mesmo job dos avisos automáticos. Devolve como a mensagem terminou. */
+$manda = function (Channel $canal, string $texto) use ($numero): Message {
+    $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)->firstOrCreate(
+        ['business_id' => EMPRESA, 'channel_id' => $canal->id, 'customer_external_id' => $numero],
+        ['contact_name' => 'Teste de envio', 'status' => 'open', 'last_message_at' => now()],
+    );
+    $mensagem = Message::query()->create([
+        'business_id' => EMPRESA, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND,
+        'provider' => $canal->type, 'type' => 'text', 'body' => $texto, 'status' => 'queued',
+        'sender_kind' => 'system', 'is_internal_note' => false,
+    ]);
+    DespacharMensagemDoSistemaJob::dispatchSync(EMPRESA, (int) $mensagem->id);
+
+    // SUPERADMIN: idem.
+    return Message::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', EMPRESA)->findOrFail($mensagem->id);
+};
+
 $n = 0;
+$canal = null;
 $saida['mensagens'] = [];
 foreach ($avisos as $tipo => $texto) {
     $n++;
     if (! $trava->permite($celular, 'teste.'.$tipo)) {
         $termina('barrado no meio do teste');
     }
-    $r = app(NotificadorClienteWhatsapp::class)->notificarNumero(EMPRESA, $celular, 'Teste de envio', "[TESTE {$n} de {$total}] {$texto}", null, 'Teste de envio');
-    $saida['mensagens'][$tipo] = $r->value;
-    $saida['enviou'] += $r->enviado() ? 1 : 0;
+    // A primeira escolhe a conexão: se a Suporte recusar, tenta a Jana. As outras seguem na que mandou.
+    foreach ($canal === null ? $canais : [$canal] as $c) {
+        $m = $manda($c, "[TESTE {$n} de {$total}] {$texto}");
+        $foi = $m->status !== 'failed' && $m->status !== 'queued';
+        // Motivo sem sequência de 4 algarismos ou mais: a resposta do servidor pode citar o número.
+        $saida['mensagens'][$tipo][] = ['canal' => (int) $c->id, 'situacao' => (string) $m->status]
+            + ($foi ? [] : ['motivo' => mb_substr((string) preg_replace('/\d{4,}/', '#', (string) $m->failed_reason), 0, 160)]);
+        if ($foi) {
+            $canal = $c;
+            $saida['enviou']++;
+            Cache::put($jaSaiu, true, now()->addDay());
+            break;
+        }
+    }
+    if ($canal === null) {
+        $termina('nenhuma das conexões mandou');
+    }
     sleep(3);
 }
-
-// O envio é da fila, que roda de minuto em minuto: espera até 4 min e lê como cada uma terminou.
-$situacoes = fn () => DB::table('messages')->where('business_id', EMPRESA)->where('direction', 'outbound')
-    ->where('created_at', '>=', now()->subMinutes(15))->where('body', 'like', '[TESTE % de '.$total.'] %')
-    ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all();
-for ($i = 0; $i < 16 && isset(($s = $situacoes())['queued']); $i++) {
-    sleep(15);
-}
-$saida['situacao_final'] = $situacoes();
-$termina($saida['enviou'] === $total ? null : 'nem todas entraram na fila');
+$termina($saida['enviou'] === $total ? null : 'nem todas saíram');

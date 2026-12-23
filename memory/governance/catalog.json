@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1469,
-    "edges": 1999,
+    "nodes": 1470,
+    "edges": 2000,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 902,
+      "component": 903,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 911,
+      "hasComponent": 912,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -7171,6 +7171,13 @@
       "desc": "adapta boleto → layout CNAB (ponte pro contrato do módulo)"
     },
     {
+      "id": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Cnab/CnabRetornoLeitura",
+      "desc": "regra de leitura do retorno, compartilhada entre a prévia da tela e o processador"
+    },
+    {
       "id": "component:PaymentGateway/Services/Cnab/Drivers/*",
       "type": "component",
       "module": "PaymentGateway",
@@ -7252,7 +7259,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Settings/PaymentGatewaysCnabRetornoController",
-      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + histórico processamento, Onda 4f.0)"
+      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + prévia + histórico, Onda 4f.0) e POST …/cnab-retorno/{upload}/confirmar (aplica o arquivo depois da prévia)"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysController",
@@ -21435,6 +21442,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Cnab/CnabBoletoAdapter",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
       "type": "hasComponent",
       "source": "contains"
     },

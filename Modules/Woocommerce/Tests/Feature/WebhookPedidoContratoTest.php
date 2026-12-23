@@ -279,6 +279,32 @@ test('pedido excluído que nunca virou venda é ignorado sem erro', function () 
     expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
 });
 
+test('o mesmo pedido entregue de novo, e cruzado com o sync, termina com uma venda e uma baixa', function () {
+    $a = wooWhProduto($this->b98, $this->loc98, 10, random_int(300000, 399999));
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id, [wooWhLinha($a, 3, '30.00')], 'completed', '30.00');
+    $assinatura = wooWhAssinar(json_encode($pedido), $this->segredo98);
+
+    // Reentrega do webhook (a loja reenvia depois de timeout) e o cron syncOrders cruzando.
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    $empresa = \App\Business::findOrFail($this->b98);
+    $resultado = app(\Modules\Woocommerce\Utils\WoocommerceUtil::class)->createNewSaleFromOrder(
+        $this->b98, $empresa->owner_id, json_decode(json_encode($pedido)),
+        ['id' => $this->b98, 'accounting_method' => $empresa->accounting_method, 'location_id' => $this->loc98, 'business' => $empresa],
+    );
+
+    expect($resultado)->toBeTrue();
+    $vendas = DB::table('transactions')->where('woocommerce_order_id', $id)->pluck('id');
+    expect($vendas)->toHaveCount(1);
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $vendas[0])->sum('quantity'))->toEqual(3);
+    // Caminho 1: estoque do local lido do banco. Conta à mão: 10 - 3 (uma baixa, não duas).
+    expect(wooWhEstoque($a, $this->loc98))->toBe(7.0);
+    // Caminho 2: o mapeamento compra×venda (FIFO) consumiu 3 da compra inicial, não 6.
+    expect((float) DB::table('purchase_lines')->where('variation_id', $a['variacao'])->value('quantity_sold'))->toBe(3.0);
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $a['produto']))->toBe('7.00');
+});
+
 /** Corpo cru (pode nem ser JSON), assinado com o segredo do evento. */
 function wooWhPostCru($teste, string $evento, $biz, string $corpo, string $segredo): \Illuminate\Testing\TestResponse
 {
@@ -322,4 +348,25 @@ test('aviso de exclusão sem id do pedido não mexe em venda comum da empresa', 
     'id nulo' => ['{"id":null}'],
     'id zero' => ['{"id":0}'],
     'corpo que não é JSON' => ['isto nao e json'],
+]);
+
+test('pedido criado sem id não grava venda nem log e não confunde com venda comum', function (string $corpo) {
+    // Venda comum (balcão), final, com woocommerce_order_id nulo: a busca de "já existe" não pode achá-la.
+    $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
+    DB::table('transactions')->insert([
+        'business_id' => $this->b98, 'location_id' => $this->loc98, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'paid', 'transaction_date' => now(), 'created_by' => $user, 'final_total' => 0,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $antes = wooWhStatusDaEmpresa($this->b98);
+    $logs = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+
+    $r = wooWhPostCru($this, 'order-created', $this->b98, $corpo, $this->segredo98);
+
+    $r->assertOk();
+    expect(wooWhStatusDaEmpresa($this->b98))->toBe($antes);
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
+})->with([
+    'id nulo' => ['{"id":null,"number":"9"}'],
+    'sem o campo id' => ['{"number":"9"}'],
 ]);
