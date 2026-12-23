@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 71 |
+| US no SPEC | 68 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 10 |
-| Telas com `casos.md` | 10 |
-| UC declarados | 209 |
-| UC com teste que os cita | 207 |
+| Telas (.tsx) | 8 |
+| Telas com `casos.md` | 8 |
+| UC declarados | 199 |
+| UC com teste que os cita | 197 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -104,9 +104,6 @@ authority: generated
 | US-COPI-147 | `todo` | Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 pro |
 | US-COPI-148 | `todo` | Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memór |
 | US-COPI-151 | `todo` | Jana propõe ação, usuário confirma no cartão, só então grava |
-| US-COPI-154 | `desconhecido` | A chave do Claude de um cliente só enxerga a empresa dele |
-| US-COPI-155 | `desconhecido` | Conectar meu Claude: o dono liga e desliga sozinho |
-| US-COPI-156 | `desconhecido` | Conexões de IA: quem ligou o Claude, uso e corte |
 | US-COPI-153 | `todo` | Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** |
 
 ## UC por status
@@ -136,16 +133,6 @@ authority: generated
 | UC-ALERTA-02 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-03 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-04 | Alertas | 🧪 aguarda veredito da lane |
-| UC-CLAUDE-01 | ConectarClaude | 🧪 aguarda veredito da lane |
-| UC-CLAUDE-02 | ConectarClaude | 🧪 aguarda veredito da lane |
-| UC-CLAUDE-03 | ConectarClaude | 🧪 aguarda veredito da lane |
-| UC-CLAUDE-04 | ConectarClaude | 🧪 aguarda veredito da lane |
-| UC-CLAUDE-05 | ConectarClaude | 🧪 aguarda veredito da lane |
-| UC-CONIA-01 | ConexoesIa | 🧪 aguarda veredito da lane |
-| UC-CONIA-02 | ConexoesIa | 🧪 aguarda veredito da lane |
-| UC-CONIA-03 | ConexoesIa | 🧪 aguarda veredito da lane |
-| UC-CONIA-04 | ConexoesIa | 🧪 aguarda veredito da lane |
-| UC-CONIA-05 | ConexoesIa | 🧪 aguarda veredito da lane |
 | UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
