@@ -399,6 +399,8 @@ it('trava ligada · o lembrete das 8h da venda vencida não sai, fica registrado
     DB::beginTransaction();
     try {
         \Illuminate\Support\Facades\Notification::fake();
+        // Sem servidor de e-mail na empresa, a CustomerNotification falha antes de mandar.
+        DB::table('business')->where('id', $this->business->id)->update(['email_settings' => json_encode($this->emailSettings)]);
         NotificationTemplate::where('business_id', $this->business->id)->where('template_for', 'payment_reminder')->delete();
         NotificationTemplate::create([
             'business_id' => $this->business->id, 'template_for' => 'payment_reminder', 'subject' => 'Lembrete', 'email_body' => 'Sua compra venceu.',
