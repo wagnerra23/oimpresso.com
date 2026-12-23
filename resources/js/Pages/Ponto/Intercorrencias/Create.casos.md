@@ -35,6 +35,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 | UC-INTCRE-02 | A lista de colaboradores traz só os do meu empregador | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `IntercorrenciaContratoTest` | ✅ verde na lane |
 | UC-INTCRE-03 | A tela não promete enviar ao RH ao salvar | should | charter Anti-hooks + US-PONTO-003 | `IntercorrenciaContratoTest` | 🧪 sem veredito |
 | UC-INTCRE-04 | O comprovante anexado vai para disco privado, só quem aprova baixa, e nada dele vai a log | must `[T0]` | `D-INTERC-ANEXO` ([W] 2026-09-14) + charter Non-Goals + LGPD Art. 11 + ADR 0093 | `IntercorrenciaContratoTest` | 🧪 sem veredito |
+| UC-INTCRE-06 | Registrar ou editar intercorrência com colaborador de outro empregador é recusado | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `IntercorrenciaContratoTest` | ⬜ contrato nasce no PR do lote 0.1 |
 
 **[BACKLOG]:**
 
@@ -45,14 +46,9 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
   decide** — o estado só muda por ação humana (SDD §5.3 F4). Vira UC quando houver um contrato
   escrito sobre o que a sugestão pode e não pode fazer; hoje afirmar isso em teste seria derivar
   do código.
-- `[BACKLOG]` **Validação sem escopo de tenant:** `IntercorrenciaRequest` valida
-  `colaborador_config_id` com `exists:ponto_colaborador_config,id` — **sem** `where business_id`.
-  Em tese permite anexar intercorrência a colaborador de outro empregador. **Não virou UC porque
-  não consegui exercer o caminho:** o `store()` não chega a gravar (ver UC-INTCRE-01), então o
-  teste não distinguiria "barrou por tenant" de "quebrou antes". Vira UC quando o UC-01 estiver
-  verde — aí o caminho fica observável. Registrado como **hipótese medida na leitura**, não como
-  achado ([§5 2026-07-15](../../../../memory/proibicoes.md)).
-
+- ~~`[BACKLOG]` **Validação sem escopo de tenant**~~ — **RESOLVIDO 2026-12-22**, virou
+  `UC-INTCRE-06`, com teste. O `UC-INTCRE-01` ficou verde, o caminho passou a ser observável, e a
+  auditoria do Ponto mediu o defeito: `exists:ponto_colaborador_config,id` sem `business_id`.
 ---
 
 ## UC-INTCRE-01 · Registrar uma intercorrência cria o rascunho · `must`
@@ -171,6 +167,24 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
   `Modules/Arquivos` cifra) e anexar pelo `Edit`.
 - **Status: 🧪 sem veredito.**
 
+## UC-INTCRE-06 · Registrar ou editar intercorrência com colaborador de outro empregador é recusado · `must` `[T0]`
+
+- **Persona:** o RH de uma empresa. O id do colaborador vem do corpo da requisição; quem monta o
+  POST à mão escolhe qualquer número.
+- **Aceite:** Dado um colaborador de **outro** empregador · Quando envio o registro (POST) ou a
+  edição do meu rascunho (PUT) com o id dele · Então a validação recusa no campo
+  `colaborador_config_id`, nada é gravado no colaborador alheio e o meu rascunho continua no meu
+  colaborador. O mesmo corpo com o **meu** colaborador grava (controle no mesmo caso).
+- **Teste:** `Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php` — `UC-INTCRE-06`.
+- **Contrato:** `CU-PONTO-12` + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Regressão que defende:** a apuração busca intercorrência só pelo colaborador
+  (`ApuracaoService`), e na fila o escopo por empresa não filtra. Uma intercorrência gravada no
+  colaborador alheio entraria na apuração do outro empregador. Defesa em duas camadas:
+  `Rule::exists(...)->where('business_id', <empresa da sessão>)` no `IntercorrenciaRequest`
+  (vale para `store` e `update`) e conferência do par colaborador × empresa no
+  `IntercorrenciaService::criar`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-INTCRE-05 · Depois das 21h, a intercorrência nasce com a data de hoje `[must]`
 - **Persona:** quem registra a falta ou o atestado à noite.
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a tela · Então a data sugerida e a máxima são 20/12 (antes vinha 21/12, que o servidor recusa por ser futura).
@@ -187,4 +201,5 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
   download no `Show` só para quem aprova, rota `GET /ponto/intercorrencias/{id}/anexo`). O veredito
   vem da lane, não desta linha.
 
+- 2026-12-22 · [W+C] lote 0.1 da auditoria do Ponto: nasce `UC-INTCRE-06` (isolamento na validação); o `[BACKLOG]` de validação sem tenant fecha.
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.

@@ -5,6 +5,7 @@ namespace Modules\Ponto\Services;
 use App\Util\OtelHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use App\Support\Privacy\PiiRedactor;
 use Modules\Ponto\Entities\Intercorrencia;
 
@@ -12,6 +13,20 @@ class IntercorrenciaService
 {
     public function criar(array $dados, int $solicitanteId): Intercorrencia
     {
+        // ADR 0093 (Tier 0) — segunda barreira, além do `Rule::exists` do FormRequest: o
+        // Service também é chamado fora da tela, e na fila o global scope não filtra. O
+        // colaborador tem de ser do mesmo empregador que a intercorrência (UC-INTCRE-06).
+        $colaboradorDoEmpregador = DB::table('ponto_colaborador_config')
+            ->where('id', (int) ($dados['colaborador_config_id'] ?? 0))
+            ->where('business_id', (int) ($dados['business_id'] ?? 0))
+            ->whereNull('deleted_at')
+            ->exists();
+        if (! $colaboradorDoEmpregador) {
+            throw ValidationException::withMessages([
+                'colaborador_config_id' => 'Colaborador não encontrado nesta empresa.',
+            ]);
+        }
+
         $dados['codigo'] = $this->gerarCodigo($dados['data']);
         $dados['solicitante_id'] = $solicitanteId;
         $dados['estado'] = Intercorrencia::ESTADO_RASCUNHO;

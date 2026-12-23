@@ -431,6 +431,7 @@ jobs:
             Modules/Ponto/Tests/Feature/PresencaDoDiaContratoTest.php \
             Modules/Ponto/Tests/Feature/PrivacidadePublicaContratoTest.php \
             Modules/Ponto/Tests/Feature/PushDispositivoContratoTest.php \
+            Modules/Ponto/Tests/Feature/PushEssentialsRobustezContratoTest.php \
             Modules/Ponto/Tests/Feature/RelatorioCatalogoContratoTest.php \
             Modules/Ponto/Tests/Feature/RelatorioFolhaContratoTest.php \
             Modules/Ponto/Tests/Feature/RelatorioLegalContratoTest.php \

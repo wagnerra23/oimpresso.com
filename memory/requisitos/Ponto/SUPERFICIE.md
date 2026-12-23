@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 292 arquivos em 18 papéis.
+**Total mapeado:** 291 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -51,7 +51,7 @@ module: Ponto
 
 - [CheckPontoAccess.php](../../../Modules/Ponto/Http/Middleware/CheckPontoAccess.php)
 
-## Services — 26
+## Services — 27
 
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
@@ -61,6 +61,7 @@ module: Ponto
 - [ConformidadeService.php](../../../Modules/Ponto/Services/ConformidadeService.php)
 - [CpfNaoCadastradoException.php](../../../Modules/Ponto/Services/CpfNaoCadastradoException.php)
 - [EspelhoCienciaService.php](../../../Modules/Ponto/Services/EspelhoCienciaService.php)
+- [EssentialsDisponivel.php](../../../Modules/Ponto/Services/EssentialsDisponivel.php)
 - [ExportacaoFolhaService.php](../../../Modules/Ponto/Services/ExportacaoFolhaService.php)
 - [FechamentoService.php](../../../Modules/Ponto/Services/FechamentoService.php)
 - [FeriasService.php](../../../Modules/Ponto/Services/FeriasService.php)
@@ -103,10 +104,9 @@ module: Ponto
 - [ProcessarImportacaoAfdJob.php](../../../Modules/Ponto/Jobs/ProcessarImportacaoAfdJob.php)
 - [ReapurarDiaJob.php](../../../Modules/Ponto/Jobs/ReapurarDiaJob.php)
 
-## Console / Commands — 9
+## Console / Commands — 8
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
-- [AfdMoverPrivadoCommand.php](../../../Modules/Ponto/Console/Commands/AfdMoverPrivadoCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
 - [DemoRevisorCommand.php](../../../Modules/Ponto/Console/Commands/DemoRevisorCommand.php)
 - [DemoSmokeCommand.php](../../../Modules/Ponto/Console/Commands/DemoSmokeCommand.php)
@@ -152,7 +152,7 @@ module: Ponto
 
 - [espelho-pdf.blade.php](../../../Modules/Ponto/Resources/views/reports/espelho-pdf.blade.php)
 
-## Telas (Inertia/React) — 25
+## Telas (Inertia/React) — 26
 
 - [Index.tsx](../../../resources/js/Pages/Ponto/Aprovacoes/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Ponto/BancoHoras/Index.tsx)
@@ -179,6 +179,7 @@ module: Ponto
 - [Exclusao.tsx](../../../resources/js/Pages/Ponto/Publico/Exclusao.tsx)
 - [Privacidade.tsx](../../../resources/js/Pages/Ponto/Publico/Privacidade.tsx)
 - [Index.tsx](../../../resources/js/Pages/Ponto/Relatorios/Index.tsx)
+- [Welcome.tsx](../../../resources/js/Pages/Ponto/Welcome.tsx)
 
 ## Componentes / apoio de tela — 14
 
@@ -197,7 +198,7 @@ module: Ponto
 - [PontoErroCarga.tsx](../../../resources/js/Pages/Ponto/_shared/PontoErroCarga.tsx)
 - [PontoSubNav.tsx](../../../resources/js/Pages/Ponto/_shared/PontoSubNav.tsx)
 
-## Charters (lei da tela) — 25
+## Charters (lei da tela) — 26
 
 - [Index.charter.md](../../../resources/js/Pages/Ponto/Aprovacoes/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Ponto/BancoHoras/Index.charter.md)
@@ -224,8 +225,9 @@ module: Ponto
 - [Exclusao.charter.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.charter.md)
 - [Privacidade.charter.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Ponto/Relatorios/Index.charter.md)
+- [Welcome.charter.md](../../../resources/js/Pages/Ponto/Welcome.charter.md)
 
-## Casos (contrato UC) — 25
+## Casos (contrato UC) — 26
 
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Aprovacoes/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Ponto/BancoHoras/Index.casos.md)
@@ -252,10 +254,11 @@ module: Ponto
 - [Exclusao.casos.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.casos.md)
 - [Privacidade.casos.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
+- [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
-## Testes (Pest) — 84
+## Testes (Pest) — 80
 
-- 82 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
+- 78 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
 - 2 em [Modules/Ponto/Tests/Unit/](../../../Modules/Ponto/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

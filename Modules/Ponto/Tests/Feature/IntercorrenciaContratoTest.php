@@ -518,3 +518,54 @@ it('UC-INTCRE-04 · o comprovante de intercorrência de outro empregador respond
     // 404 e não 403: 403 confirmaria que o id existe (CU-PONTO-12).
     $this->get("/ponto/intercorrencias/{$alheia->id}/anexo")->assertStatus(404);
 });
+
+/**
+ * Tier 0 (ADR 0093) — o `colaborador_config_id` vem do corpo da requisição, então o
+ * `exists` da validação é a fronteira entre empregadores. Antes de 2026-12-22 a regra era
+ * `exists:ponto_colaborador_config,id` sem `business_id`: um POST/PUT montado gravava
+ * intercorrência da minha empresa no colaborador da outra — e a apuração do outro
+ * empregador, que busca intercorrência só pelo colaborador, passava a contá-la.
+ *
+ * Os dois lados no mesmo caso: o mesmo POST com o MEU colaborador grava (controle), e com
+ * o alheio é recusado no campo e não grava nada. Só o lado negativo passaria com a rota
+ * quebrada por outro motivo.
+ */
+it('UC-INTCRE-06 · registrar ou editar intercorrência com colaborador de outro empregador é recusado', function () {
+    $this->actAsAdmin();
+    intcPrecisaDe(['ponto_colaborador_config', 'ponto_intercorrencias']);
+    intcGarantirBizAlheio();
+
+    $meu    = intcCriarColaborador($this->business->id, $this->business->id);
+    $alheio = intcCriarColaborador(INTC_BIZ_ALHEIO, INTC_BIZ_ALHEIO);
+
+    // Pré-condição anti-vácuo: o colaborador alheio EXISTE — recusa contra id inexistente
+    // não provaria isolamento.
+    expect(DB::table('ponto_colaborador_config')->where('id', $alheio->id)->where('business_id', INTC_BIZ_ALHEIO)->exists())
+        ->toBeTrue('O colaborador do outro empregador tem de existir no banco.');
+
+    $corpo = fn (int $colaboradorId) => [
+        'colaborador_config_id' => $colaboradorId,
+        'tipo'                  => 'OUTRO',
+        'data'                  => '2019-03-11',
+        'dia_todo'              => true,
+        'justificativa'         => 'Fixture de contrato SDD — texto neutro, sem PII.',
+        'prioridade'            => 'NORMAL',
+    ];
+
+    // Controle: o mesmo corpo com o meu colaborador grava.
+    $this->post('/ponto/intercorrencias', $corpo($meu->id));
+    $minha = DB::table('ponto_intercorrencias')->where('colaborador_config_id', $meu->id)->first();
+    expect($minha)->not->toBeNull('Controle: o POST com o meu colaborador tem de gravar.');
+
+    // POST com o colaborador alheio: recusado no campo, nada gravado no colaborador alheio.
+    $this->post('/ponto/intercorrencias', $corpo($alheio->id))
+        ->assertSessionHasErrors('colaborador_config_id');
+    expect(DB::table('ponto_intercorrencias')->where('colaborador_config_id', $alheio->id)->count())
+        ->toBe(0, 'POST com id de colaborador de outra empresa NÃO pode gravar (ADR 0093).');
+
+    // PUT no meu rascunho trocando para o colaborador alheio: recusado, rascunho intacto.
+    $this->put('/ponto/intercorrencias/' . $minha->id, $corpo($alheio->id))
+        ->assertSessionHasErrors('colaborador_config_id');
+    expect((int) DB::table('ponto_intercorrencias')->where('id', $minha->id)->value('colaborador_config_id'))
+        ->toBe((int) $meu->id, 'PUT com colaborador de outra empresa NÃO pode mover a intercorrência (ADR 0093).');
+});
