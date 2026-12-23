@@ -278,3 +278,48 @@ test('pedido excluído que nunca virou venda é ignorado sem erro', function () 
     Log::shouldNotHaveReceived('emergency');
     expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
 });
+
+/** Corpo cru (pode nem ser JSON), assinado com o segredo do evento. */
+function wooWhPostCru($teste, string $evento, $biz, string $corpo, string $segredo): \Illuminate\Testing\TestResponse
+{
+    $servidor = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WC_WEBHOOK_SIGNATURE' => wooWhAssinar($corpo, $segredo)];
+
+    return $teste->call('POST', '/webhook/'.$evento.'/'.$biz, [], [], [], $servidor, $corpo);
+}
+
+/** id e status de toda venda da empresa: o que o aviso de exclusão não pode mudar. */
+function wooWhStatusDaEmpresa(int $biz): array
+{
+    return DB::table('transactions')->where('business_id', $biz)->orderBy('id')->pluck('status', 'id')->all();
+}
+
+test('aviso de exclusão sem id do pedido não mexe em venda comum da empresa', function (string $corpo) {
+    // Venda comum (balcão), final, sem pedido da loja: woocommerce_order_id nulo. Baixou 2 de 10.
+    $p = wooWhProduto($this->b98, $this->loc98, 8, random_int(300000, 399999));
+    $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->b98, 'location_id' => $this->loc98, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'paid', 'transaction_date' => now(), 'created_by' => $user, 'final_total' => 0,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $venda, 'product_id' => $p['produto'], 'variation_id' => $p['variacao'], 'quantity' => 2,
+        'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $antes = wooWhStatusDaEmpresa($this->b98);
+    $logs = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+    expect($antes[$venda])->toBe('final');
+
+    $r = wooWhPostCru($this, 'order-deleted', $this->b98, $corpo, $this->segredo98);
+
+    $r->assertOk();
+    // Nenhuma venda da empresa mudou de status (sem id, a consulta virava whereNull e pegava a primeira).
+    expect(wooWhStatusDaEmpresa($this->b98))->toBe($antes);
+    expect(wooWhEstoque($p, $this->loc98))->toBe(8.0);
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
+})->with([
+    'sem o campo id' => ['{"number":"1"}'],
+    'id nulo' => ['{"id":null}'],
+    'id zero' => ['{"id":0}'],
+    'corpo que não é JSON' => ['isto nao e json'],
+]);

@@ -163,7 +163,9 @@ class WoocommerceWebhookController extends Controller
     /**
      * Function to delete sale from woocommerce webhook request.
      *
-     * @return Response
+     * Não devolve corpo: a loja só lê o status HTTP (200).
+     *
+     * @return void
      */
     public function orderDeleted(Request $request, $business_id)
     {
@@ -184,8 +186,19 @@ class WoocommerceWebhookController extends Controller
                     'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
                 ]);
 
+                // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
+                // a primeira venda comum da empresa (as que não vieram da loja).
+                $order_id = $this->idDoPedido($order_data);
+                if ($order_id === null) {
+                    \Log::info('[woocommerce.webhook.order_deleted] aviso sem id do pedido', [
+                        'business_id' => $business_id,
+                    ]);
+
+                    return;
+                }
+
                 $transaction = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id ?? null)
+                                ->where('woocommerce_order_id', $order_id)
                                 ->with('sell_lines')
                                 ->first();
 
@@ -193,7 +206,7 @@ class WoocommerceWebhookController extends Controller
                 if (empty($transaction)) {
                     \Log::info('[woocommerce.webhook.order_deleted] pedido sem venda', [
                         'business_id' => $business_id,
-                        'order_id'    => $order_data->id ?? null,
+                        'order_id'    => $order_id,
                     ]);
 
                     return;
@@ -203,33 +216,31 @@ class WoocommerceWebhookController extends Controller
 
                 DB::beginTransaction();
 
-                if (! empty($transaction)) {
-                    $status_before = $transaction->status;
-                    $transaction->status = 'draft';
-                    $transaction->save();
+                $status_before = $transaction->status;
+                $transaction->status = 'draft';
+                $transaction->save();
 
-                    // Uma entrada por linha da venda: adjustProductStockForInvoice itera
-                    // $input['products'] como LISTA de linhas (antes cada linha sobrescrevia
-                    // a anterior com escalares e o estoque não voltava).
-                    $input = ['location_id' => $transaction->location_id, 'products' => []];
-                    foreach ($transaction->sell_lines as $sell_line) {
-                        $input['products'][] = [
-                            'transaction_sell_lines_id' => $sell_line->id,
-                            'product_id' => $sell_line->product_id,
-                            'variation_id' => $sell_line->variation_id,
-                            'quantity' => $sell_line->quantity,
-                        ];
-                    }
-
-                    // Quantidade vem do banco (número), não de formulário: sem num_uf.
-                    $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input, false);
-
-                    $business = ['id' => $business_id,
-                        'accounting_method' => $business->accounting_method,
-                        'location_id' => $transaction->location_id,
+                // Uma entrada por linha da venda: adjustProductStockForInvoice itera
+                // $input['products'] como LISTA de linhas (antes cada linha sobrescrevia
+                // a anterior com escalares e o estoque não voltava).
+                $input = ['location_id' => $transaction->location_id, 'products' => []];
+                foreach ($transaction->sell_lines as $sell_line) {
+                    $input['products'][] = [
+                        'transaction_sell_lines_id' => $sell_line->id,
+                        'product_id' => $sell_line->product_id,
+                        'variation_id' => $sell_line->variation_id,
+                        'quantity' => $sell_line->quantity,
                     ];
-                    $this->transactionUtil->adjustMappingPurchaseSell($status_before, $transaction, $business);
                 }
+
+                // Quantidade vem do banco (número), não de formulário: sem num_uf.
+                $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input, false);
+
+                $business = ['id' => $business_id,
+                    'accounting_method' => $business->accounting_method,
+                    'location_id' => $transaction->location_id,
+                ];
+                $this->transactionUtil->adjustMappingPurchaseSell($status_before, $transaction, $business);
 
                 //Create log
                 if (! empty($log_data)) {
@@ -360,6 +371,19 @@ class WoocommerceWebhookController extends Controller
         }
 
         return $business;
+    }
+
+    /**
+     * Id do pedido no corpo do webhook, só quando é inteiro positivo; senão null.
+     *
+     * Corpo que não é JSON, sem o campo ou com id nulo/zero não identifica pedido nenhum.
+     */
+    private function idDoPedido($order_data): ?int
+    {
+        $id = is_object($order_data) ? ($order_data->id ?? null) : null;
+        $valido = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $valido === false ? null : $valido;
     }
 
     private function isValidWebhookRequest($request, $secret): bool
