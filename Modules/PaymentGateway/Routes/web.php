@@ -97,7 +97,7 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->name('payment-gateways.quota');
 
         // Onda 4f.0 — Fundação CNAB compartilhada (ADR 0170-drivers-separados).
-        // Upload manual de arquivo retorno CNAB (240/400) → Job CnabRetornoProcessor.
+        // Upload manual de arquivo retorno CNAB (240/400) → prévia → confirmação → Job CnabRetornoProcessor.
         // Tela: histórico de uploads + form upload.
         Route::get('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'index'])
             ->whereNumber('credentialId')
@@ -106,6 +106,12 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
         Route::post('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'store'])
             ->whereNumber('credentialId')
             ->name('payment-gateways.cnab-retorno.store');
+
+        // Auditoria PG 4.3 — o arquivo só é aplicado depois da prévia e desta confirmação.
+        Route::post('payment-gateways/{credentialId}/cnab-retorno/{uploadId}/confirmar', [PaymentGatewaysCnabRetornoController::class, 'confirmar'])
+            ->whereNumber('credentialId')
+            ->whereNumber('uploadId')
+            ->name('payment-gateways.cnab-retorno.confirmar');
 
         // P-157 — arquivos de um boleto emitido por CNAB: remessa (.rem pro banco) e PDF pro cliente.
         Route::get('payment-gateways/cobrancas/{cobrancaId}/remessa', [CobrancaCnabArquivosController::class, 'remessa'])

@@ -7,7 +7,6 @@ namespace Modules\Cms\Services;
 use App\Util\OtelHelper;
 use Illuminate\Http\Request;
 use Inertia\Response;
-use Modules\Cms\Entities\CmsPage;
 use Modules\Cms\Entities\CmsSiteDetail;
 
 /**
@@ -90,70 +89,5 @@ class CmsRenderService
         }
 
         return $tela->with('rastreio', true)->withViewData('rastreioDoSite', $this->rastreioAceito($request));
-    }
-
-    /**
-     * Resolve metadados <head> (SEO) de uma página pra inject server-side.
-     *
-     * Retorna array compatível com helper `<Head>` Inertia:
-     *   ['title' => ..., 'description' => ..., 'tags' => [...]]
-     *
-     * Pega title da página + fallback pro site default + meta_description
-     * limitada (Google trunca em 160 chars). Span:
-     * `cms.render.meta_for_page`.
-     *
-     * @param  int  $pageId  CmsPage id
-     * @return array{title: string, description: string, tags: array<int, string>}
-     */
-    public function metaForPage(int $pageId): array
-    {
-        return OtelHelper::spanBiz('cms.render.meta_for_page', function () use ($pageId) {
-            $page = CmsPage::find($pageId);
-
-            if ($page === null) {
-                return $this->siteDefaultMeta();
-            }
-
-            return [
-                'title'       => (string) ($page->title ?: $this->siteDefaultMeta()['title']),
-                'description' => $this->truncateMeta((string) ($page->meta_description ?? '')),
-                'tags'        => array_values(array_filter(
-                    array_map('trim', explode(',', (string) ($page->tags ?? '')))
-                )),
-            ];
-        }, ['page_id' => $pageId]);
-    }
-
-    /**
-     * Resolve metadados default do site (fallback quando página não tem).
-     * Span: `cms.render.site_default_meta`.
-     *
-     * @return array{title: string, description: string, tags: array<int, string>}
-     */
-    public function siteDefaultMeta(): array
-    {
-        return OtelHelper::spanBiz('cms.render.site_default_meta', function () {
-            $title = (string) (CmsSiteDetail::getValue('site_title') ?? 'oimpresso');
-            $desc  = $this->truncateMeta((string) (CmsSiteDetail::getValue('site_description') ?? ''));
-
-            return [
-                'title'       => $title,
-                'description' => $desc,
-                'tags'        => [],
-            ];
-        });
-    }
-
-    /**
-     * Trunca meta_description ≤160 chars (limite SEO). Helper interno.
-     */
-    protected function truncateMeta(string $text): string
-    {
-        $text = trim(strip_tags($text));
-        if (mb_strlen($text) <= 160) {
-            return $text;
-        }
-
-        return mb_substr($text, 0, 157) . '...';
     }
 }

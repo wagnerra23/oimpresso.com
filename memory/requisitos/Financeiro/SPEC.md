@@ -2481,3 +2481,25 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 **Fontes da pesquisa:** [Consulta SEFAZ-SP nº 3/2013](https://www.legisweb.com.br/legislacao/?id=469100) · [Inventti — XML ao destinatário](https://inventti.com.br/nf-e-ao-destinatario) · [Omie — boleto junto com a NF-e](https://ajuda.omie.com.br/pt-BR/articles/498839-como-envio-os-boletos-automaticamente-para-o-cliente-vendas-e-nf-e) · [CIGAM — XML + NF + BOLETO](https://www.cigam.com.br/wiki/index.php/Como_Enviar_o_DANFE_em_formato_PDF_para_o_e-mail_do_cliente%3F) · [Senior — boleto em anexo](https://documentacao.senior.com.br/documentoseletronicos/5.8.16/html_ajuda/documentacaoprocesso/envio-boleto.htm) · [Alterdata NFeasy — envio automático](https://ajuda.alterdata.com.br/nfeasybase/nf-easy/como-configurar-o-envio-automatico-de-e-mail-da-nf-e).
 
 **Fora desta US:** boleto da mensalidade (RecurringBilling); envio de arquivo pelo WhatsApp em si (US-WA-032).
+
+### US-FIN-092 · Título de venda importado do sistema antigo aponta para a venda errada — **P1**
+
+> owner: — · priority: p1 · status: todo · type: bug
+
+**Implementado em:** _pendente_ — a leitura da cobrança (gaveta da nota e folha da OS) já ignora título importado, em `Modules/Financeiro/Services/CobrancaDasVendas.php` (2026-12-23). Os dados e os outros leitores seguem como estavam.
+
+**Sinal (ADR 0105):** smoke de produção de 2026-12-23 em `/fiscal/nfe`, empresa WR2: 2 das 4 notas com cobrança mostravam o título de outro cliente, uma delas com a venda já paga.
+
+**Causa:** na importação de 2026-06-07 (handoff `2026-06-07-0220-migracao-financeira-wr2-completa-fix-kpi-juros.md`, etapa 5) os títulos entraram com `origem = 'venda'`, mas o `origem_id` recebeu a **linha do arquivo** (`raw_csv_line`), para não bater no `uk_titulo_origem`. Quando esse número coincide com o id de uma venda, a busca por `origem` + `origem_id` acha o título errado. O importado se reconhece pelo `legacy_id` preenchido.
+
+**Dedup:** não é a US-FIN-058, que trata de títulos `origem = 'recurring'` com o id da assinatura.
+
+**Outros leitores da mesma ligação, por conferir** (leitura de código, sem caso confirmado em produção):
+- gravam: `TituloAutoService`, `DevolucaoVendaTituloService`, `RetencaoNfseTituloService` (Financeiro) · `CancelarCobrancasDaVendaJob`, `LancarPagamentoDaCobrancaNaVenda` (PaymentGateway) · `VendaDoAcerto` (Devolução);
+- leem: `BoletosDaVendaParaAnexo` (boleto anexado ao e-mail da nota) · `PagamentoDaVendaPeloFinanceiro`, `RecebimentoDaVenda`, `SituacaoPagamentoVenda`, `ComissaoPorCliente` (Vendas) · `Api/App/FinanceiroController`.
+
+**Aceite:**
+- [x] A gaveta da nota e a folha da OS não mostram título importado (UC-FNFE-97).
+- [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente.
+- [ ] Decisão [W]: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava) ou filtrar em cada leitor. Mexe em dado do Financeiro: dry-run com antes→depois antes de gravar.
+- [ ] Multi-tenant Tier 0: `business_id` explícito (ADR 0093).

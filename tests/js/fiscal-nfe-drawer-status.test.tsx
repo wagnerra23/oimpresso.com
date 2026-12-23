@@ -10,6 +10,7 @@
  * - A caixa vermelha do motivo só aparece em nota recusada. Na autorizada o `motivo` é o
  *   "Autorizado o uso da NF-e" da SEFAZ, e saía em vermelho como se fosse erro.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -97,5 +98,12 @@ describe('UC-FNFE-96 · a gaveta não repete o selo nem mostra botão morto', ()
     for (const nome of ['Confirmar cancelamento', 'Inutilizar faixa numérica']) {
       expect(screen.getByRole('dialog', { name: nome }).getAttribute('style')).toContain('var(--surface)');
     }
+  });
+
+  it('o topo da gaveta rolada usa o fundo do tema: branco fixo apagava o título no escuro', () => {
+    const css = readFileSync('resources/css/fiscal-cockpit.css', 'utf8');
+    const fundos = [...css.matchAll(/\.fx-drawer-h\s*\{([^}]*)\}/g)].map(([, regra]) => regra.match(/background:\s*([^;]+);/)?.[1]);
+    expect(fundos).toHaveLength(2); // parada e rolada (.is-scrolled)
+    for (const fundo of fundos) expect(fundo).toContain('var(--fx-');
   });
 });

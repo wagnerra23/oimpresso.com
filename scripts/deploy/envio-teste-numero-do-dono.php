@@ -11,21 +11,22 @@
  * 4. Manda uma mensagem de cada tipo de aviso, marcada [TESTE], sem dado de cliente, e diz como cada
  *    uma terminou. Qualquer conferência que falhe para tudo, sem mandar.
  *
- * Só entre 9h e 19h. Rodar de novo no mesmo dia não repete.
+ * Só entre 9h e 19h, com Suporte ou Jana ligados. Depois que saiu uma vez, rodar de novo não repete.
  * Uso: php scripts/deploy/envio-teste-numero-do-dono.php · Tier 0: a empresa está escrita aqui (1).
  */
 
 use App\Scopes\ScopeByBusiness;
 use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\Pessoa\CelularDoContato;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Jobs\DespacharMensagemDoSistemaJob;
+use Modules\Whatsapp\Services\Drivers\WhatsmeowState;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
+use Modules\Whatsapp\Services\WhatsmeowReconciler;
 
 $base = dirname(__DIR__, 2);
 require $base.'/vendor/autoload.php';
@@ -51,15 +52,28 @@ $termina = function (?string $impede) use (&$saida): never {
     exit($impede === null ? 0 : 1);
 };
 
+/** Nada errado, só não é hora: a próxima rodada tenta de novo. */
+$espera = function (string $porque) use (&$saida): never {
+    $saida['espera'] = $porque;
+    echo json_encode($saida, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
+    exit(0);
+};
+
 $trava = app(TravaDeEnvioAoCliente::class);
 $saida['trava_ligada'] = $trava->ligada();
 if (! $trava->ligada()) {
     $termina('a trava do envio a cliente não está ligada');
 }
 
+// Uma vez só: a primeira mensagem do teste já saiu, acabou.
+if (DB::table('messages')->where('business_id', EMPRESA)->where('direction', 'outbound')->where('created_at', '>=', '2026-12-23')
+    ->where('body', 'like', '[TESTE 1 de 9] %')->whereNotIn('status', ['queued', 'failed'])->exists()) {
+    $espera('o teste já saiu');
+}
+
 $hora = (int) now('America/Sao_Paulo')->format('G');
 if ($hora < 9 || $hora >= 19) {
-    $termina('fora do horário combinado (9h às 19h)');
+    $espera('fora do horário combinado (9h às 19h)');
 }
 
 $dono = (int) DB::table('business')->where('id', EMPRESA)->value('owner_id');
@@ -80,10 +94,8 @@ if ($celular === null) {
     $termina('nenhum cadastro do Wagner na empresa 1 tem o número que ele deu');
 }
 
-// Quem manda: as conexões que o [W] disse que estão ligadas (Suporte, depois Jana; 23/12, 11h48). O
-// aviso de verdade usa o canal de saída padrão; o teste de 23/12, 13h57, mostrou que a empresa 1 não
-// tem um, então nenhum aviso automático dela sai hoje. Aqui nada disso muda: o canal é só do teste.
-$saida['canal_de_saida_padrao'] = app(NotificadorClienteWhatsapp::class)->canalDeSaida(EMPRESA)?->id;
+// Quem manda: as conexões que o [W] disse que são nossas (Suporte, depois Jana; 23/12, 11h48). Só as que
+// o servidor do WhatsApp confirma ligadas agora: em 23/12 as duas estavam caídas e nada saiu.
 $ordem = fn (Channel $c): array => [
     (int) ($c->status !== 'active' || in_array($c->channel_health, ['disconnected', 'banned'], true)),
     (int) (stripos((string) $c->label, 'suporte') === false),
@@ -99,8 +111,10 @@ $saida['canais'] = $canais->map(fn (Channel $c) => [
 ])->values()->all();
 $canais = $canais->filter(fn (Channel $c) => preg_match('/suporte|jana/i', (string) $c->label) === 1)
     ->sort(fn (Channel $x, Channel $y) => $ordem($x) <=> $ordem($y))->values();
+$canais = $canais->filter(fn (Channel $c) => app(WhatsmeowReconciler::class)->reconcile($c) === WhatsmeowState::PAIRED)->values();
+$saida['ligados'] = $canais->pluck('id')->all();
 if ($canais->isEmpty()) {
-    $termina('a empresa 1 não tem conexão de WhatsApp Suporte nem Jana');
+    $espera('Suporte e Jana estão desconectados');
 }
 // O destino não pode ser um dos nossos canais: Suporte e Jana responderiam um ao outro sem parar.
 foreach (DB::table('channels')->pluck('display_identifier') as $nosso) {
@@ -120,11 +134,6 @@ $prova = [
 $saida['prova'] = $prova;
 if (in_array(false, $prova, true)) {
     $termina('a trava não se comportou como esperado');
-}
-
-$jaSaiu = 'envio-teste-numero-do-dono:'.now('America/Sao_Paulo')->toDateString();
-if (Cache::has($jaSaiu)) {
-    $termina('o teste de hoje já saiu');
 }
 
 // Os mesmos textos dos avisos de verdade, com dado inventado.
@@ -177,7 +186,6 @@ foreach ($avisos as $tipo => $texto) {
         if ($foi) {
             $canal = $c;
             $saida['enviou']++;
-            Cache::put($jaSaiu, true, now()->addDay());
             break;
         }
     }
