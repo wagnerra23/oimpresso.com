@@ -1802,6 +1802,12 @@ class Util
             }
         }
 
+        // Tier 0 (ADR 0093): o papel vem do corpo; só vale papel desta empresa. Buscado ANTES de criar
+        // o usuário, para a recusa não deixar usuário órfão nem mexer no papel de outra empresa.
+        $role = $user_details['user_type'] == 'user'
+            ? Role::where('business_id', $business_id)->findOrFail($request->input('role'))
+            : null;
+
         if (empty($user_details['allow_login']) || ! $user_details['allow_login']) {
             unset($user_details['username']);
             unset($user_details['password']);
@@ -1833,9 +1839,7 @@ class Util
         //Create the user
         $user = User::create($user_details);
 
-        if ($user_details['user_type'] == 'user') {
-            $role = Role::findOrFail($request->input('role'));
-
+        if ($role !== null) {
             //Remove Location permissions from role
             $this->revokeLocationPermissionsFromRole($role);
 

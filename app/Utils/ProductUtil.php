@@ -80,9 +80,7 @@ class ProductUtil extends Util
         if (! is_object($product)) {
             $product = Product::find($product);
         }
-
-
-
+        $business_id ??= $product->business_id; // [T0] ADR 0093: sem empresa informada, vale a do produto
 
         //create product variations
         foreach ($input_variations as $key => $value) {
@@ -105,7 +103,7 @@ class ProductUtil extends Util
                     $variation_template_id = $variation_template->id;
                 }
             } else {
-                $variation_template = VariationTemplate::with(['values'])->find($value['variation_template_id']);
+                $variation_template = VariationTemplate::with(['values'])->where('business_id', $business_id)->findOrFail($value['variation_template_id']);
                 $variation_template_id = $variation_template->id;
                 $variation_template_name = $variation_template->name;
             }
@@ -240,13 +238,15 @@ class ProductUtil extends Util
                                 ->where('product_id', $product->id)
                                 ->count() + 1;
                 $media = [];
+                // [T0] ADR 0093: grupo antigo pode apontar para modelo de outra empresa; aí a variação nova fica sem valor de modelo
+                $modelo_da_empresa = VariationTemplate::where('business_id', $product->business_id)->where('id', $product_variation->variation_template_id)->exists();
                 foreach ($value['variations'] as $k => $v) {
                     $sub_sku = empty($v['sub_sku']) ? $this->generateSubSku($product->sku, $c, $product->barcode_type, $v['value'] , $sku_type) : $v['sub_sku'];
 
                     $variation_value_name = ! empty($v['value']) ? $v['value'] : null;
                     $variation_value_id = null;
 
-                    if (! empty($product_variation->variation_template_id)) {
+                    if ($modelo_da_empresa) {
                         $variation_value = VariationValueTemplate::where('variation_template_id', $product_variation->variation_template_id)
                                 ->whereRaw('LOWER(name) = ?', [$v['value']])
                                 ->first();
