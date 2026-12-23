@@ -5,8 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-20"
+last_run: "2026-12-22"
 ---
+
+> ℹ️ **`last_run` 2026-12-20 → 2026-12-22 (G-6): nome em tela larga e um rótulo.** A partir de 1536px o nome do
+> cliente ocupa até 460px antes de quebrar (eram 260px, com a coluna quase vazia ao lado); abaixo disso nada muda.
+> O cartão "Sem compra 90d" diz "risco de perder" no lugar de "risco churn", aqui e no protótipo. Filtro, contagem
+> e clique iguais; nenhum UC cita esses textos.
+
 
 > ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
 > baixo (`border-b` com `var(--border)`), a mesma que a Fabricação tem entre o cabeçalho e as abas, como no
