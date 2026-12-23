@@ -93,6 +93,8 @@ test('UC-SHELL-05 o botão aparece para todo usuário logado, sem pacote nem per
     expect($middleware->vozDoClienteAtivo(0, $semNada))->toBeFalse();
 
     // E é isso que a tela recebe: a prop `shell.voz_do_cliente` numa visita Inertia de verdade.
+    // Aqui o ModuleUtil volta a ser o real: outros atalhos do shell consultam o pacote na mesma visita.
+    $this->forgetMock(ModuleUtil::class);
     $pagina = $this->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => $middleware->version(request()),
@@ -186,8 +188,8 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
     ])->get('/voz-do-cliente')->assertOk();
-    expect($lista->getContent())->not->toContain('relato da empresa de teste')
-        ->and($lista->getContent())->toContain('relato do cliente fictício');
+    // Lê o JSON já decodificado: no corpo cru o acento vem como \u00ed e o controle positivo nunca casaria.
+    expect(array_column($lista->json('props.sinais.data'), 'texto'))->toBe(['relato do cliente fictício']);
 });
 
 test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {
