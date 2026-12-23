@@ -138,25 +138,24 @@ describe('Wave 26 OficinaAuto POLISH 77→88', function () {
         expect($src)->toContain('HMAC');
     });
 
-    it('D6: ServiceOrderController index() delega pro workspace unificado (tela única)', function () {
+    it('D6: ServiceOrderController separa a lista de OS (index) do Pátio (board)', function () {
         $ctrlPath = base_path('Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php');
         expect(file_exists($ctrlPath))->toBeTrue();
         $src = file_get_contents($ctrlPath);
 
-        // Unificação 2026-06-11 ([W]): /ordens-servico e /board servem a MESMA tela
-        // (workspace com toggle Kanban·Lista·Grade·Fila in-page). index() delega pro
-        // board() — zero duplicação. Os KPIs saem de buildBoardKpis (sobre as colunas
-        // já montadas, zero query extra — defer não é mais necessário).
-        expect($src)->toContain('return $this->board($request);');
+        // Forma aprovada [W] 2026-12-22: /ordens-servico é a lista de todas as OS e /board é o
+        // Pátio. Antes (2026-06-11) as duas rotas abriam a mesma tela.
+        expect($src)->toContain("Inertia::render('OficinaAuto/ServiceOrders/Index'");
+        expect($src)->not->toContain('return $this->board($request);');
         expect($src)->toContain('buildBoardKpis');
     });
 
-    it('D6: ServiceOrderController board() documenta a tela unificada (toggle 4 views)', function () {
+    it('D6: só board() abre o Pátio, para a lista e o quadro não voltarem a ser a mesma tela', function () {
         $src = file_get_contents(base_path('Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php'));
 
-        // A unificação (tela única servida em /ordens-servico e /board) fica documentada
-        // no controller pra não regredir pra 2 páginas duplicadas.
-        expect($src)->toContain('workspace com toggle');
+        // Forma aprovada [W] 2026-12-22: cada rota tem a sua tela, e nenhuma é montada em dois lugares.
+        expect(substr_count($src, "Inertia::render('OficinaAuto/ServiceOrders/Board'"))->toBe(1);
+        expect(substr_count($src, "Inertia::render('OficinaAuto/ServiceOrders/Index'"))->toBe(1);
     });
 
     it('D6: spans oficinaauto.* preservam exception (fail-loud)', function () {

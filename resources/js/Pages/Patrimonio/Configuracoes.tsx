@@ -38,6 +38,7 @@
 import { Deferred, useForm } from '@inertiajs/react';
 import { Save } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -276,7 +277,7 @@ export default function Configuracoes({ settings, templates, usuarios, tags }: P
   }
 
   return (
-    <AppShellV2>
+    <>
       <Stack gap={4}>
         {/* As âncoras `data-contract` são a ponte Cowork-CSS ↔ Tailwind do gate
             `contrato-de-tela.mjs` (ADR 0286) — mesmo padrão da irmã Bens (`Bens.tsx:532`).
@@ -461,6 +462,9 @@ export default function Configuracoes({ settings, templates, usuarios, tags }: P
           </Stack>
         </form>
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Configuracoes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

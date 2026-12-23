@@ -77,6 +77,8 @@ class StoreServiceOrderRequest extends FormRequest
             'entered_at'          => ['nullable', 'date'],
             'expected_completion' => ['nullable', 'date'],
             'notes'               => ['nullable', 'string'],
+            // "Chegou, abrir OS" da Agenda. Empresa, veículo e situação: AgendaDaOficina::atender.
+            'agendamento_id'      => ['nullable', 'integer'],
         ];
     }
 

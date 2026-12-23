@@ -1458,7 +1458,7 @@ Delta #7 do protótipo Cowork "Nova OS" — barra de combustível no hero do ve�
 
 Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeção. Item DVI reprovado/atenção vira `ServiceOrderItem` (mão-de-obra) com 1 clique; o valor recomendado entra como valor unitário. Backend DVI (`oa_inspection_items` + `DviInspectionService`) já existia (US-OFICINA-035) — esta US faz o **wire-up de UI** (Wave 3b pendente) no fluxo Show.
 
-**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ServiceOrders/_components/DviBudgetSection.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
+**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
@@ -1467,7 +1467,7 @@ Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeç
 - [x] Idempotência via `metadata.budget_item_id` (reconverter → 409)
 - [x] Rota `POST ordens-servico/{order}/dvi/{item}/to-orcamento` (throttle 60,1)
 - [x] `ServiceOrderController::show` inclui `dvi_items` no payload (com flag de já-orçado)
-- [x] `DviBudgetSection` (Show) — lista vistoria + botão "+orçamento" optimistic
+- [x] Vistoria com botão de levar ao orçamento (`DviInlineEditor` desde 2026-12-22, na gaveta e na tela da OS)
 - [x] Pest (conversão 201 + idempotência 409 + cross-OS 404)
 
 ### US-OFICINA-041 · Gate de aprovação do cliente in-screen
@@ -1486,7 +1486,8 @@ Delta #5 do protótipo Cowork "Nova OS" (card "Aprovação do cliente"). O mecâ
 - [x] Rota `POST ordens-servico/{order}/enviar-aprovacao` (throttle 30,1)
 - [x] `ApprovalGateCard` (Show) — 3 estados (pré/aguardando/aprovado), tokens semânticos success/warning
 - [x] Pest (status→orcamento + job disparado · OS aprovada não reenvia)
-- ℹ️ "Reenviar link" (job idempotência 7d) fica pra US futura
+- [x] Reenviar o link (gaveta e aba Aprovações)
+- [x] Aba Aprovações (2026-12-22): `Modules/OficinaAuto/Services/AprovacoesDaOficina.php` · `resources/js/Pages/OficinaAuto/Aprovacoes.tsx` · `Modules/OficinaAuto/Tests/Feature/AprovacoesDaOficinaTest.php`
 
 ### US-OFICINA-042 · Painel fiscal NF-e/NFS-e na OS
 
@@ -1576,6 +1577,27 @@ O quadro de assinatura aparece no checklist da entrega enquanto o requisito est�
 - [x] Quadro de assinatura no checklist da entrega; PNG ≤ 200 KB no Arquivos, fora da galeria da OS
 - [x] Tier 0: assinatura de outra empresa apontando para a OS não conta
 - [ ] Tela de configuração para o ajuste (fora deste PR)
+
+### US-OFICINA-049 · Agenda da oficina na web
+
+> owner: — · priority: p2 · estimate: 4h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: decisão [W] 2026-10-06 (agenda no app, "na web vem depois") e protótipo aprovado [W] 2026-12-22
+> blocked_by: —
+
+A agenda que já existe no app das lojas passa a ter tela na web: ver por dia, marcar, confirmar, cancelar e abrir a OS na chegada. Mesma tabela e mesmas regras do app (`memory/requisitos/AppMobile/api/oficina-agenda.md`).
+
+**Limite:** não avisa o cliente. A confirmação feita na web (`confirmado_em`) não aparece no app.
+
+**Implementado em:** `Modules/OficinaAuto/Services/AgendaDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/AgendaController.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php` · `resources/js/Pages/OficinaAuto/Agenda.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OAG-01..08 (`Agenda.casos.md`).
+
+**DoD:**
+- [x] Lista por dia, com quem não veio
+- [x] Marcar, confirmar e cancelar, com as permissões do app
+- [x] Chegada: OS e entrada atendida na mesma transação
+- [x] Tier 0: entrada, veículo e cliente só da própria empresa
 
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 

@@ -8,19 +8,23 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 
 /**
  * Upload + histórico de arquivos de RETORNO CNAB por credencial.
  *
  * Tela: /settings/payment-gateways/{credentialId}/cnab-retorno
- *   - GET: histórico de uploads + form de upload
- *   - POST: recebe arquivo, valida, salva em Storage, dispatch Job
+ *   - GET: histórico de uploads + form de upload; com `?previa={uploadId}`, a prévia
+ *     antes→depois do arquivo que ainda espera confirmação
+ *   - POST: recebe arquivo, valida, salva em Storage e abre a prévia. NÃO aplica nada
+ *   - POST {uploadId}/confirmar: marca a confirmação uma vez só e dispatch Job
  *
  * Permissão: `business_settings.access`, exigida no grupo de rotas (`can:` em
  * Routes/web.php). Granular `paymentgateway.cnab_retorno.upload` é decisão B1 do [W].
@@ -53,6 +57,12 @@ class PaymentGatewaysCnabRetornoController extends Controller
         $businessId = $this->resolveBusinessId($request);
         $cred = $this->findCredential($credentialId, $businessId);
 
+        $previaId = $request->integer('previa');
+        $aConfirmar = $previaId > 0 ? $this->findUpload($previaId, $cred->id, $businessId) : null;
+        if ($aConfirmar?->confirmado_em !== null) {
+            $aConfirmar = null; // já aplicado: a prévia recalculada agora diria "nada muda"
+        }
+
         return Inertia::render('Settings/PaymentGateways/CnabRetorno', [
             'credential' => [
                 'id'           => $cred->id,
@@ -61,6 +71,14 @@ class PaymentGatewaysCnabRetornoController extends Controller
                 'ambiente'     => $cred->ambiente,
                 'ativo'        => (bool) $cred->ativo,
             ],
+            'previa_upload' => $aConfirmar === null ? null : [
+                'id'                    => $aConfirmar->id,
+                'arquivo_nome_original' => $aConfirmar->arquivo_nome_original,
+            ],
+            'previa' => $aConfirmar === null ? null : Inertia::defer(
+                fn () => (new CnabRetornoLeitura())->previa($cred, $aConfirmar->arquivo_path),
+                'previa',
+            ),
             'uploads' => Inertia::defer(fn () => $this->listarUploads($cred->id, $businessId)),
             'limites' => [
                 'tamanho_max_kb' => self::TAMANHO_MAX_KB,
@@ -105,14 +123,48 @@ class PaymentGatewaysCnabRetornoController extends Controller
             'processado_por_user_id'         => Auth::id(),
         ]);
 
-        CnabRetornoProcessor::dispatch(
-            credentialId: $cred->id,
-            arquivoRetornoPath: $path,
-            uploadId: $upload->id,
-            disk: 'local',
-        );
+        // Nada é aplicado aqui: a tela abre a prévia e quem envia o Job é confirmar().
+        return redirect("/settings/payment-gateways/{$cred->id}/cnab-retorno?previa={$upload->id}");
+    }
 
-        return back()->with('flash.banner', 'Arquivo enviado. Processamento em background — atualize em alguns segundos.');
+    /**
+     * Aplica o arquivo depois da prévia. A marca é atômica (`whereNull`): dois
+     * cliques, ou duas abas, enfileiram um Job só. Marca e Job na mesma transação:
+     * se enfileirar falhar, o arquivo volta a pedir confirmação.
+     */
+    public function confirmar(Request $request, int $credentialId, int $uploadId): RedirectResponse
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $cred = $this->findCredential($credentialId, $businessId);
+        $upload = $this->findUpload($uploadId, $cred->id, $businessId);
+
+        $confirmou = DB::transaction(function () use ($cred, $upload, $businessId): bool {
+            $marcadas = CnabRetornoUpload::query()
+                ->where('business_id', $businessId)
+                ->whereKey($upload->id)
+                ->whereNull('confirmado_em')
+                ->update(['confirmado_em' => now(), 'confirmado_por_user_id' => Auth::id()]);
+
+            if ($marcadas !== 1) {
+                return false;
+            }
+
+            CnabRetornoProcessor::dispatch(
+                credentialId: $cred->id,
+                arquivoRetornoPath: $upload->arquivo_path,
+                uploadId: $upload->id,
+                disk: 'local',
+            );
+
+            return true;
+        });
+
+        return redirect("/settings/payment-gateways/{$cred->id}/cnab-retorno")->with('status', [
+            'success' => 1,
+            'msg'     => $confirmou
+                ? 'Retorno confirmado. As cobranças são atualizadas em alguns segundos.'
+                : 'Este arquivo já tinha sido confirmado.',
+        ]);
     }
 
     private function resolveBusinessId(Request $request): int
@@ -131,6 +183,14 @@ class PaymentGatewaysCnabRetornoController extends Controller
             ->findOrFail($credentialId);
     }
 
+    private function findUpload(int $uploadId, int $credentialId, int $businessId): CnabRetornoUpload
+    {
+        return CnabRetornoUpload::query()
+            ->where('business_id', $businessId)
+            ->where('payment_gateway_credential_id', $credentialId)
+            ->findOrFail($uploadId);
+    }
+
     /** @return array<int, array<string, mixed>> */
     private function listarUploads(int $credentialId, int $businessId): array
     {
@@ -144,6 +204,7 @@ class PaymentGatewaysCnabRetornoController extends Controller
                 'id'                     => $u->id,
                 'arquivo_nome_original'  => $u->arquivo_nome_original,
                 'arquivo_tamanho_bytes'  => $u->arquivo_tamanho_bytes,
+                'confirmado_em'          => $u->confirmado_em?->toIso8601String(),
                 'processado_em'          => $u->processado_em?->toIso8601String(),
                 'qtd_paga'               => $u->qtd_paga,
                 'qtd_cancelada'          => $u->qtd_cancelada,

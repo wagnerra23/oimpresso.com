@@ -191,12 +191,12 @@ it('SaleSheet tem state transcriptOpen + presentationOpen', function () {
         ->toContain('const [presentationOpen, setPresentationOpen] = useState(false)');
 });
 
-it('SaleSheet renderiza botões Transcript + Apresentar no footer', function () {
+it('SaleSheet renderiza botões Resumo + Apresentar no footer', function () {
     $source = r4Read(R4_SHEET_PATH);
     expect($source)
         ->toContain('onClick={() => setTranscriptOpen(true)}')
         ->toContain('onClick={() => setPresentationOpen(true)}')
-        ->toContain('Transcript')
+        ->toContain("                Resumo\n")
         ->toContain('Apresentar');
 });
 

@@ -11,34 +11,30 @@
     {
       "id": "forja.trabalho.visao",
       "copy": [
-        "Visão do trabalho",
-        "Lista",
-        "Quadro",
-        "Gantt",
-        "mcp_tasks numa lista só — FORJA junto das demais frentes (agrupe por Frente ou busque)"
+        "ao todo, de toda a equipe"
       ]
     },
     {
       "id": "forja.trabalho.kpis",
-      "_papel": "o KPI filtra: a frase 'clique filtra a lista e o quadro' é a afordância declarada (D8 do comparativo).",
+      "_papel": "o KPI filtra: a frase 'toque num número para ver só essas' é a afordância declarada (D8 do comparativo).",
       "copy": [
         "Total",
-        "P0 abertas",
+        "Urgentes",
         "Fazendo",
-        "Bloqueadas",
-        "clique filtra a lista e o quadro"
+        "Paradas",
+        "toque num número para ver só essas"
       ]
     },
     {
       "id": "forja.trabalho.toolbar",
       "copy": [
         "Agrupar",
-        "Eixo",
+        "Mostrar",
         "Ordem",
-        "Pipeline de telas",
-        "Execução (status)",
-        "densidade: compacta",
-        "densidade: normal",
+        "Telas por etapa",
+        "Por situação",
+        "linhas: juntas",
+        "linhas: normais",
         "Só favoritos",
         "Papéis"
       ]

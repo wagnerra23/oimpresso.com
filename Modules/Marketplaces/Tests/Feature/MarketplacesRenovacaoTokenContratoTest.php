@@ -14,6 +14,7 @@ use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Jobs\RenovarTokenContaJob;
 use Modules\Marketplaces\Services\ContasVendedor;
+use Modules\Marketplaces\Services\MercadoLivre\RefreshRecusado;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -76,7 +77,7 @@ it('US-MKT-003 · refresh recusado marca a conta para reconectar', function () {
     Http::fake(['ml-falso.example/*' => Http::response(['error' => 'invalid_grant'], 400)]);
     $conta = mktConta($this->b98, $this->ml, 's-recusa', now()->subMinute());
 
-    expect(fn () => app(ContasVendedor::class)->tokenValido($conta))->toThrow(RuntimeException::class);
+    expect(fn () => app(ContasVendedor::class)->tokenValido($conta))->toThrow(RefreshRecusado::class);
     // SUPERADMIN: releitura direta.
     expect(ContaVendedor::withoutGlobalScopes()->find($conta->id)->status)->toBe(ContaVendedor::STATUS_TOKEN_EXPIRADO);
 });
@@ -93,8 +94,10 @@ it('US-MKT-003 · a rotina horária enfileira só quem vence, cada job com a emp
     Queue::assertPushed(RenovarTokenContaJob::class, fn ($j) => $j->contaId === $vence99->id && $j->businessId === $this->b99);
     Queue::assertNotPushed(RenovarTokenContaJob::class, fn ($j) => $j->contaId === $folga->id);
 
-    $agendado = collect(app(Schedule::class)->events())->contains(fn ($e) => str_contains((string) $e->command, 'marketplaces:renovar-tokens'));
-    expect($agendado)->toBeTrue();
+    $evento = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'marketplaces:renovar-tokens'));
+    expect($evento)->not->toBeNull()
+        // Só em produção: o refresh do ML é de uso único, um staging que renovasse gastaria o da produção.
+        ->and($evento->environments)->toBe(['live']);
 });
 
 it('US-MKT-003 · job com a empresa errada não renova a conta de outra empresa', function () {
@@ -104,4 +107,65 @@ it('US-MKT-003 · job com a empresa errada não renova a conta de outra empresa'
     app()->call([new RenovarTokenContaJob($this->b99, (int) $conta->id), 'handle']);
 
     Http::assertNothingSent();
+});
+
+it('US-MKT-003 · 401 invalid_grant também marca a conta para reconectar', function () {
+    Http::fake(['ml-falso.example/*' => Http::response(['error' => 'invalid_grant', 'status' => 401], 401)]);
+    $conta = mktConta($this->b98, $this->ml, 's-recusa-401', now()->subMinute());
+
+    expect(fn () => app(ContasVendedor::class)->tokenValido($conta))->toThrow(RefreshRecusado::class);
+    // SUPERADMIN: releitura direta.
+    expect(ContaVendedor::withoutGlobalScopes()->find($conta->id)->status)->toBe(ContaVendedor::STATUS_TOKEN_EXPIRADO);
+});
+
+it('US-MKT-003 · erro transitório (429, 500, timeout) mantém a conta ativa e o refresh intacto', function (string $caso) {
+    Http::fake(['ml-falso.example/*' => match ($caso) {
+        '429' => Http::response(['message' => 'too_many_requests'], 429),
+        '500' => Http::response(['message' => 'internal_error'], 500),
+        'timeout' => Http::failedConnection('cURL error 28: timeout'),
+    }]);
+    $conta = mktConta($this->b98, $this->ml, 's-transit-'.$caso, now()->subMinute());
+
+    $erro = null;
+    try {
+        app(ContasVendedor::class)->tokenValido($conta);
+    } catch (Throwable $e) {
+        $erro = $e;
+    }
+
+    expect($erro)->not->toBeNull()->and($erro)->not->toBeInstanceOf(RefreshRecusado::class);
+    // SUPERADMIN: releitura direta.
+    $relida = ContaVendedor::withoutGlobalScopes()->find($conta->id);
+    expect($relida->status)->toBe(ContaVendedor::STATUS_ATIVA)
+        ->and($relida->refresh_token)->toBe('refresh-velho');
+})->with(['429', '500', 'timeout']);
+
+it('US-MKT-003 · job com erro transitório não marca reconectar e a rotina seguinte reenfileira a conta', function () {
+    Http::fake(['ml-falso.example/*' => Http::response([], 429)]);
+    $conta = mktConta($this->b98, $this->ml, 's-job-429', now()->addMinutes(10));
+
+    app()->call([new RenovarTokenContaJob($this->b98, (int) $conta->id), 'handle']);
+
+    // SUPERADMIN: releitura direta.
+    expect(ContaVendedor::withoutGlobalScopes()->find($conta->id)->status)->toBe(ContaVendedor::STATUS_ATIVA);
+    Queue::fake();
+    $this->artisan('marketplaces:renovar-tokens')->assertSuccessful();
+    Queue::assertPushed(RenovarTokenContaJob::class, fn ($j) => $j->contaId === (int) $conta->id && $j->businessId === $this->b98);
+});
+
+it('US-MKT-003 · conta Nuvemshop revogada não cai na renovação do ML e segue revogada', function () {
+    Http::fake();
+    $nuvem = (int) Marketplace::query()->where('slug', Marketplace::NUVEMSHOP)->value('id');
+    // SUPERADMIN: fixture direta, no estado que o store/redact deixa (token apagado, sem vencimento).
+    $conta = ContaVendedor::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'marketplace_id' => $nuvem, 'seller_id_external' => 'loja-revogada',
+        'access_token' => null, 'refresh_token' => null, 'access_token_expires_at' => null,
+        'status' => ContaVendedor::STATUS_REVOGADA,
+    ]);
+
+    expect(fn () => app(ContasVendedor::class)->tokenValido($conta))->toThrow(RuntimeException::class);
+
+    Http::assertNothingSent();
+    // SUPERADMIN: releitura direta.
+    expect(ContaVendedor::withoutGlobalScopes()->find($conta->id)->status)->toBe(ContaVendedor::STATUS_REVOGADA);
 });

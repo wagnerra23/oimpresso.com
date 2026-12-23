@@ -6,6 +6,7 @@ namespace App\Auth;
 
 use App\Business;
 use App\User;
+use App\Utils\ModuleUtil;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,8 +18,10 @@ use Illuminate\Support\Facades\DB;
  *
  * O /oauth/token não passa pelo LoginController, então as travas do login web (empresa
  * inativa, usuário inativo, `allow_login`, cliente sem CRM) não se aplicavam ao token.
- * `bloqueio()` repete essas travas para o client do app — só para ele, para não mudar o
- * comportamento dos clients do desktop (39, 107).
+ * `bloqueio()` repete essas travas. Até 2026-12-22 valia só para o client do app; desde então
+ * `bloqueioNoPasswordGrant()` aplica a regra do login web a TODO client do password grant,
+ * inclusive os do desktop (39, 107). Medido em produção antes de ligar: 0 usuários com token
+ * nos 90 dias anteriores seriam barrados.
  */
 final class AppMobileOAuth
 {
@@ -60,5 +63,24 @@ final class AppMobileOAuth
         }
 
         return null;
+    }
+
+    /**
+     * Motivo da recusa no /oauth/token, para qualquer client, ou null se pode entrar.
+     *
+     * Diferença entre os clients: no app das lojas o usuário-cliente do CRM nunca entra; nos
+     * demais vale o que o login web faz, que o aceita quando a empresa tem o módulo CRM.
+     */
+    public static function bloqueioNoPasswordGrant(User $user, int $clientId): ?string
+    {
+        $motivo = self::bloqueio($user);
+
+        if ($motivo === 'customer_user'
+            && ! self::ehClienteDoApp($clientId)
+            && app(ModuleUtil::class)->hasThePermissionInSubscription($user->business_id, 'crm_module')) {
+            return null;
+        }
+
+        return $motivo;
     }
 }

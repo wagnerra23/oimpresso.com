@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -160,6 +160,33 @@ empresa não é tocada; sem `--business` ele recusa. A regra de quais pagamentos
 
 Status: 🧪
 
+## UC-FDC-01 · A sobra de centavos de venda paga vira desconto concedido `[V0]` `[must]`
+**Dado** uma venda de 230,71 paga com 230,70 (o desconto em % deu centavos quebrados), com 0,01 em aberto no
+título **Quando** roda `financeiro:abater-sobra-como-desconto --business=N --transacao=ID` **Então** sem
+`--apply` nada é gravado; com `--apply` nasce uma baixa `desconto` de 0,01 na data do último pagamento, sem
+conta bancária, o título fica **quitado** (bruto − Σ baixas = 0), a venda fica **paga**, e rodar de novo não
+duplica. Sobra acima de `--ate` (0,05) não é tocada.
+
+Status: 🧪
+
+## UC-FDC-02 · Desconto concedido não é dinheiro recebido `[V0]` `[must]`
+**Dado** um título de 100,00 quitado por pix 60,00 e desconto 40,00 **Quando** se lê o recebido da Visão
+Unificada, o Dashboard, o fluxo realizado e a receita do DAS **Então** todos andam 60,00, não 100,00.
+
+Status: 🧪
+
+## UC-FDC-03 · Desconto concedido aparece na DRE como dedução `[V0]` `[must]`
+**Dado** o mesmo título **Quando** se abre a DRE do mês da baixa **Então** a linha "Descontos concedidos" em
+(−) Deduções mostra −40,00 só com o desconto da própria empresa, e o cabeçalho (−) Deduções anda o mesmo
+tanto. A exportação contábil não lança o desconto nem pede conta bancária para ele.
+
+Status: 🧪
+
+## UC-FDC-04 · O comando de desconto recusa sem empresa ou sem vendas `[V0]` `[must]`
+**Dado** a chamada sem `--business` ou sem `--transacao` **Então** o comando recusa e não varre a empresa.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -214,6 +241,10 @@ Status: 🧪
 | UC-FJV-04 | Venda gravada já com uma parte paga: o pago da hora vira baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-05 | Pagamento que não cabe no aberto não é baixado por cima | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-06 | Comando regulariza as vendas antigas com pagamento sem baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FDC-01 | A sobra de centavos de venda paga vira desconto concedido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-02 | Desconto concedido não é dinheiro recebido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-03 | Desconto concedido aparece na DRE como dedução | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-04 | O comando de desconto recusa sem empresa ou sem vendas | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
 | UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
@@ -1233,6 +1264,42 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 
 ---
 
+## Riscos de dinheiro e autorização achados no QA de 2026-12-22
+
+> Medidos no CT 100 em 2026-12-22 (tenant 98): os seis falhavam antes da correção e passam depois. Cada um
+> tem um controle que passa nos dois lados, então a falha não era do cenário.
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoRiscosQaContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-22 · Título a pagar sem aprovação concluída não é pago `[V0]` `[must]`
+- **Aceite:** Dado um título a pagar de 300,00 rejeitado ou pendente · Quando clico em Paguei · Então nada é gravado e ele segue aberto. Na baixa em lote, o rejeitado fica de fora e os livres são pagos. Aprovado, ou sem aprovação pedida, paga normalmente. Vale também no app, no pagamento pelo banco e no agrupamento. Decisão [W] 2026-12-22 ("Corrigir os seis").
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-22`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-23 · O mesmo envio de baixa não grava duas vezes `[V0]` `[must]`
+- **Aceite:** Dado um título de 100,00 e um envio de 40,00 com a sua `idempotency_key` · Quando o envio chega duas vezes · Então há uma baixa de 40,00 e restam 60,00. Dois envios com chaves diferentes gravam duas baixas. A mesma chave em outro título é recusada. Fonte: Financeiro ADR tech/0001.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-23`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-24 · Baixa com valor inválido é recusada `[V0]` `[must]`
+- **Aceite:** Dado um título de 100,00 · Quando a baixa chega com zero, negativo ou texto · Então é recusada e nada é gravado. O menor valor aceito é 0,01.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-24`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-25 · Recebimento estornado sai do cartão Recebido `[V0]` `[must]`
+- **Aceite:** Dado um recebimento de 250,00 no período · Quando ele é estornado · Então o cartão Recebido volta ao valor e à quantidade de antes, filtrando por vencimento ou por pagamento.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-25`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-26 · Mudou o valor, a aprovação cai `[V0]` `[must]`
+- **Aceite:** Dado um título a pagar aprovado por 1.000,00 · Quando o dono muda para 5.000,00 · Então ele volta a pendente. Vale também quando o dono confirma o valor depois, no app e quando a compra muda. Mudar só a observação, ou pagar uma parte, mantém a aprovação. Decisão [W] 2026-12-22 ("Corrigir os seis").
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-26`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-27 · Quem só vê contas a receber não altera contas a pagar `[T0]` `[must]`
+- **Aceite:** Dado um usuário com o painel e só "ver contas a receber" · Quando envia editar, conferir, cancelar em lote ou baixar em lote para um título a pagar · Então o título não muda. No título a receber, as mesmas ações funcionam. Completa a UC-FUNI-06, que cobre leitura e baixa individual.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-27`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
@@ -1262,6 +1329,19 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a baixa ou crio um título · Então a data da baixa, a emissão e o vencimento sugeridos são 20/12.
 - **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-21 · Janela "Resolver problemas comuns": Esc fecha, e funciona pela gaveta `[should]`
+- **Persona:** quem consulta um guia no meio do trabalho e quer voltar à lista sem pegar o mouse.
+- **Aceite:** Dado a janela Resolver aberta, na lista ou dentro de um guia · Quando aperto Esc · Então ela fecha. Se foi aberta pela gaveta de um título, o primeiro Esc fecha só a janela e a gaveta continua; o segundo fecha a gaveta. Aberta pela gaveta, a janela recebe clique (guias, Sim/Não e ×), e as teclas apertadas nela não acionam os atalhos da tela.
+- **Teste:** `tests/js/financeiro-resolver-esc.test.tsx` — `UC-FUNI-21` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento `[must]`
+- **Persona:** quem confere as contas do dia e decide o que pagar e o que cobrar.
+- **Aceite:** Dado uma conta a pagar vencida há 20 dias · Quando abro a gaveta · Então o aviso diz "Vencida há 20 dias — pagar." (a receber: "— cobrar.") e o selo do valor diz "20d em atraso", o mesmo número · Dado uma conta que vence hoje · Então o selo diz "vence hoje", não "1d em atraso".
+- **Origem:** produção em 2026-12-22, conta de energia vencida em 02/12: o aviso mandava cobrar o fornecedor, e a mesma gaveta mostrava 20 e 21 dias. O selo lia a data pura como meia-noite UTC, que no Brasil é o dia anterior.
+- **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
+- **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -1547,6 +1627,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-23 · [M+C] Revalidado contra a tela de 2026-12-23 (#13245: o botão de baixa da conta a pagar fica desligado sem aprovação, e a rejeitada ganha "Pedir aprovação de novo"). Não toca o desconto concedido nem a baixa a receber dos UC-FDC/FJV; `last_run` passa a 2026-12-23.
+- 2026-12-22 · [M+C] UC-FDC-01..04: baixa por desconto concedido (decisão 2026-12-22). Quita o título e a venda, fica fora do caixa e do recebido, e entra na DRE como "Descontos concedidos" em Deduções. O comando `financeiro:abater-sobra-como-desconto` abate a sobra de centavos das vendas indicadas. Prova: `BaixaPorDescontoTest`.
 - 2026-12-21 · [M+C] Revalidado contra a tela de 2026-12-18 (#12700, UC-JUNICA-65): a mudança só abre a conta a pagar preenchida pela Jana e não toca os casos de baixa, caixa e jornada da venda.
 - 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. O replay só baixa pagamento que cabe no aberto (UC-FJV-05), para não contar em dobro o que já foi baixado por compensação de devolução. As vendas antigas se regularizam pelo comando `financeiro:baixar-pagamentos-sem-baixa` (UC-FJV-06, simula por padrão). Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Util\OtelHelper;
 use Illuminate\Support\Facades\Log;
+use Modules\Connector\Services\DelphiVinculoService;
 use Modules\Officeimpresso\Entities\Licenca_Computador;
 use Modules\Connector\Http\Requests\StoreLicencaComputadorRequest;
 use App\Business;
@@ -51,7 +52,7 @@ class LicencaComputadorController extends Controller
             $dadosLicenciamento = collect($dados)->firstWhere('NOME_TABELA', 'LICENCIAMENTO');
 
             if ($dadosEmpresa && $dadosLicenciamento) {
-                return $this->processarComEmpresa($dadosEmpresa, $dadosLicenciamento);
+                return $this->processarComEmpresa($dadosEmpresa, $dadosLicenciamento, $request->user());
             }
 
             // Edge case: Delphi mandou array com LICENCIAMENTO mas SEM EMPRESA.
@@ -85,9 +86,25 @@ class LicencaComputadorController extends Controller
 
     /**
      * Fluxo completo: cria/atualiza business + equipamento.
+     *
+     * Guard Tier 0 (ADR 0093), o mesmo de saveEquipamentoRota: o CNPJ vem do corpo, então só o dono do
+     * negócio ou o usuário central do desktop grava. Vem antes do saveBusiness para não criar empresa.
      */
-    private function processarComEmpresa(array $dadosEmpresa, array $dadosLicenciamento)
+    private function processarComEmpresa(array $dadosEmpresa, array $dadosLicenciamento, ?\App\User $user)
     {
+        $cnpj = $dadosEmpresa['CNPJCPF'] ?? null;
+        $bizId = $cnpj ? Business::query()->where('cnpj', $cnpj)->value('id') : null;
+
+        if (! app(DelphiVinculoService::class)->permite($user, $bizId === null ? null : (int) $bizId)) {
+            Log::warning('[Connector] processa-dados-cliente negado: token sem vínculo com o negócio do CNPJ', [
+                'user_id'          => $user?->id,
+                'user_business_id' => $user?->business_id,
+                'body_business_id' => $bizId,
+            ]);
+
+            return response('N;Acesso negado para este cliente', 200);
+        }
+
         $businessController = new BusinessController();
         $business = $businessController->saveBusiness(new Request($dadosEmpresa));
 
@@ -168,16 +185,13 @@ class LicencaComputadorController extends Controller
      * passa o dono do negócio OU um usuário central listado em
      * `connector.delphi_master_user_ids`; o resto recebe `N;...` (formato Delphi).
      *
-     * O caminho interno (processarComEmpresa → saveEquipamento) não passa por aqui.
+     * O caminho interno (processarComEmpresa → saveEquipamento) tem o mesmo guard, pelo CNPJ do corpo.
      */
     public function saveEquipamentoRota(Request $request, $business_id)
     {
         $user = $request->user();
         $bizId = (int) $business_id;
-        $masterIds = array_map('intval', (array) config('connector.delphi_master_user_ids', []));
-
-        $permitido = $user !== null
-            && ((int) $user->business_id === $bizId || in_array((int) $user->id, $masterIds, true));
+        $permitido = app(DelphiVinculoService::class)->permite($user, $bizId);
 
         if (! $permitido || ! Business::query()->whereKey($bizId)->exists()) {
             Log::warning('[Connector] salvar-equipamento negado: token sem vínculo com o negócio da URL', [

@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "74 arquivo(s)",
+      "note": "77 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -35,7 +35,7 @@
     },
     {
       "screen": "Repair",
-      "note": "15 arquivo(s)",
+      "note": "16 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -134,7 +134,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "8 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -255,7 +255,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "85 arquivo(s)",
+      "note": "86 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "44 arquivo(s)",
+      "note": "46 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -452,17 +452,6 @@
       }
     },
     {
-      "screen": "Plataforma",
-      "note": "2 arquivo(s)",
-      "cells": {
-        "tokens": "yes",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Producao",
       "note": "32 arquivo(s)",
       "cells": {
@@ -596,7 +585,7 @@
     },
     {
       "screen": "Sells",
-      "note": "112 arquivo(s)",
+      "note": "118 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -629,7 +618,7 @@
     },
     {
       "screen": "Spreadsheet",
-      "note": "3 arquivo(s)",
+      "note": "4 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -695,7 +684,7 @@
     },
     {
       "screen": "VozDoCliente",
-      "note": "1 arquivo(s)",
+      "note": "2 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -728,7 +717,7 @@
     },
     {
       "screen": "kb",
-      "note": "26 arquivo(s)",
+      "note": "27 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -761,7 +750,7 @@
     },
     {
       "screen": "OficinaAuto",
-      "note": "36 arquivo(s)",
+      "note": "39 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -772,7 +761,7 @@
     },
     {
       "screen": "PaymentGateway",
-      "note": "9 arquivo(s)",
+      "note": "8 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -838,7 +827,7 @@
     },
     {
       "screen": "Superadmin",
-      "note": "19 arquivo(s)",
+      "note": "25 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -881,18 +870,18 @@
       }
     }
   ],
-  "progressPct": 74,
+  "progressPct": 73,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c9f32ed17e",
-  "generatedAt": "2026-12-21T20:01:39.262Z",
+  "measuredAgainstSha": "d99609f9eb",
+  "generatedAt": "2026-12-23T16:57:04.446Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 80,
-    "done": 59,
+    "screens": 79,
+    "done": 58,
     "references": 0
   }
 }

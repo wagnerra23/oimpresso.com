@@ -4,7 +4,9 @@ namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
 use Menu;
+use Modules\VozDoCliente\Entities\Sinal;
 
 /**
  * DataController — Modules/VozDoCliente.
@@ -19,6 +21,9 @@ use Menu;
  */
 class DataController extends Controller
 {
+    /** Nome do item no menu; o front acha as abas por ele (`resources/js/Lib/abas-chamados.ts`). */
+    public const ITEM_EQUIPE = 'Equipe';
+
     /**
      * `default => false`: Voz do Cliente é add-on VENDÁVEL, não capacidade
      * incluída no núcleo. Business só passa a ter depois de contratar — e a
@@ -53,33 +58,20 @@ class DataController extends Controller
 
     public function modifyAdminMenu(): void
     {
-        $module_util = new ModuleUtil();
-
-        if (auth()->user()->can('superadmin')) {
-            $is_enabled = $module_util->isModuleInstalled('VozDoCliente');
-        } else {
-            $business_id = session()->get('user.business_id');
-            $is_enabled  = (bool) $module_util->hasThePermissionInSubscription(
-                $business_id,
-                'vozdocliente_module',
-                'superadmin_package'
-            );
-        }
-
-        if (! $is_enabled) {
+        $superadmin = auth()->user()->can('superadmin');
+        $veChamados = $this->veChamados($superadmin);
+        $equipe = self::abasDaEquipe();
+        if (! $veChamados && $equipe === []) {
             return;
         }
 
-        // Só quem tria enxerga a caixa no menu. Quem apenas relata usa o atalho
-        // da própria tela (a rota de gravação), não precisa de item de sidebar.
-        $pode_triar = auth()->user()->can('superadmin')
-            || auth()->user()->can('vozdocliente.triar');
-
-        if (! $pode_triar) {
-            return;
-        }
-
-        $segmento_ativo = request()->segment(1) === 'voz-do-cliente';
+        // [W] 2026-12-22: "acho que precisa separar melhor os assuntos" (ADR 0507). Dois itens: Chamados
+        // é o que os clientes relataram; Equipe é o trabalho de dentro (o que era a Forja). A parte
+        // técnica é da Manutenção (Superadmin) e a decisão do dono, do canal Chamados da Jana.
+        // O superadmin e a equipe veem Chamados em PLATAFORMA; quem só tria a própria empresa, em SISTEMA.
+        $emPlataforma = $superadmin || $equipe !== [];
+        $naEquipe = request()->segment(1) === 'forja'
+            && ! in_array(request()->segment(2), ['motor', 'saude', 'mcp', 'integrador', 'handoffs'], true);
 
         // `url()` literal, NÃO `action([Controller::class, 'index'])`: este método
         // roda em TODA request da sidebar, e `action()` lança se a rota não
@@ -88,15 +80,75 @@ class DataController extends Controller
         //
         // Label PT-BR literal: LegacyMenuAdapter lê a string crua e NÃO resolve
         // __('alias::file.key') — chave de tradução aqui sai crua em produção.
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
-            $menu->url(url('/voz-do-cliente'), 'Voz do Cliente', [
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($veChamados, $equipe, $emPlataforma, $naEquipe, $superadmin) {
+            if ($equipe !== []) {
+                $menu->url(url('/forja/trabalho'), self::ITEM_EQUIPE, [
+                    'icon' => 'fa fa-users', 'active' => $naEquipe, 'group' => 'plataforma', 'ghosts' => $equipe,
+                ]);
+            }
+            if (! $veChamados) {
+                return;
+            }
+            $menu->url(url('/voz-do-cliente'), 'Chamados', [
                 'icon'   => 'fa fa-comment',
-                'active' => $segmento_ativo,
-                // Grupo SISTEMA, entre "Fluxos e regras" e "Usuários", como no protótipo
+                'active' => request()->segment(1) === 'voz-do-cliente',
+                // Em SISTEMA fica entre "Fluxos e regras" e "Usuários", como no protótipo
                 // `data.jsx` ([W] 2026-12-11). Sem `group`, o label não está na lista de
                 // fallback do Sidebar.tsx e o item caía em MAIS.
-                'group'  => 'sistema',
+                'group'  => $emPlataforma ? 'plataforma' : 'sistema',
+                'pendentes' => $this->pendentesDeTriagem($superadmin),
             ]);
         });
+    }
+
+    /**
+     * As abas da Equipe para o usuário da sessão (ADR 0507). O sidebar e as telas (`ForjaHub`) leem esta
+     * mesma lista. Cada aba usa a permissão que a própria tela exige, para nenhuma responder 403 no clique.
+     *
+     * @return list<array{key: string, label: string, href: string}>
+     */
+    public static function abasDaEquipe(): array
+    {
+        $user = auth()->user();
+        if (! $user->can('jana.mcp.usage.all') || ! Route::has('forja.trabalho')) {
+            return [];
+        }
+
+        return array_values(array_filter([
+            ['key' => 'lista', 'label' => 'Lista', 'href' => '/forja/trabalho'],
+            ['key' => 'quadro', 'label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro'],
+            $user->can('jana.mcp.tasks.read') ? ['key' => 'planejamento', 'label' => 'Planejamento', 'href' => '/forja/roadmap-gantt'] : null,
+            ['key' => 'entregas', 'label' => 'Entregas', 'href' => '/forja/changelog'],
+        ]));
+    }
+
+    /** Quem tria enxerga Chamados; quem apenas relata usa o botão da própria tela. */
+    private function veChamados(bool $superadmin): bool
+    {
+        $module_util = new ModuleUtil();
+        if ($superadmin) {
+            return (bool) $module_util->isModuleInstalled('VozDoCliente');
+        }
+
+        return auth()->user()->can('vozdocliente.triar') && $module_util->hasThePermissionInSubscription(
+            session()->get('user.business_id'), 'vozdocliente_module', 'superadmin_package'
+        );
+    }
+
+    /** Chamados sem triagem, o número ao lado do item. A mesma conta que a caixa mostra para a pessoa. */
+    private function pendentesDeTriagem(bool $superadmin): int
+    {
+        try {
+            // SUPERADMIN: fila única de todas as empresas, como na caixa (decisão [W] 2026-12-11).
+            $chamados = $superadmin
+                ? Sinal::withoutGlobalScope('business_id')
+                : Sinal::query()->where('voz_sinais.business_id', (int) session('user.business_id'));
+
+            return $chamados->where('voz_sinais.status', Sinal::STATUS_PENDENTE)->count();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0; // sem o número, o menu abre normalmente
+        }
     }
 }

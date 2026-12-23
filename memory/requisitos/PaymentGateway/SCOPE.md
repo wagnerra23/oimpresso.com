@@ -17,7 +17,7 @@ contains:
   # redirect de webhook em nenhum dos 56 arquivos de rota, e o RecurringBilling segue
   # servindo `/webhooks/inter/pix/{businessId}` em paralelo (coerente com "sem cutover").
   - "Settings/PaymentGatewaysController — F3 PaymentGateway UI Tela 2 (CRUD credenciais + health check + toggle, Onda 4d.3)"
-  - "Settings/PaymentGatewaysCnabRetornoController — POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + histórico processamento, Onda 4f.0)"
+  - "Settings/PaymentGatewaysCnabRetornoController — POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + prévia + histórico, Onda 4f.0) e POST …/cnab-retorno/{upload}/confirmar (aplica o arquivo depois da prévia)"
   - "CobrancaCnabArquivosController — (Settings/) GET /settings/payment-gateways/cobrancas/{cobranca}/remessa|boleto (baixar a remessa CNAB e o PDF do boleto da cobrança, só da empresa da sessão — P-157)"
   - "DataController — 3 hooks UltimatePOS (Onda 1)"
   - "TefController — POST/GET /paymentgateway/tef/cobrancas, maquininha integrada ao caixa (US-SELL-075); Services/Tef/TefService + SimuladorTefDriver, contrato TefDriver; flag SELLS_TEF_ENABLED"
@@ -31,6 +31,7 @@ contains:
   - "Webhooks/SicoobApiWebhookController — POST /paymentgateway/webhooks/sicoob-api/{businessId} (Onda 4f.sicoob_api · US-FIN-044) — HMAC-SHA256 via header x-sicoob-signature"
   - "Webhooks/CoraWebhookController — POST /paymentgateway/webhooks/cora/{businessId}?token= — aviso da Cora sem corpo e sem assinatura: headers viram o payload, token aleatório na URL, valor conferido na consulta ao banco"
   - "Webhooks/SicrediApiWebhookController — POST /paymentgateway/webhooks/sicredi-api/{businessId}?token= — aviso de liquidação do Sicredi sem assinatura: token aleatório na URL, valor conferido na consulta ao banco"
+  - "Services/Webhook/EnderecoWebhook — endereço do aviso por credencial, tirado das rotas, para a aba Webhook da tela de gateways (UC-PGSET-16); nunca devolve o valor do segredo"
   - "Services/PaymentGatewayService — implementa PaymentGatewayContract; for(Account) resolve credential; idempotência (Onda 4a); DRIVERS mapa atualizado Onda 4b com 3 drivers"
   - "Services/Drivers/InterDriver — Inter API v3 OAuth2+mTLS (boleto Onda 4a + pix_cob/pix_cobv Onda 4b/4c + refund PIX Onda 4c + cancelar + consultar + healthCheck + processWebhook). Refund de boleto Inter NÃO via API — exige TED reverso manual"
   - "Services/Drivers/AsaasDriver — Asaas REST v3 (boleto + pix_cob + card + refund parcial + cancelar + consultar + healthCheck + processWebhook); Onda 4b"
@@ -54,12 +55,13 @@ contains:
   #   tem 21 itens e NENHUM CNAB, enquanto o purpose já promete "11 drivers CNAB".
   - "Services/Cnab/CnabBoletoAdapter — adapta boleto → layout CNAB (ponte pro contrato do módulo)"
   - "Services/Cnab/Drivers/* — 11 drivers CNAB por banco (Ailos · BB · Banrisul · Bradesco · BTG · Caixa · Cresol · Itaú · Santander · Sicoob · Sicredi)"
+  - "Services/Cnab/CnabRetornoLeitura — regra de leitura do retorno, compartilhada entre a prévia da tela e o processador"
   - "Jobs/CnabRetornoProcessor — processa o arquivo de retorno enviado via Settings/PaymentGatewaysCnabRetornoController"
   - "Models/CnabRetornoUpload — histórico dos uploads de retorno (tabela cnab_retorno_uploads)"
   - "Webhooks/WebhookProcessor + Services/Webhook/CobrancaWebhookResolver — grava gateway_webhook_events e liga cobranca_id (US-PG-008)"
   - "Jobs/ProcessarWebhookPixInterJob — processa inter_webhook_log (PIX Inter recebido → título quitado)"
   - "Jobs/RetryOrphanWebhookJob — reprocessa gateway_webhook_events órfãos (comando paymentgateway:retry-orphan-webhooks)"
-  - "Listeners/LancarPagamentoDaCobrancaNaVenda — CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, default false)"
+  - "Listeners/LancarPagamentoDaCobrancaNaVenda — CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, ligada por padrão desde 2026-12-11)"
   # Saíram em 2026-11-19 (auditoria): "CobrancaController" vive em Modules/Financeiro (ver
   # not_contains); "BoletoService (Onda 4d alto-nível)" só existe em
   # Modules/RecurringBilling/Services/Boleto/BoletoService.php; "PesaPalDriver" nunca foi criado.

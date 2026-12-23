@@ -63,9 +63,10 @@ describe('OS · cobrança', () => {
 
   it('UC-OSH-28 · sem cliente trava e leva a Editar OS; etapa que não cobra segue direto', async () => {
     comGate({ cliente: null, valor: 660 }, [{ key: 'cliente', label: 'Cliente informado na OS', type: 'auto', ok: false, blocking: true }])
-    const travado = await screen.findByRole<HTMLButtonElement>('button', { name: /requisito pendente/ })
+    const travado = await screen.findByRole<HTMLButtonElement>('button', { name: 'Concluir serviço' })
     expect(travado.disabled).toBe(true)
-    expect(screen.queryByRole('button', { name: /Concluir serviço|mesmo assim/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Falta 1 item para concluir serviço' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /mesmo assim/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Informar o cliente/ }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/7/edit')
     cleanup()
     const posts = comGate(null)
