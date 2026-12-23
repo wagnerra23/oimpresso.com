@@ -266,3 +266,9 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro o reembolso pela gaveta · Então a data sugerida, o máximo e a data enviada são 20/12.
 - **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-DVOC-39` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-DVOC-40 · A gaveta mostra por que a devolução saiu acima do valor pago `[V0]` `[must]`
+- **Persona:** quem confere as devoluções depois (dono, financeiro).
+- **Aceite:** Dado uma devolução concluída com desconto menor que o da venda e o motivo "troca pelo preço da etiqueta" · Quando abro a gaveta · Então, abaixo do Valor, aparece "Devolveu mais que o valor pago: troca pelo preço da etiqueta · <quem registrou>". Sem motivo gravado, a linha não aparece.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVOC-40` (lane Domain · Pest MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

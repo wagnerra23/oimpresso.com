@@ -1109,7 +1109,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   <AvisoConferencia
                     tom={!descontoDaVenda.legivel ? 'destructive' : devolveAMais ? 'warning' : 'info'}
                     icone={!descontoDaVenda.legivel || devolveAMais ? <TriangleAlert /> : <Info />}
-                    titulo={descontoDaVenda.legivel ? `A venda teve ${fmtQtd(pctDaVenda)}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
+                    titulo={descontoDaVenda.legivel ? `A venda teve ${pctDaVenda.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
                   >
                     {descontoDaVenda.legivel
                       ? `Pelo valor pago, o cliente recebe ${fmtBRL(previa.antes - descontoPeloPago)}; pelo preço das peças, ${fmtBRL(previa.antes)}. ${devolveAMais ? 'Você está devolvendo mais que o valor pago: informe o motivo.' : 'A devolução segue o valor pago.'}`
