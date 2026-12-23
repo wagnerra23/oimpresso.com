@@ -29,8 +29,7 @@ beforeEach(function () {
     DB::beginTransaction();
 
     // Produção tem a página de sistema layout=contact (criada pela migration de dados padrão
-    // do Cms, id 4); o banco do CI vem do schema e não traz a linha. Sem ela a view 500a em
-    // `$page->meta_description` — comportamento anterior a este teste, fora do escopo dele.
+    // do Cms, id 4). O banco do CI vem do schema e não traz a linha.
     if (! DB::table('cms_pages')->where('type', 'page')->where('layout', 'contact')->exists()) {
         DB::table('cms_pages')->insert([
             // Mesmos valores da migration de dados padrão (o que está em produção hoje):
@@ -83,4 +82,16 @@ it('contato real cadastrado no Cms aparece com o título da seção', function (
     expect($html)->toContain('48 3333-1234');
     expect($html)->toContain('<strong>E-mail</strong>');
     expect($html)->toContain('comercial@contato-teste.com.br');
+});
+
+it('mantém o envio público e dispensa o menu e o carrossel antigos', function () {
+    $html = $this->get('/c/contact-us')->assertOk()->getContent();
+
+    expect($html)->toContain('id="contact_form"', route('cms.submit.contact.form'), 'name="_token"', 'href="/pricing"', 'href="#contact_form"');
+    foreach (['name', 'mobile', 'email', 'message'] as $campo) {
+        expect($html)->toContain('name="'.$campo.'"');
+    }
+    foreach (['modules/cms/js/cms.js', 'ui-avatars.com', 'Começar grátis', '>Pages<', '>Dashboard<'] as $legado) {
+        expect($html)->not->toContain($legado);
+    }
 });
