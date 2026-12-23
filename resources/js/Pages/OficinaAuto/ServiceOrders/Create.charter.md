@@ -39,6 +39,7 @@ Permitir abertura rápida de OS pelo atendente em ≤ 30s — escolher vehicle (
 - Campos do trabalho: mileage_at_service, entered_at, expected_completion, notes + check-in de entrada (combustível/avarias)
 - Status **não** é campo do form — nasce `aberta`; quem move é o FSM (ADR 0265)
 - Submit → POST /oficina-auto/ordens-servico → redirect Show
+- Aberta com `?agendamento={id}` (Agenda, "Chegou, abrir OS"): nasce com veículo, cliente e motivo, e criar a OS atende a entrada (UC-OAG-04 e 05)
 - Multi-tenant Tier 0 — vehicle_id e contact_id devem pertencer ao business atual (server-side double-check)
 
 ## Non-Goals — Features (NÃO faz)

@@ -8,6 +8,8 @@ use App\Jobs\RunBackupJob;
 use App\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
@@ -61,14 +63,6 @@ beforeEach(function () {
 test('UC-BKP-03 · gerar backup despacha o job em vez de rodar na requisicao', function () {
     Queue::fake();
 
-    $this->from('/backup')->get('/backup/create')->assertRedirect('/backup');
-
-    Queue::assertPushed(RunBackupJob::class);
-});
-
-test('UC-BKP-03 · POST /backup tambem despacha o job', function () {
-    Queue::fake();
-
     $this->from('/backup')->post('/backup')->assertRedirect('/backup');
 
     Queue::assertPushed(RunBackupJob::class);
@@ -77,7 +71,7 @@ test('UC-BKP-03 · POST /backup tambem despacha o job', function () {
 test('UC-BKP-04 · o job vai para a fila backups, nunca para a default', function () {
     Queue::fake();
 
-    $this->from('/backup')->get('/backup/create');
+    $this->from('/backup')->post('/backup');
 
     Queue::assertPushed(RunBackupJob::class, function (RunBackupJob $job) {
         return $job->queue === 'backups';
@@ -106,12 +100,31 @@ test('o job nao repete: um backup pela metade e pior que nenhum', function () {
     expect($job->timeout)->toBeGreaterThanOrEqual(1800);
 });
 
+// UC-BKP-09 — o backup:run engole a excecao e devolve codigo != 0
+test('UC-BKP-09 · backup que falha na fila vira aviso na tela, e o proximo que der certo apaga o aviso', function () {
+    Cache::forget(RunBackupJob::CHAVE_FALHA);
+    Artisan::shouldReceive('output')->andReturn('disco cheio');
+    Artisan::shouldReceive('call')->with('backup:run')->twice()->andReturn(1, 0);
+
+    $job = new RunBackupJob(1);
+    try {
+        $job->handle();
+        $this->fail('o codigo 1 passou como sucesso');
+    } catch (RuntimeException $e) {
+        expect($e->getMessage())->toContain('disco cheio');
+        $job->failed($e);
+    }
+    expect(Cache::get(RunBackupJob::CHAVE_FALHA))->not->toBeNull();
+
+    $job->handle();
+    expect(Cache::get(RunBackupJob::CHAVE_FALHA))->toBeNull();
+});
+
 // UC-BKP-10 — em demo, nada dispara
 test('UC-BKP-10 · em demo nao despacha job nenhum', function () {
     config(['app.env' => 'demo']);
     Queue::fake();
 
-    $this->from('/backup')->get('/backup/create');
     $this->from('/backup')->post('/backup');
 
     Queue::assertNothingPushed();
@@ -124,7 +137,7 @@ test('sem a permissao backup nao despacha job', function () {
     $this->actingAs($semPermissao);
     Queue::fake();
 
-    $this->get('/backup/create')->assertForbidden();
+    $this->post('/backup')->assertForbidden();
 
     Queue::assertNothingPushed();
 });

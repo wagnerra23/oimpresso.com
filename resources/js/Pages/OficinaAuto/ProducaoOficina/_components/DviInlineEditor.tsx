@@ -14,7 +14,8 @@
 //   POST   /oficina-auto/ordens-servico/{order}/dvi          → cria item
 //   PUT    /oficina-auto/ordens-servico/{order}/dvi/{item}   → patch parcial
 //   DELETE /oficina-auto/ordens-servico/{order}/dvi/{item}   → soft-delete
-//   POST   /oficina-auto/ordens-servico/{order}/enviar-aprovacao → gate WhatsApp+PIN
+//   POST   /oficina-auto/ordens-servico/{order}/dvi/{item}/to-orcamento → vira linha da OS (US-OFICINA-040)
+// O pedido de aprovação (WhatsApp + PIN) mora na aba Aprovação (ApprovalGateCard).
 //
 // Delta do protótipo (relatado no PR): o backend separa `categoria` (enum 10) de
 // `descricao` (texto livre). O protótipo tem um campo "sistema" só. Resolvemos:
@@ -28,7 +29,7 @@
 // CRÍTICO multi-tenant Tier 0 [ADR 0093] — backend escopa business_id (frontend só consome).
 
 import { useCallback, useMemo, useState } from 'react';
-import { Check, Loader2, MessageCircle, Plus, Trash2, X } from 'lucide-react';
+import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import {
@@ -79,28 +80,8 @@ export interface ApprovalInfo {
 interface Props {
   serviceOrderId: number;
   initialItems: DviInlineItem[];
-  /**
-   * Dispara o gate de aprovação (status → orcamento → WhatsApp+PIN). O MESMO handler
-   * serve "Pedir aprovação" (none), "Cobrar" (pending) e "Revisar e reenviar" (declined) —
-   * o backend re-carimba `approval_requested_at` e re-dispara o WhatsApp.
-   */
-  onPedirAprovacao: () => void;
-  /** true enquanto o POST enviar-aprovacao está em voo (vem do drawer). */
-  approvalSending?: boolean;
-  /** F3 OS-V2-3 — estado do gate vindo do backend (null = none). */
-  approval?: ApprovalInfo | null;
-}
-
-// Tempo relativo curto pro gate ("há 12 min" / "há 3h" / "há 2d").
-function gateRel(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return '';
-  const min = Math.max(1, Math.round((Date.now() - then) / 60000));
-  if (min < 60) return `há ${min} min`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `há ${h}h`;
-  return `há ${Math.round(h / 24)}d`;
+  /** Chamado depois que o servidor gravou: o detalhe relê itens, próximo passo e aprovação. */
+  onMudou?: () => void;
 }
 
 // Presets de sistema → mapeiam o "sistema" do protótipo (DVI_SISTEMAS) na dupla
@@ -146,9 +127,6 @@ function deriveCategoria(desc: string): DviCategoria {
 function csrfToken(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
-
-const fmtBRL = (n: number | null | undefined) =>
-  (n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 // Semáforo de severidade — 3 botões redondos, 1 toque. Tokens semânticos
 // (success/warning/destructive), NUNCA <select> nativo (regra OS-V2-2).
@@ -230,15 +208,14 @@ const EMPTY_DRAFT: Draft = {
 export default function DviInlineEditor({
   serviceOrderId,
   initialItems,
-  onPedirAprovacao,
-  approvalSending = false,
-  approval = null,
+  onMudou,
 }: Props) {
   // Estado local seeded uma vez por OS (drawer renderiza com key={data.id}).
   const [items, setItems] = useState<DviInlineItem[]>(initialItems);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState(false);
+  const [levando, setLevando] = useState<number | null>(null);
 
   const base = `/oficina-auto/ordens-servico/${serviceOrderId}/dvi`;
 
@@ -246,10 +223,7 @@ export default function DviInlineEditor({
     const ok = items.filter((i) => i.severity === 'ok').length;
     const atencao = items.filter((i) => i.severity === 'atencao').length;
     const critico = items.filter((i) => i.severity === 'critico').length;
-    const total = items
-      .filter((i) => i.severity === 'atencao' || i.severity === 'critico')
-      .reduce((s, i) => s + (i.valor_recomendado ?? 0), 0);
-    return { ok, atencao, critico, total };
+    return { ok, atencao, critico };
   }, [items]);
 
   const request = useCallback(
@@ -278,7 +252,7 @@ export default function DviInlineEditor({
         } catch {
           /* sem JSON body */
         }
-        throw new Error(msg);
+        throw Object.assign(new Error(msg), { status: resp.status });
       }
       return resp.status === 204 ? null : resp.json();
     },
@@ -297,12 +271,13 @@ export default function DviInlineEditor({
       patchLocal(item.id, { severity: sev });
       try {
         await request('PUT', `${base}/${item.id}`, { severity: sev });
+        onMudou?.();
       } catch (e) {
         patchLocal(item.id, { severity: prevSev });
         toast.error(e instanceof Error ? e.message : 'Falha ao salvar severidade.');
       }
     },
-    [base, request, patchLocal],
+    [base, request, patchLocal, onMudou],
   );
 
   // Salva campo de texto/número no blur (só se mudou).
@@ -310,11 +285,12 @@ export default function DviInlineEditor({
     async (item: DviInlineItem, patch: Partial<DviInlineItem>) => {
       try {
         await request('PUT', `${base}/${item.id}`, patch as Record<string, unknown>);
+        onMudou?.();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'Falha ao salvar item.');
       }
     },
-    [base, request],
+    [base, request, onMudou],
   );
 
   const handleRemove = useCallback(
@@ -323,12 +299,38 @@ export default function DviInlineEditor({
       setItems((prev) => prev.filter((it) => it.id !== item.id));
       try {
         await request('DELETE', `${base}/${item.id}`);
+        onMudou?.();
       } catch (e) {
         setItems(snapshot);
         toast.error(e instanceof Error ? e.message : 'Falha ao remover item.');
       }
     },
-    [base, request, items],
+    [base, request, items, onMudou],
+  );
+
+  // Item reprovado ou em atenção vira linha de "Peças e mão de obra" (US-OFICINA-040).
+  const levarAoOrcamento = useCallback(
+    async (item: DviInlineItem) => {
+      setLevando(item.id);
+      try {
+        const json = await request('POST', `${base}/${item.id}/to-orcamento`);
+        patchLocal(item.id, { budget_item_id: Number(json?.item?.id) || item.id });
+        toast.success('Item adicionado ao orçamento.');
+        onMudou?.();
+      } catch (e) {
+        if ((e as { status?: number }).status === 409) {
+          // Outra pessoa já levou: marca aqui também.
+          patchLocal(item.id, { budget_item_id: item.id });
+          toast.info('Item já estava no orçamento.');
+          onMudou?.();
+        } else {
+          toast.error(e instanceof Error ? e.message : 'Não foi possível levar ao orçamento.');
+        }
+      } finally {
+        setLevando(null);
+      }
+    },
+    [base, request, patchLocal, onMudou],
   );
 
   const handleAdd = useCallback(async () => {
@@ -349,6 +351,7 @@ export default function DviInlineEditor({
         const it = json.item as DviInlineItem;
         setItems((prev) => [...prev, it]);
       }
+      onMudou?.();
       setDraft(EMPTY_DRAFT);
       setAdding(false);
     } catch (e) {
@@ -356,7 +359,7 @@ export default function DviInlineEditor({
     } finally {
       setBusy(false);
     }
-  }, [base, draft, items.length, request]);
+  }, [base, draft, items.length, request, onMudou]);
 
   return (
     <div className="space-y-2.5">
@@ -381,11 +384,11 @@ export default function DviInlineEditor({
 
       {/* Estado vazio */}
       {items.length === 0 && !adding && (
-        <p className="text-sm italic text-muted-foreground">
-          — vistoria ainda não iniciada.{' '}
+        <p className="text-muted-foreground">
+          A vistoria ainda não começou.{' '}
           <button
             type="button"
-            className="font-medium text-primary not-italic hover:underline"
+            className="font-medium text-primary underline-offset-2 hover:underline"
             onClick={() => setAdding(true)}
           >
             Adicionar primeiro item
@@ -395,7 +398,7 @@ export default function DviInlineEditor({
 
       {/* Lista editável */}
       {items.length > 0 && (
-        <ul className="divide-y divide-border/60 overflow-hidden rounded-md border border-border bg-white">
+        <ul className="divide-y divide-border/60 overflow-hidden rounded-md border border-border bg-card">
           {items.map((item) => (
             <Grid
               asChild
@@ -438,6 +441,22 @@ export default function DviInlineEditor({
                     }
                   }}
                 />
+                {item.severity === 'ok' ? null : item.budget_item_id ? (
+                  <Inline gap={1} className="px-1 text-xs text-success-fg">
+                    <Check size={12} aria-hidden />
+                    No orçamento
+                  </Inline>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={levando === item.id}
+                    onClick={() => void levarAoOrcamento(item)}
+                    aria-label={`Levar ${item.descricao} ao orçamento`}
+                    className="px-1 text-xs font-medium text-primary underline-offset-2 hover:underline disabled:opacity-50 pointer-coarse:min-h-11"
+                  >
+                    {levando === item.id ? 'Levando…' : 'Levar ao orçamento'}
+                  </button>
+                )}
               </div>
               <input
                 type="number"
@@ -541,152 +560,7 @@ export default function DviInlineEditor({
           </Stack>
         </Inline>
       )}
-
-      {/* Rodapé: gate de aprovação com ciclo de estados (F3 OS-V2-3).
-          none → pending → approved | declined. Derivado do backend (approval). */}
-      <DviGateFoot
-        total={sums.total}
-        itemsCount={items.length}
-        approval={approval}
-        sending={approvalSending}
-        onPedirAprovacao={onPedirAprovacao}
-      />
     </div>
-  );
-}
-
-// F3 OS-V2-3 — barra hero do gate de aprovação com 4 estados (espelha DviGateFoot do
-// protótipo Cowork aprovado [W] 2026-06-09). Sem botões de simulação demo: o estado
-// vem do backend (status da OS + approval_requested_at / approval_decided_at).
-function DviGateFoot({
-  total,
-  itemsCount,
-  approval,
-  sending,
-  onPedirAprovacao,
-}: {
-  total: number;
-  itemsCount: number;
-  approval: ApprovalInfo | null;
-  sending: boolean;
-  onPedirAprovacao: () => void;
-}) {
-  const state: ApprovalState = approval?.state ?? 'none';
-  // Em pending/approved/declined o valor exibido é o que o cliente recebeu (backend);
-  // em none usa o total recomendado vivo da DVI.
-  const shownTotal = state === 'none' ? total : (approval?.total ?? total);
-
-  const spinnerOr = (icon: React.ReactNode) =>
-    sending ? <Loader2 size={14} className="animate-spin" aria-hidden /> : icon;
-
-  if (state === 'pending') {
-    return (
-      <Inline
-        justify="between"
-        gap={3}
-        className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 pt-2"
-      >
-        <div className="min-w-0">
-          <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-warning-foreground">
-            Aguardando aprovação · WhatsApp {gateRel(approval?.requested_at)}
-          </div>
-          <div className="text-base font-semibold tabular-nums text-foreground">
-            {fmtBRL(shownTotal)}
-          </div>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1.5"
-          disabled={sending}
-          onClick={onPedirAprovacao}
-          title="Reenvia o link de aprovação por WhatsApp"
-        >
-          {spinnerOr(<MessageCircle size={14} aria-hidden />)}
-          Cobrar
-        </Button>
-      </Inline>
-    );
-  }
-
-  if (state === 'approved') {
-    return (
-      <Inline
-        justify="between"
-        gap={3}
-        className="rounded-md border border-success/40 bg-success/10 px-3 py-2"
-      >
-        <div className="min-w-0">
-          <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-success-foreground">
-            Aprovado pelo cliente {gateRel(approval?.decided_at)}
-          </div>
-          <div className="text-base font-semibold tabular-nums text-foreground">
-            {fmtBRL(shownTotal)}
-          </div>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-success">
-          <Check size={15} aria-hidden />
-          Autorizado
-        </span>
-      </Inline>
-    );
-  }
-
-  if (state === 'declined') {
-    return (
-      <Inline
-        justify="between"
-        gap={3}
-        className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2"
-      >
-        <div className="min-w-0">
-          <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-destructive">
-            Cliente recusou {gateRel(approval?.decided_at)}
-          </div>
-          <div className="text-base font-semibold tabular-nums text-foreground">
-            {fmtBRL(shownTotal)}
-          </div>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1.5"
-          disabled={sending}
-          onClick={onPedirAprovacao}
-          title="Revise o orçamento e reenvie o link de aprovação"
-        >
-          {spinnerOr(<MessageCircle size={14} aria-hidden />)}
-          Revisar e reenviar
-        </Button>
-      </Inline>
-    );
-  }
-
-  // none — barra padrão "Total recomendado · cliente" + CTA Pedir aprovação.
-  return (
-    <Inline justify="between" gap={3} className="pt-1">
-      <div>
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Total recomendado · cliente
-        </div>
-        <div className="text-base font-semibold tabular-nums text-foreground">
-          {fmtBRL(shownTotal)}
-        </div>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        className="h-8 gap-1.5"
-        disabled={sending || itemsCount === 0}
-        onClick={onPedirAprovacao}
-        title="Envia o orçamento da vistoria por WhatsApp (link + PIN)"
-      >
-        {spinnerOr(<MessageCircle size={14} aria-hidden />)}
-        Pedir aprovação
-      </Button>
-    </Inline>
   );
 }
 

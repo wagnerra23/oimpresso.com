@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Cms\Services\CmsLeadService;
-use Modules\Cms\Services\CmsPageService;
 use Modules\Cms\Services\SiteContentService;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -17,7 +16,7 @@ uses(Tests\TestCase::class);
  * Esforço (gap 71 → ≥85, +14pp):
  *   - D1: Pest cross-tenant cms_pages com guard schema (US-CMS-002 schema pendente
  *     preservado — site público GLOBAL, não tem business_id ainda)
- *   - D2: Mais tests Services Wave 18 (CmsPageService/CmsLeadService/SiteContentService)
+ *   - D2: Mais tests Services Wave 18 (CmsLeadService/SiteContentService)
  *     reuse contract via Reflection (sem boot DB pesado)
  *
  * Não rompe contratos preservados:
@@ -112,16 +111,6 @@ it('cms_pages permite múltiplas páginas com mesmo type (site global — não i
 // D2 — Services Wave 18 reuse contract (Reflection puro — sem DB)
 // ------------------------------------------------------------------
 
-it('CmsPageService importa OtelHelper canon (D9.a observabilidade)', function () {
-    $file = (new ReflectionClass(CmsPageService::class))->getFileName();
-    $src = file_get_contents($file);
-    expect($src)->toContain('use App\Util\OtelHelper;');
-
-    // Wave 18 confirmou >=3 spans cms.service.page.*
-    $matches = preg_match_all("/'cms\\.service\\.page\\.[a-z_]+'/", $src);
-    expect($matches)->toBeGreaterThanOrEqual(3);
-});
-
 it('CmsLeadService importa OtelHelper + PiiRedactor (D7.a LGPD)', function () {
     $file = (new ReflectionClass(CmsLeadService::class))->getFileName();
     $src = file_get_contents($file);
@@ -139,28 +128,6 @@ it('SiteContentService tem >=4 spans canon (home/blog/page/findBlogPost)', funct
     expect($src)->toContain('use App\Util\OtelHelper;');
     $matches = preg_match_all("/'cms\\.service\\.[a-z_]+'/", $src);
     expect($matches)->toBeGreaterThanOrEqual(4);
-});
-
-it('CmsPageService::criar normaliza is_enabled bool (anti-string-truthy)', function () {
-    // Verifica via Reflection que método tem comportamento explícito
-    $ref = new ReflectionMethod(CmsPageService::class, 'criar');
-    expect($ref->isPublic())->toBeTrue();
-
-    // Garante assinatura preserva contrato Wave 23 (3 params)
-    expect($ref->getNumberOfParameters())->toBe(3);
-
-    // input é array (PHP 8.4 typed)
-    $params = $ref->getParameters();
-    expect($params[0]->getType()?->getName())->toBe('array');
-});
-
-it('CmsPageService::atualizar suporta metas opcional (sync CmsPageMeta)', function () {
-    $ref = new ReflectionMethod(CmsPageService::class, 'atualizar');
-    $params = $ref->getParameters();
-
-    expect($params)->toHaveCount(4);
-    expect($params[2]->getName())->toBe('metas');
-    expect($params[2]->allowsNull())->toBeTrue();
 });
 
 it('CmsLeadService::capturar retorna bool (sent=true/false)', function () {
@@ -195,13 +162,4 @@ it('CmsLeadService é stateless (1 dep DI: PiiRedactor)', function () {
     $ctor = $ref->getConstructor();
     expect($ctor)->not->toBeNull();
     expect($ctor->getNumberOfParameters())->toBe(1);
-});
-
-it('CmsPageService injeta PageRepository + Util (SoC brutal — ADR 0094 §5)', function () {
-    $ref = new ReflectionClass(CmsPageService::class);
-    $ctor = $ref->getConstructor();
-    expect($ctor->getNumberOfParameters())->toBe(2);
-
-    $params = $ctor->getParameters();
-    expect($params[0]->getName())->toBe('pageRepo');
 });

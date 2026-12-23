@@ -197,7 +197,7 @@ class OrderRequestController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -213,11 +213,29 @@ class OrderRequestController extends Controller
             $contact = Contact::where('business_id', auth()->user()->business_id)
                             ->findOrFail(auth()->user()->crm_contact_id);
 
+            // S-03: o pedido é sempre do contato logado — o `contact_id` do formulário é ignorado.
+            $input['contact_id'] = $contact->id;
+
             if (! empty($input['products'])) {
-                $business_id = $request->session()->get('user.business_id');
+                $business_id = (int) $request->session()->get('user.business_id');
+
+                $recusa = $this->conferePedidoDoPortal($business_id, $input);
+                if ($recusa !== null) {
+                    return redirect()
+                        ->action([\Modules\Crm\Http\Controllers\OrderRequestController::class, 'index'])
+                        ->with('status', ['success' => 0, 'msg' => $recusa]);
+                }
 
                 $user_id = $request->session()->get('user.id');
                 $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], null);
+
+                // S-03: o total é o do servidor, a soma das linhas (quantidade × preço com imposto).
+                // O portal não tem desconto geral, frete nem arredondamento; o campo `final_total`
+                // do formulário era gravado como veio. Float nativo: o num_uf não reinterpreta.
+                $input['final_total'] = round((float) $invoice_total['final_total'], 2);
+                $input['discount_amount'] = 0;
+                $input['shipping_charges'] = 0;
+                $input['round_off_amount'] = 0;
 
                 DB::beginTransaction();
 
@@ -235,7 +253,10 @@ class OrderRequestController extends Controller
                 //If default price group for the location exists
                 $price_group_id = $price_group_id == 0 && $request->has('default_price_group') ? $request->input('default_price_group') : $price_group_id;
 
-                $input['selling_price_group_id'] = $price_group_id;
+                // S-03: tabela de preço de outro negócio não entra no pedido.
+                $input['selling_price_group_id'] = ! empty($price_group_id)
+                    && DB::table('selling_price_groups')->where('business_id', $business_id)->where('id', (int) $price_group_id)->exists()
+                    ? (int) $price_group_id : null;
 
                 $crm_settings = $this->crmUtil->getCrmSettings($business_id);
                 $order_request_prefix = $crm_settings['order_request_prefix'] ?? null;
@@ -275,6 +296,38 @@ class OrderRequestController extends Controller
         return redirect()
                 ->action([\Modules\Crm\Http\Controllers\OrderRequestController::class, 'index'])
                 ->with('status', $output);
+    }
+
+    /**
+     * S-03 (auditoria Crm 2026-12-22): o que o portal manda e o servidor não pode aceitar como veio.
+     * O local e os produtos precisam ser do negócio da sessão; as linhas não podem apontar para
+     * linha de venda existente (o portal só cria pedido, nunca edita venda). Devolve a mensagem
+     * de recusa, ou null quando o pedido pode seguir. Ajusta `$input['products']` no lugar.
+     */
+    private function conferePedidoDoPortal(int $business_id, array &$input): ?string
+    {
+        $local = (int) ($input['location_id'] ?? 0);
+        if (! BusinessLocation::where('business_id', $business_id)->whereKey($local)->exists()) {
+            return 'Escolha um local de entrega da empresa.';
+        }
+
+        $variacoes = [];
+        foreach ($input['products'] as $chave => $linha) {
+            unset($linha['transaction_sell_lines_id'], $linha['modifier_sell_line_id'], $linha['so_line_id']);
+            $input['products'][$chave] = $linha;
+            $variacoes[] = (int) ($linha['variation_id'] ?? 0);
+        }
+        $variacoes = array_values(array_unique($variacoes));
+        $doNegocio = DB::table('variations')
+            ->join('products', 'products.id', '=', 'variations.product_id')
+            ->where('products.business_id', $business_id)
+            ->whereIn('variations.id', $variacoes)
+            ->count();
+        if ($doNegocio !== count($variacoes)) {
+            return 'Algum produto do pedido não está disponível. Monte o pedido de novo.';
+        }
+
+        return null;
     }
 
     public function getProductRow($variation_id, $location_id)

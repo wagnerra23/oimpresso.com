@@ -138,6 +138,7 @@
     "Sells/CreateV3",
     "Sells/Index",
     "User/Perfil",
+    "Vestuario/Remarcacao/Index",
     "Crm/Acompanhamentos/Index",
     "Crm/Campanhas/Index",
     "Crm/Chamadas/Index",
@@ -301,6 +302,16 @@
       ]
     },
     {
+      "tela": "Fiscal/Transporte",
+      "arquivo": "resources/js/Pages/Fiscal/Transporte.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/fiscal-transporte.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Fluxos/Index",
       "arquivo": "resources/js/Pages/Fluxos/Index.tsx",
       "modulo": "core",
@@ -336,6 +347,26 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade-telas.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Jana/ConectarClaude",
+      "arquivo": "resources/js/Pages/Jana/ConectarClaude.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/conectar-claude-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Jana/ConexoesIa",
+      "arquivo": "resources/js/Pages/Jana/ConexoesIa.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/conexoes-ia-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -406,6 +437,16 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-producao.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Marketplaces/Pedidos",
+      "arquivo": "resources/js/Pages/Marketplaces/Pedidos.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -686,16 +727,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/usuarios-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Vestuario/Remarcacao/Index",
-      "arquivo": "resources/js/Pages/Vestuario/Remarcacao/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/vestuario-remarcacao-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -982,5 +1013,5 @@
       ]
     }
   ],
-  "total": 258
+  "total": 262
 }

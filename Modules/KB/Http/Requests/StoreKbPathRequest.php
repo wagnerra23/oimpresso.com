@@ -6,6 +6,7 @@ namespace Modules\KB\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /**
  * StoreKbPathRequest — D8.c Security Wave S Batch 2 (2026-05-16).
@@ -28,19 +29,30 @@ class StoreKbPathRequest extends FormRequest
     }
 
     /**
-     * @return array<string, string|array<int, string>>
+     * Sem slug no pedido, deriva do título AQUI (antes ficava no controller), para a
+     * unique por empresa também valer no slug derivado: título repetido dava 500.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('slug')) && is_string($this->input('title'))) {
+            $this->merge(['slug' => Str::slug($this->input('title'))]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'title'             => 'required|string|max:180',
-            'slug'              => 'nullable|string|max:120',
+            'slug'              => KbTenantRules::slug('kb_paths', 120),
             'audience'          => 'nullable|string|max:180',
             'description'       => 'nullable|string|max:500',
             'hue'               => 'nullable|integer|min:0|max:360',
             'status'            => 'sometimes|string|in:draft,published',
             'steps'             => 'nullable|array',
-            'steps.*.node_id'   => 'required_with:steps|integer|exists:kb_nodes,id',
+            'steps.*.node_id'   => ['required_with:steps', 'integer', KbTenantRules::exists('kb_nodes')],
             'steps.*.step_type' => 'sometimes|string|in:leitura,pratica,decisao',
             'steps.*.note'      => 'nullable|string|max:500',
         ];
@@ -51,7 +63,7 @@ class StoreKbPathRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return KbTenantRules::slugMessages() + [
             'title.required'           => 'O título da trilha é obrigatório.',
             'status.in'                => 'Status inválido. Use draft ou published.',
             'steps.*.node_id.exists'   => 'Um dos nós referenciados não existe (kb_nodes).',

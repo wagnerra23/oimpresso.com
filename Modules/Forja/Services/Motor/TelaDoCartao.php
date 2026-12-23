@@ -35,6 +35,20 @@ final class TelaDoCartao
                 'rotulo' => 'Abrir o certificado',
                 'href'   => '/fiscal/config?tab=cert',
             ],
+            // Pessoas · o cartão só avisa; aprovar e recusar é na tela do módulo, com a permissão de lá.
+            'decidir_intercorrencia', 'decidir_marcacao_celular' => [
+                'rotulo' => 'Abrir as aprovações do ponto',
+                'href'   => '/ponto/aprovacoes',
+            ],
+            'decidir_licenca' => [
+                'rotulo' => 'Abrir as licenças',
+                'href'   => '/hrm/leave?status=pending',
+            ],
+            // Oficina · o cartão só avisa: reenviar o link é na aba, e quem aprova é o cliente.
+            'cobrar_aprovacao_oficina' => [
+                'rotulo' => 'Abrir as aprovações da oficina',
+                'href'   => '/oficina-auto/aprovacoes',
+            ],
             default => null,
         };
     }

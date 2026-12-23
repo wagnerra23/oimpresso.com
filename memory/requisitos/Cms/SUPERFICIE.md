@@ -14,7 +14,7 @@ module: Cms
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Cms/**` + `resources/js/Pages/Cms/**` + `resources/js/Pages/Admin/**` (namespaces Inertia `Cms`, `Admin`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Cms` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 160 arquivos em 17 papéis.
+**Total mapeado:** 157 arquivos em 17 papéis.
 
 ## Controllers — 5
 
@@ -24,22 +24,17 @@ module: Cms
 - [InstallController.php](../../../Modules/Cms/Http/Controllers/InstallController.php)
 - [SettingsController.php](../../../Modules/Cms/Http/Controllers/SettingsController.php)
 
-## Requests (validação) — 9
+## Requests (validação) — 5
 
 - [DeleteCmsPageRequest.php](../../../Modules/Cms/Http/Requests/DeleteCmsPageRequest.php)
-- [StoreBlogPostRequest.php](../../../Modules/Cms/Http/Requests/StoreBlogPostRequest.php)
 - [StoreCmsPageRequest.php](../../../Modules/Cms/Http/Requests/StoreCmsPageRequest.php)
 - [StoreCmsSettingsRequest.php](../../../Modules/Cms/Http/Requests/StoreCmsSettingsRequest.php)
 - [SubmitContactFormRequest.php](../../../Modules/Cms/Http/Requests/SubmitContactFormRequest.php)
 - [UpdateCmsPageRequest.php](../../../Modules/Cms/Http/Requests/UpdateCmsPageRequest.php)
-- [UpdateCmsSiteDetailsRequest.php](../../../Modules/Cms/Http/Requests/UpdateCmsSiteDetailsRequest.php)
-- [UpdateSiteDetailsRequest.php](../../../Modules/Cms/Http/Requests/UpdateSiteDetailsRequest.php)
-- [UpdateSiteHomeRequest.php](../../../Modules/Cms/Http/Requests/UpdateSiteHomeRequest.php)
 
-## Services — 4
+## Services — 3
 
 - [CmsLeadService.php](../../../Modules/Cms/Services/CmsLeadService.php)
-- [CmsPageService.php](../../../Modules/Cms/Services/CmsPageService.php)
 - [CmsRenderService.php](../../../Modules/Cms/Services/CmsRenderService.php)
 - [SiteContentService.php](../../../Modules/Cms/Services/SiteContentService.php)
 
@@ -80,12 +75,11 @@ module: Cms
 
 - [CmsDatabaseSeeder.php](../../../Modules/Cms/Database/Seeders/CmsDatabaseSeeder.php)
 
-## Config — 2
+## Config — 1
 
 - [config.php](../../../Modules/Cms/Config/config.php)
-- [retention.php](../../../Modules/Cms/Config/retention.php)
 
-## Views (Blade) — 38
+## Views (Blade) — 37
 
 - [chat_widget.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/chat_widget.blade.php)
 - [color-black.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/css/chat-widget-colors/color-black.blade.php)
@@ -115,7 +109,6 @@ module: Cms
 - [statistics.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/statistics.blade.php)
 - [testimonial.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/testimonial.blade.php)
 - [nav.blade.php](../../../Modules/Cms/Resources/views/layouts/nav.blade.php)
-- [show.blade.php](../../../Modules/Cms/Resources/views/page/show.blade.php)
 - [index.blade.php](../../../Modules/Cms/Resources/views/settings/index.blade.php)
 - [application.blade.php](../../../Modules/Cms/Resources/views/settings/partials/application.blade.php)
 - [buttons.blade.php](../../../Modules/Cms/Resources/views/settings/partials/buttons.blade.php)
@@ -158,12 +151,12 @@ module: Cms
 - [Home.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Home.casos.md)
 - [Page.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Page.casos.md)
 
-## Testes (Pest) — 24
+## Testes (Pest) — 29
 
-- 24 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
+- 29 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 39
+## Demais arquivos (manifestos, docs, assets e misc) — 38
 
 - [.gitkeep](../../../Modules/Cms/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Cms/Console/.gitkeep)
@@ -176,7 +169,6 @@ module: Cms
 - [.gitkeep](../../../Modules/Cms/Http/Requests/.gitkeep)
 - [NewLeadGeneratedNotification.php](../../../Modules/Cms/Notifications/NewLeadGeneratedNotification.php)
 - [.gitkeep](../../../Modules/Cms/Providers/.gitkeep)
-- [CmsPageRepository.php](../../../Modules/Cms/Repositories/CmsPageRepository.php)
 - [.gitkeep](../../../Modules/Cms/Resources/assets/.gitkeep)
 - [cms.css](../../../Modules/Cms/Resources/assets/css/cms.css)
 - [contact.jpg](../../../Modules/Cms/Resources/assets/img/contact.jpg)

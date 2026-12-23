@@ -7,7 +7,7 @@
 // com as pendências e o arquivo não sai: a tela só mostra o que o servidor devolveu, não calcula valor.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -180,7 +180,7 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
   }
 
   return (
-    <AppShellV2 title="Contabilidade" breadcrumbItems={[{ label: 'Financeiro' }, { label: 'Contabilidade' }]}>
+    <>
       <div className="p-6">
         <Stack gap={4}>
           <PageHeader title="Contabilidade" subtitle={<>Leve os lançamentos do mês para o sistema do seu contador.</>}
@@ -258,6 +258,11 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
           </section>
         </Stack>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Contabilidade.layout = (page: ReactNode) => (
+  <AppShellV2 title="Contabilidade" breadcrumbItems={[{ label: 'Financeiro' }, { label: 'Contabilidade' }]}>{page}</AppShellV2>
+);

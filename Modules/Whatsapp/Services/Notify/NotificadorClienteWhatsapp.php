@@ -6,6 +6,7 @@ namespace Modules\Whatsapp\Services\Notify;
 
 use App\Contact;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
@@ -32,6 +33,7 @@ use Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob;
  * 2. **Cliente:** sempre o da MESMA empresa (Tier 0, ADR 0093).
  * 3. **LGPD:** `Contact::canReceiveWhatsappNotification()` — opt-out explícito bloqueia, null permite.
  * 4. **Celular** preenchido.
+ * 5. **Trava do envio automático** (`TravaDeEnvioAoCliente`), quando ligada.
  *
  * A conversa do cliente no canal é reaproveitada (por cliente ou número) ou criada; a mensagem
  * nasce `queued`, `sender_kind=system`, e o envio ao daemon vai para a fila
@@ -103,6 +105,11 @@ class NotificadorClienteWhatsapp
             Log::info('[whatsapp.notificador] cliente sem celular válido — skip', $ctx);
 
             return ResultadoNotificacao::SemCelular;
+        }
+        // Trava do envio automático ([W] 2026-12-23). Aviso sigiloso (`$gravado`) é código de acesso que a
+        // própria pessoa pediu: não passa por ela.
+        if ($gravado === null && ! app(TravaDeEnvioAoCliente::class)->permite($numero, 'whatsapp.notificador.'.$evento, $businessId)) {
+            return ResultadoNotificacao::BarradoPelaTrava;
         }
 
         $conversa = $this->conversaDoCliente($businessId, $canal, $contato, $numero);

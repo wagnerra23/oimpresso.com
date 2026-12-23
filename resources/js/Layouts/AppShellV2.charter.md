@@ -73,6 +73,9 @@ Sidebar é **PRETA (dark-fixo)** nos dois temas — [UI-0023](../../../memory/re
 - 🚫 **Não** afirmar o modo lendo `data-sidebar` num teste. Esse atributo é o que o React
   **manda**; o que o usuário vê é `getComputedStyle(.cockpit).gridTemplateColumns`, depois da
   cascata. Medir só o atributo é medir a própria intenção (`memory/proibicoes.md` §5 2026-07-16).
+- 🚫 **Não** navegar do shell com `window.location` nem criar lista de rotas React. O caminho é
+  `Lib/navegar-no-shell.ts` (UC-SHELL-10/11): tenta trocar só a página filha e, se a resposta não for
+  Inertia, abre com carga completa.
 - 🚫 **Não** criar uma tela "resumo" para o painel ao lado da conversa. A moldura ao lado
   (`?lado=1`, UC-SHELL-09) é a **mesma** rota e o mesmo controlador: o shell só deixa de desenhar o
   menu, a barra de cima, os painéis e os botões flutuantes. Funções, regras e testes são os da tela.

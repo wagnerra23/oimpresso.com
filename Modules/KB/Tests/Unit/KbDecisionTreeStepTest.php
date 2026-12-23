@@ -50,7 +50,7 @@ it('rejects step with both yes_next and yes_fix NULL', function () {
     $step->no_next_step_id  = null;
     $step->no_fix           = 'Trocar fusível.';
 
-    expect(fn () => $step->save())->toThrow(\Throwable::class);
+    expect(fn () => $step->save())->toThrow(\Exception::class);
 });
 
 it('rejects step with both yes_next AND yes_fix populated', function () {
@@ -72,7 +72,7 @@ it('rejects step with both yes_next AND yes_fix populated', function () {
     $step->yes_fix          = 'AMBOS PREENCHIDOS - INVALIDO';
     $step->no_fix           = 'ok';
 
-    expect(fn () => $step->save())->toThrow(\Throwable::class);
+    expect(fn () => $step->save())->toThrow(\Exception::class);
 });
 
 it('rejects step with both no_next and no_fix NULL', function () {
@@ -88,7 +88,7 @@ it('rejects step with both no_next and no_fix NULL', function () {
     $step->no_next_step_id  = null;
     $step->no_fix           = null;     // INVALIDO
 
-    expect(fn () => $step->save())->toThrow(\Throwable::class);
+    expect(fn () => $step->save())->toThrow(\Exception::class);
 });
 
 it('accepts step with yes_fix only and no_fix only (terminal)', function () {

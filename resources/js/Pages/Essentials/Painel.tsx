@@ -64,7 +64,7 @@ const Vazio = ({ texto }: { texto: string }) => <li className="py-2 text-sm text
 
 export default function Painel({ is_admin, painel }: Props) {
   return (
-    <AppShellV2>
+    <>
       {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
           atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
       <div data-contract="cabecalho">
@@ -75,7 +75,7 @@ export default function Painel({ is_admin, painel }: Props) {
         <Conteudo is_admin={is_admin} painel={painel} />
       </Deferred>
       </EssentialsFalhaDeCarga>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -129,3 +129,6 @@ function Conteudo({ is_admin, painel }: { is_admin: boolean; painel?: PainelData
     </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Painel.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

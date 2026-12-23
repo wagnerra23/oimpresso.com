@@ -60,7 +60,7 @@ function ClienteMapaPage() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente ou cidade…" aria-label="Buscar cliente ou cidade"/>
           </div>
           <ul className="cm-lista">
-            {vis.map(({ c, d, pos }) => (
+            {[...vis].sort((a, b) => !a.pos - !b.pos).slice(0, 100).map(({ c, d, pos }) => (
               <li key={c.id}>
                 <button className={"cm-item" + (sel === c.id ? " on" : "") + (pos ? "" : " sem")}
                   onClick={() => setSel(c.id)} aria-current={sel === c.id ? "true" : undefined}>
@@ -75,6 +75,8 @@ function ClienteMapaPage() {
             ))}
             {vis.length === 0 && <li className="cm-vazio">Nenhum cliente com esse termo.</li>}
           </ul>
+          {/* A lista traz no máximo 100 (UC-CMAP-03, 2026-12-22): quem tem posição vem primeiro. */}
+          {vis.length > 100 && <p className="cm-parcial" role="status">Mostrando 100 de {vis.length}. Busque pelo nome ou pela cidade para achar os outros.</p>}
         </aside>
 
         <div className="cm-mapa">

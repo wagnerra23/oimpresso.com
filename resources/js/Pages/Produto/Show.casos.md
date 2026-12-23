@@ -5,8 +5,8 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — consultar a ficha não pode mostrar MENOS (nem a quem não devia) do que a tela velha (Blade + Delphi) já mostrava.
 owner: wagner
-last_run: "2026-11-12"
-last_run_ci: "PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08): local, os 2 testes da ficha no produto-locais-armazenagem-acesso passaram; o resto da ficha não mudou; lane PHP / Pest (Estoque · MySQL), job 131372610661 (head 21e1cb2): 668 passed, 0 falhas (3408 assertions), com os casos do UC-PSHOW-08 em ProdutoArmazenagemPermissaoTest verdes. Antes: 0 UC executado — trio nasce agora (agent sdd-from-source, ADR 0351). UC-PSHOW-01/02/03/06 têm Pest failing-first (ProdutoShowContratoTest, lane Estoque · MySQL); 04/05/07 são stub test.fixme. Veredito ⬜/🔶 honesto até a lane publicar."
+last_run: "2026-12-22"
+last_run_ci: "PR de 2026-12-22 (saldo e preços no topo, aba no endereço): local, produto-ficha.test.tsx com 7 casos verdes; o Pest novo espera a lane Estoque · MySQL. Antes: PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08): local, os 2 testes da ficha no produto-locais-armazenagem-acesso passaram; o resto da ficha não mudou; lane PHP / Pest (Estoque · MySQL), job 131372610661 (head 21e1cb2): 668 passed, 0 falhas (3408 assertions), com os casos do UC-PSHOW-08 em ProdutoArmazenagemPermissaoTest verdes. Antes: 0 UC executado — trio nasce agora (agent sdd-from-source, ADR 0351). UC-PSHOW-01/02/03/06 têm Pest failing-first (ProdutoShowContratoTest, lane Estoque · MySQL); 04/05/07 são stub test.fixme. Veredito ⬜/🔶 honesto até a lane publicar."
 ---
 
 # Casos de Uso & Aceite — Ficha do produto
@@ -51,13 +51,15 @@ last_run_ci: "PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08
 |----|-------------|------|--------|-------|--------|
 | UC-PSHOW-01 | Ficha não mostra custo a quem não pode ver preço de compra | must | `AR-PROD-015` + Blade `@can('view_purchase_price')` | `ProdutoShowContratoTest` (Pest) | 🧪 corrigido 2026-09-18 |
 | UC-PSHOW-02 | Ficha de produto de outro business → 404 | must `[T0]` | `CU-PROD-10.2` + ADR 0093 + charter §Pest GUARD | `ProdutoShowContratoTest` (Pest) | ⬜ guard — verde esperado |
-| UC-PSHOW-03 | Aba Estoque mostra o **nome do local** do rack | must | Blade `view-modal:140` + `AR-PROD-057` | `ProdutoShowContratoTest` (Pest) | ⬜ failing-first — vermelho esperado |
-| UC-PSHOW-04 | Aba Variações identifica o **eixo** (Cor - Azul), não só o valor | should | Blade `variable_product_details:30` | `e2e/produto-show.spec.ts` (stub) | ⬜ não verificado |
-| UC-PSHOW-05 | Preço de compra e de venda declaram a **mesma base de imposto** | must `[V0]` | Blade (4 colunas exc/inc rotuladas) + REGRA MESTRE | `e2e/produto-show.spec.ts` (stub) | 🔶 decisão [W] — não afirmo bug |
+| UC-PSHOW-03 | Aba Estoque mostra o **nome do local** do rack | must | Blade `view-modal:140` + `AR-PROD-057` | `ProdutoShowContratoTest` (Pest) | 🧪 corrigido 2026-12-22 |
+| UC-PSHOW-04 | Aba Variações identifica o **eixo** (Cor - Azul), não só o valor | should | Blade `variable_product_details:30` | `ProdutoShowContratoTest` (Pest) + `produto-ficha.test.tsx` (Vitest) | 🧪 corrigido 2026-12-22 |
+| UC-PSHOW-05 | Preço de compra e de venda dizem se têm imposto | must `[V0]` | Blade (4 colunas exc/inc rotuladas) + REGRA MESTRE | `produto-ficha.test.tsx` (Vitest) | 🧪 rótulo corrigido 2026-12-22; mostrar as duas bases dos dois preços segue decisão [W] |
 | UC-PSHOW-06 | Abrir a ficha não escreve no banco (GET é leitura pura) | must | charter §Anti-hooks + `AR-PROD-064` | `ProdutoShowContratoTest` (Pest) | ⬜ guard — verde esperado |
-| UC-PSHOW-07 | Ficha mostra o alerta de estoque mínimo | should | Blade `view-modal:67-70` + `AR-PROD-053` | `e2e/produto-show.spec.ts` (stub) | ⬜ não verificado |
+| UC-PSHOW-07 | Ficha mostra o alerta de estoque mínimo | should | Blade `view-modal:67-70` + `AR-PROD-053` | `produto-ficha.test.tsx` (Vitest) | 🧪 corrigido 2026-12-22 |
 | UC-PSHOW-08 | Ficha leva ao Editar só com os locais para quem só pode mexer neles | should | `CU-PROD-20` (proposta #10765) · `ProductController::show` (`permissions.armazenagem`): com `product.armazenagem` sem `product.update`, o link "Locais de armazenagem" (para `/products/{id}/edit`) aparece no lugar de "Editar"; produto sem estoque controlado não tem o link | `ProdutoArmazenagemPermissaoTest` (Pest) + `produto-locais-armazenagem-acesso.test.tsx` (Vitest) | ✅ verde no CI (job 131372610661 Pest + Frontend / Vite build) |
 | UC-PSHOW-09 | Link aberto numa aba nova abre a ficha React; o XHR da lista Blade segue com o fragmento | must `[reg]` | MWART F5 | `ProdutoShowContratoTest` | ⬜ |
+| UC-PSHOW-10 | Estoque e preços aparecem no topo da ficha, em qualquer aba | must | charter Goal "Hero KPIs" + SCREEN-GRADE da tela | `ProdutoShowContratoTest` (Pest) + `produto-ficha.test.tsx` (Vitest) | 🧪 |
+| UC-PSHOW-11 | A aba aberta fica no endereço e volta ao recarregar | should | SCREEN-GRADE da tela | `produto-ficha.test.tsx` (Vitest) | 🧪 |
 
 > ⚠️ **Nenhum status aqui é "✅".** Os 4 UCs com Pest nasceram agora e **não rodei** — testes são
 > CT 100/CI ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
@@ -169,6 +171,29 @@ last_run_ci: "PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08
 - **Origem:** pedido do [W] em 2026-12-17 (grupo D das telas duplicadas): medido em produção na biz=1, o GET de
   página inteira devolvia o fragmento `product.show`, sem layout e sem React.
 - **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.
+
+---
+
+## UC-PSHOW-10 · Estoque e preços aparecem no topo da ficha, em qualquer aba · `must`
+- **Persona:** Larissa — abre a ficha para responder "tem? quanto custa?" sem trocar de aba.
+- **Aceite:** Dado um produto com saldo · Quando abro a ficha · Então o topo mostra a soma dos saldos dos locais que
+  posso ver, a faixa do preço de venda (com imposto) e a do preço de compra (sem imposto), cada preço só para quem tem
+  a permissão dele (UC-PSHOW-01) · E a aba Estoque lista o saldo de cada local, com ou sem endereço cadastrado · E o
+  produto que não controla estoque diz isso, em vez de mostrar zero.
+- **Conta:** a mesma da coluna Estoque da lista (`variation_location_details`, sem variação excluída). Só leitura.
+- **Teste:** `tests/Feature/Produto/ProdutoShowContratoTest.php` + `tests/js/produto-ficha.test.tsx` — `UC-PSHOW-10`.
+- **Regressão que defende:** a coluna "Estoque atual" lia `current_stock`, que o servidor nunca enviou: mostrava "—"
+  sempre; sem endereço cadastrado, a aba dizia "Sem rack/localização" para produto com saldo (visto em produção na
+  biz=1 em 2026-12-22).
+- **Status: 🧪**
+
+---
+
+## UC-PSHOW-11 · A aba aberta fica no endereço e volta ao recarregar · `should`
+- **Aceite:** Dada a ficha aberta · Quando troco para Estoque · Então o endereço ganha `?aba=estoque`, e recarregar ou
+  mandar o link abre a mesma aba · E aba desconhecida abre o Resumo.
+- **Teste:** `tests/js/produto-ficha.test.tsx` — `UC-PSHOW-11`.
+- **Status: 🧪**
 
 ---
 

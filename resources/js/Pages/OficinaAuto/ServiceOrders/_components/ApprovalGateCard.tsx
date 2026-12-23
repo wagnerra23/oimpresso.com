@@ -1,88 +1,70 @@
-// ApprovalGateCard — gate de aprovação do cliente (US-OFICINA-041).
-// Delta do protótipo Cowork "Nova OS" (card "Aprovação do cliente"):
-//   aguardando → enviado/aguardando resposta → aprovado.
-// A execução não inicia até o cliente aprovar. Botão dispara status → orcamento,
-// que faz o ServiceOrderObserver enviar o link público + PIN via WhatsApp.
+// ApprovalGateCard — aprovação do cliente (US-OFICINA-041), nos 4 estados que o servidor deriva
+// (`approval.state`): não enviado, sem resposta, aprovado e recusado. Enviar dispara o link + PIN
+// por WhatsApp; a mesma ação reenvia. O cliente responde pelo link: aqui não se registra resposta.
 
-import { useState } from 'react';
-import { router } from '@inertiajs/react';
-import { Clock, Send, Loader2, ShieldCheck } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/Components/ui/button';
+import type { ApprovalInfo } from '../../ProducaoOficina/_components/DviInlineEditor';
+import Secao from './detalhe/Secao';
+import { quando, reais } from './detalhe/tipos';
 
 interface Props {
-  serviceOrderId: number;
-  status: string;
+  approval: ApprovalInfo | null;
+  cliente: string | null;
+  temVistoria: boolean;
+  /** OS entregue ou cancelada: não há mais o que enviar. */
+  encerrada: boolean;
+  enviando: boolean;
+  onEnviar: () => void;
 }
 
-export default function ApprovalGateCard({ serviceOrderId, status }: Props) {
-  const [sending, setSending] = useState(false);
-
-  const aprovada = ['aprovada', 'concluida', 'entregue'].includes(status);
-  const aguardando = status === 'orcamento';
-  const cancelada = status === 'cancelada';
-
-  if (cancelada) return null;
-
-  function enviar() {
-    setSending(true);
-    router.post(
-      `/oficina-auto/ordens-servico/${serviceOrderId}/enviar-aprovacao`,
-      {},
-      {
-        preserveScroll: true,
-        onFinish: () => setSending(false),
-      },
+export default function ApprovalGateCard({ approval, cliente, temVistoria, encerrada, enviando, onEnviar }: Props) {
+  const estado = approval?.state ?? 'none';
+  const nome = cliente ?? 'O cliente';
+  const enviada = quando(approval?.requested_at);
+  const decidida = quando(approval?.decided_at);
+  const botao = (rotulo: string, bloqueado = false) =>
+    encerrada ? null : (
+      <Button type="button" size="sm" variant="outline" className="mt-3" disabled={enviando || bloqueado} onClick={onEnviar}>
+        {enviando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
+        {rotulo}
+      </Button>
     );
-  }
 
-  // Aprovado — liberado pra execução
-  if (aprovada) {
-    return (
-      <div className="rounded-md border border-success/40 bg-success/5 p-4 mt-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="size-5 text-success-foreground" />
-          <h2 className="text-sm font-semibold text-foreground">Aprovado pelo cliente</h2>
-        </div>
-        <p className="text-xs text-muted-foreground mt-1">
-          Liberado para execução — o mecânico já pode iniciar o serviço.
-        </p>
-      </div>
-    );
-  }
-
-  // Aguardando aprovação (orçamento enviado)
-  if (aguardando) {
-    return (
-      <div className="rounded-md border border-warning/40 bg-warning/5 p-4 mt-4">
-        <div className="flex items-center gap-2">
-          <Clock className="size-5 text-warning-foreground" />
-          <h2 className="text-sm font-semibold text-foreground">Aguardando aprovação do cliente</h2>
-        </div>
-        <p className="text-xs text-muted-foreground mt-1">
-          Orçamento enviado por WhatsApp (link + PIN). A execução não inicia até o cliente aprovar.
-        </p>
-      </div>
-    );
-  }
-
-  // Pré-aprovação — botão pra enviar
   return (
-    <div className="rounded-md border bg-card p-4 mt-4">
-      <div className="flex items-center gap-2">
-        <Clock className="size-5 text-muted-foreground" />
-        <h2 className="text-sm font-semibold text-foreground">Aprovação do cliente</h2>
-      </div>
-      <p className="text-xs text-muted-foreground mt-1 mb-3">
-        A execução não inicia sem o cliente autorizar. Envie o orçamento com a vistoria por WhatsApp.
-      </p>
-      <button
-        type="button"
-        onClick={enviar}
-        disabled={sending}
-        className="inline-flex items-center gap-2 rounded-md bg-primary text-primary-foreground px-3 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
-      >
-        {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-        Enviar orçamento por WhatsApp
-      </button>
-    </div>
+    <Secao titulo="Aprovação do cliente">
+      {estado === 'none' && (
+        <>
+          <p className="text-muted-foreground">
+            O orçamento ainda não foi enviado.
+            {!encerrada && !temVistoria ? ' Lance ao menos um item na vistoria para enviar.' : ''}
+          </p>
+          {botao('Pedir aprovação', !temVistoria)}
+        </>
+      )}
+      {estado === 'pending' && (
+        <>
+          <p className="text-foreground">
+            Aguardando aprovação. {enviada ? `Link enviado em ${enviada}; ` : ''}{nome} ainda não respondeu.
+          </p>
+          {botao('Reenviar link ao cliente')}
+        </>
+      )}
+      {estado === 'approved' && (
+        <p className="text-success-fg">Aprovado {cliente ? `por ${cliente}` : 'pelo cliente'}{decidida ? `, em ${decidida}` : ''}.</p>
+      )}
+      {estado === 'declined' && (
+        <>
+          <p className="text-destructive">{nome} recusou o orçamento{decidida ? `, em ${decidida}` : ''}.</p>
+          <p className="mt-1 text-muted-foreground">Reveja a vistoria e os itens antes de enviar de novo.</p>
+          {botao('Enviar de novo', !temVistoria)}
+        </>
+      )}
+      {(approval?.total ?? 0) > 0 ? (
+        <p className="mt-1 text-muted-foreground">
+          Valor recomendado na vistoria: <span className="tabular-nums">{reais(approval?.total)}</span>.
+        </p>
+      ) : null}
+    </Secao>
   );
 }

@@ -82,7 +82,15 @@ class DataController extends Controller
         $notification_datas = [];
         if ($notification->type == 'Modules\Spreadsheet\Notifications\SpreadsheetShared') {
             $data = $notification->data;
-            $spreadsheet = Spreadsheet::with('createdBy')->find($data['sheet_id']);
+            // Tier 0 (ADR 0093): a planilha tem de ser da empresa de quem recebeu o aviso.
+            // No app mobile não há sessão: a empresa vem do notifiable (o usuário).
+            $business_id = $notification->notifiable->business_id ?? session('user.business_id');
+            if (empty($business_id) || empty($data['sheet_id'])) {
+                return $notification_datas;
+            }
+            $spreadsheet = Spreadsheet::with('createdBy')
+                ->where('business_id', $business_id)
+                ->find($data['sheet_id']);
             if (! empty($spreadsheet)) {
                 $msg = __(
                     'spreadsheet::lang.spreadsheet_shared_notif_text',
@@ -114,8 +122,20 @@ class DataController extends Controller
                     ->where('shared_id', $shared_id)
                     ->join('sheet_spreadsheets as ss', 'sheet_spreadsheet_shares.sheet_spreadsheet_id', '=', 'ss.id')
                     ->where('ss.business_id', $business_id)
-                    ->select('name as sheet_name', 'sheet_spreadsheet_id as sheet_id')
+                    ->select(
+                        'ss.id as id',
+                        'ss.name as name',
+                        'ss.created_at as created_at',
+                        'ss.name as sheet_name',
+                        'sheet_spreadsheet_id as sheet_id'
+                    )
                     ->get();
+
+        // Contrato com Essentials: ToDoController::viewSharedDocs lê id/name/url/created_at.
+        // sheet_name/sheet_id seguem para a Blade antiga da tarefa (view_shared_docs.blade.php).
+        foreach ($sheets as $sheet) {
+            $sheet->setAttribute('url', action([SpreadsheetController::class, 'show'], [$sheet->id]));
+        }
 
         return $sheets;
     }
