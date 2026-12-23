@@ -7,8 +7,8 @@ por_que: a etiqueta é o elo entre a peça física e o POS — um código que o 
 owner: wagner
 related_us: [US-VEST-020]
 related_cu: [CU-VEST-01, CU-VEST-02, CU-VEST-03, CU-VEST-04, CU-VEST-05, CU-VEST-06, CU-VEST-07, CU-VEST-08]
-last_run: "2026-11-09"
-last_run_ci: "2026-10-14 (PR #9400, decisao [W] tirar US-VEST-020 do subtitulo) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela e so o texto do subtitulo do PageHeader; nenhum UC afirma o subtitulo, nenhum calculo tocado. ---- REGISTRO ANTERIOR: 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-07-28. 0 UC executado — trio nasce neste PR; veredito pendente da lane Modules Pest → Pest Vestuario"
+last_run: "2026-12-22"
+last_run_ci: "2026-12-22: UC-VET-24 rodado localmente em vestuario-etiquetas-busca.test.tsx; os UC de Pest seguem com veredito da lane. ---- REGISTRO ANTERIOR: 2026-10-14 (PR #9400, decisao [W] tirar US-VEST-020 do subtitulo) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela e so o texto do subtitulo do PageHeader; nenhum UC afirma o subtitulo, nenhum calculo tocado. ---- REGISTRO ANTERIOR: 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-07-28. 0 UC executado — trio nasce neste PR; veredito pendente da lane Modules Pest → Pest Vestuario"
 ---
 
 # Casos de Uso & Aceite — Etiquetas TAG vestuário (`/vestuario/etiquetas`)
@@ -233,7 +233,9 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
 
 - **Aceite:** Dado a tela aberta · Quando o operador digita o nome ou o SKU e escolhe a variação ·
   Então a linha nasce com nome, tamanho e sub_sku, e o preço fica para ele digitar · **E** o pedido
-  leva os ids e o sub_sku escolhidos · **E** a mesma variação não entra duas vezes.
+  leva os ids e o sub_sku escolhidos · **E** a mesma variação não entra duas vezes · **E** o campo
+  de busca aponta para uma lista que existe, mesmo antes de digitar (leitor de tela) · **E** a tela não
+  mostra nome de tabela nem plural em inglês.
 - **Teste:** `tests/js/vestuario-etiquetas-busca.test.tsx`.
 - **Contrato:** `CU-VEST-01` item 6 do SDD · SDD §5.4 D-1/D-2 · busca em `/products/list` por `business_id` da sessão.
 - **Status: 🧪** — teste cita o UC; veredito pendente da lane.

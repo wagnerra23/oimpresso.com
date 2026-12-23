@@ -6,7 +6,7 @@
 // REGRA MESTRE: a tela só lê e envia; quem mexe em estoque e valor é o ConsignacaoDaVenda.
 // Refs: Index.charter.md · Index.casos.md (UC-CONS-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -510,7 +510,7 @@ export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalh
     router.get('/vendas/consignacoes', { estado: filtros.estado, q: filtros.q || undefined }, { only: ['detalhe'], preserveState: true, preserveScroll: true });
 
   return (
-    <AppShellV2 title="Consignações" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações' }]}>
+    <>
       <Head title="Consignações" />
 
       <div data-contract="cabecalho">
@@ -582,6 +582,11 @@ export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalh
 
       <Gaveta detalhe={detalhe} permissions={permissions} onFechar={fechar} />
       <NovaRemessa aberta={nova} locais={locais} onFechar={() => setNova(false)} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ConsignacaoIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Consignações" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações' }]}>{page}</AppShellV2>
+);

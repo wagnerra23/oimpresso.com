@@ -8,7 +8,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Head } from '@inertiajs/react';
-import { Download, Printer, Trash2, FileText, QrCode } from 'lucide-react';
+import { Printer, Trash2, FileText, QrCode } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -178,7 +178,7 @@ export default function EtiquetasIndex({ config }: Props) {
         <Card data-contract="config">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Configuração atual (vestuario_settings)
+              Configuração atual da etiqueta
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3 text-xs">
@@ -197,7 +197,7 @@ export default function EtiquetasIndex({ config }: Props) {
 
         <Card data-contract="lote">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Lote ({items.length} item{items.length === 1 ? '' : 's'})</CardTitle>
+            <CardTitle>Lote ({items.length} {items.length === 1 ? 'item' : 'itens'})</CardTitle>
             <div className="flex items-center gap-2">
               <Label htmlFor="copies" className="text-xs">cópias×</Label>
               <Input
@@ -297,7 +297,7 @@ export default function EtiquetasIndex({ config }: Props) {
 
         <p className="text-xs text-muted-foreground">
           ZPL gera arquivo .zpl pra enviar TCP/USB direto pra impressora Argox/Zebra.
-          PDF gera A4 com grid 4×8 etiquetas (32 por folha) — abre direto no navegador.
+          PDF baixa um arquivo A4 com 4×8 etiquetas (32 por folha), para impressora comum.
         </p>
       </div>
     </>

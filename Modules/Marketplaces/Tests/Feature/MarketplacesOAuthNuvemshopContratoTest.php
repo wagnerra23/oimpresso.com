@@ -50,6 +50,7 @@ beforeEach(function () {
         'services.nuvemshop.app_id' => '4321',
         'services.nuvemshop.client_secret' => 'segredo-app-teste',
         'services.nuvemshop.token_url' => 'https://nuvem-falsa.example/apps/authorize/token',
+        'services.nuvemshop.user_agent' => 'oimpresso-teste (contato@example.test)',
     ]);
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
@@ -123,7 +124,8 @@ it('UC-PEDIDO-05 · US-MKT-026 · callback válido grava o token cifrado e sem v
 
     Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://nuvem-falsa.example/apps/authorize/token'
         && $r->isJson() && $r['grant_type'] === 'authorization_code' && $r['code'] === 'CODIGO'
-        && $r['client_id'] === '4321' && $r['client_secret'] === 'segredo-app-teste');
+        && $r['client_id'] === '4321' && $r['client_secret'] === 'segredo-app-teste'
+        && $r->header('User-Agent') === ['oimpresso-teste (contato@example.test)']);
 
     // SUPERADMIN: leitura das duas empresas para provar onde a conta foi parar.
     $contas = ContaVendedor::withoutGlobalScopes()->where('marketplace_id', $this->nuvem)->where('seller_id_external', '789')->get();

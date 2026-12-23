@@ -103,6 +103,16 @@ last_run: "2026-09-02"
 - **Histórico:** até 2026-12-22 o 403 aparecia como "Seu usuário não tem permissão para enviar relatos", resto do
   portão de permissão removido em 2026-12-11.
 
+## UC-SHELL-13 · De uma tela para outra, o menu fica no lugar 🧪
+- **Persona:** quem confere as notas no Fiscal e passa de NF-e para NFS-e, SPED e eventos.
+- **Aceite:** Dado uma tela do Fiscal aberta e rolada · Quando a pessoa vai para outra tela, por aba,
+  atalho ou link · Então o menu lateral **continua montado** e a tela nova **começa do topo**. Filtro,
+  aba interna e paginação da mesma tela mantêm a rolagem.
+- **Teste:** `tests/js/shell-layout-persistente.test.tsx` — `UC-SHELL-13`. Lista as pastas já migradas;
+  tela nova numa delas entra sozinha.
+- **Regressão que defende:** tela que monta `<AppShellV2>` dentro do próprio JSX. O menu é refeito a
+  cada troca de página e perde o que estava aberto. O certo é `Page.layout`.
+
 ## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
 - **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
   da venda ao lado da conversa, com as mesmas funções da tela inteira.
@@ -116,6 +126,30 @@ last_run: "2026-09-02"
   `tests/Feature/Shell/MolduraAoLadoTest.php` (chave por empresa, cabeçalho de emoldurar, pelo middleware) — `UC-SHELL-09`.
 - **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
   que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
+
+## UC-SHELL-10 · O menu troca só a página filha 🧪
+- **Persona:** quem trabalha o dia inteiro pulando de uma tela para outra.
+- **Aceite:** Quando clico num link do menu lateral, da trilha ou das abas da barra de cima, ou uso o
+  atalho `G X` · Então a tela nova abre sem recarregar o navegador: o menu e o topo continuam montados,
+  o menu da conta fecha, o grupo da tela nova abre e a tela começa do topo · E Ctrl/Cmd/Shift + clique,
+  botão do meio, `target`, `download`, `#aba`, outro domínio, Sair e "entrar como" seguem com o navegador.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-10`.
+- **Limite:** o menu só continua montado entre telas que usam o AppShellV2 em `Page.layout`. Tela que
+  põe o AppShellV2 dentro do próprio JSX remonta o menu, ainda sem recarregar o navegador.
+
+## UC-SHELL-11 · Tela antiga abre igual a antes 🧪
+- **Aceite:** Dado um destino que responde Blade, JSON, erro ou redireciona para outro domínio · Quando
+  clico nele no menu · Então ele abre com carga completa, nunca na caixa de erro do Inertia · E, se
+  respondeu bem, o próximo clique na mesma aba do navegador vai direto · E, se a tela passa a abrir em
+  React, volta a trocar só a página filha · E no 503 do deploy a tela atual fica onde está.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-11`.
+- **Regressão que defende:** lista fixa de rotas React no código. O mesmo controller responde Blade ou
+  React conforme a chave da empresa.
+
+## UC-SHELL-12 · O estilo de uma tela não muda a seguinte 🧪
+- **Aceite:** Ao sair de `/producao/ordens` pelo menu a carga é completa, porque o CSS dela tem classes
+  sem escopo (`.os-btn`) que ficariam na página.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-12`.
 
 ---
 

@@ -55,7 +55,9 @@ O topnav vem de `config/core_topnavs.php['Forja']` via `useAutoModuleNav`. São 
 
 > **Um topo só em 2026-12-22** ([W], sobre "as abas da Forja": *"Pode fazer"*). A faixa própria do hub (3 grupos, `FORJA_TABS`) saiu: `Decisões do dia` e `Aprovações` mostram o mesmo cabeçalho e as mesmas abas, as da Jana (UC-FORJA-21). O config segue com os 2 destinos.
 
-**Pronto quando:** o config tem os 2 destinos (`Decisões do dia` e `Aprovações`) e cada um resolve para rota registrada.
+> **A Forja vira Chamados em 2026-12-22** ([ADR 0507](../../../../../../../memory/decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md)). O config passa a ter as abas de Chamados que moram sob `/forja`: `Aprovar`, `Em andamento`, `Concluídos`, `Planejamento` e `Técnico`. `Decisões do dia` fica na Jana.
+
+**Pronto quando:** o config tem os 5 destinos, nessa ordem, e cada um resolve para rota registrada.
 
 ## UC-FORJA-14 — As duas superfícies de navegação servem os mesmos destinos
 Status: 🧪 (1 teste de `ForjaRoutesSmokeTest` cita este UC. **Não é tautológico**: cruza `config/core_topnavs.php` — que alimenta o SHELL (`AppShellV2`) — contra `FORJA_TABS` do `ForjaHub.tsx` — que alimenta a FAIXA do hub, a que as telas sob `/forja/*` de fato renderizam. Arquivos distintos, linguagens distintas, mantidos à mão. Tem **guarda anti-falso-verde**: se o parse do `.tsx` não extrair href nenhum, o teste falha em vez de comparar duas listas vazias e passar.)
@@ -63,6 +65,8 @@ Status: 🧪 (1 teste de `ForjaRoutesSmokeTest` cita este UC. **Não é tautoló
 Existe por um defeito **real**: em 2026-08-06 o Roadmap (Gantt) foi registrado só no config e abriu **sem faixa nenhuma** em produção — 10 itens em `shell.topnavs.Forja__core` e **zero** `.topnav-chip` no DOM. Foram 8 diagnósticos errados antes de alguém perguntar ao runtime (lápide §5 *"Navegação tem CINCO superfícies na Forja"*). Nada impedia que voltasse a divergir; agora impede.
 
 > **2026-12-22:** a segunda superfície deixou de ser `FORJA_TABS` e passou a ser a lista de abas da Jana (`ghosts` em `Modules/Jana/Http/Controllers/DataController.php`), que o `ForjaHub` mostra. O teste cruza o config com ela.
+
+> **2026-12-22, ADR 0507:** a segunda superfície passou a ser a lista de abas de Chamados (`Modules/VozDoCliente/Http/Controllers/DataController.php`, `abas()`).
 
 **Pronto quando:** as duas listas de `href` são iguais **e na mesma ordem**; item registrado em um só dos lados reprova, com a mensagem dizendo qual lado está faltando.
 
@@ -112,10 +116,10 @@ As **9** divergências são todas da MESMA família e **nenhuma muda o valor com
 
 **O que este PR NÃO afirma:** que a tela está "igual ao protótipo". Isso é o T7 do pacote e exige `design-diff --compare --check` nos dois renders, com prod deployada e autenticada — não rodado aqui. O que está medido é o CSS e a estrutura declarada; o par renderizado, não.
 
-## UC-FORJA-03 — Entry "Forja" na sidebar
+## UC-FORJA-03 — As telas da equipe são abas de Chamados na sidebar
 Status: 🧪 (1 teste de `ForjaSidebarEntradaContratoTest` cita este UC e passa pelo caminho real — `AdminSidebarMenu` → `shell.menu`. Ele monta o estado de instalação **medido em produção** e espera a entry. O defeito que ele expôs foi consertado pelo #8949 (abaixo); o veredito do teste chega pelo manifesto do CI.)
-A sidebar tem **uma** entry "Forja", **link único** do grupo **PLATAFORMA**, apontando `/forja` (a porta, que leva às Decisões do dia: UC-FORJA-20) — sem submenu, sem ghosts, sem atalho.
-**Pronto quando:** "Forja" aparece na sidebar, uma vez só, e leva à porta da Forja.
+A sidebar tem **um** item "Chamados", no grupo **PLATAFORMA**, e nenhum item "Forja" (ADR 0507, [W] 2026-12-22). As abas dele são as do caminho do chamado; cada pessoa recebe só as que abre: a Entrada pede ler os chamados de clientes, o Planejamento pede `jana.mcp.tasks.read` e o Técnico é do superadmin.
+**Pronto quando:** o superadmin recebe as seis abas e todas abrem; quem é do time sem ler chamados de clientes recebe Aprovar, Em andamento e Concluídos, e o item leva a Aprovar.
 
 > **Reconciliado em 2026-10-07 (playbook Forja thread 03) — a redação anterior caducou.** Ela dizia *dropdown "Forja" (ícone martelo, atalho `G F`) e ghosts 1:1 com o topnav*. A decisão [W] de 2026-09-08 ([#7038](https://github.com/wagnerra23/oimpresso.com/pull/7038), textual: *"no sidebar pode colocar a Forja na PLATAFORMA, como está no protótipo"*) trocou isso por link único no grupo PLATAFORMA — fonte `prototipo-ui/cowork/Wagner/data.jsx`, entry `projects` label "Forja" — e tirou ghosts (o hub já publica as abas no topnav) e atalho (`G F` colide com o Financeiro). O UC era o perdedor da precedência e foi corrigido aqui, no mesmo PR do teste.
 >
@@ -267,16 +271,16 @@ Os 7 controllers do hub passam a servir `pendencias` (`Inertia::defer` sobre `Fo
 
 **Pronto quando:** as 7 rotas do hub entregam `pendencias` no partial reload, como inteiro, com o **mesmo** valor de `ForjaAprovacoesService::contagem()`; e o badge aparece no destino Aprovações estando você em qualquer view.
 
-## UC-FORJA-20 — `/forja` abre nas Decisões do dia
+## UC-FORJA-20 — `/forja` leva a Chamados
 Status: 🧪 (3 casos de `Modules/Forja/Tests/Feature/ForjaRoutesSmokeTest.php` citam este UC no título.)
-`/forja` é só a porta: leva o dono da empresa (ou o superadmin) às Decisões do dia. Quem é do time e não decide nada naquela empresa receberia 403 lá, então cai na Triagem, que ganhou endereço próprio (`/forja/triagem`). Nenhuma tela foi apagada, e o link antigo `/project-mgmt/triage` vai direto à Triagem.
-**Origem:** proposta aceita por [W] em 2026-12-22 (*"Pode fazer"*).
-**Pronto quando:** `/forja` redireciona conforme o papel e segue fechada (403) para quem não tem `jana.mcp.usage.all`.
+`/forja` é endereço antigo: leva à Entrada de Chamados. Quem é do time e não lê os chamados de clientes receberia 403 lá, então cai em Aprovar. A Triagem segue em `/forja/triagem`; nenhuma tela foi apagada. Por algumas horas do mesmo dia (#12977) a porta levou às Decisões do dia.
+**Origem:** ADR 0507, [W] 2026-12-22 (*"Pode seguir"*).
+**Pronto quando:** `/forja` redireciona conforme o que a pessoa abre e segue fechada (403) para quem não tem `jana.mcp.usage.all`.
 
-## UC-FORJA-21 — Decisões e Aprovações têm um topo só
-Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`; a lista por papel em `Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, UC-JUNICA-71.)
-Trocar de `Decisões do dia` para `Aprovações` não troca o topo: o mesmo cabeçalho, as mesmas abas na mesma ordem, só muda a aba acesa. O número de pendências aparece na aba `Aprovações` em toda tela do hub, e zero não aparece. As telas do time sem aba (Triagem, Trabalho, Saúde, MCP, Changelog) mostram o mesmo topo sem aba acesa.
-**Pronto quando:** as duas telas listam os mesmos destinos, cada uma com a sua aba marcada; `Novo issue` leva a `/forja/triagem`.
+## UC-FORJA-21 — As telas da equipe têm o topo de Chamados
+Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`; a lista por pessoa em `ForjaSidebarEntradaContratoTest`, UC-FORJA-03.)
+Toda tela sob `/forja/*` e `/team-mcp/*` mostra o título Chamados e as mesmas abas, com a sua acesa. O número do que espera decisão aparece em `Aprovar` em qualquer tela, e zero não aparece. A Entrada tem duas telas (dos clientes e da equipe) e o Técnico tem quatro (Saúde, MCP, Equipe, Sessões), com troca dentro da aba.
+**Pronto quando:** cada tela acende a aba certa, e quem não lê os chamados de clientes não recebe o atalho para eles.
 
 ## Dívida SALDADA — o Pest das rotas estava quebrado E mudo (resolvido em #4887)
 
