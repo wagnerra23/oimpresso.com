@@ -80,12 +80,11 @@ module: Cms
 
 - [CmsDatabaseSeeder.php](../../../Modules/Cms/Database/Seeders/CmsDatabaseSeeder.php)
 
-## Config — 2
+## Config — 1
 
 - [config.php](../../../Modules/Cms/Config/config.php)
-- [retention.php](../../../Modules/Cms/Config/retention.php)
 
-## Views (Blade) — 38
+## Views (Blade) — 37
 
 - [chat_widget.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/chat_widget.blade.php)
 - [color-black.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/css/chat-widget-colors/color-black.blade.php)
@@ -115,7 +114,6 @@ module: Cms
 - [statistics.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/statistics.blade.php)
 - [testimonial.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/testimonial.blade.php)
 - [nav.blade.php](../../../Modules/Cms/Resources/views/layouts/nav.blade.php)
-- [show.blade.php](../../../Modules/Cms/Resources/views/page/show.blade.php)
 - [index.blade.php](../../../Modules/Cms/Resources/views/settings/index.blade.php)
 - [application.blade.php](../../../Modules/Cms/Resources/views/settings/partials/application.blade.php)
 - [buttons.blade.php](../../../Modules/Cms/Resources/views/settings/partials/buttons.blade.php)
@@ -158,9 +156,9 @@ module: Cms
 - [Home.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Home.casos.md)
 - [Page.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Page.casos.md)
 
-## Testes (Pest) — 25
+## Testes (Pest) — 27
 
-- 25 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
+- 27 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 39
