@@ -54,32 +54,74 @@ on:
       - 'resources/js/Components/cockpit/**'
       - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
       # Os specs, o setup do jsdom e este workflow.
+      # UC-SHELL-13: o shell e as telas que o declaram em `Page.layout`.
+      - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'resources/js/Pages/Fiscal/*.tsx'
+      - 'tests/js/shell-layout-persistente.test.tsx'
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
       - 'tests/sidebarAparencia.spec.tsx'
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
+      # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
+      - 'resources/js/Lib/dados-da-tela.ts'
+      - 'Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'resources/js/Pages/Associacoes/Painel.tsx'
+      - 'resources/js/Pages/Documentacao/Busca.tsx'
+      - 'resources/js/Pages/Documentacao/Doc.tsx'
+      - 'resources/js/Pages/Jana/Chat.tsx'
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Nfse/Show.tsx'
+      - 'resources/js/Pages/PurchaseReturn/Registrar.tsx'
+      - 'resources/js/Pages/Sells/Consignacao/Acerto.tsx'
+      - 'resources/js/Pages/Spreadsheet/Editor.tsx'
+      - 'tests/js/layout-persistente-dado-variavel.test.tsx'
       - '.github/workflows/cockpit-sidebar-jsdom-gate.yml'
   push:
     branches: [main]
     paths:
       - 'resources/js/Components/cockpit/**'
       - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
+      # UC-SHELL-13: o shell e as telas que o declaram em `Page.layout`.
+      - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'resources/js/Pages/Fiscal/*.tsx'
+      - 'tests/js/shell-layout-persistente.test.tsx'
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
       - 'tests/sidebarAparencia.spec.tsx'
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
+      # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
+      - 'resources/js/Lib/dados-da-tela.ts'
+      - 'Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'resources/js/Pages/Associacoes/Painel.tsx'
+      - 'resources/js/Pages/Documentacao/Busca.tsx'
+      - 'resources/js/Pages/Documentacao/Doc.tsx'
+      - 'resources/js/Pages/Jana/Chat.tsx'
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Nfse/Show.tsx'
+      - 'resources/js/Pages/PurchaseReturn/Registrar.tsx'
+      - 'resources/js/Pages/Sells/Consignacao/Acerto.tsx'
+      - 'resources/js/Pages/Spreadsheet/Editor.tsx'
+      - 'tests/js/layout-persistente-dado-variavel.test.tsx'
 
 concurrency:
   group: cockpit-sidebar-jsdom-gate-${{ github.ref }}
@@ -105,11 +147,13 @@ jobs:
       - name: specs jsdom da sidebar (vitest/jsdom)
         run: |
           npx vitest run \
+            tests/js/shell-layout-persistente.test.tsx \
             tests/sidebarSair.spec.tsx \
             tests/sidebarMenuSemantics.spec.tsx \
             tests/sidebarAparencia.spec.tsx \
             tests/Feature/Sidebar/presenca.spec.tsx \
             tests/Feature/Sidebar/ghost-icone.spec.tsx \
+            tests/js/layout-persistente-dado-variavel.test.tsx \
             tests/js/sidebar-atalho-render.test.tsx \
             tests/js/sidebar-ghosts-teto.test.tsx \
             tests/js/sidebar-item-ativo.test.tsx \
@@ -124,6 +168,7 @@ jobs:
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
+            tests/js/shell-navegacao.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
             --reporter=default \
