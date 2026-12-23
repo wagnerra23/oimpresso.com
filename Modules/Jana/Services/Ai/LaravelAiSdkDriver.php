@@ -885,9 +885,7 @@ class LaravelAiSdkDriver implements AiAdapter
             modulosAtivos:  $ctx->modulosAtivos,
             // L1 auditoria Jana (P5.2): o nome da meta é texto livre do usuário.
             metasAtivas:    array_map(
-                fn ($meta) => is_array($meta) && isset($meta['nome'])
-                    ? ['nome' => $this->mascararDocumentos((string) $meta['nome'])] + $meta
-                    : $meta,
+                fn (array $meta) => ['nome' => $this->mascararDocumentos($meta['nome'])] + $meta,
                 $ctx->metasAtivas,
             ),
             observacoes:    $ctx->observacoes !== null ? $this->mascararDocumentos($ctx->observacoes) : null,
