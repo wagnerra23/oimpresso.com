@@ -50,6 +50,8 @@ export interface NotaRow {
   uf: string | null;
   items: number | null;
   cancelavel: boolean;
+  /** Só na `inutilizada`: false = trocada por outra nota, sem inutilização registrada na SEFAZ. */
+  inutilizadaNaSefaz?: boolean | null;
 }
 
 interface NotaDrawerProps {
