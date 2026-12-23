@@ -235,16 +235,27 @@ class CmsPageController extends Controller
         $title = str_replace('-', ' ', $page_title);
 
         // Pre-check existência eager (404 deve vir antes de defer pra não vazar shell).
-        $exists = CmsPage::where('title', $title)->exists();
-
-        if (! $exists) {
+        if (! $this->paginaPublicada($title)->exists()) {
             abort(404);
         }
 
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/Page', [
+        return app(\Modules\Cms\Services\CmsRenderService::class)->comRastreio(Inertia::render('Site/Page', [
             'page' => $this->buildPagePayload($title),
-        ]);
+        ]), request());
+    }
+
+    /**
+     * Página que o visitante pode ler pelo título: do tipo `page` e publicada. Rascunho, post e
+     * depoimento ficam de fora — `cms_pages` guarda os três tipos na mesma tabela, sem tenant.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<CmsPage>
+     */
+    private function paginaPublicada(string $title)
+    {
+        return CmsPage::where('type', 'page')
+            ->where('is_enabled', 1)
+            ->where('title', $title);
     }
 
     /**
@@ -255,9 +266,7 @@ class CmsPageController extends Controller
     private function buildPagePayload(string $title)
     {
         return OtelHelper::spanBiz('cms.page.render', function () use ($title) {
-            $page = CmsPage::with(['pageMeta'])
-                        ->where('title', $title)
-                        ->first();
+            $page = $this->paginaPublicada($title)->with(['pageMeta'])->first();
 
             if ($page === null) {
                 return null;
@@ -276,8 +285,7 @@ class CmsPageController extends Controller
     {
         $title = str_replace('-', ' ', $page_title);
 
-        $page = CmsPage::where('title', $title)
-                    ->first();
+        $page = $this->paginaPublicada($title)->first();
 
         if (empty($page)) {
             abort(404);

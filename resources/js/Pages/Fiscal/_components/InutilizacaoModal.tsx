@@ -101,10 +101,13 @@ export default function InutilizacaoModal({
     <div className="fx-drawer-bg" onClick={() => !busy && onClose()}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Inutilizar faixa numérica"
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: 'white',
+          background: 'var(--surface)',
+          color: 'var(--text)',
+          border: '1px solid var(--border)',
           borderRadius: 10,
           padding: 22,
           width: 520,
@@ -208,9 +211,9 @@ export default function InutilizacaoModal({
         <div style={{ fontSize: 11, color: 'var(--fx-text-mute)', margin: '0 0 14px' }}>
           {justificativa.length}/255 ·{' '}
           {justificativa.trim().length < 15
-            ? `faltam ${15 - justificativa.trim().length} chars`
-            : '✅ ok'}
-          {!faixaValida && (numeroDe || numeroAte) && ' · ⚠️ faixa inválida (de ≤ até)'}
+            ? `faltam ${15 - justificativa.trim().length} letras`
+            : 'pronto para enviar'}
+          {!faixaValida && (numeroDe || numeroAte) && ' · o primeiro número precisa ser menor ou igual ao último'}
         </div>
 
         {confirmando && faixaValida && (

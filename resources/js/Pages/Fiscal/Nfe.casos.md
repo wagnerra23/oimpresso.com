@@ -5,8 +5,21 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-23"
 ---
+
+> **Revalidação `last_run` 2026-12-23 — Cobrança sem título importado (UC-FNFE-97):** no smoke de produção, 2 das
+> 4 notas com cobrança mostravam o título de outro cliente, importado do sistema antigo. A consulta passa a
+> ignorar título importado. Os outros casos seguem verdes: só muda quais títulos entram.
+
+> **Revalidação `last_run` 2026-12-23 — Cobrança na gaveta (UC-FNFE-97):** a gaveta ganha a seção
+> "Cobrança" do protótipo, entre Itens e Eventos SEFAZ, lida no Financeiro pelo mesmo contrato da folha da OS.
+> O UC-FNFE-88 segue verde: as outras seções e a busca única do detalhe não mudam.
+
+> **Revalidação `last_run` 2026-12-22 — "Substituída" e o total do topo (UC-FNFE-03):** no smoke de produção, 12
+> notas saíam como "Inutilizada" sem nenhuma inutilização registrada na SEFAZ: eram notas recusadas que a
+> retransmissão trocou por outra. Agora saem como "Substituída", com o aviso. O topo dizia "21 no mês", mas o
+> número conta todas as notas da empresa.
 
 > **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
 > smoke de produção, 9 notas já inutilizadas saíam em vermelho, com a recusa antiga e a etiqueta "ação": o topo
@@ -163,7 +176,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 |---|---|---|---|---|---|
 | UC-FNFE-01 | a contagem não vaza outro business | `[must]` `[T0]` | CU-FISC-12 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-02 | janela legal 24h NFC-e / 168h NF-e | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
-| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (4) · `fiscal-nfe-sefaz-pilula.test.tsx` (11) | 🧪 |
+| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (5) · `fiscal-nfe-sefaz-pilula.test.tsx` (13) | 🧪 |
 | UC-FNFE-04 | cancelar exige motivo de 15 a 255 chars | `[must]` | CU-FISC-08 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-05 | CC-e: texto 15–1000, sequência 1–20 | `[must]` | CU-FISC-09 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-06 | inutilização valida modelo, faixa e justificativa | `[must]` | CU-FISC-10 | `AcoesContratoTest` | 🧪 |
@@ -197,6 +210,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
+| UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
+| UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -253,8 +268,8 @@ cancelável só até 24h e NF-e (modelo 55) até 168h da emissão; nota não-aut
 pelo método **do Controller** (não por uma cópia da fórmula dentro do teste).
 
 ## UC-FNFE-03 — O código SEFAZ vira status legível com o tom certo
-Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 4 casos — **passam** · CT 100, 20 assertions ·
-`fiscal-nfe-sefaz-pilula.test.tsx` 11 casos — **passam** · lane `Fiscal Teclado Gate`)
+Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 5 casos; os 4 primeiros **passam** no CT 100, 20 assertions ·
+`fiscal-nfe-sefaz-pilula.test.tsx` 13 casos — **passam** · lane `Fiscal Teclado Gate`)
 
 Dado a lista de notas · Quando renderiza a pílula SEFAZ · Então **nenhuma** linha mostra rótulo
 genérico: o cStat conhecido vira o **texto oficial da SEFAZ**, o desconhecido vira o status de
@@ -264,7 +279,12 @@ O tooltip traz o `motivo` que a SEFAZ gravou naquela nota.
 **E** nota `cancelada` ou `inutilizada` mostra a própria situação ("Cancelada", "Inutilizada"), na lista e na
 gaveta, seja qual for o cStat gravado: cancelar e inutilizar só trocam o `status`, então a cancelada segue com
 o 100 ("Autorizado o uso da NF-e") e a inutilizada com o código da recusa. Motivo em vermelho e "ação" só
-aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "requerem ação".
+aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "pedem ação".
+
+**E** o status `inutilizada` cobre dois casos, e a tela os separa: com o número numa faixa que a SEFAZ autorizou
+(`nfe_inutilizacoes` `autorizado`, mesma empresa, modelo e série), o selo é "Inutilizada"; sem ela, a nota só foi
+trocada por outra na retransmissão, o selo é "Substituída" e o texto diz que não há registro da inutilização e
+manda conferir com o contador. O total do topo é o da empresa inteira e não se apresenta como "do mês".
 
 **Pronto quando:** o rótulo (`.fx-sefaz .lbl`) nunca é `"Status"` nem vazio, e o texto de cada
 código vem da tabela oficial — não de um apelido escrito à mão.
@@ -1083,6 +1103,22 @@ nova. O 220 não tem sugestão: é recusa de cancelamento e fica no evento, não
 cliente da venda em nota recusada, da mesma empresa, e sem o celular ou o e-mail cujo canal o cliente
 recusou (LGPD); sem canal, a gaveta diz por quê. Nada é enviado pelo sistema.
 
+## UC-FNFE-96 · A nota não repete o selo, não mostra botão morto e respeita o tema · `should`
+
+Status: 🧪 (`fiscal-nfe-drawer-status.test.tsx` — `UC-FNFE-96 · …`, 5 casos)
+
+Medido em produção em 2026-12-22: "Baixar XML" e "Baixar DANFE" da gaveta ficavam sempre desligados com a dica
+"em breve", embora a linha da lista já baixasse os dois; o motivo repetia palavra por palavra o selo ao lado; e
+as janelas de Carta de correção, Cancelar, Retransmitir e Inutilizar tinham fundo branco fixo no tema escuro.
+**Dado** uma nota autorizada **Quando** o operador abre a gaveta **Então** "Baixar XML" pede o arquivo daquela
+nota (se o servidor recusar, a frase dele aparece ali) e "Baixar DANFE" abre o PDF. **Dado** uma nota sem
+autorização **Então** os dois botões não aparecem e está escrito "XML e DANFE: só em nota autorizada."
+**Dado** um motivo igual ao selo, sem contar acento e o "Rejeicao:" **Então** ele aparece uma vez só; com
+informação a mais (`[nItem:1]`), continua. As quatro janelas usam o fundo e o texto do tema. Abertas de dentro
+da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). **Dado** o tema escuro **Quando** o operador
+rola a gaveta **Então** o topo fica com o fundo do tema e o título da nota legível (era branco fixo). Na lista,
+Cliente e Status repartem a largura, no lugar de Status fixo em 168px.
+
 ## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 
 Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
@@ -1179,6 +1215,21 @@ a data do envio anterior, pede o reenvio. Quem só vê a lista não baixa nem en
 botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixas inutilizadas dos últimos 30
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
+
+## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
+
+Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-97 · …`, 1 caso pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 4 casos)
+
+Até 2026-12-22 a gaveta não tinha a seção "Cobrança" do `FxNotaDrawer` (comparação de 2026-12-17). **Dado** uma
+nota ligada a uma venda com título a receber no Financeiro, e um título da vizinha com o mesmo id de venda
+**Quando** o operador abre a gaveta **Então** a seção "Cobrança", entre Itens e Eventos SEFAZ, mostra o número
+do título com link para ele no Financeiro, o vencimento, a situação ("a receber", "a receber X de Y" quando
+recebida em parte, ou "recebido") e o valor, tudo só da empresa: o título da vizinha não soma. Título
+importado do sistema antigo (`legacy_id`) também não entra: o `origem_id` dele é a linha do arquivo, e coincidia
+com a venda de outro cliente (smoke de 2026-12-23, US-FIN-092). Quem não vê
+contas a receber lê só que a venda tem cobrança, sem número nem valor. Nota sem venda, venda sem título ou de
+valor zero não mostram a seção. A leitura é a do contrato `CobrancaDasVendas`, o mesmo da folha da OS da
+oficina e do reparo; nada aqui cobra nem dá baixa.
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

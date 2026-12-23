@@ -5,6 +5,17 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
+
+- **ADD** Analytics, Pixel e JavaScript livre de Detalhes do site saem também nas telas Inertia públicas, e só com aceite de cookies (decisão [W]). **FIX** A página de contato e as versões `/old` emitiam sem perguntar.
+- **CHANGE** O formulário de contato passa pelo `CmsLeadService`, que repetia a mesma lógica sem ser chamado. Aviso por e-mail e resposta iguais; o registro `[cms.lead.captured]` agora diz se o aviso saiu (`sent`).
+- **REMOVE** Código que nada chamava: `CmsPageService`, `CmsPageRepository`, `StoreBlogPostRequest`, `UpdateCmsSiteDetailsRequest`, `UpdateSiteDetailsRequest`, `UpdateSiteHomeRequest` e os métodos de metadados do `CmsRenderService`. O CRUD de páginas continua no `CmsPageController`.
+
+### Auditoria 2026-12-22, lote L3 (limpeza)
+
+- **REMOVE** `Config/retention.php` e `retention_days`/`retention_config` do `module.json`: anunciavam eliminação por prazo que nada executa e que a decisão [W] de 2026-07-27 proíbe.
+- **REMOVE** rota `GET /api/cms` (exemplo do gerador, sem consumidor) e a view órfã `page/show.blade.php`.
+
 ### Wave 28 governance FINAL — Cms polish 71-85 → ≥92 (+7pp) (2026-05-17)
 
 - **ADD D9 span** `SiteContentService::getRenderChromePayload()` — novo método público + span `cms.service.render_chrome` (5º span canon SiteContentService, cumulativo W18 4 + W28 1). Agrega `CmsSiteDetail::getValue` de chaves canon (`site_name` / `logo` / `contact_email` / `social`) num único payload reaproveitável pelo Inertia shell (header/footer site público). Sem `business_id` (site oimpresso.com é GLOBAL — preserva D1 guard Wave 26 IRREVOGÁVEL US-CMS-002).

@@ -5,8 +5,10 @@ irmaos: Gantt.charter.md (lei) · memory/requisitos/Forja/RUNBOOK-gantt.md (oper
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — "quem enxerga o roadmap" e "quem pode mexer no prazo" não mudam no refactor; o Gantt em si pode virar outra lib.
 owner: wagner
-last_run: "2026-10-02"
+last_run: "2026-12-23"
 ---
+
+> **`last_run` 2026-10-02 → 2026-12-22.** Prazo recusado passou a avisar na tela (UC-RGT-12 a UC-RGT-14). `RoadmapGanttControllerTest` rodou verde no CT 100 nesta data.
 
 > ℹ️ **`last_run` 2026-09-03 → 2026-10-02 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Gantt.tsx` no [#8508](https://github.com/wagnerra23/oimpresso.com/pull/8508) foram **3 atributos `data-contract`**
@@ -132,6 +134,30 @@ last_run: "2026-10-02"
 - **Teste:** `RoadmapGanttControllerTest.php` — `UC-RGT-10 · reagenda o due_date da task via TaskCrudService (biz=1)`.
 - **Regressão que defende:** um "reschedule" que escrevesse `started_at` (ou qualquer campo fora da allowlist) reescreveria o histórico de execução do time. A allowlist do Service é a trava; o UC é a prova de que o caminho usado é o dele.
 - **Status: 🧪** — teste escrito e cita o UC; manifesto pendente.
+
+---
+
+## UC-RGT-12 · O prazo só aceita uma data que existe e cabe no campo
+- **Persona:** quem replaneja arrastando a barra.
+- **Aceite:** Dado um usuário com escrita · Quando manda dia inexistente, palavra no lugar da data ou data fora de 2000–2037 · Então volta erro em `due_date` e o prazo gravado não muda. Data no passado continua aceita.
+- **Teste:** [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php) — 8 datas, incluindo o último dia aceito e o seguinte.
+- **Status: 🧪**
+
+---
+
+## UC-RGT-13 · Mudar o prazo de tarefa que não existe mais avisa
+- **Persona:** quem está com a tela aberta há tempo e arrasta uma tarefa já removida.
+- **Aceite:** Dado um código que não existe · Quando o PATCH chega · Então volta "Esta tarefa não existe mais. Recarregue a página.", e não erro de sistema (500).
+- **Teste:** [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).
+- **Status: 🧪**
+
+---
+
+## UC-RGT-14 · Prazo recusado avisa na tela e a barra volta
+- **Persona:** quem arrasta a barra e o servidor recusa.
+- **Aceite:** Dada uma barra arrastada · Quando o servidor recusa · Então aparece o motivo e a tela relê o prazo gravado.
+- **Teste:** [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx). A volta visual da barra depende da lib e não é medida aqui.
+- **Status: 🧪**
 
 ---
 

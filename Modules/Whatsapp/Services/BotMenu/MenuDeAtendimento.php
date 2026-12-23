@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\BotMenu;
 
 use App\Scopes\ScopeByBusiness;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
@@ -62,7 +63,7 @@ final class MenuDeAtendimento
         }
         $menu = DB::table('whatsapp_bot_menus')
             ->where('business_id', $biz)->where('channel_id', (int) $conversa->channel_id)->where('ativo', true)->first();
-        if ($menu === null) {
+        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite((string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
             return;
         }
         $canal = Channel::query()->withoutGlobalScope(ScopeByBusiness::class)

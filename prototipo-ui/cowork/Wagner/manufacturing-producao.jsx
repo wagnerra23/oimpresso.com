@@ -96,7 +96,7 @@ function MfgProducaoView({ producoes, recipes, perms, onNew, onOpen }) {
       <div className="mfg-tablewrap">
         {linhas.length > 0 && (
           <div className="mfg-grid">
-            <DataGrid caption="Ordens de produção" totalLabel="ordens" columns={COLS} pagination={false}
+            <DataGrid caption="Ordens de produção" totalLabel="ordens" columns={COLS} pagination={linhas.length > 25} /* UC-OP-25, 2026-12-22: 25 por página */
               onRowClick={(row) => onOpen && onOpen(row.id)}
               rows={linhas.map(({ op, c }) => ({
                 id: op.id,

@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon $inicio
  * @property string|null $observacao
  * @property string $status
+ * @property \Illuminate\Support\Carbon|null $confirmado_em
  * @property int|null $os_id
  * @property string|null $motivo_cancelamento
  * @property int|null $created_by
@@ -45,6 +46,7 @@ class Agendamento extends Model
         'inicio',
         'observacao',
         'status',
+        'confirmado_em',
         'os_id',
         'motivo_cancelamento',
         'created_by',
@@ -55,6 +57,7 @@ class Agendamento extends Model
         'vehicle_id' => 'integer',
         'contact_id' => 'integer',
         'inicio' => 'datetime',
+        'confirmado_em' => 'datetime',
         'os_id' => 'integer',
         'created_by' => 'integer',
     ];
@@ -71,6 +74,11 @@ class Agendamento extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
+    }
+
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(\App\Contact::class, 'contact_id');
     }
 
     public function serviceOrder(): BelongsTo

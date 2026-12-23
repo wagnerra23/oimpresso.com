@@ -39,11 +39,16 @@ class User extends Authenticatable
             return false;
         }
 
-        // App das lojas (client público, password grant): o /oauth/token não passa pelo
-        // LoginController, então as travas do login web são repetidas aqui — só para o
-        // client do app, sem mudar os clients do desktop abaixo.
-        if (\App\Auth\AppMobileOAuth::ehClienteDoApp((int) request()->input('client_id'))
-            && \App\Auth\AppMobileOAuth::bloqueio($this) !== null) {
+        // O /oauth/token não passa pelo LoginController: sem repetir aqui as travas do login
+        // web, usuário desligado (ou de empresa inativa) continua tirando token.
+        $motivo = \App\Auth\AppMobileOAuth::bloqueioNoPasswordGrant($this, (int) request()->input('client_id'));
+        if ($motivo !== null) {
+            \Log::info('oauth.password_grant.recusado', [
+                'motivo' => $motivo,
+                'user_id' => $this->id,
+                'client_id' => (int) request()->input('client_id'),
+            ]);
+
             return false;
         }
 

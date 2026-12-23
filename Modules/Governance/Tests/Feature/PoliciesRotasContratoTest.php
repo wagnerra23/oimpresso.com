@@ -14,8 +14,8 @@ uses(Tests\TestCase::class);
  * Até aqui os três ficavam na fila ⛓ do `casos:report`: o id só aparecia em comentário do
  * e2e `governance-policies.spec.ts`, e comentário nunca chega ao manifesto de vereditos.
  *
- * Não cobre: o papel `Admin#{empresa}`, que o `Gate::before` do AuthServiceProvider ainda
- * libera em `governance.*` (ADR 0415; passo da ADR 0392 em aberto, decisão [W]).
+ * Não cobre: a recusa ao dono de empresa (`Admin#{empresa}`), provada por HTTP em
+ * GovernanceTenantIsolationTest (ADR 0508).
  */
 
 function govPolRota(string $nome): \Illuminate\Routing\Route

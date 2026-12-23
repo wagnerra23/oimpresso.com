@@ -2,26 +2,26 @@
 id: requisitos-cms-briefing
 module: Cms
 status: parcial
-updated_at: "2026-05-17"
+updated_at: "2026-12-23"
 ---
 
 # BRIEFING — Modules/Cms
 
 > 1-pager executivo. Atualizado por PR (skill `brief-update` Tier B).
-> **Última atualização:** 2026-05-17 (Wave 26 polish 71 → ≥85: +14pp · D1 guard schema preservado + D2 Services/Repository contract expansão + D6 buildPagePayload helper confirmado).
+> **Última atualização:** 2026-05-17 (Wave 26 polish 71 → ≥85: +14pp · D1 guard schema preservado + D2 Services contract expansão + D6 buildPagePayload helper confirmado).
+
+> **2026-12-23:** o formulário de contato usa o `CmsLeadService`; `CmsPageService`, `CmsPageRepository` e quatro FormRequests saíram, porque nenhum código os chamava. O CRUD de páginas vive no `CmsPageController`.
 
 ### Wave 26 polish (2026-05-17) — saturation 71 → ≥85 (+14pp)
 
 - **D1 guard preservado:** test `cms_pages.business_id` AUSENTE permanece canônico (US-CMS-002 schema pendente IRREVOGÁVEL). Detecta drift positivo se alguém adicionar coluna sem migration explícita US-CMS-002 (sinaliza migração concluída).
 - **D2 Pest** novo `Tests/Feature/Wave26CmsSaturationTest.php` (~24 cenários):
-  - `CmsPageService::criar` return type `?CmsPage` (nullable fail-safe); `::remover` retorna bool; `::atualizar` 4 params + metas nullable (preservado Wave 23/25)
-  - `CmsPageRepository` resolvível DI + tem `baseQuery()` canon (ponto futuro injeção `business_id` US-CMS-002)
   - `CmsLeadService::capturar` faz log com PII redactada (D7.a LGPD via `piiRedactor->redactArray` + span `cms.lead.captured`)
   - `SiteContentService::getHomePayload` retorna 4 chaves canon (testimonials/page/faqs/statistics) + ≥4 métodos públicos canon
   - `CmsPage` accessor `feature_image_url` + `feature_image_arquivo` (Sprint 4 Arquivos backbone ADR 0123) + appends slug + HasArquivos trait
 - **D6 defer:** `CmsPageController::showPage` confirma helper `buildPagePayload` private + pre-check 404 ANTES de defer (não vaza shell — rollback Wave L/W7 PR #963 preservado) + `OtelHelper::spanBiz('cms.page.render')` + `Inertia::render('Site/Page')` canon + `showPageLegacy` /old Blade rollback path
 - **D3 CHANGELOG + BRIEFING (este entry)** Wave 26
-- **D7 baseline preservado:** Config/retention.php + LogsActivity `logOnlyDirty + dontSubmitEmptyLogs`
+- **D7 baseline preservado:** LogsActivity `logOnlyDirty + dontSubmitEmptyLogs` (o Config/retention.php saiu em 2026-12-22: o Cms não elimina dado por prazo)
 
 
 
@@ -44,13 +44,16 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 
 | Capacidade | Status | Evidência |
 |---|---|---|
-| Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) |
-| Pricing público `/pricing` | ✅ | `SiteHomeTest` |
+| Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) · `InicioContatoPublicadoTest.php`. Texto despublicado no painel não sai; a tela usa o texto padrão. |
+| Pricing público `/pricing` | ✅ | `SitePricingDinamicoTest.php` e `tests/js/cms-site-publico.test.tsx`. Valor ausente ou zero aparece sob consulta. |
+| Contato público `/c/contact-us` | Blade | `ContatoPublicoTest.php`. Formulário AJAX com CSRF, sem menu ou carrossel do tema antigo. Texto despublicado não sai (`InicioContatoPublicadoTest.php`). |
 | Páginas dinâmicas `/c/page/{slug}` | 🟡 (sem isolamento) | `SitePageTest.php` |
 | Páginas por ramo com o texto de venda (`/c/page/Sistema-para-loja-de-roupa`, `…comunicação-visual`) | ✅ (2026-12-11, migration idempotente, só bloco Micro com promessa provada) | `CmsPaginasRamoMigrationTest.php` · fonte `TEXTOS-DE-VENDA.md` |
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
 | Pricing dinâmico | 🟡 | `SitePricingDinamicoTest.php` |
 | Auth social (Google/Facebook) | 🟡 | `AuthSocialTest.php` |
+| Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` |
+| Rastreio (Analytics, Pixel, JavaScript livre) no site público | ✅ só com aceite de cookies, por categoria; nunca no ERP | `RastreioComAceiteTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Multi-tenant isolation slug | ❌ **GAP P0** | `MultiTenantSlugIsolationTest.php` (skipped até US-CMS-002) |
 | Multi-tenant site_details | ❌ **GAP P0** | `SiteHomeMultiTenantTest.php` (skipped até US-CMS-003) |
@@ -93,9 +96,7 @@ Suítes `markTestSkipped` até US-CMS-002/003 entregarem `business_id` — viram
 ## Wave 18 FULL SATURATION (2026-05-16)
 
 **D4 arquitetura** — extração SoC brutal (ADR 0094 §5):
-- `CmsPageService` (orquestração CRUD) ← extraído de `CmsPageController`
 - `CmsLeadService` (captura+notify leads) ← extraído de `CmsController@postContactForm`
-- `CmsPageRepository` (query layer isolando Eloquent) — ponto único pra `business_id` scope quando US-CMS-002 entregar
 - `SiteContentService` (preservado Wave 17 — home/blog/pricing público)
 
 Ratio Services/Controllers: 4/5 = 0.80 (era 1/5 = 0.20). D4.a satura 6/6.

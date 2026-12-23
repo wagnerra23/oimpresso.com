@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 81 |
+| US no SPEC | 82 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 22 |
 | Telas com `casos.md` | 22 |
-| UC declarados | 333 |
-| UC com teste que os cita | 323 |
+| UC declarados | 346 |
+| UC com teste que os cita | 336 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -112,6 +112,7 @@ authority: generated
 | US-FIN-069 | `todo` | Baseline de pixel do DRE (#7767) não reproduz o render do CI — visual-regression |
 | US-FIN-090 | `desconhecido` | Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** |
 | US-FIN-091 | `desconhecido` | Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** |
+| US-FIN-092 | `todo` | Título de venda importado do sistema antigo aponta para a venda errada — **P1** |
 
 ## UC por status
 
@@ -167,6 +168,7 @@ authority: generated
 | UC-COB-18 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-19 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-20 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-21 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
@@ -361,6 +363,10 @@ authority: generated
 | UC-FCX-05 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-06 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-07 | Caixa/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-01 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-02 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-03 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FDC-04 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FINPAG-01 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-02 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-03 | PagamentoPublico | 🧪 aguarda veredito da lane |
@@ -415,6 +421,14 @@ authority: generated
 | UC-FUNI-18 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-19 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-20 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-21 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-22 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-23 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-24 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-25 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-26 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-27 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-28 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |

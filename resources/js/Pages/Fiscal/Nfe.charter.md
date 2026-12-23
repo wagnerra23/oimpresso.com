@@ -29,7 +29,7 @@ Dar à pessoa fiscal (Eliana contadora + Wagner operador) a **lista navegável d
 1. **Lista paginada** de NfeEmissao (HasBusinessScope ativo — multi-tenant Tier 0) por modelo (55, 65) + caixas de tipo e de situação (Todos status, Autorizadas, Rejeitadas, Janela 24h, Processando) + visões salvas do protótipo (Todas, Pra resolver hoje, Janela 24h aberta, Aguardando SEFAZ, Só balcão), com "Filtro manual" quando nenhuma bate (UC-FNFE-90).
 2. **SEFAZ pill** colorida por tom (ok/warn/bad) com código + label + hint hover — espelha SEFAZ_CODES do design.
 3. **Pílula temporal de cancelamento** (24h NFC-e / 168h NF-e) — visível na linha e drawer.
-4. **Drawer slide-in com detalhe** (status, destinatário, operação, mapa SEFAZ guiado "Jana sugere" quando cstat rejeitado).
+4. **Drawer slide-in com detalhe** (status, destinatário, operação, mapa SEFAZ guiado "Jana sugere" quando cstat rejeitado; itens, cobrança da venda no Financeiro, eventos SEFAZ e auditoria).
 5. **Atalhos J/K + Enter** pra navegar lista e abrir drawer.
 6. **Inertia::defer** em rows (skill `inertia-defer-default`) — tabela carrega só quando solicitada.
 7. **Pest biz=1** (ADR 0101): isolation cross-tenant + permission gate `fiscal.nfe.view`.

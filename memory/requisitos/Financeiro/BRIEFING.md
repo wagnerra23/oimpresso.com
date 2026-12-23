@@ -24,7 +24,7 @@ Visão unificada de Contas a Receber, Contas a Pagar, Fluxo de Caixa, Cobrança 
 
 ## Gaps
 - Sicoob aguarda credenciais sandbox do cliente.
-- Mobile/PWA não implementado. Régua de cobrança (US-FIN-071/033): e-mail depois do vencimento e, com `dias_antes` configurado, antes dele (desligada por padrão, por business). O WhatsApp e o campo `dias_antes` já estão em Configurações da empresa (US-FIN-033, US-RB-059); falta o link de pagamento no texto do lembrete.
+- Celular: o app `oimpresso-app` lê e baixa lançamentos por `/api/app/financeiro/*`; visão do dia, pedido de aprovação e comprovantes estão no #13334. Instalar a tela web como PWA não foi feito. Régua de cobrança (US-FIN-071/033): e-mail depois do vencimento e, com `dias_antes` configurado, antes dele (desligada por padrão, por business). O WhatsApp e o campo `dias_antes` já estão em Configurações da empresa (US-FIN-033, US-RB-059); falta o link de pagamento no texto do lembrete.
 - Importação CSV pendente. O parser de retorno CNAB vive no `PaymentGateway` (`CnabRetornoProcessor` + tela `Settings/PaymentGateways/CnabRetorno`) desde a extração da ADR 0170 — o gap do Financeiro é só o CSV.
 - Testes em quarentena (quarentenado não roda na lane e portanto não produz veredito): lista e razões em `.github/financeiro-pest-quarantine.list` (lane `financeiro-pest.yml`, cujo context `PHP / Pest (Financeiro · MySQL)` consta de `governance/required-checks-baseline.json`); a triagem de 2026-08-02/03 (buckets A–E da própria lista) separou teste podre, RefreshDatabase, DB-dependente falhando, skip total e flake por ordem — re-rode a lista, não copie a triagem.
 - US-FIN-055 aberta (`total_remaining_amount`). Os demais defeitos vivos saem do bucket C de `.github/financeiro-pest-quarantine.list` — re-rode, não copie; em 2026-08-05 a triagem registrou uma suspeita não fechada em `aprovacao_status` (US-FIN-027/028), e nenhum dono a rastreia hoje.
@@ -35,6 +35,8 @@ O código nasce atrás de flag desligada; ligar exige, nesta ordem:
 - **Escopos de pagamento no Inter (US-FIN-079).** A integração no Inter Empresas precisa dos escopos de pagamento de boleto, de pagamento Pix e de webhook de banking, além dos de extrato que já usa. A aprovação de cada pagamento no app do Inter (se a conta exigir aprovador) também é do [W].
 
 ## Última mudança
+**2026-12-22** · Visão Unificada: pagamento sem aprovação fica bloqueado (tela, lote, app, banco e agrupamento), envio repetido de baixa grava uma vez, valor inválido é recusado, recebimento estornado sai do cartão Recebido, mudar o valor derruba a aprovação e quem só vê um tipo não altera o outro (UC-FUNI-22 a 27).
+
 Desde 2026-08-18 o módulo recebeu mudança de segurança Tier 0 (#6335 — superadmin deixa de ver Financeiro/NFSe de todas as empresas, 2026-08-26), fix do `financeiro:install` que gravava fora do gate (#6305), saída de teste da quarentena (#6018) e E2E Browser novos — Conciliação (#6476), Caixa (#6631) e Cobrança (#6632), com fix de `SetSessionData` nas rotas de conciliação (#6629); Plano de Contas (#6457) e Impostos (#6466) ganharam contrato Pest Feature, não Browser. Antes disso, mudanças estruturais sem impacto em capacidade (#5686 telas no módulo dono, #5568 SCOPE fora de `Modules/` por ADR 0375, #5547 fusão dos CHANGELOG).
 
 ## Proveniência (destilado de)

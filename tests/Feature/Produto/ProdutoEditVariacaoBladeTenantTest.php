@@ -125,3 +125,20 @@ it('grupo de variação de produto de outra empresa não é renomeado nem tem o 
     expect(Product::findOrFail($meu->productId)->name)->toBe($produto->name . ' (controle)');
     expect(Variation::where('product_id', $meu->productId)->count())->toBe(1);
 });
+
+it('variação que não é do grupo é recusada sem erro 500 e nada do envio grava [T0]', function () {
+    $meu = EstoqueFixture::variableProduct($this->business->id, 1);
+    $alheia = EstoqueFixture::variableProduct($this->vizinho->id, 1)->variations[0];
+    Variation::whereKey($alheia['variation_id'])->update(['default_sell_price' => 60]);
+    $produto = Product::findOrFail($meu->productId);
+
+    // O grupo é meu; a variação dentro dele é de outra empresa.
+    $this->put("/products/{$meu->productId}", variacaoBladePayload($produto, [
+        'name' => $produto->name . ' (invasão)',
+        'product_variation_edit' => variacaoBladeEnvio($meu->variations[0]['product_variation_id'], $alheia['variation_id'], 'INVASOR', '1'),
+    ]))->assertRedirect();
+
+    expect((float) Variation::findOrFail($alheia['variation_id'])->default_sell_price)->toBe(60.0);
+    expect(Product::findOrFail($meu->productId)->name)->toBe($produto->name);
+    expect(Variation::where('product_id', $meu->productId)->count())->toBe(1);
+});

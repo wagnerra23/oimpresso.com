@@ -474,3 +474,16 @@ R$ 143,25
 R$ 73,32
 R$ 216,57
 R$ 131,25
+# Extrato do cliente (2026-12-22): linhas esperadas do razão no teste da tela; valores inventados do
+# fixture, não valor de cliente (ADR 0407).
+['01/12/2026', '—', 'Saldo inicial', 'Matriz', 'R$ 5.000,00'
+['02/12/2026', 'P-1', 'Pagamento', 'Matriz', '—', 'R$ 1.500,00'
+# UC-PSHOW (2026-12-22): faixa de preço e preço único esperados no teste da ficha do produto; valores
+# inventados do fixture, não valor de cliente (ADR 0407).
+getByText('R$ 1.234,50 a R$ 1.300,00')
+getByText('R$ 10,00')
+# Produto (UC-PCAD-39): vetor fictício de formato "R$ na frente" no contrato do cadastro, tenant 98
+R$ 2.500,80
+# 2026-12-23 — cartão da oficina na Jana (OrcamentoOficinaEsperandoFonteTest): título esperado com a soma
+# dos itens do fixture, tenant fictício 98 e cliente inventado; não é valor de cliente (ADR 0407).
+Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75

@@ -263,8 +263,8 @@ Route::group(
         'namespace'  => 'Modules\Forja\Http\Controllers',
     ],
     function () {
-        // `/forja` é só a porta ([W] 2026-12-22): leva às Decisões do dia. A Triagem, que morava
-        // aqui, ganhou endereço próprio. FQCN em rota nova (.claude/rules/routes.md).
+        // `/forja` é só a porta: leva a Chamados (ADR 0507). A Triagem, que morava aqui, tem endereço
+        // próprio. FQCN em rota nova (.claude/rules/routes.md).
         Route::get('/', [\Modules\Forja\Http\Controllers\ForjaController::class, 'entrada'])->name('forja.entrada');
         Route::get('/triagem', [\Modules\Forja\Http\Controllers\ForjaController::class, 'triagem'])->name('forja.triagem');
         Route::get('/backlog',   'ForjaController@backlog')->name('forja.backlog');

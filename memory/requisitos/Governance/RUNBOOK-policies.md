@@ -55,10 +55,9 @@ Layout: `AppShellV2`, header `@/Components/shared/PageHeader` (congelado — ver
 ## 2. Pré-condições
 
 - Módulo `Governance` instalado + `governance_module` no pacote da subscription do business.
-- Permission `governance.dashboard.view` (faz a entry/strip aparecer). Existe também a
-  permission declarada `governance.policies.edit` — ⬜ **ABERTO**: ela **não** é checada na
-  rota nem no controller (que só usa `middleware('auth')`); hoje serve de rótulo no
-  `/roles/{id}/edit`, não de gate. Fechar isso é decisão [W].
+- Permission `governance.dashboard.view` para abrir a tela e `governance.policies.edit` para o toggle, as
+  duas por `can:` na rota. São permissões de plataforma (ADR 0508): o dono de uma empresa não as herda e
+  elas não aparecem em `/roles/{id}/edit`; quem concede é a plataforma.
 - Tabela `mcp_governance_rules` com colunas lidas pelo Service (incl. `category`, `enabled`,
   `version`, `triggered_count`).
 - Middlewares do grupo + `throttle:60,1` no `index` e **`throttle:10,1` no toggle**

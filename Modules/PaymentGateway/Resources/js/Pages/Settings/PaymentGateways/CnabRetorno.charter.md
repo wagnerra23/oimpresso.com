@@ -12,7 +12,7 @@ related_prototype: n/a (herda PT-02 Form-Drawer; segue o Padrão de Tela)
 last_validated: "2026-05-31"
 parent_module: PaymentGateway
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Charter · Retorno CNAB (Payment Gateways)
@@ -25,6 +25,7 @@ de um gateway e acompanhe a conciliação — registros baixados, valor total e 
 - G1 — Upload de 1 arquivo CNAB por vez (drag&drop ou seleção), com preview de nome/tamanho antes de enviar.
 - G2 — Validação de formato/limite no front (extensões + tamanho de `limites`) espelhando o `validate()` do Controller.
 - G3 — Histórico de uploads (deferred `uploads`) com tamanho, datas, contadores qtd_paga/cancelada/vencida/registrada e status.
+- G5 — Prévia antes→depois do arquivo (situação e valor por cobrança) e confirmação obrigatória: enviar não aplica nada (auditoria 2026-11-19, item 4.3; REGRA MESTRE de valor).
 - G4 — Erros de processamento (`erros[]`) visíveis e expansíveis por linha do histórico.
 
 ## Non-Goals
@@ -39,4 +40,5 @@ de um gateway e acompanhe a conciliação — registros baixados, valor total e 
 
 ## Automation hooks / Anti-hooks
 - (revisar Wagner) notificar/registrar em AuditLog cada processamento?
-- (revisar Wagner) Anti-hook: nunca auto-reprocessar nem auto-baixar cobrança sem ação humana?
+- Anti-hook: nunca aplicar o arquivo no envio. Só a rota de confirmação enfileira o `CnabRetornoProcessor`, uma vez por arquivo.
+- (revisar Wagner) Anti-hook: nunca auto-reprocessar cobrança sem ação humana?

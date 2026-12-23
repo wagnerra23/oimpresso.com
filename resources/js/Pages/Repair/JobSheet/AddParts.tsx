@@ -16,7 +16,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, router } from '@inertiajs/react';
-import { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Save, X, Plus, Trash2, Wrench, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -333,7 +333,7 @@ export default function JobSheetAddParts({
   const hasStatusUpdate = !!status_update_data?.status_id;
 
   return (
-    <AppShellV2>
+    <>
       <form onSubmit={onSubmit} className="container mx-auto p-4 space-y-4">
         <PageHeader
           leading={<Icon name="wrench" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
@@ -501,6 +501,9 @@ export default function JobSheetAddParts({
           </section>
         )}
       </form>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+JobSheetAddParts.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
