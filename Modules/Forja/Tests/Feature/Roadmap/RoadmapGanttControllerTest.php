@@ -59,7 +59,7 @@ function roadmapGanttBootstrap(): array
     // ⛔ Permissions INALTERADAS no porte Jana→Forja: seguem `jana.mcp.tasks.*`.
     // Permission Spatie vive por id de linha — renomear revoga acesso em silêncio
     // (ADR 0087). Rename é ADR + migration própria, nunca efeito colateral de um move.
-    foreach (['jana.access', 'jana.mcp.tasks.read'] as $name) {
+    foreach (['jana.access', 'jana.mcp.tasks.read', 'jana.mcp.usage.all'] as $name) {
         Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
     }
 
@@ -76,14 +76,29 @@ function roadmapGanttBootstrap(): array
 
 function roadmapGanttGivePerm(User $user): void
 {
+    roadmapGanttGivePlataforma($user);
     $perm = Permission::where('name', 'jana.mcp.tasks.read')->first();
     if ($perm && ! $user->hasPermissionTo($perm)) {
         $user->givePermissionTo($perm);
     }
 }
 
+/**
+ * O roadmap é do time da plataforma: `jana.mcp.usage.all` abre a rota antes do
+ * `jana.mcp.tasks.*` (ForjaPlataformaDonoDeEmpresaTest). Os casos "sem tasks.read"
+ * mantêm a da plataforma, para o 403 vir do gate de tasks.
+ */
+function roadmapGanttGivePlataforma(User $user): void
+{
+    $perm = Permission::firstOrCreate(['name' => 'jana.mcp.usage.all', 'guard_name' => 'web']);
+    if (! $user->hasPermissionTo($perm)) {
+        $user->givePermissionTo($perm);
+    }
+}
+
 function roadmapGanttRevokePerm(User $user): void
 {
+    roadmapGanttGivePlataforma($user);
     $perm = Permission::where('name', 'jana.mcp.tasks.read')->first();
     if ($perm && $user->hasPermissionTo($perm)) {
         $user->revokePermissionTo($perm);
