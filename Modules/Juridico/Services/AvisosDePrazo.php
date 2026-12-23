@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Juridico\Services;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -122,7 +123,8 @@ class AvisosDePrazo
         $contato = $this->pacientes->contato((int) $caso->paciente_id);
         $resultado = 'sem_contato';
         if ($contato !== null && app()->bound(AvisaClienteWhatsapp::class)) {
-            $r = app(AvisaClienteWhatsapp::class)->avisar($biz, $contato, self::texto($associacao, $prazo, $diasAntes));
+            // Fora da trava do envio automático (exceção do [W] 2026-12-23: saúde, perícia e prazos).
+            $r = app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => app(AvisaClienteWhatsapp::class)->avisar($biz, $contato, self::texto($associacao, $prazo, $diasAntes)));
             $resultado = $r['enviado'] ? 'enviado' : (string) ($r['motivo'] ?? 'nao_enviado');
         } elseif ($contato !== null) {
             $resultado = 'sem_canal';

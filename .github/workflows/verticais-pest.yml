@@ -1182,11 +1182,18 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
+            Modules/Cms/Tests/Feature/CmsHealthCommandTest.php \
             Modules/Cms/Tests/Feature/CmsPaginaDaJanaTest.php \
             Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteDetailsRotasTest.php \
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
+            Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
+            Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
+            Modules/Cms/Tests/Feature/ImporterWpTest.php \
+            Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php \
+            Modules/Cms/Tests/Feature/RastreioComAceiteTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
@@ -1453,12 +1460,14 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoNuvemshopContratoTest.php \
+            Modules/Marketplaces/Tests/Feature/MarketplacesNuvemshopPedidoDeDadosContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthNuvemshopContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidoViraVendaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/Marketplaces/Tests/Feature/MarketplacesTenantIsolationTest.php \
             Modules/Medicina/Tests/Feature/MedicinaAtestadoVerificacaoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaExamesEncaminhamentoContratoTest.php \
@@ -1541,6 +1550,7 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
@@ -1554,10 +1564,13 @@ jobs:
             Modules/Repair/Tests/Feature/RepairJobSheetIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairListResourceDatasTest.php \
             Modules/Repair/Tests/Feature/RepairPermissoesCadastrosImpressaoContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairNotificacaoOptInTest.php \
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \

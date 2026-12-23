@@ -30,7 +30,7 @@
 // (SellReturn/PorCausa/Index, só leitura: período × causa, ocorrências e valor).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · RUNBOOK-devolucoes-ocorrencias · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -119,6 +119,8 @@ interface Detalhe {
   efetivada_em: string | null;
   cancelada_em: string | null;
   motivo_cancelamento: string | null;
+  /** 2026-12-23: por que devolveu mais que o valor pago, e quem registrou (UC-DVOC-40). */
+  desconto_motivo?: { motivo: string; por: string | null } | null;
   totais: { antes_imposto: number; imposto: number; desconto: number; total: number; abatimento: number };
   itens: ItemDetalhe[];
   refacao: RefacaoGaveta | null;
@@ -667,6 +669,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
                 </dl>
                 </Grid>
+                {detalhe.desconto_motivo && (
+                  <p className="mt-1 text-xs text-muted-foreground" data-contract="gaveta-desconto-motivo">
+                    Devolveu mais que o valor pago: {detalhe.desconto_motivo.motivo}
+                    {detalhe.desconto_motivo.por ? ` · ${detalhe.desconto_motivo.por}` : ''}
+                  </p>
+                )}
               </section>
 
               {detalhe.aprovacao && (
@@ -838,7 +846,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
     );
 
   return (
-    <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>
+    <>
       <Head title="Devoluções de venda" />
 
       <div data-contract="cabecalho">
@@ -941,6 +949,11 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
       </div>
 
       <Gaveta detalhe={detalhe} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciasIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>{page}</AppShellV2>
+);

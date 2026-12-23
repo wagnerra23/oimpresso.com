@@ -45,7 +45,7 @@ on:
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
       - 'tests/Feature/Mwart/MwartPortaGrowthbookTest.php'  # porta GrowthBook do Mwart (2026-12-17)
       - 'Modules/ProductCatalogue/**'  # modulo inteiro: testes, rotas, Requests, Repository, views
-      - 'app/Http/Middleware/AdminSidebarMenu.php'  # ghost Catálogo QR do hub Vendas (CatalogueQrMenuContratoTest)
+      - 'app/Http/Middleware/AdminSidebarMenu.php'  # ghosts Catálogo QR e WooCommerce do hub Vendas (CatalogueQrMenuContratoTest, WoocommerceMenuContratoTest)
       - 'resources/js/Pages/ProductCatalogue/**'
       - 'app/Transaction.php'
       - 'Modules/Compras/Observers/TransactionSellLineCustoObserver.php'
@@ -171,6 +171,8 @@ on:
       # Sob teste em SellsCreateV3ContratoTest (UC-V302/V303). Sem este gatilho, mexer no
       # controller do preview não dispararia o teste dele — gate mudo com cara de cobertura.
       - 'app/Http/Controllers/SellsV3Controller.php'
+      # UC-V407: a aba Tributação da V3 lê esta prévia (SellsCreateV3ImpostosDoItemTest).
+      - 'Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php'
       # Sob teste em SalesOrderIndexContratoTest (UC-SORD-01..04, thread 06 venda-menu).
       - 'app/Http/Controllers/SalesOrderController.php'
       - 'resources/js/Pages/SalesOrder/**'
@@ -311,6 +313,7 @@ jobs:
               - 'Modules/Ponto/Config/config.php'
               - 'database/migrations/2026_10_20_120000_create_transaction_quote_accesses_table.php'
               - 'app/Http/Controllers/SellsV3Controller.php'
+              - 'Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php'
               - 'app/Http/Controllers/SalesOrderController.php'
               - 'resources/js/Pages/SalesOrder/**'
               - 'app/Utils/CashRegisterUtil.php'
@@ -708,6 +711,7 @@ jobs:
             tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroNovoLancamentoApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php \
+            tests/Feature/Sells/AppFinanceiroHojeApiContratoTest.php \
             tests/Feature/Sells/AppFiscalApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosLucroComissaoContratoTest.php \
@@ -722,6 +726,7 @@ jobs:
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \
+            tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php \
             tests/Feature/Sells/SellsProdutoRepetidoTravaTest.php \
             tests/Feature/Sells/SellsShowItensTextoContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
@@ -781,6 +786,7 @@ jobs:
             tests/Feature/Sells/SellsCondicaoClienteContratoTest.php \
             tests/Feature/Sells/CatalogueQrContratoTest.php \
             tests/Feature/Sells/CatalogueQrMenuContratoTest.php \
+            tests/Feature/Sells/WoocommerceMenuContratoTest.php \
             tests/Feature/Sells/VendaV3MenuContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoXssContratoTest.php \
             Modules/ProductCatalogue/Tests/Feature \

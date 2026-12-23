@@ -276,6 +276,8 @@ export interface ClienteIndexPageProps {
     data: ClienteRow[];
     meta: ListMeta;
   };
+  /** UC-CIDX-54 — a ficha pedida no link (`?contact_id=`); null sem pedido ou sem permissão. */
+  contatoDoLink?: ClienteRow | null;
   permissions: {
     create: boolean;
     view: boolean;
@@ -533,6 +535,18 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Sem isso, ClienteSheet faz rows.find(id) que retorna null pra draft recém
   // criado fora da página paginada da listagem → tabs vazias.
   const [draftContact, setDraftContact] = useState<ClienteRow | null>(null);
+
+  // UC-CIDX-54 — `/cliente/{id}` cai em `?contact_id={id}&tab=…`: abre a gaveta quando a ficha chega.
+  // Ela entra pelo mesmo `draftContact` do cadastro novo, porque pode não estar na página atual.
+  // Uma vez por id: recarregar a lista não reabre a gaveta que a pessoa fechou.
+  const contatoDoLink = props.contatoDoLink ?? null;
+  const linkAberto = useRef<number | null>(null);
+  useEffect(() => {
+    if (!contatoDoLink || linkAberto.current === contatoDoLink.id) return;
+    linkAberto.current = contatoDoLink.id;
+    setDraftContact(contatoDoLink);
+    openDrawer(contatoDoLink.id, abaDoLink());
+  }, [contatoDoLink, openDrawer]);
 
   // Wave G — 5 filtros adicionais (Status legacy já tratado em statusFilter).
   // Tipo PF/PJ · UF (27) · Tags (multi) · Sem compra há (5 ranges) · Saldo (devedor/zerado).
@@ -1380,7 +1394,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px] 2xl:max-w-[460px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
@@ -2029,6 +2043,14 @@ function ActionsMenu({
 //
 // KB-9.75 atalhos preservados (linhas 174-280, 892+) -- ClienteSheet nao
 // toca em key handlers globais; o Sheet Radix ja faz Esc-to-close nativo.
+
+const ABAS_DO_LINK = ['identificacao', 'contato', 'endereco', 'comercial', 'classificacao', 'operacoes', 'placas', 'ia'] as const;
+
+/** A aba pedida em `?tab=`; sem pedido, ou com nome que a gaveta não tem, Identificação. */
+function abaDoLink(): DrawerTab {
+  const pedida = new URLSearchParams(window.location.search).get('tab');
+  return ABAS_DO_LINK.find((a) => a === pedida) ?? 'identificacao';
+}
 
 type DrawerTab =
   | 'identificacao'

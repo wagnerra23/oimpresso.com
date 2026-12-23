@@ -395,7 +395,8 @@ GET    /settings/payment-gateways/{credentialId}/history        → Settings\Pay
 GET    /settings/payment-gateways/{credentialId}/webhook-events → Settings\PaymentGatewaysController@webhookEvents
 GET    /settings/payment-gateways/{credentialId}/quota          → Settings\PaymentGatewaysController@quota
 GET    /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@index
-POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store  (guarda e abre a prévia; não aplica)
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno/{uploadId}/confirmar → Settings\PaymentGatewaysCnabRetornoController@confirmar
 
 # Webhooks — SEM auth (chamados pelo gateway). HMAC validado no controller.
 POST   /paymentgateway/webhooks/inter/{businessId}              → Webhooks\InterWebhookController@handle

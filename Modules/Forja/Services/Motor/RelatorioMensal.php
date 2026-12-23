@@ -33,6 +33,7 @@ final class RelatorioMensal
         'lembrar_antes_vencimento' => 'Lembrar antes do vencimento (cliente que costuma atrasar)',
         'revisar_furo_caixa'       => 'Revisar furo de caixa',
         'lembrar_orcamento'        => 'Lembrar orçamento parado',
+        'cobrar_aprovacao_oficina' => 'Orçamento da oficina esperando o cliente',
         'reativar_cliente'         => 'Reativar cliente parado',
         'revisar_vendas_mes'       => 'Revisar vendas do mês',
         'avisar_atraso_os'         => 'Avisar atraso de OS',
@@ -55,6 +56,9 @@ final class RelatorioMensal
         'manifestar_nota_recebida' => 'Manifestar nota de fornecedor',             // onda D
         'ajustar_ponto'            => 'Ajustar ponto',                             // onda D
         'programar_ferias'         => 'Marcar férias',                             // onda D
+        'decidir_intercorrencia'   => 'Decidir intercorrência do ponto',
+        'decidir_marcacao_celular' => 'Decidir marcação feita fora do local',
+        'decidir_licenca'          => 'Decidir licença',
         'aprovar_pagamento'        => 'Aprovar pagamento de título no Financeiro', // etapa 5 da tela única
     ];
 

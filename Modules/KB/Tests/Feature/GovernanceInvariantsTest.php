@@ -84,7 +84,7 @@ it('prevents kb_node_versions creation for bridge nodes (governance gate)', func
         $v->version_at  = now();
         $v->snapshot    = ['title' => 'WRONG VERSION', 'body_blocks' => []];
         $v->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });
 
 it('PUT on bridge ADR with valid editable-only fields (status reverify) still ok', function () {

@@ -14,7 +14,7 @@ module: Connector
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Connector/**` + `resources/js/Pages/Connector/**` + `resources/js/Pages/Api/**` (namespaces Inertia `Connector`, `Api`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Connector` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 129 arquivos em 19 papéis.
+**Total mapeado:** 144 arquivos em 19 papéis.
 
 ## Controllers — 29
 
@@ -66,15 +66,20 @@ module: Connector
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
-## Middleware — 1
+## Middleware — 2
 
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
+- [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
 
-## Services — 3
+## Services — 7
 
 - [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
 - [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
+- [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)
+- [ResolvedorDns.php](../../../Modules/Connector/Services/WebhookSaida/ResolvedorDns.php)
+- [UrlDestinoRecusada.php](../../../Modules/Connector/Services/WebhookSaida/UrlDestinoRecusada.php)
+- [ValidadorUrlDestino.php](../../../Modules/Connector/Services/WebhookSaida/ValidadorUrlDestino.php)
 
 ## Models / Entities — 2
 
@@ -104,10 +109,11 @@ module: Connector
 - [api.php](../../../Modules/Connector/Routes/api.php)
 - [web.php](../../../Modules/Connector/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema) — 3
 
 - [2020_08_18_123107_add_connector_module_version_to_system_table.php](../../../Modules/Connector/Database/Migrations/2020_08_18_123107_add_connector_module_version_to_system_table.php)
 - [2026_10_26_000001_create_connector_webhooks_saida_tables.php](../../../Modules/Connector/Database/Migrations/2026_10_26_000001_create_connector_webhooks_saida_tables.php)
+- [2026_12_22_120000_add_chave_unica_to_connector_webhook_entregas.php](../../../Modules/Connector/Database/Migrations/2026_12_22_120000_add_chave_unica_to_connector_webhook_entregas.php)
 
 ## Seeders — 1
 
@@ -134,9 +140,9 @@ module: Connector
 
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest) — 24
 
-- 15 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
+- 24 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 47

@@ -346,32 +346,11 @@ function SortTh({ col, label, sort, setSort, align, width }) {
 // ─── Filtros (onda 1 da mescla) — Select e DatePicker do DS na faixa da lista, alinhados aos
 // cards e à grade; cada filtro ativo vira FilterChip removível (padrão PT-01, igual Patrimônio).
 const isoLocal = (d) => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
-// Select de filtro: o Select do DS é um <select> nativo e a lista de opções sai do sistema
-// operacional, fora do DS. Aqui a lista é o DropdownMenu do DS (superfície, borda, sombra,
-// teclado ↑/↓/↵/esc e destaque em accent); o campo copia a caixa e o rótulo do Select do DS.
-function CmpSelect({ id, label, value, onChange, options }) {
-  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-  const I = window.I || {};
-  const ref = React.useRef(null);
-  const [w, setW] = useState(200);
-  React.useLayoutEffect(() => { if (ref.current) setW(Math.max(200, ref.current.offsetWidth)); }, []);
-  const atual = options.find((o) => o.value === value) || options[0];
-  const rotId = "cmp-sel-" + id;
-  const marca = (on) => on && I.check ? React.createElement(I.check, { size: 14 }) : <span aria-hidden="true" />;
-  return (
-    <div className="cmp-sel" ref={ref}>
-      <span className="cmp-sel-rot" id={rotId}>{label}</span>
-      {DropdownMenu &&
-        <DropdownMenu align="start" width={w}
-          trigger={({ open, onClick }) =>
-            <button type="button" className={"cmp-sel-btn" + (value ? " on" : "")} onClick={onClick}
-              aria-haspopup="menu" aria-expanded={open} aria-labelledby={rotId + " " + rotId + "-v"}>
-              <span id={rotId + "-v"}>{atual.label}</span>
-              {I.chevDown && React.createElement(I.chevDown, { size: 12 })}
-            </button>}
-          items={options.map((o) => ({ id: o.value || "todos", label: o.label, icon: marca(o.value === value), onSelect: () => onChange(o.value) }))} />}
-    </div>
-  );
+// Select de filtro: o CmpSelect do módulo (compras-select.jsx), com a lista no DropdownMenu do DS.
+// O arquivo carrega antes deste; o fallback nulo só cobre o caso de ele faltar no host.
+function CmpSelect(props) {
+  const C = window.CmpSelect;
+  return C ? <C {...props} /> : null;
 }
 
 function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
@@ -631,7 +610,7 @@ function ComprasPage() {
   // As duas telas de entrada já existem no protótipo: o cabeçalho, a lista vazia e os atalhos N e I
   // do rodapé levam até elas.
   const irPara = (rota) => { if (window.__selectRoute) window.__selectRoute(rota); };
-  const novaCompra = () => irPara("cmp-cards-novos");
+  const novaCompra = () => irPara("cmp-nova");
   const importarXml = () => irPara("cmp-entrada-xml");
   useEffect(() => {
     const onKey = (e) => {

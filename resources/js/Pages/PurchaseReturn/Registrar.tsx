@@ -23,8 +23,9 @@
 // com ela, pela NF-e de devolução autorizada (compra com nota) ou ao concluir (compra sem nota).
 // Refs: Registrar.charter.md · Registrar.casos.md (UC-DCREG-*) · ADR 0465
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { FileText, Info, Link2, Package, Search, TriangleAlert, Upload } from 'lucide-react';
@@ -807,11 +808,14 @@ function Itens({
 // ──────────────────────────────────────────────────────────────
 // PÁGINA
 // ──────────────────────────────────────────────────────────────
+const tituloDaDevolucao = (compra: Props['compra'], rascunho: Props['rascunho']) =>
+  compra && rascunho ? `Devolução ${rascunho.numero}` : 'Nova devolução de compra';
+
 export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado, fiscal, expedicao, desvios = null }: Props) {
-  const titulo = compra ? (rascunho ? `Devolução ${rascunho.numero}` : 'Nova devolução de compra') : 'Nova devolução de compra';
+  const titulo = tituloDaDevolucao(compra, rascunho);
 
   return (
-    <AppShellV2 title={titulo} breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções', href: '/purchase-return' }, { label: 'Registrar' }]}>
+    <>
       <Head title={titulo} />
       <div data-contract="cabecalho">
         <PageHeader
@@ -846,6 +850,19 @@ export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascu
           <Itens compra={compra} nota={nota} rascunho={rascunho} fiscal={fiscal} expedicao={expedicao} desvios={desvios} />
         )}
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+RegistrarDevolucaoCompra.layout = (page: ReactNode) => {
+  const { compra, rascunho } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title={tituloDaDevolucao(compra, rascunho)}
+      breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções', href: '/purchase-return' }, { label: 'Registrar' }]}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

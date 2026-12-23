@@ -36,6 +36,31 @@ afterEach(() => {
   pagina = { url: '/', props: {} };
 });
 
+describe('ModuleTabs com áreas (Superadmin, UC-SB-16)', () => {
+  const g = (area: string, key: string, href: string) => ({ area, key, label: key, href });
+  const SUPER = { label: 'Super Admin', href: '/superadmin', ghosts: [
+    g('Visão geral', 'Visão geral', '/superadmin'),
+    g('Clientes', 'Clientes', '/superadmin/business'),
+    g('Clientes', 'Pacotes', '/superadmin/packages'),
+    g('Manutenção', 'Módulos', '/modulos'),
+    g('Manutenção', 'Backup', '/backup'),
+  ] };
+
+  it('mostra só as abas da área da tela aberta', () => {
+    comMenu('/backup', [SUPER]);
+    render(<ModuleTabs modulo="Super Admin" />);
+    const abas = screen.getAllByRole('tab');
+    expect(abas.map((a) => a.textContent?.trim())).toEqual(['Módulos', 'Backup']);
+    expect(abas.filter((a) => a.getAttribute('aria-selected') === 'true').map((a) => a.textContent?.trim())).toEqual(['Backup']);
+  });
+
+  it('área de uma tela só não mostra abas', () => {
+    comMenu('/superadmin', [SUPER]);
+    render(<ModuleTabs modulo="Super Admin" />);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  });
+});
+
 describe('ModuleTabs', () => {
   it('desenha os ghosts do item, na ordem do menu, e marca a aba da rota atual', () => {
     comMenu('/repair/job-sheet', [{ label: 'Outro', ghosts: [{ key: 'x', label: 'X', href: '/x' }] }, REPAIR]);

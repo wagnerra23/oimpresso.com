@@ -32,7 +32,7 @@
 // Layout por PRIMITIVOS (ADR 0253) — `Stack`/`Inline`, nunca `<div className="flex">` solto.
 
 import { Deferred, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -773,7 +773,7 @@ export default function Manutencoes({ manutencoes, filtros, opcoes, permissoes, 
   };
 
   return (
-    <AppShellV2>
+    <>
       <Stack gap={4}>
         {/* As âncoras `data-contract` são a ponte Cowork-CSS ↔ Tailwind do gate
             `contrato-de-tela.mjs` (ADR 0286) — mesmo padrão da irmã Bens (`Bens.tsx:532`).
@@ -884,6 +884,9 @@ export default function Manutencoes({ manutencoes, filtros, opcoes, permissoes, 
         onFechar={() => setExcluindo(null)}
         onExcluido={aoExcluir}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Manutencoes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

@@ -11,11 +11,11 @@ use Inertia\Inertia;
 use Modules\Cms\Entities\CmsPage;
 use Modules\Cms\Entities\CmsSiteDetail;
 use Modules\Cms\Http\Requests\SubmitContactFormRequest;
-use Modules\Cms\Notifications\NewLeadGeneratedNotification;
+use Modules\Cms\Services\CmsLeadService;
+use Modules\Cms\Services\CmsRenderService;
 use Modules\Cms\Services\SiteContentService;
 use Modules\Cms\Utils\CmsUtil;
 use App\Support\Privacy\PiiRedactor;
-use Notification;
 
 class CmsController extends Controller
 {
@@ -65,12 +65,12 @@ class CmsController extends Controller
             return redirect(auth()->check() ? '/home' : '/login');
         }
 
-        return Inertia::render('Site/Home', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/Home', [
             'page' => Inertia::defer(fn () => $this->buildHomePagePayload()),
             'testimonials' => Inertia::defer(fn () => $this->buildHomeTestimonialsPayload()),
             'faqs' => Inertia::defer(fn () => $this->buildHomeFaqsPayload()),
             'statistics' => Inertia::defer(fn () => $this->buildHomeStatisticsPayload()),
-        ]);
+        ]), request());
     }
 
     /**
@@ -195,9 +195,9 @@ class CmsController extends Controller
     public function getBlogList()
     {
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/Blogs', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/Blogs', [
             'posts' => $this->buildBlogListPayload(),
-        ]);
+        ]), request());
     }
 
     /**
@@ -233,9 +233,9 @@ class CmsController extends Controller
         $id = $this->cmsUtil->findIdFromGivenUrl($request->url());
 
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/BlogPost', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/BlogPost', [
             'post' => $this->buildBlogPostPayload($id),
-        ]);
+        ]), $request);
     }
 
     /**
@@ -282,7 +282,7 @@ class CmsController extends Controller
             ->with(compact('page'));
     }
 
-    public function postContactForm(SubmitContactFormRequest $request, PiiRedactor $piiRedactor)
+    public function postContactForm(SubmitContactFormRequest $request, PiiRedactor $piiRedactor, CmsLeadService $leadService)
     {
         //check if app is in demo & disable action
         $notAllowedInDemo = $this->cmsUtil->notAllowedInDemo();
@@ -290,44 +290,36 @@ class CmsController extends Controller
             return $notAllowedInDemo;
         }
 
-        if ($request->ajax()) {
-            try {
-                // SubmitContactFormRequest ja validou + sanitizou (trim/honeypot)
-                $lead_details = $request->validated();
-                unset($lead_details['_gotcha']);
+        try {
+            // SubmitContactFormRequest ja validou + sanitizou (trim/honeypot)
+            $lead_details = $request->validated();
+            unset($lead_details['_gotcha']);
 
-                $recipient = CmsSiteDetail::getValue('notifiable_email');
+            // Aviso por e-mail e log mascarado (D7.a LGPD) num caminho só: CmsLeadService.
+            $leadService->capturar($lead_details);
 
-                // D9.a OTel — instrumenta dispatch de notificação de lead (HTTP externo: mail).
-                if (! empty($recipient) && ! empty($lead_details['message'])) {
-                    OtelHelper::spanBiz('cms.lead.notify', function () use ($recipient, $lead_details) {
-                        Notification::route('mail', $recipient)
-                            ->notify(new NewLeadGeneratedNotification($lead_details));
-                    }, ['has_recipient' => true]);
-                }
+            $output = [
+                'success' => true,
+                'msg' => __('cms::lang.we_will_contact_soon'),
+            ];
+        } catch (\Throwable $e) { // `Exception` sem barra aqui é classe do namespace do módulo: nunca casava
+            // PII redaction defensiva â€” exception pode carregar payload com email/telefone.
+            \Log::emergency('[cms.lead.error] '.$piiRedactor->redact(
+                'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage()
+            ));
+            $output = [
+                'success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
+        }
 
-                // D7.a LGPD â€” log com PII redactada (CPF/CNPJ/email/telefone)
-                // antes de gravar trace de lead capturado (skill multi-tenant + ADR 0094 Â§4).
-                \Log::info('[cms.lead.captured] novo lead via formulÃ¡rio pÃºblico', [
-                    'lead' => $piiRedactor->redactArray($lead_details),
-                ]);
-
-                $output = [
-                    'success' => true,
-                    'msg' => __('cms::lang.we_will_contact_soon'),
-                ];
-            } catch (Exception $e) {
-                // PII redaction defensiva â€” exception pode carregar payload com email/telefone.
-                \Log::emergency('[cms.lead.error] '.$piiRedactor->redact(
-                    'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage()
-                ));
-                $output = [
-                    'success' => false,
-                    'msg' => __('messages.something_went_wrong'),
-                ];
-            }
-
+        if ($request->ajax() || $request->wantsJson()) {
             return $output;
         }
+
+        // Navegador sem JavaScript: volta para a página com a mensagem; se falhou, devolve o que foi digitado.
+        $volta = redirect()->route('cms.contact.us')->with('status', $output);
+
+        return $output['success'] ? $volta : $volta->withInput($request->except(['_token', '_gotcha']));
     }
 }

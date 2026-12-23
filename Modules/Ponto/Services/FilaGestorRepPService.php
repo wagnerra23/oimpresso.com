@@ -69,9 +69,10 @@ class FilaGestorRepPService
      * revertido) · senão PENDENTE.
      *
      * @param  array<int,string>  $ids
+     * @param  int  $diasDaTrilha  até quando procurar a validação; a fila é de 7 dias (+1 de folga no fuso)
      * @return array<string,string>
      */
-    public function estados(int $businessId, array $ids): array
+    public function estados(int $businessId, array $ids, int $diasDaTrilha = 8): array
     {
         if ($ids === []) {
             return [];
@@ -87,7 +88,7 @@ class FilaGestorRepPService
             ->where('event', 'validada')
             ->where('business_id', $businessId)
             ->whereNull('reverted_at')
-            ->where('created_at', '>=', now()->subDays(8)) // a fila é de 7 dias (+1 de folga no fuso)
+            ->where('created_at', '>=', now()->subDays($diasDaTrilha)) // a fila é de 7 dias (+1 de folga no fuso)
             ->get()
             ->map(fn (Activity $a) => (string) $a->getExtraProperty('marcacao_id'))
             ->flip();

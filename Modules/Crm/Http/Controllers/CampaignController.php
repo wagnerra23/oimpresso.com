@@ -3,6 +3,7 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\Business;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\ModuleUtil;
@@ -433,8 +434,26 @@ class CampaignController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // S-04 (auditoria Crm 2026-12-22): o GET da Blade passa pelo mesmo portão do `enviar()` —
+        // permissão de campanha, "só as minhas" e campanha já enviada não sai de novo. Antes bastava
+        // ter o módulo para disparar de novo o SMS/e-mail de qualquer campanha da empresa.
+        $todas = auth()->user()->can('crm.access_all_campaigns');
+        if (! ($todas || auth()->user()->can('crm.access_own_campaigns'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
-            $output = $this->__sendCampaignNotification($id, $business_id);
+            $query = Campaign::where('business_id', $business_id);
+            if (! $todas) {
+                $query->where('created_by', auth()->user()->id);
+            }
+            $campanha = $query->findOrFail((int) $id);
+
+            if (! empty($campanha->sent_on)) {
+                return ['success' => false, 'msg' => 'Esta campanha já foi enviada.'];
+            }
+
+            $output = $this->__sendCampaignNotification($campanha->id, $business_id);
 
             return $output;
         }
@@ -468,6 +487,10 @@ class CampaignController extends Controller
         }
 
         $saida = $this->__sendCampaignNotification($campanha->id, $business_id);
+
+        if (! empty($saida['barrada'])) {
+            return response()->json(['success' => false, 'msg' => $saida['msg']], 422);
+        }
 
         return response()->json([
             'success' => (bool) $saida['success'],
@@ -508,6 +531,10 @@ class CampaignController extends Controller
             $notifiable_users = CrmContact::where('business_id', $business_id)
                 ->whereIn('id', (array) $contact_ids)
                 ->get();
+
+            if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiable_users->pluck($campaign->campaign_type == 'sms' ? 'mobile' : 'email'), 'crm.campanha', (int) $business_id)) {
+                return ['success' => false, 'barrada' => true, 'msg' => 'O envio a clientes está pausado. A campanha não foi enviada.'];
+            }
 
             if ($notifiable_users->isNotEmpty() && $campaign->campaign_type == 'sms') {
                 $notification_data['sms_settings'] = request()->session()->get('business.sms_settings');

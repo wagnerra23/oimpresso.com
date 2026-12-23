@@ -120,7 +120,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
             href={pdfUrl}
             target="_blank"
             rel="noopener"
-            title="Baixar PDF server-side (Chrome headless)"
+            title="Baixar em PDF"
             onClick={(e) => {
               // Probe leve: se servidor devolver 503, esconde o botão na próxima abertura
               // e degrada pra window.print(). Não bloqueia o click (browser segue download).
@@ -145,7 +145,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
           className="vd-transcript-close"
           onClick={onClose}
           title="Fechar (Esc)"
-          aria-label="Fechar transcript"
+          aria-label="Fechar o resumo"
         >
           <X size={14} />
         </button>
@@ -161,7 +161,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
             )}
           </div>
           <div className="vd-tr-h-r">
-            <h2>Transcript de venda</h2>
+            <h2>Resumo da venda</h2>
             <p>
               #{venda.invoice_no} · {fmtDate(venda.transaction_date)} · {status}
             </p>

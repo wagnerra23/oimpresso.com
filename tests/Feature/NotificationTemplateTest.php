@@ -389,3 +389,51 @@ it('UC-NOT-18 · nao envia pelo canal cujo corpo esta vazio', function () {
 it('UC-NOT-25 · o lembrete automatico nao dispara com auto_send desligado', function () {
     // R10 — quem dispara é o comando AutoSendPaymentReminder, não o request.
 })->todo('Precisa de fatura vencida + contato no tenant 98 (fixture não veio no pacote F1).');
+
+// ── Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23) ──────────
+
+it('trava ligada · o lembrete das 8h da venda vencida não sai, fica registrado e não sai quando a trava é desligada', function () {
+    if (! Schema::hasTable('transactions') || ! Schema::hasTable('activity_log')) {
+        $this->markTestSkipped('Requer transactions e activity_log.');
+    }
+    DB::beginTransaction();
+    try {
+        \Illuminate\Support\Facades\Notification::fake();
+        // Sem servidor de e-mail na empresa, a CustomerNotification falha antes de mandar.
+        DB::table('business')->where('id', $this->business->id)->update(['email_settings' => json_encode($this->emailSettings)]);
+        NotificationTemplate::where('business_id', $this->business->id)->where('template_for', 'payment_reminder')->delete();
+        NotificationTemplate::create([
+            'business_id' => $this->business->id, 'template_for' => 'payment_reminder', 'subject' => 'Lembrete', 'email_body' => 'Sua compra venceu.',
+            'auto_send' => 1, 'auto_send_sms' => 0, 'auto_send_wa_notif' => 0,
+        ]);
+        $contato = fn (string $email) => DB::table('contacts')->insertGetId([
+            'business_id' => $this->business->id, 'type' => 'customer', 'name' => 'Cliente lembrete', 'mobile' => '', 'email' => $email,
+            'contact_status' => 'active', 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $venda = fn (int $cliente) => DB::table('transactions')->insertGetId([
+            'business_id' => $this->business->id, 'location_id' => DB::table('business_locations')->where('business_id', $this->business->id)->value('id'),
+            'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'contact_id' => $cliente, 'invoice_no' => 'TRV-'.uniqid(),
+            'transaction_date' => now()->subDays(40), 'pay_term_number' => 5, 'pay_term_type' => 'days',
+            'total_before_tax' => '100.00', 'final_total' => '100.00', 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $deFora = $venda($contato('fora'.uniqid().'@example.test'));
+        $nosso = 'nosso'.uniqid().'@example.test';
+        $daLista = $venda($contato($nosso));
+        $registros = fn (int $id) => DB::table('activity_log')->where('subject_type', \App\Transaction::class)->where('subject_id', $id)
+            ->where('description', 'like', 'payment_reminder%')->pluck('description')->all();
+
+        config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => [$nosso]]);
+        \Illuminate\Support\Facades\Artisan::call('pos:autoSendPaymentReminder');
+
+        expect($registros($deFora))->toBe(['payment_reminder_barrado'])
+            ->and($registros($daLista))->toBe(['payment_reminder']);
+
+        config(['envio_cliente.trava_ligada' => false]);
+        \Illuminate\Support\Facades\Artisan::call('pos:autoSendPaymentReminder');
+
+        expect($registros($deFora))->toBe(['payment_reminder_barrado'])
+            ->and(DB::table('transactions')->where('id', $deFora)->value('payment_status'))->toBe('due');
+    } finally {
+        DB::rollBack();
+    }
+});
