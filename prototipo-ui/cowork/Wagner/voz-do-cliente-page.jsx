@@ -43,7 +43,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const [aba, setAba] = useState(() => (window.CHAMADOS.lista.find((x) => x.id === window.__chamadoAbrir) || { status: "pending" }).status);
   const [modulo, setModulo] = useState("");
   const [lista, setLista] = useState(window.CHAMADOS.lista);
-  const [escolhido, setEscolhido] = useState(() => { const id = window.__chamadoAbrir || null; window.__chamadoAbrir = null; return id; });
+  const [escolhido, setEscolhido] = useState(() => { const id = window.__chamadoAbrir || null; delete window.__chamadoAbrir; return id; });
   const [triar, setTriar] = useState(null);
   const [titulo, setTitulo] = useState("");
   const [motivo, setMotivo] = useState("Resolvido");

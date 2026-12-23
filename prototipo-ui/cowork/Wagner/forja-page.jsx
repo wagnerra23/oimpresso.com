@@ -29,7 +29,7 @@ function ForjaPage({ modo = "equipe", estado = "dados", papel = "equipe" }) {
   const [maisFiltros, setMaisFiltros] = useStateF(false);
   const [query, setQuery] = useStateF("");
   const [sel, setSel] = useStateF(0);
-  const [openId, setOpenId] = useStateF(() => { const v = window.__equipeAbrir || null; window.__equipeAbrir = null; return v; });
+  const [openId, setOpenId] = useStateF(() => { const v = window.__equipeAbrir || null; delete window.__equipeAbrir; return v; });
   const [collapsed, setCollapsed] = useStateF({ backlog: true, done: true });
   const [cheat, setCheat] = useStateF(false);
   const [created, setCreated] = useStateF([]);
