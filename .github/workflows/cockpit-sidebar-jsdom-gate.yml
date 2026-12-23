@@ -71,6 +71,20 @@ on:
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
+      # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
+      - 'resources/js/Lib/dados-da-tela.ts'
+      - 'Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'resources/js/Pages/Associacoes/Painel.tsx'
+      - 'resources/js/Pages/Documentacao/Busca.tsx'
+      - 'resources/js/Pages/Documentacao/Doc.tsx'
+      - 'resources/js/Pages/Jana/Chat.tsx'
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Nfse/Show.tsx'
+      - 'resources/js/Pages/PurchaseReturn/Registrar.tsx'
+      - 'resources/js/Pages/Sells/Consignacao/Acerto.tsx'
+      - 'resources/js/Pages/Spreadsheet/Editor.tsx'
+      - 'tests/js/layout-persistente-dado-variavel.test.tsx'
       - '.github/workflows/cockpit-sidebar-jsdom-gate.yml'
   push:
     branches: [main]
@@ -94,6 +108,20 @@ on:
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'tests/js/setup.ts'
+      # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
+      - 'resources/js/Lib/dados-da-tela.ts'
+      - 'Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'resources/js/Pages/Associacoes/Painel.tsx'
+      - 'resources/js/Pages/Documentacao/Busca.tsx'
+      - 'resources/js/Pages/Documentacao/Doc.tsx'
+      - 'resources/js/Pages/Jana/Chat.tsx'
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Nfse/Show.tsx'
+      - 'resources/js/Pages/PurchaseReturn/Registrar.tsx'
+      - 'resources/js/Pages/Sells/Consignacao/Acerto.tsx'
+      - 'resources/js/Pages/Spreadsheet/Editor.tsx'
+      - 'tests/js/layout-persistente-dado-variavel.test.tsx'
 
 concurrency:
   group: cockpit-sidebar-jsdom-gate-${{ github.ref }}
@@ -125,6 +153,7 @@ jobs:
             tests/sidebarAparencia.spec.tsx \
             tests/Feature/Sidebar/presenca.spec.tsx \
             tests/Feature/Sidebar/ghost-icone.spec.tsx \
+            tests/js/layout-persistente-dado-variavel.test.tsx \
             tests/js/sidebar-atalho-render.test.tsx \
             tests/js/sidebar-ghosts-teto.test.tsx \
             tests/js/sidebar-item-ativo.test.tsx \
