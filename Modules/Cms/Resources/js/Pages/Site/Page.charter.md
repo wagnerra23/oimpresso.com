@@ -28,6 +28,7 @@ Exibe uma página institucional/estática do CMS (ex.: termos de uso, política,
 ## Goals — Features (faz)
 - Renderiza título, `feature_image_url` (lazy), e conteúdo HTML sanitizado dentro de um `<article>` tipografado (`prose`).
 - Define `<Head title>` + `<meta name="description">` a partir de `meta_description` (SEO).
+- Só abre página do tipo `page` e publicada (`is_enabled`); rascunho, post e depoimento dão 404 (UC-SPAGE-04).
 - Empty/erro: estado "Página não encontrada" com link de volta pra `/` quando `page` vem nula.
 
 ---
