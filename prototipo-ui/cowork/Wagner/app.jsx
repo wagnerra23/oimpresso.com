@@ -876,6 +876,8 @@ function App() {
   if (route === "oficina-aprovacao-publica") content = <window.OficinaAprovacaoPublica />;else
   // Cards novos da Nova compra/edição/detalhe (proposta de forma antes do cutover das Blades).
   if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
+  // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
+  if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
   // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
   if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
@@ -973,6 +975,7 @@ function App() {
   if (route === "entregas") content = <window.EntregasPage />;else
   if (route === "planilhas") content = <window.PlanilhasPage view="lista" />;else
   if (route === "planilha-nova") content = <window.PlanilhasPage view="nova" />;else
+  if (route === "planilhas-editor") content = <window.PlanilhasPage view="nova" />;else
   if (route === "programa-doc") content = <window.ProgramaDocPage />;else
   if (route === "documentacao-casos") content = window.CasosPorTelaPage ? <window.CasosPorTelaPage /> : <ModuleStub routeId={route} />;else
   if (route === "site") content = <window.CmsPage view="paginas" />;else

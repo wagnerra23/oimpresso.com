@@ -43,6 +43,13 @@ const SEVERIDADES = [
 
 const MSG_RECEBIDO = 'Recebido. Obrigado — isso vai para a fila de melhorias.';
 
+export const MSG_SEM_EMPRESA =
+  'Sua sessão não está ligada a nenhuma empresa, então o relato não pôde ser gravado. Saia e entre de novo.';
+
+/** O que fica gravado junto com o texto — dito antes do envio (LGPD Art. 9º, transparência). */
+export const AVISO_DO_QUE_VAI =
+  'Junto com o que você escrever, ficam gravados a tela em que você está e o seu primeiro nome, para quem cuida do sistema entender o relato e responder.';
+
 const PERGUNTA: Record<TipoSinal, string> = {
   problema: 'O que aconteceu?',
   sugestao: 'O que você sugere?',
@@ -135,7 +142,9 @@ export default function ReclamarOuSugerir({
       } else if (r.status === 419) {
         setErro('Sua sessão expirou. Recarregue a página e tente de novo.');
       } else if (r.status === 403) {
-        setErro('Seu usuário não tem permissão para enviar relatos. Fale com o administrador.');
+        // O envio só exige login (StoreSinalRequest::authorize). O único 403 é a sessão sem
+        // empresa (SinalController::store) — falar de "permissão" aqui mandava a pessoa ao lugar errado.
+        setErro(MSG_SEM_EMPRESA);
       } else {
         setErro('Não foi possível enviar agora. Tente de novo.');
       }
@@ -204,7 +213,7 @@ export default function ReclamarOuSugerir({
           <DialogHeader>
             <DialogTitle>Reclamar ou sugerir</DialogTitle>
             <DialogDescription>
-              Vai junto, sem você digitar, a tela em que você está. Quem cuida do sistema lê cada relato.
+              {AVISO_DO_QUE_VAI}
             </DialogDescription>
           </DialogHeader>
           <Stack gap={4}>
