@@ -206,7 +206,7 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
     }
 });
 
-it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa; sem contas a receber, só "restrita"', function () {
+it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa e sem título importado; sem contas a receber, só "restrita"', function () {
     ndgExigeBanco($this);
     if (! Schema::hasTable('fin_titulos') || ! class_exists(\Modules\Financeiro\Services\CobrancaDasVendas::class)) {
         $this->markTestSkipped('fin_titulos ausente ou Financeiro não carregado.');
@@ -220,31 +220,37 @@ it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa; se
     $venda = 948100000 + random_int(1, 99999);
     $vence = now()->addDays(10)->startOfDay();
 
-    $titulo = fn (int $empresa, string $numero, float $total, float $aberto) => (int) DB::table('fin_titulos')->insertGetId([
+    $soImportado = $venda + 100000; // venda sem título próprio, só com a coincidência do importado
+    $titulo = fn (int $empresa, string $numero, float $total, float $aberto, ?int $origem = null, ?string $legado = null) => (int) DB::table('fin_titulos')->insertGetId([
         'business_id' => $empresa, 'numero' => $numero, 'tipo' => 'receber',
         'status' => $aberto > 0 ? 'aberto' : 'quitado', 'valor_total' => $total, 'valor_aberto' => $aberto,
         'moeda' => 'BRL', 'emissao' => now()->toDateString(), 'vencimento' => $vence->toDateString(),
-        'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $venda,
-        'created_by' => $uid ?: 1, 'created_at' => now(), 'updated_at' => now(),
+        'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $origem ?? $venda,
+        'legacy_id' => $legado, 'created_by' => $uid ?: 1, 'created_at' => now(), 'updated_at' => now(),
     ]);
     $ids = [
         $titulo($biz, 'NDG-' . substr(uniqid(), -8), 100.00, 40.00),
         $titulo($vizinha, 'NDGV-' . substr(uniqid(), -7), 900.00, 900.00),
+        // importados do sistema antigo: `origem_id` é a linha do arquivo e só coincide com a venda (US-FIN-092)
+        $titulo($biz, 'NDGL-' . substr(uniqid(), -7), 475.00, 475.00, $venda, '1-0-' . random_int(10000, 99999)),
+        $titulo($biz, 'NDGL-' . substr(uniqid(), -7), 500.00, 0.00, $soImportado, '1-1-' . random_int(10000, 99999)),
     ];
 
     try {
         session(['business.id' => $biz, 'user.business_id' => $biz]);
         $nota = ndgNota($biz, 9481006, ['transaction_id' => $venda]);
         $semVenda = ndgNota($biz, 9481007);
+        $comImportado = ndgNota($biz, 9481008, ['transaction_id' => $soImportado]);
 
         $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'financeiro.contas_receber.view'], $tenant));
         $cobranca = $this->getJson('/fiscal/nfe/' . $nota->id . '/detalhe')->assertOk()->json('cobranca');
 
-        // valor e aberto só do título da empresa: o da vizinha, com o mesmo id de venda, não soma
+        // valor e aberto só do título da empresa: o da vizinha e o importado, com o mesmo id de venda, não somam
         expect($cobranca)->toMatchArray(['situacao' => 'aberta', 'valor' => 100, 'aberto' => 40, 'vencimento' => $vence->format('d/m/Y')])
             ->and($cobranca['titulo'])->toStartWith('NDG-')
             ->and($cobranca['href'])->toContain('/financeiro/unificado?');
         $this->getJson('/fiscal/nfe/' . $semVenda->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', null);
+        $this->getJson('/fiscal/nfe/' . $comImportado->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', ['situacao' => 'sem_titulo']);
 
         // controle: sem contas a receber, a mesma nota diz só que há cobrança
         $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
