@@ -128,7 +128,7 @@ class RepairStatusController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return Response
+     * @return Response|\Illuminate\View\View|\Inertia\Response
      */
     public function create()
     {
@@ -206,20 +206,18 @@ class RepairStatusController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
+
         // `X-Inertia` primeiro: o Inertia também manda `X-Requested-With`, e o `ajax()` abaixo
         // devolvia o fragmento de modal Blade para o botão "Editar" da tela React.
         if (request()->header('X-Inertia')) {
             $status = RepairStatus::where('business_id', $business_id)->findOrFail($id);
 
-            return Inertia::render('Repair/Status/Form', $this->propsDoFormulario(
-                $status,
-                $this->repairUtil->getRepairStatusTemplateTags()
-            ));
+            return Inertia::render('Repair/Status/Form', $this->propsDoFormulario($status, $status_template_tags));
         }
 
         if (request()->ajax()) {
             $status = RepairStatus::where('business_id', $business_id)->find($id);
-            $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
 
             return view('repair::status.edit')
                 ->with(compact('status', 'status_template_tags'));

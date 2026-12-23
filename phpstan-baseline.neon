@@ -9899,12 +9899,6 @@ parameters:
 			path: Modules/Repair/Http/Controllers/RepairStatusController.php
 
 		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
 			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -9912,6 +9906,12 @@ parameters:
 
 		-
 			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			identifier: return.type
+			count: 1
+			path: Modules/Repair/Http/Controllers/RepairStatusController.php
+
+		-
+			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Inertia\\Response\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Repair/Http/Controllers/RepairStatusController.php
