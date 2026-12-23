@@ -398,11 +398,25 @@ as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar
 
 Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar. O teste mede o erro de carga; as frases das listas vazias são conferidas no smoke.
 
+## UC-PCPOS-04 · Erro do servidor não fecha a gaveta do posto · `must`
+
+**Dado** a gaveta de posto aberta (novo ou edição) **Quando** o gestor salva com um campo que o servidor recusa — por
+exemplo o custo-hora vazio (`custo_hora` obrigatório no `PostosController`) **Então** a gaveta continua aberta, com o que
+foi digitado, e a mensagem aparece embaixo do campo · nada é gravado · **Quando** o servidor aceita **Então** a gaveta
+fecha e a lista recarrega, como antes. Vale também para os motivos de pausa e de refugo da mesma gaveta, para a linha da
+ferramenta (UC-PCPOS-01) e para o custo-hora da pessoa (UC-PCPOS-02).
+Origem: defeito visto em produção em 2026-12-22 — sem custo-hora, a gaveta fechava sem dizer nada.
+Teste: `tests/js/producao-postos-erro-fica-na-tela.test.tsx` (`UC-PCPOS-04`, vitest).
+
+Status: 🧪 — o teste mede que cada salvar pede ao Inertia para manter a página quando volta erro; a gaveta aberta
+de verdade se confere no smoke pós-deploy (salvar um posto sem custo-hora).
+
 ## Backlog de casos (sem id — a E03 não traz UC próprio; o teste já os defende)
 
 - **[BACKLOG]** Veículo é posto de máquina com placa obrigatória e custo por km; ferramenta tem QR único por empresa.
 
 ## Trilha do tempo
+- 2026-12-23 · [M+C] UC-PCPOS-04 — o erro do servidor não fecha mais a gaveta do posto, e não some da linha da ferramenta nem do custo-hora da pessoa. O UC-PCPOS-02 prometia a mensagem na linha, mas a página era refeita ao voltar o erro e ela sumia; o teste da onda E não pegava porque o mock não refaz a página.
 - 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-01, UC-PCPOS-01 (ferramenta editável e desativável), UC-PCPOS-02 (custo-hora com erro e ocupado) e UC-PCPOS-03 (vazios e erro de carga). As consultas de postos, motivos e custos passaram a filtrar a empresa explicitamente além do escopo global.
 - 2026-10-16 · [CL] thread 03 + E03 do playbook de Produção — trio nasce junto (charter + casos + teste).
 - 2026-10-20 · [CL] UC-PCCH-01/02 documentam o custo-hora que já existe (UC-FLX-20 parcial); o bullet de backlog do custo-hora da pessoa virou o UC-PCCH-02; rateio e ponto de equilíbrio ficam no [BACKLOG] (US-FIN-070).

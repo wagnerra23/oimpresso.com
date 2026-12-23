@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 15 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 91 |
-| UC com teste que os cita | 91 |
+| UC declarados | 85 |
+| UC com teste que os cita | 85 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -139,14 +139,8 @@ authority: generated
 | UC-CLED-05 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-06 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-07 | Ledger | 🧪 aguarda veredito da lane |
-| UC-CLED-08 | Ledger | 🧪 aguarda veredito da lane |
-| UC-CLED-09 | Ledger | 🧪 aguarda veredito da lane |
-| UC-CLED-10 | Ledger | 🧪 aguarda veredito da lane |
-| UC-CLED-11 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CMAP-01 | Map | 🧪 aguarda veredito da lane |
 | UC-CMAP-02 | Map | 🧪 aguarda veredito da lane |
-| UC-CMAP-03 | Map | 🧪 aguarda veredito da lane |
-| UC-CMAP-04 | Map | 🧪 aguarda veredito da lane |
 | UC-CRMLD-08 | Create | 🧪 aguarda veredito da lane |
 | UC-CSHW-01 | Show | 🧪 aguarda veredito da lane |
 | UC-CSHW-02 | Show | 🧪 aguarda veredito da lane |
