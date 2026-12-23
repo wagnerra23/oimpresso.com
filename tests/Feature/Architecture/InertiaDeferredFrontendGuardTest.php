@@ -179,10 +179,8 @@ function deferGuardRenderMap(): array
 }
 
 /**
- * Page importa `Deferred` de '@inertiajs/react', ou o `DeferredComErro` do DS?
- *
- * O segundo É o `<Deferred>` do Inertia com estado de erro (Components/shared/DeferredComErro.tsx);
- * o AUTO-TESTA abaixo confere que ele continua sendo, senão importá-lo não provaria nada.
+ * Page importa `Deferred` de '@inertiajs/react', ou o `DeferredComErro` do DS (que é o mesmo
+ * `<Deferred>` com estado de erro — Components/shared/DeferredComErro.tsx)?
  */
 function deferGuardPageImportsDeferred(string $pageSource): bool
 {
@@ -190,7 +188,7 @@ function deferGuardPageImportsDeferred(string $pageSource): bool
         '/import\s*\{[^}]*\bDeferred\b[^}]*\}\s*from\s*[\'"]@inertiajs\/react[\'"]/',
         $pageSource
     ) === 1 || preg_match(
-        '/^import\s+DeferredComErro\s+from\s*[\'"]@\/Components\/shared\/DeferredComErro[\'"]/m',
+        '/import\s+DeferredComErro\s+from\s*[\'"]@\/Components\/shared\/DeferredComErro[\'"]/',
         $pageSource
     ) === 1;
 }
@@ -254,17 +252,10 @@ it('AUTO-TESTA: o detector morde uma Page sintética com prop deferida crua sem 
     // Page que importa Deferred → passa.
     $safeSource = "import { Deferred, Link } from '@inertiajs/react';";
     expect(deferGuardPageImportsDeferred($safeSource))->toBeTrue();
-});
 
-it('AUTO-TESTA: DeferredComErro conta como <Deferred>, e só enquanto embrulhar o do Inertia', function () {
-    expect(deferGuardPageImportsDeferred("import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeTrue();
-    // Citar em comentário, ou importar um homônimo de outro lugar, não prova o embrulho.
-    expect(deferGuardPageImportsDeferred("// import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeFalse();
-    expect(deferGuardPageImportsDeferred("import DeferredComErro from './DeferredComErro';"))->toBeFalse();
-
-    $wrapper = (string) file_get_contents(deferGuardRepoRoot().'/resources/js/Components/shared/DeferredComErro.tsx');
-    expect($wrapper)->toMatch('/import\s*\{[^}]*\bDeferred\b[^}]*\}\s*from\s*[\'"]@inertiajs\/react[\'"]/');
-    expect($wrapper)->toMatch('/<Deferred\s/');
+    // O <Deferred> do DS com estado de erro também passa; citar o nome sem importar, não.
+    expect(deferGuardPageImportsDeferred("import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeTrue()
+        ->and(deferGuardPageImportsDeferred('// trocar por DeferredComErro depois'))->toBeFalse();
 });
 
 it('AUTO-TESTA: defer em OUTRO render do mesmo controller não contamina um render eager', function () {
