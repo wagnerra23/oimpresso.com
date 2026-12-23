@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NucleoPaciente\Jobs;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -61,7 +62,8 @@ class EnviarLembretesDoAppJob implements ShouldQueue
                 if ($contato === null) {
                     continue;
                 }
-                $r = $whatsapp->avisar($this->businessId, (int) $contato, $texto);
+                // Fora da trava do envio automático (exceção do [W] 2026-12-23: saúde, perícia e prazos).
+                $r = app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => $whatsapp->avisar($this->businessId, (int) $contato, $texto));
                 if ($r['enviado']) {
                     $lembretes->marcarEnviado($lembrete, $hoje);
                     $enviados++;

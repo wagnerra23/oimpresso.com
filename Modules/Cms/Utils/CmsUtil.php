@@ -22,11 +22,16 @@ class CmsUtil extends Util
         return $posts;
     }
 
+    /**
+     * Página de sistema (`home`, `contact`) para o site público. Despublicada volta null: quem chama
+     * abre assim mesmo, com o texto padrão da tela. O painel não usa este método.
+     */
     public function getPageByLayout($layout)
     {
         $page = CmsPage::with(['pageMeta'])
                 ->where('type', 'page')
                 ->where('layout', $layout)
+                ->where('is_enabled', 1)
                 ->first();
 
         return $page;

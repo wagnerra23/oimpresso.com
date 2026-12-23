@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -55,7 +56,8 @@ final class AvisosDoAssociado
             return ['enviado' => false, 'motivo' => 'ja_avisado'];
         }
 
-        $r = app(AvisaClienteWhatsapp::class)->avisar($biz, (int) $associada->contact_id, $texto);
+        // Fora da trava do envio automático (exceção do [W] 2026-12-23: saúde, perícia e prazos).
+        $r = app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => app(AvisaClienteWhatsapp::class)->avisar($biz, (int) $associada->contact_id, $texto));
         $saida = ['enviado' => (bool) $r['enviado'], 'motivo' => $r['motivo']];
         if ($saida['enviado'] && Schema::hasTable('assoc_avisos')) {
             DB::table('assoc_avisos')->insertOrIgnore([

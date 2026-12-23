@@ -44,9 +44,9 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 
 | Capacidade | Status | Evidência |
 |---|---|---|
-| Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) |
+| Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) · `InicioContatoPublicadoTest.php`. Texto despublicado no painel não sai; a tela usa o texto padrão. |
 | Pricing público `/pricing` | ✅ | `SitePricingDinamicoTest.php` e `tests/js/cms-site-publico.test.tsx`. Valor ausente ou zero aparece sob consulta. |
-| Contato público `/c/contact-us` | Blade | `ContatoPublicoTest.php`. Formulário AJAX com CSRF, sem menu ou carrossel do tema antigo. |
+| Contato público `/c/contact-us` | Blade | `ContatoPublicoTest.php`. Formulário AJAX com CSRF, sem menu ou carrossel do tema antigo. Texto despublicado não sai (`InicioContatoPublicadoTest.php`). |
 | Páginas dinâmicas `/c/page/{slug}` | 🟡 (sem isolamento) | `SitePageTest.php` |
 | Páginas por ramo com o texto de venda (`/c/page/Sistema-para-loja-de-roupa`, `…comunicação-visual`) | ✅ (2026-12-11, migration idempotente, só bloco Micro com promessa provada) | `CmsPaginasRamoMigrationTest.php` · fonte `TEXTOS-DE-VENDA.md` |
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
