@@ -52,9 +52,10 @@ it('Corpo rico extraído (ServiceOrderRichBody) é compartilhado drawer × Fila 
     expect($src)->toContain('export function ServiceOrderRichBody');
     expect($src)->toContain('export default function ServiceOrderRichSheet');
 
-    // A Fila (Board.tsx) consome o body inline — não duplica as seções.
-    $board = readFileSOS('resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx');
-    expect($board)->toContain('ServiceOrderRichBody');
+    // A Fila do Pátio e a tela cheia da OS usam o mesmo corpo — não duplicam as seções.
+    expect(readFileSOS(ORDERS_WORKSPACE_PATH))->toContain('<BoardFila');
+    expect(readFileSOS('resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardFila.tsx'))->toContain('<ServiceOrderRichBody');
+    expect(readFileSOS('resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx'))->toContain('<ServiceOrderRichBody');
 });
 
 it('Drawer único usa shadcn Sheet (não Dialog ad-hoc)', function () {
