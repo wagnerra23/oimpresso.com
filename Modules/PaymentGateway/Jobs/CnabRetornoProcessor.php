@@ -22,6 +22,7 @@ use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 
 /**
  * Processador de arquivo de RETORNO CNAB (240/400).
@@ -192,27 +193,7 @@ class CnabRetornoProcessor implements ShouldQueue
 
         $tipo = (int) $detalhe->getOcorrenciaTipo();
 
-        // SUPERADMIN: job worker sem session(); casa o detalhe CNAB com a Cobranca filtrando pelo business_id da credencial do arquivo de retorno.
-        $cobranca = Cobranca::query()
-            ->withoutGlobalScopes() // ADR 0093 — Job worker sem session, filtra manualmente
-            ->where('business_id', $cred->business_id) // Tier 0 explícito
-            ->where(function ($q) use ($nossoNumero) {
-                $q->where('gateway_external_id', $nossoNumero)
-                  ->orWhere('nosso_numero', $nossoNumero);
-            })
-            ->limit(10)
-            ->get();
-
-        // Caso 165: com o mesmo nosso número em mais de uma cobrança, a primeira podia quitar o
-        // título errado. Fica a da credencial deste arquivo; se ainda sobrar mais de uma, o detalhe
-        // não é aplicado e vai para os erros do upload, para alguém conferir.
-        if ($cobranca->count() > 1) {
-            $cobranca = $cobranca->where('payment_gateway_credential_id', $cred->id)->values();
-        }
-        if ($cobranca->count() > 1) {
-            throw new \RuntimeException('nosso número em ' . $cobranca->count() . ' cobranças (ids ' . $cobranca->pluck('id')->implode(', ') . '); nada aplicado');
-        }
-        $cobranca = $cobranca->first();
+        $cobranca = $this->leitura()->cobrancaDoDetalhe($nossoNumero, $cred);
 
         if (! $cobranca) {
             $contadores['sem_match']++;
@@ -273,8 +254,7 @@ class CnabRetornoProcessor implements ShouldQueue
             return;
         }
 
-        $valorRecebido = (float) $detalhe->getValorRecebido() ?: (float) $detalhe->getValor();
-        $valorCentavos = (int) round($valorRecebido * 100);
+        $valorCentavos = $this->leitura()->valorRecebidoCentavos($detalhe);
 
         $dataCredito = $detalhe->getDataCredito('Y-m-d')
             ?? $detalhe->getDataOcorrencia('Y-m-d')
@@ -328,8 +308,13 @@ class CnabRetornoProcessor implements ShouldQueue
 
     private function jaPaga(Cobranca $cobranca): bool
     {
-        return $cobranca->getAttribute('status') === 'paga'
-            || $cobranca->getAttribute('paga_em') !== null;
+        return $this->leitura()->jaPaga($cobranca);
+    }
+
+    /** Regras compartilhadas com a prévia da tela. Sem estado: não vira propriedade para não ir à fila. */
+    private function leitura(): CnabRetornoLeitura
+    {
+        return new CnabRetornoLeitura();
     }
 
     private function aplicarBaixaSemPagamento(Cobranca $cobranca, PaymentGatewayCredential $cred): void

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem atende + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista junta pacientes de todas as profissões; mostrar paciente de outra empresa, ou de plano em que a pessoa não está, seria vazamento de dado de saúde.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-22"
 last_run_ci: "_pendente_ — o veredito entra quando a lane Verticais rodar ListaDePacientesContratoTest."
 related_us: [US-NP-017]
 ---

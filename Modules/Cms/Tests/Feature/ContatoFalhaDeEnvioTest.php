@@ -29,6 +29,8 @@ beforeEach(function () {
         $this->markTestSkipped('Schema MySQL do CMS ausente.');
     }
     DB::beginTransaction();
+    // Um visitante por teste: o limite de envios é por IP e o cache pode persistir entre testes (CT 100).
+    $this->withServerVariables(['REMOTE_ADDR' => long2ip(random_int(ip2long('10.0.0.1'), ip2long('10.255.255.254')))]);
     CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => 'destino@exemplo.test']);
     config(['mail.from' => ['address' => 'site@exemplo.test', 'name' => 'Site']]);
 
