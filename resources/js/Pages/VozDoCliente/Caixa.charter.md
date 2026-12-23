@@ -28,7 +28,7 @@ related_us: [US-INFRA-002, US-VOZDOCLIENTE-009]
 > **v3, 2026-12-22 (ADR 0507, [W]: "o Modulo Forja vai se tornar Chamados"):** esta tela é a aba **Entrada** do módulo
 > Chamados. O topo tem as abas do caminho do chamado, as mesmas das telas da equipe, e o chamado ganha ações.
 
-> **v4, 2026-12-22 (ADR 0508, [W]: "acho que precisa separar melhor os assuntos"):** a tela é só dos chamados, em três
+> **v4, 2026-12-22 (ADR 0509, [W]: "acho que precisa separar melhor os assuntos"):** a tela é só dos chamados, em três
 > abas: **Entrada**, **Em andamento** e **Concluídos**. O trabalho da equipe foi para Equipe, a parte técnica para
 > Manutenção e a decisão do dono para o canal Chamados da Jana. Quem relatou passa a receber resposta.
 

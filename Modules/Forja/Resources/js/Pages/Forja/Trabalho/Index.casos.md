@@ -111,7 +111,7 @@ O papel diz **quem responde** por cada fase, e é o vocabulário do loop Cowork�
 ## UC-TRAB-14 — Os agrupamentos da lista são os do protótipo, na mesma ordem
 Status: 🧪 (1 teste cita este UC — extrai `FJ_GROUPS` de `forja-page.jsx` e compara com `TrabalhoService::GRUPOS` sob a tradução declarada.)
 A ordem é a dos botões na tela: trocá-la muda o que a pessoa acha primeiro. A **única** diferença aceita é de vocabulário (`assignee`→`papel`, `prio`→`prioridade`), declarada no próprio teste, porque o resto do módulo já fala PT (`custom_fields.forja_papel`, coluna `priority`).
-> **2026-12-22 (ADR 0508):** o protótipo aprovado por [W] trocou Frente e Fase por Situação. São cinco: Situação, Etapa, Quem, Prioridade e Módulo.
+> **2026-12-22 (ADR 0509):** o protótipo aprovado por [W] trocou Frente e Fase por Situação. São cinco: Situação, Etapa, Quem, Prioridade e Módulo.
 
 **Pronto quando:** os cinco agrupamentos batem, na ordem, sob a tradução — e o extrator prova que achou agrupamento.
 

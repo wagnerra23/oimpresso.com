@@ -190,7 +190,7 @@ entregues pela existência deste módulo:
 
 > Entregue: critérios 1 a 6 (`Modules/VozDoCliente/Services/TriarChamado.php`, `MeusChamadosController`,
 > `DecisaoController`, `DataController::abasDaEquipe`; testes UC-VOZ-21 a 40, UC-FORJA-03, 20 e 21). Falta o 7.
-> Critérios 1, 2, 5 e 6 reescritos pela [ADR 0508](../../decisions/0508-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md).
+> Critérios 1, 2, 5 e 6 reescritos pela [ADR 0509](../../decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md).
 
 1. Chamados tem só o que os clientes relataram: Entrada, Em andamento e Concluídos. Equipe e Manutenção são itens próprios.
 2. Aceitar cria a tarefa com o número do chamado; superadmin libera na hora, os outros esperam a decisão dele na Jana.

@@ -1,6 +1,6 @@
 ---
-slug: 0508-chamados-equipe-manutencao-tres-assuntos-emenda-0507
-number: 508
+slug: 0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507
+number: 509
 title: "Chamados, Equipe e Manutenção são três assuntos, e a decisão do dono é na Jana (emenda à ADR 0507)"
 type: adr
 status: proposto
@@ -26,7 +26,7 @@ review_triggers:
   - "Pedido para avisar quem relatou fora do sistema (e-mail ou WhatsApp)"
 ---
 
-# ADR 0508 — Chamados, Equipe e Manutenção são três assuntos
+# ADR 0509 — Chamados, Equipe e Manutenção são três assuntos
 
 ## Contexto
 

@@ -57,7 +57,7 @@ O topnav vem de `config/core_topnavs.php['Forja']` via `useAutoModuleNav`. São 
 
 > **A Forja vira Chamados em 2026-12-22** ([ADR 0507](../../../../../../../memory/decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md)). O config passa a ter as abas de Chamados que moram sob `/forja`: `Aprovar`, `Em andamento`, `Concluídos`, `Planejamento` e `Técnico`. `Decisões do dia` fica na Jana.
 
-> **Equipe em 2026-12-22** ([ADR 0508](../../../../../../../memory/decisions/0508-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md)). O config passa a ter as abas da Equipe: `Lista`, `Quadro`, `Planejamento` e `Entregas`. Chamados é outra tela, Saúde e MCP são de Manutenção, e Aprovar é um botão no topo.
+> **Equipe em 2026-12-22** ([ADR 0509](../../../../../../../memory/decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md)). O config passa a ter as abas da Equipe: `Lista`, `Quadro`, `Planejamento` e `Entregas`. Chamados é outra tela, Saúde e MCP são de Manutenção, e Aprovar é um botão no topo.
 
 **Pronto quando:** o config tem os 4 destinos, nessa ordem, e cada um resolve para rota registrada.
 
@@ -122,7 +122,7 @@ As **9** divergências são todas da MESMA família e **nenhuma muda o valor com
 
 ## UC-FORJA-03 — Chamados e Equipe são dois itens na sidebar
 Status: 🧪 (1 teste de `ForjaSidebarEntradaContratoTest` cita este UC e passa pelo caminho real — `AdminSidebarMenu` → `shell.menu`. Ele monta o estado de instalação **medido em produção** e espera a entry. O defeito que ele expôs foi consertado pelo #8949 (abaixo); o veredito do teste chega pelo manifesto do CI.)
-A sidebar tem "Chamados" e "Equipe" no grupo **PLATAFORMA**, e nenhum item "Forja" (ADR 0508, [W] 2026-12-22, *"acho que precisa separar melhor os assuntos"*). Cada pessoa recebe só as abas da Equipe que abre: o Planejamento pede `jana.mcp.tasks.read`.
+A sidebar tem "Chamados" e "Equipe" no grupo **PLATAFORMA**, e nenhum item "Forja" (ADR 0509, [W] 2026-12-22, *"acho que precisa separar melhor os assuntos"*). Cada pessoa recebe só as abas da Equipe que abre: o Planejamento pede `jana.mcp.tasks.read`.
 **Pronto quando:** o superadmin recebe os dois itens, e as quatro abas da Equipe abrem; quem é do time sem ler chamados de clientes recebe só a Equipe.
 
 > **Reconciliado em 2026-10-07 (playbook Forja thread 03) — a redação anterior caducou.** Ela dizia *dropdown "Forja" (ícone martelo, atalho `G F`) e ghosts 1:1 com o topnav*. A decisão [W] de 2026-09-08 ([#7038](https://github.com/wagnerra23/oimpresso.com/pull/7038), textual: *"no sidebar pode colocar a Forja na PLATAFORMA, como está no protótipo"*) trocou isso por link único no grupo PLATAFORMA — fonte `prototipo-ui/cowork/Wagner/data.jsx`, entry `projects` label "Forja" — e tirou ghosts (o hub já publica as abas no topnav) e atalho (`G F` colide com o Financeiro). O UC era o perdedor da precedência e foi corrigido aqui, no mesmo PR do teste.

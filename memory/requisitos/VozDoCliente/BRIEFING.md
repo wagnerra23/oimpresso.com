@@ -37,7 +37,7 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | A caixa se chama "Chamados" (ADR 0495) e tem item próprio com o número de pendentes: PLATAFORMA para o superadmin, SISTEMA para quem só tria | entregue (2026-12-22, pedido [W], UC-VOZ-18) |
 | Tela "Chamados": fila + chamado aberto, no lugar da tabela e dos KPIs | entregue (2026-12-22, pedido [W], UC-VOZ-19 e UC-VOZ-20) |
 | Aceitar, fechar com motivo e reabrir; o chamado acompanha o trabalho de mesmo número | entregue (2026-12-22, ADR 0507, UC-VOZ-21 a 25) |
-| Chamados em três abas (Entrada, Em andamento, Concluídos); Equipe e Manutenção separadas | entregue (2026-12-22, ADR 0508, UC-VOZ-03, UC-VOZ-40, UC-FORJA-03) |
+| Chamados em três abas (Entrada, Em andamento, Concluídos); Equipe e Manutenção separadas | entregue (2026-12-22, ADR 0509, UC-VOZ-03, UC-VOZ-40, UC-FORJA-03) |
 | Quem relatou recebe resposta, responde pergunta e diz "Ainda não resolveu", em "Meus chamados" | entregue (2026-12-22, UC-VOZ-26 a 29) |
 | Fotos e número do pedido no relato; repetidos recebem a mesma resposta | entregue (2026-12-22, UC-VOZ-30 a 32) |
 | O dono decide no canal Chamados da Jana | entregue (2026-12-22, UC-VOZ-36 e 39) |

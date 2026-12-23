@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
 last_run: "2026-12-23"
-revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
+revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 
 # Casos de Uso & Aceite — Chamados (Voz do Cliente · Caixa)
@@ -118,7 +118,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e
   a empresa · A tela diz com quem está · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
   aberta com o que foi escrito.
 - **Teste:** `UC-VOZ-21` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
-- **Fonte:** ADR 0507 e ADR 0508.
+- **Fonte:** ADR 0507 e ADR 0509.
 - **Status: 🧪**
 
 ## UC-VOZ-22 · Recusado volta com o motivo
@@ -146,91 +146,91 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e
 ## UC-VOZ-26 · Meus chamados
 - **Aceite:** Dado que relatei · Quando abro "Meus chamados" no botão da barra · Então vejo só os meus, na empresa em que estou, sem o andamento interno da equipe.
 - **Teste:** `UC-VOZ-26` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-27 · A resposta chega a quem relatou
 - **Aceite:** Quando o chamado é concluído · Então quem relatou recebe a resposta no sistema, com aviso no botão, e o aviso some depois de lido.
 - **Teste:** `UC-VOZ-27` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-28 · "Ainda não resolveu"
 - **Aceite:** Dado um chamado concluído · Quando quem relatou diz que não resolveu, com a explicação · Então ele volta para a Entrada com ela à vista.
 - **Teste:** `UC-VOZ-28` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-29 · Perguntar e responder
 - **Aceite:** Quando a equipe pergunta · Então a pessoa recebe e responde no mesmo lugar, e o chamado não muda de aba · Enquanto espera a pessoa, não se pergunta de novo · Relato sem usuário não oferece Perguntar.
 - **Teste:** `UC-VOZ-29` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-30 · Repetidos recebem a mesma resposta
 - **Aceite:** Dados chamados iguais ligados a um original · Quando o original termina · Então todos recebem a resposta.
 - **Teste:** `UC-VOZ-30` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-31 · A resposta de uma empresa não vai para outra · `[T0]`
 - **Aceite:** Dado um repetido de outra empresa · Quando quem só cuida da própria empresa conclui · Então a outra recebe o texto padrão, nunca o que ele escreveu.
 - **Teste:** `UC-VOZ-31` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-32 · Fotos e o número do pedido
 - **Aceite:** Quando relato com fotos ou de dentro de um pedido · Então eles vão junto, e a foto só abre para quem pode ler o chamado.
 - **Teste:** `UC-VOZ-32` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-33 · Módulo certo e elogio
 - **Aceite:** Quando aceito trocando o módulo · Então o chamado e a tarefa ficam com o certo · Elogio não vira tarefa: só recebe resposta.
 - **Teste:** `UC-VOZ-33` em `ConversaContratoTest.php` e `tests/js/voz-caixa-fila.test.tsx`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-34 · Concluir e desfazer mexem na tarefa junto
 - **Aceite:** Quando concluo · Então a tarefa conclui junto · Desfazer o aceite só vale antes de alguém começar.
 - **Teste:** `UC-VOZ-34` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-35 · A Equipe lê o relato pela tarefa · `[T0]`
 - **Aceite:** Dada uma tarefa que nasceu de um chamado · Quando toco em "Ver relato" na Equipe · Então leio o texto ao vivo, com a permissão do chamado; sem ela, 403 · Nada é copiado para a tarefa.
 - **Teste:** `UC-VOZ-35` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-36 · Decidir no canal Chamados da Jana
 - **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada.
 - **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-37 · Relatar duas vezes
 - **Aceite:** Dado um chamado aberto · Quando a mesma pessoa manda o mesmo texto · Então é o mesmo chamado · Depois de concluído, abre outro.
 - **Teste:** `UC-VOZ-37` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-38 · Fila longa
 - **Aceite:** Então a fila mostra 20 por vez, filtra por módulo e busca · O link que traz o número abre aquele chamado na aba certa.
 - **Teste:** `UC-VOZ-38` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-39 · O canal Chamados é só do superadmin · `[T0]`
 - **Aceite:** Então só o superadmin vê o canal na Jana, e deixa de ver quando deixa de ser · Quem já tinha um assunto com esse nome fica com o dela.
 - **Teste:** `UC-VOZ-39` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## UC-VOZ-40 · A parte técnica está em Manutenção
 - **Aceite:** Então saúde do sistema, MCP, integrador, acesso ao MCP e sessões aparecem em Manutenção, só para quem abre cada tela.
 - **Teste:** `UC-VOZ-40` em `ConversaContratoTest.php`.
-- **Fonte:** ADR 0508 ([W] 2026-12-22, "Pode levar").
+- **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
 ## Sem teste ainda
