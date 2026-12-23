@@ -19,6 +19,7 @@ use Modules\Producao\Entities\Ordem;
 use Modules\Producao\Entities\Programacao;
 use Modules\Producao\Services\CriarOsDaVenda;
 use Modules\Producao\Services\MedidasDoItemDaVenda;
+use Modules\Producao\Services\PrazoPelaFila;
 use Modules\Producao\Services\FichaDaOrdem;
 use Spatie\Permission\Models\Role;
 use Tests\Support\EstoqueFixture;
@@ -364,4 +365,41 @@ it('UC-PCROT-16 · a OS nasce com as instruções de produção do item, e a Fic
     expect([$os['equipamento'], $os['prioridade'], $os['requisitar_de'], $os['prazo_equipe'], $os['prazo_etapa'], $os['obs_producao'], $os['arquivo_arte']])
         ->toBe(['Látex HP 3600 · Impressão', 'urgente', $nomeLocal, '2026-12-29', '2026-12-30', 'Conferir a cor', '\\\\servidor\\artes\\lona.pdf']);
     expect(json_encode($os))->not->toContain('paga no fim');
+});
+
+it('UC-PCROT-17 · desativar o roteiro: deixa de gerar OS e sai do prazo, tira a marca de padrão, e reativar volta; 99 404; sem producao.access 403', function () {
+    $gestor = $this->usuarioComPermissoes(['producao.access'], $this->B98);
+    $tx = v3osVenda($this, 'cv-pequena');
+    $padrao = v3osRoteiro($this->b98, 'Padrão da casa', true);
+    $url = "/producao/roteiros/{$this->roteiroLona}/ativo";
+
+    // CONTROLE: ativo, a lona entra no prazo (o adesivo não tem roteiro; o prazo não usa o padrão).
+    $antes = app(PrazoPelaFila::class)->daVenda($this->b98, $tx->id);
+    expect($antes['itens'])->toHaveCount(1)->and($antes['sem_roteiro'])->toHaveCount(1);
+
+    v3osComo($this, $gestor)->put($url, ['ativo' => false])->assertSessionHasNoErrors();
+    $this->put("/producao/roteiros/$padrao/ativo", ['ativo' => false])->assertSessionHasNoErrors();
+    expect(DB::table('pcp_roteiros')->where('id', $this->roteiroLona)->value('ativo'))->toBeFalsy();
+    expect(DB::table('pcp_roteiros')->where('id', $padrao)->value('padrao'))->toBeFalsy();
+    // O vínculo do produto fica, para reativar sem religar.
+    expect(DB::table('pcp_produto_roteiro')->where('business_id', $this->b98)->where('product_id', $this->lona)->value('roteiro_id'))->toBe($this->roteiroLona);
+
+    // Inativo não entra no prazo nem gera OS: a lona conta como produto sem roteiro.
+    $depois = app(PrazoPelaFila::class)->daVenda($this->b98, $tx->id);
+    expect($depois['itens'])->toHaveCount(0)->and($depois['sem_roteiro'])->toHaveCount(2);
+    app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
+    v3osComo($this, $this->vendedor)->postJson("/producao/vendas/{$tx->id}/criar-os")->assertOk()
+        ->assertJson(['created_count' => 0, 'sem_roteiro' => 2]);
+    expect(v3osOrdens($this->b98, $tx->id))->toHaveCount(0);
+
+    // Reativar volta a gerar a OS da lona.
+    v3osComo($this, $gestor)->put($url, ['ativo' => true])->assertSessionHasNoErrors();
+    v3osComo($this, $this->vendedor)->postJson("/producao/vendas/{$tx->id}/criar-os")->assertOk()->assertJson(['created_count' => 1]);
+    expect((int) v3osOrdens($this->b98, $tx->id)[0]->transaction_sell_line_id)->toBe($this->linhaLona);
+
+    $daOutra = $this->usuarioComPermissoes(['producao.access'], $this->B99);
+    v3osComo($this, $daOutra)->put($url, ['ativo' => false])->assertNotFound();
+    $semAcesso = $this->usuarioComPermissoes(['sell.view'], $this->B98);
+    v3osComo($this, $semAcesso)->put($url, ['ativo' => false])->assertForbidden();
+    expect(DB::table('pcp_roteiros')->where('id', $this->roteiroLona)->value('ativo'))->toBeTruthy();
 });
