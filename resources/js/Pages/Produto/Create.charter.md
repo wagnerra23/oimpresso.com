@@ -48,6 +48,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
 - _Até 2026-11-05 os campos de Configurações ficavam numa seção recolhível ("Avançado", depois "Mais opções"); a lista acima é a do código em 2026-11-25 (`_components/formulario/Bloco*.tsx`)._
 - Defaults: type='single' · enable_stock=true · tax_type='exclusive'
 - Suporte duplicate via `?d=N` (preenche form com produto+`(copy)`)
+  - _Esclarecimento datado (2026-12-22, `UC-PCAD-38`): o SKU **não** é copiado. A cópia abre com o SKU em branco, como no Blade, e o servidor gera um novo._
 - TypeScript estrito sem `any`
 - Multi-tenant: dropdowns via business_id scope
 - Cores semânticas tokens OKLCH Cowork
