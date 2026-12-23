@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única tela do ERP cujas queries são cross-tenant POR DESENHO (ADR 0093 §exceções). Sem casos, a próxima sessão "conserta" isso aplicando escopo de tenant e quebra o produto — ou renderiza número inventado onde não há query.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "A tela ganhou os números do hub /plataforma (UC-PLAHUB-01 a 04 vieram para cá), o título passou de Superadmin para Visão geral e as abas são por área: esta tela é a única da área, então não mostra abas. UC-SADASH-08 mudou de texto; os outros não mudam de veredito."
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 revalidacao_2026_08_21: "O `.tsx` mudou: entrou `moduleNav` (o dropdown do menu do módulo ao lado do título) e a prop do subtítulo foi corrigida de `subtitle` para `description` — a errada era descartada pelo React, então o subtítulo NUNCA renderizou nesta tela. As duas são de CABEÇALHO: nenhum UC deste arquivo fala do header, e nenhum muda de veredito. O que muda é o pixel, e a baseline vem regerada no mesmo PR."
@@ -134,14 +135,30 @@ Status: 🧪
 
 **Dado** que sou superadmin autenticado
 **Quando** abro qualquer tela do Superadmin
-**Então** a navegação do módulo (as abas abaixo do PageHeader, lidas dos `ghosts` do item Super Admin)
-leva ao painel (`/superadmin`) e às demais telas, e não mostra Páginas do site
+**Então** a navegação do módulo (os itens da PLATAFORMA e as abas da área aberta, lidos dos `ghosts` do item
+Super Admin) leva ao painel (`/superadmin`) e às demais telas, e não mostra Páginas do site
 (`/superadmin/frontend-pages`), que segue abrindo pelo endereço direto.
 
 > [W] 2026-12-22: Páginas do site saiu do menu. Repetia o CMS e não tinha nenhuma página cadastrada.
 
 > Auditoria do Superadmin (2026-11-05, eixo 5 §5): as duas eram telas do grupo sem item de menu —
 > só se chegava digitando a URL. `/all-subscriptions` não entra: é endpoint DataTables, não tela.
+
+Status: 🧪
+
+---
+
+## UC-PLAHUB-01 · A plataforma em números, só para o superadmin · `must` `[T0]`
+
+**Dado** que sou superadmin
+**Quando** abro a Visão geral
+**Então** vejo empresas por tipo, associados ativos, uso das clínicas e empresas novas por semana, só em
+números. `/plataforma` leva a esta tela e `/plataforma/clientes` à lista de Clientes; outro usuário recebe 403.
+
+> [W] 2026-12-22: o hub `/plataforma` se juntou à Visão geral. As telas dele ficaram nas abas de
+> Clientes, Associações e clínicas e Manutenção; Suporte abre pela ficha do cliente.
+
+Teste: `UsabilidadeU2ContratoTest (U2-01)` · `e2e/u2/usabilidade-u2.spec.ts (U2-01)`
 
 Status: 🧪
 
@@ -157,6 +174,44 @@ fica no eixo **sem** barra, e a série toda em zero é dita em texto.
 > Antes, todo mês zerado ganhava uma barra mínima: a série vazia parecia um valor constante.
 
 Teste: `tests/js/superadmin-visao-geral.test.tsx`
+
+Status: 🧪
+
+---
+
+## UC-PLAHUB-02 · O código dos números só conta · `must` `[T0]`
+
+**Dado** o serviço `PainelDaPlataforma`
+**Quando** lido
+**Então** não toca coluna de pessoa, contato ou dado clínico (ADR 0469).
+
+Teste: `UsabilidadeU2ContratoTest (U2-01)`
+
+Status: 🧪
+
+---
+
+## UC-PLAHUB-03 · Acessível nos dois temas · `should`
+
+**Dado** a Visão geral, Clientes e Indicações
+**Quando** o axe roda no tema claro e no escuro
+**Então** não há violação séria.
+
+Teste: `e2e/u2/usabilidade-u2.spec.ts (U2-07)`
+
+Status: 🧪
+
+---
+
+## UC-PLAHUB-04 · A operadora fica fora de todos os números da plataforma · `must`
+
+**Dado** um associado, atendimento, consulta ou convite cadastrado na empresa operadora
+**Quando** o superadmin abre a Visão geral
+**Então** nenhum número da plataforma o conta, e o dos clientes segue contado.
+
+> Origem: 2026-12-22, [W]: o painel mostrava 0 associações e 1 associado ativo, que era da operadora.
+
+Teste: `UsabilidadeU2ContratoTest (U2-01)`
 
 Status: 🧪
 

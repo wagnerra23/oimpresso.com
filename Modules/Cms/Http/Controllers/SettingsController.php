@@ -4,7 +4,6 @@ namespace Modules\Cms\Http\Controllers;
 
 use App\Util\OtelHelper;
 use App\Utils\Util;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -79,16 +78,6 @@ class SettingsController extends Controller
             'custom_css' => (string) ($d['custom_css'] ?? ''),
             'meta_tags' => (string) ($d['meta_tags'] ?? ''),
         ];
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
-    public function create()
-    {
-        return view('cms::create');
     }
 
     /**
@@ -188,50 +177,5 @@ class SettingsController extends Controller
         if (! empty($img_path) && file_exists($img_path)) {
             unlink($img_path);
         }
-    }
-
-    /**
-     * Show the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function show($id)
-    {
-        return view('cms::show');
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function edit($id)
-    {
-        return view('cms::edit');
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  Request  $request
-     * @param  int  $id
-     * @return Response
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 }

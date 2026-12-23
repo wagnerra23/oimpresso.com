@@ -36,6 +36,10 @@ interface LancamentoLike {
 function asDate(v: string | Date | null | undefined): Date | null {
   if (!v) return null;
   if (v instanceof Date) return v;
+  // Data pura ("2026-12-02") é o dia daqui. `new Date()` a lê como meia-noite UTC, que no Brasil é o
+  // dia anterior: a conta que vence hoje saía "1d em atraso" (UC-FUNI-28).
+  const dia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (dia) return new Date(Number(dia[1]), Number(dia[2]) - 1, Number(dia[3]));
   const d = new Date(v);
   return isNaN(d.getTime()) ? null : d;
 }

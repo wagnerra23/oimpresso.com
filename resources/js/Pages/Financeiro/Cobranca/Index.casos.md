@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-22"
 ---
 
+> ℹ️ **`last_run` segue 2026-12-22 (G-6): detalhe e "Nova cobrança" passam ao `Sheet` do DS.** No `Index.tsx` muda só o Esc (UC-COB-21). Rota, dado enviado e cálculo não mudam.
+
 > ℹ️ **`last_run` 2026-12-21 → 2026-12-22 (G-6): só COR.** As cores fixas da tela, da gaveta e das folhas viram tokens do DS, com par escuro. Zero handler, prop, rota, cálculo ou copy alterado.
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
@@ -167,6 +169,13 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-COB-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-COB-21 · O detalhe e a "Nova cobrança" fecham uma camada por vez e não mostram bloco vazio `[must]`
+- **Persona:** quem confere cobranças no Financeiro, no computador ou no celular.
+- **Aceite:** Dado a "Nova cobrança" com a lista de clientes aberta · Quando aperto Esc · Então fecha só a lista; o Esc seguinte fecha a gaveta e o foco volta a quem abriu. No detalhe, boleto sem linha digitável nem código de barras diz isso, em vez de só o título. Na linha do tempo, a data fica junto do evento, sem encostar no marcador.
+- **Teste:** `tests/js/cobranca-gavetas.test.tsx` — `UC-COB-21` (Vitest do `Frontend / Vite build`).
+- **Regressão que defende:** avaliação de gavetas em produção 2026-12-22.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -175,6 +184,7 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-22 · [W+C] `UC-COB-21`: detalhe e "Nova cobrança" no `Sheet` do DS; data da linha do tempo junto do evento; aviso no boleto sem dados.
 - 2026-12-16 · [CC] `UC-COBJ-01..06`: jornada do boleto pela API do C6, da Cora e do Sicredi (emitir → aviso → conferência → baixa do título → extrato na Conciliação), com banco fora do ar, aviso repetido, aviso antes da confirmação, duplo clique e cancelamento.
 - 2026-12-14 · [CC] `UC-COB-19`: boleto sem CPF/CNPJ e endereço reais não sai mais com pagador inventado; a "Nova cobrança" escolhe o cliente do cadastro (V2 da auditoria de usabilidade).
 - 2026-12-11 · [CC] `UC-COB-16..18` (auditoria de usabilidade): gaveta Remessa/Retorno sem arquivos inventados, com link para o retorno de cada conta por arquivo; KPI "Próx. janela remessa" fixo removido; QR do Pix gerado do copia e cola (antes desenho); "Cartão" desligado com motivo; Revisar sem jargão; "Copiar identificador" vira "Copiar linha digitável"/"Copiar Pix copia e cola"; erro do banco com próximo passo. `CobrancaIndexTest` (UC-COB-01) reescrito para não esperar mais o KPI removido.
