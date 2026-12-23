@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: desconto é valor que o PDV aplica sozinho — o que a tela garante é QUEM grava e O QUE é gravado, e isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — trio nasce na thread 04; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 

@@ -164,6 +164,21 @@ Status: 🧪
 
 ---
 
+## UC-SADASH-09 · A tendência fala português e não finge valor · `must`
+
+**Dado** a série mensal que o servidor manda com o mês em inglês (`Dec-2025`)
+**Quando** a Visão geral desenha o gráfico
+**Então** cada mês aparece em português, o ano aparece na primeira barra e em janeiro, mês com valor zero
+fica no eixo **sem** barra, e a série toda em zero é dita em texto.
+
+> Antes, todo mês zerado ganhava uma barra mínima: a série vazia parecia um valor constante.
+
+Teste: `tests/js/superadmin-visao-geral.test.tsx`
+
+Status: 🧪
+
+---
+
 ## UC-PLAHUB-02 · O código dos números só conta · `must` `[T0]`
 
 **Dado** o serviço `PainelDaPlataforma`
@@ -197,21 +212,6 @@ Status: 🧪
 > Origem: 2026-12-22, [W]: o painel mostrava 0 associações e 1 associado ativo, que era da operadora.
 
 Teste: `UsabilidadeU2ContratoTest (U2-01)`
-
-Status: 🧪
-
----
-
-## UC-SADASH-09 · A tendência fala português e não finge valor · `must`
-
-**Dado** a série mensal que o servidor manda com o mês em inglês (`Dec-2025`)
-**Quando** a Visão geral desenha o gráfico
-**Então** cada mês aparece em português, o ano aparece na primeira barra e em janeiro, mês com valor zero
-fica no eixo **sem** barra, e a série toda em zero é dita em texto.
-
-> Antes, todo mês zerado ganhava uma barra mínima: a série vazia parecia um valor constante.
-
-Teste: `tests/js/superadmin-visao-geral.test.tsx`
 
 Status: 🧪
 

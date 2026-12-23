@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -138,7 +137,7 @@ class SinalController extends Controller
     {
         $s = $this->consultaDaCaixa($this->alcance())->where('voz_sinais.triado_para_us', $tarefa)->firstOrFail();
 
-        return response()->json($this->paraTela($s, $this->historicoDe([$s->id])->get($s->id, collect()), null));
+        return response()->json($this->paraTela($s, $this->historicoDe([$s->id])[$s->id] ?? [], null));
     }
 
     public function reabrir(int $id, TriarChamado $triagem): RedirectResponse
@@ -279,7 +278,7 @@ class SinalController extends Controller
 
         return [
             'itens' => $linhas->map(fn (Sinal $s) => $this->paraTela(
-                $s, $historico->get($s->id, collect()), $tarefas->get((string) $s->triado_para_us)
+                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us)
             ))->values(),
             'total' => $total,
             'modulos' => $modulos->map(fn ($m) => ['nome' => (string) $m->getAttribute('nome'), 'n' => (int) $m->getAttribute('n')]),
@@ -289,9 +288,10 @@ class SinalController extends Controller
     /**
      * Um chamado como a equipe o lê.
      *
+     * @param  list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>  $historico
      * @return array<string, mixed>
      */
-    private function paraTela(Sinal $s, Collection $historico, ?McpTask $tarefa): array
+    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa): array
     {
         return [
             'id' => $s->id,
@@ -318,7 +318,7 @@ class SinalController extends Controller
             'vez' => $s->getAttribute('vez'),
             'quem_faz' => $tarefa?->owner,
             'espera_decisao' => in_array($tarefa?->status, ['review', McpTask::AWAITING_HUMAN], true),
-            'historico' => $historico->values(),
+            'historico' => $historico,
         ];
     }
 
@@ -326,22 +326,28 @@ class SinalController extends Controller
      * O que já foi feito em cada chamado da página, do mais novo ao mais antigo.
      *
      * @param  list<int>  $ids  chamados que a consulta da caixa já filtrou por empresa
+     * @return array<int, list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>>  por chamado
      */
-    private function historicoDe(array $ids): Collection
+    private function historicoDe(array $ids): array
     {
         // SUPERADMIN: a caixa de todas as empresas precisa do histórico delas; os ids já vêm do
         // alcance da pessoa.
-        return SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
-            ->whereIn('sinal_id', $ids)->orderByDesc('id')->get()
-            ->groupBy('sinal_id')
-            ->map(fn (Collection $linhas) => $linhas->map(fn (SinalMovimento $m) => [
+        $movimentos = SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
+            ->whereIn('sinal_id', $ids)->orderByDesc('id')->get();
+
+        $porChamado = [];
+        foreach ($movimentos as $m) {
+            $porChamado[$m->sinal_id][] = [
                 'id'     => $m->id,
                 'acao'   => $m->acao,
                 'motivo' => $m->motivo,
                 'tarefa' => $m->tarefa,
                 'quem'   => $m->autor_nome,
                 'quando' => $m->created_at?->toIso8601String(),
-            ]));
+            ];
+        }
+
+        return $porChamado;
     }
 
     /** Resposta sem o JSON do botão: o aviso comum da tela. */

@@ -39,7 +39,7 @@ const PROBLEMAS: Record<number, string> = {
 };
 
 /** Nunca lança: sem conexão também volta como resposta, para a tela guardar o que foi escrito. */
-export async function falar<T = unknown>(url: string, corpo?: FormData | Record<string, unknown>, token?: string): Promise<Resposta<T>> {
+export async function falar<T = unknown>(url: string, corpo?: FormData | Record<string, unknown>, token?: string, problemas: Record<number, string> = {}): Promise<Resposta<T>> {
   try {
     const r = await fetch(url, {
       method: corpo ? 'POST' : 'GET',
@@ -56,7 +56,7 @@ export async function falar<T = unknown>(url: string, corpo?: FormData | Record<
     const erro = json?.errors && Object.values(json.errors)[0]?.[0];
     return {
       ok: r.ok && json !== null,
-      msg: erro || json?.msg || (r.ok && json ? '' : (PROBLEMAS[r.status] ?? 'Não foi possível enviar agora.')),
+      msg: erro || json?.msg || (r.ok && json ? '' : (problemas[r.status] ?? PROBLEMAS[r.status] ?? 'Não foi possível enviar agora.')),
       dados: r.ok ? json : null,
     };
   } catch {

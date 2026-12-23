@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor/conferencia
 irmaos: Conferencia.charter.md (lei) · Conferencia.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 ---
 
 # Casos de uso: /forja/motor/conferencia

@@ -84,7 +84,8 @@ last_run: "2026-09-02"
   aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
   manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
   o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
-  aviso "Recebido. É o chamado <número>. A resposta aparece aqui." · Clicar duas vezes não vira duas linhas.
+  aviso "Recebido. É o chamado <número>. A resposta aparece aqui." · Clicar duas vezes não vira duas linhas · E
+  antes de enviar a janela avisa que vão junto o primeiro nome de quem envia e a tela, sem a busca do endereço.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
 
 ## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪
@@ -95,8 +96,22 @@ last_run: "2026-09-02"
 ## UC-SHELL-08 · Portões do envio 🧪
 - **Aceite:** Sem login: não grava (302 para o login) · Logado, mesmo sem nenhuma permissão: grava (ADR 0495;
   até 2026-12-11 era 403 sem `vozdocliente.reportar`) · Tipo fora de
-  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
-- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
+  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado · Sessão sem
+  empresa: 403 e nada gravado, e o diálogo diz que a sessão não está ligada a uma empresa (não fala de permissão,
+  que o envio não exige).
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-08`.
+- **Histórico:** até 2026-12-22 o 403 aparecia como "Seu usuário não tem permissão para enviar relatos", resto do
+  portão de permissão removido em 2026-12-11.
+
+## UC-SHELL-13 · De uma tela para outra, o menu fica no lugar 🧪
+- **Persona:** quem confere as notas no Fiscal e passa de NF-e para NFS-e, SPED e eventos.
+- **Aceite:** Dado uma tela do Fiscal aberta e rolada · Quando a pessoa vai para outra tela, por aba,
+  atalho ou link · Então o menu lateral **continua montado** e a tela nova **começa do topo**. Filtro,
+  aba interna e paginação da mesma tela mantêm a rolagem.
+- **Teste:** `tests/js/shell-layout-persistente.test.tsx` — `UC-SHELL-13`. Lista as pastas já migradas;
+  tela nova numa delas entra sozinha.
+- **Regressão que defende:** tela que monta `<AppShellV2>` dentro do próprio JSX. O menu é refeito a
+  cada troca de página e perde o que estava aberto. O certo é `Page.layout`.
 
 ## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
 - **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
@@ -112,22 +127,46 @@ last_run: "2026-09-02"
 - **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
   que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
 
-## UC-SHELL-10 · Fotos no relato 🧪
+## UC-SHELL-10 · O menu troca só a página filha 🧪
+- **Persona:** quem trabalha o dia inteiro pulando de uma tela para outra.
+- **Aceite:** Quando clico num link do menu lateral, da trilha ou das abas da barra de cima, ou uso o
+  atalho `G X` · Então a tela nova abre sem recarregar o navegador: o menu e o topo continuam montados,
+  o menu da conta fecha, o grupo da tela nova abre e a tela começa do topo · E Ctrl/Cmd/Shift + clique,
+  botão do meio, `target`, `download`, `#aba`, outro domínio, Sair e "entrar como" seguem com o navegador.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-10`.
+- **Limite:** o menu só continua montado entre telas que usam o AppShellV2 em `Page.layout`. Tela que
+  põe o AppShellV2 dentro do próprio JSX remonta o menu, ainda sem recarregar o navegador.
+
+## UC-SHELL-11 · Tela antiga abre igual a antes 🧪
+- **Aceite:** Dado um destino que responde Blade, JSON, erro ou redireciona para outro domínio · Quando
+  clico nele no menu · Então ele abre com carga completa, nunca na caixa de erro do Inertia · E, se
+  respondeu bem, o próximo clique na mesma aba do navegador vai direto · E, se a tela passa a abrir em
+  React, volta a trocar só a página filha · E no 503 do deploy a tela atual fica onde está.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-11`.
+- **Regressão que defende:** lista fixa de rotas React no código. O mesmo controller responde Blade ou
+  React conforme a chave da empresa.
+
+## UC-SHELL-12 · O estilo de uma tela não muda a seguinte 🧪
+- **Aceite:** Ao sair de `/producao/ordens` pelo menu a carga é completa, porque o CSS dela tem classes
+  sem escopo (`.os-btn`) que ficariam na página.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-12`.
+
+## UC-SHELL-14 · Fotos no relato 🧪
 - **Aceite:** Quando relato · Então posso juntar fotos escolhendo, colando ou arrastando · A que não serve é recusada com
   o motivo, sem perder o texto.
-- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-10`; servidor em `UC-VOZ-32`.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-14`; servidor em `UC-VOZ-32`.
 
-## UC-SHELL-11 · Nada do que foi escrito se perde 🧪
+## UC-SHELL-15 · Nada do que foi escrito se perde 🧪
 - **Aceite:** Quando fecho a janela no meio ou o envio falha · Então o texto continua lá quando abro de novo.
-- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-11`.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-15`.
 
-## UC-SHELL-12 · A resposta chega no botão 🧪
+## UC-SHELL-16 · A resposta chega no botão 🧪
 - **Aceite:** Quando a equipe responde · Então o botão avisa, e "Meus chamados" abre com a novidade à frente.
-- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-12`; servidor em `UC-VOZ-27`.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-16`; servidor em `UC-VOZ-27`.
 
-## UC-SHELL-13 · Conversar e dizer que não resolveu 🧪
+## UC-SHELL-17 · Conversar e dizer que não resolveu 🧪
 - **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
-- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-13`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
 
 ---
 

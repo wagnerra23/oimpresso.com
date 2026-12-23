@@ -16,8 +16,10 @@ use Illuminate\Support\Facades\Schema;
  *
  * O teste roda o caminho real: a requisição passa pelo AdminSidebarMenu, o menu é serializado
  * no prop compartilhado `shell.menu`, e o assert lê os ghosts que o React recebe. O ghost
- * WooCommerce, que segue incondicional, é o controle positivo: se ele não aparece, o menu não
- * foi serializado e os "não contém" passariam no vácuo.
+ * WooCommerce é o controle positivo: se ele não aparece, o menu não foi serializado e os "não
+ * contém" passariam no vácuo. Desde o lote 1.4 da auditoria Woocommerce (2026-12-22) ele também
+ * tem guarda (pacote + permissão do módulo), por isso os usuários daqui levam
+ * `woocommerce.sync_orders` — o pacote já vem `true` do ModuleUtil parcial.
  *
  * Também cobre o CheckUserLogin que entrou na stack admin do módulo: usuário com
  * allow_login = 0 recebe 403 na tela do QR.
@@ -83,7 +85,7 @@ function cqrMenuGhosts(\Illuminate\Testing\TestResponse $resp): array
 }
 
 test('com o pacote e product.view, o menu mostra Catálogo QR e a tela abre [T0]', function () {
-    cqrMenuEntrar($this, ['sell.view', 'product.view', 'access_all_locations']);
+    cqrMenuEntrar($this, ['woocommerce.sync_orders', 'sell.view', 'product.view', 'access_all_locations']);
 
     $resp = $this->get('/sells');
     $resp->assertOk();
@@ -96,7 +98,7 @@ test('com o pacote e product.view, o menu mostra Catálogo QR e a tela abre [T0]
 
 test('sem o pacote productcatalogue_module, o menu não mostra Catálogo QR e a tela dá 403 [T0]', function () {
     cqrMenuAssinatura(false);
-    cqrMenuEntrar($this, ['sell.view', 'product.view', 'access_all_locations']);
+    cqrMenuEntrar($this, ['woocommerce.sync_orders', 'sell.view', 'product.view', 'access_all_locations']);
 
     $resp = $this->get('/sells');
     $resp->assertOk();
@@ -108,7 +110,7 @@ test('sem o pacote productcatalogue_module, o menu não mostra Catálogo QR e a 
 });
 
 test('sem product.view, o menu não mostra Catálogo QR e a tela dá 403 [T0]', function () {
-    cqrMenuEntrar($this, ['sell.view', 'access_all_locations']);
+    cqrMenuEntrar($this, ['woocommerce.sync_orders', 'sell.view', 'access_all_locations']);
 
     $resp = $this->get('/sells');
     $resp->assertOk();
@@ -120,7 +122,7 @@ test('sem product.view, o menu não mostra Catálogo QR e a tela dá 403 [T0]', 
 });
 
 test('CheckUserLogin: usuário com allow_login = 0 recebe 403 na tela do QR, mesmo com pacote e permissão', function () {
-    $user = cqrMenuEntrar($this, ['sell.view', 'product.view', 'access_all_locations']);
+    $user = cqrMenuEntrar($this, ['woocommerce.sync_orders', 'sell.view', 'product.view', 'access_all_locations']);
 
     // controle: o mesmo usuário, com login permitido, entra
     $this->get('/product-catalogue/catalogue-qr')->assertOk();

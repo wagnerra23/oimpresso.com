@@ -1,5 +1,5 @@
 // Botão "Reclamar ou sugerir" — presente em toda tela do AppShellV2 (ADR 0105, Voz do Cliente).
-// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05..UC-SHELL-08, UC-SHELL-10..UC-SHELL-13).
+// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05..UC-SHELL-08, UC-SHELL-14..UC-SHELL-17).
 //
 // Só o gatilho, com o número de novidades. A janela é uma só para a tela toda: ./RelatarChamado.tsx.
 import { usePage } from '@inertiajs/react';

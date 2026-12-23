@@ -188,6 +188,7 @@ class DataController extends Controller
             ['Manutenção', 'backup', 'Backup', '/backup', 'archive', null],
             ['Manutenção', 'conector', 'Conector', '/connector/client', 'plug', 'connector.client.index'],
             ['Manutenção', 'configuracoes', 'Configurações', '/superadmin/settings', 'settings', null],
+            ['Manutenção', 'conexoes-ia', 'Conexões de IA', '/superadmin/conexoes-ia', 'bot', 'jana.conexoes-ia.index'],
             ['Manutenção', 'acessos', 'Acessos', '/suporte/log', 'file-lock-2', 'suporte.log'],
             // A parte técnica que era da Forja (ADR 0507): o trabalho da equipe ficou em "Equipe".
             ['Manutenção', 'saude', 'Saúde do sistema', '/forja/saude', 'activity', 'forja.saude', 'jana.mcp.usage.all'],

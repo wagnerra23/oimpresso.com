@@ -1,5 +1,5 @@
 // Botão "Reclamar ou sugerir", janela "Novo / Meus chamados" e aviso de resposta (ADR 0495, ADR 0507).
-// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05, UC-SHELL-06, UC-SHELL-10 a UC-SHELL-13).
+// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05, UC-SHELL-06, UC-SHELL-08, UC-SHELL-14 a UC-SHELL-17).
 // O que NÃO prova: gravação, isolamento e permissão — isso é do Pest (tests/Feature/VozDoCliente/).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -90,7 +90,7 @@ describe('UC-SHELL-05 · o botão', () => {
 describe('UC-SHELL-06 · relatar', () => {
   it('manda tipo, texto, severidade, URL, tela e módulo, sem a pessoa digitar, e abre Meus chamados', async () => {
     const d = abrir();
-    expect(d.getByText('Vai junto a tela em que você está: Fisio · Ficha do paciente.')).toBeTruthy();
+    expect(d.getByText('Vão junto o seu primeiro nome e a tela em que você está: Fisio · Ficha do paciente.')).toBeTruthy();
     escrever('O que aconteceu?', 'A data da receita não veio.');
     escrever('Pedido, OS ou nota (opcional)', 'OS 412');
     lista = [meu(9)];
@@ -103,7 +103,7 @@ describe('UC-SHELL-06 · relatar', () => {
     expect((init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('tok');
     expect(Object.fromEntries(init.body as FormData)).toEqual({
       tipo: 'problema', texto: 'A data da receita não veio.', severidade: '2', documento: 'OS 412',
-      url_vista: '/fisio/pacientes/12?aba=documentos', tela: 'Fisio · Ficha do paciente', modulo: 'Fisioterapia',
+      url_vista: '/fisio/pacientes/12', tela: 'Fisio · Ficha do paciente', modulo: 'Fisioterapia',
     });
   });
 
@@ -133,7 +133,20 @@ describe('UC-SHELL-06 · relatar', () => {
   });
 });
 
-describe('UC-SHELL-10 · fotos', () => {
+describe('UC-SHELL-08 · quem pode relatar', () => {
+  it('UC-SHELL-08 · 403 é sessão sem empresa, e a mensagem diz isso, sem falar de permissão', async () => {
+    const d = abrir();
+    escrever('O que aconteceu?', 'A tela travou ao salvar.');
+    envio = { status: 403, corpo: { message: 'Sessao sem business' } };
+    fireEvent.click(d.getByRole('button', { name: 'Enviar' }));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.textContent).toBe('Sua sessão não está ligada a nenhuma empresa. Saia e entre de novo. O que você escreveu continua aqui.');
+    expect(alerta.textContent).not.toMatch(/permiss/i);
+    escrever('O que aconteceu?', '');
+  });
+});
+
+describe('UC-SHELL-14 · fotos', () => {
   const anexar = (...arquivos: File[]) => fireEvent.change(screen.getByLabelText('Anexar foto'), { target: { files: arquivos } });
 
   it('vão junto, dá para tirar uma, e o limite é 3', async () => {
@@ -166,7 +179,7 @@ describe('UC-SHELL-10 · fotos', () => {
   });
 });
 
-describe('UC-SHELL-11 · nada do que foi escrito se perde', () => {
+describe('UC-SHELL-15 · nada do que foi escrito se perde', () => {
   it('sem conexão, o texto fica e o botão vira Tentar de novo', async () => {
     const d = abrir();
     escrever('O que aconteceu?', 'O orçamento travou.');
@@ -191,7 +204,7 @@ describe('UC-SHELL-11 · nada do que foi escrito se perde', () => {
   });
 });
 
-describe('UC-SHELL-12 · a resposta chega', () => {
+describe('UC-SHELL-16 · a resposta chega', () => {
   it('avisa com o número, abre em Meus chamados, e o número do menu some depois de lida', async () => {
     props.shell.voz_novidades = 1;
     lista = [respondido(7)];
@@ -226,7 +239,7 @@ describe('UC-SHELL-12 · a resposta chega', () => {
   });
 });
 
-describe('UC-SHELL-13 · a conversa', () => {
+describe('UC-SHELL-17 · a conversa', () => {
   it('a pergunta vem antes da resposta no aviso, e responder manda o texto', async () => {
     props.shell.voz_novidades = 2;
     lista = [respondido(7), meu(8, { situacao: 'pergunta', nova: true, conversa: [{ equipe: true, texto: 'Em qual pedido?' }] })];

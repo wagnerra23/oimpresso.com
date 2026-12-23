@@ -1,5 +1,5 @@
 // A janela de quem relata: "Novo" e "Meus chamados", e o aviso quando chega resposta (ADR 0495, ADR 0507).
-// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-06, UC-SHELL-10..UC-SHELL-13).
+// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-06, UC-SHELL-08, UC-SHELL-14..UC-SHELL-17).
 // Âncora de design: prototipo-ui/cowork/Wagner/chamado-relatar.jsx.
 //
 // Quem usa relata a dor NA tela em que ela acontece. O que a pessoa não digita vai junto: a URL, o
@@ -41,6 +41,9 @@ const SEVERIDADES = [
 ];
 const MAX_FOTOS = 3;
 const MAX_MB = 5;
+
+/** O envio só exige login: o único 403 é a sessão sem empresa, e não falta de permissão. */
+const SEM_EMPRESA = 'Sua sessão não está ligada a nenhuma empresa. Saia e entre de novo.';
 
 interface Rascunho { tipo: string; texto: string; severidade: string; documento: string; fotos: Array<{ arquivo: File; url: string }> }
 const VAZIO: Rascunho = { tipo: 'problema', texto: '', severidade: '2', documento: '', fotos: [] };
@@ -237,7 +240,8 @@ export default function RelatarChamado() {
       texto: f.texto.trim(),
       severidade: f.tipo === 'problema' ? f.severidade : null,
       documento: f.tipo === 'elogio' ? null : f.documento.trim(),
-      url_vista: `${window.location.pathname}${window.location.search}`.slice(0, 500),
+      // Só o caminho: a busca de uma lista carrega nome e documento de cliente.
+      url_vista: window.location.pathname.slice(0, 500),
       tela: onde,
       modulo: moduloDaTela(props.shell?.menu ?? [], window.location.pathname),
     };
@@ -245,7 +249,7 @@ export default function RelatarChamado() {
     f.fotos.forEach((x) => corpo.append('fotos[]', x.arquivo));
 
     setIndo(true);
-    const r = await falar('/voz-do-cliente/sinal', corpo, token);
+    const r = await falar('/voz-do-cliente/sinal', corpo, token, { 403: SEM_EMPRESA });
     setIndo(false);
     setFalhou(!r.ok);
     if (!r.ok) { setErro(`${r.msg} O que você escreveu continua aqui.`); return; }
@@ -346,7 +350,7 @@ export default function RelatarChamado() {
                 </Inline>
                 {erro && <Erro>{erro}</Erro>}
                 <Inline gap={3} align="center" justify="between" wrap>
-                  <p className="text-xs text-muted-foreground">Vai junto a tela em que você está{onde ? `: ${onde}` : ''}.</p>
+                  <p className="text-xs text-muted-foreground">Vão junto o seu primeiro nome e a tela em que você está{onde ? `: ${onde}` : ''}.</p>
                   <Button type="submit" disabled={indo}>{indo ? 'Enviando…' : falhou ? 'Tentar de novo' : 'Enviar'}</Button>
                 </Inline>
               </Stack>

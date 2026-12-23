@@ -182,7 +182,11 @@ const MENU = [
     // [W] 2026-12-21 revisão de usabilidade: tudo que é OS no mesmo grupo. Oficina Auto (OS de
     // veículo) saiu de COMERCIAL; Fabricação (receita/ficha técnica e ordem de produção) saiu de CADASTRO.
     { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
-      { id: "oficina-os", icon: "orders", label: "Nova OS" },
+      { id: "ofi-ordens",     icon: "orders", label: "Ordens de serviço" },
+      { id: "ofi-aprovacoes", icon: "check",  label: "Aprovações" },
+      { id: "ofi-agenda",     icon: "clock",  label: "Agenda" },
+      { id: "ofi-veiculos",   icon: "car",    label: "Veículos" },
+      { id: "ofi-revisoes",   icon: "wrench", label: "Revisões" },
     ]},
     // Comunicação Visual (Modules/ComunicacaoVisual · group 'producao' no vivo, order 55)
     { id: "cv",     icon: "print",  label: "Comunicação Visual" },
@@ -211,6 +215,7 @@ const MENU = [
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },
       { id: "cmp-entrada-xml", icon: "upload", label: "Entrada por XML" },
+      { id: "cmp-nova",        icon: "plus",   label: "Nova compra" },
       { id: "cmp-cards-novos", icon: "plus",   label: "Nova compra · cards novos" },
     ]},
     { id: "estoque", icon: "refresh", label: "Movimentações", ghosts: [
@@ -291,6 +296,8 @@ const MENU = [
       { id: "cfg-pacote",        icon: "refresh", label: "Assinatura de pacote" },
       { id: "atendimento-canais", icon: "inbox",  label: "Canais de atendimento" },
     ]},
+    // Conectar meu Claude (US-COPI-155, [W] 2026-12-22): só o dono da empresa vê.
+    { id: "conectar-claude", icon: "bot", label: "Conectar meu Claude" },
     // Arquivos (Modules/Arquivos · DMS backbone ADR 0123). No vivo o DataController é NO-OP e a
     // UI nasce em Pages/Arquivos dentro do Admin Center (US-ARQ-013) — aqui entra como destino próprio.
     { id: "arquivos",    icon: "archive", label: "Arquivos", ghosts: [
@@ -345,6 +352,7 @@ const SUPERADMIN_MENU = [
     { id: "sa-pacotes",     icon: "folder",  label: "Pacotes" },
     { id: "sa-comunicador", icon: "inbox",   label: "Comunicador" },
     { id: "sa-config",      icon: "cog",     label: "Configurações" },
+    { id: "sa-conexoes-ia", icon: "bot",     label: "Conexões de IA" },
     { id: "sa-usuarios",    icon: "users",   label: "Usuário 360°" },
   ]},
   { id: "modulos",        icon: "grid",    label: "Módulos" },
