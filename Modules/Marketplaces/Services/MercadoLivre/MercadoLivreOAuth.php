@@ -60,6 +60,10 @@ class MercadoLivreOAuth
         );
 
         $corpo = $resposta->json() ?? [];
+        if (in_array($resposta->status(), [400, 401], true) && ($corpo['error'] ?? null) === 'invalid_grant') {
+            // Recusa definitiva: só reconectar resolve. Nunca loga o corpo: pode trazer token.
+            throw new RefreshRecusado('Mercado Livre recusou o token de vez (HTTP '.$resposta->status().', invalid_grant).');
+        }
         if (! $resposta->successful() || empty($corpo['access_token']) || empty($corpo['refresh_token'])) {
             // Nunca loga o corpo: pode trazer token.
             throw new RuntimeException('Mercado Livre recusou o pedido de token (HTTP '.$resposta->status().').');

@@ -8,6 +8,8 @@ gerado_em: 2026-09-06
 
 # GAP-SPEC — OficinaAuto/ServiceOrders/Show
 
+> **2026-12-22 — comparação de antes do redesenho.** O protótipo foi redesenhado ([PR #13268](https://github.com/wagnerra23/oimpresso.com/pull/13268)) e as linhas citadas abaixo são do arquivo antigo. As linhas atuais do protótipo estão no `.map.json` desta tela.
+
 > **Âncora declarada no charter** (`visual_source: oficina-os-page.jsx`) e confirmada pela porta: `ancora.mjs OficinaAuto/ServiceOrders/Show` → `âncora ✓ [-page.jsx (bundle · bundle_source)] oficina-os-page.jsx`.
 >
 > **Este protótipo é DESIGN, não porte reverso.** O cabeçalho diz o que ele é: *"documento vivo · ref: Shopmonkey (calma) × Tekmetric (fluxo) × Shop-Ware (DVI)"* (`oficina-os-page.jsx:1-3`). Ou seja, ele **propõe** a partir de concorrentes — a expectativa-base **não** é paridade, e cada proposta precisa passar pela pergunta da §5 2026-07-16: *que premissa do modelo deles sustenta isso, e ela vale aqui?*

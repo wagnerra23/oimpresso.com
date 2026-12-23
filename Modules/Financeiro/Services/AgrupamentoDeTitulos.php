@@ -95,6 +95,10 @@ class AgrupamentoDeTitulos
                 if (in_array($t->status, ['cancelado', 'quitado'], true) || (float) $t->valor_aberto <= self::EPS) {
                     throw new InvalidArgumentException("A parcela {$t->numero} não está em aberto.");
                 }
+                // Agrupar quita a parcela: a que espera aprovação não some dentro do grupo.
+                if ($t->bloqueioDePagamento() !== null) {
+                    throw new InvalidArgumentException("A parcela {$t->numero} não está aprovada para pagamento.");
+                }
             }
 
             $receber = round((float) $titulos->where('tipo', 'receber')->sum(fn (Titulo $t) => (float) $t->valor_aberto), 2);

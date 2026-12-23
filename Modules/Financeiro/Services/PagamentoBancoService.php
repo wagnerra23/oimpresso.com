@@ -43,6 +43,10 @@ class PagamentoBancoService
                 throw new \DomainException('Só título a pagar em aberto pode ser pago pelo banco.');
             }
 
+            if (($bloqueio = $titulo->bloqueioDePagamento()) !== null) {
+                throw new \DomainException($bloqueio);
+            }
+
             $aberto = number_format((float) $titulo->valor_aberto, 2, '.', '');
             if (! preg_match('/^\d+\.\d{2}$/', $valorConfirmado) || $valorConfirmado !== $aberto || (float) $aberto <= 0) {
                 throw new \DomainException('O valor confirmado não confere com o aberto do título.');

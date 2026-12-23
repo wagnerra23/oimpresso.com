@@ -80,6 +80,11 @@ last_run: "2026-11-19"
 - **Teste:** `tests/Feature/PaymentGateway/CnabRetornoUploadContratoTest.php` — `UC-PGCNAB-10 …` (lane `paymentgateway-pest.yml`, MySQL; com controle positivo `.ret` aceito). Não é E2E: o servidor HTTP do Pest Browser não repassa arquivos ao Laravel (`LaravelHttpServer.php`, `[], // @TODO files...`) — medido no run 44542116020, o envio pela tela chegou sem arquivo ("O campo arquivo é obrigatório").
 - **Status: 🧪** sem veredito.
 
+## UC-PGCNAB-11 · `💰` `[T0]` A prévia diz o que o retorno vai mudar, sem gravar
+- **Aceite:** Dado um arquivo de retorno e as cobranças da empresa · Quando a prévia é calculada · Então cada linha traz a situação antes e depois e o valor da cobrança × o do arquivo, os totais são os mesmos que o processador grava para o mesmo arquivo, nada é gravado nem disparado, e cobrança de outra empresa não aparece (REGRA MESTRE de valor + [ADR 0093]).
+- **Teste:** `CnabRetornoProcessorTest` — `UC-PGCNAB-11 · …` (4 casos; o de paridade roda 6 combinações de ocorrência)
+- **Status: 🧪** sem veredito. O cálculo existe em `Services/Cnab/CnabRetornoLeitura.php`; a tela que o mostra e exige a confirmação vem no PR seguinte.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -95,6 +100,7 @@ last_run: "2026-11-19"
 2. **Cadência:** rodar ao fim de toda mexida. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-22 · [CC] Lote 4.3, parte 1: `UC-PGCNAB-11` (cálculo da prévia, com a mesma regra do processador). A tela continua processando direto até a parte 2.
 - 2026-11-19 · [CC] Auditoria PaymentGateway lote 4.2: 7 bullets do backlog promovidos a `UC-PGCNAB-01..07` (citados nos títulos do `CnabRetornoProcessorTest`) + `UC-PGCNAB-08..09` com E2E de navegador e axe, `UC-PGCNAB-10` em teste Feature (o Pest Browser não envia arquivo). Corrigido "8 casos MySQL" → 7 casos na lane sqlite.
 - 2026-07-03 · [CC] criado no Passo 3 (régua por tela). Baseline de valor forte (8 casos Feature) mas 0 UC-id; charter ainda `draft` com Non-Goals abertos; falta preview antes→depois (D1 valor). Nota UX 76 (Advanced).
 

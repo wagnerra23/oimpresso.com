@@ -5,7 +5,8 @@ irmaos: Indicacoes.charter.md (lei) · Indicacoes.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o modelo comercial depende da indicação; medir sem expor ninguém.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-CLIN-006]
 ---

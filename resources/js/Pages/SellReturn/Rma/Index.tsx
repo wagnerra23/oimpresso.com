@@ -8,7 +8,7 @@
 // REGRA MESTRE: a tela só lê; estoque e valor são do servidor (RmaDaDevolucao).
 // Refs: Index.charter.md · Index.casos.md (UC-RMA-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -450,7 +450,7 @@ export default function RmaIndex({ abas, rmas, detalhe, filtros, financeiro }: P
     );
 
   return (
-    <AppShellV2 title="RMA · envio ao fabricante" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'RMA' }]}>
+    <>
       <Head title="RMA · envio ao fabricante" />
 
       <div data-contract="cabecalho">
@@ -516,6 +516,11 @@ export default function RmaIndex({ abas, rmas, detalhe, filtros, financeiro }: P
       </div>
 
       <GavetaRma detalhe={detalhe} financeiro={financeiro} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+RmaIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="RMA · envio ao fabricante" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'RMA' }]}>{page}</AppShellV2>
+);

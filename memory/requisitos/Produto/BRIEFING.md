@@ -2,7 +2,7 @@
 id: requisitos-produto-briefing
 module: Produto
 status: parcial
-updated_at: "2026-10-27"
+updated_at: "2026-12-22"
 owner: W
 related_adrs: ["0093-multi-tenant-isolation-tier-0", "0104-processo-mwart-canonico-unico-caminho", "0121-oimpresso-modular-especializado-por-vertical"]
 ---
@@ -98,6 +98,8 @@ Cada recibo prova a varredura da sua edição; nenhum congela contagens.
 - Correção da premissa do multiplicador: [PR #4464](https://github.com/wagnerra23/oimpresso.com/pull/4464).
 - Decisão dos campos de custo, margem e valor: [PR #4471](https://github.com/wagnerra23/oimpresso.com/pull/4471).
 - Proteção de FK cross-tenant no cadastro: [PR #4554](https://github.com/wagnerra23/oimpresso.com/pull/4554).
+- Vínculo de outra empresa recusado também no Editar, no cadastro rápido, no kit e ao pôr local em vários produtos (UC-PCAD-35, UC-PEDIT-38 e UC-PIDX-59, 2026-12-22).
+- Preço negativo, sub-SKU repetido e valor que o banco cortaria recusados no Novo, no Editar e no cadastro rápido (UC-PCAD-36 e UC-PEDIT-39, 2026-12-22).
 
 ### Backlog contratual
 

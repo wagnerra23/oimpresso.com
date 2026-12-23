@@ -169,46 +169,78 @@ function DocsView() {
 }
 
 // ── Saúde: os 3 checks do connector:health (limiares e agenda são do próprio comando) ──
+// A tela lê o histórico que a rotina publica e não executa o comando. O protótipo não tem esse
+// histórico, então não escreve número: o que ele não mede aparece "não medido aqui". A exceção é o
+// zero do estado "Com alerta" — é o único valor que dispara o limiar ≥ 1, não uma medição.
 const CHECKS = [
-  { id:"tokens", label:"Tokens ativos em 24 h", valor:14, limite:"≥ 1", ok:true,
+  { id:"tokens", label:"Tokens ativos em 24 h", min:1,
     fonte:"oauth_access_tokens sem revogação, sem vencimento passado, tocados nas últimas 24 h",
-    falha:"Zero significa que nenhum app externo autenticou no dia." },
-  { id:"licencas", label:"Licenças com acesso em 24 h", valor:9, limite:"≥ 1", ok:true,
+    falha:"Zero significa que nenhum app externo autenticou no dia.",
+    alerta:"tokens_active_24h=0 (clientes externos não autenticaram)" },
+  { id:"licencas", label:"Licenças com acesso em 24 h", min:1,
     fonte:"licenca_computador.dt_ultimo_acesso nas últimas 24 h",
     falha:"Zero significa que nenhum WR Comercial abriu — sinal de licenciamento travado." },
-  { id:"rotas", label:"Rotas registradas", valor:TOTAL, limite:"≥ 20", ok:TOTAL >= 20,
+  { id:"rotas", label:"Rotas registradas", min:20,
     fonte:"rotas cujo caminho começa com connector/api",
     falha:"Abaixo de 20 o provedor do módulo não subiu." },
 ];
 
-function SaudeView() {
+// A rotina roda uma vez por dia, às 06:15: a última execução é a das 06:15 mais recente.
+function ultimaExecucao() {
+  const d = new Date();
+  if (d.getHours() * 60 + d.getMinutes() < 375) d.setDate(d.getDate() - 1);
+  d.setHours(6, 15, 0, 0);
+  return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function SaudeView({ cenario = "normal" }) {
   const A = ADS();
-  const falhas = CHECKS.filter((c) => !c.ok);
+  if (cenario === "sem-execucao") {
+    const t = "Nenhuma execução publicada nos últimos 14 dias";
+    return (
+      <div className="cnx-vazio" data-contract="saude-checks">
+        {A.Vazio
+          ? <A.Vazio title={t} description="A rotina connector:health roda às 06:15 (Brasília) e publica uma entrada por execução. Esta tela não executa o comando: se o histórico está vazio, a rotina não rodou."/>
+          : <div className="mod-empty"><b>{t}</b></div>}
+      </div>
+    );
+  }
+  const checks = CHECKS.map((c) => {
+    const valor = cenario === "alerta" && c.id === "tokens" ? 0 : null;
+    return { ...c, valor, ok: valor === null ? null : valor >= c.min };
+  });
+  const falhas = checks.filter((c) => c.ok === false);
   return (
     <>
       {A.Nota && (
-        <A.Nota tone={falhas.length ? "warn" : "info"} title={falhas.length ? "Um check abaixo do limiar" : "Última execução sem alerta"}>
-          Os números vêm do registro do <span className="mono">connector:health</span> — esta tela não executa o comando. A rotina roda às 06:15 (Brasília), depois do health da Jana, e sai com falha se qualquer limiar não bater.
-        </A.Nota>
+        <div data-contract="saude-ultima"><A.Nota tone={falhas.length ? "warn" : "info"} title={`${falhas.length ? "Última execução com alerta" : "Última execução"} · ${ultimaExecucao()}`}>
+          {falhas.map((c) => <div key={c.id} className="mono">{c.alerta}</div>)}
+          Os números vêm do registro do <span className="mono">connector:health</span>, de todos os negócios — esta tela não executa o comando. A rotina roda às 06:15 (Brasília).
+        </A.Nota></div>
       )}
       <div className="cnx-checks" data-contract="saude-checks">
-        {CHECKS.map((c) => (
-          <section key={c.id} className={`cnx-check ${c.ok ? "" : "bad"}`}>
+        {checks.map((c) => (
+          <section key={c.id} className={`cnx-check ${c.ok === false ? "bad" : ""}`}>
             <header>
               <span className="cnx-check-l">{c.label}</span>
-              <span className={`mod-badge ${c.ok ? "active" : "errored"}`}>{c.ok ? "Dentro do limiar" : "Abaixo do limiar"}</span>
+              {c.ok === null
+                ? <span className="mod-badge inactive">Não medido aqui</span>
+                : <span className={`mod-badge ${c.ok ? "active" : "errored"}`}>{c.ok ? "Dentro do limiar" : "Abaixo do limiar"}</span>}
             </header>
-            <b className="cnx-check-v tabular">{c.valor}</b>
-            <p className="cnx-check-lim mono">limiar {c.limite}</p>
+            <b className="cnx-check-v tabular">{c.valor ?? "—"}</b>
+            <p className="cnx-check-lim mono">limiar ≥ {c.min}</p>
             <p className="cnx-check-src">{c.fonte}</p>
             <p className="cnx-check-falha">{c.falha}</p>
           </section>
         ))}
       </div>
-      <section className="cnx-card">
-        <h3>O que a rotina também registra</h3>
-        <p className="cnx-note">Todo desvio de sincronismo (HD não cadastrado, CNPJ sem negócio, corpo em formato desconhecido) vira aviso estruturado no registro, com o motivo. Taxa de desvio acima de zero merece olhada — é o jeito de descobrir cliente legado mandando formato novo sem avisar.</p>
-      </section>
+      <div className="cnx-cards">
+        <section className="cnx-card" data-contract="saude-desvios">
+          <h3>Desvios do DelphiSync em 24 h</h3>
+          <p className="cnx-check-src">Não medido aqui: a contagem vem do registro do <span className="mono">log.delphi</span>.</p>
+          <p className="cnx-note">Conta as chamadas com corpo em formato fora de array_tabelas, json_flat e pipe. Taxa acima de zero merece olhada: é cliente legado mandando formato novo sem avisar.</p>
+        </section>
+      </div>
     </>
   );
 }

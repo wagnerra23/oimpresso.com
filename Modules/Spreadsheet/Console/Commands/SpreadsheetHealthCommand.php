@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Schema;
  * spreadsheet:health — Health check Spreadsheet (D9.c — Wave 17 saturação 97%).
  *
  * Sinais mínimos:
- *   1. spreadsheets_table_present
- *   2. shares_table_present
+ *   1. spreadsheets_table_present — tabela `sheet_spreadsheets`
+ *   2. shares_table_present — tabela `sheet_spreadsheet_shares`
  *   3. spreadsheets_active_24h — edições nas últimas 24h
  *   4. orphan_shares — shares apontando pra spreadsheet inexistente
  *
@@ -25,6 +25,11 @@ use Illuminate\Support\Facades\Schema;
  */
 class SpreadsheetHealthCommand extends Command
 {
+    /** Nomes reais das migrations do módulo (prefixo `sheet_`). */
+    private const SHEETS = 'sheet_spreadsheets';
+
+    private const SHARES = 'sheet_spreadsheet_shares';
+
     protected $signature = 'spreadsheet:health
         {--alert : Exit code 2 se FAIL, 1 se WARN}
         {--json : Output JSON estruturado}';
@@ -82,24 +87,24 @@ class SpreadsheetHealthCommand extends Command
 
     private function checkSpreadsheetsTable(): array
     {
-        return Schema::hasTable('spreadsheets')
-            ? $this->mk('spreadsheets_table_present', 'OK', 'Tabela spreadsheets presente', 'Schema canônico aplicado.')
-            : $this->mk('spreadsheets_table_present', 'FAIL', 'Tabela spreadsheets ausente', 'Rode `php artisan migrate` em Modules/Spreadsheet.');
+        return Schema::hasTable(self::SHEETS)
+            ? $this->mk('spreadsheets_table_present', 'OK', 'Tabela sheet_spreadsheets presente', 'Schema canônico aplicado.')
+            : $this->mk('spreadsheets_table_present', 'FAIL', 'Tabela sheet_spreadsheets ausente', 'Rode `php artisan migrate` em Modules/Spreadsheet.');
     }
 
     private function checkSharesTable(): array
     {
-        return Schema::hasTable('spreadsheet_shares')
-            ? $this->mk('shares_table_present', 'OK', 'Tabela spreadsheet_shares presente', 'Schema canônico aplicado.')
-            : $this->mk('shares_table_present', 'WARN', 'Tabela spreadsheet_shares ausente', 'Sem compartilhamento — feature parcial.');
+        return Schema::hasTable(self::SHARES)
+            ? $this->mk('shares_table_present', 'OK', 'Tabela sheet_spreadsheet_shares presente', 'Schema canônico aplicado.')
+            : $this->mk('shares_table_present', 'WARN', 'Tabela sheet_spreadsheet_shares ausente', 'Sem compartilhamento — feature parcial.');
     }
 
     private function checkActive24h(): array
     {
-        if (! Schema::hasTable('spreadsheets')) {
+        if (! Schema::hasTable(self::SHEETS)) {
             return $this->mk('spreadsheets_active_24h', 'WARN', 'Tabela ausente', 'Rode migrate.');
         }
-        $count = (int) DB::table('spreadsheets')
+        $count = (int) DB::table(self::SHEETS)
             ->where('updated_at', '>=', now()->subDay())
             ->count();
         if ($count === 0) {
@@ -110,11 +115,11 @@ class SpreadsheetHealthCommand extends Command
 
     private function checkOrphanShares(): array
     {
-        if (! Schema::hasTable('spreadsheets') || ! Schema::hasTable('spreadsheet_shares')) {
+        if (! Schema::hasTable(self::SHEETS) || ! Schema::hasTable(self::SHARES)) {
             return $this->mk('orphan_shares', 'WARN', 'Schema parcial', 'Rode migrate completo.');
         }
-        $orphan = (int) DB::table('spreadsheet_shares as s')
-            ->leftJoin('spreadsheets as sh', 's.spreadsheet_id', '=', 'sh.id')
+        $orphan = (int) DB::table(self::SHARES.' as s')
+            ->leftJoin(self::SHEETS.' as sh', 's.sheet_spreadsheet_id', '=', 'sh.id')
             ->whereNull('sh.id')
             ->count();
         if ($orphan > 0) {

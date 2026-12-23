@@ -45,5 +45,7 @@ final class Candidata
         public readonly bool $prazoCurto = false,
         public readonly bool $riscoFiscal = false,
         public array $explicacao = [],
+        /** Fora do sorteio do grupo de controle: o cartão é o único aviso de um pedido que alguém espera. */
+        public readonly bool $semControle = false,
     ) {}
 }
