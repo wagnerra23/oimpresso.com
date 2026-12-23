@@ -70,6 +70,12 @@ describe('Agenda', () => {
     expect(screen.queryByText('Não vieram')).toBeNull();
   });
 
+  it('UC-OAG-01 · carro com placa e sem modelo não aparece como "Sem veículo"', () => {
+    tela([e({ veiculo: null }), e({ id: 2, veiculo: null, placa: null })]);
+    expect(linha(1).getByText('Veículo')).toBeTruthy();
+    expect(linha(2).getByText('Sem veículo')).toBeTruthy();
+  });
+
   it('UC-OAG-02 · marcar envia veículo, dia, hora e motivo, e mostra o dia marcado', () => {
     tela([]);
     escolherVeiculo();

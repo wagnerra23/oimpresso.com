@@ -162,7 +162,7 @@ function Linha({ e, comDia, verVeiculo, acoes }: { e: Entrada; comDia: boolean; 
       </span>
       <span className="justify-self-start">{e.placa ? <PlacaVeiculo placa={e.placa} /> : null}</span>
       <span className="min-w-0 break-words max-md:col-span-2">
-        <b className="font-semibold underline-offset-[3px] group-hover:underline">{e.veiculo ?? 'Sem veículo'}</b>
+        <b className="font-semibold underline-offset-[3px] group-hover:underline">{e.veiculo ?? (e.placa ? 'Veículo' : 'Sem veículo')}</b>
         {e.motivo ? <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{e.motivo}</span> : null}
       </span>
       <span className="min-w-0 break-words max-md:col-span-2">{e.cliente ?? 'Sem cliente'}</span>

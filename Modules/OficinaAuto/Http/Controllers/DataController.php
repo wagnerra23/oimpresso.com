@@ -153,6 +153,8 @@ class DataController extends Controller
                         'icon'     => 'fa fas fa-wrench',
                         'active'   => $segmento_ativo,
                         'shortcut' => 'G Y',
+                        // O item aponta para o Pátio; sem isto ele se apagava nas outras abas.
+                        'rotas'    => ['/oficina-auto'],
                         'primary'  => [
                             'label'    => 'Nova OS',
                             'href'     => '/oficina-auto/ordens-servico/create',
