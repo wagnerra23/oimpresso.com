@@ -103,6 +103,16 @@ last_run: "2026-09-02"
 - **Histórico:** até 2026-12-22 o 403 aparecia como "Seu usuário não tem permissão para enviar relatos", resto do
   portão de permissão removido em 2026-12-11.
 
+## UC-SHELL-13 · De uma tela para outra, o menu fica no lugar 🧪
+- **Persona:** quem confere as notas no Fiscal e passa de NF-e para NFS-e, SPED e eventos.
+- **Aceite:** Dado uma tela do Fiscal aberta e rolada · Quando a pessoa vai para outra tela, por aba,
+  atalho ou link · Então o menu lateral **continua montado** e a tela nova **começa do topo**. Filtro,
+  aba interna e paginação da mesma tela mantêm a rolagem.
+- **Teste:** `tests/js/shell-layout-persistente.test.tsx` — `UC-SHELL-13`. Lista as pastas já migradas;
+  tela nova numa delas entra sozinha.
+- **Regressão que defende:** tela que monta `<AppShellV2>` dentro do próprio JSX. O menu é refeito a
+  cada troca de página e perde o que estava aberto. O certo é `Page.layout`.
+
 ## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
 - **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
   da venda ao lado da conversa, com as mesmas funções da tela inteira.

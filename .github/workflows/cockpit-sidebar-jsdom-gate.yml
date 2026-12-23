@@ -54,6 +54,10 @@ on:
       - 'resources/js/Components/cockpit/**'
       - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
       # Os specs, o setup do jsdom e este workflow.
+      # UC-SHELL-13: o shell e as telas que o declaram em `Page.layout`.
+      - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'resources/js/Pages/Fiscal/*.tsx'
+      - 'tests/js/shell-layout-persistente.test.tsx'
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
       - 'tests/sidebarAparencia.spec.tsx'
@@ -73,6 +77,10 @@ on:
     paths:
       - 'resources/js/Components/cockpit/**'
       - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
+      # UC-SHELL-13: o shell e as telas que o declaram em `Page.layout`.
+      - 'resources/js/Layouts/AppShellV2.tsx'
+      - 'resources/js/Pages/Fiscal/*.tsx'
+      - 'tests/js/shell-layout-persistente.test.tsx'
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
       - 'tests/sidebarAparencia.spec.tsx'
@@ -111,6 +119,7 @@ jobs:
       - name: specs jsdom da sidebar (vitest/jsdom)
         run: |
           npx vitest run \
+            tests/js/shell-layout-persistente.test.tsx \
             tests/sidebarSair.spec.tsx \
             tests/sidebarMenuSemantics.spec.tsx \
             tests/sidebarAparencia.spec.tsx \

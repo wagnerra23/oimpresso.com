@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Archive, Eraser, RefreshCw, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
 import FxShell from './_components/FxShell';
@@ -195,7 +195,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
   const envLabel = `${counts.autorizadas} ${counts.autorizadas === 1 ? 'autorizada' : 'autorizadas'} · ${counts.processando} processando`;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · NF-e · NFC-e" />
 
       <FxShell
@@ -562,6 +562,9 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
       />
       <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Nfe.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
