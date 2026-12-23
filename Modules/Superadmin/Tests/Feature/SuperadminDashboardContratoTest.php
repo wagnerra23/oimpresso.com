@@ -14,6 +14,7 @@ use Spatie\Permission\Models\Permission;
 uses(Tests\TestCase::class);
 
 // @covers-us US-SUPER-011
+// @covers-us US-SUPER-013
 
 /**
  * Contrato da tela `/superadmin` (visão geral) — onda SA-O1 (Blade/AdminLTE → Inertia).
@@ -252,6 +253,8 @@ it('UC-SADASH-08 · a navegação do Superadmin leva ao painel e não repete o C
             expect($hrefs)->toContain('/superadmin/usuarios');
             // [W] 2026-12-22: leva à lista de módulos, não ao instalador do próprio Superadmin.
             expect($hrefs)->toContain('/modulos')->not->toContain('/superadmin/install');
+            // UC-VOZ-18: Chamados tem item próprio no menu; aqui apareceria duas vezes.
+            expect($hrefs)->not->toContain('/voz-do-cliente');
             // Endpoint DataTables não é tela.
             expect($hrefs)->not->toContain('/all-subscriptions');
         });
@@ -274,4 +277,9 @@ it('UC-SADASH-08 · o item Super Admin publica as telas do módulo (sidebar e ab
     // [W] 2026-12-22: "Visão geral" é a primeira, e Backup é aba como Módulos.
     expect($telas[0])->toBe('/superadmin');
     expect($telas)->toContain('/backup');
+    // UC-SB-16: cada tela diz a área (o item do sidebar que a abre), e as áreas são só estas.
+    expect(array_values(array_unique(array_column($item['ghosts'], 'area'))))
+        ->toBe(['Visão geral', 'Clientes', 'Associações e clínicas', 'Manutenção']);
+    // O hub "Plataforma" saiu do menu ([W] 2026-12-22).
+    expect(array_column($menu, 'label'))->not->toContain('Plataforma');
 });

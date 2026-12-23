@@ -90,6 +90,7 @@ module: Jana
 - [DonoDoNegocioMcp.php](../../../Modules/Jana/Services/Mcp/Negocio/DonoDoNegocioMcp.php)
 - [LeitorDoMotor.php](../../../Modules/Jana/Services/Mcp/Negocio/LeitorDoMotor.php)
 - [MontagemDaTelaDoMotor.php](../../../Modules/Jana/Services/Mcp/Negocio/MontagemDaTelaDoMotor.php)
+- [PacoteClaudeDesktop.php](../../../Modules/Jana/Services/Mcp/PacoteClaudeDesktop.php)
 - [QuotaEnforcer.php](../../../Modules/Jana/Services/Mcp/QuotaEnforcer.php)
 - [BiTemporalResolver.php](../../../Modules/Jana/Services/Memoria/BiTemporalResolver.php)
 - [ContextualizerService.php](../../../Modules/Jana/Services/Memoria/Contextual/ContextualizerService.php)
