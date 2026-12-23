@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Http\Controllers;
 
+use App\Utils\ModuleUtil;
 use Modules\Repair\Concerns\TelaReactPorEmpresa;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -38,6 +39,15 @@ class DashboardController extends Controller
     public function index()
     {
         $business_id = request()->session()->get('user.business_id');
+
+        // O painel agrega as OS da empresa: entra quem vê o menu do Repair (repair.view ou
+        // folha de OS) e tem o repair_module na assinatura — antes bastava estar logado.
+        $user = auth()->user();
+        if (! ($user->can('superadmin') || (app(ModuleUtil::class)->hasThePermissionInSubscription($business_id, 'repair_module')
+            && ($user->can('repair.view') || $user->can('job_sheet.view_assigned') || $user->can('job_sheet.view_all'))))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $job_sheets_by_status = $this->repairUtil->getRepairByStatus($business_id);
         $job_sheets_by_service_staff = $this->repairUtil->getRepairByServiceStaff($business_id);
         $trending_brand_chart = $this->repairUtil->getTrendingRepairBrands($business_id);
