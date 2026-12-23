@@ -109,6 +109,30 @@ class PayrollController extends Controller
     }
 
     /**
+     * Porta única de permissão da folha: exige o pacote `essentials_module` (ou superadmin)
+     * **E** a permissão específica da ação.
+     *
+     * Antes, cada método escrevia `if (! (superadmin || assinante) && ! can(X)) abort(403)`.
+     * Numa empresa assinante o primeiro termo é falso e o `&&` nunca chega a olhar a
+     * permissão: qualquer usuário criava, editava, apagava e pagava folha. Em quatro métodos
+     * de grupo nem havia permissão de folha, só pacote ou `is_admin` dentro do mesmo OU.
+     *
+     * Permissão por ação (as mesmas que a tela já usa para mostrar cada botão):
+     * criar e pagar = `create_payroll` · editar = `update_payroll` · apagar = `delete_payroll`
+     * · ver grupos (que trazem o total de todos) = `view_all_payroll`.
+     */
+    private function exigirFolha($business_id, string $permissao): void
+    {
+        $user = auth()->user();
+        $temPacote = $user->can('superadmin')
+            || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module');
+
+        if (! $temPacote || ! $user->can($permissao)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /**
      * Display a listing of the resource.
      *
      * @return Response
@@ -232,9 +256,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.create_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         // Sem mês/ano válido o explode abaixo estourava "Undefined array key 1" (500). Quem chega
         // aqui é o formulário da folha, que sempre manda os dois; sem eles, volta com o erro.
@@ -372,9 +394,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.create_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         try {
             $transaction_date = $request->input('transaction_date');
@@ -576,9 +596,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ! $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.update_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         $payroll = Transaction::where('business_id', $business_id)
                                 ->with(['transaction_for'])
@@ -604,9 +622,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.update_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         try {
             $input = $request->only(['essentials_duration', 'essentials_amount_per_unit_duration', 'final_total', 'essentials_duration_unit']);
@@ -677,9 +693,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.delete_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.delete_payroll');
 
         if (request()->ajax()) {
             try {
@@ -733,10 +747,7 @@ class PayrollController extends Controller
     public function payrollGroupDatatable(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         if ($request->ajax()) {
             $payroll_groups = PayrollGroup::where('essentials_payroll_groups.business_id', $business_id)
@@ -835,10 +846,7 @@ class PayrollController extends Controller
     public function viewPayrollGroup($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation', 'business'])
@@ -873,9 +881,7 @@ class PayrollController extends Controller
     public function getEditPayrollGroup($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('essentials.update_payroll') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation'])
@@ -946,9 +952,7 @@ class PayrollController extends Controller
     public function getUpdatePayrollGroup(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('essentials.update_payroll') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         try {
             $transaction_date = $request->input('transaction_date');
@@ -1026,10 +1030,7 @@ class PayrollController extends Controller
     public function addPayment($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation', 'business'])
@@ -1069,10 +1070,7 @@ class PayrollController extends Controller
     public function postAddPayment(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         try {
             $payments = $request->input('payments');
