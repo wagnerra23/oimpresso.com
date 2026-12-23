@@ -5,6 +5,7 @@
 2. A carga não grava no nome de usuário de outra empresa (o usuário 1 é da WR2).
 3. Descrição com byte que o WIN1252 não define (0x81) não para a leitura.
 4. A baixa vai para a conta em que o Delphi a lançou (CODCONTA), não toda para a primeira conta.
+5. Conta do Delphi sem nome (em branco, traços, asteriscos) não vira conta.
 
 Documentos fictícios.
 """
@@ -179,6 +180,25 @@ class ContasDoDelphi(unittest.TestCase):
             spec.loader.exec_module(modulo)
             contas = modulo.query_contas_delphi(fb, codempresa=1)
         self.assertEqual([c["CODIGO"] for c in contas], [1, 5])
+
+    def test_conta_sem_nome_nao_vira_conta(self):
+        import importlib.util
+        import types
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location(
+            "contas2", Path(__file__).resolve().parents[1] / "import-contas-bancarias.py")
+        leitor = types.ModuleType("lib.firebird_reader")
+        leitor.firebird_connect = leitor.get_versao_banco = leitor.query = None
+        with mock.patch.dict(sys.modules, {"lib.firebird_reader": leitor}):
+            modulo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(modulo)
+        contas = [{"CODIGO": 1, "DESCRICAO": "CAIXA"}, {"CODIGO": 4, "DESCRICAO": "------------"},
+                  {"CODIGO": 11, "DESCRICAO": " ***** "}, {"CODIGO": 12, "DESCRICAO": "BOLETOS 23 DE MAIO"},
+                  {"CODIGO": 13, "DESCRICAO": None}, {"CODIGO": 14, "DESCRICAO": "-"},
+                  {"CODIGO": 15, "DESCRICAO": "M. PAGO"}]
+        com, sem = modulo.separar_sem_nome(contas)
+        self.assertEqual([c["CODIGO"] for c in com], [1, 12, 15])
+        self.assertEqual([c["CODIGO"] for c in sem], [4, 11, 13, 14])
 
 
 if __name__ == "__main__":

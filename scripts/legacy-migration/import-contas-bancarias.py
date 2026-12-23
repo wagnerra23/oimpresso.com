@@ -98,6 +98,22 @@ def query_contas_delphi(
     return query(con, sql, tuple(params))
 
 
+def conta_tem_nome(descricao) -> bool:
+    """Conta do Delphi em branco ou só com traços, asteriscos e pontos não é conta: é separador.
+
+    Medido na Extreme (empresa 169, cópia de 11/12/2026): 6 das 19 CONTAS são "-----" ou "*****".
+    Elas não viram conta no oimpresso; a baixa lançada nelas cai na conta padrão da empresa.
+    """
+    return bool(str(descricao or "").strip(" -*_.=\t"))
+
+
+def separar_sem_nome(contas: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(com nome, sem nome), na ordem em que vieram."""
+    com = [c for c in contas if conta_tem_nome(c.get("DESCRICAO"))]
+    sem = [c for c in contas if not conta_tem_nome(c.get("DESCRICAO"))]
+    return com, sem
+
+
 def query_empresa_delphi(con, codempresa: int) -> dict | None:
     """Lookup EMPRESA(CODIGO) — retorna {CNPJCPF, RAZAOSOCIAL, ...} ou None.
 
@@ -287,6 +303,9 @@ def main() -> int:
                         help="Filtrar CONTAS por CODEMPRESA Delphi (default: todas)")
     parser.add_argument("--only-ativo", action="store_true",
                         help="Só importa CONTAS com ATIVO='S' (default: importa todas)")
+    parser.add_argument("--incluir-sem-nome", action="store_true",
+                        help="cria também a conta em branco ou só com traços/asteriscos (por padrão ela é pulada "
+                             "e a baixa dela vai para a conta padrão da empresa)")
     parser.add_argument("--reset-placeholders", action="store_true",
                         help="Soft-delete em accounts pré-existentes da biz alvo SEM bridge legacy_map "
                              "(limpa placeholders manuais antes de importar). Idempotente.")
@@ -325,6 +344,11 @@ def main() -> int:
         if args.limit:
             contas = contas[: args.limit]
         print(f"   Encontradas: {len(contas)} contas")
+        if not args.incluir_sem_nome:
+            contas, sem_nome = separar_sem_nome(contas)
+            if sem_nome:
+                print(f"   Sem nome (não viram conta; a baixa delas vai para a conta padrão): {len(sem_nome)} "
+                      f"(CODIGO {', '.join(str(c['CODIGO']) for c in sem_nome)})")
 
         if not contas:
             print("⚠️  Nada a importar")
