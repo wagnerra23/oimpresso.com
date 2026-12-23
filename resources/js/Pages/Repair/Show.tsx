@@ -3,6 +3,7 @@
 // FSM Sells panel opcional via flag mwart.repair_show_fsm_panel.enabled.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Link, Deferred } from '@inertiajs/react';
 import { Edit3, Printer, FileText, ShoppingCart, Wrench } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -82,7 +83,7 @@ export default function RepairShow({ sell, payment_types, warranty_expires_in, i
     STAGE_COLOR_MAP[sell.status?.color ?? 'gray'] ?? STAGE_COLOR_MAP.gray;
 
   return (
-    <AppShellV2>
+    <>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
           leading={<Icon name="wrench" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
@@ -250,6 +251,9 @@ export default function RepairShow({ sell, payment_types, warranty_expires_in, i
           </aside>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+RepairShow.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
