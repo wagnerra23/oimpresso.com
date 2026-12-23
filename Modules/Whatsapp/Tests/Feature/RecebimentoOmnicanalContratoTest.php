@@ -100,7 +100,7 @@ it('UC-CXU-20 · US-WA-329 · DM do Instagram vira conversa na mesma tabela do W
     expect($msgs->pluck('body')->all())->toBe(['Oi, tem a camiseta P?', 'E a M?'])
         ->and($msgs->pluck('provider')->unique()->all())->toBe(['instagram'])
         ->and($msgs->pluck('direction')->unique()->all())->toBe(['inbound']);
-    expect($this->avisos)->toContain(["omnichannel:business:{$this->biz->id}", 'message.received']);
+    expect($this->avisos)->toContain(["omnichannel:business:{$this->biz->id}:channel:{$canal->id}", 'message.received']);
 });
 
 it('UC-CXU-20 · US-WA-329 · reentrega do provedor não duplica, e eco da conta da empresa entra como saída sem somar não-lida', function () {

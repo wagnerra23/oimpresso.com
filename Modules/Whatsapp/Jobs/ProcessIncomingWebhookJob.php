@@ -313,7 +313,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         }
 
         // Realtime Centrifugo — publica evento "message.received" no canal
-        // omnichannel do business pra UI Caixa Unificada V4 atualizar sem refresh.
+        // omnichannel do canal de atendimento pra UI Caixa Unificada V4 atualizar sem refresh.
         //
         // 🚨 INCIDENT 2026-05-28: canal e nome do evento ESTAVAM em MISMATCH com
         // o frontend (`Pages/Atendimento/CaixaUnificada/Index.tsx`):
@@ -327,9 +327,10 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         $eventType = $fromMe ? 'message.sent' : 'message.received';
         // Histórico: a Caixa não recarrega a cada uma das milhares de msgs do lote.
         if (! $this->historico) {
+            $canalTempoReal = \Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal::nome($this->businessId, (int) $channel->id);
             try {
                 app(\Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher::class)->publish(
-                    "omnichannel:business:{$this->businessId}",
+                    $canalTempoReal,
                     [
                         'type' => $eventType,
                         'channel_id' => $channel->id,
@@ -341,7 +342,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 );
                 Log::info('whatsapp.centrifugo.publish.success', [
                     'business_id' => $this->businessId,
-                    'channel_centrifugo' => "omnichannel:business:{$this->businessId}",
+                    'channel_centrifugo' => $canalTempoReal,
                     'conversation_id' => $convId,
                     'event_type' => $eventType,
                 ]);

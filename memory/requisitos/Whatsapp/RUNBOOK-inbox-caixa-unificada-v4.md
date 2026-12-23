@@ -187,7 +187,7 @@ Nada novo a auditar — todos os filtros novos são client-side ou config static
 ## 11. Anti-hooks
 
 - ❌ **NÃO** quebrar partial reload `only: [...]` — preservar lista exata do existing
-- ❌ **NÃO** trocar Centrifugo channel name (`omnichannel:business:{id}`)
+- ❌ **NÃO** trocar Centrifugo channel name (`omnichannel:business:{id}:channel:{canal}`)
 - ❌ **NÃO** remover polling fallback 5s (incident 2026-05-11)
 - ❌ **NÃO** quebrar atalhos `J/K/E/A/?/` (já live)
 - ❌ **NÃO** criar tabela `queues` nem `queue_members` (fora do escopo)

@@ -114,7 +114,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - Composer fica disabled em modo cliente — nota interna continua permitida.
 
 ### Real-time defense in depth (paridade com Inbox legacy)
-- **Centrifugo WSS** subscribe em `omnichannel:business:{id}`.
+- **Centrifugo WSS** subscribe em `omnichannel:business:{id}:channel:{canal}`.
 - **Polling 5s SEMPRE** em paralelo (US-WA-066 — cliente real cancelou
   contrato por msg perdida).
 - **preserveScroll + preserveState** em todos `router.reload` (anti-flash
@@ -290,7 +290,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 
 ## Automation Hooks
 
-- **Centrifugo subscribe** `omnichannel:business:{id}` no `useEffect`.
+- **Centrifugo subscribe** `omnichannel:business:{id}:channel:{canal}` no `useEffect`.
 - **Polling 5s SEMPRE** com cleanup no unmount + pausa visibilityState.
 - **Send via** `route('atendimento.inbox.send', conversationId)` —
   reusa contrato legacy (US-WA-069 + ADR 0142 notas internas).
