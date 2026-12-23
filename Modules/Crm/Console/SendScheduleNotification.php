@@ -3,6 +3,7 @@
 namespace Modules\Crm\Console;
 
 use App\Business;
+use App\Tenancy\ContextoEmpresa;
 use App\User;
 use App\Utils\NotificationUtil;
 use App\Utils\Util;
@@ -51,10 +52,15 @@ class SendScheduleNotification extends Command
      */
     public function handle()
     {
-        $schedules = Schedule::with('users', 'createdBy')
-                        ->where('allow_notification', 1)
-                        ->where('start_datetime', '>=', Carbon::now())
-                        ->get();
+        // Comando de plataforma (ADR 0453): varre os lembretes de todas as empresas de propósito.
+        // O resto do laço não lê model com escopo de empresa (User/Business, filtrados à mão).
+        $schedules = app(ContextoEmpresa::class)->comoPlataforma(
+            'crm: lembrete de acompanhamento varre todas as empresas',
+            fn () => Schedule::with('users', 'createdBy')
+                ->where('allow_notification', 1)
+                ->where('start_datetime', '>=', Carbon::now())
+                ->get()
+        );
 
         foreach ($schedules as $key => $schedule) {
             $current_datetime = Carbon::now();

@@ -70,10 +70,12 @@ import { FinMonthResumeDialog } from './_components/FinMonthResume';
 import { TituloEditSheet } from './_components/TituloEditSheet';
 // Cartão do motor de decisão (Forja) dentro do título: componente do módulo, mesmo padrão de
 // import relativo de Pages/Associacoes/Painel.tsx (não há alias para Modules/ no vite).
+import { avisoVencimento } from './_lib/aviso-vencimento';
 import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo';
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { semAprovacaoParaPagar } from './_lib/baixa-lote';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
 // Fidelidade protótipo ([W] 2026-06-29, ADR 0313) — PeriodBar (presets Dia/Semana/Mês/
 // Ano/Tudo + Personalizado) substitui os campos dd/mm crus. Frontend-only: seta data_inicio/fim.
@@ -1278,7 +1280,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         {/* Rótulo "Recebi/Paguei" (1ª pessoa + ✓) — fidelidade protótipo [W] 2026-07-06,
             eq. "marcar recebido/pago". Ação inalterada (onBaixar abre a FinBaixaSheet). */}
         {!settled ? (
-          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar}>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar} disabled={semAprovacaoParaPagar(row)}>
             <span aria-hidden>✓</span>{' '}{isIn ? 'Recebi' : 'Paguei'}
           </Button>
         ) : (
@@ -2363,11 +2365,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       ? (temNf
                           ? { tone: 'pos' as const, glyph: '✓', head: 'Nada pendente.', sub: 'Pago e com NF vinculada.' }
                           : { tone: 'warn' as const, glyph: '!', head: 'Pago, mas sem NF.', sub: 'Falta vincular o documento fiscal.' })
-                      : selected.status === 'atrasado'
-                        ? { tone: 'neg' as const, glyph: '!', head: dias != null && dias <= -1 ? `Vencida há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'dia' : 'dias'} — cobrar.` : 'Vencida — cobrar.', sub: selected.contraparte || 'Cobrança pendente.' }
-                        : selected.status === 'vencendo'
-                          ? { tone: 'warn' as const, glyph: '!', head: dias != null && dias > 0 ? `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}.` : 'Vence hoje — preparar cobrança.', sub: selected.contraparte || 'Prepare a cobrança.' }
-                          : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
+                      : selected.status === 'atrasado' || selected.status === 'vencendo'
+                        ? avisoVencimento(selected.kind, selected.status, dias, selected.contraparte)
+                        : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
                     const t = {
                       pos: { box: 'bg-success/10 ring-success/25', ic: 'bg-success text-success-foreground' },
                       warn: { box: 'bg-warning/10 ring-warning/30', ic: 'bg-warning text-warning-foreground' },
@@ -2639,6 +2639,15 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           ✗ Rejeitado — bloqueado pra pagamento
                         </span>
                       )}
+                      {selected.aprovacao_status === 'rejeitado' && (
+                        <button
+                          type="button"
+                          className="os-btn ghost ml-2"
+                          onClick={() => router.post(`/financeiro/unificado/${selected.id}/solicitar-aprovacao`, {}, { preserveScroll: true })}
+                        >
+                          Pedir aprovação de novo
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -2726,7 +2735,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     )
                   )}
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
-                    <Button onClick={() => openBaixa(selected.id)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
+                    <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
                       <span aria-hidden>✓</span>
                       <span className="ml-1">{selected.kind === 'receivable' ? 'Recebi' : 'Paguei'}</span>
                       <kbd className="fin-kbd fin-kbd-acc">R</kbd>
@@ -2916,11 +2925,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               Total saída: <b className="fin-num-neg">{brl(footerSummary.saida)}</b>
             </span>
             <span className="spacer" />
-            <span><kbd>⌘K</kbd> palette</span>
+            <span><kbd>⌘K</kbd> comandos</span>
             <span><kbd>/</kbd> buscar</span>
             <span><kbd>J</kbd>/<kbd>K</kbd> navegar</span>
-            <span><kbd>␣</kbd> dar baixa (abre a confirmação)</span>
-            <span><kbd>B</kbd> favoritar linha</span>
+            <span><kbd>␣</kbd> dar baixa</span>
+            <span><kbd>B</kbd> favoritar</span>
             <FinTroubleButton onClick={() => setTroubleOpen(true)} />
             {favs.count > 0 && (
               <span>{favs.count} favorito{favs.count === 1 ? '' : 's'} ★</span>

@@ -730,6 +730,15 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Nfse/NfseTelasRenderTest.php
 
+      # ── E2E DE RENDER + AXE — KB /kb (Index.v2) (NASCE ADVISORY) ────────────────
+      # Lote 1 da auditoria KB (2026-12-22): UC-KBV2-02/08/10/11/12/15 no navegador,
+      # com axe. Promover é flip [W].
+      - name: E2E de render + axe · KB/Index (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-kb-index
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/KB/KbIndexBrowserTest.php
+
       # ── E2E DE RENDER + AXE — Officeimpresso (6 telas) (NASCE ADVISORY) ────────────
       # Buraco medido em 2026-11-18 por `screen-coverage-map.mjs --screen Officeimpresso/<Tela>`:
       # as 6 telas com `e2e (Browser) ✗` e nenhuma com axe (auditoria do módulo 2026-11-05,
@@ -1255,6 +1264,7 @@ jobs:
           A_ARQUIVOS_INDEX: ${{ steps.e2e-arquivos-index.outcome }}
           A_SUPERADMIN_PLATAFORMA: ${{ steps.e2e-superadmin-plataforma.outcome }}
           A_NFSE: ${{ steps.e2e-nfse.outcome }}
+          A_KB_INDEX: ${{ steps.e2e-kb-index.outcome }}
           A_PG_INDEX: ${{ steps.e2e-paymentgateway-index.outcome }}
           A_PG_CNAB: ${{ steps.e2e-paymentgateway-cnab.outcome }}
           A_CRM_GESTAO: ${{ steps.e2e-crm-gestao.outcome }}
@@ -1317,6 +1327,7 @@ jobs:
           registrar "E2E de render · Arquivos/Index" "$A_ARQUIVOS_INDEX"
           registrar "E2E de render · Superadmin plataforma" "$A_SUPERADMIN_PLATAFORMA"
           registrar "E2E de render + axe · NFSe" "$A_NFSE"
+          registrar "E2E de render + axe · KB/Index" "$A_KB_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/Index" "$A_PG_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/CnabRetorno" "$A_PG_CNAB"
           registrar "E2E de comportamento + axe · Crm, telas de gestão" "$A_CRM_GESTAO"

@@ -156,3 +156,18 @@ it('reconhece US declarada em heading #### (não vira falso-positivo de órfã)'
     expect($ids)->not->toContain('US-ZZORPHCMD-001')
         ->and($ids)->toContain('US-ZZORPHCMD-099');
 });
+
+it('sem SPEC.md para ler sai FAILURE visível, não "nenhuma órfã" (mordida L5 2026-12-22)', function () {
+    // Antes: --module com nome que não existe lia zero SPEC, achava zero task do
+    // módulo e saía 0 com "Nenhuma task_id US-* órfã" — verde tendo medido nada.
+    $this->artisan('mcp:tasks:orphans', ['--module' => '__TestOrphanCmdNaoExiste'])
+        ->expectsOutputToContain('Nenhum SPEC.md lido')
+        ->assertExitCode(1);
+
+    // Controle: com o SPEC presente e nenhuma órfã, o mesmo caminho sai 0.
+    orphanWriteSpec('__TestOrphanCmd', "# SPEC\n\n### US-ZZORPHCMD-001 · No SPEC\n");
+    orphanSeed('US-ZZORPHCMD-001');
+
+    $this->artisan('mcp:tasks:orphans', ['--module' => '__TestOrphanCmd'])
+        ->assertExitCode(0);
+});

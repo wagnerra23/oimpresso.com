@@ -146,7 +146,7 @@ class NfeCockpitController extends Controller
             return null;
         }
 
-        return $this->mapRow($nota, $this->clientesDasVendas($businessId, [$nota->transaction_id])[$nota->transaction_id] ?? null);
+        return $this->mapRows(collect([$nota]))[0];
     }
 
     /**
@@ -325,12 +325,46 @@ class NfeCockpitController extends Controller
     /** @param  \Illuminate\Support\Collection<int, NfeEmissao>  $notas */
     protected function mapRows($notas): array
     {
-        $clientes = $this->clientesDasVendas(
-            (int) session('user.business_id'),
-            $notas->pluck('transaction_id')->all(),
-        );
+        $businessId = (int) session('user.business_id');
+        $clientes = $this->clientesDasVendas($businessId, $notas->pluck('transaction_id')->all());
+        $naSefaz = $this->inutilizadasNaSefaz($businessId, $notas);
 
-        return $notas->map(fn (NfeEmissao $e) => $this->mapRow($e, $clientes[$e->transaction_id] ?? null))->all();
+        return $notas->map(fn (NfeEmissao $e) => $this->mapRow(
+            $e,
+            $clientes[$e->transaction_id] ?? null,
+            in_array($e->id, $naSefaz, true),
+        ))->all();
+    }
+
+    /**
+     * Das notas `inutilizada`, os ids cujo número está numa faixa que a SEFAZ autorizou inutilizar.
+     * As outras só foram trocadas por uma nota nova na retransmissão: o `status` é o mesmo, mas o
+     * número continua em aberto na SEFAZ (`NfeService::retransmitir`). Só da empresa.
+     *
+     * @param  \Illuminate\Support\Collection<int, NfeEmissao>  $notas
+     * @return array<int, int>
+     */
+    protected function inutilizadasNaSefaz(int $businessId, $notas): array
+    {
+        $inutilizadas = $notas->where('status', 'inutilizada');
+        if ($businessId <= 0 || $inutilizadas->isEmpty()) {
+            return [];
+        }
+
+        $faixas = NfeInutilizacao::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'autorizado')
+            ->get(['modelo', 'serie', 'numero_de', 'numero_ate']);
+
+        return $inutilizadas
+            ->filter(fn (NfeEmissao $e) => $faixas->contains(
+                fn (NfeInutilizacao $f) => (int) $f->modelo === (int) $e->modelo
+                    && (int) $f->serie === (int) $e->serie
+                    && (int) $e->numero >= $f->numero_de
+                    && (int) $e->numero <= $f->numero_ate,
+            ))
+            ->pluck('id')
+            ->all();
     }
 
     /**
@@ -339,7 +373,7 @@ class NfeCockpitController extends Controller
      * popular via metadata->dest_name quando emissor preencher; fallback "—".
      * Próximo PR junta com transactions/contacts pra nome+CNPJ corretos.
      */
-    protected function mapRow(NfeEmissao $e, ?object $cliente = null): array
+    protected function mapRow(NfeEmissao $e, ?object $cliente = null, bool $inutilizadaNaSefaz = false): array
     {
         $metadata = $e->metadata ?? [];
 
@@ -368,6 +402,8 @@ class NfeCockpitController extends Controller
             'uf'             => $metadata['dest_uf'] ?? (preg_match('/^[A-Z]{2}$/', $ufCliente) ? $ufCliente : null),
             'items'          => $metadata['items_count'] ?? null,
             'cancelavel'     => $this->isCancelavel($e),
+            // Só vale para a `inutilizada`: false = trocada por outra nota, número em aberto na SEFAZ.
+            'inutilizadaNaSefaz' => $e->status === 'inutilizada' ? $inutilizadaNaSefaz : null,
         ];
     }
 

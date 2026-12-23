@@ -798,7 +798,7 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         <KpiHero l="Clientes ativos" v={kpis.ativos} s={kpiOn.ativos ? "filtro ligado — clique pra desligar" : "com OS aberta"} icon={I.users} tone="primary" onClick={kpiFiltro("ativos")} on={kpiOn.ativos}/>
         <KpiHero l="VIPs" v={kpis.vips} s={kpiOn.vips ? "filtro ligado" : "prioridade total"} icon={I.starFill} tone="amber" onClick={kpiFiltro("vips")} on={kpiOn.vips}/>
         <KpiHero l="Com saldo" v={kpis.comSaldo} aside={kpis.saldoTotal > 0 ? fmtBRLshort(kpis.saldoTotal) : null} s={kpiOn.saldo ? "filtro ligado" : "inadimplência"} icon={I.cash} tone="rose" onClick={kpiFiltro("saldo")} on={kpiOn.saldo}/>
-        <KpiHero l="Sem compra 90d" v={kpis.sem90d} s={kpiOn.sem90 ? "filtro ligado" : "risco churn"} icon={I.clock} tone="emerald" onClick={kpiFiltro("sem90")} on={kpiOn.sem90}/>
+        <KpiHero l="Sem compra 90d" v={kpis.sem90d} s={kpiOn.sem90 ? "filtro ligado" : "risco de perder"} icon={I.clock} tone="emerald" onClick={kpiFiltro("sem90")} on={kpiOn.sem90}/>
         <KpiHero l="Novos este mês" v={kpis.novos} s={kpiOn.novos ? "filtro ligado" : "desde dia 1"} icon={I.user} tone="violet" onClick={kpiFiltro("novos")} on={kpiOn.novos}/>
         <KpiHero l="Faturamento" v={fmtBRLshort(kpis.faturamento)} s={<>hoje · <span className="cli-kpihero-delta">+12%</span> vs ontem</>} icon={I.chart} dark/>
       </div>

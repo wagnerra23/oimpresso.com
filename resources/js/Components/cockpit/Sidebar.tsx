@@ -174,16 +174,14 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   hoje: Home,
   agenda: Calendar,
   equipe: UsersRound,
-  // Plataforma (PR U2): o hub do superadmin, só agregados.
-  plataforma: Globe,
-  // Telas do Superadmin como itens da PLATAFORMA ([W] 2026-12-22): os mesmos ícones das abas.
-  assinaturas: Receipt,
-  pacotes: Package,
-  'usuário 360°': UserCog,
-  comunicador: MessageCircle,
+  // Itens da PLATAFORMA ([W] 2026-12-22).
+  chamados: LifeBuoy,
   'módulos': Wrench,
   backup: Archive,
   cms: LayoutGrid,
+  site: LayoutGrid,
+  'associações e clínicas': HeartHandshake,
+  'manutenção': Wrench,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -456,8 +454,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             // pra futuros DataControllers que ainda declarem com esse label.
             'Superadmin'],
     // Protótipo `data.jsx`, grupo SISTEMA ([W] 2026-11-04 "alinha o app").
-    ordem: ['Auditoria', 'Fluxos e regras', 'Voz do Cliente', 'Usuários', 'Preferências',
-            'Configurações', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
+    ordem: ['Auditoria', 'Fluxos e regras', 'Chamados', 'Usuários', 'Preferências',
+            'Configurações', 'Conectar meu Claude', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
   },
   {
     key: 'plataforma',
@@ -483,14 +481,12 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // [W] 2026-11-04: Suporte (vinha de SISTEMA) e Super Admin (/superadmin, antes
     // só por URL) entram aqui. Os dois declaram `group => 'plataforma'` no backend;
     // os labels abaixo são o fallback se algum dia vierem sem `group`.
-    // PR U2: "Plataforma" (hub do superadmin: Painel · Clientes · Indicações · Leis e mapa ·
-    // Acessos · Suporte, só agregados) abre o grupo.
-    items: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
-    // [W] 2026-12-22: o submenu "Super Admin" saiu; as telas dele são itens do grupo, com
-    // "Visão geral" em primeiro, na ordem das abas do módulo (ver `abrirSuperadmin`).
-    ordem: ['Visão geral', 'Clientes', 'Assinaturas', 'Pacotes', 'Usuário 360°', 'Comunicador',
-            'Configurações', 'Módulos', 'Backup', 'CMS', 'Conector', 'Office Impresso',
-            'Forja', 'Plataforma', 'Suporte'],
+    // [W] 2026-12-22: a Forja saiu, virou as abas de Chamados (ADR 0507).
+    items: ['Suporte', 'Super Admin'],
+    // [W] 2026-12-22: 7 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
+    // item são abas dentro dele (ver `abrirSuperadmin`).
+    ordem: ['Visão geral', 'Clientes', 'Chamados', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção',
+            'Suporte', 'Super Admin'],
   },
 ];
 
@@ -833,7 +829,8 @@ function SidebarMenuItem({
   // Ghosts (sub-telas) — ADR UI-0028: o protótipo os põe no SIDEBAR sob o item
   // ATIVO, com teto de 5 + "⋯ mais N", e usa o total como contador no slot.
   const ghosts = item.ghosts ?? [];
-  const ativo = rotaAtiva(item.href) && (irmaoMaisEspecifico === undefined || irmaoMaisEspecifico === item.href);
+  const enderecos = [item.href, ...(item.rotas ?? [])];
+  const ativo = enderecos.some(rotaAtiva) && (irmaoMaisEspecifico === undefined || enderecos.includes(irmaoMaisEspecifico));
   // Um único `aria-current="page"` por página: se a tela aberta é uma sub-tela
   // (ghost), é ela que carrega a marca — não o item pai, que só casa por prefixo.
   const hasChildren = !!item.children?.length;
@@ -870,6 +867,10 @@ function SidebarMenuItem({
   // Ghost com o mesmo href de um filho: a marca fica no filho, nunca nos dois.
   const marcaNoFilho = hasChildren && item.children!.some((c) => c.href === ghostMarcado);
   const [isOpen, setIsOpen] = useState(filhoAtivo);
+  // O menu não remonta mais a cada tela (UC-SHELL-10): chegar num filho também abre.
+  useEffect(() => {
+    if (filhoAtivo) setIsOpen(true);
+  }, [filhoAtivo]);
   // Contador do item com filhos: filhos E ghosts, uma vez por tela. Contar só os filhos
   // mostrava "6" no Super Admin com 15 linhas abertas ([W] 2026-12-22).
   const filhos = item.children ?? [];
@@ -972,6 +973,7 @@ function SidebarMenuItem({
       >
         <Icon size={16} strokeWidth={1.6} className="ic" />
         <span className="label">{item.label}</span>
+        {!!item.pendentes && <span className="badge" title="Esperando triagem">{item.pendentes}</span>}
         <ItemEnd atalho={atalho} telas={ghosts.length} />
       </a>
       {linhasGhost(ativo)}
@@ -1346,7 +1348,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
           // usuário depois do 1º clique (o localStorage vence o default).
           defaultOpen={g.key !== 'plataforma'}
           temAtivo={(groupedItems[g.key] ?? []).some(
-            (it) => rotaAtiva(it.href)
+            (it) => [it.href, ...(it.rotas ?? [])].some(rotaAtiva)
             || (it.ghosts ?? []).some((gh) => rotaAtiva(gh.href))
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
           )}
@@ -1356,7 +1358,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
               key={`${item.label}-${idx}`}
               item={item}
               atalhosUsaveis={atalhosUsaveis}
-              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.flatMap((i) => [i.href, ...(i.rotas ?? [])]))}
             />
           ))}
         </SidebarGroup>
@@ -1512,7 +1514,7 @@ function SidebarMenuRail({
         // `.active` quando a tela atual está no grupo — mesmo detector
         // (`rotaAtiva`, item ou ghost) que abre o grupo no modo expandido.
         const temAtivo = (groupedItems[g.key] ?? []).some(
-          (it) => rotaAtiva(it.href)
+          (it) => [it.href, ...(it.rotas ?? [])].some(rotaAtiva)
             || (it.ghosts ?? []).some((gh) => rotaAtiva(gh.href))
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
         );
@@ -1555,7 +1557,7 @@ function SidebarMenuRail({
                 <SidebarMenuItem
                   item={item}
                   atalhosUsaveis={atalhosUsaveis}
-                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.flatMap((i) => [i.href, ...(i.rotas ?? [])]))}
                 />
               </div>
             ))}
@@ -2229,7 +2231,12 @@ export function SidebarFooter({
   return (
     <div className="sb-user-wrap" data-contract="sb-rodape">
       {/* User dropdown — agora inclui Superadmin entre Meu perfil e Disponível */}
-      <div className="sb-user" style={{ position: 'relative' }}>
+      <div
+        className="sb-user"
+        style={{ position: 'relative' }}
+        // Escolheu uma tela: o menu da conta fecha (antes a recarga da página fechava).
+        onClick={(e) => { if ((e.target as Element).closest('a[href]')) setOpenUser(false); }}
+      >
         <SidebarUserMenu
           open={openUser}
           onClose={() => setOpenUser(false)}

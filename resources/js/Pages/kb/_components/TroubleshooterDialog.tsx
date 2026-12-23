@@ -31,7 +31,8 @@ import { cn } from '@/Lib/utils';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  troubleshooters: MockTroubleshooter[];
+  /** `undefined` = ainda carregando (prop adiada do controller). */
+  troubleshooters: MockTroubleshooter[] | undefined;
   onPickByRef: (ref: string) => void;
   onAskAI?: () => void;
   /** TODO[CL]: passar callback de criar novo troubleshoot quando ONDA 3 entregar editor */
@@ -66,7 +67,7 @@ export default function TroubleshooterDialog({
   }, [open]);
 
   const active = activeId
-    ? troubleshooters.find((t) => t.id === activeId)
+    ? troubleshooters?.find((t) => t.id === activeId)
     : null;
 
   const backToList = () => {
@@ -103,10 +104,14 @@ export default function TroubleshooterDialog({
           <ListView
             troubleshooters={troubleshooters}
             onPick={setActiveId}
-            onAskAI={() => {
-              onOpenChange(false);
-              onAskAI?.();
-            }}
+            onAskAI={
+              onAskAI
+                ? () => {
+                    onOpenChange(false);
+                    onAskAI();
+                  }
+                : undefined
+            }
           />
         ) : (
           <WizardView
@@ -131,7 +136,7 @@ function ListView({
   onPick,
   onAskAI,
 }: {
-  troubleshooters: MockTroubleshooter[];
+  troubleshooters: MockTroubleshooter[] | undefined;
   onPick: (id: number) => void;
   onAskAI?: () => void;
 }) {
@@ -149,9 +154,13 @@ function ListView({
         </DialogDescription>
       </DialogHeader>
       <div className="max-h-[60vh] overflow-y-auto px-4 py-3 space-y-2">
-        {troubleshooters.length === 0 ? (
+        {troubleshooters === undefined ? (
+          <p className="text-[12.5px] text-muted-foreground text-center py-8" role="status">
+            Carregando…
+          </p>
+        ) : troubleshooters.length === 0 ? (
           <p className="text-[12.5px] text-muted-foreground italic text-center py-8">
-            Nenhum troubleshooter publicado.
+            Esta empresa ainda não tem troubleshooter publicado.
           </p>
         ) : (
           troubleshooters.map((t) => (

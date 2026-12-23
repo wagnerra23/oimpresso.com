@@ -223,6 +223,33 @@ describe('UC-VREM-07 — etiquetas de um lote gravado', function () {
         expect($r->json('message'))->toContain('revertida');
     });
 
+    it('UC-VREM-07 — o histórico traz quantas peças a reversão deixou de fora', function () {
+        $conflitos = function (): int {
+            $n = null;
+            // `function` com `use (&$n)` nos três níveis: `fn` copiaria o valor e a leitura se perderia.
+            ($this->como)($this->editor, $this->biz->id)->get('/vestuario/remarcacao')->assertOk()
+                ->assertInertia(function (Assert $p) use (&$n) {
+                    $p->component('Vestuario/Remarcacao/Index', false)->loadDeferredProps(function (Assert $r) use (&$n) {
+                        $r->where('lotes', function ($l) use (&$n) {
+                            $n = (int) collect($l)->firstWhere('id', $this->lote)['conflitos'];
+
+                            return true;
+                        });
+                    });
+                });
+
+            return $n;
+        };
+        expect($conflitos())->toBe(0);
+
+        // Preço mexido depois da remarcação: a reversão deixa a peça como está.
+        DB::table('variations')->where('id', $this->var)->update(['sell_price_inc_tax' => 80.00]);
+        ($this->como)($this->editor, $this->biz->id)->postJson("/vestuario/remarcacao/{$this->lote}/reverter")->assertOk();
+
+        expect($conflitos())->toBe(1);
+        expect((float) DB::table('variations')->where('id', $this->var)->value('sell_price_inc_tax'))->toBe(80.0);
+    });
+
     it('UC-VREM-07 — peça mexida depois sai com o preço de hoje, não o da remarcação', function () {
         DB::table('variations')->where('id', $this->var)->update(['sell_price_inc_tax' => 80.00]);
 
