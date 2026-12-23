@@ -10,6 +10,8 @@ gerado_por: "[C] — Fase 1 read-only (aplicar-prototipo), por grep real nos doi
 
 # Gap — Oficina Auto · workspace de OS (`Board.tsx`) × `oficina-page.jsx` (mockup Cowork)
 
+> **2026-12-22 — comparação de antes do redesenho.** O protótipo foi redesenhado ([PR #13268](https://github.com/wagnerra23/oimpresso.com/pull/13268)) e as linhas citadas abaixo são do arquivo antigo. As linhas atuais do protótipo estão no `.map.json` desta tela.
+
 > **Read-only.** Fase 1 da skill `aplicar-prototipo`. Este é o **par correto** para `oficina-page.jsx`:
 > a âncora é computada do charter (`resources/js/Pages/OficinaAuto/ServiceOrders/Board.charter.md:5`
 > `visual_source: oficina-page.jsx`; `node scripts/design/ancora.mjs OficinaAuto/ServiceOrders/Board --staging prototipo-ui/cowork`

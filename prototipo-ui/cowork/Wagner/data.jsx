@@ -182,7 +182,11 @@ const MENU = [
     // [W] 2026-12-21 revisão de usabilidade: tudo que é OS no mesmo grupo. Oficina Auto (OS de
     // veículo) saiu de COMERCIAL; Fabricação (receita/ficha técnica e ordem de produção) saiu de CADASTRO.
     { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
-      { id: "oficina-os", icon: "orders", label: "Nova OS" },
+      { id: "ofi-ordens",     icon: "orders", label: "Ordens de serviço" },
+      { id: "ofi-aprovacoes", icon: "check",  label: "Aprovações" },
+      { id: "ofi-agenda",     icon: "clock",  label: "Agenda" },
+      { id: "ofi-veiculos",   icon: "car",    label: "Veículos" },
+      { id: "ofi-revisoes",   icon: "wrench", label: "Revisões" },
     ]},
     // Comunicação Visual (Modules/ComunicacaoVisual · group 'producao' no vivo, order 55)
     { id: "cv",     icon: "print",  label: "Comunicação Visual" },
