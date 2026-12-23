@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\CmsController;
-use App\Http\Controllers\CmsPageController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,5 +38,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     Route::match(['get', 'post'], 'install/update', [\Modules\Cms\Http\Controllers\InstallController::class, 'update']);
 
     Route::resource('cms-page', \Modules\Cms\Http\Controllers\CmsPageController::class)->except(['show']);
-    Route::resource('site-details', \Modules\Cms\Http\Controllers\SettingsController::class);
+    // A tela é uma só: abre em index e salva em store. As outras ações do resource não têm tela.
+    Route::resource('site-details', \Modules\Cms\Http\Controllers\SettingsController::class)->only(['index', 'store']);
 });
