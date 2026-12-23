@@ -5,8 +5,10 @@ irmaos: Editor.charter.md (lei) · Editor.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: o editor abre e grava conteúdo de planilha compartilhada entre usuário, função e tarefa; quem abre e quem grava é Tier 0.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): o comentário do topo e a origem do Luckysheet mudaram, sem mudar o que os casos pedem. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 

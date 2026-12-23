@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista junta planilhas criadas e recebidas por compartilhamento; o compartilhamento cruza usuário, função e tarefa, então o escopo de tenant é Tier 0.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): só o comentário do topo da tela mudou. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
