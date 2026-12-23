@@ -29,26 +29,12 @@ class DataController extends Controller
         ];
     }
 
-    public function user_permissions()
-    {
-        return [
-            [
-                'value'   => 'governance.dashboard.view',
-                'label'   => 'Ver painel de Governança',
-                'default' => false,
-            ],
-            [
-                'value'   => 'governance.policies.edit',
-                'label'   => 'Editar policies (mcp_governance_rules)',
-                'default' => false,
-            ],
-            [
-                'value'   => 'governance.audit.view',
-                'label'   => 'Ver audit log',
-                'default' => false,
-            ],
-        ];
-    }
+    // Sem `user_permissions()` de propósito (ADR 0508, decisão [W] 2026-12-22): o Governance
+    // é só da plataforma, então `governance.dashboard.view`, `governance.policies.edit` e
+    // `governance.audit.view` não são oferecidas no editor de papéis da empresa. O que sai
+    // daqui sai do catálogo aceito: `RoleController@__somenteDoCatalogo` descarta o slug até
+    // de POST forjado, e `__preservaNaoOfertadas` mantém quem já tem. Conceder é ato da
+    // plataforma. A lista vive em `AuthServiceProvider::permissoesDePlataforma()`.
 
     public function modifyAdminMenu()
     {

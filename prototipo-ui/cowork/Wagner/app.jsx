@@ -141,7 +141,7 @@ const MIGRATION_INFO = {
 
   // ─────── INTEGRAÇÕES ───────
   connector: { phase: 1, status: "later", blade: "Modules/Connector/Resources/views/", routes: ["/connector"], priority: "Integração", desc: "Connector UltimatePOS: integrações via API, webhooks, importers.", actions: ["Tokens API", "Webhooks", "Importers"] },
-  woocommerce: { phase: 1, status: "later", blade: "Modules/Woocommerce/Resources/views/", routes: ["/woocommerce"], priority: "Integração", desc: "Sincronização WooCommerce: produtos, estoque, pedidos.", actions: ["Sync produtos", "Pedidos", "Logs"] },
+  woocommerce: { phase: 1, status: "done", blade: "—", routes: ["/woocommerce"], priority: "Integração", desc: "Já migrado para React: painel de sincronização, configurações da API e log (Modules/Woocommerce).", actions: ["Sincronizar", "Configuração", "Log"] },
   teammcp: { phase: 1, status: "later", blade: "Modules/TeamMcp/Resources/views/", routes: ["/team-mcp"], priority: "Experimental", desc: "Team MCP: expor o ERP via Model Context Protocol para agentes (Claude Desktop, Cursor). Ver ADR 0035.", actions: ["Tokens MCP", "Recursos", "Logs"] },
   srs: { phase: 1, status: "later", blade: "Modules/SRS/Resources/views/", routes: ["/srs"], priority: "Interno", desc: "SRS — Software Requirement Specifications. Documentação interna de requisitos.", actions: ["Specs", "Versões"] },
 
@@ -724,6 +724,9 @@ function App() {
     "repDensidade": "confortável",
     "repEstado": "dados",
     "repPapel": "administrador",
+    "kbEstado": "dados",
+    "kbPapel": "editor",
+    "kbSalvar": "ok",
     "patEstado": "dados",
     "patToque": "mouse",
     "toque": "mouse",
@@ -866,6 +869,7 @@ function App() {
     "fin-receber":    [{ label: "Link de pagamento", route: "fin-link-pagar" }, { label: "Portal do cliente", route: "fin-portal-cliente" }],
     "venda-cotacoes": [{ label: "Aprovação do orçamento", route: "venda-aprovacao-publica" }],
     "oficinaauto":    [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
+    "ofi-aprovacoes": [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
     "oficina-os":     [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
     // [W] 2026-12-21: "Portal Consulta OS" saiu do menu de Vendas (é a página pública do link da OS).
     "repair":         [{ label: "Consulta da OS pelo cliente", route: "portalos" }],
@@ -877,6 +881,8 @@ function App() {
   if (route === "oficina-aprovacao-publica") content = <window.OficinaAprovacaoPublica />;else
   // Cards novos da Nova compra/edição/detalhe (proposta de forma antes do cutover das Blades).
   if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
+  // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
+  if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
@@ -894,6 +900,7 @@ function App() {
   if (route === "exportar-dados") content = <window.ExportarDadosPage />;else
   if (route === "atendimento-canais") content = <window.CanaisPage />;else
   if (route === "backup") content = <window.BackupPage destino={tweaks.bkpDestino} estado={tweaks.bkpEstado} permissao={tweaks.bkpPermissao} />;else
+  if (route === "conectar-claude") content = <window.ConectarClaudePage />;else
   if (route === "modulos") content = <window.ModulosPage />;else
   if (route === "os") content = <window.OsListPage />;else
   if (route === "clientes") content = <window.CliListPage />;else
@@ -943,7 +950,7 @@ function App() {
   if (route === "cmp-grade") content = <window.ComprasGradeMatrixPage />;else
   if (typeof route === "string" && route.indexOf("cmp-") === 0) content = <window.ComprasExtrasPage view={route} />;else
   if (typeof route === "string" && ["fin-receber", "fin-pagar", "fin-despesas", "fin-categorias", "fin-bancos", "fin-extrato"].indexOf(route) >= 0) content = <window.FinanceiroLegadoPage view={route} />;else
-  if (route === "woocommerce") content = <window.WooCommercePage />;else
+  if (route === "woocommerce") content = <window.WooCommercePage estado={tweaks.wooEstado || "dados"} papel={tweaks.wooPapel || "admin"} pacote={tweaks.wooPacote !== false} />;else
   if (route === "cfg-mesas" || route === "cfg-atendentes") content = <window.RestauranteExtrasPage view={route} />;else
   if (route === "cfg-reservas" || route === "cfg-cozinha" || route === "cfg-pedidos-rest") content = <window.RestauranteOperacaoPage view={route} />;else
   if (route === "estoque" || (typeof route === "string" && route.indexOf("est-") === 0)) content = <window.EstoquePage view={route} papel={tweaks.estPapel} dense={tweaks.estDensidade === "compacto"} lote={tweaks.estLote} />;else
@@ -955,8 +962,7 @@ function App() {
   if (route === "hrm" || (typeof route === "string" && route.indexOf("hrm-") === 0)) content = <window.HrmPage view={route} />;else
   if (route === "essenciais" || (typeof route === "string" && route.indexOf("ess-") === 0)) content = <window.EssenciaisPage view={route} />;else
   if (typeof route === "string" && route.indexOf("cfg-") === 0) content = <window.ConfiguracoesPage view={route} />;else
-  if (route === "oficinaauto") content = <window.OficinaPage />;else
-  if (route === "oficina-os") content = <window.OficinaOSPage />;else
+  if (route === "oficinaauto" || route === "oficina-os" || (typeof route === "string" && route.indexOf("ofi-") === 0)) content = <window.OficinaPage view={route} />;else
   if (route === "crm-ficha") content = <window.CrmFicha />;else
   if ((route === "crm-portal" || route.indexOf("crm-portal-") === 0) && window.CrmPortalPage) content = <window.CrmPortalPage key={route} view={route.slice(11) || "painel"} />;else
   if ((route === "crm" || route.indexOf("crm-") === 0) && window.CrmBladePage) {
@@ -966,12 +972,13 @@ function App() {
   }else
   if (route === "inbox") content = <window.InboxPage />;else
   if (route === "equipe") content = <window.EquipePage />;else
-  if (route === "kb") content = <window.KBPage />;else
+  if (route === "kb") content = <window.KBPage estado={tweaks.kbEstado} papel={tweaks.kbPapel} salvar={tweaks.kbSalvar} />;else
   if (route === "documentacao") content = <window.DocumentacaoPage />;else
   if (route === "fluxos") content = <window.FluxosPage />;else
   if (route === "entregas") content = <window.EntregasPage />;else
   if (route === "planilhas") content = <window.PlanilhasPage view="lista" />;else
   if (route === "planilha-nova") content = <window.PlanilhasPage view="nova" />;else
+  if (route === "planilhas-editor") content = <window.PlanilhasPage view="nova" />;else
   if (route === "programa-doc") content = <window.ProgramaDocPage />;else
   if (route === "documentacao-casos") content = window.CasosPorTelaPage ? <window.CasosPorTelaPage /> : <ModuleStub routeId={route} />;else
   if (route === "site") content = <window.CmsPage view="paginas" />;else
@@ -997,6 +1004,7 @@ function App() {
   if (route === "sa-pacotes") content = <window.SuperadminPage view="pacotes" />;else
   if (route === "sa-comunicador") content = <window.SuperadminPage view="comunicador" />;else
   if (route === "sa-config") content = <window.SuperadminPage view="config" />;else
+  if (route === "sa-conexoes-ia") content = <window.ConexoesIaPage />;else
   if (route === "sa-usuarios") content = <window.SuperadminUsuariosPage />;
   // Office Impresso (licenciamento desktop Delphi) — espelha topnav.php do módulo
   else if (route === "officeimpresso") content = <window.OfficeimpressoPage view="empresas" />;else
@@ -1055,7 +1063,7 @@ function App() {
       {(isMobile || sbMode !== "hidden") &&
       <Sidebar
         company={company} onCompany={setCompany}
-        activeRoute={route} onSelectRoute={handleSelectRoute}
+        activeRoute={{ "oficina-os": "ofi-ordens", "ofi-nova-os": "ofi-ordens", "ofi-veiculo": "ofi-veiculos", "ofi-veiculo-form": "ofi-veiculos" }[route] || route} onSelectRoute={handleSelectRoute}
         mode={isMobile ? "expanded" : sbMode} onModeChange={escolherModo}
         papel={tweaks.sbPapel} showGhosts={tweaks.sbGhosts} />
       }
@@ -1289,6 +1297,15 @@ function App() {
           <TweakToggle label="Hard-block de permissão (D-1)" value={tweaks.vstHardBlock} onChange={(v) => setTweak("vstHardBlock", v)} />
         </>}
 
+        {route === "woocommerce" && <>
+          <TweakSection label="WooCommerce" />
+          <TweakSelect label="Estado da integração" value={tweaks.wooEstado || "dados"}
+            options={["dados", "vazio", "carregando", "erro-conexao", "credencial", "webhook-falhou"]} onChange={(v) => setTweak("wooEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.wooPapel || "admin"}
+            options={["admin", "operador", "sem-acesso"]} onChange={(v) => setTweak("wooPapel", v)} />
+          <TweakToggle label="Módulo no plano da empresa" value={tweaks.wooPacote !== false} onChange={(v) => setTweak("wooPacote", v)} />
+        </>}
+
         {route === "catalogo-qr" && <>
           <TweakSection label="Catálogo QR" />
           <TweakRadio label="Densidade da tela" value={tweaks.cqrDensidade}
@@ -1335,6 +1352,25 @@ function App() {
             value={tweaks.bkpPermissao}
             options={["total", "leitura"]}
             onChange={(v) => setTweak("bkpPermissao", v)} />
+        </>}
+
+        {route === "kb" && <>
+          <TweakSection label="Base de conhecimento" />
+          <TweakSelect
+            label="Estado dos dados"
+            value={tweaks.kbEstado}
+            options={["dados", "vazio", "carregando", "erro", "conflito", "longo"]}
+            onChange={(v) => setTweak("kbEstado", v)} />
+          <TweakRadio
+            label="Papel simulado"
+            value={tweaks.kbPapel}
+            options={["editor", "leitor"]}
+            onChange={(v) => setTweak("kbPapel", v)} />
+          <TweakRadio
+            label="Salvar"
+            value={tweaks.kbSalvar}
+            options={["ok", "falha"]}
+            onChange={(v) => setTweak("kbSalvar", v)} />
         </>}
 
         <TweakSection label="Sistema" />

@@ -4,6 +4,7 @@ namespace Modules\Woocommerce\Http\Controllers;
 
 use App\Business;
 use App\Transaction;
+use App\User;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -50,19 +51,10 @@ class WoocommerceWebhookController extends Controller
     {
         try {
             $payload = $request->getContent();
-            $business = Business::findOrFail($business_id);
+            $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_oc_secret', 'order.created');
 
-            $is_valid_request = $this->isValidWebhookRequest($request, $business->woocommerce_wh_oc_secret);
-
-            if (! $is_valid_request) {
-                // D7 LGPD — assinatura HMAC inválida; logamos só metadado (sem payload PII).
-                \Log::emergency('Woocommerce webhook signature mismatch', [
-                    'business_id' => $business_id,
-                    'event'       => 'order.created',
-                    'payload_size' => strlen($payload),
-                ]);
-            } else {
-                $user_id = $business->owner->id;
+            if ($business !== null) {
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -115,19 +107,11 @@ class WoocommerceWebhookController extends Controller
     public function orderUpdated(Request $request, $business_id)
     {
         try {
-            $business = Business::findOrFail($business_id);
             $payload = $request->getContent();
+            $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_ou_secret', 'order.updated');
 
-            $is_valid_request = $this->isValidWebhookRequest($request, $business->woocommerce_wh_ou_secret);
-
-            if (! $is_valid_request) {
-                \Log::emergency('Woocommerce webhook signature mismatch', [
-                    'business_id'  => $business_id,
-                    'event'        => 'order.updated',
-                    'payload_size' => strlen($payload),
-                ]);
-            } else {
-                $user_id = $business->owner->id;
+            if ($business !== null) {
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -184,19 +168,11 @@ class WoocommerceWebhookController extends Controller
     public function orderDeleted(Request $request, $business_id)
     {
         try {
-            $business = Business::findOrFail($business_id);
             $payload = $request->getContent();
+            $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_od_secret', 'order.deleted');
 
-            $is_valid_request = $this->isValidWebhookRequest($request, $business->woocommerce_wh_od_secret);
-
-            if (! $is_valid_request) {
-                \Log::emergency('Woocommerce webhook signature mismatch', [
-                    'business_id'  => $business_id,
-                    'event'        => 'order.deleted',
-                    'payload_size' => strlen($payload),
-                ]);
-            } else {
-                $user_id = $business->owner->id;
+            if ($business !== null) {
+                $user_id = User::findOrFail($business->owner_id)->id;
                 //$woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
 
                 $order_data = json_decode($payload);
@@ -266,19 +242,11 @@ class WoocommerceWebhookController extends Controller
     public function orderRestored(Request $request, $business_id)
     {
         try {
-            $business = Business::findOrFail($business_id);
             $payload = $request->getContent();
+            $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_or_secret', 'order.restored');
 
-            $is_valid_request = $this->isValidWebhookRequest($request, $business->woocommerce_wh_or_secret);
-
-            if (! $is_valid_request) {
-                \Log::emergency('Woocommerce webhook signature mismatch', [
-                    'business_id'  => $business_id,
-                    'event'        => 'order.restored',
-                    'payload_size' => strlen($payload),
-                ]);
-            } else {
-                $user_id = $business->owner->id;
+            if ($business !== null) {
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -339,17 +307,58 @@ class WoocommerceWebhookController extends Controller
         }
     }
 
-    private function isValidWebhookRequest($request, $secret)
+    /**
+     * Devolve a empresa só quando ela pode receber este webhook; senão null.
+     *
+     * Três condições, todas obrigatórias (lote 0.2 da auditoria 2026-12-22):
+     *   1. a empresa existe;
+     *   2. tem o pacote `woocommerce_module` (o mesmo gate do EnviarEstoqueWooJob);
+     *   3. a assinatura confere com um segredo NÃO vazio (HMAC de chave vazia qualquer um calcula).
+     *
+     * Quem chama responde igual nos três casos de recusa, para a rota pública não servir para
+     * descobrir quais ids de empresa existem ou têm o módulo.
+     */
+    private function empresaQueAceitaOWebhook(Request $request, $business_id, string $colunaSegredo, string $evento): ?Business
     {
-        $signature = $request->header('x-wc-webhook-signature');
+        $business = Business::find($business_id);
 
-        $payload = $request->getContent();
-        $calculated_hmac = base64_encode(hash_hmac('sha256', $payload, $secret, true));
-
-        if ($signature != $calculated_hmac) {
-            return false;
-        } else {
-            return true;
+        // Nao e fallback silencioso: toda recusa cai no Log::emergency logo abaixo.
+        $motivo = null;
+        if ($business === null) {
+            $motivo = 'empresa';
+        } elseif (! $this->moduleUtil->hasThePermissionInSubscription($business->id, 'woocommerce_module', 'superadmin_package')) {
+            $motivo = 'pacote';
+        } elseif (! $this->isValidWebhookRequest($request, $business->{$colunaSegredo})) {
+            $motivo = 'assinatura';
         }
+
+        if ($motivo !== null) {
+            // D7 LGPD — só metadado, nunca o payload (tem dado do cliente final).
+            \Log::emergency('Woocommerce webhook recusado', [
+                'business_id'  => $business_id,
+                'event'        => $evento,
+                'motivo'       => $motivo,
+                'payload_size' => strlen($request->getContent()),
+            ]);
+
+            return null;
+        }
+
+        return $business;
+    }
+
+    private function isValidWebhookRequest($request, $secret): bool
+    {
+        $secret = (string) $secret;
+        $signature = (string) $request->header('x-wc-webhook-signature');
+
+        // Segredo vazio = assinatura forjável por qualquer pessoa: recusa sempre.
+        if (trim($secret) === '' || $signature === '') {
+            return false;
+        }
+
+        $calculated_hmac = base64_encode(hash_hmac('sha256', $request->getContent(), $secret, true));
+
+        return hash_equals($calculated_hmac, $signature);
     }
 }

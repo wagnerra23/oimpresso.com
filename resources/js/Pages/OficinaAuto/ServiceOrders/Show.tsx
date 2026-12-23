@@ -4,7 +4,7 @@
 // via Sheet 480px lateral. Depende do backend PR #1624 (ServiceOrderItemController).
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-show.md
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { Wrench, ArrowLeft, Edit, Package, Printer, Fuel } from 'lucide-react';
@@ -146,7 +146,7 @@ export default function ServiceOrdersShow({ order, cobranca }: Props) {
   );
 
   return (
-    <AppShellV2>
+    <>
       <Head title={`OS #${order.id} · Oficina Auto`} />
       <div className="px-4 py-6 max-w-4xl mx-auto">
         <PageHeader
@@ -415,6 +415,9 @@ export default function ServiceOrdersShow({ order, cobranca }: Props) {
           onFechar={() => setItemAExcluir(null)}
         />
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ServiceOrdersShow.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

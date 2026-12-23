@@ -15,7 +15,7 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { FileText, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
 import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
@@ -127,7 +127,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
   };
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · NFS-e" />
 
       <FxShell
@@ -311,6 +311,9 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
         </Deferred>
       </FxShell>
       <NFSeDrawer nota={aberta ? paraDrawer(aberta) : null} onClose={() => setAberta(null)} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Nfse.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

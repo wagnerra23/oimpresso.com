@@ -14,7 +14,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { PageProps } from '@inertiajs/core';
 import { AlertTriangle, Archive, CheckCircle2, FileText, KeyRound, Loader2, Lock, Mail, PlugZap, Shield, Upload, XCircle } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import FxShell from './_components/FxShell';
@@ -469,7 +469,7 @@ export default function Config({
     : `Sem certificado A1 ativo · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · Certificado & Configuração" />
 
       <FxShell
@@ -1313,6 +1313,9 @@ export default function Config({
           </section>
         )}
       </FxShell>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Config.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

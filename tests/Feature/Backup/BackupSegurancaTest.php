@@ -6,9 +6,12 @@ declare(strict_types=1);
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -89,9 +92,29 @@ test('UC-BKP-07 · as quatro rotas devolvem 403 sem a permissao backup', functio
     $this->actingAs($this->semPermissao);
 
     $this->get('/backup')->assertForbidden();
-    $this->get('/backup/create')->assertForbidden();
+    $this->post('/backup')->assertForbidden();
     $this->get('/backup/download/2026-08-19-03-00-04.zip')->assertForbidden();
-    $this->get('/backup/2026-08-19-03-00-04.zip/delete')->assertForbidden();
+    $this->delete('/backup/2026-08-19-03-00-04.zip')->assertForbidden();
+});
+
+test('UC-BKP-07 · o administrador da empresa nao entra: o zip tem os dados de todas', function () {
+    $papel = Role::firstOrCreate(['name' => 'Admin#'.$this->biz->id, 'business_id' => $this->biz->id, 'guard_name' => 'web']);
+    $this->semPermissao->assignRole($papel);
+    $this->actingAs($this->semPermissao->fresh());
+
+    $this->get('/backup')->assertForbidden();
+    $this->get('/backup/download/2026-08-19-03-00-04.zip')->assertForbidden();
+});
+
+test('UC-BKP-13 · abrir um link nao apaga nem gera backup', function () {
+    Queue::fake();
+
+    foreach (['/backup/2026-08-18-03-00-04.zip/delete', '/backup/2026-08-18-03-00-04.zip', '/backup/create'] as $link) {
+        expect($this->get($link)->status())->toBeIn([404, 405]);
+    }
+
+    Queue::assertNothingPushed();
+    expect(Storage::disk('local')->files($this->pasta))->toHaveCount(2);
 });
 
 // UC-BKP-06 — nome de arquivo nao sai da pasta de backup (Tier 0)
@@ -111,7 +134,8 @@ test('UC-BKP-06 · download recusa nome fora do padrao e nao entrega arquivo viz
 })->with('nomes recusados');
 
 test('UC-BKP-06 · delete recusa nome fora do padrao e nao apaga arquivo vizinho', function (string $nome) {
-    $this->get('/backup/'.$nome.'/delete')->assertNotFound();
+    // 405 = o nome com barra nem casa a rota de exclusão e cai numa rota só de leitura.
+    expect($this->delete('/backup/'.$nome)->status())->toBeIn([404, 405]);
 
     expect(Storage::disk('local')->exists('vizinho.png'))->toBeTrue();
     expect(Storage::disk('local')->files($this->pasta))->toHaveCount(2);
@@ -121,7 +145,7 @@ test('UC-BKP-06 · delete recusa nome fora do padrao e nao apaga arquivo vizinho
 test('UC-BKP-05 · nao exclui quando e o unico backup do disco', function () {
     Storage::disk('local')->delete($this->pasta.'/2026-08-18-03-00-04.zip');
 
-    $this->from('/backup')->get('/backup/2026-08-19-03-00-04.zip/delete')
+    $this->from('/backup')->delete('/backup/2026-08-19-03-00-04.zip')
         ->assertRedirect('/backup')
         ->assertSessionHas('status.success', 0);
 
@@ -129,11 +153,32 @@ test('UC-BKP-05 · nao exclui quando e o unico backup do disco', function () {
 });
 
 test('exclui quando ha mais de um backup', function () {
-    $this->from('/backup')->get('/backup/2026-08-18-03-00-04.zip/delete')
+    $this->from('/backup')->delete('/backup/2026-08-18-03-00-04.zip')
         ->assertSessionHas('status.success', 1);
 
     expect(Storage::disk('local')->exists($this->pasta.'/2026-08-18-03-00-04.zip'))->toBeFalse();
     expect(Storage::disk('local')->exists($this->pasta.'/2026-08-19-03-00-04.zip'))->toBeTrue();
+});
+
+test('UC-BKP-05 · restando dois, excluir os dois deixa um', function () {
+    $this->delete('/backup/2026-08-18-03-00-04.zip')->assertSessionHas('status.success', 1);
+    $this->delete('/backup/2026-08-19-03-00-04.zip')->assertSessionHas('status.success', 0);
+
+    expect(Storage::disk('local')->files($this->pasta))->toHaveCount(1);
+});
+
+test('UC-BKP-05 · com outra exclusao em andamento, nao apaga; depois dela, apaga', function () {
+    $outraAba = Cache::lock('backup:excluir', 60);
+    expect($outraAba->get())->toBeTrue();
+
+    try {
+        $this->delete('/backup/2026-08-18-03-00-04.zip')->assertSessionHas('status.success', 0);
+        expect(Storage::disk('local')->files($this->pasta))->toHaveCount(2);
+    } finally {
+        $outraAba->release();
+    }
+
+    $this->delete('/backup/2026-08-18-03-00-04.zip')->assertSessionHas('status.success', 1);
 });
 
 // UC-BKP-10 (demo) + download legitimo

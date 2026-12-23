@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
 use Modules\Marketplaces\Services\MarketplacesAcesso;
+use Modules\Marketplaces\Services\Nuvemshop\NuvemshopOAuth;
 
 /**
  * Tela "Pedidos dos marketplaces" (US-MKT-008 · PT-01 Lista).
@@ -31,10 +32,14 @@ class PedidosController extends Controller
         $q = trim((string) $request->query('q', ''));
         $situacao = in_array($request->query('situacao'), ['sem_venda', 'com_venda'], true) ? (string) $request->query('situacao') : '';
         $biz = (int) $request->session()->get('user.business_id');
+        $podeConectar = app(MarketplacesAcesso::class)->liberado($request->user(), $biz, MarketplacesAcesso::PERMISSAO_CONECTAR);
 
         return Inertia::render('Marketplaces/Pedidos', [
             'filtros' => ['q' => $q, 'situacao' => $situacao],
-            'pode_conectar' => app(MarketplacesAcesso::class)->liberado($request->user(), $biz, MarketplacesAcesso::PERMISSAO_CONECTAR),
+            'pode_conectar' => $podeConectar,
+            // Botão "Conectar Nuvemshop" só com a integração ligada no servidor (MARKETPLACES_NUVEMSHOP_ATIVO
+            // + credenciais do app, ADR 0443) e a permissão de conectar (US-MKT-026 · UC-PEDIDO-05).
+            'pode_conectar_nuvemshop' => $podeConectar && app(NuvemshopOAuth::class)->configurado(),
             'contas' => Inertia::defer(fn () => $this->contas($biz)),
             'locais' => Inertia::defer(fn () => BusinessLocation::query()->where('business_id', $biz)->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => $l->name])->all()),
             'pedidos' => Inertia::defer(fn () => $this->pedidos($q, $situacao)),
@@ -62,10 +67,11 @@ class PedidosController extends Controller
     /** @return list<array<string, mixed>> */
     private function contas(int $biz): array
     {
-        return ContaVendedor::query()->with('marketplace:id,nome')->orderBy('id')->get()
+        return ContaVendedor::query()->with('marketplace:id,nome,slug')->orderBy('id')->get()
             ->map(fn (ContaVendedor $c) => [
                 'id' => (int) $c->id,
                 'marketplace' => $c->marketplace?->nome,
+                'canal' => $c->marketplace?->slug,
                 'vendedor' => $c->seller_nickname ?: $c->seller_id_external,
                 'situacao' => $c->status,
                 'local_id' => $c->location_id !== null ? (int) $c->location_id : null,

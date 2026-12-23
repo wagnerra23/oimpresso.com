@@ -7,6 +7,7 @@ use App\User;
 use App\Util\OtelHelper;
 use App\Variation;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Manufacturing\Entities\MfgRecipe;
@@ -46,54 +47,7 @@ class ProductionService
     public function listProductions(int $businessId, array $filters = [], int $perPage = 25): Collection
     {
         return OtelHelper::spanBiz('manufacturing.production.list', function () use ($businessId, $filters, $perPage) {
-            $query = Transaction::query()
-                ->where('business_id', $businessId)
-                ->where('type', 'production_purchase')
-                ->with([
-                    // A sub-unidade da linha vem no mesmo SELECT (sem query a mais, UC-OP-03): a linha grava a
-                    // quantidade na base e a lista fala a unidade da ordem, como o painel (UC-OP-09).
-                    'purchase_lines' => function ($q) {
-                        $q->leftJoin('units as su', 'su.id', '=', 'purchase_lines.sub_unit_id')
-                            ->select('purchase_lines.id', 'purchase_lines.transaction_id', 'purchase_lines.variation_id', 'purchase_lines.quantity', 'su.base_unit_multiplier as sub_mult', 'su.short_name as sub_un');
-                    },
-                    // Eager-load do local: sem isto, `optional($ordem->location)->name` no
-                    // enriquecimento dispara UMA query POR LINHA (N+1 que existia desde a
-                    // Wave J, quando o map vivia no Controller). UC-OP-03 trava isso.
-                    'location:id,name',
-                ])
-                ->select([
-                    'id',
-                    'ref_no',
-                    'transaction_date',
-                    'location_id',
-                    'final_total',
-                    'mfg_is_final',
-                    'mfg_wasted_units',
-                    'mfg_production_cost',
-                    'created_by',
-                    'status',
-                ]);
-
-            if (! empty($filters['location_id'])) {
-                $query->where('location_id', $filters['location_id']);
-            }
-
-            // UC-OP-22: `permitted_locations()` do usuário — 'all' (ou ausente) não filtra; lista filtra,
-            // inclusive vazia (usuário sem local nenhum não vê ordem).
-            if (array_key_exists('locais_permitidos', $filters) && $filters['locais_permitidos'] !== 'all' && $filters['locais_permitidos'] !== null) {
-                $query->whereIn('location_id', (array) $filters['locais_permitidos']);
-            }
-
-            if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
-                $query->whereDate('transaction_date', '>=', $filters['start_date'])
-                    ->whereDate('transaction_date', '<=', $filters['end_date']);
-            }
-
-            if (! empty($filters['is_final'])) {
-                $query->where('mfg_is_final', 1);
-            }
-
-            return $query->orderByDesc('transaction_date')
+            return $this->ordensDoFiltro($businessId, $filters)
                 ->limit($perPage)
                 ->get();
         }, [
@@ -101,6 +55,86 @@ class ProductionService
             'has_location_filter' => ! empty($filters['location_id']),
             'is_final' => ! empty($filters['is_final']),
         ]);
+    }
+
+    /**
+     * A lista da tela, em páginas (UC-OP-25). Antes ela parava nas 25 primeiras sem avisar, e o rodapé
+     * chamava de "custo do período" a soma só dessas 25.
+     *
+     * `total_value` soma o `final_total` GRAVADO de TODAS as ordens do filtro, não só da página: a
+     * mesma consulta da lista, com os mesmos filtros. Não recalcula custo.
+     *
+     * @param  array<string, mixed>  $filters  os mesmos de {@see listProductions()}
+     * @return array{pagina: \Illuminate\Pagination\LengthAwarePaginator, total_value: float}
+     */
+    public function paginarProductions(int $businessId, array $filters, int $pagina, int $porPagina = 25): array
+    {
+        return OtelHelper::spanBiz('manufacturing.production.page', function () use ($businessId, $filters, $pagina, $porPagina) {
+            // Sem eager-load nem ordem: aqui só se conta e soma.
+            $contas = $this->ordensDoFiltro($businessId, $filters)->withoutEagerLoads()->reorder();
+            $total = (clone $contas)->count();
+            // Página que não existe mais (o filtro encolheu a lista) cai na última.
+            $pagina = min(max(1, $pagina), max(1, (int) ceil($total / $porPagina)));
+
+            return [
+                'pagina' => $this->ordensDoFiltro($businessId, $filters)->paginate($porPagina, ['*'], 'page', $pagina, $total),
+                'total_value' => (float) (clone $contas)->sum('final_total'),
+            ];
+        }, ['pagina' => $pagina, 'per_page' => $porPagina]);
+    }
+
+    /** As ordens do filtro, da mais nova para a mais velha: a única consulta da lista. */
+    private function ordensDoFiltro(int $businessId, array $filters): Builder
+    {
+        $query = Transaction::query()
+            ->where('business_id', $businessId)
+            ->where('type', 'production_purchase')
+            ->with([
+                // A sub-unidade da linha vem no mesmo SELECT (sem query a mais, UC-OP-03): a linha grava a
+                // quantidade na base e a lista fala a unidade da ordem, como o painel (UC-OP-09).
+                'purchase_lines' => function ($q) {
+                    $q->leftJoin('units as su', 'su.id', '=', 'purchase_lines.sub_unit_id')
+                        ->select('purchase_lines.id', 'purchase_lines.transaction_id', 'purchase_lines.variation_id', 'purchase_lines.quantity', 'su.base_unit_multiplier as sub_mult', 'su.short_name as sub_un');
+                },
+                // Eager-load do local: sem isto, `optional($ordem->location)->name` no
+                // enriquecimento dispara UMA query POR LINHA (N+1 que existia desde a
+                // Wave J, quando o map vivia no Controller). UC-OP-03 trava isso.
+                'location:id,name',
+            ])
+            ->select([
+                'id',
+                'ref_no',
+                'transaction_date',
+                'location_id',
+                'final_total',
+                'mfg_is_final',
+                'mfg_wasted_units',
+                'mfg_production_cost',
+                'created_by',
+                'status',
+            ]);
+
+        if (! empty($filters['location_id'])) {
+            $query->where('location_id', $filters['location_id']);
+        }
+
+        // UC-OP-22: `permitted_locations()` do usuário — 'all' (ou ausente) não filtra; lista filtra,
+        // inclusive vazia (usuário sem local nenhum não vê ordem).
+        if (array_key_exists('locais_permitidos', $filters) && $filters['locais_permitidos'] !== 'all' && $filters['locais_permitidos'] !== null) {
+            $query->whereIn('location_id', (array) $filters['locais_permitidos']);
+        }
+
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
+            $query->whereDate('transaction_date', '>=', $filters['start_date'])
+                ->whereDate('transaction_date', '<=', $filters['end_date']);
+        }
+
+        if (! empty($filters['is_final'])) {
+            $query->where('mfg_is_final', 1);
+        }
+
+        // O id desempata ordens da mesma data: sem ele uma ordem podia repetir ou sumir entre páginas.
+        return $query->orderByDesc('transaction_date')->orderByDesc('id');
     }
 
     /**

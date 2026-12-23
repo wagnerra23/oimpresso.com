@@ -53,7 +53,7 @@ As telas leem por outro caminho: quase todas consultam o banco ou o filesystem n
 ## 3. Governança aplicável
 
 - ADR 0216: framework de `DriftChecker` plugável.
-- ADR 0392: fronteira do módulo. Passo 2 (`can:` por rota) feito em 2026-09-08; passo 1 (concessão, `Gate::before` do Admin) aberto, decisão [W].
+- ADR 0392: fronteira do módulo. Passo 2 (`can:` por rota) feito em 2026-09-08; a concessão fechou pelo #6962 e pela ADR 0415, e o passo 3 pela ADR 0508 em 2026-12-22 (Governance só da plataforma).
 - ADR 0399: a rubrica module-grade saiu. Nenhum caminho abaixo calcula nota de módulo.
 - ADR 0062: o scheduler `environments(['live'])` roda no Hostinger. Isso decide o que funciona no caminho C (seção 5.3).
 
@@ -124,7 +124,7 @@ Consequência prática: um drift que o `governance:audit` grava às 06:35 só é
 | `/governance/custos` | `CustosController` + `Modules\Jana\Services\CustosService` | `jana_conversas`, `jana_mensagens` | `can:jana.admin.custos.view` no construtor |
 | `/governance/qualidade-ia` | `QualidadeIaController` | `copiloto_memoria_metricas`, `jana_memoria_gabarito` | `can:jana.mcp.usage.all` no construtor |
 
-O `Gate::before` do `AuthServiceProvider` libera o Admin de cada business em qualquer ability fora de backup/superadmin/manage_modules; `can:` não barra esse papel (comentário no `routes.php`, ADR 0392 passo 1).
+O papel `Admin#{empresa}` não herda `governance.*` nem `jana.mcp.usage.all`: são permissões de plataforma (`AuthServiceProvider::permissoesDePlataforma()`, ADRs 0415 e 0508). Ele segue entrando em `/governance/custos`, que lê a empresa da sessão.
 
 ## 6. Casos de uso
 
@@ -144,7 +144,6 @@ Os casos por tela vivem ao lado de cada `.tsx` (`resources/js/Pages/governance/*
 | checker sem estado "não medido" | `DriftCheckResult` | PR #11213 (lote L2) |
 | brief lines dependem de `node` no Hostinger | seção 5.3 | decisão [W]: mover `brief:generate` para o CT 100 ou pré-computar |
 | `ActionGate` registrado e sem rota | `GovernanceServiceProvider`, `routes.php` | decisão [W] (ADR 0086) |
-| concessão `admin_only` (passo 1 da 0392) | `AuthServiceProvider` | decisão [W] |
 | `observability:aggregate-daily` agrega tabela sem escritor | `mcp_observability_spans` | a decidir |
 | `RoutesZombieChecker` depende de `system_access_log`, que não tem migration | checker | a decidir |
 

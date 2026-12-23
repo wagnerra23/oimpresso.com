@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { ExternalLink, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { PageHeader } from '@/Components/PageHeader';
 import { DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Stack } from '@/Components/layout';
@@ -529,7 +530,7 @@ export default function Paciente(props: Props) {
   };
 
   return (
-    <AppShellV2 breadcrumbItems={[{ label: 'Associados', href: '/associacoes/associadas' }, { label: a.nome || 'Associado' }]}>
+    <>
       {/* Contraste (U1-09 · WCAG 1.4.3): as abas inativas do SubNav e os selos `neutral` põem o texto
           `muted-foreground` sobre o fundo `muted`. No tema claro isso dá 4,35:1 (#75736b sobre #f6f5f2),
           abaixo de 4,5:1. A ficha escurece só o token de texto apagado no tema claro (oklch 0,55 → 0,50:
@@ -570,6 +571,16 @@ export default function Paciente(props: Props) {
           </div>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Paciente.layout = (page: ReactNode) => {
+  const { associada } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2 breadcrumbItems={[{ label: 'Associados', href: '/associacoes/associadas' }, { label: associada.nome || 'Associado' }]}>
+      {page}
+    </AppShellV2>
+  );
+};

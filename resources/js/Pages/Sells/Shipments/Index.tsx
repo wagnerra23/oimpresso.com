@@ -5,7 +5,7 @@
 // Refs: ADR 0104 (MWART) · ADR 0093 (multi-tenant) · RUNBOOK memory/requisitos/Sells/RUNBOOK-shipments.md
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from '../_components/AbasVendas';
@@ -166,7 +166,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
   return (
-    <AppShellV2 title="Remessas" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Remessas' }]}>
+    <>
       <Head title="Remessas" />
       {/* Cabeçalho de ponta a ponta, fora do respiro do corpo — como nas outras telas de Vendas.
           Dentro do `p-6` ele ganhava recuo dobrado e a linha de baixo não ia de ponta a ponta. */}
@@ -281,6 +281,11 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
         onClose={() => setAlvo(null)}
         onSalvo={() => { setAlvo(null); carregar(); }}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ShipmentsIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Remessas" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Remessas' }]}>{page}</AppShellV2>
+);
