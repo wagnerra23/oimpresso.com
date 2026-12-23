@@ -1263,6 +1263,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-21 · Janela "Resolver problemas comuns": Esc fecha, e funciona pela gaveta `[should]`
+- **Persona:** quem consulta um guia no meio do trabalho e quer voltar à lista sem pegar o mouse.
+- **Aceite:** Dado a janela Resolver aberta, na lista ou dentro de um guia · Quando aperto Esc · Então ela fecha. Se foi aberta pela gaveta de um título, o primeiro Esc fecha só a janela e a gaveta continua; o segundo fecha a gaveta. Aberta pela gaveta, a janela recebe clique (guias, Sim/Não e ×), e as teclas apertadas nela não acionam os atalhos da tela.
+- **Teste:** `tests/js/financeiro-resolver-esc.test.tsx` — `UC-FUNI-21` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
