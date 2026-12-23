@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **511** arquivos · **496** números únicos · máx **0506**
-- **ADRs ATIVOS (lifecycle ativo): 463** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 430 · proposto 39 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 463 · substituido 28 · arquivado 20
+- **513** arquivos · **498** números únicos · máx **0508**
+- **ADRs ATIVOS (lifecycle ativo): 465** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 431 · proposto 40 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 465 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (511)
+## Todas as ADRs (513)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -550,3 +550,5 @@ _(nenhuma)_
 | 0504 | proposto | ativo | decision | Captação: catálogo comum de editais, mantido pela plataforma, que a entidade tra |
 | 0505 | proposto | ativo | decision | Modo Suporte: além da operadora, exclui as empresas listadas em config — emenda  |
 | 0506 | proposto | ativo | decision | Motor: cada tarefa tem uma área, e o dono escolhe quem da equipe responde por el |
+| 0507 | proposto | ativo | decision | O módulo Forja vira Chamados: um caminho só, da entrada à entrega (emenda à ADR  |
+| 0508 | aceito | ativo | decision | Governance é só da plataforma — governance.* sai do papel Admin#{empresa} e do e |

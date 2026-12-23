@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido que ainda não virou venda — quem vê, quem muda o status e em que negócio isso grava não muda num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 

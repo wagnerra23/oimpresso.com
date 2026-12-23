@@ -205,6 +205,12 @@ class TituloAutoService
                 );
         });
 
+        // UC-FUNI-26: a compra mudou de valor depois do sim — a aprovação antiga não vale.
+        if ($titulo->wasChanged('valor_total')) {
+            $titulo->derrubarAprovacao();
+            $titulo->save();
+        }
+
         // D2: o título da venda/compra paga nasce em aberto e QUITA pelas baixas dos pagamentos.
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:

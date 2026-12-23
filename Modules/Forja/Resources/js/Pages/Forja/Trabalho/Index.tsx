@@ -68,8 +68,10 @@ import { LayoutGrid, List as ListIcon, GanttChartSquare, Search, Star as StarIco
 interface Kpis {
   total: number; ativas: number; p0: number; fazendo: number;
   bloqueadas: number; sem_dono: number; atrasadas: number;
+  /** Quantas a lista carregou; menor que `total` quando ela foi cortada (UC-TRAB-20). */
+  mostradas: number;
 }
-const KPIS_VAZIO: Kpis = { total: 0, ativas: 0, p0: 0, fazendo: 0, bloqueadas: 0, sem_dono: 0, atrasadas: 0 };
+const KPIS_VAZIO: Kpis = { total: 0, ativas: 0, p0: 0, fazendo: 0, bloqueadas: 0, sem_dono: 0, atrasadas: 0, mostradas: 0 };
 
 interface Props {
   titulo: string;
@@ -247,7 +249,7 @@ export default function Trabalho({
   const isLista = visao === 'lista';
 
   return (
-    <AppShellV2 title="Forja — Trabalho" breadcrumbItems={[{ label: 'Forja' }, { label: 'Trabalho' }]}>
+    <AppShellV2 title="Chamados — Em andamento" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Em andamento' }]}>
       <ForjaHub active="trabalho" />
 
       {/* `.fj-page` é o root do protótipo — e é o escopo onde o `--accent` dark
@@ -388,6 +390,12 @@ export default function Trabalho({
             </>
           )}
         </div>
+
+        {kpis.mostradas < kpis.total && (
+          <p role="status" className="px-3 py-2 text-sm text-muted-foreground" data-testid="trabalho-corte">
+            Mostrando as primeiras {kpis.mostradas.toLocaleString('pt-BR')} de {kpis.total.toLocaleString('pt-BR')} tarefas. Busque para ver as outras.
+          </p>
+        )}
 
         {isLista ? (
           <TrabalhoLista

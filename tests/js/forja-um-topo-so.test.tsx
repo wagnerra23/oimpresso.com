@@ -1,6 +1,6 @@
 /**
- * Forja com um topo só ([W] 2026-12-22): "Decisões do dia" e "Aprovações" mostram o mesmo
- * cabeçalho e as mesmas abas, e os cartões a decidir vêm logo depois do resumo da manhã.
+ * As telas da equipe são abas de Chamados e têm um topo só (ADR 0507, [W] 2026-12-22). Nas
+ * Decisões do dia, que são da Jana, os cartões a decidir vêm logo depois do resumo da manhã.
  *
  * Cita: UC-FORJA-21 (Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.casos.md) e
  * UC-MOTOR-508 (Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md).
@@ -10,10 +10,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 
 const ABAS = [
-  { key: 'dashboard', label: 'Painel', href: '/ia?classico=1' },
-  { key: 'decisoes', label: 'Decisões', href: '/forja/motor' },
-  { key: 'aprovacoes', label: 'Aprovações', href: '/forja/aprovacoes' },
-  { key: 'copiloto', label: 'Conversa', href: '/ia/conversa' },
+  { key: 'entrada', label: 'Entrada', href: '/voz-do-cliente' },
+  { key: 'aprovar', label: 'Aprovar', href: '/forja/aprovacoes' },
+  { key: 'andamento', label: 'Em andamento', href: '/forja/trabalho' },
+  { key: 'concluidos', label: 'Concluídos', href: '/forja/changelog' },
+  { key: 'planejamento', label: 'Planejamento', href: '/forja/roadmap-gantt' },
+  { key: 'tecnico', label: 'Técnico', href: '/forja/saude' },
 ];
 let props: Record<string, unknown> = {};
 
@@ -42,35 +44,40 @@ const motor = (extra: object = {}) => ({
 const nomesDasAbas = () => screen.getAllByRole('tab').map((t) => t.getAttribute('href') ?? t.querySelector('a')?.getAttribute('href'));
 
 beforeEach(() => {
-  props = { errors: {}, shell: { menu: [{ label: 'Jana', group: 'ia', ghosts: ABAS }] } };
+  props = { errors: {}, shell: { menu: [{ label: 'Chamados', group: 'plataforma', ghosts: ABAS }] } };
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
 });
 
-describe('UC-FORJA-21 · Decisões e Aprovações têm o mesmo topo', () => {
-  it('as duas telas mostram as mesmas abas, cada uma com a sua acesa', () => {
-    const a = render(<ForjaHub active="aprovacoes" pendencias={4} />);
-    const daMesa = nomesDasAbas();
-    expect(screen.getByRole('heading', { level: 1, name: 'Aprovações' })).toBeTruthy();
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Aprovações4');
-    a.unmount();
+const nav = (nome: string) => within(screen.getByRole('tablist', { name: nome }));
 
-    render(<MotorIndex {...motor()} />);
-    expect(nomesDasAbas()).toEqual(daMesa);
-    expect(daMesa).toContain('/forja/aprovacoes');
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Decisões');
+describe('UC-FORJA-21 · todas as telas da equipe têm o topo de Chamados', () => {
+  it.each([
+    ['triagem', 'Entrada'], ['aprovacoes', 'Aprovar'], ['trabalho', 'Em andamento'], ['tarefas', 'Em andamento'],
+    ['backlog', 'Em andamento'], ['quadro', 'Em andamento'], ['changelog', 'Concluídos'],
+    ['roadmap-gantt', 'Planejamento'], ['saude', 'Técnico'], ['mcp', 'Técnico'], ['equipe', 'Técnico'], ['cc', 'Técnico'],
+  ])('a tela %s acende a aba %s', (tela, aba) => {
+    render(<ForjaHub active={tela} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Chamados' })).toBeTruthy();
+    expect(nomesDasAbas()).toEqual(expect.arrayContaining(ABAS.map((a) => a.href)));
+    expect(screen.getAllByRole('tab', { selected: true }).map((t) => t.textContent)).toContain(aba);
   });
 
-  it('tela do time sem aba própria mostra o mesmo topo sem aba acesa, e o número vem da página', () => {
+  it('o número do que espera decisão vem da página e aparece em qualquer tela; zero não aparece', () => {
     props = { ...props, pendencias: 2 };
-    render(<ForjaHub active="triagem" />);
-    expect(screen.queryByRole('tab', { selected: true })).toBeNull();
-    expect(screen.getAllByRole('tab').some((t) => t.textContent === 'Aprovações2')).toBe(true);
-    expect(within(screen.getByTestId('forja-hub')).getByTestId('forja-novo-issue').getAttribute('href')).toBe('/forja/triagem');
+    const a = render(<ForjaHub active="trabalho" />);
+    expect(screen.getAllByRole('tab').some((t) => t.textContent === 'Aprovar2')).toBe(true);
+    a.unmount();
+    render(<ForjaHub active="aprovacoes" pendencias={0} />);
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Aprovar');
   });
 
-  it('sem nada esperando, a aba não mostra zero', () => {
-    render(<ForjaHub active="aprovacoes" pendencias={0} />);
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Aprovações');
+  it('dentro da Entrada, quem não lê os chamados de clientes não recebe o atalho para eles', () => {
+    const a = render(<ForjaHub active="triagem" />);
+    expect(nav('Telas desta aba').getAllByRole('tab').map((t) => t.textContent)).toEqual(['Dos clientes', 'Da equipe']);
+    a.unmount();
+    props = { errors: {}, shell: { menu: [{ label: 'Chamados', ghosts: ABAS.slice(1) }] } };
+    render(<ForjaHub active="triagem" />);
+    expect(screen.queryByText('Dos clientes')).toBeNull();
   });
 });
 

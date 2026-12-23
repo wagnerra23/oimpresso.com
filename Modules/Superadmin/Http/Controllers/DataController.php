@@ -5,6 +5,7 @@ namespace Modules\Superadmin\Http\Controllers;
 use App\System;
 use App\Utils\Util;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
 use Menu;
 use Modules\Superadmin\Notifications\NewBusinessNotification;
 use Modules\Superadmin\Notifications\NewBusinessWelcomNotification;
@@ -141,17 +142,9 @@ class DataController extends Controller
                     // protótipo não a desenha. Aponta para a lista, não para /superadmin/install, que abria
                     // sozinho o diálogo "Reinstalar Superadmin?" ([W] 2026-12-22). "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
                     // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
-                    'ghosts' => [
-                        ['key' => 'visao',         'label' => 'Visão geral',     'href' => '/superadmin',                         'icon' => 'layout-dashboard'],
-                        ['key' => 'negocios',      'label' => 'Clientes',        'href' => '/superadmin/business',                'icon' => 'building-2'],
-                        ['key' => 'assinaturas',   'label' => 'Assinaturas',     'href' => '/superadmin/superadmin-subscription', 'icon' => 'receipt-text'],
-                        ['key' => 'pacotes',       'label' => 'Pacotes',         'href' => '/superadmin/packages',                'icon' => 'package'],
-                        ['key' => 'usuarios',      'label' => 'Usuário 360°',    'href' => '/superadmin/usuarios',                'icon' => 'user-search'],
-                        ['key' => 'comunicador',   'label' => 'Comunicador',     'href' => '/superadmin/communicator',            'icon' => 'messages-square'],
-                        ['key' => 'configuracoes', 'label' => 'Configurações',   'href' => '/superadmin/settings',                'icon' => 'settings'],
-                        ['key' => 'modulos',       'label' => 'Módulos',         'href' => '/modulos',                            'icon' => 'wrench'],
-                        ['key' => 'backup',        'label' => 'Backup',          'href' => '/backup',                             'icon' => 'archive'],
-                    ],
+                    // [W] 2026-12-22: 8 itens em PLATAFORMA, sem submenu. `area` é o item do sidebar que
+                    // junta as telas (`abrirSuperadmin`) e as abas que aparecem dentro delas (`ModuleTabs`).
+                    'ghosts' => $this->telasDaPlataforma(),
                 ]
             )->order(95);
         }
@@ -170,6 +163,42 @@ class DataController extends Controller
                 );
             });
         }
+    }
+
+    /**
+     * Telas do superadmin, na ordem do menu e das abas. As de outros módulos (Conector, Indicações,
+     * Leis e mapa, Acessos) só entram quando a rota existe: módulo desligado não vira link morto.
+     *
+     * @return array<int, array{area: string, key: string, label: string, href: string, icon: string}>
+     */
+    private function telasDaPlataforma(): array
+    {
+        $telas = [
+            // área, key, rótulo, endereço, ícone, rota exigida (null = sempre)
+            ['Visão geral', 'visao', 'Visão geral', '/superadmin', 'layout-dashboard', null],
+            ['Clientes', 'negocios', 'Clientes', '/superadmin/business', 'building-2', null],
+            ['Clientes', 'assinaturas', 'Assinaturas', '/superadmin/superadmin-subscription', 'receipt-text', null],
+            ['Clientes', 'pacotes', 'Pacotes', '/superadmin/packages', 'package', null],
+            ['Clientes', 'usuarios', 'Usuário 360°', '/superadmin/usuarios', 'user-search', null],
+            ['Clientes', 'comunicador', 'Comunicador', '/superadmin/communicator', 'messages-square', null],
+            ['Associações e clínicas', 'indicacoes', 'Indicações', '/clinica-plataforma/indicacoes', 'user-plus', 'clinica.plataforma.indicacoes'],
+            ['Associações e clínicas', 'leis', 'Leis e mapa', '/associacoes/leis', 'scale', 'associacoes.leis'],
+            ['Manutenção', 'modulos', 'Módulos', '/modulos', 'wrench', null],
+            ['Manutenção', 'backup', 'Backup', '/backup', 'archive', null],
+            ['Manutenção', 'conector', 'Conector', '/connector/client', 'plug', 'connector.client.index'],
+            ['Manutenção', 'configuracoes', 'Configurações', '/superadmin/settings', 'settings', null],
+            ['Manutenção', 'conexoes-ia', 'Conexões de IA', '/superadmin/conexoes-ia', 'bot', 'jana.conexoes-ia.index'],
+            ['Manutenção', 'acessos', 'Acessos', '/suporte/log', 'file-lock-2', 'suporte.log'],
+        ];
+
+        $saida = [];
+        foreach ($telas as [$area, $key, $label, $href, $icon, $rota]) {
+            if ($rota === null || Route::has($rota)) {
+                $saida[] = compact('area', 'key', 'label', 'href', 'icon');
+            }
+        }
+
+        return $saida;
     }
 
     /**

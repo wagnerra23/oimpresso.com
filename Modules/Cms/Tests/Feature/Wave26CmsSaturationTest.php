@@ -239,11 +239,18 @@ it('D3 W26: BRIEFING.md atualizado pra Wave 26', function () {
 });
 
 // ------------------------------------------------------------------
-// D7 baseline preservado (LogsActivity + retention.php)
+// D7 baseline preservado (LogsActivity) — sem eliminação automática por prazo
 // ------------------------------------------------------------------
 
-it('D7 W26: Config/retention.php existe (declaração LGPD canon)', function () {
-    expect(file_exists(base_path('Modules/Cms/Config/retention.php')))->toBeTrue();
+// Decisão [W] (proibicoes.md §5 2026-07-27): num ERP não se elimina PII por prazo. O módulo não
+// pode anunciar uma eliminação que não existe e não deve existir.
+it('D7 W26: o Cms não anuncia eliminação automática por prazo', function () {
+    expect(file_exists(base_path('Modules/Cms/Config/retention.php')))->toBeFalse();
+
+    $manifesto = json_decode(file_get_contents(base_path('Modules/Cms/module.json')), true, 512, JSON_THROW_ON_ERROR);
+    expect($manifesto['name'])->toBe('Cms')
+        ->and(array_keys($manifesto))->not->toContain('retention_days')
+        ->and(array_keys($manifesto))->not->toContain('retention_config');
 });
 
 it('D7 W26: CmsPage logOnlyDirty + dontSubmitEmptyLogs (LogsActivity config canon)', function () {

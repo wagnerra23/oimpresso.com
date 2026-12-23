@@ -140,3 +140,82 @@ it('UC-CRMPO-05 · troco a minha senha, e só a minha', function () {
     $this->assertTrue(Hash::check('nova-1', (string) DB::table('users')->where('id', $a->id)->value('password')), 'a senha de A não mudou');
     $this->assertSame($hashB, (string) DB::table('users')->where('id', $b->id)->value('password'), 'a senha de B mudou pelo portal de A');
 });
+
+/*
+ * S-02 (auditoria Crm 2026-12-22) — reserva feita pelo portal (`POST /contact/bookings`). Antes o
+ * `contact_id` vinha de campo oculto e mesa, garçom, status e local eram aceitos como vieram; no
+ * conflito, a mensagem devolvia o nome do outro cliente.
+ */
+function perfcHorario(int $biz, string $quando): string
+{
+    $empresa = DB::table('business')->where('id', $biz)->first(['date_format', 'time_format']);
+    $hora = ((int) ($empresa->time_format ?? 24)) === 12 ? 'h:i A' : 'H:i';
+
+    return \Carbon\Carbon::parse($quando)->format(($empresa->date_format ?: 'd/m/Y').' '.$hora);
+}
+
+function perfcReservar($teste, User $user, array $corpo)
+{
+    return $teste->actingAs($user)->postJson('/contact/bookings', $corpo, ['X-Requested-With' => 'XMLHttpRequest']);
+}
+
+it('S-02 · a reserva do portal é do contato logado, aguardando, sem mesa nem garçom escolhidos pelo formulário [T0]', function () {
+    $biz = $this->business->id;
+    $a = perfcContato($biz, 'ra');
+    $b = perfcContato($biz, 'rb');
+    $user = perfcLogin($biz, $a);
+    $local = \Tests\Support\EstoqueFixture::locationId($biz, '-RES02-'.uniqid());
+
+    perfcReservar($this, $user, [
+        'contact_id' => $b, 'location_id' => $local, 'booking_status' => 'booked',
+        'res_table_id' => 999999, 'res_waiter_id' => 999999, 'correspondent' => 999999,
+        'booking_start' => perfcHorario($biz, '2030-01-10 10:00'), 'booking_end' => perfcHorario($biz, '2030-01-10 11:00'),
+        'booking_note' => 'nota s02',
+    ])->assertOk()->assertJson(['success' => 1]);
+
+    $reservas = DB::table('bookings')->where('business_id', $biz)->where('created_by', $user->id)->get();
+    $this->assertCount(1, $reservas, 'pré-condição: a reserva do portal tem de ter sido gravada');
+    $r = $reservas->first();
+    expect((int) $r->contact_id)->toBe($a);
+    expect($r->booking_status)->toBe('waiting');
+    $this->assertNull($r->table_id, 'a mesa veio do formulário');
+    $this->assertNull($r->waiter_id, 'o garçom veio do formulário');
+    $this->assertNull($r->correspondent_id, 'o correspondente veio do formulário');
+});
+
+it('S-02 · reserva do portal em local de outro negócio não é gravada [T0]', function () {
+    $biz = $this->business->id;
+    $outro = $this->seededSupportClientTenant();
+    $user = perfcLogin($biz, perfcContato($biz, 'rl'));
+    $localAlheio = \Tests\Support\EstoqueFixture::locationId($outro->id, '-RES02-'.uniqid());
+
+    perfcReservar($this, $user, [
+        'location_id' => $localAlheio,
+        'booking_start' => perfcHorario($biz, '2030-01-11 10:00'), 'booking_end' => perfcHorario($biz, '2030-01-11 11:00'),
+        'booking_note' => '',
+    ])->assertOk()->assertJson(['success' => 0]);
+
+    expect(DB::table('bookings')->where('created_by', $user->id)->count())->toBe(0);
+});
+
+it('S-02 · no conflito de horário a mensagem não traz o nome de outro cliente [T0]', function () {
+    $biz = $this->business->id;
+    $a = perfcContato($biz, 'ca');
+    $b = perfcContato($biz, 'cb');
+    $nomeB = (string) DB::table('contacts')->where('id', $b)->value('name');
+    $user = perfcLogin($biz, $a);
+    $local = \Tests\Support\EstoqueFixture::locationId($biz, '-RES02-'.uniqid());
+    DB::table('bookings')->insert([
+        'contact_id' => $b, 'business_id' => $biz, 'location_id' => $local, 'booking_status' => 'booked',
+        'booking_start' => '2030-01-12 10:00:00', 'booking_end' => '2030-01-12 11:00:00',
+        'created_by' => (int) DB::table('users')->min('id'), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $msg = (string) perfcReservar($this, $user, [
+        'contact_id' => $b, 'location_id' => $local,
+        'booking_start' => perfcHorario($biz, '2030-01-12 10:00'), 'booking_end' => perfcHorario($biz, '2030-01-12 11:00'),
+        'booking_note' => '',
+    ])->assertOk()->json('msg');
+
+    $this->assertStringNotContainsString($nomeB, $msg, 'a mensagem do portal devolveu o nome de outro cliente');
+});
