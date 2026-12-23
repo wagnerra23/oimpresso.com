@@ -4,10 +4,12 @@ casos: Conectar meu Claude · criar, listar e desligar conexão · só o dono ·
 irmaos: ConectarClaude.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-conectar-claude.md (runbook) · governance/design/contracts/jana-conectar-claude.contract.json (contrato visual)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de uso — /ia/conectar-claude
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13233](https://github.com/wagnerra23/oimpresso.com/pull/13233): as funções de data e de pedido foram para `_shared/conexaoClaude.ts`, com o mesmo resultado. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
 > Origem: conversa com [W] em 2026-12-22 e US-COPI-155.

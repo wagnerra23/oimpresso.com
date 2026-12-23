@@ -204,7 +204,7 @@ function ScorecardIndex({ facts, checks, meta }: Props) {
 }
 
 ScorecardIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="Saúde — Forja" breadcrumbItems={[{ label: 'Forja' }, { label: 'Saúde' }]}>
+  <AppShellV2 title="Chamados — Saúde" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Saúde' }]}>
     {page}
   </AppShellV2>
 );
