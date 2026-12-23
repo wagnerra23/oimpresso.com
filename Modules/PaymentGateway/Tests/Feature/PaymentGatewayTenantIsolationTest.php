@@ -22,7 +22,7 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
  *
  * Cobertura:
  *   - update e destroy de credencial               (PaymentGatewaysController)
- *   - index e store do retorno CNAB por credencial  (PaymentGatewaysCnabRetornoController)
+ *   - index, store e confirmar do retorno CNAB por credencial (PaymentGatewaysCnabRetornoController)
  *   - history e webhook-events de credencial        (activity_log e gateway_webhook_events)
  *   - inter_webhook_log: nenhuma rota de Settings lê essa tabela (medido 2026-11-19,
  *     `git grep InterWebhookLog -- Modules/PaymentGateway/Http` só acha o controller que
@@ -144,7 +144,7 @@ it('index do retorno CNAB na credencial da 99 dá 404; na própria 98 abre a tel
             ->where('credential.id', $this->propria->id));
 });
 
-it('store do retorno CNAB na credencial da 99 dá 404 e não grava upload; na própria 98 grava', function () {
+it('retorno CNAB: enviar e confirmar na credencial da 99 dá 404; na própria 98 grava e só a confirmação aplica', function () {
     Storage::fake('local');
     Queue::fake();
 
@@ -173,7 +173,23 @@ it('store do retorno CNAB na credencial da 99 dá 404 e não grava upload; na pr
         ->where('payment_gateway_credential_id', $this->propria->id)
         ->where('business_id', PGISO_TENANT)
         ->count())->toBe(1);
-    Queue::assertPushed(CnabRetornoProcessor::class);
+    // Enviar só guarda o arquivo: quem aplica é a confirmação (UC-PGCNAB-12).
+    Queue::assertNotPushed(CnabRetornoProcessor::class);
+
+    $uploadId = (int) DB::table('cnab_retorno_uploads')->where('payment_gateway_credential_id', $this->propria->id)->value('id');
+
+    $this->actingAs($this->user)->withSession($this->sessao)
+        ->post("/settings/payment-gateways/{$this->alheia->id}/cnab-retorno/{$uploadId}/confirmar")
+        ->assertNotFound();
+    expect(DB::table('cnab_retorno_uploads')->where('id', $uploadId)->value('confirmado_em'))->toBeNull();
+    Queue::assertNotPushed(CnabRetornoProcessor::class);
+
+    $this->actingAs($this->user)->withSession($this->sessao)
+        ->post("/settings/payment-gateways/{$this->propria->id}/cnab-retorno/{$uploadId}/confirmar")
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+    expect(DB::table('cnab_retorno_uploads')->where('id', $uploadId)->value('confirmado_em'))->not->toBeNull();
+    Queue::assertPushed(CnabRetornoProcessor::class, 1);
 });
 
 // ─── leitura: history (activity_log) e webhook-events (gateway_webhook_events) ──
