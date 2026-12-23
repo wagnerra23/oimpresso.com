@@ -884,7 +884,7 @@
 - **US-MKT-005** — Importar 1 anúncio manual ML (proof of concept) — **P0** · 5h
 - **US-MKT-006** — Webhook receiver ML orders_v2 + idempotency-key — **P0** · 5h
 - **US-MKT-007** — Pedido ML → cria `mkt_orders` + transaction UltimatePOS + FSM stage initial — **P0** · 8h
-- **US-MKT-008** — UI Page `Marketplaces/Orders/Index.tsx` (Cockpit V2) — **P0** · 6h
+- **US-MKT-008** — UI Page `Marketplaces/Pedidos.tsx` (Cockpit V2) — **P0** · 6h
 - **US-MKT-009** — NFe automática ao emitir → CFOP marketplace resolver + dispatch SEFAZ — **P0** · 7h
 - **US-MKT-010** — Sync rastreamento Correios + auto-fechamento — **P0** · 6h
 - **US-MKT-011** — Sync estoque oimpresso → ML (one-way push) — **P1** · 8h
