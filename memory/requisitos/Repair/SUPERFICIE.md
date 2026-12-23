@@ -14,7 +14,7 @@ module: Repair
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Repair/**` + `resources/js/Pages/Repair/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 234 arquivos em 18 papéis.
+**Total mapeado:** 229 arquivos em 18 papéis.
 
 ## Controllers — 11
 
@@ -151,7 +151,7 @@ module: Repair
 - [edit.blade.php](../../../Modules/Repair/Resources/views/status/edit.blade.php)
 - [index.blade.php](../../../Modules/Repair/Resources/views/status/index.blade.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React) — 14
 
 - [Index.tsx](../../../resources/js/Pages/Repair/Dashboard/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/Repair/DeviceModels/Create.tsx)
@@ -166,7 +166,6 @@ module: Repair
 - [Index.tsx](../../../resources/js/Pages/Repair/ProducaoOficina/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Settings/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Repair/Show.tsx)
-- [Form.tsx](../../../resources/js/Pages/Repair/Status/Form.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Status/Index.tsx)
 
 ## Componentes / apoio de tela — 2
@@ -174,7 +173,7 @@ module: Repair
 - [CobrancaDaOs.tsx](../../../resources/js/Pages/Repair/_components/CobrancaDaOs.tsx)
 - [TimelineAtividades.tsx](../../../resources/js/Pages/Repair/_components/TimelineAtividades.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela) — 14
 
 - [Index.charter.md](../../../resources/js/Pages/Repair/Dashboard/Index.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/Repair/DeviceModels/Create.charter.md)
@@ -189,10 +188,9 @@ module: Repair
 - [Index.charter.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Settings/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/Repair/Show.charter.md)
-- [Form.charter.md](../../../resources/js/Pages/Repair/Status/Form.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Status/Index.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC) — 14
 
 - [Index.casos.md](../../../resources/js/Pages/Repair/Dashboard/Index.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/Repair/DeviceModels/Create.casos.md)
@@ -207,12 +205,11 @@ module: Repair
 - [Index.casos.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Settings/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Repair/Show.casos.md)
-- [Form.casos.md](../../../resources/js/Pages/Repair/Status/Form.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Status/Index.casos.md)
 
-## Testes (Pest) — 47
+## Testes (Pest) — 45
 
-- 46 em [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
+- 44 em [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
 - 1 em [Modules/Repair/Tests/Support/](../../../Modules/Repair/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
