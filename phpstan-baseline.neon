@@ -2906,12 +2906,6 @@ parameters:
 			path: Modules/Crm/Http/Controllers/OrderRequestController.php
 
 		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/OrderRequestController.php
-
-		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$product$#'
 			identifier: parameter.notFound
 			count: 1
