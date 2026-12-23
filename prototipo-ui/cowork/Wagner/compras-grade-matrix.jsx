@@ -5,7 +5,8 @@
 // Mudanças vs original: paleta bespoke → tokens .cockpit; prompt() → preenchimento inline;
 // payload de debug → tabela de linhas adicionadas. Ergonomia (atalhos, Σ, foco) preservada.
 // Cabeçalho, KPIs, campos, botões e tabela de linhas usam os componentes do DS (PageHeader, KpiCard,
-// Select, Input, Button, DataTable). A grade tam × cor segue própria: o DS não tem grade editável.
+// Input, Button, DataTable). O Modelo é o CmpSelect do módulo (lista no DropdownMenu do DS).
+// A grade tam × cor segue própria: o DS não tem grade editável.
 (() => {
 const { useState, useMemo, useRef, useEffect, useCallback } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
@@ -95,7 +96,12 @@ function ComprasGradeMatrixPage() {
 
   const isVariable = !!(selected.sizes && selected.colors);
   const skus = isVariable ? selected.sizes.length * selected.colors.length : 0;
-  const { PageHeader, KpiCard, Select, Input, Button, DataTable } = DS();
+  const { PageHeader, KpiCard, Input, Button, DataTable } = DS();
+  const CmpSelect = window.CmpSelect;
+  const ic = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
+  // Cada card leva ao campo que muda o número dele (KpiCard variant="filter", como a lista de Compras).
+  const focar = (sel) => () => { const el = document.querySelector(sel); if (el) el.focus(); };
+  const trocarModelo = (id) => setSelected(id === SINGLE_MODEL.id ? SINGLE_MODEL : (MODELS.find(m => m.id === id) || MODELS[0]));
 
   const colunasLinhas = [
     { key: "sku", label: "SKU", mono: true },
@@ -122,24 +128,28 @@ function ComprasGradeMatrixPage() {
         </>} />
       {window.PageHeaderNav ? <window.PageHeaderNav route="cmp-grade"/> : null}
 
-      <section className="gmi-kpis" aria-label="Resumo da grade">
-        <KpiCard label="SKUs na grade" value={skus ? String(skus) : "—"} />
-        <KpiCard label="Unidades" value={String(totals.grand)} />
-        <KpiCard label="Valor" value={fmt(totalValue)} />
+      <section className="gmi-kpis" role="group" aria-label="Resumo da grade">
+        <KpiCard variant="filter" label="SKUs na grade" value={skus ? String(skus) : "—"} tone="violet" icon={ic("grid")}
+          sub={isVariable ? selected.sizes.length + " tam × " + selected.colors.length + " cor" : "item simples"}
+          onClick={focar('[aria-labelledby^="cmp-sel-gmi-modelo"]')} />
+        <KpiCard variant="filter" label="Unidades" value={String(isVariable ? totals.grand : (qty.single || 0))} tone="primary" icon={ic("layers")}
+          sub={savedLines.length ? savedLines.length + " linhas já na compra" : "nenhuma linha na compra"}
+          onClick={focar(isVariable ? '.gmi-grid input[data-row="0"][data-col="0"]' : "#gmi-single-qty")} />
+        <KpiCard variant="filter" label="Valor" value={fmt(isVariable ? totalValue : (qty.single || 0) * unitCost)} tone="emerald" icon={ic("cash")}
+          sub={"custo unitário " + fmt(unitCost)} onClick={focar("#gmi-cost")} />
       </section>
 
       <div className="gmi-campos">
         <div className="gmi-modelo">
-          <Select label="Modelo" value={selected.id}
-            onChange={e => setSelected(e.target.value === SINGLE_MODEL.id ? SINGLE_MODEL : (MODELS.find(m => m.id === e.target.value) || MODELS[0]))}
+          {CmpSelect && <CmpSelect id="gmi-modelo" label="Modelo" value={selected.id} onChange={trocarModelo}
             help={isVariable ? selected.sizes.length + " tam × " + selected.colors.length + " cor = " + skus + " SKUs" : "item simples · sem variação"}
             options={[
               ...MODELS.map(m => ({ value: m.id, label: m.sku + " — " + m.name + " (" + m.category + ")" })),
               { value: SINGLE_MODEL.id, label: SINGLE_MODEL.sku + " — " + SINGLE_MODEL.name + " (item simples)" },
-            ]} />
+            ]} />}
         </div>
         <div className="gmi-custo">
-          <Input label="Custo unitário (R$)" type="number" value={unitCost}
+          <Input id="gmi-cost" label="Custo unitário (R$)" type="number" value={unitCost}
             onChange={e => setUnitCost(parseFloat(e.target.value) || 0)} help="aplicado a todas as células" />
         </div>
       </div>
