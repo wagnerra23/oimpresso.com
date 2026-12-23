@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Spreadsheet\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * D8.c Security Wave 17 — FormRequest extraído de SpreadsheetController@moveToFolder.
@@ -29,7 +30,9 @@ class MoveToFolderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'spreadsheet_id'  => ['required', 'integer', 'exists:sheet_spreadsheets,id'],
+            // Escopado ao negócio da sessão; a regra "só quem criou" segue no Controller (404).
+            'spreadsheet_id'  => ['required', 'integer', Rule::exists('sheet_spreadsheets', 'id')
+                ->where('business_id', (int) $this->session()->get('user.business_id'))],
             // move_to_folder = 0 significa "raiz" (sem folder).
             'move_to_folder'  => ['required', 'integer', 'min:0'],
         ];
