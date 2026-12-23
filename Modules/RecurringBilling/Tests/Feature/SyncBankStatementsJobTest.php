@@ -24,6 +24,9 @@ uses(Tests\TestCase::class);
  * Mesmo pattern de `AsaasWebhookIdempotencyTest`: schema mínimo criado
  * manualmente (migrations UltimatePOS legadas não rodam em SQLite).
  */
+const SYNC_EXTRATO_CRT = "-----BEGIN CERTIFICATE-----\nfake extrato job\n-----END CERTIFICATE-----\n";
+const SYNC_EXTRATO_KEY = "-----BEGIN PRIVATE KEY-----\nfake extrato job\n-----END PRIVATE KEY-----\n";
+
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
         test()->markTestSkipped('era-sqlite: schema sintético manual incompatível com MySQL persistente — quarentena Onda 2 SDD floor; burn-down converte depois.');
@@ -93,12 +96,9 @@ afterEach(function () {
             Schema::dropIfExists($tbl);
         }
     }
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    // A suíte roda em paralelo e divide o /tmp: cada arquivo de teste apaga só os PEM que ele mesmo gravou.
+    @unlink(sys_get_temp_dir().'/inter_crt_'.md5(SYNC_EXTRATO_CRT).'.pem');
+    @unlink(sys_get_temp_dir().'/inter_key_'.md5(SYNC_EXTRATO_KEY).'.pem');
 });
 
 function fakeInterCredential(int $businessId, ?int $accountId = null): int
@@ -118,8 +118,8 @@ function fakeInterCredential(int $businessId, ?int $accountId = null): int
         'config_json'       => Crypt::encryptString(json_encode([
             'client_id'           => 'cid',
             'client_secret'       => 'csec',
-            'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-            'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+            'certificado_crt_b64' => base64_encode(SYNC_EXTRATO_CRT),
+            'certificado_key_b64' => base64_encode(SYNC_EXTRATO_KEY),
             'conta_corrente'      => '12345678',
         ])),
         'created_at'        => now(),
@@ -287,8 +287,8 @@ it('vínculo antigo: fin_contas_bancarias.payment_gateway_credential_id também 
         'config_json' => Crypt::encryptString(json_encode([
             'client_id'           => 'cid',
             'client_secret'       => 'csec',
-            'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-            'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+            'certificado_crt_b64' => base64_encode(SYNC_EXTRATO_CRT),
+            'certificado_key_b64' => base64_encode(SYNC_EXTRATO_KEY),
             'conta_corrente'      => '12345678',
         ])),
         'created_at'  => now(),

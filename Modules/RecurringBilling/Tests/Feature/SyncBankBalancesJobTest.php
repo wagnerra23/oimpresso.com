@@ -26,7 +26,8 @@ uses(Tests\TestCase::class);
  * `account_id` (`ContaBancaria::credencialGateway`); `rb_boleto_credentials` saiu na onda 5c. O `config_json` usado é o do PG, decifrado pelo cast `encrypted:array`. Se o PEM
  * chegasse cifrado, a mTLS receberia ciphertext.
  */
-const FAKE_INTER_PEM = "-----BEGIN PRIVATE KEY-----\nFAKE\n-----END PRIVATE KEY-----\n";
+const FAKE_INTER_CRT = "-----BEGIN CERTIFICATE-----\nfake saldo job\n-----END CERTIFICATE-----\n";
+const FAKE_INTER_PEM = "-----BEGIN PRIVATE KEY-----\nFAKE saldo job\n-----END PRIVATE KEY-----\n";
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
@@ -83,12 +84,9 @@ afterEach(function () {
             Schema::dropIfExists($tbl);
         }
     }
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    // A suíte roda em paralelo e divide o /tmp: cada arquivo de teste apaga só os PEM que ele mesmo gravou.
+    @unlink(sys_get_temp_dir().'/inter_crt_'.md5(FAKE_INTER_CRT).'.pem');
+    @unlink(sys_get_temp_dir().'/inter_key_'.md5(FAKE_INTER_PEM).'.pem');
 });
 
 function fakeInterBalanceCredential(int $businessId, bool $comCredencialPg = true): int
@@ -110,7 +108,7 @@ function fakeInterBalanceCredential(int $businessId, bool $comCredencialPg = tru
             'config_json'  => Crypt::encryptString(json_encode([
                 'client_id'           => 'cid',
                 'client_secret'       => 'csec',
-                'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
+                'certificado_crt_b64' => base64_encode(FAKE_INTER_CRT),
                 'certificado_key_b64' => base64_encode(FAKE_INTER_PEM),
                 'conta_corrente'      => '12345678',
             ])),
@@ -150,10 +148,11 @@ it('usa o certificado em claro da credencial do PaymentGateway, não a linha do 
     (new SyncBankBalancesJob())->handle();
 
     // Smoking gun: cert key em /tmp deve ser o PEM em claro, NÃO o ciphertext.
-    $keys = glob(sys_get_temp_dir().'/inter_key_*.pem');
-    expect($keys)->toHaveCount(1);
+    // O nome do arquivo é o md5 do conteúdo: se o ciphertext fosse gravado, este caminho não existiria.
+    $key = sys_get_temp_dir().'/inter_key_'.md5(FAKE_INTER_PEM).'.pem';
+    expect($key)->toBeFile();
 
-    $content = file_get_contents($keys[0]);
+    $content = file_get_contents($key);
     expect($content)->toBe(FAKE_INTER_PEM)
         ->and($content)->not->toContain('eyJpdi'); // assinatura envelope Crypt
 });

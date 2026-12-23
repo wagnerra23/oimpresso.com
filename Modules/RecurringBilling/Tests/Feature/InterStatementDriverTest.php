@@ -16,13 +16,16 @@ uses(Tests\TestCase::class);
  *
  * Cobertura via `Http::fake()` (Banking API v2 usa Laravel Http nativo).
  */
+const INTER_STMT_CRT = "-----BEGIN CERTIFICATE-----\nfake extrato driver\n-----END CERTIFICATE-----\n";
+const INTER_STMT_KEY = "-----BEGIN PRIVATE KEY-----\nfake extrato driver\n-----END PRIVATE KEY-----\n";
+
 function interStmtConfig(): array
 {
     return [
         'client_id'           => 'cid',
         'client_secret'       => 'csec',
-        'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-        'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+        'certificado_crt_b64' => base64_encode(INTER_STMT_CRT),
+        'certificado_key_b64' => base64_encode(INTER_STMT_KEY),
         'conta_corrente'      => '12345678',
     ];
 }
@@ -32,12 +35,9 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    // A suíte roda em paralelo e divide o /tmp: cada arquivo de teste apaga só os PEM que ele mesmo gravou.
+    @unlink(sys_get_temp_dir().'/inter_crt_'.md5(INTER_STMT_CRT).'.pem');
+    @unlink(sys_get_temp_dir().'/inter_key_'.md5(INTER_STMT_KEY).'.pem');
 });
 
 it('parsa transação PIX recebida (crédito)', function () {
