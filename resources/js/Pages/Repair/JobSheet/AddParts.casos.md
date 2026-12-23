@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "salvar peça não baixa estoque" e "a lista é substituída, não mesclada" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Peças da OS
@@ -15,6 +15,10 @@ last_run: "2026-12-22"
 > [RUNBOOK-jobsheet-add-parts.md](../../../../../memory/requisitos/Repair/RUNBOOK-jobsheet-add-parts.md),
 > mais o contrato real de `JobSheetController::addParts/saveParts` — **não** do `.tsx`
 > (teste derivado da implementação é tautológico, §5 2026-06-05).
+>
+> **Revalidação `last_run` 2026-12-23 — menu montado entre as telas (#13279):** o diff do `.tsx` só passa o
+> `AppShellV2` do JSX para `JobSheetAddParts.layout`. Lido contra a lista de UC: nenhum aceite muda. Nenhum
+> teste foi re-executado para esta nota; os vereditos seguem como estavam.
 >
 > **Status:** ✅ passa (prova no manifesto) · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
 >
