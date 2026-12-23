@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Permission;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Forja · UC-FORJA-03 — as telas da equipe são abas do item "Chamados".
+ * Forja · UC-FORJA-03 — Chamados e Equipe são itens separados.
  *
  * Contrato (fonte, não o código): ADR 0507 ([W] 2026-12-22, "o módulo Forja vai se tornar
  * Chamados") e UC-FORJA-03 em Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.casos.md.
@@ -69,7 +69,7 @@ function forjaSidebarUsuario(): User
     forjaSidebarExigeSchema();
 
     $business = test()->seededTenant(); // biz=98 fictício (ADR 0358)
-    $user = test()->usuarioComPermissoes(['jana.mcp.usage.all'], $business);
+    $user = test()->usuarioComPermissoes(['jana.mcp.usage.all', 'jana.mcp.tasks.read'], $business);
     $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
     $user->givePermissionTo(Permission::findOrCreate('superadmin', 'web'));
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
@@ -79,7 +79,7 @@ function forjaSidebarUsuario(): User
     return User::findOrFail($user->id);
 }
 
-it('UC-FORJA-03 · as telas da equipe chegam ao shell.menu como abas de Chamados, e o item Forja não existe mais', function () {
+it('UC-FORJA-03 · Chamados e Equipe são dois itens, e o item Forja não existe mais', function () {
     $user = forjaSidebarUsuario();
     forjaSidebarInstalacaoDeProducao();
     // Produção tem o módulo instalado (medido em 2026-12-22).
@@ -87,41 +87,39 @@ it('UC-FORJA-03 · as telas da equipe chegam ao shell.menu como abas de Chamados
         System::addProperty('vozdocliente_version', '0.1.0');
     }
 
-    $abas = function (User $quem): array {
+    $menu = function (User $quem): \Illuminate\Support\Collection {
         $resp = $this->actingAs($quem)->get('/forja/triagem');
         $resp->assertOk();
-        $menu = (array) data_get($resp->viewData('page'), 'props.shell.menu', []);
+        $menu = collect((array) data_get($resp->viewData('page'), 'props.shell.menu', []));
         expect($menu)->not->toBeEmpty('shell.menu chegou vazio — o assert não estaria medindo nada');
-        expect(array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Forja'))->toBe([]);
+        expect($menu->where('label', 'Forja'))->toHaveCount(0);
+        expect($menu->where('label', 'Equipe'))->toHaveCount(1, 'uma porta só para a Equipe');
 
-        $itens = array_values(array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Chamados'));
-        expect($itens)->toHaveCount(1, 'uma porta só para Chamados');
-        expect($itens[0]['group'] ?? null)->toBe('plataforma');
-
-        return $itens[0];
+        return $menu->keyBy('label');
     };
 
-    $chamados = $abas($user);
-    expect($chamados['href'] ?? null)->toBe('/voz-do-cliente');
-    expect(array_column($chamados['ghosts'], 'href', 'key'))->toBe([
-        'entrada' => '/voz-do-cliente',
-        'aprovar' => '/forja/aprovacoes',
-        'andamento' => '/forja/trabalho',
-        'concluidos' => '/forja/changelog',
+    $doDono = $menu($user);
+    expect($doDono['Chamados']['href'])->toBe('/voz-do-cliente');
+    expect($doDono['Chamados']['group'])->toBe('plataforma');
+    expect($doDono['Chamados']['ghosts'] ?? [])->toBe([]);
+    expect($doDono['Equipe']['group'])->toBe('plataforma');
+    $abas = array_column($doDono['Equipe']['ghosts'], 'href', 'key');
+    expect($abas)->toBe([
+        'lista' => '/forja/trabalho',
+        'quadro' => '/forja/trabalho?visao=quadro',
         'planejamento' => '/forja/roadmap-gantt',
-        'tecnico' => '/forja/saude',
+        'entregas' => '/forja/changelog',
     ]);
-    foreach (array_column($chamados['ghosts'], 'href') as $href) {
+    foreach ($abas as $href) {
         $this->actingAs($user)->get($href)->assertOk();
     }
 
-    // Quem é do time sem ler os chamados de clientes: sem Entrada, sem Planejamento, sem Técnico.
+    // Quem é do time sem ler os chamados de clientes: só a Equipe, sem Planejamento.
     $doTime = test()->usuarioComPermissoes(['jana.mcp.usage.all'], test()->seededTenant());
     $doTime->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
-    $doTime = $abas(User::findOrFail($doTime->id));
-    expect(array_column($doTime['ghosts'], 'key'))->toBe(['aprovar', 'andamento', 'concluidos']);
-    expect($doTime['href'] ?? null)->toBe('/forja/aprovacoes');
-    expect($doTime)->not->toHaveKey('pendentes');
+    $doTime = $menu(User::findOrFail($doTime->id));
+    expect($doTime->has('Chamados'))->toBeFalse();
+    expect(array_column($doTime['Equipe']['ghosts'], 'key'))->toBe(['lista', 'quadro', 'entregas']);
 });
 
 it('UC-MOTOR-395 · quem cuida do financeiro acha "Conferir cobranças" no grupo Finanças e a tela abre', function () {

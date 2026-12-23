@@ -20,7 +20,8 @@ use Modules\VozDoCliente\Entities\Sinal;
  * (o atendente da WR2 abrindo chamado de um cliente) ou numa fila, sem sessão. Por isso a consulta
  * de dedup sai do global scope e filtra pelo business recebido.
  *
- * O texto é gravado literal (nunca reescrito). Mesmo business + mesmo texto = o mesmo chamado.
+ * O texto é gravado literal (nunca reescrito). Mesmo business + mesmo texto = o mesmo chamado, enquanto
+ * ele está aberto; depois de fechado, o mesmo texto é um problema que voltou e abre outro.
  */
 final class AbrirChamado
 {
@@ -30,7 +31,7 @@ final class AbrirChamado
     public const TIPOS = ['problema', 'sugestao', 'elogio'];
 
     /**
-     * @param  array{user_id?: ?int, autor_nome?: ?string, tipo?: ?string, severidade?: ?int, url_vista?: ?string, tela?: ?string}  $dados
+     * @param  array{user_id?: ?int, autor_nome?: ?string, tipo?: ?string, severidade?: ?int, url_vista?: ?string, tela?: ?string, modulo?: ?string, documento?: ?string}  $dados
      */
     public function abrir(int $businessId, string $canal, string $texto, array $dados = []): Sinal
     {
@@ -48,11 +49,13 @@ final class AbrirChamado
             throw new InvalidArgumentException("Tipo de chamado desconhecido: {$tipo}");
         }
 
-        $hash = Sinal::hashDe($businessId, $texto);
+        $vez = 0;
+        do {
+            $vez++;
+            $hash = Sinal::hashDe($businessId, $vez === 1 ? $texto : "{$texto}|{$vez}");
+            $existente = $this->existente($businessId, $hash);
+        } while ($existente?->status === Sinal::STATUS_FECHADO);
 
-        // SUPERADMIN: o contrato recebe o business explícito e pode rodar fora da sessão da empresa
-        // dona do chamado (fila, atendente da WR2); o filtro por business_id é feito aqui, à mão.
-        $existente = $this->existente($businessId, $hash);
         if ($existente !== null) {
             return $existente;
         }
@@ -70,6 +73,8 @@ final class AbrirChamado
             'severidade' => $dados['severidade'] ?? null,
             'url_vista'  => self::soCaminho($dados['url_vista'] ?? null),
             'tela'       => $dados['tela'] ?? null,
+            'modulo_sugerido' => $dados['modulo'] ?? null,
+            'documento'  => $dados['documento'] ?? null,
             'status'     => Sinal::STATUS_PENDENTE,
         ]);
 

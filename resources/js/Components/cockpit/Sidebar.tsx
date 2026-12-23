@@ -481,11 +481,11 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // [W] 2026-11-04: Suporte (vinha de SISTEMA) e Super Admin (/superadmin, antes
     // só por URL) entram aqui. Os dois declaram `group => 'plataforma'` no backend;
     // os labels abaixo são o fallback se algum dia vierem sem `group`.
-    // [W] 2026-12-22: a Forja saiu, virou as abas de Chamados (ADR 0507).
+    // [W] 2026-12-22: a Forja saiu, virou Chamados e Equipe (ADR 0507).
     items: ['Suporte', 'Super Admin'],
-    // [W] 2026-12-22: 7 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
+    // [W] 2026-12-22: 8 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
     // item são abas dentro dele (ver `abrirSuperadmin`).
-    ordem: ['Visão geral', 'Clientes', 'Chamados', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção',
+    ordem: ['Visão geral', 'Clientes', 'Chamados', 'Equipe', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção',
             'Suporte', 'Super Admin'],
   },
 ];

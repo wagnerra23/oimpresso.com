@@ -21,6 +21,9 @@ use Modules\VozDoCliente\Entities\Sinal;
  */
 class DataController extends Controller
 {
+    /** Nome do item no menu; o front acha as abas por ele (`resources/js/Lib/abas-chamados.ts`). */
+    public const ITEM_EQUIPE = 'Equipe';
+
     /**
      * `default => false`: Voz do Cliente é add-on VENDÁVEL, não capacidade
      * incluída no núcleo. Business só passa a ter depois de contratar — e a
@@ -56,18 +59,19 @@ class DataController extends Controller
     public function modifyAdminMenu(): void
     {
         $superadmin = auth()->user()->can('superadmin');
-        $abas = self::abas($this->veEntrada($superadmin));
-        if ($abas === []) {
+        $veChamados = $this->veChamados($superadmin);
+        $equipe = self::abasDaEquipe();
+        if (! $veChamados && $equipe === []) {
             return;
         }
 
-        // [W] 2026-12-22: "o módulo Forja vai se tornar Chamados" (ADR 0507). Um item só, com as
-        // abas do caminho do chamado. O superadmin e a equipe o veem em PLATAFORMA; quem só tria os
-        // chamados da própria empresa segue em SISTEMA.
-        $daEquipe = $superadmin || count($abas) > 1;
-        $temEntrada = $abas[0]['key'] === 'entrada';
-        $ativo = request()->segment(1) === 'voz-do-cliente'
-            || (request()->segment(1) === 'forja' && request()->segment(2) !== 'motor');
+        // [W] 2026-12-22: "acho que precisa separar melhor os assuntos" (ADR 0507). Dois itens: Chamados
+        // é o que os clientes relataram; Equipe é o trabalho de dentro (o que era a Forja). A parte
+        // técnica é da Manutenção (Superadmin) e a decisão do dono, do canal Chamados da Jana.
+        // O superadmin e a equipe veem Chamados em PLATAFORMA; quem só tria a própria empresa, em SISTEMA.
+        $emPlataforma = $superadmin || $equipe !== [];
+        $naEquipe = request()->segment(1) === 'forja'
+            && ! in_array(request()->segment(2), ['motor', 'saude', 'mcp', 'integrador', 'handoffs'], true);
 
         // `url()` literal, NÃO `action([Controller::class, 'index'])`: este método
         // roda em TODA request da sidebar, e `action()` lança se a rota não
@@ -76,43 +80,50 @@ class DataController extends Controller
         //
         // Label PT-BR literal: LegacyMenuAdapter lê a string crua e NÃO resolve
         // __('alias::file.key') — chave de tradução aqui sai crua em produção.
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo, $abas, $daEquipe, $temEntrada, $superadmin) {
-            $menu->url(url($abas[0]['href']), 'Chamados', [
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($veChamados, $equipe, $emPlataforma, $naEquipe, $superadmin) {
+            if ($equipe !== []) {
+                $menu->url(url('/forja/trabalho'), self::ITEM_EQUIPE, [
+                    'icon' => 'fa fa-users', 'active' => $naEquipe, 'group' => 'plataforma', 'ghosts' => $equipe,
+                ]);
+            }
+            if (! $veChamados) {
+                return;
+            }
+            $menu->url(url('/voz-do-cliente'), 'Chamados', [
                 'icon'   => 'fa fa-comment',
-                'active' => $ativo,
+                'active' => request()->segment(1) === 'voz-do-cliente',
                 // Em SISTEMA fica entre "Fluxos e regras" e "Usuários", como no protótipo
                 // `data.jsx` ([W] 2026-12-11). Sem `group`, o label não está na lista de
                 // fallback do Sidebar.tsx e o item caía em MAIS.
-                'group'  => $daEquipe ? 'plataforma' : 'sistema',
-                'pendentes' => $temEntrada ? $this->pendentesDeTriagem($superadmin) : 0,
-            ] + (count($abas) > 1 ? ['ghosts' => $abas] : []));
+                'group'  => $emPlataforma ? 'plataforma' : 'sistema',
+                'pendentes' => $this->pendentesDeTriagem($superadmin),
+            ]);
         });
     }
 
     /**
-     * As abas do módulo Chamados para o usuário da sessão, na ordem do caminho do chamado (ADR 0507).
-     * O sidebar e as telas (`ModuleTabs`) leem esta mesma lista. Cada aba usa a permissão que a
-     * própria tela exige, para nenhuma responder 403 no clique.
+     * As abas da Equipe para o usuário da sessão (ADR 0507). O sidebar e as telas (`ForjaHub`) leem esta
+     * mesma lista. Cada aba usa a permissão que a própria tela exige, para nenhuma responder 403 no clique.
      *
      * @return list<array{key: string, label: string, href: string}>
      */
-    public static function abas(bool $veEntrada): array
+    public static function abasDaEquipe(): array
     {
         $user = auth()->user();
-        $equipe = $user->can('jana.mcp.usage.all') && Route::has('forja.aprovacoes.index');
+        if (! $user->can('jana.mcp.usage.all') || ! Route::has('forja.trabalho')) {
+            return [];
+        }
 
         return array_values(array_filter([
-            $veEntrada ? ['key' => 'entrada', 'label' => 'Entrada', 'href' => '/voz-do-cliente'] : null,
-            $equipe ? ['key' => 'aprovar', 'label' => 'Aprovar', 'href' => '/forja/aprovacoes'] : null,
-            $equipe ? ['key' => 'andamento', 'label' => 'Em andamento', 'href' => '/forja/trabalho'] : null,
-            $equipe ? ['key' => 'concluidos', 'label' => 'Concluídos', 'href' => '/forja/changelog'] : null,
-            $equipe && $user->can('jana.mcp.tasks.read') ? ['key' => 'planejamento', 'label' => 'Planejamento', 'href' => '/forja/roadmap-gantt'] : null,
-            $equipe && $user->can('superadmin') ? ['key' => 'tecnico', 'label' => 'Técnico', 'href' => '/forja/saude'] : null,
+            ['key' => 'lista', 'label' => 'Lista', 'href' => '/forja/trabalho'],
+            ['key' => 'quadro', 'label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro'],
+            $user->can('jana.mcp.tasks.read') ? ['key' => 'planejamento', 'label' => 'Planejamento', 'href' => '/forja/roadmap-gantt'] : null,
+            ['key' => 'entregas', 'label' => 'Entregas', 'href' => '/forja/changelog'],
         ]));
     }
 
-    /** Quem tria enxerga a Entrada; quem apenas relata usa o botão da própria tela. */
-    private function veEntrada(bool $superadmin): bool
+    /** Quem tria enxerga Chamados; quem apenas relata usa o botão da própria tela. */
+    private function veChamados(bool $superadmin): bool
     {
         $module_util = new ModuleUtil();
         if ($superadmin) {

@@ -34,8 +34,10 @@ final class AcompanharTarefaDoChamado implements ShouldHandleEventsAfterCommit
             $campos = is_array($tarefa->custom_fields) ? $tarefa->custom_fields : [];
             $quem = auth()->user();
             $motivo = trim((string) ($campos[McpTask::REFUSAL_REASON_KEY] ?? ''));
+            // Concluir pela tela passa por várias situações de uma vez; o que vale é onde ela parou.
+            $situacao = (string) (McpTask::where('task_id', $tarefa->task_id)->value('status') ?? $tarefa->status);
             $this->triagem->acompanhar(
-                $tarefa->task_id, $tarefa->status, $motivo ?: null, $quem instanceof User ? $quem : null
+                $tarefa->task_id, $situacao, $motivo ?: null, $quem instanceof User ? $quem : null
             );
         } catch (Throwable $e) {
             report($e);
