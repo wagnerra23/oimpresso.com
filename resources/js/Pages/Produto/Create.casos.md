@@ -68,6 +68,7 @@ last_run_ci: "PR de 2026-12-22 (valores e limites, UC-PCAD-36): no CT 100, os 32
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
+| UC-PCAD-37 | Preço com meio centavo exato arredonda para cima, como na conta à mão (0,67 + 50% = 1,005 → 1,01; antes 1,00, igual ao Blade) | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-09` | `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local |
 | UC-PCAD-39 | Número mal formado no preço ou no alerta de estoque ("12,3,4", "1,234.56") é recusado com mensagem no campo, em vez de gravado pela metade; os formatos que a tela e o Blade mandam seguem gravando o valor certo | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-04` | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest, lane Estoque · MySQL) | 🧪 escrito; aguarda a lane |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
@@ -328,12 +329,21 @@ last_run_ci: "PR de 2026-12-22 (valores e limites, UC-PCAD-36): no CT 100, os 32
 
 ---
 
+## UC-PCAD-37 · Meio centavo arredonda para cima · `must`
+- **Persona:** quem cadastra o preço e confere a conta na calculadora. Com compra 0,67 e 50% de lucro, a tela mostrava venda 1,00; a conta à mão dá 1,01.
+- **Aceite:** Dado um preço calculado que termina em meio centavo exato (1,005 · 0,145 · 135,795) · Quando a tela arredonda para mostrar e enviar · Então sobe para o centavo de cima (1,01 · 0,15 · 135,80) · E o negativo se afasta do zero (−1,005 → −1,01) · E fora do meio centavo nada muda.
+- **Teste:** [`produto-preco.test.tsx`](../../../../tests/js/produto-preco.test.tsx) — `UC-PCAD-37` (4 casos). O caso antigo "123,45 + 10% = 135,79", que fixava o arredondamento do Blade, foi reescrito para 135,80 no mesmo PR.
+- **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A causa era o `Math.round(v * 100) / 100` em `number` (o mesmo do `accounting.toFixed` do Blade): 1,005 em double é 1,00499…. A conta agora arredonda no decimal exato (`precos.ts`, `arredondar`).
+- **Impacto medido (2026-12-22):** numa grade de 1.000.000 de pares compra (0,01 a 500,00) × 20 margens, 6.869 (0,69%) sobem 1 centavo; todos ficam iguais à conta à mão (Python `Decimal`, `ROUND_HALF_UP`), e nenhum outro muda. Produto já gravado não muda: vale para o que for salvo na tela React daqui em diante. O formulário antigo (Blade) segue arredondando para baixo nesses casos.
+- **Mordida:** com o arredondamento antigo de volta, 4 casos ficam vermelhos.
+- **Status: 🧪** — Vitest verde local (87 testes em 5 arquivos do formulário); aguarda o job `Frontend / Vite build`.
+
 ## UC-PCAD-39 · Número mal formado no preço é recusado · `must`
 - **Persona:** quem digita ou cola o preço errado, como "12,3,4". Antes o servidor gravava 12 sem avisar; agora o campo volta com "O preço de venda não é um número válido. Use vírgula para os centavos, como 12,34."
 - **Aceite:** Dado o Novo ou o Editar produto · Quando chega `single_dsp = "12,3,4"` (ou `single_dpp = "1,234.56"`) · Então o salvar é recusado com o erro no campo e nada é gravado · E "1.234,56", "1234,56", "50.0000", "204.99605", "R$ 2.500,80", ",5" e vazio continuam valendo como antes.
 - **Teste:** `CadastroProdutoContratoTest` (3 casos: dois recusados e o controle com valores conferidos à mão) e `ProdutoEditContratoTest` (o preço gravado não muda).
 - **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (preços e alerta de estoque do produto). O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
-- **Fica para decisão do [W]:** número negativo (o "-5,00" continua aceito) e o arredondamento do meio centavo.
+- **Já resolvidos à parte:** preço negativo é recusado pelo `UC-PCAD-36`, e o meio centavo arredonda para cima pelo `UC-PCAD-37`.
 - **Status: 🧪** — aguarda a lane `PHP / Pest (Estoque · MySQL)`.
 
 ---
