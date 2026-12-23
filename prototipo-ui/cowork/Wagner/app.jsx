@@ -740,6 +740,8 @@ function App() {
     "cvToque": "mouse",
     "cvPcp": true,
     "cvSalvar": true,
+    "equipeEstado": "dados",
+    "equipePapel": "equipe",
     "vozEstado": "dados",
     "vozPapel": "produto",
     "vozDensidade": "confortável",
@@ -832,10 +834,13 @@ function App() {
 
   // Contador do item "Jana" no menu = decisões esperando na tela única (jana-unica-page.jsx avisa).
   const [, setDecisoes] = useStateA(0);
+  const [, redesenhaMenu] = useStateA(0);
   useEffectA(() => {
     const ouvir = (e) => {if (window.MOCK?.SIDEBAR_COUNTS) window.MOCK.SIDEBAR_COUNTS.chat = e.detail;setDecisoes(e.detail);};
+    const chamados = () => redesenhaMenu((n) => n + 1); // redesenha o menu: número de chamados novos e de respostas
     window.addEventListener("oi:jana-decisoes", ouvir);
-    return () => window.removeEventListener("oi:jana-decisoes", ouvir);
+    window.addEventListener("oi:chamados", chamados);
+    return () => {window.removeEventListener("oi:jana-decisoes", ouvir);window.removeEventListener("oi:chamados", chamados);};
   }, []);
 
   // Abas de área da Jana — Metas como seção do Painel (canon) ou aba própria (tweak).
@@ -849,7 +854,6 @@ function App() {
     "crm-segmentos":           "Segmentos de clientes",
     "crm-nps":                 "NPS e captura de lead",
     "venda-margem":            "Margem da venda",
-    "cmp-reposicao":           "Reposição e curva ABC",
     "vest-remarcacao":         "Remarcação por coleção",
     "cfg-primeiros-passos":    "Primeiros passos",
     "venda-aprovacao-publica": "Aprovação do orçamento (página pública)",
@@ -883,6 +887,8 @@ function App() {
   if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
   // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
   if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
+  // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
+  if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
@@ -997,7 +1003,8 @@ function App() {
   if (route === "conn-docs") content = <window.ConnectorPage view="docs" />;else
   if (route === "conn-saude") content = <window.ConnectorPage view="saude" />;else
   if (route === "conn-modulo") content = <window.ConnectorPage view="modulo" />;else
-  if (route === "projects" || route === "teammcp") content = <window.ForjaPage />;
+  if (route === "projects" || route === "teammcp") content = <window.ForjaPage modo="equipe" estado={tweaks.equipeEstado} papel={tweaks.equipePapel} />;else
+  if (route === "manutencao") content = <window.ForjaPage modo="manutencao" estado={["carregando", "erro"].includes(tweaks.equipeEstado) ? tweaks.equipeEstado : "dados"} papel={tweaks.equipePapel} />;
   else if (route === "superadmin") content = <window.SuperadminPage view="visao" />;else
   if (route === "sa-negocios") content = <window.SuperadminPage view="negocios" />;else
   if (route === "sa-assinaturas") content = <window.SuperadminPage view="assinaturas" />;else
@@ -1070,6 +1077,8 @@ function App() {
       {!isMobile && sbMode === "hidden" &&
       <window.SidebarReopenHandle onOpen={() => escolherModo("expanded")} />
       }
+      {!isMobile && sbMode === "hidden" && <div className="sb-relatar solto"><window.BotaoRelatar compacto /></div>}
+      <window.RelatarChamado route={route} estado={tweaks.vozEstado} />
       {isMobile &&
       <button
         className="sb-mobile-toggle"
@@ -1263,12 +1272,20 @@ function App() {
             options={["sistema", "admin-center"]} onChange={(v) => setTweak("arqCasa", v)} />
         </>}
 
+        {(route === "projects" || route === "manutencao") && <>
+          <TweakSection label={route === "projects" ? "Equipe" : "Manutenção"} />
+          <TweakSelect label="Estado dos dados" value={tweaks.equipeEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("equipeEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.equipePapel}
+            options={["equipe", "leitura", "sem-acesso"]} onChange={(v) => setTweak("equipePapel", v)} />
+        </>}
+
         {route === "voz" && <>
-          <TweakSection label="Voz do Cliente" />
+          <TweakSection label="Chamados" />
           <TweakRadio label="Densidade da tela" value={tweaks.vozDensidade}
             options={["confortável", "compacto"]} onChange={(v) => setTweak("vozDensidade", v)} />
-          <TweakRadio label="Estado dos dados" value={tweaks.vozEstado}
-            options={["dados", "vazio", "carregando", "erro"]} onChange={(v) => setTweak("vozEstado", v)} />
+          <TweakSelect label="Estado dos dados" value={tweaks.vozEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("vozEstado", v)} />
           <TweakSelect label="Papel simulado" value={tweaks.vozPapel}
             options={["produto", "leitura", "sem-acesso"]} onChange={(v) => setTweak("vozPapel", v)} />
         </>}

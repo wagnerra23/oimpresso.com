@@ -1,55 +1,38 @@
-// As abas do módulo Chamados e onde cada tela mora (ADR 0507). A lista de abas vem do servidor
-// (`ghosts` do item "Chamados", VozDoCliente\DataController::abas); aqui fica só o que é da tela.
+// Chamados, Equipe e Manutenção são três assuntos (ADR 0507, [W] 2026-12-22): Chamados é o que os clientes
+// relataram, Equipe é o trabalho de dentro, Manutenção é a parte técnica. As abas da Equipe vêm do servidor
+// (`ghosts` do item "Equipe", VozDoCliente\DataController::abasDaEquipe); as da Manutenção, do Superadmin.
 
-import type { SubNavItem } from '@/Components/shared/SubNav';
+export const MODULO_EQUIPE = 'Equipe';
 
-export const MODULO_CHAMADOS = 'Chamados';
-
-/** Chave que cada tela passa ao <ForjaHub> → aba acesa. */
-export const ABA_DA_TELA: Record<string, string> = {
-  triagem: 'entrada',
-  aprovacoes: 'aprovar',
-  trabalho: 'andamento',
-  backlog: 'andamento',
-  quadro: 'andamento',
-  tarefas: 'andamento',
-  changelog: 'concluidos',
+/** Chave que cada tela passa ao <ForjaHub> → aba da Equipe acesa. */
+export const ABA_DA_EQUIPE: Record<string, string> = {
+  trabalho: 'lista',
+  tarefas: 'lista',
+  backlog: 'lista',
+  triagem: 'lista',
+  aprovacoes: 'lista',
+  quadro: 'quadro',
   'roadmap-gantt': 'planejamento',
-  saude: 'tecnico',
-  mcp: 'tecnico',
-  handoffs: 'tecnico',
-  integrador: 'tecnico',
-  equipe: 'tecnico',
-  cc: 'tecnico',
+  changelog: 'entregas',
 };
 
-export const SUBTITULO_DA_ABA: Record<string, string> = {
-  entrada: 'O que chegou e ainda não foi aceito',
-  aprovar: 'O que a equipe aceitou e espera a sua decisão',
-  andamento: 'O que está na fila ou sendo feito',
-  concluidos: 'O que foi entregue',
-  planejamento: 'O que vem depois, no tempo',
-  tecnico: 'Ferramentas da equipe',
+/** Telas técnicas: moram em Manutenção. */
+export const TITULO_DA_MANUTENCAO: Record<string, string> = {
+  saude: 'Saúde do sistema',
+  mcp: 'MCP',
+  handoffs: 'MCP',
+  integrador: 'Integrador',
+  equipe: 'Acesso ao MCP',
+  cc: 'Sessões do Claude',
 };
 
-/** Telas dentro de uma aba. `value` é a chave da tela. */
-export const TELAS_DA_ABA: Record<string, SubNavItem[]> = {
-  entrada: [
-    { value: 'clientes', label: 'Dos clientes', href: '/voz-do-cliente', inertia: true },
-    { value: 'triagem', label: 'Da equipe', href: '/forja/triagem', inertia: true },
-  ],
-  tecnico: [
-    { value: 'saude', label: 'Saúde', href: '/forja/saude', inertia: true },
-    { value: 'mcp', label: 'MCP', href: '/forja/mcp', inertia: true },
-    { value: 'equipe', label: 'Equipe', href: '/team-mcp/team', inertia: true },
-    { value: 'cc', label: 'Sessões', href: '/team-mcp/cc-sessions', inertia: true },
-  ],
-};
+export interface ItemDoMenu { label: string; href?: string; ghosts?: { key: string; label: string; href: string }[] }
 
-interface ItemDoMenu { label: string; ghosts?: { key: string }[] }
+export const menuDe = (props: unknown): ItemDoMenu[] => (props as { shell?: { menu?: ItemDoMenu[] } })?.shell?.menu ?? [];
 
-/** A pessoa tem esta aba? Lê o mesmo menu que desenha as abas. */
-export function temAba(props: unknown, key: string): boolean {
-  const menu = (props as { shell?: { menu?: ItemDoMenu[] } })?.shell?.menu ?? [];
-  return !!menu.find((i) => i.label === MODULO_CHAMADOS)?.ghosts?.some((g) => g.key === key);
-}
+/** A pessoa abre as telas da Equipe? Lê o mesmo menu que ela vê. */
+export const temEquipe = (props: unknown): boolean => menuDe(props).some((i) => i.label === MODULO_EQUIPE);
+
+/** Os módulos que a pessoa enxerga, para dizer de qual é o chamado. */
+export const modulosDoMenu = (props: unknown): string[] =>
+  menuDe(props).map((i) => i.label.trim()).filter((l) => !['Chamados', MODULO_EQUIPE, 'Super Admin'].includes(l));

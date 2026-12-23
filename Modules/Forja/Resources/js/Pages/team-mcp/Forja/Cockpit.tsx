@@ -154,7 +154,7 @@ function ForjaCockpit({
 }
 
 ForjaCockpit.layout = (page: ReactNode) => (
-  <AppShellV2 title="Chamados" breadcrumbItems={[{ label: 'Chamados' }]}>
+  <AppShellV2 title="Equipe e Manutenção" breadcrumbItems={[{ label: 'Plataforma' }]}>
     {page}
   </AppShellV2>
 );

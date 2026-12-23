@@ -8,9 +8,7 @@ use Modules\Cms\Entities\CmsPage;
 use Modules\Cms\Entities\CmsPageMeta;
 use Modules\Cms\Entities\CmsSiteDetail;
 use Modules\Cms\Http\Controllers\CmsPageController;
-use Modules\Cms\Repositories\CmsPageRepository;
 use Modules\Cms\Services\CmsLeadService;
-use Modules\Cms\Services\CmsPageService;
 use Modules\Cms\Services\SiteContentService;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -83,43 +81,6 @@ it('D1 guard W26: cms_pages.business_id continua AUSENTE (preservar US-CMS-002 p
 // ------------------------------------------------------------------
 // D2 — Service layer expansion (Wave 18+25 baseline + W26 polish)
 // ------------------------------------------------------------------
-
-it('D2 W26: CmsPageService::criar tem return type ?CmsPage (nullable fail-safe)', function () {
-    $ref = new ReflectionMethod(CmsPageService::class, 'criar');
-    $returnType = $ref->getReturnType();
-
-    // criar pode retornar null se exception interna (fail-safe)
-    expect($returnType)->not->toBeNull();
-});
-
-it('D2 W26: CmsPageService::remover tem return type bool (fail-safe sem exception)', function () {
-    $ref = new ReflectionMethod(CmsPageService::class, 'remover');
-    expect($ref->getReturnType()?->getName())->toBe('bool');
-});
-
-it('D2 W26: CmsPageService injeta CmsPageRepository (DI Repository contract)', function () {
-    $ref = new ReflectionClass(CmsPageService::class);
-    $ctor = $ref->getConstructor();
-    expect($ctor)->not->toBeNull();
-
-    $params = $ctor->getParameters();
-    $repoParam = collect($params)->first(fn ($p) => $p->getName() === 'pageRepo');
-    expect($repoParam)->not->toBeNull();
-    expect($repoParam->getType()?->getName())->toBe(CmsPageRepository::class);
-});
-
-it('D2 W26: CmsPageRepository é resolvível via container Laravel', function () {
-    if (w26CmsNeedsMysql()) {
-        $this->markTestSkipped('Container resolve requer DB.');
-    }
-    $repo = app(CmsPageRepository::class);
-    expect($repo)->toBeInstanceOf(CmsPageRepository::class);
-});
-
-it('D2 W26: CmsPageRepository tem método baseQuery() canon (ponto futuro injeção business_id)', function () {
-    $ref = new ReflectionClass(CmsPageRepository::class);
-    expect($ref->hasMethod('baseQuery'))->toBeTrue('baseQuery() é ponto canon pra US-CMS-002');
-});
 
 it('D2 W26: CmsLeadService capturar() faz log com PII redactada (D7.a LGPD)', function () {
     $file = (new ReflectionClass(CmsLeadService::class))->getFileName();

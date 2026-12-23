@@ -65,6 +65,14 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-05 · arquivos: …` e `UC-EDOC-05 · memos …`; formato da coluna em `tests/js/essentials-documents-tamanho.test.tsx`
 - **Regressão que defende:** tamanho fabricado (zero) para arquivo perdido, e leitura de disco fora de `documents/` (nome com `/` ou `..` devolve `null`, sem tocar o disco).
 
+
+## UC-EDOC-06 · Só o dono altera o compartilhamento, e só com gente da própria empresa `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — compartilha o próprio memo ou arquivo com colegas; um colega não pode se incluir no compartilhamento de um item que não é dele.
+- **Aceite:** Dado um memo do usuário A no tenant da sessão · Quando A envia `PUT /essentials/document-share/{id}` com um colega da mesma empresa · Então o compartilhamento é gravado. Quando o colega B (sem papel de admin) envia o mesmo pedido ou abre `GET /essentials/document-share/{id}/edit` · Então recebe 403 e nada é gravado. Quando A envia um usuário ou um papel do tenant 99 · Então recebe 422 e ninguém é notificado.
+- **Teste:** `tests/Feature/Essentials/DocumentShareDonoTest.php` — `UC-EDOC-06 · …` (3 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A4). O `update` não conferia o dono: B punha o próprio id no share de A e o `download` liberava o arquivo. O `exists` de `user.*`/`role.*` não tinha escopo de empresa e notificava usuário de outro tenant (ADR 0093). O admin da empresa (`Admin#{biz}`) segue podendo alterar.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

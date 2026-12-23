@@ -229,3 +229,82 @@ it('UC-DVREG-29 [V0] o rascunho salva sem motivo, mas confirmar pela gaveta pede
     $this->withHeaders(ddvJson())->post("/vendas/devolucoes/{$id}/confirmar")->assertStatus(422);
     expect(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->where('id', $id)->value('estado'))->toBe('rascunho');
 });
+
+// ── Cenários (2026-12-23, segundo PR): reabertura, % × arredondamento, abatimento e a gaveta ──────
+//
+//   subtotal 300,00 · 9,9% → esperado 29,70
+//   em valor: 29,69 (1 centavo abaixo) não pede · 29,68 pede
+//   em %:     9,9 nunca pede (o arredondamento do subtotal não conta) · 9,89 pede
+//   abatimento: itens 138,00 = 120,00 que voltam + 18,00 abatidos → base 120,00 → esperado 11,88
+
+function ddvOcorrenciaSolta(float $antes, float $abatimento, float $desconto): \App\Domain\Devolucao\Models\DevolucaoOcorrencia
+{
+    return new \App\Domain\Devolucao\Models\DevolucaoOcorrencia([
+        'total_antes_imposto' => $antes, 'abatimento_total' => $abatimento, 'desconto_valor' => $desconto,
+    ]);
+}
+
+function ddvPede(object $t, \App\Domain\Devolucao\Models\DevolucaoOcorrencia $o, ?array $pedido = null): bool
+{
+    $venda = Transaction::where('business_id', $t->bizId)->findOrFail($t->vendaId);
+    try {
+        app(DescontoDaVendaNaDevolucao::class)->conferir($venda, $o, null, true, $pedido);
+
+        return false;
+    } catch (\App\Exceptions\SellReturnExceedsSold) {
+        return true;
+    }
+}
+
+it('UC-DVREG-29 [V0] em valor tem 1 centavo de folga; em % compara o percentual', function () {
+    expect(ddvPede($this, ddvOcorrenciaSolta(300.00, 0, 29.69)))->toBeFalse()
+        ->and(ddvPede($this, ddvOcorrenciaSolta(300.00, 0, 29.68)))->toBeTrue()
+        // o mesmo 9,9% com desconto gravado arredondado para baixo não pede motivo
+        ->and(ddvPede($this, ddvOcorrenciaSolta(300.00, 0, 29.60), ['desconto_tipo' => 'percentage', 'desconto_valor' => 9.9]))->toBeFalse()
+        ->and(ddvPede($this, ddvOcorrenciaSolta(300.00, 0, 29.67), ['desconto_tipo' => 'percentage', 'desconto_valor' => 9.89]))->toBeTrue();
+});
+
+it('UC-DVREG-29 [V0] o abatimento fica fora da base do desconto: 120,00 × 9,9% = 11,88', function () {
+    expect(ddvPede($this, ddvOcorrenciaSolta(138.00, 18.00, 11.88)))->toBeFalse()
+        ->and(ddvPede($this, ddvOcorrenciaSolta(138.00, 18.00, 0)))->toBeTrue();
+});
+
+it('UC-DVREG-29 [V0] o rascunho reabre em % quando o desconto é o da venda, e em valor quando foi mudado', function () {
+    $s = app(DescontoDaVendaNaDevolucao::class);
+    $venda = Transaction::where('business_id', $this->bizId)->findOrFail($this->vendaId);
+
+    expect($s->paraReabrir($venda, ddvOcorrenciaSolta(300.00, 0, 29.70)))->toBe(['tipo' => 'percentage', 'valor' => 9.9])
+        ->and($s->paraReabrir($venda, ddvOcorrenciaSolta(300.00, 0, 0)))->toBe(['tipo' => 'fixed', 'valor' => 0.0]);
+
+    // ponta a ponta: o rascunho salvo em 9,9% volta em 9,9% na tela de registrar
+    $r = $this->withHeaders(ddvJson())->post("/vendas/devolucoes/venda/{$this->vendaId}/rascunho", [
+        'itens' => ddvItens($this), 'desconto_tipo' => 'percentage', 'desconto_valor' => 9.9,
+    ])->assertOk();
+    $id = (int) $r->json('ocorrencia.id');
+    $manifest = public_path('build-inertia/manifest.json');
+    $pagina = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        'X-Requested-With' => 'XMLHttpRequest',
+    ])->get("/vendas/devolucoes/venda/{$this->vendaId}?rascunho={$id}")->assertOk()->json('props');
+
+    expect($pagina['rascunho']['desconto_tipo'])->toBe('percentage')
+        ->and((float) $pagina['rascunho']['desconto_valor'])->toBe(9.9);
+});
+
+it('UC-DVOC-40 [V0] a gaveta mostra por que devolveu mais que o valor pago e quem registrou', function () {
+    ddvConcluir($this, ['desconto_tipo' => 'fixed', 'desconto_valor' => 0, 'desconto_motivo' => 'troca pelo preço da etiqueta'])->assertOk();
+    $id = (int) ddvOcorrencias($this)->whereNotNull('efetivada_em')->value('id');
+
+    $manifest = public_path('build-inertia/manifest.json');
+    $detalhe = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Partial-Data' => 'detalhe',
+        'X-Inertia-Partial-Component' => 'SellReturn/Ocorrencias/Index',
+    ])->get("/vendas/devolucoes?ver={$id}")->assertOk()->json('props.detalhe');
+
+    expect($detalhe['desconto_motivo']['motivo'])->toBe('troca pelo preço da etiqueta')
+        ->and($detalhe['desconto_motivo']['por'])->toBe('DDV Desconto');
+});

@@ -447,7 +447,13 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const descontoDaVenda = venda.desconto_da_venda ?? { tem_desconto: false, legivel: true, tipo: 'fixed' as const, valor: 0, percentual: 0 };
   const pctDaVenda = descontoDaVenda.legivel ? (descontoDaVenda.percentual ?? 0) : 0;
   const descontoPeloPago = Math.round(previa.antes * pctDaVenda) / 100;
-  const devolveAMais = pctDaVenda > 0 && Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago;
+  // Em %, compara os percentuais (o mesmo da venda nunca pede motivo); em valor, os reais com 1 centavo
+  // de folga. É a mesma regra do servidor (DescontoDaVendaNaDevolucao::conferir).
+  const devolveAMais =
+    pctDaVenda > 0 &&
+    (descontoTipo === 'percentage'
+      ? (numBR(descontoValor) || 0) + 0.00005 < pctDaVenda
+      : Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago);
   const faltaMotivoDesconto = devolveAMais && descontoMotivo.trim() === '';
   // Só refação: nada sai da venda, não há escolha financeira a fazer.
   const temValor = previa.total > 0.0049;
@@ -1103,7 +1109,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   <AvisoConferencia
                     tom={!descontoDaVenda.legivel ? 'destructive' : devolveAMais ? 'warning' : 'info'}
                     icone={!descontoDaVenda.legivel || devolveAMais ? <TriangleAlert /> : <Info />}
-                    titulo={descontoDaVenda.legivel ? `A venda teve ${fmtQtd(pctDaVenda)}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
+                    titulo={descontoDaVenda.legivel ? `A venda teve ${pctDaVenda.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
                   >
                     {descontoDaVenda.legivel
                       ? `Pelo valor pago, o cliente recebe ${fmtBRL(previa.antes - descontoPeloPago)}; pelo preço das peças, ${fmtBRL(previa.antes)}. ${devolveAMais ? 'Você está devolvendo mais que o valor pago: informe o motivo.' : 'A devolução segue o valor pago.'}`

@@ -98,3 +98,22 @@ it('com o e-mail saindo, a resposta segue success=true e a mensagem chega ao des
     expect($enviadas)->toHaveCount(1);
     expect($enviadas->first()->getEnvelope()->getRecipients()[0]->getAddress())->toBe('destino@exemplo.test');
 });
+
+// O campo `sent` só existe no CmsLeadService: prova que o formulário passa por ele, uma vez por envio.
+it('cada envio deixa um registro só, mascarado, dizendo se o aviso saiu', function (?string $destino, bool $enviado) {
+    config(['mail.default' => 'array']);
+    CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => $destino]);
+
+    contatoEnviar()->assertOk()->assertJson(['success' => true]);
+
+    $leads = collect($this->registros)->filter(fn ($m) => str_starts_with((string) $m->message, '[cms.lead.captured]'));
+    expect($leads)->toHaveCount(1);
+    $contexto = $leads->first()->context;
+    expect($contexto['sent'])->toBe($enviado);
+    expect($contexto['lead'])->toHaveKeys(['name', 'email', 'mobile', 'message'])->not->toHaveKey('_gotcha');
+    expect(json_encode($contexto))->not->toContain('visitante@exemplo.test')->not->toContain('99999-1234');
+    expect(Mail::mailer('array')->getSymfonyTransport()->messages())->toHaveCount($enviado ? 1 : 0);
+})->with([
+    'com destinatário' => ['destino@exemplo.test', true],
+    'sem destinatário' => [null, false],
+]);

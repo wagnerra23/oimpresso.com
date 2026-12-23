@@ -75,20 +75,50 @@ final class DescontoDaVendaNaDevolucao
         return round($subtotal * $percentual / 100, 2);
     }
 
+    /** O subtotal dos itens que voltam: o abatimento soma por fora e não leva desconto. */
+    public function subtotal(DevolucaoOcorrencia $ocorrencia): float
+    {
+        return (float) $ocorrencia->total_antes_imposto - (float) $ocorrencia->abatimento_total;
+    }
+
+    /**
+     * Como a tela reabre o desconto do rascunho: em % quando ele é o da venda (assim acompanha os
+     * itens se a pessoa mudar a quantidade), em valor quando foi mudado à mão.
+     *
+     * @return array{tipo:string, valor:float}
+     */
+    public function paraReabrir(Transaction $venda, DevolucaoOcorrencia $ocorrencia): array
+    {
+        $pct = $this->percentual($venda);
+        $dado = round((float) $ocorrencia->desconto_valor, 2);
+        if ($pct !== null && $pct > 0 && abs($dado - $this->esperado($this->subtotal($ocorrencia), $pct)) <= self::FOLGA) {
+            return ['tipo' => 'percentage', 'valor' => $pct];
+        }
+
+        return ['tipo' => 'fixed', 'valor' => $dado];
+    }
+
     /**
      * Devolvendo mais que o valor pago, grava o motivo (e, com `$exigir`, recusa sem ele); senão
      * limpa. O rascunho grava sem exigir; concluir e confirmar exigem.
      *
+     * Com o pedido em % (`$pedido`), compara os percentuais: o mesmo da venda nunca pede motivo,
+     * qualquer que seja o arredondamento do subtotal. Em valor, compara os reais com 1 centavo de folga.
+     *
+     * @param  array{desconto_tipo?:string, desconto_valor?:float}|null  $pedido
+     *
      * @throws SellReturnExceedsSold sem motivo para devolver mais que o valor pago
      */
-    public function conferir(Transaction $venda, DevolucaoOcorrencia $ocorrencia, ?string $motivo, bool $exigir = true): void
+    public function conferir(Transaction $venda, DevolucaoOcorrencia $ocorrencia, ?string $motivo, bool $exigir = true, ?array $pedido = null): void
     {
         $motivo = $motivo === null ? '' : trim($motivo);
         $pct = $this->percentual($venda);
-        $subtotal = (float) $ocorrencia->total_antes_imposto - (float) $ocorrencia->abatimento_total;
-        $esperado = $pct === null ? 0.0 : $this->esperado($subtotal, $pct);
+        $esperado = $pct === null ? 0.0 : $this->esperado($this->subtotal($ocorrencia), $pct);
         $dado = round((float) $ocorrencia->desconto_valor, 2);
-        $aMais = $pct !== null && $pct > 0 && $dado + self::FOLGA < $esperado;
+        $emPercentual = ($pedido['desconto_tipo'] ?? null) === 'percentage';
+        $aMais = $pct !== null && $pct > 0 && ($emPercentual
+            ? (float) ($pedido['desconto_valor'] ?? 0) + 0.00005 < $pct
+            : $dado + self::FOLGA < $esperado);
 
         if ($exigir && $aMais && $motivo === '') {
             throw new SellReturnExceedsSold(sprintf(
