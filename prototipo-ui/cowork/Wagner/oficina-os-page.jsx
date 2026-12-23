@@ -1,9 +1,9 @@
 // oficina-os-page.jsx — o detalhe da OS, UM componente para os três lugares:
 //   Gaveta (clicar no cartão) · tela cheia (rota oficina-os) · painel da Fila.
-// Antes havia três detalhes diferentes (gaveta, fila e documento). Dados e ações: window.OFICINA_UI.
+// Antes havia três detalhes diferentes (gaveta, fila e documento). Dados e ações: window.OficinaPage.partes.
 (() => {
 const { useState, useEffect, useRef } = React;
-const U = () => window.OFICINA_UI;
+const U = () => window.OficinaPage.partes;
 
 function Passos({ stage }) {
   const { STAGES } = U(), i = stage === "entregue" ? STAGES.length : STAGES.findIndex(s => s.id === stage);

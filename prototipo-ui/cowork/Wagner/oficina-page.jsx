@@ -5,7 +5,7 @@
 //
 // Este arquivo: dados de exemplo, estado do módulo, moldura (cabeçalho + abas) e as listas.
 // oficina-os-page.jsx: o detalhe da OS (gaveta, tela cheia e fila). oficina-forms.jsx: formulários e editores.
-// CSS em oficina-page.css (bloco "Módulo") e oficina-os-page.css. Expõe window.OficinaPage e window.OFICINA_UI.
+// CSS em oficina-page.css (bloco "Módulo") e oficina-os-page.css. Expõe window.OficinaPage (peças e ações em .partes).
 (() => {
 const { useState, useMemo, useEffect, useRef } = React;
 
@@ -697,6 +697,6 @@ function OficinaPage({ view = "oficinaauto" }) {
   );
 }
 
-window.OFICINA_UI = { Ico, Plate, Etapa, Prazo, Mec, Vazio, STAGES, etapaOf, recursoOf, mechOf, prazoDe, BRL, soma, dias, nomeVeic, aprovacaoDe, ctxDe, portaDe, acoes, mudar, avisar, useOficina, ir, fotoDemo };
+OficinaPage.partes = { Ico, Plate, Etapa, Prazo, Mec, Vazio, STAGES, etapaOf, recursoOf, mechOf, prazoDe, BRL, soma, dias, nomeVeic, aprovacaoDe, ctxDe, portaDe, acoes, mudar, avisar, useOficina, ir, fotoDemo };
 window.OficinaPage = OficinaPage;
 })();

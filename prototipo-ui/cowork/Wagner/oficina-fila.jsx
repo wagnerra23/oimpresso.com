@@ -2,7 +2,7 @@
 // O detalhe é o MESMO da gaveta (window.OficinaOS.Detalhe). Expõe window.OficinaFila.
 (() => {
 function FilaView({ list, selectedId, setSelectedId }) {
-  const { Plate, Etapa, Prazo, useOficina } = window.OFICINA_UI, st = useOficina();
+  const { Plate, Etapa, Prazo, useOficina } = window.OficinaPage.partes, st = useOficina();
   const peso = (o) => (o.atraso ? 0 : o.urgent ? 1 : /^hoje/i.test(o.deadline) ? 2 : 3);
   const fila = [...list].sort((a, b) => peso(a) - peso(b) || (b.atraso || 0) - (a.atraso || 0));
   const sel = fila.find(o => o.id === selectedId) || fila[0];

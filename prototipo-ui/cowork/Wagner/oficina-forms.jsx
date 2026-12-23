@@ -102,7 +102,7 @@ function StageGate({ os, ctx, onAdvance, extra }) {
   if (!gate) return null;
   const falta = total - done;
   // Marcar um item muda a contagem nos cartões: avisa o módulo para redesenhar.
-  const marcar = (id, v) => { setManual(id, v); window.OFICINA_UI && window.OFICINA_UI.mudar({}); };
+  const marcar = (id, v) => { setManual(id, v); window.OficinaPage && window.OficinaPage.partes.mudar({}); };
   return (
     <section className={"ofd-proximo" + (falta ? "" : " ok")}>
       <h3>{falta ? (falta === 1 ? "Falta 1 item para " : "Faltam " + falta + " itens para ") + gate.nextLabel.toLowerCase() : "Tudo certo para " + gate.nextLabel.toLowerCase()}</h3>
@@ -133,7 +133,7 @@ function Grupo({ titulo, sub, children }) {
 
 const AVARIAS = ["Risco na lataria", "Amassado", "Vidro trincado", "Farol ou lanterna quebrada", "Pneu ruim"];
 function OsFormulario({ inicial, placa, onSalvar, onCancelar }) {
-  const REF = window.OFICINA_REF || {}, U = window.OFICINA_UI, VEIC = REF.VEICULOS || [];
+  const REF = window.OFICINA_REF || {}, U = window.OficinaPage.partes, VEIC = REF.VEICULOS || [];
   const deCadastro = (v) => ({ plate: v.plate, veh: U.nomeVeic(v), km: v.km, client: v.client });
   const [veic, setVeic] = useState(() => { const p = inicial ? inicial.plate : placa, v = VEIC.find(x => x.plate === p); return inicial ? { plate: inicial.plate, veh: inicial.veh, km: inicial.km, client: inicial.client } : v ? deCadastro(v) : null; });
   const [busca, setBusca] = useState("");
