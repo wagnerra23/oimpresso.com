@@ -91,7 +91,7 @@ interface Venda {
   imposto: { nome: string; percentual: number } | null;
   desconto_sugerido: { tipo: 'fixed' | 'percentage'; valor: number };
   /** O desconto geral da venda (2026-12-23): a devolução devolve o valor pago; ilegível = número gravado fora de 0–100%. */
-  desconto_da_venda: { tem_desconto: boolean; legivel: boolean; tipo: 'fixed' | 'percentage'; valor: number; percentual: number | null };
+  desconto_da_venda?: { tem_desconto: boolean; legivel: boolean; tipo: 'fixed' | 'percentage'; valor: number; percentual: number | null };
   linhas: Linha[];
   cliente_aceita_vale: boolean; // US-VEST-021 — falso no "Cliente padrão"
   devolucao: { id: number; numero: string; total: number; pago: number; a_pagar: number; situacao: string } | null;
@@ -444,7 +444,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   }, [partes, abatimentos, descontoTipo, descontoValor]);
   // 2026-12-23 (DV-0005): pelo valor pago, o desconto da venda vale para o que volta. Desconto menor
   // devolve mais que o pago (ex.: pelo preço da peça) e pede o motivo; o servidor confere de novo.
-  const descontoDaVenda = venda.desconto_da_venda;
+  const descontoDaVenda = venda.desconto_da_venda ?? { tem_desconto: false, legivel: true, tipo: 'fixed' as const, valor: 0, percentual: 0 };
   const pctDaVenda = descontoDaVenda.legivel ? (descontoDaVenda.percentual ?? 0) : 0;
   const descontoPeloPago = Math.round(previa.antes * pctDaVenda) / 100;
   // Em %, compara os percentuais (o mesmo da venda nunca pede motivo); em valor, os reais com 1 centavo
