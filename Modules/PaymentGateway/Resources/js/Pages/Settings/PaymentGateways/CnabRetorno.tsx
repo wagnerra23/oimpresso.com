@@ -1,7 +1,7 @@
 // Settings/PaymentGateways/CnabRetorno.tsx — Onda 4f.0 fundação CNAB (DS v4)
 //
 // Upload manual de arquivo de RETORNO CNAB (240/400) + histórico de uploads.
-// Migrado pra Design System v4: PageHeader/EmptyState canon (@/Components/shared),
+// Migrado pra Design System v4: PageHeader (@/Components/PageHeader), EmptyState (@/Components/shared),
 // primitivas Card/Button/Badge (@/Components/ui), tokens semânticos (sem cor crua),
 // dropzone drag&drop com preview de nome/tamanho e erros expansíveis por linha.
 //
@@ -26,7 +26,7 @@ import {
   useCallback, useMemo, useRef, useState,
   type ChangeEvent, type DragEvent, type FormEvent, type ReactNode,
 } from 'react';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -128,24 +128,23 @@ function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUp
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6">
+    <div className="mx-auto max-w-5xl pb-6">
       <PageHeader
-        icon="upload"
         title="Retorno CNAB"
-        description={`Configurações · Pagamento · ${credential.gateway_key}`}
-        action={
-          <div className="flex items-center gap-2">
+        subtitle={`Configurações · Pagamento · ${credential.gateway_key}`}
+        actions={
+          <>
             <Button variant="ghost" size="sm" onClick={() => router.visit('/settings/payment-gateways')}>
               Voltar
             </Button>
             <Button variant="outline" size="sm" onClick={() => router.reload({ only: ['uploads'] })}>
               Atualizar
             </Button>
-          </div>
+          </>
         }
       />
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-6 space-y-5 px-6">
         <Card className="p-4">
           <h2 className="text-sm font-medium text-foreground">
             {credential.nome_display ?? credential.gateway_key}{' '}

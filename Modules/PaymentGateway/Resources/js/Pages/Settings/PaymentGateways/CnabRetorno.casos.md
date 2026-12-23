@@ -105,6 +105,7 @@ last_run: "2026-11-19"
 2. **Cadência:** rodar ao fim de toda mexida. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-23 · [CC] Cabeçalho da tela passa ao `@/Components/PageHeader` (ADR 0409: tela tocada quita a dívida). Só apresentação; nenhum UC mudou.
 - 2026-12-22 · [CC] Lote 4.3, parte 1: `UC-PGCNAB-11` (cálculo da prévia, com a mesma regra do processador).
 - 2026-12-22 · [CC] Lote 4.3, parte 2: `UC-PGCNAB-12` (confirmação antes de aplicar). O bullet P0 do backlog saiu; `UC-PGCNAB-08` passa a distinguir "Aguardando confirmação" de "Pendente".
 - 2026-11-19 · [CC] Auditoria PaymentGateway lote 4.2: 7 bullets do backlog promovidos a `UC-PGCNAB-01..07` (citados nos títulos do `CnabRetornoProcessorTest`) + `UC-PGCNAB-08..09` com E2E de navegador e axe, `UC-PGCNAB-10` em teste Feature (o Pest Browser não envia arquivo). Corrigido "8 casos MySQL" → 7 casos na lane sqlite.
