@@ -79,6 +79,23 @@ erro em `folder_id` **E** nenhuma planilha nasce; na minha pasta, ela nasce lá.
 
 Status: 🧪
 
+## UC-PLED-09 · Sem o módulo no pacote, a planilha não abre nem grava · `must`
+
+**Dado** um negócio sem `spreadsheet_module` no pacote **Quando** abro, gravo ou excluo uma planilha minha
+**Então** recebo 403 **E** ela não muda. Antes `show`/`update`/`destroy` só olhavam a permissão: o menu
+escondia, a rota abria (auditoria Spreadsheet, lote 1.2).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-09`.
+
+Status: 🧪
+
+## UC-PLED-10 · Com o módulo, a minha abre, grava e exclui; `/edit` não existe · `must`
+
+**Dado** o módulo no pacote **Quando** abro, gravo e excluo a minha **Então** as três passam **E**
+`/spreadsheet/sheets/{id}/edit` dá 404 (o método `edit()` apontava para Blade inexistente e saiu).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-10`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
 - [BACKLOG] Importar um `.xls` mostra "Só arquivos .xlsx".
