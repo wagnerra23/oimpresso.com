@@ -158,6 +158,9 @@ jobs:
             Modules/Essentials/Tests/Feature/KnowledgeIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeXssSanitizationTest.php \
             Modules/Essentials/Tests/Feature/MessagesIndexTest.php \
+            Modules/Essentials/Tests/Feature/PayrollEscritaFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollSalarioFolhaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/ScaffoldEssentialsTest.php \
