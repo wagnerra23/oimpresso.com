@@ -4,7 +4,7 @@ casos: Forja · mesa de aprovações · /forja/aprovacoes
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-10-02 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -68,6 +68,16 @@ Status: 🧪 (1 teste cita este UC, com **duas metades**: (a) sem motivo → 422
 Status: 🧪 (1 teste cita este UC.)
 Decisão dupla sobre o mesmo item é pior que decisão perdida: outra aba, outra sessão ou a tool MCP podem ter movido o item. O controller responde 409 pedindo recarga em vez de reabrir.
 **Pronto quando:** POST sobre task que não está em `pending_approval` responde 409.
+
+## UC-APROV-09 — O histórico grava quem está logado
+Status: 🧪 (1 teste cita este UC, em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
+O servidor aceitava um nome de autor enviado no pedido, então dava para decidir em nome de outra pessoa. Vale também para aprovar, rejeitar e juntar na Triagem, que usam a mesma regra.
+**Pronto quando:** decidir com `author: "outra-pessoa"` no pedido registra o usuário logado.
+
+## UC-APROV-10 — Recusar de novo guarda o motivo novo
+Status: 🧪 (1 teste cita este UC, em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
+Item recusado, reaberto e recusado outra vez ficava com o motivo da primeira recusa. E o motivo antigo servia de passe para recusar sem escrever nada, contra a ADR 0368 §5.
+**Pronto quando:** a segunda recusa sem motivo dá 422 e não muda nada; com motivo, grava o novo e preserva os outros campos.
 
 ---
 
