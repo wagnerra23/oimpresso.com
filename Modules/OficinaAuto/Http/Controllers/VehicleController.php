@@ -5,7 +5,7 @@ namespace Modules\OficinaAuto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\Privacy\PiiRedactor;
@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreVehicleRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateVehicleRequest;
+use Modules\OficinaAuto\Services\ListaDeVeiculos;
 use Modules\OficinaAuto\Services\PlacaLookup\PlacaLookupException;
 use Modules\OficinaAuto\Services\VehicleLookupService;
 
@@ -45,114 +46,20 @@ class VehicleController extends Controller
             403
         );
 
-        // Global scope multi-tenant já filtra por business_id (ADR 0093) — todas
-        // as queries abaixo herdam scope automaticamente.
-        $statusFilter = $request->string('status')->toString() ?: 'all';
-        $allowedStatuses = ['all', 'disponivel', 'locada', 'manutencao', 'atrasada'];
-        if (! in_array($statusFilter, $allowedStatuses, true)) {
-            $statusFilter = 'all';
+        $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+        $q = $request->string('q')->trim()->toString();
+        $mostrar = $request->string('mostrar')->toString();
+        if (! in_array($mostrar, ListaDeVeiculos::FILTROS, true)) {
+            $mostrar = 'todos';
         }
-
-        $search = trim((string) $request->string('q'));
-
-        // Schema Wave 5 (Agent A) entrega coluna `current_status` enum + relation
-        // `currentRental` (FK pra service_orders). Até essa migration rodar,
-        // degradamos pra CRUD básico (sem KPIs nem filter por status) — fail-soft.
-        $hasFsmSchema = Schema::hasColumn('vehicles', 'current_status');
-
-        // KPIs — 4 contagens conforme demo Martinho (mockup demo-martinho-2026-05-13).
-        // closure D-14: por business, não muda com filtro q/status — pula no partial
-        // reload (only: vehicles/filters). O reload pós-FSM pede 'kpis' e re-executa.
-        $kpis = fn () => $this->buildKpis($hasFsmSchema);
-
-        $query = Vehicle::query();
-
-        if ($hasFsmSchema) {
-            $query->with([
-                'currentRental:id,vehicle_id,contact_id,entered_at,delivery_address,expected_return_date',
-                'currentRental.contact:id,name',
-            ]);
-
-            // Filter por status
-            if ($statusFilter === 'atrasada') {
-                $query->where('current_status', 'locada')
-                    ->whereHas('currentRental', function ($q) {
-                        $q->whereDate('expected_return_date', '<', now());
-                    });
-            } elseif ($statusFilter !== 'all') {
-                $query->where('current_status', $statusFilter);
-            }
-        }
-
-        // Search livre por placa, vehicle_number ou nome do cliente atual
-        if ($search !== '') {
-            $term = '%' . $search . '%';
-            $query->where(function ($w) use ($term, $hasFsmSchema) {
-                $w->where('plate', 'like', $term)
-                    ->orWhere('secondary_plate', 'like', $term);
-                if ($hasFsmSchema && Schema::hasColumn('vehicles', 'vehicle_number')) {
-                    $w->orWhere('vehicle_number', 'like', $term);
-                }
-                if ($hasFsmSchema) {
-                    $w->orWhereHas('currentRental.contact', function ($qq) use ($term) {
-                        $qq->where('name', 'like', $term);
-                    });
-                }
-            });
-        }
-
-        if ($hasFsmSchema) {
-            $query->orderByRaw("FIELD(current_status, 'locada', 'manutencao', 'disponivel', 'indisponivel')");
-        }
-
-        $vehicles = $query
-            ->orderByDesc('id')
-            ->paginate(25)
-            ->withQueryString();
+        $lista = app(ListaDeVeiculos::class);
 
         return Inertia::render('OficinaAuto/Vehicles/Index', [
-            'vehicles' => $vehicles,
-            'kpis'     => $kpis,
-            'filters'  => [
-                'q'      => $search,
-                'status' => $statusFilter,
-            ],
+            'filters'   => ['mostrar' => $mostrar, 'q' => $q],
+            'pode'      => ['cadastrar' => Gate::any(['superadmin', 'oficinaauto.vehicle.create'])],
+            'veiculos'  => Inertia::defer(fn () => $lista->listar($businessId, $mostrar, $q)),
+            'contagens' => Inertia::defer(fn () => $lista->contagens($businessId)),
         ]);
-    }
-
-    /**
-     * KPIs counts pra header da tela de caçambas.
-     *
-     * Agent A (Wave 5) entrega coluna `current_status` enum + relation
-     * `currentRental`. Até essa migration rodar, retorna zeros pra evitar
-     * tela quebrada (fail-soft) — mockup mostra estado vazio aceitável.
-     *
-     * @return array{disponivel:int,locada:int,manutencao:int,atrasada:int,total:int}
-     */
-    protected function buildKpis(bool $hasFsmSchema): array
-    {
-        $total = (int) Vehicle::count();
-
-        if (! $hasFsmSchema) {
-            return [
-                'disponivel' => 0,
-                'locada'     => 0,
-                'manutencao' => 0,
-                'atrasada'   => 0,
-                'total'      => $total,
-            ];
-        }
-
-        $disponivel = (int) Vehicle::where('current_status', 'disponivel')->count();
-        $locada     = (int) Vehicle::where('current_status', 'locada')->count();
-        $manutencao = (int) Vehicle::where('current_status', 'manutencao')->count();
-        $atrasada   = (int) Vehicle::where('current_status', 'locada')
-            ->whereHas('currentRental', function ($q) {
-                $q->whereDate('expected_return_date', '<', now());
-            })
-            ->count();
-
-        return compact('disponivel', 'locada', 'manutencao', 'atrasada', 'total');
     }
 
     public function create(): Response
@@ -270,10 +177,15 @@ class VehicleController extends Controller
         $this->authorize('view', $vehicle);
 
         // Global scope garante isolamento — se vehicle.business_id != session, model binding falha (404)
-        $vehicle->load('serviceOrders');
+        $veOrdens = Gate::any(['superadmin', 'oficinaauto.service_order.view']);
 
         return Inertia::render('OficinaAuto/Vehicles/Show', [
-            'vehicle' => $vehicle,
+            'veiculo' => app(ListaDeVeiculos::class)->ficha($vehicle, (int) $vehicle->business_id, $veOrdens),
+            'pode'    => [
+                'editar'   => Gate::allows('update', $vehicle),
+                'ver_os'   => $veOrdens,
+                'abrir_os' => Gate::any(['superadmin', 'oficinaauto.service_order.create']),
+            ],
         ]);
     }
 

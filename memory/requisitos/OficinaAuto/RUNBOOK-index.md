@@ -18,11 +18,8 @@ Hook `block-mwart-violation.mjs` matcha pelo nome do arquivo. São dois Index.ts
 ## Contrato (V0 scaffold)
 
 ### Vehicles/Index.tsx
-- **Props:** `vehicles: Vehicle[]` (limit 100), `filters: { q: string }`
-- **Componentes:** `AppShellV2` + `Card` + tabela manual (placeholder — DataTables/TanStack chega Sprint 3+)
-- **Ações:** botão "+ Novo veículo" → `/oficina-auto/veiculos/create`
-- **Filtro:** input `q` → busca placa/secondary_plate/chassis (LIKE)
-- **Multi-tenant:** Global scope no Model filtra automaticamente (ADR 0093)
+
+Refeita em 2026-12-23: seção própria no fim.
 
 ### ServiceOrders/Index.tsx (histórico — tela aposentada)
 - **Props:** `orders: ServiceOrder[]` com `vehicle` eager loaded, `filters: { status: string }`
@@ -67,3 +64,24 @@ Protótipo: `prototipo-ui/cowork/Wagner/oficina-page.jsx` §Ordens. Contrato: `I
 
 Diferenças de propósito em relação ao protótipo: páginas de 25, OS cancelada (o protótipo não tem) e o
 mecânico em coluna curta, sem as iniciais e com travessão quando não há (nome inteiro ao passar o mouse).
+
+## Vehicles/Index.tsx — Veículos (2026-12-23)
+
+Protótipo: `prototipo-ui/cowork/Wagner/oficina-page.jsx` §Veiculos. Contrato: `Index.charter.md` e
+`Index.casos.md` (UC-OVI-01 a 09).
+
+| Peça | Onde |
+|---|---|
+| Rota | `GET /oficina-auto/veiculos` → `VehicleController@index` |
+| Consulta, contagem e ficha | `Modules/OficinaAuto/Services/ListaDeVeiculos.php` (só leitura) |
+| Tabela | `…/Vehicles/_components/TabelaDeVeiculos.tsx` |
+| Texto da revisão | `…/Vehicles/_components/revisao.ts` |
+| Testes | `ListaDeVeiculosTest` (CT 100 ou lane do CI) · `tests/js/oficina-veiculos.test.tsx` |
+
+- **Props:** `filters` (`mostrar`, `q`) e `pode` na hora; `veiculos` e `contagens` por `Inertia::defer`.
+- **Na oficina agora:** tem OS aberta. O `current_status` do cadastro não é lido.
+- **Km:** o da última OS que o informou; sem nenhuma, o do cadastro.
+- **Revisão:** vencida se o km ou a data marcada passou; em alerta até 3.000 km ou 30 dias antes.
+- **Link antigo** com `?status=` abre em Todos.
+
+Diferença de propósito em relação ao protótipo: páginas de 25.

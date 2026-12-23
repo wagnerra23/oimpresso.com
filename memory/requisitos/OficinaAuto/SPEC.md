@@ -489,9 +489,9 @@ Job daily compara `oa_garantias.expira_em - 7d` → dispara WhatsApp template "S
 > owner: — · priority: p1 · estimate: 4h · type: story · origin: SPEC antecipatório §US-AUTO-003
 > blocked_by: US-OFICINA-006
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — Show carrega `serviceOrders` e renderiza a seção "Histórico de OS" (status badge por linha); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `Modules/OficinaAuto/Services/ListaDeVeiculos.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — a ficha lista as OS com etapa, km e valor e a próxima revisão (2026-12-23); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` · `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
 Page `Vehicles/Show.tsx` aba "Histórico" lista todas OS daquele veículo + foto antes/depois + soma km percorrido entre revisões. Útil Vargas (mesmo caminhão volta a cada 6m recapagem).
 

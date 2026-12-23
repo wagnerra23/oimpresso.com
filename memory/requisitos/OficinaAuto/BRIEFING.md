@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-22"
+updated_at: "2026-12-23"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -65,7 +65,10 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **OS de garantia aberta pela devolução** (#12169): quando a venda devolvida veio de uma OS daqui, os itens
   a refazer abrem uma OS nova, ligada à original (`garantia_de_id`), com itens a valor zero e uma por
   ocorrência (`Services/OsDeGarantiaDaDevolucao.php`).
-- **Veículos** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`), no cadastro e
+- **Veículos e ficha** (`Vehicles/Index.tsx` e `Show.tsx`, forma nova em 2026-12-23): quem está na oficina
+  agora (OS aberta), revisão vencida por km ou data, busca por placa, modelo ou cliente; a ficha junta os
+  serviços já feitos, a próxima revisão e o dono (`Services/ListaDeVeiculos.php`, só leitura).
+- **Cadastro de veículo** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`), no cadastro e
   também na edição (`Vehicles/_components/useConsultaPlaca.ts`, UC-OVE-04).
 - **Cadastro rápido de veículo dentro da nova OS** (o `QuickAddVehicleSheet` da venda, ADR 0251): o
   veículo novo entra selecionado sem sair do drawer (UC-OCR-09).
