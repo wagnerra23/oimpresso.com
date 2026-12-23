@@ -230,8 +230,8 @@ jobs:
             Modules/Forja/Tests/Feature/ForjaGapsScorecardEstadosTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardTasksAutorTest.php \
             Modules/Forja/Tests/Feature/ForjaInstaladaChaveLegadaTest.php \
-            Modules/Forja/Tests/Feature/ForjaPlataformaDonoDeEmpresaTest.php \
             Modules/Forja/Tests/Feature/ForjaMcpHandoffsInlineTest.php \
+            Modules/Forja/Tests/Feature/ForjaPlataformaDonoDeEmpresaTest.php \
             Modules/Forja/Tests/Feature/ForjaProjectsAcessoTest.php \
             Modules/Forja/Tests/Feature/ForjaRoutesSmokeTest.php \
             Modules/Forja/Tests/Feature/ForjaSidebarEntradaContratoTest.php \
