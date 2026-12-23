@@ -71,6 +71,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Forja · MySQL)
     runs-on: ubuntu-latest
 
@@ -226,6 +228,7 @@ jobs:
             Modules/Forja/Tests/Feature/AprovacoesMesaTest.php \
             Modules/Forja/Tests/Feature/BriefAlertOpsInboxTest.php \
             Modules/Forja/Tests/Feature/CcSessionsContratoTest.php \
+            Modules/Forja/Tests/Feature/EquipeCasosDeTesteTest.php \
             Modules/Forja/Tests/Feature/ForjaBadgePendenciasTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardEstadosTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardTasksAutorTest.php \

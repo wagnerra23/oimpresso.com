@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\KB\Entities\KbNode;
 use Modules\KB\Entities\KbNodeVersion;
+use Modules\KB\Http\Requests\KbTenantRules;
 use Modules\KB\Http\Requests\StoreKbNodeRequest;
 use Modules\KB\Services\KbArticleService;
 
@@ -143,8 +144,8 @@ class KbNodeController extends Controller
             'title'          => 'sometimes|string|max:255',
             'excerpt'        => 'nullable|string|max:500',
             'body_blocks'    => 'nullable|array',
-            'category_id'    => 'nullable|integer|exists:kb_categories,id',
-            'subcategory_id' => 'nullable|integer|exists:kb_subcategories,id',
+            'category_id'    => ['nullable', 'integer', KbTenantRules::exists('kb_categories')],
+            'subcategory_id' => ['nullable', 'integer', KbTenantRules::exists('kb_subcategories')],
             'nivel'          => 'nullable|string|in:iniciante,intermediario,avancado',
             'equip'          => 'nullable|string|max:80',
             'tags'           => 'nullable|array',
