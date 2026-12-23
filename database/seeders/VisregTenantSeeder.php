@@ -68,6 +68,7 @@ class VisregTenantSeeder extends Seeder
         if (DB::table('business')->where('id', 1)->exists()) {
             $this->ensureAdminRole();
             $this->ensureManageModulesPermission();
+            $this->ensureGovernancePermissions();
             $this->ensureProduct();
             $this->ensurePontoSubscription();
             $this->ensureAsset();
@@ -146,6 +147,7 @@ class VisregTenantSeeder extends Seeder
 
         $this->ensureAdminRole();
         $this->ensureManageModulesPermission();
+        $this->ensureGovernancePermissions();
         $this->ensureProduct();
         $this->ensurePontoSubscription();
         $this->ensureAsset();
@@ -379,6 +381,22 @@ class VisregTenantSeeder extends Seeder
         // `backup` — onboarda /backup no gate visual. Sem ela a rota devolve 403 e a
         // baseline nunca nasce (mesmo sintoma medido no /superadmin em 2026-08-19).
         $this->ensurePermission('backup');
+    }
+
+    /**
+     * As três `governance.*` ligadas DIRETO ao visreg_admin (ADR 0508, 2026-12-22).
+     *
+     * O Governance é só da plataforma: `Admin#1` não passa mais pelo `Gate::before` nelas, e
+     * as telas `/governance/*` do manifesto visreg e do E2E responderiam 403. A concessão
+     * nominal é o mesmo caminho de quem usa o módulo em produção sem estar em
+     * `administrator_usernames`, e mantém o menu e as baselines como estavam. O 403 do dono de
+     * empresa é provado em `GovernanceTenantIsolationTest`, com usuário sem esta concessão.
+     */
+    private function ensureGovernancePermissions(): void
+    {
+        foreach (['governance.dashboard.view', 'governance.policies.edit', 'governance.audit.view'] as $nome) {
+            $this->ensurePermission($nome);
+        }
     }
 
     /** Cria a permission se faltar e liga ao visreg_admin (model_id 1). */

@@ -724,6 +724,9 @@ function App() {
     "repDensidade": "confortável",
     "repEstado": "dados",
     "repPapel": "administrador",
+    "kbEstado": "dados",
+    "kbPapel": "editor",
+    "kbSalvar": "ok",
     "patEstado": "dados",
     "patToque": "mouse",
     "toque": "mouse",
@@ -969,7 +972,7 @@ function App() {
   }else
   if (route === "inbox") content = <window.InboxPage />;else
   if (route === "equipe") content = <window.EquipePage />;else
-  if (route === "kb") content = <window.KBPage />;else
+  if (route === "kb") content = <window.KBPage estado={tweaks.kbEstado} papel={tweaks.kbPapel} salvar={tweaks.kbSalvar} />;else
   if (route === "documentacao") content = <window.DocumentacaoPage />;else
   if (route === "fluxos") content = <window.FluxosPage />;else
   if (route === "entregas") content = <window.EntregasPage />;else
@@ -1349,6 +1352,25 @@ function App() {
             value={tweaks.bkpPermissao}
             options={["total", "leitura"]}
             onChange={(v) => setTweak("bkpPermissao", v)} />
+        </>}
+
+        {route === "kb" && <>
+          <TweakSection label="Base de conhecimento" />
+          <TweakSelect
+            label="Estado dos dados"
+            value={tweaks.kbEstado}
+            options={["dados", "vazio", "carregando", "erro", "conflito", "longo"]}
+            onChange={(v) => setTweak("kbEstado", v)} />
+          <TweakRadio
+            label="Papel simulado"
+            value={tweaks.kbPapel}
+            options={["editor", "leitor"]}
+            onChange={(v) => setTweak("kbPapel", v)} />
+          <TweakRadio
+            label="Salvar"
+            value={tweaks.kbSalvar}
+            options={["ok", "falha"]}
+            onChange={(v) => setTweak("kbSalvar", v)} />
         </>}
 
         <TweakSection label="Sistema" />

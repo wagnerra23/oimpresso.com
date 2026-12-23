@@ -581,7 +581,7 @@ export default function Dossie(props: Props) {
   const linha = [a.sigla, `${a.cidade}/${a.uf}`, a.cnpj ? `CNPJ ${a.cnpj}` : 'sem CNPJ', `${props.gestao.ativas} associada${props.gestao.ativas === 1 ? '' : 's'} ativa${props.gestao.ativas === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
 
   return (
-    <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Dossiê' }]}>
+    <>
       <div data-screen-label="Associação · Dossiê">
         {/* ADR 0470 D6: a aba "Dossiê" da Associação — as mesmas abas do módulo, da lista do menu. */}
         <div className="px-3 pt-3 sm:px-6 print:hidden"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>
@@ -637,6 +637,11 @@ export default function Dossie(props: Props) {
         </Stack>
       </div>
       {criando && <CriarEmpresa p={props} onClose={() => setCriando(false)} />}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Dossie.layout = (page: ReactNode) => (
+  <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Dossiê' }]}>{page}</AppShellV2>
+);

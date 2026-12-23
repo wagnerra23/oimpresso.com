@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, type ReactNode } from 'react'
 import { Deferred, Head, router } from '@inertiajs/react'
 import AppShellV2 from '@/Layouts/AppShellV2'
 import { PageHeader } from '@/Components/PageHeader'
@@ -166,7 +166,7 @@ export default function BackupIndex({
     : 'Nenhum backup no disco — nada para restaurar'
 
   return (
-    <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Backup' }]}>
+    <>
       <Head title="Backup" />
 
       <div data-contract="cabecalho">
@@ -305,6 +305,11 @@ export default function BackupIndex({
           </ul>
         </div>
       )}
-    </AppShellV2>
+    </>
   )
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+BackupIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Backup' }]}>{page}</AppShellV2>
+);
