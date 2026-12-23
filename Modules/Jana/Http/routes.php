@@ -78,6 +78,14 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Conectar meu Claude (US-COPI-155) — só o dono, só as conexões dele ----
+        Route::get('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'index'])
+            ->name('jana.conectar-claude.index');
+        Route::post('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'conectar'])
+            ->middleware('throttle:10,1')->name('jana.conectar-claude.conectar');
+        Route::delete('/conectar-claude/{id}', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'desligar'])
+            ->whereNumber('id')->name('jana.conectar-claude.desligar');
+
         // ---- Configurações dos módulos conectados (ADR 0501) ----------------
         // A permissão é a do módulo dono, conferida em ModulosConectados.
         Route::post('/modulos/{modulo}/ajustes/{ajuste}', [\Modules\Jana\Http\Controllers\ModulosController::class, 'salvar'])

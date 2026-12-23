@@ -60,6 +60,9 @@ on:
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
@@ -82,6 +85,9 @@ on:
       - 'tests/Feature/Sidebar/presenca.spec.tsx'
       - 'tests/Feature/Sidebar/ghost-icone.spec.tsx'
       - 'tests/js/sidebar-*.test.tsx'
+      - 'tests/js/shell-navegacao.test.tsx'
+      - 'resources/js/Lib/navegar-no-shell.ts'
+      - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
@@ -136,6 +142,7 @@ jobs:
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
+            tests/js/shell-navegacao.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
             tests/js/shell-reclamar-ou-sugerir.test.tsx \

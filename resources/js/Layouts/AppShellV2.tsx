@@ -86,6 +86,7 @@ const TOPNAV_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 import { useAutoModuleNav } from '@/Hooks/usePageProps';
+import { aoClicarNoShell, telaAbriuNoShell } from '@/Lib/navegar-no-shell';
 import { avisarQueAtualizou } from '@/Lib/tela-ao-lado';
 import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
@@ -200,6 +201,7 @@ function BreadcrumbModuleDropdown({
                 key={i}
                 href={it.href ?? '#'}
                 className="bc-mod-dd-i"
+                onClick={() => setOpen(false)}
               >
                 {IconCmp ? <IconCmp size={14} /> : <span style={{ width: 14, display: 'inline-block' }} />}
                 <span>{it.label}</span>
@@ -412,7 +414,7 @@ export default function AppShellV2({
     return () => mq.removeEventListener('change', handler);
   }, []);
   // Fecha o drawer ao navegar (Inertia troca page.url sem desmontar o shell).
-  useEffect(() => { setMobileMenuOpen(false); }, [page.url]);
+  useEffect(() => { setMobileMenuOpen(false); telaAbriuNoShell(page.url); }, [page.url]);
   // Trava o scroll do body enquanto o drawer está aberto.
   useEffect(() => {
     if (!(isMobile && mobileMenuOpen)) return;
@@ -624,7 +626,10 @@ export default function AppShellV2({
             No MOBILE ela monta sempre — lá o menu é drawer off-canvas e `hidden` não
             se aplica (mesma condição do protótipo, `app.jsx`). */}
         {!aoLado && (isMobile || sidebarMode !== 'hidden') && (
-          <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos">
+          /* Os links seguem `<a href>` (abrir em nova aba, sem JS); o clique simples troca só a
+             página filha (UC-SHELL-10). */
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
+          <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos" onClick={aoClicarNoShell}>
             <div className="sb-top" data-contract="sb-topo">
               <CompanyPicker businesses={business.opcoes} fallbackNome={business.nome} />
             </div>
@@ -698,7 +703,8 @@ export default function AppShellV2({
              de navegação não-PII; desmascarar pra heatmap fazer sentido
              visual no dashboard Clarity. Forms/listagens com dados de
              cliente seguem mascarados pelo mask-all default. */
-          <header className="topbar" data-clarity-unmask="True">
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
+          <header className="topbar" data-clarity-unmask="True" onClick={aoClicarNoShell}>
             <div className="bc">
               {crumb.map((part, i) => (
                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

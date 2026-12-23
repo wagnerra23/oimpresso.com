@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1455,
-    "edges": 1969,
+    "nodes": 1456,
+    "edges": 1970,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 891,
+      "component": 892,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 900,
+      "hasComponent": 901,
       "dependsOn": 249,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -5678,6 +5678,13 @@
       "module": "Jana",
       "name": "ChatController",
       "desc": "UI chat principal"
+    },
+    {
+      "id": "component:Jana/ConectarClaudeController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConectarClaudeController",
+      "desc": "o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
     },
     {
       "id": "component:Jana/Console/Commands/HealthCheckCommand",
@@ -18250,6 +18257,12 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/ChatController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConectarClaudeController",
       "type": "hasComponent",
       "source": "contains"
     },
