@@ -142,6 +142,27 @@ it('Quadro · não há rolagem horizontal da página a 1280px', function () {
     expect($largura)->toBe('cabe');
 });
 
+// ── Ordens de serviço ────────────────────────────────────────────────────────
+
+it('UC-OOS-07 · Ordens de serviço · lista a OS com o total, abre a gaveta e passa no axe', function () {
+    brwAbrir('/oficina-auto/ordens-servico?situacao=todas&q='.BRW_PLACA)
+        ->assertSee(BRW_PLACA)
+        ->assertSee('1 ordem')
+        ->assertSee('100,00')
+        ->assertNoConsoleLogs()
+        ->assertNoAccessibilityIssues(level: 1)
+        ->click('[aria-label="Abrir OS '.$this->os->id.'"]')
+        ->assertSee(BRW_ITEM);
+});
+
+it('Ordens de serviço · não há rolagem horizontal da página a 1280px', function () {
+    $largura = (string) brwAbrir('/oficina-auto/ordens-servico?situacao=todas&q='.BRW_PLACA)
+        ->assertSee(BRW_PLACA)
+        ->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"');
+
+    expect($largura)->toBe('cabe');
+});
+
 // ── Detalhe da OS ────────────────────────────────────────────────────────────
 
 it('Detalhe da OS · mostra placa e o item lançado, e passa no axe', function () {

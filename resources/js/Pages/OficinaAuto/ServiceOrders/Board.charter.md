@@ -1,6 +1,6 @@
 ---
 id: resources-js-pages-oficina-auto-service-orders-board-charter
-page: /oficina-auto/ordens-servico
+page: /oficina-auto/ordens-servico/board
 component: resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx
 related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-board.md
 visual_source: oficina-page.jsx
@@ -16,7 +16,7 @@ related_adrs:
   - 0129-state-machine-canonica-fsm-rbac
   - 0093-multi-tenant-isolation-tier-0
 tier: A
-charter_version: 8
+charter_version: 9
 ---
 
 # Charter — Oficina Auto · Pátio
@@ -26,8 +26,8 @@ charter_version: 8
 > (densidade) e a foto no cartão. Entraram a faixa "Agora", "Colunas por" e a conferência da etapa
 > no cartão.
 >
-> Servida em `/oficina-auto/ordens-servico/board` (aba **Pátio**) e, até a aba **Ordens de serviço**
-> ganhar a tela própria do protótipo, também em `/oficina-auto/ordens-servico`.
+> **v9 · 2026-12-22.** A visão Lista saiu: a aba **Ordens de serviço** ganhou tela própria
+> (`Index.tsx`). Esta tela é servida só em `/oficina-auto/ordens-servico/board` (aba **Pátio**).
 
 ## Mission
 Dar ao operador da oficina (Martinho · mecânica pesada de caminhão) uma visão de
@@ -57,9 +57,9 @@ corrigido pela [ADR 0194]. Este quadro roda no processo FSM **`oficina_mecanica_
   (Financeiro, com a permissão de contas a receber) e item crítico da vistoria.
 - **Colunas por** Etapa, Box ou Mecânico. Box e Mecânico só reagrupam: sem arraste, com a etapa
   escrita no cartão, e nenhuma OS some (sem dono vai para "Sem box"/"Sem mecânico").
-- **Quadro · Lista · Fila** sobre o mesmo payload `columns`, com `?view=` e preferência salva. A Fila
+- **Quadro · Fila** sobre o mesmo payload `columns`, com `?view=` e preferência salva. A Fila
   vai da mais urgente à menos, com a OS escolhida ao lado: é o **mesmo corpo da gaveta**
-  (`ServiceOrderRichBody`). A Lista fica aqui até existir a tela de Ordens de serviço.
+  (`ServiceOrderRichBody`).
 - **Busca no servidor** por placa, cliente, serviço (observação da OS) ou número.
 - **Entrega com evidência** (US-OFICINA-047/048 · conferido 2026-11-05): a ação `entregar`
   (Pronto p/ retirar → Entregue), pelo botão do card ou pelo drawer, passa pelo gate do servidor
@@ -75,7 +75,7 @@ corrigido pela [ADR 0194]. Este quadro roda no processo FSM **`oficina_mecanica_
 ## Non-Goals
 
 > Nota 2026-12-22: lista não alterada (só o [W] preenche). Dois pontos dela mudaram de base com a v8:
-> a Grade saiu da tela, e "Pago" passou a ter fonte real (Financeiro). "Encomendado: peça chega X"
+> a Grade e a Lista saíram da tela (a lista tem página própria, `Index.tsx`), e "Pago" passou a ter fonte real (Financeiro). "Encomendado: peça chega X"
 > segue sem fonte e por isso "com a peça no balcão", do protótipo, ficou de fora.
 
 > Nota 2026-11-05: lista não alterada — Non-Goals e Anti-hooks só o [W] preenche. Conferida contra

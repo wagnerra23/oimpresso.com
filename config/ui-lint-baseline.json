@@ -546,9 +546,6 @@
     "resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx": {
       "R1": 33
     },
-    "resources/js/Pages/OficinaAuto/ServiceOrders/Index.tsx": {
-      "R1": 95
-    },
     "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx": {
       "R1": 5
     },

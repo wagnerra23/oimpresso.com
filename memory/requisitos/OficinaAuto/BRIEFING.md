@@ -35,9 +35,12 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
   `GuardsFsmTransitions` (#9840), então UPDATE direto em `current_stage_id` é barrado no Model.
 - **Pátio** (a tela do quadro, forma aprovada em 2026-12-22): faixa do que pede ação (atrasadas,
-  esperando o cliente, prontas a receber), colunas por etapa, box ou mecânico, e visões Quadro, Lista
+  esperando o cliente, prontas a receber), colunas por etapa, box ou mecânico, e visões Quadro
   e Fila. O cartão mostra a conferência da próxima etapa, a resposta do cliente e o pagamento
   (`Services/SituacaoNoPatio.php`, só leitura); o botão só ganha destaque quando dá para avançar.
+- **Ordens de serviço** (`ServiceOrders/Index.tsx`, 2026-12-22): todas as OS, inclusive as entregues, por
+  situação com contagem, busca, mecânico, páginas de 25 e o total do filtro inteiro
+  (`Services/ListaDeOrdens.php`, só leitura).
 - **Entrega com evidência**: a ação de entregar exige foto do serviço feito (#9660) e, por empresa,
   assinatura do cliente (#9711; liga/desliga em `php artisan oficina:entrega-assinatura`).
 - **DVI (vistoria digital)**: itens, decisão do cliente e foto por item; item reprovado vira linha de

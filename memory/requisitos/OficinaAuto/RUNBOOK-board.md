@@ -61,7 +61,7 @@ nunca um UPDATE direto.
 | Cor do ponto da etapa | `…/ServiceOrders/_components/board/boardTone.ts` |
 | Prazo, aviso e faixa "Agora" | `…/ServiceOrders/_components/board/patio.ts` |
 | Transições oferecidas | `…/ServiceOrders/_components/board/etapas.ts` |
-| Lista e Fila | `…/ServiceOrders/_components/board/BoardLista.tsx` · `BoardFila.tsx` |
+| Fila | `…/ServiceOrders/_components/board/BoardFila.tsx` |
 | Conferência, aprovação e pagamento do cartão | `Modules/OficinaAuto/Services/SituacaoNoPatio.php` |
 | Controller | `Modules/OficinaAuto/Http/Controllers/ServiceOrderController@board` |
 | Rota | `GET /oficina-auto/ordens-servico/board` (name `oficinaauto.orders.board`) |
@@ -91,7 +91,7 @@ Protótipo `prototipo-ui/cowork/Wagner/oficina-page.jsx` §Patio e `oficina-fila
 propósito em relação a ele:
 
 1. **"Com a peça no balcão" fora da faixa**: não há dado de chegada de peça por OS.
-2. **Lista** continua como visão até a aba Ordens de serviço ter tela própria.
+2. **Lista** saiu do Pátio: a aba Ordens de serviço tem tela própria ([`RUNBOOK-index.md`](RUNBOOK-index.md)).
 3. **Abas**: só Pátio, Ordens de serviço e Veículos. Aprovações, Agenda e Revisões entram com a rota.
 4. **Ocupação dos boxes** no título de Em execução e **item crítico da vistoria** no cartão: já
    existiam em produção e foram mantidos.

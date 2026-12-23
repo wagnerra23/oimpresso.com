@@ -6,9 +6,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { ServiceOrderRichBody } from '@/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet';
 import type { ServiceOrderCardData } from './ServiceOrderKanbanCard';
 import PlacaVeiculo from './PlacaVeiculo';
-import { ordenarPorUrgencia, prazoDoCartao, TOM_TEXTO } from './patio';
+import { ordenarPorUrgencia, prazoDoCartao, TOM_TEXTO, type StageInfoMap } from './patio';
 import { toneForColor } from './boardTone';
-import type { StageInfoMap } from './BoardLista';
 
 interface Props {
   rows: ServiceOrderCardData[];

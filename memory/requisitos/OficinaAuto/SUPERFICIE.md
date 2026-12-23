@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 231 arquivos em 19 papéis.
+**Total mapeado:** 236 arquivos em 19 papéis.
 
 ## Controllers — 11
 
@@ -48,7 +48,7 @@ module: OficinaAuto
 
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 
-## Services — 22
+## Services — 23
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AprovacaoOsService.php](../../../Modules/OficinaAuto/Services/AprovacaoOsService.php)
@@ -56,6 +56,7 @@ module: OficinaAuto
 - [CatalogoDePecas.php](../../../Modules/OficinaAuto/Services/CatalogoDePecas.php)
 - [DviInspectionService.php](../../../Modules/OficinaAuto/Services/DviInspectionService.php)
 - [LembreteDeRevisao.php](../../../Modules/OficinaAuto/Services/LembreteDeRevisao.php)
+- [ListaDeOrdens.php](../../../Modules/OficinaAuto/Services/ListaDeOrdens.php)
 - [OficinaAutoAcesso.php](../../../Modules/OficinaAuto/Services/OficinaAutoAcesso.php)
 - [OsDeGarantiaDaDevolucao.php](../../../Modules/OficinaAuto/Services/OsDeGarantiaDaDevolucao.php)
 - [HttpPlacaProvider.php](../../../Modules/OficinaAuto/Services/PlacaLookup/HttpPlacaProvider.php)
@@ -153,12 +154,13 @@ module: OficinaAuto
 - [config.php](../../../Modules/OficinaAuto/Config/config.php)
 - [retention.php](../../../Modules/OficinaAuto/Config/retention.php)
 
-## Telas (Inertia/React) — 9
+## Telas (Inertia/React) — 10
 
 - [AprovacaoPublica.tsx](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.tsx)
 - [Board.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)
 - [Create.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.tsx)
 - [Edit.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx)
+- [Index.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx)
 - [Create.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Create.tsx)
 - [Edit.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Edit.tsx)
@@ -187,8 +189,8 @@ module: OficinaAuto
 - [ServiceOrderStagePipeline.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStagePipeline.tsx)
 - [ServiceOrderStatusBadge.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStatusBadge.tsx)
 - [ServiceOrderTimeline.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderTimeline.tsx)
+- [TabelaDeOrdens.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/TabelaDeOrdens.tsx)
 - [BoardFila.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardFila.tsx)
-- [BoardLista.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardLista.tsx)
 - [PlacaVeiculo.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/PlacaVeiculo.tsx)
 - [ServiceOrderKanbanCard.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/ServiceOrderKanbanCard.tsx)
 - [ServiceOrderKanbanColumn.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/ServiceOrderKanbanColumn.tsx)
@@ -196,33 +198,35 @@ module: OficinaAuto
 - [VehicleStatusBadge.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/VehicleStatusBadge.tsx)
 - [ConfirmarAcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/ConfirmarAcaoDialog.tsx)
 
-## Charters (lei da tela) — 9
+## Charters (lei da tela) — 10
 
 - [AprovacaoPublica.charter.md](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.charter.md)
 - [Board.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.charter.md)
 - [Edit.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.charter.md)
+- [Index.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Show.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Create.charter.md)
 - [Edit.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Edit.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.charter.md)
 
-## Casos (contrato UC) — 9
+## Casos (contrato UC) — 10
 
 - [AprovacaoPublica.casos.md](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.casos.md)
 - [Board.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.casos.md)
 - [Edit.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.casos.md)
+- [Index.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Show.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Create.casos.md)
 - [Edit.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 62
+## Testes (Pest) — 63
 
-- 62 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
+- 63 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 16
