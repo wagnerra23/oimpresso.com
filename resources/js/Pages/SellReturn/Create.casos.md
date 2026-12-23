@@ -4,7 +4,7 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 last_run_ci: "revalidado em 2026-12-03 (passo 4 da ADR 0465: a escolha leva sempre ao registro das ocorrências, sem o parâmetro `para`; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 

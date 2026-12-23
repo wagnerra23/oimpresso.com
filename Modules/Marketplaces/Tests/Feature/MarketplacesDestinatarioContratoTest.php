@@ -102,3 +102,69 @@ it('US-MKT-009 · pedido pago busca o faturamento uma vez e guarda documento e U
         ->and($comprador['destinatario']['tax_number'])->toBe('12345678909');
     Http::assertSentCount(3); // pedido + faturamento + pedido de novo (o faturamento não é buscado na 2ª vez)
 });
+
+it('US-MKT-009 · comprador e pedido bruto ficam cifrados no banco; o model devolve o array e a NF-e lê o documento', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('mkt_orders')) {
+        $this->markTestSkipped('Precisa do schema MySQL com as tabelas mkt_* (ADR 0358).');
+    }
+    $biz = (int) $this->seededTenant()->id;
+    $ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // SUPERADMIN: fixture da conta e do pedido da 98.
+    $conta = ContaVendedor::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'marketplace_id' => $ml->id, 'seller_id_external' => '8101',
+        'access_token' => 't', 'refresh_token' => 'r', 'access_token_expires_at' => now()->addHours(3),
+    ]);
+    $comprador = ['id' => 5, 'documento' => '12345678909', 'uf' => 'SP', 'destinatario' => ['tax_number' => '12345678909', 'name' => 'Ana Teste', 'state' => 'SP']];
+    $pedido = PedidoMarketplace::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'account_id' => $conta->id, 'marketplace_id' => $ml->id, 'order_id_external' => '3000002',
+        'buyer_external' => $comprador, 'raw_payload' => ['id' => 3000002, 'buyer' => ['billing_info' => ['doc_number' => '12345678909']]],
+    ]);
+
+    $cru = DB::table('mkt_orders')->where('id', $pedido->id)->first(['buyer_external', 'raw_payload']);
+    foreach (['buyer_external', 'raw_payload'] as $coluna) {
+        expect(str_contains((string) $cru->{$coluna}, '12345678909'))->toBeFalse("documento em claro em {$coluna}")
+            ->and(json_decode((string) $cru->{$coluna}, true))->toBeNull();
+    }
+    // SUPERADMIN: releitura direta.
+    $lido = PedidoMarketplace::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($pedido->id);
+    expect($lido->buyer_external)->toBe($comprador)
+        ->and($lido->raw_payload['id'])->toBe(3000002)
+        ->and($lido->toArray())->not->toHaveKeys(['buyer_external', 'raw_payload'])
+        ->and(json_encode($lido))->not->toContain('12345678909');
+});
+
+it('US-MKT-009 · marketplaces:cifrar-pedidos só conta sem --aplicar, cifra com --aplicar e não refaz', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('mkt_orders')) {
+        $this->markTestSkipped('Precisa do schema MySQL com as tabelas mkt_* (ADR 0358).');
+    }
+    $biz = (int) $this->seededTenant()->id;
+    $ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // SUPERADMIN: fixture da conta da 98.
+    $conta = ContaVendedor::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'marketplace_id' => $ml->id, 'seller_id_external' => '8102',
+        'access_token' => 't', 'refresh_token' => 'r', 'access_token_expires_at' => now()->addHours(3),
+    ]);
+    // Linha antiga, gravada em texto puro antes do cast cifrado.
+    $id = DB::table('mkt_orders')->insertGetId([
+        'business_id' => $biz, 'account_id' => $conta->id, 'marketplace_id' => $ml->id, 'order_id_external' => '3000003',
+        'buyer_external' => json_encode(['id' => 7, 'documento' => '12345678909']), 'raw_payload' => json_encode(['id' => 3000003]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $cru = fn () => (string) DB::table('mkt_orders')->where('id', $id)->value('buyer_external');
+
+    // SUPERADMIN: releitura direta — o cast ainda lê o texto puro.
+    expect(PedidoMarketplace::withoutGlobalScopes()->findOrFail($id)->buyer_external['documento'])->toBe('12345678909');
+
+    $this->artisan('marketplaces:cifrar-pedidos')->assertSuccessful();
+    expect($cru())->toContain('12345678909');
+
+    $this->artisan('marketplaces:cifrar-pedidos', ['--aplicar' => true])->assertSuccessful();
+    $cifrado = $cru();
+    expect($cifrado)->not->toContain('12345678909');
+
+    $this->artisan('marketplaces:cifrar-pedidos', ['--aplicar' => true])->assertSuccessful();
+    expect($cru())->toBe($cifrado);
+    // SUPERADMIN: releitura direta.
+    expect(PedidoMarketplace::withoutGlobalScopes()->findOrFail($id)->buyer_external)->toBe(['id' => 7, 'documento' => '12345678909'])
+        ->and(PedidoMarketplace::withoutGlobalScopes()->findOrFail($id)->raw_payload)->toBe(['id' => 3000003]);
+});

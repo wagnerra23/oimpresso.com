@@ -562,6 +562,7 @@ it('UC-MOTOR-369 · notas de fornecedor com prazo de manifestar chegando viram u
         ->and($cartao->titulo)->toContain('2.000,50 em notas')
         ->and($cartao->rsEmJogo)->toBe(2000.5)
         ->and($cartao->riscoFiscal)->toBeTrue()
+        ->and($cartao->semControle)->toBeTrue() // UC-MOTOR-528
         ->and($cartao->prazoCurto)->toBeTrue()
         ->and($cartao->urgencia)->toBe(2.5)
         ->and($cartao->objetivo)->toBe('fiscal')

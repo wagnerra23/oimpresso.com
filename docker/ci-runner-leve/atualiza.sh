@@ -18,7 +18,10 @@ mkdir -p "$STAMP_DIR"
 
 cd "$SRC"
 git fetch -q origin
-git checkout -q -B main origin/main
+# -f: este clone só espelha o main. Um checkout interrompido no meio deixa arquivo
+# gravado sem registro no índice, e sem o -f toda volta seguinte aborta com "local
+# changes would be overwritten" (phpstan-baseline.neon, de 2026-12-18 a 2026-12-22).
+git checkout -q -f -B main origin/main
 ARVORE=$(git rev-parse HEAD:docker/ci-runner-leve)
 
 # Versão do runner: a última release do actions/runner. As vagas rodam com
