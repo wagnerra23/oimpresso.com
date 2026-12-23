@@ -5,7 +5,7 @@ irmaos: Map.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o mapa abrir em React e não vazar cliente de outro tenant não muda no refactor.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-07-08 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -42,11 +42,24 @@ last_run: "2026-10-27"
 
 ---
 
+## UC-CMAP-03 · A lista vem cortada, avisa disso, e a busca acha qualquer cliente
+- **Persona:** operador de uma empresa com milhares de clientes — antes a tela carregava todos de uma vez.
+- **Aceite:** Dado mais de 100 clientes · Quando abro o mapa · Então vêm 100, quem tem posição primeiro, e a tela diz "Mostrando 100 de N" · E buscar por nome ou cidade procura em todos.
+- **Teste:** `tests/Feature/Cliente/ClienteMapInertiaTest.php` + `tests/js/cliente-mapa.test.tsx` — `UC-CMAP-03`.
+- **Status: 🧪**
+
+## UC-CMAP-04 · Cliente sem posição pode ser aberto, e a tela explica
+- **Aceite:** Dado um cliente sem latitude e longitude · Quando clico nele · Então ele tem o selo "Sem posição", e no lugar do mapa a tela diz por que não abre · E o cliente aberto continua à vista quando a busca troca a lista.
+- **Teste:** `tests/js/cliente-mapa.test.tsx` — `UC-CMAP-04`.
+- **Regressão que defende:** a linha ficava desligada; numa empresa sem nenhuma posição registrada, a tela inteira ficava sem uso.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG] Buscar no aside filtra por nome/cidade** — spec e2e do filtro client-side.
 - **[BACKLOG] Clicar num item seleciona e renderiza o iframe OpenStreetMap** — e2e (iframe embed; provedor trocado de Google em 2026-08-26).
-- **[BACKLOG] Badge "Sem posição" nos contatos sem `position`** — render test.
+- **[BACKLOG] Cadastrar latitude e longitude** — nenhum formulário React tem o campo `position`; sem ele o mapa não ganha pontos (medido em 2026-12-22). Decisão [W].
 
 ## Rastreabilidade (UC → CU do SDD → US do SPEC)
 
@@ -54,6 +67,8 @@ last_run: "2026-10-27"
 |---|---|---|
 | UC-CMAP-01 | CU-CLI-14 | — |
 | UC-CMAP-02 | CU-CLI-14 · CU-CLI-11 | — |
+| UC-CMAP-03 | CU-CLI-14 | — |
+| UC-CMAP-04 | CU-CLI-14 | — |
 
 > Coluna US vazia: o mapa **não tem US** entre as 22 do SPEC.
 

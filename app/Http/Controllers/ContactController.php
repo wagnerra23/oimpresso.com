@@ -3462,7 +3462,9 @@ class ContactController extends Controller
                 'description' => $line['type'] ?? $line['description'] ?? '',
                 'debit' => (float) ($line['debit'] ?? 0),
                 'credit' => (float) ($line['credit'] ?? 0),
-                'balance' => (float) ($line['balance'] ?? 0),
+                // Número, não o texto formatado: UC-CLED-08.
+                'balance' => (float) ($line['balance_value'] ?? 0),
+                'location' => (string) ($line['location'] ?? ''),
                 'payment_method' => $line['payment_method'] ?? null,
                 'doc_type' => (string) ($line['doc_type'] ?? 'invoice'),
             ];
@@ -3475,6 +3477,7 @@ class ContactController extends Controller
                 'tax_number_masked' => $this->maskTaxNumber($contact->tax_number ?? null),
                 'mobile' => $contact->mobile ?? null,
                 'email' => $contact->email ?? null,
+                'type' => (string) $contact->type,
                 'opening_balance' => (float) ($contact->opening_balance ?? 0),
                 'current_balance' => (float) ($ledger_details['balance_due'] ?? 0),
             ],
@@ -3789,40 +3792,50 @@ class ContactController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $query = Contact::where('business_id', $business_id)
-                        ->active()
-                        ->whereNotNull('position');
+        // Uma empresa pode ter dezenas de milhares de clientes: a tela recebe só os primeiros, e a
+        // busca é feita aqui (UC-CMAP-03).
+        $limite = 100;
+        $colunas = ['id', 'name', 'supplier_business_name', 'position', 'city', 'state', 'mobile'];
+        $paraTela = fn ($c) => [
+            'id' => (int) $c->id,
+            'name' => (string) ($c->name ?: $c->supplier_business_name),
+            'position' => $c->position,
+            'city' => $c->city ?? null,
+            'state' => $c->state ?? null,
+            'mobile' => $c->mobile ?? null,
+        ];
 
+        $comPosicao = Contact::where('business_id', $business_id)
+                        ->active()
+                        ->whereNotNull('position')
+                        ->where('position', '!=', '');
         if (! empty(request()->input('contacts'))) {
-            $query->whereIn('id', request()->input('contacts'));
+            $comPosicao->whereIn('id', (array) request()->input('contacts'));
         }
-        $contacts = $query->get();
 
-        $all_contacts = Contact::where('business_id', $business_id)
-                        ->active()
-                        ->get();
+        $todos = Contact::where('business_id', $business_id)->active();
+        $total = (clone $todos)->count();
 
-        // Cutover F5 (2026-10-27): só React (chave cliente_map ligada para todas as empresas desde 2026-08-26).
-        $mapContacts = $contacts->map(fn ($c) => [
-            'id' => (int) $c->id,
-            'name' => (string) $c->name,
-            'position' => $c->position,
-            'city' => $c->city ?? null,
-            'state' => $c->state ?? null,
-            'mobile' => $c->mobile ?? null,
-        ])->all();
-        $mapAll = $all_contacts->map(fn ($c) => [
-            'id' => (int) $c->id,
-            'name' => (string) $c->name,
-            'position' => $c->position,
-            'city' => $c->city ?? null,
-            'state' => $c->state ?? null,
-            'mobile' => $c->mobile ?? null,
-        ])->all();
+        $busca = trim((string) request()->input('q', ''));
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '%_\\').'%';
+            $todos->where(fn ($q) => $q->where('name', 'like', $termo)
+                ->orWhere('supplier_business_name', 'like', $termo)
+                ->orWhere('city', 'like', $termo));
+        }
+        $encontrados = $busca === '' ? $total : (clone $todos)->count();
 
         return Inertia::render('Cliente/Map', [
-            'contacts' => $mapContacts,
-            'all_contacts' => $mapAll,
+            'contacts' => (clone $comPosicao)->orderBy('name')->limit($limite)->get($colunas)->map($paraTela)->all(),
+            // Quem tem posição vem primeiro: é quem o mapa consegue mostrar.
+            'all_contacts' => $todos->orderByRaw("(position IS NULL OR position = '')")
+                ->orderBy('name')->orderBy('id')->limit($limite)->get($colunas)->map($paraTela)->all(),
+            'totais' => [
+                'com_posicao' => $comPosicao->count(),
+                'todos' => $total,
+                'encontrados' => $encontrados,
+            ],
+            'busca' => $busca,
         ]);
     }
 
