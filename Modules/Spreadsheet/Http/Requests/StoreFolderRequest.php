@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Spreadsheet\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * D8.c Security Wave 17 — FormRequest extraído de SpreadsheetController@addFolder.
@@ -28,7 +29,10 @@ class StoreFolderRequest extends FormRequest
     {
         return [
             'name'      => ['required', 'string', 'max:191'],
-            'folder_id' => ['nullable', 'integer', 'exists:categories,id'],
+            // Escopado: pasta de planilha do negócio da sessão (antes `exists` olhava a tabela inteira).
+            'folder_id' => ['nullable', 'integer', Rule::exists('categories', 'id')
+                ->where('business_id', (int) $this->session()->get('user.business_id'))
+                ->where('category_type', 'spreadsheet')],
         ];
     }
 

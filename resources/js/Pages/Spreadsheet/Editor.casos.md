@@ -96,6 +96,15 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-PLED-11 · Planilha acima de 1 MB não grava · `must`
+
+**Dado** um conteúdo acima de 1 MB (string JSON, como a tela manda, ou array) **Quando** gravo planilha
+nova ou existente **Então** volta erro em `sheet_data` **E** nada muda; abaixo do limite grava. Antes o
+`update` não tinha limite e o `store` ignorava o próprio request (auditoria Spreadsheet, lote 1.3).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-11`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
 - [BACKLOG] Importar um `.xls` mostra "Só arquivos .xlsx".

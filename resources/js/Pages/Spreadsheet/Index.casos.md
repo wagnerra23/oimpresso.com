@@ -150,3 +150,9 @@ Status: 🧪
 - **Aceite:** Dado uma pasta de outro negócio · Quando mando renomeá-la · Então volta erro em `folder_id` · E o nome dela não muda.
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-18`.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-19 · O compartilhamento valida os campos que a tela manda · `must`
+- **Aceite:** Dado uma planilha minha · Quando gravo o compartilhamento sem `sheet_id`, com `share.user` que não é lista ou com mais de 100 ids · Então recebo 422 no campo · E nada grava; no formato da tela (`sheet_id` + `share.user/role/todo`) grava.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-19`.
+- **Regressão que defende:** o `ShareSpreadsheetRequest` não era usado e pedia campos que ninguém manda.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.

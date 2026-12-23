@@ -7,11 +7,13 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * FormRequest pra compartilhar Spreadsheet (SpreadsheetController@postShareSpreadsheet).
  *
- * Wave 10 D8 — endpoint sensivel: define a quem (user/role/todo) a planilha sera exposta.
- * Sem validacao, attacker autenticado em biz=X poderia tentar shared_id de biz=Y (cross-tenant).
+ * Campos iguais aos da tela (`AcoesPlanilha.tsx`): `sheet_id` e `share` = { user: [], role: [], todo: [] }.
+ * Até 2026-12-23 este request não era usado e pedia `spreadsheet_id`/`shared_with`/`shared_ids`, que
+ * ninguém manda (auditoria Spreadsheet, lote 1.3).
  *
- * Multi-tenant Tier 0: Controller DEVE checar que shared_id pertence ao mesmo business_id
- * que a planilha. Aqui validamos apenas tipo + presenca; isolamento e responsabilidade do Service.
+ * Multi-tenant Tier 0: aqui só tipo e tamanho. `sheet_id` não leva `exists`: o Controller devolve 404
+ * para planilha de outro negócio ou de colega (`planilhaDoDono`), e o id de destinatário de fora do
+ * negócio é descartado em `compartilhamentosDoNegocio` (não vira erro, some do pedido).
  */
 class ShareSpreadsheetRequest extends FormRequest
 {
@@ -23,12 +25,15 @@ class ShareSpreadsheetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'spreadsheet_id' => ['required', 'integer', 'exists:sheet_spreadsheets,id'],
-            // 3 tipos suportados pelo SpreadsheetShare: user, role, todo.
-            'shared_with' => ['required', 'string', 'in:user,role,todo'],
-            // Lista de IDs alvos do share — limite 100 pra evitar mass-share abuse.
-            'shared_ids' => ['nullable', 'array', 'max:100'],
-            'shared_ids.*' => ['integer', 'min:1'],
+            'sheet_id' => ['required', 'integer', 'min:1'],
+            'share' => ['nullable', 'array'],
+            // Limite de 100 por tipo contra compartilhamento em massa.
+            'share.user' => ['nullable', 'array', 'max:100'],
+            'share.role' => ['nullable', 'array', 'max:100'],
+            'share.todo' => ['nullable', 'array', 'max:100'],
+            'share.user.*' => ['integer', 'min:1'],
+            'share.role.*' => ['integer', 'min:1'],
+            'share.todo.*' => ['integer', 'min:1'],
         ];
     }
 }
