@@ -40,7 +40,8 @@ NotaDrawer (slide-in 480px, ESC fecha)
 │   ├── Status SEFAZ (pill + pílula cancel + pílula CC-e + motivo se rejeitada)
 │   ├── JanaSugere "Jana sugere" (nota recusada com receita na tabela; UC-FNFE-95)
 │   ├── Destinatário (Nome / CNPJ ou CPF / UF / Itens)
-│   └── Operação (Venda / Emissão / Valor / Modelo)
+│   ├── Operação (Venda / Emissão / Valor / Modelo)
+│   └── Itens · Cobrança (título da venda no Financeiro; UC-FNFE-97) · Eventos SEFAZ · Auditoria
 └── Footer (Reconsultar SEFAZ + XML + DANFE + Cancelar (se 24h) + Retransmitir (se rejeitada))
    ↑ todos disabled no PR #1 — ativação em PR #4 (US-FISCAL-004)
 ```
