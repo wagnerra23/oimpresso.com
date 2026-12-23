@@ -311,3 +311,56 @@ it('UC-FNFE-89 · "Janela 24h aberta" lista só as autorizadas no prazo de cance
     // O número do chip é o tamanho da lista.
     expect($counts->invoke($controller)['cancelaveis'])->toBe($payload['meta']['total']);
 });
+
+it('UC-FNFE-03 · a inutilizada diz se o número foi inutilizado na SEFAZ, só com faixa autorizada da própria empresa', function () {
+    fiscalNfeCockpitExigeBanco($this);
+    if (! Schema::hasTable('nfe_inutilizacoes')) {
+        $this->markTestSkipped('nfe_inutilizacoes ausente — rode as migrations do NfeBrasil');
+    }
+
+    $nota = fn (int $numero, string $status, string $modelo = '55') => NfeEmissao::withoutGlobalScopes()->create([ // SUPERADMIN: semente de teste nos tenants fictícios.
+        'business_id' => FISCAL_BIZ_TENANT, 'modelo' => $modelo, 'serie' => '1', 'numero' => $numero,
+        'status' => $status, 'cstat' => 781, 'valor_total' => 10.00, 'emitido_em' => now(),
+        'chave_44' => str_pad($modelo . $numero . FISCAL_TAG_TEST, 44, '0', STR_PAD_RIGHT),
+    ])->id;
+    $faixa = fn (int $biz, int $de, int $ate, string $status) => DB::table('nfe_inutilizacoes')->insertGetId([
+        'business_id' => $biz, 'modelo' => '55', 'serie' => '1', 'numero_de' => $de, 'numero_ate' => $ate,
+        'justificativa' => 'Faixa ' . FISCAL_TAG_TEST, 'status' => $status,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $faixas = [];
+    try {
+        $nota(9321, 'inutilizada');            // dentro da faixa autorizada
+        $nota(9322, 'inutilizada');            // só trocada por outra nota
+        $nota(9323, 'inutilizada');            // a SEFAZ recusou a faixa
+        $nota(9324, 'inutilizada');            // a faixa autorizada é da vizinha
+        $nota(9325, 'rejeitada');              // não é inutilizada
+        $foco = $nota(9321, 'inutilizada', '65'); // mesmo número, outro modelo
+        $faixas[] = $faixa(FISCAL_BIZ_TENANT, 9320, 9321, 'autorizado');
+        $faixas[] = $faixa(FISCAL_BIZ_TENANT, 9323, 9323, 'rejeitado');
+        $faixas[] = $faixa(FISCAL_BIZ_FICTICIO, 9324, 9324, 'autorizado');
+
+        session(['business.id' => FISCAL_BIZ_TENANT, 'user.business_id' => FISCAL_BIZ_TENANT]);
+        $controller = new Modules\Fiscal\Http\Controllers\NfeCockpitController();
+        $rows = new ReflectionMethod($controller, 'buildRowsPayload');
+        $rows->setAccessible(true);
+        $payload = $rows->invoke($controller, ['search' => '932', 'status' => 'todas', 'tab' => 'todos', 'focus' => '']);
+        $lidas = collect($payload['data'])
+            ->filter(fn ($r) => (int) $r['num'] >= 9321 && (int) $r['num'] <= 9325)
+            ->mapWithKeys(fn ($r) => [$r['modelo'] . '-' . $r['num'] => $r['inutilizadaNaSefaz']])
+            ->sortKeys()->all();
+
+        expect($lidas)->toBe([
+            '55-9321' => true, '55-9322' => false, '55-9323' => false, '55-9324' => false,
+            '55-9325' => null, '65-9321' => false,
+        ]);
+
+        // A nota aberta pelo link (`?nota=`) passa pela mesma regra da lista.
+        $notaFoco = new ReflectionMethod($controller, 'notaFoco');
+        $notaFoco->setAccessible(true);
+        expect($notaFoco->invoke($controller, $foco)['inutilizadaNaSefaz'])->toBeFalse();
+    } finally {
+        DB::table('nfe_inutilizacoes')->whereIn('id', $faixas)->delete();
+    }
+});

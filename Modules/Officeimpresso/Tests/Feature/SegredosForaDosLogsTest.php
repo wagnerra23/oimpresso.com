@@ -83,10 +83,27 @@ it('header X-API-Key: registra que veio, nunca o valor', function () {
     $this->assertStringNotContainsString(oiSegMarcador('H1'), json_encode($log->metadata));
 });
 
-it('M3 — a linha de licenca_log entra no activity_log sem corpo, trecho do token, IP e user agent', function () {
-    $log = oiSegPassarPeloMiddleware($this, '{"hd":"OISEG-HD-M3","senha":"OISEG-SEN-M3"}', [
-        'CONTENT_TYPE'    => 'application/json',
-        'HTTP_USER_AGENT' => 'OISEG-AGENTE-M3',
+it('M3 — chamada da API do Delphi fica só em licenca_log, sem cópia no activity_log', function () {
+    // 2026-12-22 [W]: a cópia dessas linhas era ~119 MB em produção sem leitor.
+    $log = oiSegPassarPeloMiddleware($this, '{"hd":"OISEG-HD-M3"}', ['CONTENT_TYPE' => 'application/json']);
+
+    expect($log->source)->not->toBe('admin_action');
+    expect(DB::table('activity_log')->where('subject_type', LicencaLog::class)->where('subject_id', $log->id)->exists())
+        ->toBeFalse();
+});
+
+it('M3 — ação de admin entra no activity_log sem corpo, trecho do token, IP e user agent', function () {
+    $log = LicencaLog::create([
+        'business_id' => (int) $this->seededTenant()->id,
+        'event'       => 'maquina_bloqueada',
+        'endpoint'    => $this->oiSegEndpoint,
+        'http_method' => 'POST',
+        'ip'          => '10.98.0.3',
+        'user_agent'  => 'OISEG-AGENTE-M3',
+        'token_hint'  => 'OISEG-TOKEN-M3',
+        'metadata'    => ['body_preview' => 'OISEG-SEN-M3', 'motivo' => 'OISEG-HD-M3'],
+        'source'      => 'admin_action',
+        'created_at'  => now(),
     ]);
 
     $props = DB::table('activity_log')
@@ -97,7 +114,7 @@ it('M3 — a linha de licenca_log entra no activity_log sem corpo, trecho do tok
     // escapa a barra do endpoint (`connector\/api`).
     expect($props)->not->toBeNull();
     expect(json_decode((string) $props, true)['attributes']['endpoint'] ?? null)->toBe($this->oiSegEndpoint);
-    foreach (['body_preview', 'OISEG-HD-M3', 'OISEG-SEN-M3', 'OISEG-AGENTE-M3', '"ip"', '"token_hint"', '"metadata"'] as $fora) {
+    foreach (['body_preview', 'OISEG-HD-M3', 'OISEG-SEN-M3', 'OISEG-AGENTE-M3', 'OISEG-TOKEN-M3', '10.98.0.3', '"ip"', '"token_hint"', '"metadata"'] as $fora) {
         $this->assertStringNotContainsString($fora, (string) $props, "{$fora} chegou ao activity_log");
     }
 });

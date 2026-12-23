@@ -51,7 +51,7 @@ final class ResponsaveisDoMotor
         'producao'   => 'OS atrasada, arte esperando o cliente, instalação e refugo',
         'compras'    => 'Fornecedor atrasado e reposição de estoque',
         'comercial'  => 'Orçamento parado, cliente sumido, WhatsApp e e-mail sem resposta',
-        'pessoas'    => 'Ponto e férias',
+        'pessoas'    => 'Ponto, férias e licenças',
     ];
 
     /**
@@ -83,6 +83,9 @@ final class ResponsaveisDoMotor
         'atender_cliente_insatisfeito' => 'comercial',
         'ajustar_ponto'               => 'pessoas',
         'programar_ferias'            => 'pessoas',
+        'decidir_intercorrencia'      => 'pessoas',
+        'decidir_marcacao_celular'    => 'pessoas',
+        'decidir_licenca'             => 'pessoas',
         'aprovar_pagamento'           => self::DONO,
         'pagar_conta_vencendo'        => self::DONO,
         'revisar_preco_produto'       => self::DONO,
