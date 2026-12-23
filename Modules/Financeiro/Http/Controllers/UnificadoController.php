@@ -476,6 +476,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
         $request->assertValorMutavel($titulo);
         $request->assertPlanoCoerente($titulo);
 
@@ -501,6 +502,9 @@ class UnificadoController extends Controller
             } else {
                 // Recalcula valor_aberto preservando baixas existentes.
                 $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
+                if (round($valorTotal, 2) !== round((float) $titulo->valor_total, 2)) {
+                    $titulo->derrubarAprovacao();
+                }
                 $payload['valor_total'] = $valorTotal;
                 $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
             }
@@ -546,6 +550,7 @@ class UnificadoController extends Controller
 
         $count = Titulo::where('business_id', $businessId)
             ->whereIn('id', $validated['ids'])
+            ->whereIn('tipo', $this->tiposVisiveis($request))
             ->whereNull('deleted_at')
             ->update(['categoria_id' => $validated['categoria_id']]);
 
@@ -594,6 +599,9 @@ class UnificadoController extends Controller
                 'ids' => 'Lote contém lançamentos que não pertencem a este negócio.',
             ]);
         }
+
+        // Lote com um tipo que a pessoa não vê: 403 e nada aplica (UC-FUNI-27).
+        $titulos->each(fn (Titulo $t) => $this->autorizarTitulo($request, $t));
 
         $auditar = function (int $count, float $total) use ($request, $businessId, $action, $ids): void {
             activity('financeiro.titulo')
@@ -721,10 +729,16 @@ class UnificadoController extends Controller
                     return back()->with('error', 'Sem conta bancária cadastrada. Cadastre em /financeiro/contas-bancarias.');
                 }
 
-                $elegiveis = $titulos->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
+                $elegiveis = $titulos->take(0);
+                $semAprovacao = 0;
                 $total = 0.0;
                 $dataBaixa = now()->toDateString();
-                DB::transaction(function () use ($elegiveis, $businessId, $conta, $dataBaixa, $request, &$total) {
+                DB::transaction(function () use (&$elegiveis, &$semAprovacao, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                    // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
+                    $livres = Titulo::where('business_id', $businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
+                        ->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
+                    $elegiveis = $livres->filter(fn (Titulo $t) => $t->bloqueioDePagamento() === null);
+                    $semAprovacao = $livres->count() - $elegiveis->count();
                     foreach ($elegiveis as $titulo) {
                         $valor = (float) $titulo->valor_aberto;
                         TituloBaixa::create([
@@ -747,8 +761,14 @@ class UnificadoController extends Controller
                 $this->situacaoDaVendaDepoisDaBaixa($businessId, $elegiveis->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 $count = $elegiveis->count();
                 $auditar($count, $total);
-                $pulados = count($ids) - $count;
+                $pulados = count($ids) - $count - $semAprovacao;
+                if ($count === 0 && $semAprovacao > 0) {
+                    return back()->with('error', 'Nenhuma baixa feita: '.($semAprovacao === 1 ? 'o pagamento selecionado não está aprovado.' : "os $semAprovacao pagamentos selecionados não estão aprovados."));
+                }
                 $msg = "$count baixas em lote confirmadas (R$ ".number_format($total, 2, ',', '.').').';
+                if ($semAprovacao > 0) {
+                    $msg .= " $semAprovacao sem aprovação ".($semAprovacao === 1 ? 'ficou' : 'ficaram').' de fora.';
+                }
                 if ($pulados > 0) {
                     $msg .= " $pulados pulados (já quitados/cancelados).";
                 }
@@ -798,6 +818,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
 
         if ($titulo->conferido_by !== null) {
             return back()->with('info', 'Lançamento já conferido.');
@@ -819,6 +840,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
 
         $titulo->conferido_by = null;
         $titulo->conferido_at = null;
@@ -847,8 +869,21 @@ class UnificadoController extends Controller
             403
         );
 
+        // Financeiro ADR tech/0001: a tela gera a chave ao abrir a baixa; o mesmo envio repetido
+        // (rede ruim, duas abas) grava uma vez só. Sem chave = chamada antiga, segue como antes.
+        $chave = (string) ($request->validate(
+            ['idempotency_key' => 'nullable|uuid'],
+            ['idempotency_key.uuid' => 'Recarregue a página e tente de novo.'],
+        )['idempotency_key'] ?? '');
+        if ($chave !== '' && ($repetida = $this->respostaDeBaixaRepetida($businessId, $titulo, $chave)) !== null) {
+            return $repetida;
+        }
+
         if ($titulo->status === 'quitado' || $titulo->status === 'cancelado') {
             return back()->with('error', 'Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
+        }
+        if (($bloqueio = $titulo->bloqueioDePagamento()) !== null) {
+            return back()->with('error', $bloqueio);
         }
 
         // Conta de destino: escolhida pelo usuário (validada no business — anti
@@ -871,11 +906,12 @@ class UnificadoController extends Controller
             return back()->with('error', 'Sem conta bancária cadastrada. Cadastre em /financeiro/contas-bancarias.');
         }
 
-        // Valor: escolhido (suporta baixa PARCIAL) OU valor aberto cheio (default).
-        // Clamp 0.01..valor_aberto pra nunca baixar mais que o devido.
-        $aberto = (float) $titulo->valor_aberto;
-        $valor = $request->filled('valor_baixa') ? (float) $request->input('valor_baixa') : $aberto;
-        $valor = max(0.01, min($valor, $aberto));
+        // Valor: escolhido (suporta baixa PARCIAL) OU valor aberto cheio (default). Zero, negativo
+        // e texto são recusados, nunca ajustados (UC-FUNI-24); acima do aberto fica no aberto.
+        $informado = $request->filled('valor_baixa') ? $request->input('valor_baixa') : null;
+        if ($informado !== null && (! is_numeric($informado) || round((float) $informado, 2) < 0.01)) {
+            throw ValidationException::withMessages(['valor_baixa' => 'Informe um valor maior que zero.']);
+        }
 
         // Forma de pagamento: escolhida (valida enum canônico) OU 'transferencia' (default legacy).
         $meio = (string) $request->input('meio_pagamento', 'transferencia');
@@ -888,17 +924,38 @@ class UnificadoController extends Controller
             : now()->toDateString();
 
         // Plano de contas escolhido na hora de receber (opcional) — valida business + grava no título.
-        if ($request->filled('plano_conta_id')) {
-            $plano = PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'));
+        $plano = $request->filled('plano_conta_id')
+            ? PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'))
+            : null;
+
+        $valor = 0.0;
+        $restante = 0.0;
+        $parcial = false;
+
+        $recusa = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, &$valor, &$restante, &$parcial): ?RedirectResponse {
+            // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
+            // primeiro gravou (chave, situação, aprovação e valor em aberto).
+            $titulo = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($titulo->id);
+            if ($chave !== '' && ($repetida = $this->respostaDeBaixaRepetida($businessId, $titulo, $chave)) !== null) {
+                return $repetida;
+            }
+            if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
+                return back()->with('error', 'Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
+            }
+            if (($bloqueio = $titulo->bloqueioDePagamento()) !== null) {
+                return back()->with('error', $bloqueio);
+            }
+            $aberto = (float) $titulo->valor_aberto;
+            if ($aberto < 0.005) {
+                return back()->with('error', 'Este lançamento não tem valor em aberto.');
+            }
+            $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
+            $restante = round($aberto - $valor, 2);
+            $parcial = $restante > 0.001;
             if ($plano) {
                 $titulo->plano_conta_id = $plano->id;
             }
-        }
 
-        $restante = round($aberto - $valor, 2);
-        $parcial = $restante > 0.001;
-
-        DB::transaction(function () use ($businessId, $titulo, $conta, $valor, $meio, $dataBaixa, $request, $parcial, $restante) {
             if ($parcial) {
                 // BAIXA PARCIAL → SPLIT (Wagner 2026-06-04): cria um lançamento FILHO
                 // quitado com o valor recebido + reduz o ORIGINAL pro restante (que
@@ -939,7 +996,7 @@ class UnificadoController extends Controller
                     'valor_baixa'       => $valor,
                     'data_baixa'        => $dataBaixa,
                     'meio_pagamento'    => $meio,
-                    'idempotency_key'   => (string) Str::uuid(),
+                    'idempotency_key'   => $chave !== '' ? $chave : (string) Str::uuid(),
                     'observacoes'       => "Baixa parcial de {$paiNumero}",
                     'created_by'        => $request->user()->id,
                 ]);
@@ -955,7 +1012,7 @@ class UnificadoController extends Controller
                     'valor_baixa'       => $valor,
                     'data_baixa'        => $dataBaixa,
                     'meio_pagamento'    => $meio,
-                    'idempotency_key'   => (string) Str::uuid(),
+                    'idempotency_key'   => $chave !== '' ? $chave : (string) Str::uuid(),
                     'observacoes'       => 'Baixa via Visão Unificada',
                     'created_by'        => $request->user()->id,
                 ]);
@@ -963,7 +1020,12 @@ class UnificadoController extends Controller
                 $titulo->status = 'quitado';
                 $titulo->save();
             }
+
+            return null;
         });
+        if ($recusa !== null) {
+            return $recusa;
+        }
 
         $this->situacaoDaVendaDepoisDaBaixa($businessId, [(int) $titulo->id]);
 
@@ -974,6 +1036,24 @@ class UnificadoController extends Controller
             : "{$base} confirmado";
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * Baixa que já foi gravada com esta chave. Mesma chave no mesmo título (ou no filho que a baixa
+     * parcial cria) é o envio repetido: responde que já está registrado. Em outro título, recusa.
+     */
+    private function respostaDeBaixaRepetida(int $businessId, Titulo $titulo, string $chave): ?RedirectResponse
+    {
+        $baixa = TituloBaixa::where('business_id', $businessId)->where('idempotency_key', $chave)->first();
+        if (! $baixa) {
+            return null;
+        }
+        $mesma = Titulo::where('business_id', $businessId)->whereKey($baixa->titulo_id)
+            ->where(fn ($q) => $q->where('id', $titulo->id)->orWhere('titulo_pai_id', $titulo->id))->exists();
+
+        return $mesma
+            ? back()->with('success', ($titulo->tipo === 'receber' ? 'Recebimento' : 'Pagamento').' já registrado.')
+            : back()->with('error', 'Recarregue a página e tente de novo.');
     }
 
     /**
@@ -1019,6 +1099,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($tituloId);
+        $this->autorizarTitulo($request, $titulo);
 
         if ($titulo->getAttribute('tipo') !== 'receber') {
             return back()->with('error', 'Boleto só pode ser gerado para título a receber.');
@@ -1119,6 +1200,7 @@ class UnificadoController extends Controller
     {
         abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($tituloId));
 
         try {
             $link = $links->gerar($businessId, $tituloId, $request->user()?->id);
@@ -1206,6 +1288,7 @@ class UnificadoController extends Controller
         if (! $titulo) {
             return response()->json(['error' => 'Título não pertence ao business.'], 404);
         }
+        $this->autorizarTitulo($request, $titulo);
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'min:1', 'max:2000'],
@@ -1793,7 +1876,7 @@ class UnificadoController extends Controller
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
         $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed) {
-            $q->whereNull('estorno_de_id');
+            TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             TituloBaixa::semPerda($q);
             if ($campo === 'pagamento') {
                 $q->whereBetween('data_baixa', [$sd, $ed])
@@ -2248,6 +2331,7 @@ class UnificadoController extends Controller
 
         // Validar título existe + scope multi-tenant.
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
 
         $file = $request->file('arquivo');
         $hash = hash_file('sha256', $file->getPathname());
@@ -2312,6 +2396,7 @@ class UnificadoController extends Controller
     public function removerAnexo(Request $request, int $id, int $anexoId): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
 
         $anexo = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -2336,6 +2421,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
 
         // Apenas títulos a PAGAR em aberto/parcial podem requerer aprovação.
         if ($titulo->tipo !== 'pagar' || ! in_array($titulo->status, ['aberto', 'parcial'])) {

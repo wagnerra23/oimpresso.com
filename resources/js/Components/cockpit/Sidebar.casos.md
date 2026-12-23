@@ -4,7 +4,8 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -149,19 +150,17 @@ last_run: "2026-12-14"
 - **Teste:** `tests/js/sidebar-filhos-inline.test.tsx` (render, 8 casos, lane
   `cockpit-sidebar-jsdom-gate`).
 
-### UC-SB-16 · As telas do Super Admin são itens da PLATAFORMA, com "Visão geral" em primeiro 🧪
-- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA · Então vê, no
-  nível primário e sem submenu, as telas do módulo na ordem das abas (*Visão geral* em primeiro) e os
-  itens de admin (os labels de `SUPERADMIN_LABELS`). Uma linha por tela: *Módulos* e *Backup* são aba e
-  item de admin, e aparecem uma vez. Não existe linha "Super Admin". Sem esse item no menu, os itens de
-  admin seguem na cascata do avatar, como antes.
-- **Origem:** pedido [W] 2026-12-22 ("o submenu Super admin não preciso mais? os itens podem ficar no
-  nivel primario" · "Visão geral deve ir para primeiro item"). Substitui o aninhamento de 2026-11-19.
-  Mecanismo: `abrirSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
+### UC-SB-16 · PLATAFORMA tem 8 itens, com "Visão geral" em primeiro e sem submenu 🧪
+- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA · Então vê, nesta
+  ordem, *Visão geral*, *Clientes*, *Chamados*, *Office Impresso*, *Site*, *Associações e clínicas*,
+  *Manutenção* e *Forja*. *Chamados* mostra ao lado quantos esperam triagem, e nada quando é zero. Nenhum item abre linhas embaixo: as telas irmãs são abas dentro da tela. O item fica marcado em
+  qualquer tela dele, e só ele. Sem o item "Super Admin" no menu, os itens de admin seguem na cascata do
+  avatar, como antes.
+- **Origem:** pedidos [W] 2026-12-22 ("o submenu Super admin não preciso mais?" · "Visão geral deve ir para
+  primeiro item" · organização em 7 itens aprovada no mesmo dia · "Pode trocar", Chamados como item próprio abaixo de Clientes). O item "Plataforma" saiu: os números dele
+  estão na Visão geral. Mecanismo: `abrirSuperadmin` (`shared.ts`) junta as telas por `ghosts[].area`,
+  declarada no `DataController` do Superadmin; as abas são o `SuperadminTabs`.
 - **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
-- **Dropdown sem link próprio:** o Conector publica `Menu::dropdown` com um filho (Clientes) e
-  chegava como `href="/#"` (medido em produção em 2026-11-19). Com um filho, a linha leva a ele;
-  com vários, cada filho vira "Pai · Filho".
 
 ### UC-SB-17 · Sub-item da tela aberta aparece marcado 🧪
 - **Aceite:** Dado um item aberto na sidebar com sub-itens (filhos ou sub-telas) · Quando a tela
