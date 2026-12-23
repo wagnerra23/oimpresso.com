@@ -5,6 +5,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -145,6 +146,7 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
     <>
       <PageHeader
         title="Biblioteca de leis"
+        below={<SuperadminTabs />}
         subtitle={`${leis.length} leis · ${leis.filter((l) => l.publicar_site).length} no site`}
         actions={podeEditar ? (
           <div className="flex gap-2">

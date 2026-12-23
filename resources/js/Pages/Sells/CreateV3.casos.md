@@ -370,14 +370,21 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 - O botão **Salvar como orçamento** grava o orçamento (UC-V401), sem depender do papel de demonstração; a tela já exige `sell.create` para abrir.
 - Sem a gravação, a situação segue com as etapas da cena e o botão avança em memória.
 
-## UC-V407 · Gravando, o detalhe do item não traz tributação fixa
+## UC-V407 · Gravando, a Tributação do item é a do cadastro, só para conferir
 
-**Status:** 🧪 — `tests/js/sells-v3-gravando-sem-cena.test.tsx`, sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/js/sells-v3-gravando-sem-cena.test.tsx` + `tests/js/sells-v3-item-gravando.test.tsx` (tela) e `tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php` (rota, lane `sells-pest`), sem veredito no manifesto ainda.
 
-- **Dado** a gravação ligada e um item na venda,
-- **Quando** o operador abre **Impostos** ou o detalhe do item,
-- **Então** o painel diz que, na nova venda, o detalhe mostra só o que é gravado: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e fluxo, preço e anexos do item ainda não são gravados. Não há aba Tributação; NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
+- **Dado** a gravação ligada e um item do cadastro na venda,
+- **Quando** o operador abre **Impostos** (ou o detalhe do item e depois a aba Tributação),
+- **Então** a aba **Tributação** mostra, **só para conferir**, o que a nota vai destacar para aquele produto: NCM, CFOP, origem → destino (UF do cliente), base de cálculo e cada imposto com CST/CSOSN, alíquota e valor estimado, mais o total destacado.
+- O número vem de `GET /sells/create-v3/produtos/{id}/impostos`, que não calcula nada próprio: chama a mesma prévia do simulador do Fiscal (`PreviaTributariaDoItem`), que monta o item pela função da emissão da NF-e. A resposta é igual à do simulador para a mesma entrada. Só lê, do business da sessão (produto de outra empresa é 404), com a permissão de quem vende (`sell.create`).
+- Produto sem NCM válido no cadastro aparece como **"produto sem NCM"**: a nota usaria o NCM padrão da empresa. Quando a emissão recusaria o item, a aba diz por quê.
+- Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
+- A estimativa **não entra no total da venda**; o valor definitivo é o da emissão da nota.
+- NCM `39199090`, CFOP `5102`, CST e alíquota 18 da cena não aparecem. Fluxo, preço e anexos seguem fora do detalhe gravando.
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
+
+_Até 2026-12-22 a aba Tributação ficava escondida gravando. A decisão de 2026-11-19 proibia **trocar** a tributação na venda, não **mostrá-la**: esconder ia além dela e só revelava NCM ou CST errado na rejeição da SEFAZ._
 
 _Desde 2026-12-18 (UC-V433) o detalhe gravando tem as abas Geral, Produção e Observação; até então era só o aviso._
 
