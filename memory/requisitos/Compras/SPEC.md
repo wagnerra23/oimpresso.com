@@ -477,7 +477,7 @@ Como time, quero eliminar N+1 nas rows do cockpit garantindo eager-load das rela
 > owner: — · priority: p3 · estimate: 3h · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: —
 
-**Implementado em:** _pendente_ — o drawer do cockpit não tem `role="dialog"` nem focus-trap (`[BACKLOG]` em `Compras/Index.casos.md`).
+**Implementado em:** _pendente_ — o drawer do cockpit não tem `role="dialog"` nem focus-trap (`[BACKLOG]` em `Compras/Index.casos.md`). O `Esc` fecha desde 2026-12-22 (UC-CMP-16).
 
 Como usuário de teclado/leitor de tela, quero o drawer acessível (WCAG 2.1 AA) — `role=dialog`, focus-trap, `aria-label` no botão fechar, handler `Esc`.
 

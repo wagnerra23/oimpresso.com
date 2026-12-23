@@ -5,9 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — o escopo de quem-vê-o-quê e o contrato de filtro não mudam quando o cockpit ganhar abas novas.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): o Index.tsx passa a cumprir os atalhos que o rodapé já anunciava,
+     "/" e Esc (UC-CMP-16). Consulta, filtro e valores não mudam; os UC-CMP-01..15 não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-14 (onda E parte 3): o Index.tsx mostra no topo os cartões do gerente das
      compras (pedido atrasado e estoque mínimo, UC-CMP-14) e perdeu o selo morto "filtros · Em breve",
@@ -62,6 +65,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 | UC-CMP-12 | Detalhe de compra de loja não permitida responde 404 | must `[reg]` | `CU-COM-05` item 1 | `ComprasEscopoLocalDetalheKpisTest` | 🧪 veredito na lane |
 | UC-CMP-13 | KPIs contam só as lojas permitidas | should `[reg]` | `CU-COM-05` item 2 | `ComprasEscopoLocalDetalheKpisTest` | 🧪 veredito na lane |
 | UC-CMP-14 | O cockpit mostra o que o gerente aponta nas compras | should `[T0]` | onda E parte 3 (fontes da onda D) | `CartaoNasComprasTest` | 🧪 veredito na lane |
+| UC-CMP-16 | Os atalhos do rodapé ("/" e Esc) funcionam | should `[reg]` | US-COM-020 | `compras-atalhos-do-rodape` | ⬜ |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** Este PR não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -354,6 +358,20 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 
 ---
 
+## UC-CMP-16 · Os atalhos do rodapé funcionam · `should` `[reg]`
+
+- **Persona:** quem confere várias compras seguidas e usa o teclado.
+- **Aceite:** Dado o detalhe de uma compra aberto · Quando aperta Esc · Então ele fecha, com a busca e o estágio
+  mantidos · E, se há um menu ou janela por cima, o primeiro Esc fecha só o que está por cima · Dado o detalhe
+  fechado · Então o Esc não faz nada · Quando aperta "/" fora de um campo · Então o cursor vai para a busca; dentro
+  de um campo, "/" é texto.
+- **Teste:** `tests/js/compras-atalhos-do-rodape.test.tsx` (Vitest do `Frontend / Vite build`).
+- **Contrato:** o próprio rodapé da tela, que anunciava os dois atalhos sem que existissem (visto em produção em
+  2026-12-22) · parte do aceite de **US-COM-020** (`Esc` fecha).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
 ## Por que `CU-COM-06` e `CU-COM-09` do SDD ficaram **sem UC**
 
 Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md) Fase 2.2):
@@ -399,7 +417,7 @@ Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory
   mas o charter chama filtro server-side de "Wave 7" — **decisão de escopo, precisa de [W]**. SDD D9.
 - `[BACKLOG]` `throttle:60,1` está declarado na rota mas o **429 nunca foi provado comportamentalmente**
   (o teste atual é source-grep). **US-COM-008** admite o diferimento. SDD D11.
-- `[BACKLOG]` Drawer sem `role="dialog"`, focus-trap e handler `Esc` — **US-COM-020**. SDD D12.
+- `[BACKLOG]` Drawer sem `role="dialog"` e focus-trap — **US-COM-020**. SDD D12. (O `Esc` virou UC-CMP-16 em 2026-12-22.)
 - `[BACKLOG]` A aba **Documentos** do drawer não tem UC. Ela exibia `transactions.document` — um
   nome de arquivo anexado — sob o rótulo *"chave de acesso"*, e passou a ler `chave_entrada` junto
   com a coluna NF-e (2026-09-07). O UC-CMP-10 prova o payload da **lista** (`listarCompras`), não o
