@@ -5,7 +5,7 @@
 // Comando: npx vitest run tests/js/cliente-abre-pelo-link.test.tsx
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 vi.mock('@inertiajs/react', () => ({
@@ -70,7 +70,8 @@ describe('Cliente aberto pelo link', () => {
     const { rerender } = render(tela({ contatoDoLink: linha(77, 'Cliente do Link') }));
     await waitFor(() => expect(gaveta()).not.toBeNull());
 
-    fireEvent.keyDown(gaveta()!, { key: 'Escape' });
+    // Esc não fecha esta gaveta (decisão [W] 2026-05-27); quem fecha é o botão do rodapé.
+    fireEvent.click(within(gaveta()!).getAllByRole('button', { name: 'Cancelar' }).at(-1)!);
     await waitFor(() => expect(gaveta()).toBeNull());
 
     rerender(tela({ contatoDoLink: linha(77, 'Cliente do Link') }));
