@@ -474,3 +474,5 @@ R$ 143,25
 R$ 73,32
 R$ 216,57
 R$ 131,25
+# Produto (UC-PCAD-39): vetor fictício de formato "R$ na frente" no contrato do cadastro, tenant 98
+R$ 2.500,80
