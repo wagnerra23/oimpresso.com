@@ -416,6 +416,152 @@ it('9. Onda 1.5 — card carrega km, progress e last_activity (dado real)', func
     expect($card['last_activity']['label'])->toBeString();
 })->after(fn () => boardCleanup());
 
+it('10. Pátio — conferência do card é a mesma que barra o avanço no servidor', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $stages = boardStages(BIZ_BOARD);
+    $recepcao = boardOs(BIZ_BOARD, PLATE_PREFIX . '060', $stages['recepcao']->id);
+    $diagnostico = boardOs(BIZ_BOARD, PLATE_PREFIX . '061', $stages['em_diagnostico']->id);
+    $foraDoFluxo = boardOs(BIZ_BOARD, PLATE_PREFIX . '062', null);
+
+    $props = invokeBoard();
+    $gate = app(\Modules\OficinaAuto\Services\StageGateEvaluator::class)
+        ->evaluate($diagnostico->fresh(), 'oficina_mecanica_os', 'enviar_orcamento');
+    $auto = collect($gate['requirements'])->where('type', 'auto');
+    $conferencia = boardCard($props, 'em_diagnostico', $diagnostico->id)['conferencia'];
+
+    // OS vazia não pode mandar orçamento: tem de faltar alguma coisa, com nome.
+    expect($auto->where('ok', false)->count())->toBeGreaterThan(0);
+    expect($conferencia['total'])->toBe($auto->count());
+    expect($conferencia['feitos'])->toBe($auto->where('ok', true)->count());
+    expect($conferencia['falta'])->toBe($auto->where('ok', false)->pluck('label')->values()->all());
+
+    // Recepção não confere nada; OS fora do fluxo não tem próxima ação.
+    expect(boardCard($props, 'recepcao', $recepcao->id)['conferencia'])->toBeNull();
+    expect(boardCard($props, 'recepcao', $foraDoFluxo->id)['conferencia'])->toBeNull();
+})->after(fn () => boardCleanup());
+
+it('11. Pátio — resposta do cliente só aparece na etapa de aprovação', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $stages = boardStages(BIZ_BOARD);
+    $semLink = boardOs(BIZ_BOARD, PLATE_PREFIX . '070', $stages['aguardando_aprovacao']->id);
+    $enviada = boardOs(BIZ_BOARD, PLATE_PREFIX . '071', $stages['aguardando_aprovacao']->id);
+    $execucao = boardOs(BIZ_BOARD, PLATE_PREFIX . '072', $stages['em_execucao']->id);
+    ServiceOrder::withoutGlobalScopes()->whereKey($enviada->id) // SUPERADMIN: fixture do teste
+        ->update(['status' => 'orcamento', 'approval_requested_at' => now()]);
+
+    $props = invokeBoard();
+
+    expect(boardCard($props, 'aguardando_aprovacao', $semLink->id)['aprovacao'])->toBe('none');
+    expect(boardCard($props, 'aguardando_aprovacao', $enviada->id)['aprovacao'])->toBe('pending');
+    expect(boardCard($props, 'em_execucao', $execucao->id)['aprovacao'])->toBeNull();
+})->after(fn () => boardCleanup());
+
+it('12. Pátio — pagamento vem do Financeiro, com a empresa da OS, e só na OS pronta com venda', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $chamadas = new ArrayObject();
+    app()->instance(\App\Contracts\Financeiro\CobrancaDasVendas::class, new class($chamadas) implements \App\Contracts\Financeiro\CobrancaDasVendas {
+        public function __construct(private ArrayObject $chamadas)
+        {
+        }
+
+        public function das(?\Illuminate\Contracts\Auth\Access\Authorizable $usuario, int $businessId, iterable $vendas): array
+        {
+            $this->chamadas->append([$businessId, $vendas]);
+
+            return ['situacao' => 'aberta', 'aberto' => 150.0];
+        }
+    });
+
+    $etapa = app(\Modules\OficinaAuto\Services\SituacaoNoPatio::class);
+    $os = new ServiceOrder();
+    $os->forceFill(['business_id' => BIZ_BOARD, 'transaction_id' => 777, 'status' => 'concluida']);
+
+    expect($etapa->da($os, 'pronto_retirada', false, null)['cobranca'])->toBe(['situacao' => 'aberta', 'aberto' => 150.0]);
+    expect($chamadas->getArrayCopy())->toBe([[BIZ_BOARD, [777]]]);
+
+    // Outra etapa, ou sem venda: nem pergunta ao Financeiro.
+    expect($etapa->da($os, 'em_execucao', false, null)['cobranca'])->toBeNull();
+    $os->transaction_id = null;
+    expect($etapa->da($os, 'pronto_retirada', false, null)['cobranca'])->toBeNull();
+    expect($chamadas->count())->toBe(1);
+})->after(fn () => boardCleanup());
+
+it('13. Pátio — busca acha pelo serviço e pelo #número, e nunca a OS de outra empresa', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $stages = boardStages(BIZ_BOARD);
+    $termo = 'cilindro' . uniqid();
+    $minha = boardOs(BIZ_BOARD, PLATE_PREFIX . '080', $stages['recepcao']->id);
+    $outra = boardOs(BIZ_BOARD, PLATE_PREFIX . '081', $stages['recepcao']->id);
+    $alheia = boardOs(BIZ_BOARD_FICT, PLATE_PREFIX . '082', null);
+    ServiceOrder::withoutGlobalScopes()->whereKey([$minha->id, $alheia->id]) // SUPERADMIN: fixture dos 2 tenants
+        ->update(['notes' => "Trocar {$termo} do basculante"]);
+
+    $ids = fn (string $q) => collect(invokeBoard($q)['columns'])->flatMap(fn ($c) => collect($c['cards'])->pluck('id'))->all();
+
+    expect($ids($termo))->toBe([$minha->id]);
+    expect($ids('#' . $outra->id))->toBe([$outra->id]);
+    expect($ids('#' . $alheia->id))->toBe([]);
+})->after(fn () => boardCleanup());
+
+it('14. Pátio — veículo sem marca e modelo mostra o tipo em português', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $stages = boardStages(BIZ_BOARD);
+    $os = boardOs(BIZ_BOARD, PLATE_PREFIX . '090', $stages['recepcao']->id);
+    expect(boardCard(invokeBoard(), 'recepcao', $os->id)['veiculo'])->toBe('Caminhão');
+
+    expect(Schema::hasColumn('vehicles', 'brand'))->toBeTrue();
+    DB::table('vehicles')->where('id', $os->vehicle_id)->update(['brand' => 'Volvo', 'model' => 'FMX 460']);
+    expect(boardCard(invokeBoard(), 'recepcao', $os->id)['veiculo'])->toBe('Volvo FMX 460');
+})->after(fn () => boardCleanup());
+
+it('15. Pátio — mais OS no quadro não faz mais consultas', function () {
+    (new OficinaAutoFsmSeeder)->runForBusiness(BIZ_BOARD);
+    session(['user.business_id' => BIZ_BOARD]);
+
+    $stages = boardStages(BIZ_BOARD);
+    $consultas = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        invokeBoard();
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    };
+    foreach (['em_diagnostico', 'aguardando_aprovacao', 'em_execucao'] as $i => $etapa) {
+        boardOs(BIZ_BOARD, PLATE_PREFIX . '10' . $i, $stages[$etapa]->id);
+    }
+    $consultas(); // aquece caches de schema e permissão
+    $com3 = $consultas();
+    foreach (['em_diagnostico', 'aguardando_aprovacao', 'em_execucao'] as $i => $etapa) {
+        boardOs(BIZ_BOARD, PLATE_PREFIX . '11' . $i, $stages[$etapa]->id);
+        boardOs(BIZ_BOARD, PLATE_PREFIX . '12' . $i, $stages[$etapa]->id);
+    }
+
+    expect($consultas())->toBe($com3);
+
+    // O valor do card sai dos itens já carregados e tem de bater com a soma feita no banco.
+    $os = boardOs(BIZ_BOARD, PLATE_PREFIX . '130', $stages['recepcao']->id);
+    boardItem($os, 0.10);
+    boardItem($os, 0.20);
+    boardItem($os, 1234.56);
+    $apagado = ServiceOrderItem::withoutGlobalScopes()->where('service_order_id', $os->id)->where('valor_unitario', 0.20)->first(); // SUPERADMIN: fixture
+    $apagado->delete();
+    $valor = boardCard(invokeBoard(), 'recepcao', $os->id)['valor'];
+    expect($valor)->toEqual(1234.66);
+    expect($valor)->toEqual($os->fresh()->total_items);
+})->after(fn () => boardCleanup());
+
 /**
  * Invoca ServiceOrderController@board e extrai os props do Inertia\Response
  * (header X-Inertia força resposta JSON — sem precisar do stack de middleware).

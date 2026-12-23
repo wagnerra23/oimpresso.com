@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1468,
-    "edges": 1998,
+    "nodes": 1470,
+    "edges": 2000,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 901,
+      "component": 903,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 910,
+      "hasComponent": 912,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -7008,6 +7008,20 @@
       "module": "Officeimpresso",
       "name": "OfficeimpressoController",
       "desc": ""
+    },
+    {
+      "id": "component:OficinaAuto/AgendaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AgendaController",
+      "desc": "aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
+    },
+    {
+      "id": "component:OficinaAuto/AprovacoesController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AprovacoesController",
+      "desc": "aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
     },
     {
       "id": "component:OficinaAuto/DataController",
@@ -21146,6 +21160,18 @@
       "to": "adr:0137",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AgendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AprovacoesController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:OficinaAuto",

@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de uso — /forja/motor
@@ -1391,3 +1391,23 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTe
 ## UC-MOTOR-528 · Os avisos da empresa e o pagamento a aprovar não caem no grupo de controle
 Estoque mínimo, furo de caixa, nota sem manifestação e vendas abaixo da meta usam uma chave só por empresa: sorteada para o controle, a empresa nunca veria aquele aviso. Pagamento esperando aprovação sumia para cerca de 1 em cada 10 títulos. Os cinco ficam fora do sorteio, e um caso de controle de outro dia não segura o cartão novo. Em troca, o motor deixa de medir o ganho deles contra o controle. Decisão [W] 2026-12-22.
 Status: 🧪 (`MotorIsolamentoTest.php`, `Fontes/CaixaVendasFontesTest.php`, `Fontes/EntregaMargemFiscalFontesTest.php`, `Fontes/OndaDProducaoFiscalPontoFontesTest.php`, `MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-530 · Orçamento da oficina sem resposta há 3 dias vira cartão
+O cartão diz a OS, o cliente, há quantos dias espera e o total do orçamento, sem item excluído. Conta do último envio. Link vencido (7 dias) entra com o aviso e prazo curto.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-531 · Só entra o que ainda espera o cliente
+Enviado há menos de 3 dias, aprovado, recusado, sem envio, já em serviço ou apagado fica fora: a mesma lista da aba Aprovações da oficina.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-532 · Orçamento de outra empresa nunca vira cartão
+Nem o cliente nem o item gravado em outra empresa entram no título ou no valor. Medir a OS da outra empresa não dá resultado.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-533 · O cartão da oficina rendeu quando o cliente respondeu
+Rendeu = aprovou ou recusou em até 7 dias. O valor só conta como recuperado quando aprovou.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-534 · O cartão da oficina só avisa
+O sim no cartão não aprova o orçamento nem reenvia o link: o botão abre `/oficina-auto/aprovacoes`. A área é Comercial. Sem as tabelas da oficina, a fonte fica vazia.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
