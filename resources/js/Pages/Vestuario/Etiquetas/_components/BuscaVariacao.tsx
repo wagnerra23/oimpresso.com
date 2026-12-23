@@ -77,16 +77,19 @@ export default function BuscaVariacao({ onEscolher }: { onEscolher: (v: Variacao
         {buscando && (
           <Loader2 aria-hidden="true" className="absolute right-2 top-2.5 size-4 animate-spin text-muted-foreground" />
         )}
-        {podeBuscar && !buscando && (
-          <CommandList>
-            <CommandEmpty>{erro ? 'Não foi possível buscar agora. Tente de novo.' : 'Nenhum produto encontrado.'}</CommandEmpty>
-            {opcoes.map((v) => (
-              <CommandItem key={v.variation_id} value={String(v.variation_id)} onSelect={() => escolher(v)}>
-                {[v.name, rotuloDaVariacao(v), v.sub_sku].filter(Boolean).join(' · ')}
-              </CommandItem>
-            ))}
-          </CommandList>
-        )}
+        {/* A lista fica sempre no DOM: o `aria-controls` do campo aponta para ela (axe aria-valid-attr-value). */}
+        <CommandList label="Produtos encontrados">
+          {podeBuscar && !buscando && (
+            <>
+              <CommandEmpty>{erro ? 'Não foi possível buscar agora. Tente de novo.' : 'Nenhum produto encontrado.'}</CommandEmpty>
+              {opcoes.map((v) => (
+                <CommandItem key={v.variation_id} value={String(v.variation_id)} onSelect={() => escolher(v)}>
+                  {[v.name, rotuloDaVariacao(v), v.sub_sku].filter(Boolean).join(' · ')}
+                </CommandItem>
+              ))}
+            </>
+          )}
+        </CommandList>
       </Command>
     </div>
   );

@@ -5,6 +5,7 @@
 
 import * as React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Loader2, Save, Search } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -91,7 +92,7 @@ export default function VehiclesCreate({ vehicleTypes }: Props) {
   }
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Novo veículo · Oficina Auto" />
       <div className="px-4 py-6 max-w-3xl mx-auto">
         <PageHeader
@@ -361,6 +362,9 @@ export default function VehiclesCreate({ vehicleTypes }: Props) {
           </div>
         </form>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+VehiclesCreate.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

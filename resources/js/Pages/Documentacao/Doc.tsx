@@ -7,6 +7,8 @@
 // Read-only (Non-Goal do charter): nada aqui grava.
 import { Link } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import DocRail from './_components/DocRail';
@@ -46,10 +48,7 @@ export default function Doc({ doc, html, sumario, blob, nav, atual, escopo }: Pr
   const proximo = pos >= 0 && pos < nav.linear.length - 1 ? nav.linear[pos + 1] : null;
 
   return (
-    <AppShellV2
-      title={doc.title}
-      breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: doc.title }]}
-    >
+    <>
       <div className="doc-page">
         <div data-contract="doc-cabecalho">
           <PageHeader
@@ -124,6 +123,16 @@ export default function Doc({ doc, html, sumario, blob, nav, atual, escopo }: Pr
           </DocSumario>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Doc.layout = (page: ReactNode) => {
+  const { doc } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2 title={doc.title} breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: doc.title }]}>
+      {page}
+    </AppShellV2>
+  );
+};

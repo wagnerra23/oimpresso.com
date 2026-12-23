@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-14 (G-6, correções da onda 7): Index.tsx: "Registrar saída" na gaveta (_components/RegistrarSaida.tsx) e o aviso de quando o acerto
