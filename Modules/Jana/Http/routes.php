@@ -342,7 +342,7 @@ Route::group(
 
 // Conexões de IA (US-COPI-156): aba de Plataforma › Manutenção. Fora do grupo /ia de propósito: vê
 // todas as empresas, então o portão é o middleware `superadmin`, não a permissão da Jana.
-Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'superadmin', 'throttle:60,1'])
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'superadmin', 'throttle:superadmin'])
     ->prefix('superadmin/conexoes-ia')->name('jana.conexoes-ia.')->group(function () {
         Route::get('/', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'index'])->name('index');
         Route::delete('/{id}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortar'])
