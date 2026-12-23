@@ -35,17 +35,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     Route::match(['get', 'post'], '/install/update', [\Modules\Woocommerce\Http\Controllers\InstallController::class, 'update']);
     Route::match(['get', 'post'], '/install/uninstall', [\Modules\Woocommerce\Http\Controllers\InstallController::class, 'uninstall']);
 
+    // Sincronizar e reiniciar mudam estado: são POST, com o CSRF do grupo `web`. GET responde 405 (lote 1.2, S8).
     Route::get('/', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'index']);
     Route::get('/api-settings', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'apiSettings']);
     Route::post('/update-api-settings', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'updateSettings']);
-    Route::get('/sync-categories', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncCategories']);
-    Route::get('/sync-products', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncProducts']);
+    Route::post('/sync-categories', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncCategories']);
+    Route::post('/sync-products', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncProducts']);
     Route::get('/sync-log', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'getSyncLog']);
-    Route::get('/sync-orders', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncOrders']);
+    Route::post('/sync-orders', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncOrders']);
     Route::post('/map-taxrates', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'mapTaxRates']);
     Route::get('/tax-rates-map', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'mapaDeImpostos']);
     Route::get('/view-sync-log', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'viewSyncLog']);
     Route::get('/get-log-details/{id}', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'getLogDetails']);
-    Route::get('/reset-categories', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetCategories']);
-    Route::get('/reset-products', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetProducts']);
+    Route::post('/reset-categories', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetCategories']);
+    Route::post('/reset-products', [\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetProducts']);
 });

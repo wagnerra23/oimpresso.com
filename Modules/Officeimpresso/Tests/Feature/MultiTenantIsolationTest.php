@@ -62,19 +62,20 @@ it('[T0] excluir credencial OAuth só apaga a da empresa da sessão — a de out
     expect(DB::table('oauth_clients')->where('id', $minha)->exists())->toBeFalse();
 });
 
-it('[T0] o formulário de edição de máquina não abre máquina de outra empresa', function () {
+it('[T0] o endereço antigo de edição de máquina não revela máquina de outra empresa', function () {
     $operador = oiIsoUser((int) $this->oiIsoOperadora->id, ['officeimpresso.licencas.gerenciar']);
     $minha = oiIsoMaquina((int) $this->oiIsoOperadora->id);
     $alheia = oiIsoMaquina((int) $this->oiIsoCliente->id);
+    $inexistente = (int) DB::table('licenca_computador')->max('id') + 1000;
 
+    // O formulário saiu em 2026-12-22 (US-OI-017): o endereço leva à lista sem ler a máquina. A
+    // resposta é a mesma para a própria, a alheia e a inexistente — não serve nem para sondar id.
     $this->actingAs($operador);
-    $this->get('/officeimpresso/licenca_computador/'.$alheia.'/edit')->assertNotFound();
-    // âncora positiva: a máquina do próprio tenant abre e o formulário recebe ESSA máquina.
-    // (O Blade do formulário não imprime o HD — medido na CI, run 44383147672 — então a
-    // prova é a variável que o controller entrega à view.)
-    $this->get('/officeimpresso/licenca_computador/'.$minha.'/edit')
-        ->assertOk()
-        ->assertViewHas('licenca', fn ($l) => (int) $l->id === $minha && (int) $l->business_id === (int) $this->oiIsoOperadora->id);
+    foreach ([$minha, $alheia, $inexistente] as $id) {
+        $r = $this->get('/officeimpresso/licenca_computador/'.$id.'/edit')
+            ->assertRedirect(route('licenca_computador.index'));
+        expect($r->getContent())->not->toContain('OIISO');
+    }
 });
 
 it('[T0] o audit do desktop grava a empresa do TOKEN; business_id no corpo não troca de empresa', function () {

@@ -34,6 +34,7 @@ Editar atributos comuns (Category/Sub/Brand/Tax/Locations + preços variations) 
 - Colunas: Categoria (select) · Sub-categoria · Brand · Tax · Locations (multi) · Variations prices (sub-rows)
 - Botão "Atualizar {N} produtos" sticky topo (primary destructive)
 - Multi-tenant: `business_id` scope nas queries
+- Só o preço mexido vai no envio: compra sem imposto e venda com imposto (UC-PBULK-09)
 - Submit POST `/products/bulk-update` (writer real — `ProductController@bulkUpdate`, `routes/web.php:443 (verificado@d4afe95)`)
 
 ## Non-Goals
@@ -84,13 +85,13 @@ it('UC-PBULK-02 · produto de outro business não entra na matriz (multi-tenant 
 |---|---|---|
 | §Goals *"Submit POST `/products/bulk-update`"* (corrigido — antes declarava `mass-update`) | a rota `mass-update` **nunca existiu** (0× em `routes/`); o `.tsx` **já foi repontado** (2026-09-21) | [W] decidiu 2026-07-27 **repontar a tela** pro `bulk-update` (não criar alias — evita superfície de escrita nova numa feature que o upstream vai depreciar). §Goals já corrigido; a linha do `.tsx` **foi aplicada em 2026-09-21**, depois de o [#7523](https://github.com/wagnerra23/oimpresso.com/pull/7523) entregar o `UC-PBULK-05` — a condição que o próprio canon exigia ("viaja junto"). ⚠️ Isso **não** liga a feature: `enable_product_bulk_edit` segue `false`. |
 | §Goals *"Colunas: … Locations (multi) …"* | a tabela React **não renderiza** coluna de localização; o payload só faz round-trip de `productLocations` | construir a coluna · remover do §Goals |
-| Tela existe e é MWART F3 concluído | o botão de entrada está atrás de `config('constants.enable_product_bulk_edit')` = **`false`** (`config/constants.php:84 (verificado@d4afe95)`, nota upstream *"Will be depreciated in future"*) | ligar a flag · manter desligada e declarar Non-Goal/remoção · substituir pelo `/unificado` |
+| Tela existe e é MWART F3 concluído | a lista React abre a edição em massa **Blade** (formulário comum, sem `X-Inertia`); nenhum caminho abre esta tela. O botão da lista Blade está atrás de `config('constants.enable_product_bulk_edit')` = **`false`** (`config/constants.php:84 (verificado@d4afe95)`, nota upstream *"Will be depreciated in future"*) | ligar a flag · manter desligada e declarar Non-Goal/remoção · substituir pelo `/unificado` |
 
 Detalhe + contrato executável: [`BulkEdit.casos.md`](BulkEdit.casos.md) §"Três fatos medidos" e §Backlog.
 
 ## Refs
 
-- Casos (contrato): [`BulkEdit.casos.md`](BulkEdit.casos.md) — UC-PBULK-01..06
+- Casos (contrato): [`BulkEdit.casos.md`](BulkEdit.casos.md) — UC-PBULK-01..09
 - RUNBOOK: [`memory/requisitos/Produto/_telas/RUNBOOK-produto-bulk-edit.md`](../../../../memory/requisitos/Produto/_telas/RUNBOOK-produto-bulk-edit.md)
 - Visual comparison: [`memory/requisitos/Produto/_telas/produto-bulk-edit-visual-comparison.md`](../../../../memory/requisitos/Produto/_telas/produto-bulk-edit-visual-comparison.md)
 - SDD: [`SDD-tela-cadastro-produto-v1.0.md`](../../../../memory/requisitos/Produto/SDD-tela-cadastro-produto-v1.0.md) §5.3 **F5.1** + §6.1 `CU-PROD-06`
@@ -102,3 +103,4 @@ Detalhe + contrato executável: [`BulkEdit.casos.md`](BulkEdit.casos.md) §"Trê
 |---|---|---|
 | 2026-05-15 | [W2-C] | Charter criado em Wave 2 B4 Produto. |
 | 2026-07-26 | [CC] `sdd-from-source` | **Só fatos** (nenhuma intenção tocada): §Refs apontava pra `memory/requisitos/Inventory/…`, path que **não existe** (`ls memory/requisitos/Inventory/` = só `BRIEFING.md` + `SPEC.md`) → corrigido pros paths reais em `Produto/_telas/`, que o próprio frontmatter já usava. §Pest GUARD prometia teste cross-tenant inexistente → reconciliado com os testes que existem + o novo `UC-PBULK-02`. Nova §Divergências abertas registra 3 promessas não cumpridas **sem** escolher remédio. Link pro `casos.md` (trio). |
+| 2026-12-22 | [W+C] | Envio só com o preço mexido (UC-PBULK-09); corrigido o fato sobre o botão de entrada. |

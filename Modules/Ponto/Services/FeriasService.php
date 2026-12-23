@@ -248,8 +248,8 @@ class FeriasService
     private function licencas(int $businessId, Collection $colabs): array
     {
         $users = $colabs->pluck('user_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
-        if ($users === []) {
-            return [];
+        if ($users === [] || ! app(EssentialsDisponivel::class)->tem('essentials_leaves', 'essentials_leave_types')) {
+            return []; // sem o HRM instalado: nenhuma férias lida, o cálculo segue
         }
 
         $porUser = [];

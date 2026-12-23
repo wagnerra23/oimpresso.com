@@ -5,7 +5,7 @@
 // layout validado cliente Martinho). Espelha Create #1676 pattern drawer.
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-edit.md
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Wrench, Save, Package } from 'lucide-react';
@@ -251,7 +251,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
   }
 
   return (
-    <AppShellV2>
+    <>
       <Head title={`Editar OS #${order.id} · Oficina Auto`} />
       <Sheet open={open} onOpenChange={(o) => !o && pedirFechamento()}>
         <SheetContent
@@ -502,6 +502,9 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
         onConfirmar={handleClose}
         onFechar={() => setConfirmarDescarte(false)}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ServiceOrdersEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

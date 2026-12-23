@@ -145,7 +145,7 @@ it('UC-JUNICA-71 · a aba "Painel" das telas antigas abre o Painel, e as keys se
         ->and($ghosts->firstWhere('key', 'copiloto')['href'] ?? null)->toBe('/ia/conversa');
 
     // Keys casadas com PageHeaderTabs/JanaAreaHeader (mapActiveToGhostKey): não mudam.
-    $keys = $ghosts->pluck('key')->reject(fn ($k) => in_array($k, ['decisoes', 'aprovacoes'], true))->values()->all();
+    $keys = $ghosts->pluck('key')->reject(fn ($k) => $k === 'decisoes')->values()->all();
     expect(array_slice($keys, 0, 5))->toBe(['dashboard', 'copiloto', 'alertas', 'acoes', 'memorias']);
 
     // Decisões só para o dono (e superadmin), como antes.
@@ -155,20 +155,6 @@ it('UC-JUNICA-71 · a aba "Painel" das telas antigas abre o Painel, e as keys se
         expect($ghosts->contains('key', 'decisoes'))->toBeTrue();
     }
 
-    // Aprovações é do time da plataforma: ser dono da empresa não basta.
+    // A mesa da equipe é aba de Chamados (ADR 0507), não da Jana.
     expect($ghosts->contains('key', 'aprovacoes'))->toBeFalse();
 })->with('papeis');
-
-it('UC-JUNICA-71 · "Aprovações" vem logo depois de "Decisões" para quem abre a mesa da equipe', function () {
-    menuUnicaExigeSchema();
-    if (! Route::has('forja.aprovacoes.index')) {
-        test()->markTestSkipped('Módulo Forja ausente: sem a mesa, a aba não existe.');
-    }
-    $user = menuUnicaUsuario('dono', test()->seededTenant());
-    $user->givePermissionTo(Permission::findOrCreate('jana.mcp.usage.all', 'web'));
-    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-
-    $ghosts = collect(menuUnicaEntry(User::findOrFail($user->id))['ghosts']);
-    expect($ghosts->pluck('key')->take(3)->values()->all())->toBe(['dashboard', 'decisoes', 'aprovacoes'])
-        ->and($ghosts->firstWhere('key', 'aprovacoes')['href'] ?? null)->toBe('/forja/aprovacoes');
-});
