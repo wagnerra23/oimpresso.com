@@ -67,14 +67,13 @@ describe('Governance — gate can: armado por rota', function () {
         }
     });
 
-    it('as 3 permissions usadas são as que o DataController DECLARA (nenhuma inventada)', function () {
+    it('as permissions usadas são as que a lista de plataforma DECLARA (nenhuma inventada)', function () {
         // Criar permission nova exige ADR + migration própria — regra explícita
         // registrada no docblock do QualidadeIaController. Este teste trava a
-        // reincidência: se alguém gatear uma rota com permission não declarada,
-        // o checkbox não existe em /roles/{id}/edit e ninguém consegue conceder.
-        $declaradas = collect((new \Modules\Governance\Http\Controllers\DataController())->user_permissions())
-            ->pluck('value')
-            ->all();
+        // reincidência: rota gateada com permission que ninguém declarou.
+        // Desde a ADR 0508 quem declara é AuthServiceProvider::permissoesDePlataforma();
+        // o DataController deixou de ofertá-las no editor de papéis da empresa.
+        $declaradas = \App\Providers\AuthServiceProvider::permissoesDePlataforma();
 
         $usadas = collect([
             'governance.admin.dashboard.legacy', 'governance.policies.index', 'governance.policies.toggle', 'governance.audit.index',
@@ -93,8 +92,8 @@ describe('Governance — gate can: armado por rota', function () {
             $this->assertContains(
                 $permission,
                 $declaradas,
-                "`{$permission}` não é declarada em DataController::user_permissions() — "
-                . 'sem checkbox em /roles/{id}/edit, ninguém consegue conceder'
+                "`{$permission}` não está em AuthServiceProvider::permissoesDePlataforma() — "
+                . 'permission inventada, ou aberta ao dono de qualquer empresa (ADR 0508)'
             );
         }
     });
