@@ -266,17 +266,17 @@ jobs:
             Modules/KB/Tests/Feature/Http/KbNodeControllerTest.php \
             Modules/KB/Tests/Feature/Http/KbPathControllerTest.php \
             Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php \
-            Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
             Modules/KB/Tests/Feature/KbAiAuditEnumContratoTest.php \
+            Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
             Modules/KB/Tests/Feature/KbAuditPiiEModeracaoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorGitFalhaTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php \
             Modules/KB/Tests/Feature/KbDriftPersistenceTest.php \
+            Modules/KB/Tests/Feature/KbFonteMetaDriverTest.php \
             Modules/KB/Tests/Feature/KbGraphContratoTest.php \
             Modules/KB/Tests/Feature/KbHealthSnapshotTest.php \
-            Modules/KB/Tests/Feature/KbFonteMetaDriverTest.php \
             Modules/KB/Tests/Feature/KbIndexV2ContractTest.php \
             Modules/KB/Tests/Feature/KbIsolamento98x99Test.php \
             Modules/KB/Tests/Feature/KbMigrationsRegisteredTest.php \
