@@ -105,13 +105,13 @@ export type EixoQuadro = 'pipeline' | 'execucao';
  * sem eles a réplica perde duas das três linhas do cabeçalho.
  */
 const FASES: { key: string; label: string; owner: string; faz: string; sai: string }[] = [
-  { key: 'F0',   label: 'Brief',      owner: 'W',  faz: 'você escreve o pedido',            sai: 'brief aceito → agente assume' },
-  { key: 'F1',   label: 'Design',     owner: 'CC', faz: 'protótipo visual no Cowork',       sai: 'handoff + ✓ lido @main' },
-  { key: 'F1.5', label: 'Critique',   owner: 'CD', faz: 'avaliação heurística do design',   sai: 'score ≥ 80' },
-  { key: 'F2',   label: 'Screenshot', owner: 'W2', faz: 'VOCÊ aprova o visual',             sai: 'seu aprovo (gate F2)' },
-  { key: 'F3',   label: 'Code',       owner: 'CL', faz: 'implementação Inertia/React real', sai: 'PR aberto + gates verdes' },
-  { key: 'F3.5', label: 'A11y',       owner: 'CA', faz: 'acessibilidade WCAG 2.1 AA',       sai: 'a11y verde' },
-  { key: 'F4',   label: 'Merge',      owner: 'W2', faz: 'VOCÊ funde o PR',                  sai: 'merge → entra no changelog' },
+  { key: 'F0',   label: 'Pedido',   owner: 'W',  faz: 'você escreve o pedido',         sai: 'pedido aceito' },
+  { key: 'F1',   label: 'Desenho',  owner: 'CC', faz: 'o Claude desenha a tela',       sai: 'desenho pronto' },
+  { key: 'F1.5', label: 'Revisão',  owner: 'CD', faz: 'o desenho é conferido',         sai: 'nota 80 ou mais' },
+  { key: 'F2',   label: 'Aprovar',  owner: 'W2', faz: 'você aprova o desenho',         sai: 'sua aprovação' },
+  { key: 'F3',   label: 'Fazer',    owner: 'CL', faz: 'a tela é feita no sistema',     sai: 'testes certos' },
+  { key: 'F3.5', label: 'Leitura',  owner: 'CA', faz: 'leitura e uso sem mouse',       sai: 'leitura certa' },
+  { key: 'F4',   label: 'Publicar', owner: 'W2', faz: 'você libera para publicar',     sai: 'aparece em Entregas' },
 ];
 
 /** Colunas do eixo Execução — as ATIVAS. `done`/`cancelled` saem do board. */
@@ -184,10 +184,9 @@ export default function TrabalhoQuadro({
   const colunas: ColunaQuadro[] = pipeline
     ? FASES.map((f) => ({
         chave: f.key,
-        // No Pipeline o protótipo mostra o ID em mono (`F1.5`) e o rótulo ao lado
-        // ("Critique") — dois slots distintos, não um rótulo concatenado.
-        id: f.key,
-        rotulo: f.label,
+        // O código da fase (`F1.5`) não aparece: quem lê é a equipe, não o protocolo.
+        id: f.label,
+        rotulo: null,
         // `?? 250` porque o índice é `number | undefined` sob `noUncheckedIndexedAccess`.
         // 250 é o hue neutro do protótipo (o mesmo default do eixo Execução).
         hue: FASE_HUE[f.key] ?? 250,
@@ -221,24 +220,22 @@ export default function TrabalhoQuadro({
       <p className="fj-quadro-ancora" data-testid="quadro-recorte">
         {pipeline ? (
           <>
-            <b>O ciclo de vida de cada tela, do brief à acessibilidade.</b> Cada card avança
-            da esquerda pra direita conforme o protocolo formaliza a fase (F0 → F4).
+            <b>O caminho de cada tela nova, do pedido até publicar.</b> A tarefa anda da
+            esquerda para a direita.
             {foraDoBoard > 0 && (
               <>
-                {' '}<b data-testid="quadro-fora">{foraDoBoard}</b> issue(s) sem fase
-                (infra · gate · ADR) vivem no eixo Execução.
+                {' '}<b data-testid="quadro-fora">{foraDoBoard}</b> sem etapa: aparecem
+                em Por situação.
               </>
             )}
           </>
         ) : (
           <>
-            <b>Execução de todo o trabalho — visual ou não.</b> As 4 colunas ativas do canon
-            (A fazer → Fazendo → Revisão → Bloqueada); Backlog e Concluído não são colunas —
-            ficam na Lista, via KPI-filtro.
+            <b>O que está sendo feito agora.</b> O que ficou para depois ou já terminou
+            aparece na Lista.
             {foraDoBoard > 0 && (
               <>
-                {' '}<b data-testid="quadro-fora">{foraDoBoard}</b> fora (backlog, concluídas
-                ou canceladas) — board mostra o que está em curso.
+                {' '}<b data-testid="quadro-fora">{foraDoBoard}</b> fora daqui.
               </>
             )}
           </>

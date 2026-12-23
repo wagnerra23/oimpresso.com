@@ -49,6 +49,13 @@ class TelaUnicaController extends ChatController
             return redirect()->route('jana.index');
         }
 
+        // Atalho da tela Chamados (ADR 0507). Quem não tem o canal segue para Tudo.
+        if ($request->query('canal') === 'chamados') {
+            $canal = app(AssuntosDaJana::class)->conversaDosChamados($businessId, (int) $userId);
+
+            return redirect()->to($request->url() . ($canal ? '?conversa=' . $canal : ''));
+        }
+
         return Inertia::render('Jana/TelaUnica', array_merge(
             $this->shellPropsForDeferred($businessId, $conversa = $this->conversaPedida($request, $businessId, $userId), $userId),
             [

@@ -641,7 +641,7 @@ function TasksIndex({
 }
 
 TasksIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="Chamados — Tarefas" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Tarefas' }]}>
+  <AppShellV2 title="Equipe — Tarefas" breadcrumbItems={[{ label: 'Equipe', href: '/forja/trabalho' }, { label: 'Tarefas' }]}>
     {page}
   </AppShellV2>
 );

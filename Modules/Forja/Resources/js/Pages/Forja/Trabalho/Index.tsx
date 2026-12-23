@@ -57,13 +57,12 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Segmented } from '@/Components/ui/segmented';
 import ForjaHub from '../../team-mcp/Forja/_components/ForjaHub';
 import TrabalhoQuadro, { type EixoQuadro } from './_components/TrabalhoQuadro';
 import TrabalhoLista, { type TarefaLista } from './_components/TrabalhoLista';
 import ForjaRunbook from './_components/ForjaRunbook';
-import { PAPEIS as PAPEL_INFO } from './_components/trabalhoTokens';
-import { LayoutGrid, List as ListIcon, GanttChartSquare, Search, Star as StarIcon } from 'lucide-react';
+import { PAPEIS as PAPEL_INFO, STATUS_FJ as STATUS_INFO } from './_components/trabalhoTokens';
+import { Search, Star as StarIcon } from 'lucide-react';
 
 interface Kpis {
   total: number; ativas: number; p0: number; fazendo: number;
@@ -84,6 +83,7 @@ interface Props {
   papeis: string[];
   /** Fases do pipeline (`ForjaQuadroService`) — só o rótulo, pro selo da linha. */
   fases?: { key: string; label: string }[];
+  /** Lidos pelo <ForjaHub>, que leva ao Planejamento só o que ele entende. */
   filtrosGantt?: string[];
   agents?: string[];
   tasks?: TarefaLista[];
@@ -92,13 +92,13 @@ interface Props {
 }
 
 const ORDEM_LABEL: Record<string, string> = {
-  rank: 'rank', execucao: 'execução', recent: 'recentes', due: 'vencimento', title: 'título', id: 'id',
+  rank: 'mais importantes', execucao: 'situação', recent: 'recentes', due: 'vencimento', title: 'título', id: 'número',
 };
 const GRUPO_LABEL: Record<string, string> = {
-  onda: 'Onda', frente: 'Frente', fase: 'Fase', papel: 'Papel', prioridade: 'Prioridade', modulo: 'Módulo',
+  status: 'Situação', onda: 'Etapa', papel: 'Quem', prioridade: 'Prioridade', modulo: 'Módulo',
 };
 /** Rótulo do chip que aparece quando o KPI-filtro está ligado (`hfLabel` do protótipo). */
-const SAUDE_LABEL: Record<string, string> = { p0: 'P0', fazendo: 'fazendo', bloqueadas: 'bloqueados' };
+const SAUDE_LABEL: Record<string, string> = { p0: 'urgentes', fazendo: 'fazendo', bloqueadas: 'paradas' };
 
 /** Leitura tolerante de `localStorage` — o protótipo faz o mesmo try/catch. */
 function lerLocal<T>(chave: string, fallback: T): T {
@@ -119,13 +119,13 @@ function gravarLocal(chave: string, valor: unknown): void {
 // mudar contrato de dados por causa de layout; ficam declarados em `Props`.
 export default function Trabalho({
   filtros, sorts, grupos, papeis, fases = [], tasks = [], kpis = KPIS_VAZIO,
-  frentes = {}, filtrosGantt = [], agents = [],
+  agents = [],
 }: Props) {
   const [busca, setBusca] = useState(String(filtros.q ?? ''));
   const ordem = String(filtros.sort ?? 'rank');
   const visao = String(filtros.visao ?? 'lista');
   const eixo = String(filtros.eixo ?? 'execucao') as EixoQuadro;
-  const grupo = String(filtros.grupo ?? 'frente');
+  const grupo = String(filtros.grupo ?? 'status');
   const saude = filtros.saude ? String(filtros.saude) : null;
   const papelAtivo = filtros.papel ? String(filtros.papel) : null;
 
@@ -172,21 +172,6 @@ export default function Trabalho({
     aplicar({ saude: saude === chave ? null : chave });
   }, [aplicar, saude]);
 
-  /**
-   * O Gantt é a 3ª vista do mesmo trabalho, mas mora em `/forja/roadmap-gantt` —
-   * e continua morando lá (4 colisões medidas, no charter). Leva só os filtros
-   * que o DESTINO lê (`TrabalhoService::FILTROS_ATALHO_GANTT`, do backend):
-   * mandar os outros seria parâmetro ignorado em silêncio.
-   */
-  const irParaGantt = useCallback(() => {
-    const carrega: Record<string, string> = {};
-    for (const chave of filtrosGantt) {
-      const valor = filtros[chave];
-      if (valor !== null && valor !== undefined && valor !== '') carrega[chave] = String(valor);
-    }
-    router.get('/forja/roadmap-gantt', carrega);
-  }, [filtros, filtrosGantt]);
-
   const submeterBusca = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     aplicar({ q: busca });
@@ -216,19 +201,18 @@ export default function Trabalho({
   }, [visiveis, fixados]);
 
   /**
-   * Agrupamento — os SEIS do protótipo. Ordem de inserção, como lá
+   * Agrupamento — os cinco do protótipo. Ordem de inserção, como lá
    * (`Object.entries` do `groups`): o primeiro grupo é o do trabalho mais
    * bem-ranqueado, não o maior.
    */
   const gruposLista = useMemo(() => {
     const chaveDe = (t: TarefaLista): string => {
       switch (grupo) {
-        case 'onda':       return t.forja_onda ?? 'Sem onda';
-        case 'fase':       return t.forja_fase ? (fases.find((f) => f.key === t.forja_fase)?.label ?? t.forja_fase) : 'Execução (sem fase)';
-        case 'papel':      return t.forja_papel ? `[${t.forja_papel}] ${PAPEL_INFO[t.forja_papel]?.nome ?? ''}`.trim() : 'Sem papel';
+        case 'onda':       return t.forja_onda ?? 'Sem etapa';
+        case 'papel':      return t.forja_papel ? `[${t.forja_papel}] ${PAPEL_INFO[t.forja_papel]?.nome ?? ''}`.trim() : 'Sem ninguém';
         case 'prioridade': return t.priority.toUpperCase();
         case 'modulo':     return t.module ?? 'Sem módulo';
-        default:           return t.frente_id ? (frentes[t.frente_id] ?? `#${t.frente_id}`) : '— sem frente —';
+        default:           return STATUS_INFO[t.status]?.label ?? t.status;
       }
     };
     const mapa = new Map<string, TarefaLista[]>();
@@ -238,7 +222,7 @@ export default function Trabalho({
       if (atual) atual.push(t); else mapa.set(k, [t]);
     }
     return [...mapa.entries()];
-  }, [ordenadas, grupo, frentes, fases]);
+  }, [ordenadas, grupo]);
 
   const totais = useMemo(() => ({
     n: ordenadas.length,
@@ -249,34 +233,17 @@ export default function Trabalho({
   const isLista = visao === 'lista';
 
   return (
-    <AppShellV2 title="Chamados — Em andamento" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Em andamento' }]}>
-      <ForjaHub active="trabalho" />
+    <AppShellV2 title="Equipe" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Equipe' }]}>
+      <ForjaHub active={isLista ? 'trabalho' : 'quadro'} />
 
       {/* `.fj-page` é o root do protótipo — e é o escopo onde o `--accent` dark
           vale 0,70 (bloco da Onda 2.1 no bundle). Sem ele, esta tela voltaria ao
           0,55 da fundação, que é o D6 de todas as rodadas de comparação. */}
       <div className="fj-page" data-testid="trabalho-page">
         <div className="fj-frentebar" data-contract="forja.trabalho.visao">
-          <Segmented
-            aria-label="Visão do trabalho"
-            value={visao}
-            onValueChange={(v) => (v === 'gantt' ? irParaGantt() : aplicar({ visao: v }))}
-            options={[
-              { value: 'lista',  label: <><ListIcon size={11} aria-hidden /> Lista</> },
-              { value: 'quadro', label: <><LayoutGrid size={11} aria-hidden /> Quadro</> },
-              // Abre OUTRA tela (o Gantt tem trio e payload próprios). A seta e o
-              // `title` avisam; esconder a troca de URL seria mentir sobre onde a
-              // pessoa está.
-              { value: 'gantt',  label: <span title="Abre a linha do tempo levando os filtros compatíveis (outra tela)"><GanttChartSquare size={11} aria-hidden /> Gantt ↗</span> },
-            ]}
-            data-testid="trabalho-visao"
-          />
-          {/* Copy LITERAL do protótipo (linha 1138 do forja-page.jsx). Não uso a
-              prop `subtitle` aqui: ela diz quase a mesma coisa com outras
-              palavras, e as duas juntas sairiam com dois travessões. `.mono`
-              resolve nos dois lados (`.cockpit .mono` em cockpit.css:1270). */}
+          {/* Lista, Quadro e Planejamento são as abas da Equipe (ADR 0507); o <ForjaHub> leva os filtros. */}
           <span className="fj-frente-note">
-            <b className="mono">{kpis.total}</b> mcp_tasks numa lista só — FORJA junto das demais frentes (agrupe por Frente ou busque)
+            <b className="mono">{kpis.total}</b> ao todo, de toda a equipe
           </span>
         </div>
 
@@ -289,7 +256,7 @@ export default function Trabalho({
           </button>
           <button type="button" onClick={() => alternarSaude('p0')} aria-pressed={saude === 'p0'}
             className={'tf-kpi click ' + (kpis.p0 ? 'bad' : 'ok') + (saude === 'p0' ? ' on' : '')} data-testid="trabalho-kpi-p0">
-            <span className="tf-kpi-v">{kpis.p0}</span><span className="tf-kpi-l">P0 abertas</span>
+            <span className="tf-kpi-v">{kpis.p0}</span><span className="tf-kpi-l">Urgentes</span>
           </button>
           <button type="button" onClick={() => alternarSaude('fazendo')} aria-pressed={saude === 'fazendo'}
             className={'tf-kpi click' + (saude === 'fazendo' ? ' on' : '')} data-testid="trabalho-kpi-fazendo">
@@ -297,14 +264,14 @@ export default function Trabalho({
           </button>
           <button type="button" onClick={() => alternarSaude('bloqueadas')} aria-pressed={saude === 'bloqueadas'}
             className={'tf-kpi click ' + (kpis.bloqueadas ? 'warn' : 'ok') + (saude === 'bloqueadas' ? ' on' : '')} data-testid="trabalho-kpi-bloqueadas">
-            <span className="tf-kpi-v">{kpis.bloqueadas}</span><span className="tf-kpi-l">Bloqueadas</span>
+            <span className="tf-kpi-v">{kpis.bloqueadas}</span><span className="tf-kpi-l">Paradas</span>
           </button>
-          <span className="fj-kpirow-note">clique filtra a lista e o quadro</span>
+          <span className="fj-kpirow-note">toque num número para ver só essas</span>
         </div>
 
         <div className="fj-toolbar" data-contract="forja.trabalho.toolbar">
           <div className="fj-groupby">
-            <span className="fj-groupby-lbl">{isLista ? 'Agrupar' : 'Eixo'}</span>
+            <span className="fj-groupby-lbl">{isLista ? 'Agrupar' : 'Mostrar'}</span>
             {isLista
               ? grupos.map((g) => (
                 <button key={g} type="button" onClick={() => aplicar({ grupo: g })} aria-pressed={grupo === g}
@@ -315,8 +282,8 @@ export default function Trabalho({
               : (['pipeline', 'execucao'] as EixoQuadro[]).map((e) => (
                 <button key={e} type="button" onClick={() => aplicar({ eixo: e })} aria-pressed={eixo === e}
                   className={'fj-gb-btn' + (eixo === e ? ' active' : '')} data-testid={`trabalho-eixo-${e}`}
-                  title={e === 'execucao' ? 'O que está andando — vale pra toda task' : 'Em que ponto do protocolo de tela — só trabalho de tela tem fase'}>
-                  {e === 'execucao' ? 'Execução (status)' : 'Pipeline de telas'}
+                  title={e === 'execucao' ? 'Em que situação está cada tarefa' : 'Em que etapa está cada tela nova'}>
+                  {e === 'execucao' ? 'Por situação' : 'Telas por etapa'}
                 </button>
               ))}
 
@@ -330,7 +297,7 @@ export default function Trabalho({
             ))}
             {isLista && (
               <button type="button" className="fj-gb-btn" onClick={() => setDenso((x) => !x)} data-testid="trabalho-densidade">
-                {denso ? 'densidade: compacta' : 'densidade: normal'}
+                {denso ? 'linhas: juntas' : 'linhas: normais'}
               </button>
             )}
             <button type="button" onClick={() => setFavOnly((f) => !f)} aria-pressed={favOnly}
@@ -421,9 +388,9 @@ export default function Trabalho({
               Fica NESTE span, não na barra: `role="status"` é atômico, e na
               barra inteira todo pin re-anunciaria os quatro números. Aqui só o
               que muda com o filtro é anunciado. */}
-          <span role="status" aria-live="polite"><b>{totais.n}</b> issues</span>
-          <span><b>{totais.p0}</b> P0</span>
-          <span><b>{totais.bloqueados}</b> bloqueados</span>
+          <span role="status" aria-live="polite"><b>{totais.n}</b> tarefas</span>
+          <span><b>{totais.p0}</b> urgentes</span>
+          <span><b>{totais.bloqueados}</b> paradas</span>
           <span className="fj-total-rank" title="Ordem vem do backend (rank = estado do trabalho, depois prioridade). Fixado fura a fila.">
             ordem: {ORDEM_LABEL[ordem] ?? ordem}
             {fixados.size > 0 && <b> + {fixados.size} fixado{fixados.size > 1 ? 's' : ''}</b>}
