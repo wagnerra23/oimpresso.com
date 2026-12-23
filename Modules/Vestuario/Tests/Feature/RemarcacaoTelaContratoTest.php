@@ -226,13 +226,17 @@ describe('UC-VREM-07 — etiquetas de um lote gravado', function () {
     it('UC-VREM-07 — o histórico traz quantas peças a reversão deixou de fora', function () {
         $conflitos = function (): int {
             $n = null;
+            // `function` com `use (&$n)` nos três níveis: `fn` copiaria o valor e a leitura se perderia.
             ($this->como)($this->editor, $this->biz->id)->get('/vestuario/remarcacao')->assertOk()
-                ->assertInertia(fn (Assert $p) => $p->component('Vestuario/Remarcacao/Index', false)
-                    ->loadDeferredProps(fn (Assert $r) => $r->where('lotes', function ($l) use (&$n) {
-                        $n = (int) collect($l)->firstWhere('id', $this->lote)['conflitos'];
+                ->assertInertia(function (Assert $p) use (&$n) {
+                    $p->component('Vestuario/Remarcacao/Index', false)->loadDeferredProps(function (Assert $r) use (&$n) {
+                        $r->where('lotes', function ($l) use (&$n) {
+                            $n = (int) collect($l)->firstWhere('id', $this->lote)['conflitos'];
 
-                        return true;
-                    })));
+                            return true;
+                        });
+                    });
+                });
 
             return $n;
         };
