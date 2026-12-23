@@ -279,6 +279,37 @@ jobs:
           name: vite-build
           path: artifact
 
+      # O download-artifact pode sair verde com o download pela metade: no deploy #7338
+      # (2026-12-23) ele ficou 32s baixando, terminou "success" sem dizer que concluiu, e o
+      # `test -d artifact/...` parou o passo que publica, já com o site
+      # em manutenção e o fonte novo no servidor: ~13 min de PHP novo com JS antigo, até o
+      # deploy seguinte. Aqui confere, baixa de novo uma vez, e para antes de tocar no site.
+      - name: O artefato chegou inteiro?
+        id: artefato
+        run: |
+          if [ -s artifact/build-inertia/manifest.json ] && [ -s artifact/css/tailwind.css ]; then
+            echo "inteiro=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::artefato incompleto depois do download; baixando de novo"
+            rm -rf ./artifact
+            echo "inteiro=nao" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Baixa artefato de novo (só se o primeiro veio incompleto)
+        if: steps.artefato.outputs.inteiro != 'sim'
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-build
+          path: artifact
+
+      - name: Artefato inteiro, ou para aqui com o site intacto
+        run: |
+          if [ ! -s artifact/build-inertia/manifest.json ] || [ ! -s artifact/css/tailwind.css ]; then
+            echo "::error::o artefato do build não chegou inteiro em 2 tentativas. O site não foi tocado."
+            exit 1
+          fi
+          echo "artefato inteiro: $(find artifact -type f | wc -l) arquivos"
+
       # Só o `scripts/deploy/` — o smoke de bundle compara o /login com o manifest DESTE
       # build (scripts/deploy/smoke-bundle.mjs). Checkout esparso num diretório à parte:
       # o artefato continua em `artifact/`, que o resto do job usa.

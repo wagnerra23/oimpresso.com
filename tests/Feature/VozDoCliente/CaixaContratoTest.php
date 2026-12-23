@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -167,4 +167,58 @@ test('UC-VOZ-15 superadmin vê a caixa de todas as empresas, com o nome de cada 
     expect($itens->has('relato de outra empresa'))->toBeTrue();
     expect($itens['relato meu']['empresa'])->toBe($this->business->name);
     expect($itens['relato de outra empresa']['empresa'])->toBe($outro->name);
+});
+
+test('UC-VOZ-18 Chamados fica em PLATAFORMA para o superadmin e em SISTEMA para quem só tria, com os pendentes de cada um', function () {
+    // Módulos dados como instalados: o que se mede é onde o item é publicado.
+    App\System::addProperty('vozdocliente_version', '1.0');
+    App\System::addProperty('superadmin_version', '4.0');
+
+    $montar = function (): Illuminate\Support\Collection {
+        App\Facades\Menu::create('admin-sidebar-menu', fn ($m) => $m->url('/home', 'Visão geral'));
+        app(Modules\Superadmin\Http\Controllers\DataController::class)->modifyAdminMenu();
+        app(Modules\VozDoCliente\Http\Controllers\DataController::class)->modifyAdminMenu();
+        $user = auth()->user();
+
+        return collect(app(App\Services\ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $user)));
+    };
+
+    $outro = $this->seededSupportClientTenant();
+    DB::table('voz_sinais')->delete();
+    vozSinal($this->business->id, 'pendente meu', 'pending', 1);
+    vozSinal($this->business->id, 'fechado meu', 'closed', 1);
+    vozSinal($outro->id, 'pendente de outra empresa', 'pending', 1);
+
+    vozEntrar($this, ['superadmin']);
+    $chamados = $montar()->where('label', 'Chamados')->values();
+    expect($chamados)->toHaveCount(1);
+    expect($chamados[0]['group'] ?? null)->toBe('plataforma');
+    expect($chamados[0]['pendentes'] ?? null)->toBe(2);
+
+    vozEntrar($this, ['vozdocliente.triar']);
+    DB::table('subscriptions')->insert([
+        'business_id' => $this->business->id, 'package_id' => 0, 'package_price' => 0,
+        'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addDay()->toDateString(),
+        'package_details' => json_encode(['vozdocliente_module' => 1]), 'created_id' => auth()->id(),
+        'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $menu = $montar();
+    expect($menu->firstWhere('label', 'Super Admin'))->toBeNull();
+    expect($menu->firstWhere('label', 'Chamados')['group'] ?? null)->toBe('sistema');
+    // [T0] só a empresa dele: o pendente da outra não entra na conta.
+    expect($menu->firstWhere('label', 'Chamados')['pendentes'] ?? null)->toBe(1);
+});
+
+test('UC-VOZ-19 o topo diz há quanto tempo o pendente mais antigo espera, e só pendente conta como gravidade alta', function () {
+    vozEntrar($this, ['vozdocliente.triar']);
+    vozCenario($this->business->id);
+    vozSinal($this->business->id, 'fechado grave e antigo', 'closed', 90, 'Fulano', 4);
+
+    $r = vozAbrir($this)->assertOk();
+    expect($r->json('props.contagem.alta'))->toBe(1);
+    expect(now()->diffInHours($r->json('props.mais_antigo'), true))->toEqualWithDelta(30, 0.1);
+    expect(vozLista($this)->json('props.sinais.data.0.canal'))->toBe('sistema');
+
+    DB::table('voz_sinais')->where('business_id', $this->business->id)->update(['status' => 'closed']);
+    expect(vozAbrir($this)->assertOk()->json('props.mais_antigo'))->toBeNull();
 });

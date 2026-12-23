@@ -21,7 +21,7 @@ updated_at: "2026-05-17"
   - `CmsPage` accessor `feature_image_url` + `feature_image_arquivo` (Sprint 4 Arquivos backbone ADR 0123) + appends slug + HasArquivos trait
 - **D6 defer:** `CmsPageController::showPage` confirma helper `buildPagePayload` private + pre-check 404 ANTES de defer (não vaza shell — rollback Wave L/W7 PR #963 preservado) + `OtelHelper::spanBiz('cms.page.render')` + `Inertia::render('Site/Page')` canon + `showPageLegacy` /old Blade rollback path
 - **D3 CHANGELOG + BRIEFING (este entry)** Wave 26
-- **D7 baseline preservado:** Config/retention.php + LogsActivity `logOnlyDirty + dontSubmitEmptyLogs`
+- **D7 baseline preservado:** LogsActivity `logOnlyDirty + dontSubmitEmptyLogs` (o Config/retention.php saiu em 2026-12-22: o Cms não elimina dado por prazo)
 
 
 
@@ -54,7 +54,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Multi-tenant isolation slug | ❌ **GAP P0** | `MultiTenantSlugIsolationTest.php` (skipped até US-CMS-002) |
 | Multi-tenant site_details | ❌ **GAP P0** | `SiteHomeMultiTenantTest.php` (skipped até US-CMS-003) |
-| CRUD admin React (MWART) | ❌ | Blade legacy ainda — US-CMS-004 |
+| CRUD admin React (MWART) | 🟡 | Lista e drawer de criar/editar em React, sem Blade desde 2026-12-22; falta parte das Configurações do site (`?legado=1`) — US-CMS-004 |
 | Page builder drag-drop | ❌ | US-CMS-010 backlog |
 
 ## Diferenciais vs concorrentes

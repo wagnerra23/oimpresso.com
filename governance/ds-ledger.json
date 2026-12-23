@@ -35,7 +35,7 @@
     },
     {
       "screen": "Repair",
-      "note": "15 arquivo(s)",
+      "note": "16 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -134,7 +134,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "8 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "44 arquivo(s)",
+      "note": "46 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -453,7 +453,7 @@
     },
     {
       "screen": "Plataforma",
-      "note": "2 arquivo(s)",
+      "note": "1 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -596,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "112 arquivo(s)",
+      "note": "117 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -761,7 +761,7 @@
     },
     {
       "screen": "OficinaAuto",
-      "note": "36 arquivo(s)",
+      "note": "39 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Superadmin",
-      "note": "19 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c9f32ed17e",
-  "generatedAt": "2026-12-21T20:01:39.262Z",
+  "measuredAgainstSha": "e731ad1bf3",
+  "generatedAt": "2026-12-22T22:43:30.251Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

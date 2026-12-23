@@ -79,8 +79,8 @@ class SimuladorRegraRecebido
     }
 
     /**
-     * D — UnificadoController.php:1693-1726 (kpisCore, card Recebido/Pago). Tira a linha do estorno
-     * e o título cancelado (status); o deletado sai pelo SoftDeletes do whereHas. Com
+     * D — UnificadoController.php:1693-1726 (kpisCore, card Recebido/Pago). Tira a linha do estorno,
+     * a baixa que foi estornada (UC-FUNI-25, 2026-12-22) e o título cancelado (status); o deletado sai pelo SoftDeletes do whereHas. Com
      * data_campo='pagamento' filtra data_baixa; com 'vencimento' (o padrão da tela) a baixa entra se
      * o VENCIMENTO do título cai no período, qualquer que seja a data da baixa
      * (aplicarFiltroData, UnificadoController.php:1582-1590).
@@ -90,7 +90,7 @@ class SimuladorRegraRecebido
      */
     public function calculoD(int $businessId, string $inicio, string $fim, string $tipo, string $campo): array
     {
-        $q = TituloBaixa::where('business_id', $businessId)->whereNull('estorno_de_id');
+        $q = TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId));
         if ($campo === 'pagamento') {
             $q->whereBetween('data_baixa', [$inicio, $fim])
               ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
@@ -106,7 +106,7 @@ class SimuladorRegraRecebido
 
     /**
      * E — ImpostosController.php:223-230 (receita recebida, base do DAS). Só existe para receber;
-     * mesma seleção do D com data_campo='pagamento'.
+     * mesma seleção do D com data_campo='pagamento', mas ainda soma a baixa que foi estornada.
      *
      * @return array{valor: float, qtd: int}
      */
