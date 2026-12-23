@@ -201,8 +201,8 @@ jobs:
             Modules/Jana/Tests/Unit/JanaViewsSemAndaimeTest.php \
             Modules/Jana/Tests/Unit/McpToolsNaoCitamComandoInexistenteTest.php \
             Modules/Jana/Tests/Unit/ModuleTruthEventCollectorTest.php \
-            Modules/Jana/Tests/Unit/PublicarSkillNoGitServiceTest.php \
             Modules/Jana/Tests/Unit/PiiRedactorNumeroCruTest.php \
             Modules/Jana/Tests/Unit/PiiRedactorTest.php \
+            Modules/Jana/Tests/Unit/PublicarSkillNoGitServiceTest.php \
             Modules/Jana/Tests/Unit/SupersedeDetectorTest.php \
             --colors=always
