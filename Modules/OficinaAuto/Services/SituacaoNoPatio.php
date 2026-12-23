@@ -7,8 +7,8 @@ namespace Modules\OficinaAuto\Services;
 use App\Contracts\Financeiro\CobrancaDasVendas;
 use App\Domain\Oficina\TiposVeiculo;
 use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Database\Eloquent\Model;
 use Modules\OficinaAuto\Entities\ServiceOrder;
-use Modules\OficinaAuto\Entities\Vehicle;
 
 /**
  * O que o cartão do Pátio diz além dos dados da OS: o que falta para avançar, a resposta do cliente
@@ -57,7 +57,7 @@ final class SituacaoNoPatio
     }
 
     /** Marca e modelo; sem eles, o tipo em português. */
-    public static function nomeDoVeiculo(?Vehicle $veiculo): ?string
+    public static function nomeDoVeiculo(?Model $veiculo): ?string
     {
         if ($veiculo === null) {
             return null;
