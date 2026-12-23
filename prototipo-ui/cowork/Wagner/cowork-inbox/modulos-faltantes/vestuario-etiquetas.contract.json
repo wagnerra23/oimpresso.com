@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de Tela (ADR 0286) de Vestuário · Etiquetas TAG (US-VEST-020). Duas divergências ABERTAS do charter viram estado no contrato, não escolha do agente.",
   "tela": "Vestuario/Etiquetas/Index",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/vestuario-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/vestuario-page.jsx",
   "alvo": [
     "resources/js/Pages/Vestuario/Etiquetas/Index.tsx"
   ],
