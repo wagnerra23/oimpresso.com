@@ -96,6 +96,7 @@
 .fj-row.active{ background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
 .fj-prio-dot{ width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
 .fj-id{ font-family:var(--font-mono); font-size:11.5px; color:var(--text-mute); flex:0 0 auto; width:84px; }
+.fj-list .fj-id{ width:auto; min-width:168px; white-space:nowrap; } /* cabe o código mais comprido numa linha só */
 .fj-title{ flex:1 1 auto; min-width:0; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fj-row-mid{ display:flex; align-items:center; gap:5px; flex:0 0 auto; }
 .fj-mod{
@@ -659,7 +660,7 @@ a.fj-ho-pr:hover{ color:var(--accent); }
 /* ════════════ Refino #7 — automação + fluxo ════════════ */
 .fj-trans-adv{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
 .fj-block-why{ font-size:10px; color:oklch(0.50 0.18 25); font-weight:500; }
-.fj-wip{ display:flex; align-items:flex-end; gap:10px; height:80px; padding:4px 0; }
+.fj-wip{ display:flex; align-items:flex-end; gap:10px; min-height:80px; padding:4px 0; }
 .fj-wip-col{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; flex:1; }
 .fj-wip-n{ font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--text); }
 .fj-wip-bar{ width:60%; max-width:34px; border-radius:4px 4px 0 0; min-height:6px; }
@@ -1287,6 +1288,7 @@ a.fj-ho-pr:hover{ color:var(--accent); }
   .cockpit .fj-page{ min-width:0; max-width:100%; }
   .fj-row, .fj-list.compact .fj-row{ height:auto; min-height:44px; flex-wrap:wrap; padding:8px 18px; }
   .fj-list .fj-row .fj-title{ order:-1; flex:1 0 100%; white-space:normal; }
+  .fj-list .fj-id{ min-width:0; }
   .fj-row-indent{ display:none; }
   .fj-toolbar{ flex-wrap:wrap; }
   .fj-toolbar > .fj-groupby{ max-width:100%; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; }
@@ -1299,7 +1301,7 @@ a.fj-ho-pr:hover{ color:var(--accent); }
   .fj-saude{ padding:12px 0 32px; }
   .fj-saude-grid > *{ min-width:0; }
   .fj-metric-foot{ flex-wrap:wrap; }
-  .fj-wip{ height:auto; flex-wrap:wrap; }
+  .fj-wip{ flex-wrap:wrap; }
   .fj-wip-col{ flex:1 0 22%; }
   .fj-flux-aging{ flex-wrap:wrap; margin-left:0; }
   .fj-gate-health li{ flex-wrap:wrap; }
