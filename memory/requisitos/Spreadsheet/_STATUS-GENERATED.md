@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 17 |
-| UC com teste que os cita | 17 |
+| UC declarados | 19 |
+| UC com teste que os cita | 19 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -56,6 +56,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLAN-08 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-09 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-10 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-11 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-12 | Index | 🧪 aguarda veredito da lane |
 | UC-PLED-01 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-02 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-03 | Editor | 🧪 aguarda veredito da lane |
