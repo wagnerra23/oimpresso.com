@@ -37,6 +37,8 @@ interface Props {
   job_sheets_count?: number;
   /** Etiquetas que o backend substitui (RepairUtil::getRepairStatusTemplateTags). */
   tags: string[];
+  /** Cor com que um status novo nasce; vem do servidor (é dado, não estilo). */
+  cor_padrao: string;
 }
 
 /** Radix não aceita item de valor vazio — "não avisar" usa um sentinela (§5 2026-06-29). */
@@ -73,11 +75,11 @@ function Erro({ msg }: { msg?: string }) {
   return msg ? <p className="mt-1 text-xs text-destructive">{msg}</p> : null;
 }
 
-export default function StatusForm({ status, job_sheets_count, tags }: Props) {
+export default function StatusForm({ status, job_sheets_count, tags, cor_padrao }: Props) {
   const novo = status === null;
   const { data, setData, post, put, processing, errors } = useForm({
     name: status?.name ?? '',
-    color: status?.color ?? '#2563eb',
+    color: status?.color ?? cor_padrao,
     sort_order: status?.sort_order == null ? '' : String(status.sort_order),
     is_completed_status: status?.is_completed_status === 1,
     whatsapp_template_aviso: status?.whatsapp_template_aviso ?? SEM_AVISO,
@@ -146,7 +148,7 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
           <div>
             <Label htmlFor="color">Cor</Label>
             <Inline gap={2}>
-              <Input id="color" value={data.color} placeholder="#2563eb" onChange={(e) => setData('color', e.target.value)} />
+              <Input id="color" value={data.color} placeholder="#RRGGBB" onChange={(e) => setData('color', e.target.value)} />
               <span aria-label={`Amostra da cor ${data.color}`} className="h-6 w-6 shrink-0 rounded-full border border-border"
                 style={{ backgroundColor: data.color || undefined }} />
             </Inline>

@@ -451,6 +451,8 @@ it('UC-RSTIDX-11 · UC-RSTFRM-01: "Adicionar status" e "Editar" abrem o formulá
     expect($novo->json('component'))->toBe('Repair/Status/Form');
     expect($novo->json('props.status'))->toBeNull();
     expect($novo->json('props.tags'))->toContain('{job_sheet_no}');
+    // Cor inicial do status novo vem do servidor (o protótipo nasce com ela).
+    expect($novo->json('props.cor_padrao'))->toBe('#2563eb');
 
     $meu = rstStatus((int) $biz->id, 'Recebido', '#A1B2C3', 3);
     $editar = $this->actingAs($user)->withHeaders(rstInertia())->get("/repair/status/{$meu}/edit");

@@ -311,6 +311,9 @@ class RepairStatusController extends Controller
                 ->where('status_id', $status->id)
                 ->count()),
             'tags' => array_values($tags['tags'] ?? []),
+            // Cor com que um status novo nasce (a mesma do protótipo `repair-status-form.jsx`).
+            // É dado gravado em `repair_statuses.color`, não estilo da tela; fica no servidor.
+            'cor_padrao' => '#2563eb',
         ];
     }
 }
