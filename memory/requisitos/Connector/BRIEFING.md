@@ -4,76 +4,59 @@ module: Connector
 status: producao
 updated_at: "2026-12-22"
 owner: W
-related_adrs: []
+related_adrs:
+  - 0019-officeimpresso-delphi-nao-autentica
+  - 0021-officeimpresso-contrato-api-delphi
+  - 0093-multi-tenant-isolation-tier-0
 ---
 
 # BRIEFING — Modules/Connector
 
-> **1-pager executivo** · Última atualização: **2026-08-03** · Owner: [F] Felipe + [W] Wagner
+> **1 página executiva** · Owner: [F] Felipe + [W] Wagner · estado do código em 2026-12-22
 
 ## O que é
 
-Módulo `Modules/Connector` — **REST API externa** do oimpresso. Expõe 30 controllers HTTP sob prefixo `/connector/api/*` com middleware `['log.delphi', 'auth:api', 'timezone']`. É o ponto de entrada de **todos** os consumidores externos do oimpresso.
+A **API REST externa** do oimpresso, sob `/connector/api/*`. É por ela que o desktop Delphi (WR Comercial) registra máquina, recebe autorização e consulta versão, e que um sistema de fora lê cadastros e lança vendas com um token. O app das lojas não passa por aqui: tem rotas próprias ([contrato](../AppMobile/API-CONTRATO-v1.md)).
 
 ## Por que importa
 
-**Migração OfficeImpresso → oimpresso depende dele.** 6 clientes saudáveis em transição (Vargas, Extreme, Gold, Zoom, Fixar, Mhundo, Produart — Modules/ComunicacaoVisual em construção) usam **Delphi WR Comercial legacy** que bate em `/connector/api/processa-dados-cliente` + `/oimpresso/registrar` + `/check-update` pra sincronizar cadastro/licença/atualização. Quebrar contrato = quebrar produção dos 6 clientes simultaneamente.
+O desktop em campo não é recompilado. Se o contrato mudar, o licenciamento quebra nos clientes que ainda não migraram. Entre 23/04 e 30/09/2026 o log de produção registrou 27.392 chamadas do desktop, de 62 empresas, todas com o mesmo usuário central (medição do [#8358](https://github.com/wagnerra23/oimpresso.com/pull/8358)).
 
-## O que tem hoje (estado real)
+## O que tem hoje
 
-- **30 controllers REST** em `Modules/Connector/Http/Controllers/Api/` (BusinessController, ContactController, ProductController, SellController, LicencaComputadorController, OImpressoRegistroController, CheckUpdateController, BrandController, CategoryController, UnitController, TaxController, TableController, UserController, ExpenseController, CashRegisterController, AttendanceController, FieldForce, Crm/CallLogs, Crm/FollowUp, SuperadminController, etc)
-- **Auth:** Passport `auth:api` (Bearer tokens) — token carrega `business_id` (Tier 0 isolation)
-- **3 formatos de payload Delphi** suportados: `array_tabelas` (G1 legacy 3.7), `json_flat` (G2 atual), `pipe` (TThreadLicenca fallback)
-- **Service novo** `DelphiSyncService` centraliza parser/formatter (3 formatos + response `S;msg`/`N;motivo`)
-- **Middleware `log.delphi`** registra TODA chamada (mesmo 401) pra debug pós-hoc (request_headers + body_preview + body_format + business_location_id resolvido)
-- **Tests Wave A:** `AuthApiTest` (5 specs auth pipeline), `MultiTenantIsolationTest`, `SmokeApiRoutesTest` + `tests/Feature/Connector/DelphiOImpressoContractTest.php` (~30 specs contract)
-- **Test scaffold novo:** `ScaffoldConnectorTest` (Module::find + Route::has named + DelphiSyncService instanciável)
-- **Webhooks de saída (2026-10-26, US-CONN-021 parcial):** a venda finalizada avisa os destinos cadastrados pela empresa, com payload só de ids, assinatura HMAC-SHA256 (`X-Oimpresso-Signature`) e até 5 tentativas. O envio sai sempre pela fila `database`, depois do commit: destino fora do ar ou fila parada não derruba a venda (2026-12-22). Ainda sem tela/API para cadastrar o destino.
+- **API com token Passport.** A lista de endpoints vive na aba Documentação do painel; o código está em `Modules/Connector/Routes/api.php`. Nas rotas de cadastro e operação, a empresa vem do usuário do token; nas do Delphi, do CNPJ ou do HD enviados.
+- **Painel do superadmin** em `/connector/client` (Inertia `Api/Index`), com quatro abas: Clients, Documentação, Saúde e Módulo. Mostra quem usa cada credencial; excluir uma credencial revoga os tokens dela.
+- **Segredo OAuth com hash.** O segredo aparece uma vez, na criação, e não pode ser lido depois.
+- **Trava na rota de máquina.** `salvar-equipamento/{business_id}` só grava para o dono da empresa ou para o usuário central configurado.
+- **Verificação diária** `php artisan connector:health`, às 06:15 BRT, com histórico de 14 dias na aba Saúde.
+- **Webhook de saída (US-CONN-021, parcial).** A venda finalizada avisa os destinos da empresa com corpo assinado (HMAC-SHA256) e até 5 tentativas. O envio sai sempre pela fila `database`, depois do commit: destino fora do ar ou fila parada não derruba a venda. Falta tela ou API para cadastrar o destino, e a venda criada por `POST /connector/api/sell` ainda não dispara o aviso.
+- **Log das chamadas** em `licenca_log`, pelo middleware `log.delphi`, que pertence ao Officeimpresso. Chamada recusada por token não chega a ele.
+- **Testes** na lane `.github/workflows/connector-pest.yml`.
 
-## Diferenciais vs concorrência
+## Lacunas
 
-| Concorrente horizontal | Tem REST API documentada? | Suporta legacy desktop? |
+| Prioridade | Lacuna | Efeito |
 |---|---|---|
-| Bling | ✅ OpenAPI 3.0 | ❌ |
-| Tiny | ✅ docs Swagger | ❌ |
-| Conta Azul | 🟡 parcial | ❌ |
-| Omie | ✅ docs API | ❌ |
-| **oimpresso Connector** | 🟡 sem OpenAPI ainda | ✅ **único do mercado** que sincroniza Delphi legacy |
+| **P0** | OpenAPI: o gerador está configurado para não chamar endpoint nem usar dado real, mas nada foi gerado. Falta decidir quem pode ler (US-CONN-013) | integrador e suporte dependem da aba Documentação e do código |
+| **P1** | Limite por usuário, não por empresa. O grupo `api` aplica 60 por minuto, abaixo dos 120 declarados nas rotas, e o desktop usa um usuário só | uma empresa com defeito pode consumir a cota de todas |
+| **P1** | Três casos do contrato Delphi e `MultiTenantIsolationTest.php` ficam fora da lane; o motivo está no comentário do workflow | regressão nesses pontos não aparece no PR |
+| **P2** | Webhook: cadastro de destino e venda criada pela API | o aviso só serve a quem for cadastrado direto no banco |
+| **P3** | Biblioteca Delphi oficial | quem integra escreve o próprio parser |
 
-**Vantagem comercial:** capacidade de migrar cliente OfficeImpresso Delphi gradualmente (paralelo, sem big-bang). Concorrentes só oferecem migração completa-ou-nada.
+## O que diferencia
 
-## Gaps conhecidos (P0-P3)
+O contrato Delphi permite migrar um cliente do OfficeImpresso aos poucos, com desktop e web funcionando ao mesmo tempo. Em 2026-05, na comparação feita para este documento, Bling, Tiny e Omie tinham API REST documentada e nenhum atendia desktop legado; o levantamento não foi refeito.
 
-| Prio | Gap | Impacto |
-|---|---|---|
-| **P0** | Documentação OpenAPI 3.0 ausente (scribe não rodado) | Felipe/Maiara não conseguem dar suporte sem mergulhar no código |
-| **P1** | Rate limiting per-business ausente | Cliente Delphi com bug pode flood `/processa-dados-cliente` |
-| **P2** | Webhook outbound (push em vez de poll Delphi) | Latência sync 30s+ |
-| **P3** | SDK Delphi oficial (.pas helpers) | Cliente novo precisa rescrever parser |
+## Decisões que valem aqui
 
-## Nota módulo (estimada)
+- [ADR 0019](../../decisions/0019-officeimpresso-delphi-nao-autentica.md): login do desktop
+- [ADR 0021](../../decisions/0021-officeimpresso-contrato-api-delphi.md): contrato da API Delphi
+- [ADR 0062](../../decisions/0062-separacao-runtime-hostinger-ct100.md): Hostinger e CT 100 separados
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md): isolamento por empresa
+- [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md): testes nos tenants 98 e 99
 
-**48/100 (Médio)** · D1 controllers=8/15, D2 service+tests=11/20, **D3 SPEC/BRIEFING/CHARTER=0/15 antes desta entrega** → **15/15 agora**, D4 OpenAPI 3/20, D5 charter 5/10, D6 ADR 11/20.
+A nota de rubrica que ficava neste documento saiu: a rubrica foi aposentada pela [ADR 0399](../../decisions/0399-aposentar-rubrica-module-grade-gate-e-baseline.md).
 
-Após esta Wave Massive: **~63/100 (Bom)** estimado.
+## Onde continuar
 
-## Cliente piloto / sinal qualificado
-
-- **6 clientes OfficeImpresso saudáveis em migração** — usam Connector como ponte Delphi ↔ oimpresso
-- **Modules/ComunicacaoVisual** (em construção) será o primeiro vertical a depender 100% do Connector
-- **ROTA LIVRE biz=4** usa Connector apenas indireto via app mobile (volume baixo)
-
-## ADRs canônicas
-
-- [ADR 0021](../../decisions/0021-connector-delphi-restaurado.md) Endpoints Delphi restaurados do 3.7
-- [ADR 0062](../../decisions/0062-separacao-runtime-hostinger-ct100.md) Runtime Hostinger ≠ CT 100
-- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) Multi-tenant Tier 0
-- [ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md) Tests biz=1
-
-## Arquivos canônicos do módulo
-
-- [`SPEC.md`](SPEC.md) — US-CONN-001..013
-- [`BRIEFING.md`](BRIEFING.md) — este arquivo
-- [`CHARTER-rest-api-external.md`](CHARTER-rest-api-external.md) — contrato API externa
-- `Modules/Connector/Services/DelphiSyncService.php` — pattern sync centralizado
-- `Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php` — smoke estrutural
+[README](README.md) · [SPEC](SPEC.md) · [CHARTER da API](CHARTER-rest-api-external.md) · [SUPERFICIE](SUPERFICIE.md) (gerado) · [CHANGELOG](CHANGELOG.md) · [SDD do licenciamento Delphi](../Officeimpresso/SDD-licenciamento-delphi-v1.0.md)
