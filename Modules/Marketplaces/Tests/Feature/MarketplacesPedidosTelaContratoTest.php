@@ -28,8 +28,10 @@ beforeEach(function () {
     $this->u98 = $this->usuarioComPermissoes([MarketplacesAcesso::PERMISSAO, MarketplacesAcesso::PERMISSAO_CONECTAR], $this->seededTenant());
     $this->u98SoVer = $this->usuarioComPermissoes([MarketplacesAcesso::PERMISSAO], $this->seededTenant());
     $this->ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
-    $this->loc98 = (int) DB::table('business_locations')->where('business_id', $this->b98)->value('id');
-    $this->loc99 = (int) DB::table('business_locations')->where('business_id', $this->b99)->value('id');
+    // O seed do CI só cria local para o tenant do seed e o biz=2: o 99 nasce sem local.
+    // O teste cria o que faltar; a DatabaseTransactions desfaz no fim de cada caso.
+    $this->loc98 = mktTelaLocal($this->b98);
+    $this->loc99 = mktTelaLocal($this->b99);
 
     $GLOBALS['mkt_tela_pacote'] = [$this->b98, $this->b99];
     $fake = Mockery::mock(ModuleUtil::class)->makePartial();
@@ -53,6 +55,23 @@ beforeEach(function () {
     $this->semVenda98 = $pedido($this->b98, $this->conta98->id, 'TELA-98-SEM', null);
     $this->pedido99 = $pedido($this->b99, $this->conta99->id, 'TELA-99', null);
 });
+
+/** Local de venda da empresa: o primeiro que existir, ou um criado para o caso. */
+function mktTelaLocal(int $biz): int
+{
+    $existente = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    if ($existente > 0) {
+        return $existente;
+    }
+    $esquema = DB::table('invoice_schemes')->insertGetId(['business_id' => $biz, 'name' => 'Esq mkt '.uniqid(), 'scheme_type' => 'blank']);
+    $layout = DB::table('invoice_layouts')->insertGetId(['business_id' => $biz, 'name' => 'Lay mkt '.uniqid()]);
+
+    return (int) DB::table('business_locations')->insertGetId([
+        'business_id' => $biz, 'name' => 'Local mkt '.$biz, 'country' => 'Brasil', 'state' => 'SP', 'city' => 'Teste',
+        'zip_code' => '0', 'invoice_scheme_id' => $esquema, 'invoice_layout_id' => $layout, 'is_active' => 1,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
 
 function mktTelaComo($t, $user)
 {
@@ -90,9 +109,7 @@ it('UC-PEDIDO-02 · o filtro separa pedidos com e sem venda', function () {
 });
 
 it('UC-PEDIDO-03 · escolher o local: aceita local da empresa, recusa local e conta de outra empresa, e exige a permissão', function () {
-    if ($this->loc98 === 0 || $this->loc99 === 0) {
-        $this->markTestSkipped('Tenant sem local de venda no seed.');
-    }
+    expect($this->loc98)->toBeGreaterThan(0)->and($this->loc99)->toBeGreaterThan(0);
 
     mktTelaComo($this, $this->u98)->patch('/marketplaces/contas/'.$this->conta98->id.'/local', ['location_id' => $this->loc98])->assertRedirect();
     // SUPERADMIN: releitura direta.

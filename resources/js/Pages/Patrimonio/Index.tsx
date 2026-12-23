@@ -10,6 +10,7 @@
 import * as React from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { useBusiness, usePageProps } from '@/Hooks/usePageProps';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
@@ -302,7 +303,7 @@ export default function Index({ abas_contadores, is_admin, pode, apurado_em, kpi
       : null;
 
   return (
-    <AppShellV2 title="Patrimônio">
+    <>
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <div data-contract="cabecalho">
           {/* O `contexto` do protótipo tem TRÊS pedaços — `["OFFICEIMPRESSO", locais, "N bens"]`
@@ -740,6 +741,9 @@ export default function Index({ abas_contadores, is_admin, pode, apurado_em, kpi
         </>
         )}
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Index.layout = (page: ReactNode) => <AppShellV2 title="Patrimônio">{page}</AppShellV2>;

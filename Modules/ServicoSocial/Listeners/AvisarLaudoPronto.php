@@ -6,6 +6,7 @@ namespace Modules\ServicoSocial\Listeners;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
 use App\Contracts\Saude\EtapaDoLaudo;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Facades\DB;
 use Modules\ServicoSocial\Entities\Laudo;
 use Modules\ServicoSocial\Events\LaudoConjuntoConcluido;
@@ -42,7 +43,8 @@ final class AvisarLaudoPronto
         $resultado = 'sem_contato';
         if ($contato !== null && app()->bound(AvisaClienteWhatsapp::class)) {
             $nome = (string) DB::table('business')->where('id', $e->businessId)->value('name');
-            $r = app(AvisaClienteWhatsapp::class)->avisar($e->businessId, $contato, sprintf(self::TEXTO, $nome !== '' ? $nome : 'A clínica'));
+            // Fora da trava do envio automático (exceção do [W] 2026-12-23: saúde, perícia e prazos).
+            $r = app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => app(AvisaClienteWhatsapp::class)->avisar($e->businessId, $contato, sprintf(self::TEXTO, $nome !== '' ? $nome : 'A clínica')));
             $resultado = $r['enviado'] ? 'enviado' : (string) ($r['motivo'] ?? 'nao_enviado');
         } elseif ($contato !== null) {
             $resultado = 'sem_canal';

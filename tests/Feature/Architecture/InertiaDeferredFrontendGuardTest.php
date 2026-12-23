@@ -63,6 +63,7 @@ const DEFER_GUARD_ONLY_ALLOWLIST = [
     'Forja/MyWork/Index'      => 'default-destructure `{ my_work = [], inbox = [], kpis = EMPTY }`',
     'Forja/Roadmap/Index'     => 'default-destructure `{ quarters = [], kpis = EMPTY }`',
     'Forja/Triage/Index'      => 'default-destructure `{ tasks = [], cycles = [], owners = [] }`',
+    'kb/Index.v2'               => '`paths` e `decision_trees` só abrem em diálogo: PathsDialog e TroubleshooterDialog tratam `undefined` como "carregando", e a página lê com `?.` (2026-12-22)',
     'Documentacao/Programa'         => 'gate `estado === undefined` (3º estado "medindo", distinto de MCP fora) + `estado?.` em todo acesso — 0 acesso cru medido 2026-09-28',
     'Sells/Index'                   => 'usePage + `props.coworkAggregates?.` em todo acesso',
     'team-mcp/CcSessions/Index'     => 'guarda `sessions?.data ?? []`, `kpis ?? {...}` + isLoading gate',
@@ -71,6 +72,7 @@ const DEFER_GUARD_ONLY_ALLOWLIST = [
     'Essentials/Messages/Index'     => '`messages` semeia useState(messages ?? []) — não dá pra embrulhar em <Deferred>; guarda por default (fix #3867)',
     'Ponto/Mobile/Index'            => 'só repassa `totais`/`linhas` pro filho _components/MeuEspelho, que embrulha em <Deferred data={["totais","linhas"]}> e ainda guarda `if (!totais || !linhas)` — mesmo desenho da Jana/Index (thread 06, 2026-09-29)',
     'SellReturn/Create'             => 'DataTable recebe `vendas?.data ?? []` e fica montada FORA do <Deferred>: dentro dele, cada troca de filtro desmontaria a tabela e a busca perderia o foco (§5 2026-10-13); vazio mostra "Carregando vendas…"',
+    'VozDoCliente/Caixa'            => '`sinais` fica dentro de <DeferredComErro> (o <Deferred> do DS com estado de erro) e é lido fora dele só com `?.`; `abertos = []` por default (2026-12-23)',
     'Auditoria/Detail'              => 'early-return `if (!activity) { return ... }` antes de qualquer deref (sweep 2026-07-06)',
 ];
 

@@ -119,3 +119,20 @@ describe('OficinaAuto/ServiceOrders/Create · veículo novo', () => {
     expect(screen.getByText('Cadastrar veículo').closest('a')?.getAttribute('href')).toBe('/oficina-auto/veiculos/create')
   })
 })
+
+describe('OficinaAuto/ServiceOrders/Create · chegada pela Agenda', () => {
+  const entrada = { id: 31, quando: '22/12 às 14:00', vehicle_id: 1, contact_id: null, motivo: 'Troca de lona' }
+
+  it('UC-OAG-04 · nasce com o veículo e o motivo da entrada, e diz de onde veio', () => {
+    render(<ServiceOrdersCreate {...({ ...props, agendamento: entrada } as never)} />)
+    expect(screen.getByText(/Entrada marcada para 22\/12 às 14:00/)).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: /Veículo/ }).textContent).toContain('TST1A23')
+    expect((screen.getByLabelText('Defeito / Observações') as HTMLTextAreaElement).value).toBe('Troca de lona')
+  })
+
+  it('UC-OAG-05 · entrada que não está mais aberta aparece no resumo de erros', () => {
+    formState = { isDirty: true, errors: { agendamento_id: 'Este agendamento não está mais aberto.' } }
+    render(<ServiceOrdersCreate {...({ ...props, agendamento: entrada } as never)} />)
+    expect(screen.getByTestId('resumo-de-erros').textContent).toContain('Agenda: Este agendamento não está mais aberto.')
+  })
+})

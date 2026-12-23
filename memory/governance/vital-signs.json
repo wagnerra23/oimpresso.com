@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-21",
+  "generated_at": "2026-12-23",
   "contrato": "memory/sessions/2026-07-05-arte-maquina-governanca-telas.md §3.2/§3.4/§3.5",
   "fleet": {
-    "telas": 468,
-    "com_scorecard": 342,
-    "charter": 468,
-    "casos": 468,
-    "stale": 224
+    "telas": 469,
+    "com_scorecard": 343,
+    "charter": 469,
+    "casos": 469,
+    "stale": 223
   },
   "modulos": [
     {
@@ -32,7 +32,7 @@
       "nota_min": 68,
       "pior_tela": "ads/Admin/Graph",
       "nota_media": 72,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -60,7 +60,7 @@
       "nota_min": 74,
       "pior_tela": "Arquivos/Index",
       "nota_media": 74,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -74,7 +74,7 @@
       "nota_min": 78,
       "pior_tela": "Associacoes/CadastroPeloLink",
       "nota_media": 80,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -88,7 +88,7 @@
       "nota_min": 77,
       "pior_tela": "Atendimento/Macros/Variants",
       "nota_media": 82,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -102,7 +102,7 @@
       "nota_min": 72,
       "pior_tela": "Auditoria/Detail",
       "nota_media": 73,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -116,7 +116,7 @@
       "nota_min": 77,
       "pior_tela": "Backup/Index",
       "nota_media": 77,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -144,7 +144,7 @@
       "nota_min": 72,
       "pior_tela": "Cliente/Map",
       "nota_media": 79,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -158,7 +158,7 @@
       "nota_min": 77,
       "pior_tela": "Clinica/Equipe",
       "nota_media": 82,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -186,7 +186,7 @@
       "nota_min": 73,
       "pior_tela": "Compras/Index",
       "nota_media": 73,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -200,7 +200,7 @@
       "nota_min": 74,
       "pior_tela": "ComunicacaoVisual/Agenda",
       "nota_media": 76,
-      "idade_max_dias": 40,
+      "idade_max_dias": 42,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -214,7 +214,7 @@
       "nota_min": 75,
       "pior_tela": "Configuracoes/Empresa/Index",
       "nota_media": 79,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -228,7 +228,7 @@
       "nota_min": 78,
       "pior_tela": "ConsultaOs/Index",
       "nota_media": 78,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -242,7 +242,7 @@
       "nota_min": 80,
       "pior_tela": "Crm/Pedidos/Index",
       "nota_media": 83,
-      "idade_max_dias": 7,
+      "idade_max_dias": 9,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -326,7 +326,7 @@
       "nota_min": 80,
       "pior_tela": "Essentials/Metas",
       "nota_media": 85,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -340,7 +340,7 @@
       "nota_min": 75,
       "pior_tela": "Financeiro/Conciliacao/Index",
       "nota_media": 82,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -348,13 +348,13 @@
     {
       "mod": "Fiscal",
       "classe": "dinheiro_fiscal",
-      "telas": 8,
+      "telas": 9,
       "com_scorecard": 7,
-      "sem_scorecard": 1,
+      "sem_scorecard": 2,
       "nota_min": 76,
       "pior_tela": "Fiscal/Nfse",
       "nota_media": 80,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -368,7 +368,7 @@
       "nota_min": 78,
       "pior_tela": "Fisio/Pesquisa/Index",
       "nota_media": 81,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -396,7 +396,7 @@
       "nota_min": 76,
       "pior_tela": "Forja/Roadmap/Gantt",
       "nota_media": 78,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -424,7 +424,7 @@
       "nota_min": 73,
       "pior_tela": "governance/Audit",
       "nota_media": 77,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -438,7 +438,7 @@
       "nota_min": 85,
       "pior_tela": "Home/Index",
       "nota_media": 85,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -460,13 +460,13 @@
     {
       "mod": "Jana",
       "classe": "resto",
-      "telas": 8,
+      "telas": 10,
       "com_scorecard": 8,
-      "sem_scorecard": 0,
+      "sem_scorecard": 2,
       "nota_min": 72,
       "pior_tela": "Jana/Memoria",
       "nota_media": 77,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -480,7 +480,7 @@
       "nota_min": 79,
       "pior_tela": "Juridico/CasoDoAssociado",
       "nota_media": 81,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -494,7 +494,7 @@
       "nota_min": 74,
       "pior_tela": "kb/Graph",
       "nota_media": 74,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -522,7 +522,7 @@
       "nota_min": 72,
       "pior_tela": "Manufacturing/Index",
       "nota_media": 72,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -564,7 +564,7 @@
       "nota_min": 80,
       "pior_tela": "Modules/Index",
       "nota_media": 80,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -578,7 +578,7 @@
       "nota_min": 74,
       "pior_tela": "NfeBrasil/Transactions/NfceStatus",
       "nota_media": 81,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -592,7 +592,7 @@
       "nota_min": 78,
       "pior_tela": "Nfse/Emitir",
       "nota_media": 81,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -620,7 +620,7 @@
       "nota_min": 78,
       "pior_tela": "NucleoPaciente/Public/Saude/Linha",
       "nota_media": 81,
-      "idade_max_dias": 9,
+      "idade_max_dias": 11,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -648,7 +648,7 @@
       "nota_min": 74,
       "pior_tela": "Officeimpresso/Logs/Timeline",
       "nota_media": 75,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -662,7 +662,7 @@
       "nota_min": 76,
       "pior_tela": "OficinaAuto/Vehicles/Edit",
       "nota_media": 80,
-      "idade_max_dias": 171,
+      "idade_max_dias": 173,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -676,21 +676,7 @@
       "nota_min": 75,
       "pior_tela": "Patrimonio/Bens",
       "nota_media": 78,
-      "idade_max_dias": 89,
-      "charter_pct": 100,
-      "casos_pct": 100,
-      "stale": true
-    },
-    {
-      "mod": "Plataforma",
-      "classe": "resto",
-      "telas": 2,
-      "com_scorecard": 0,
-      "sem_scorecard": 2,
-      "nota_min": null,
-      "pior_tela": null,
-      "nota_media": null,
-      "idade_max_dias": null,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -704,7 +690,7 @@
       "nota_min": 78,
       "pior_tela": "Ponto/Configuracoes/Index",
       "nota_media": 84,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -732,7 +718,7 @@
       "nota_min": 76,
       "pior_tela": "ProductCatalogue/CatalogueQr",
       "nota_media": 76,
-      "idade_max_dias": 39,
+      "idade_max_dias": 41,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -746,7 +732,7 @@
       "nota_min": 70,
       "pior_tela": "Produto/Show",
       "nota_media": 80,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -774,7 +760,7 @@
       "nota_min": 76,
       "pior_tela": "Purchase/Edit",
       "nota_media": 82,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -830,7 +816,7 @@
       "nota_min": 86,
       "pior_tela": "RecurringBilling/Configuracoes/Index",
       "nota_media": 88,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -844,7 +830,7 @@
       "nota_min": 80,
       "pior_tela": "Relatorios/ComprasProduto/Index",
       "nota_media": 81,
-      "idade_max_dias": 7,
+      "idade_max_dias": 9,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -858,7 +844,7 @@
       "nota_min": 76,
       "pior_tela": "Repair/Dashboard/Index",
       "nota_media": 79,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -872,7 +858,7 @@
       "nota_min": 80,
       "pior_tela": "Report/SalesRepresentative/Index",
       "nota_media": 80,
-      "idade_max_dias": 7,
+      "idade_max_dias": 9,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -928,7 +914,7 @@
       "nota_min": 76,
       "pior_tela": "Sells/Caixa/Index",
       "nota_media": 82,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -956,7 +942,7 @@
       "nota_min": 76,
       "pior_tela": "Settings/PaymentGateways/CnabRetorno",
       "nota_media": 79,
-      "idade_max_dias": 171,
+      "idade_max_dias": 173,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -970,7 +956,7 @@
       "nota_min": 70,
       "pior_tela": "Site/Page",
       "nota_media": 79,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -998,7 +984,7 @@
       "nota_min": 86,
       "pior_tela": "StockAdjustment/Create",
       "nota_media": 86,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -1012,7 +998,7 @@
       "nota_min": 86,
       "pior_tela": "StockTransfer/Create",
       "nota_media": 86,
-      "idade_max_dias": 15,
+      "idade_max_dias": 17,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1026,7 +1012,7 @@
       "nota_min": 74,
       "pior_tela": "superadmin/Negocios/Index",
       "nota_media": 76,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1054,7 +1040,7 @@
       "nota_min": 72,
       "pior_tela": "team-mcp/Team/Index",
       "nota_media": 75,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1082,7 +1068,7 @@
       "nota_min": 86,
       "pior_tela": "TransactionPayment/Edit",
       "nota_media": 87,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1096,7 +1082,7 @@
       "nota_min": 74,
       "pior_tela": "User/Perfil",
       "nota_media": 74,
-      "idade_max_dias": 89,
+      "idade_max_dias": 91,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1119,15 +1105,15 @@
       "mod": "Vestuario",
       "classe": "vertical_prod",
       "telas": 2,
-      "com_scorecard": 1,
-      "sem_scorecard": 1,
-      "nota_min": 75,
+      "com_scorecard": 2,
+      "sem_scorecard": 0,
+      "nota_min": 79,
       "pior_tela": "Vestuario/Etiquetas/Index",
-      "nota_media": 75,
-      "idade_max_dias": 169,
+      "nota_media": 81,
+      "idade_max_dias": 1,
       "charter_pct": 100,
       "casos_pct": 100,
-      "stale": true
+      "stale": false
     },
     {
       "mod": "VozDoCliente",
@@ -1152,7 +1138,7 @@
       "nota_min": 74,
       "pior_tela": "Whatsapp/Templates/Index",
       "nota_media": 80,
-      "idade_max_dias": 169,
+      "idade_max_dias": 171,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1186,6 +1172,17 @@
     },
     {
       "screen": "Fiscal/Das",
+      "mod": "Fiscal",
+      "classe": "dinheiro_fiscal",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 600
+    },
+    {
+      "screen": "Fiscal/Transporte",
       "mod": "Fiscal",
       "classe": "dinheiro_fiscal",
       "nota": null,
@@ -1240,17 +1237,6 @@
       "prioridade": 600
     },
     {
-      "screen": "Vestuario/Remarcacao/Index",
-      "mod": "Vestuario",
-      "classe": "vertical_prod",
-      "nota": null,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": null,
-      "prioridade": 300
-    },
-    {
       "screen": "NfeBrasil/Transactions/NfceStatus",
       "mod": "NfeBrasil",
       "classe": "dinheiro_fiscal",
@@ -1258,7 +1244,7 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 169,
+      "idade": 171,
       "prioridade": 156
     },
     {
@@ -1489,7 +1475,7 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 169,
+      "idade": 171,
       "prioridade": 150
     },
     {
@@ -1500,7 +1486,7 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 169,
+      "idade": 171,
       "prioridade": 150
     },
     {
@@ -1539,6 +1525,28 @@
     {
       "screen": "ImportSales/Preview",
       "mod": "ImportSales",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "Jana/ConectarClaude",
+      "mod": "Jana",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "Jana/ConexoesIa",
+      "mod": "Jana",
       "classe": "resto",
       "nota": null,
       "stale": true,
@@ -1693,28 +1701,6 @@
     {
       "screen": "Nutricao/Index",
       "mod": "Nutricao",
-      "classe": "resto",
-      "nota": null,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": null,
-      "prioridade": 150
-    },
-    {
-      "screen": "Nutricao/Prontuario",
-      "mod": "Nutricao",
-      "classe": "resto",
-      "nota": null,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": null,
-      "prioridade": 150
-    },
-    {
-      "screen": "Plataforma/Clientes",
-      "mod": "Plataforma",
       "classe": "resto",
       "nota": null,
       "stale": true,

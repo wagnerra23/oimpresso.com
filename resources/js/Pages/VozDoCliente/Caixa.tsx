@@ -2,258 +2,213 @@
 //   tela: /voz-do-cliente
 //   module: VozDoCliente
 //   stories: thread modulos-faltantes/playbook/03 (executa também telas-soltas/playbook/05)
-//   permissao: vozdocliente.triar ou superadmin (decisão PERM-VOZ) — checada no servidor antes da flag
+//   permissao: vozdocliente.triar ou superadmin (decisão PERM-VOZ) — checada no servidor
 //
-// Caixa da Voz do Cliente: o que as pessoas relataram de dentro do sistema, com a tela em que
-// aconteceu. PT-01 Lista, variante read-mostly (Header + KPIs + chips de situação + Tabela).
+// Chamados: o que as pessoas relataram de dentro do sistema, com a tela em que aconteceu. Fila à
+// esquerda, chamado aberto à direita — o texto do cliente é o conteúdo principal ([W] 2026-12-22).
+// Só chamados (ADR 0507): Entrada = ninguém pegou · Em andamento = alguém está resolvendo · Concluídos =
+// terminou, com a resposta. O trabalho interno é da Equipe, e a decisão do dono é do canal Chamados da Jana.
 // Charter: ./Caixa.charter.md · Casos: ./Caixa.casos.md · RUNBOOK: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 // Âncora de design: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx → VozDoClientePage()
-//
-// Só leitura nesta onda: a triagem (Virar US / Fechar sem ação) é o PR seguinte — o "motivo do
-// fechamento" do protótipo ainda não tem coluna em voz_sinais. Única tela da rota desde o
-// F5 de 2026-10-27 (a Blade e a flag useV2VozDoClienteCaixa saíram).
 
-import { Deferred, Head, router } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
+import { useEffect, useRef, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
-import { Inline, Stack } from '@/Components/layout';
-import { Badge } from '@/Components/ui/badge';
+import SubNav from '@/Components/shared/SubNav';
+import { Grid, Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { cn } from '@/Lib/utils';
+import AcoesDoChamado from './_components/AcoesDoChamado';
+import ChamadoAberto, { Selos } from './_components/ChamadoAberto';
+import { idade, juntar, type Chamado, type Situacao } from './_components/chamado';
 
-type Situacao = 'pending' | 'triaged' | 'closed';
-
-const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
-
-interface Sinal {
-  id: number;
-  /** Nome da empresa do relato — a coluna só aparece na caixa de todas as empresas (UC-VOZ-15). */
-  empresa?: string | null;
-  quando: string | null;
-  autor: string | null;
-  texto: string;
-  onde: string | null;
-  /** `data-screen-label` da tela, enviado pelo botão "Reclamar ou sugerir" (UC-VOZ-14). */
-  tela?: string | null;
-  /** problema | sugestao | elogio — nulo nos relatos anteriores ao botão. */
-  tipo?: string | null;
-  severidade: number | null;
-  status: Situacao;
-  us: string | null;
-}
+interface Filtro { situacao: Situacao; modulo: string; busca: string; mostrar: number; chamado: number | null }
 
 interface Props {
-  filtro: Situacao | null;
+  filtro: Filtro;
   /** Superadmin: a caixa junta os relatos de todas as empresas (decisão [W] 2026-12-11). */
   todas_empresas?: boolean;
-  limiar_alta: number;
-  contagem: { total: number; pending: number; triaged: number; closed: number; alta: number };
-  sinais?: PaginatorShape<Sinal>;
+  pode_decidir?: boolean;
+  contagem: Record<Situacao, number>;
+  /** Data do chamado mais antigo da Entrada — quanto tempo o cliente está esperando. */
+  mais_antigo?: string | null;
+  sinais?: { itens: Chamado[]; total: number; modulos: Array<{ nome: string; n: number }> };
+  /** Chamados abertos, para dizer a qual este é igual. */
+  abertos?: Array<{ id: number; texto: string }>;
 }
 
-const FILTROS: Array<{ id: Situacao | null; label: string }> = [
-  { id: null, label: 'Todos' },
-  { id: 'pending', label: 'Pendentes' },
-  { id: 'triaged', label: 'Triados' },
-  { id: 'closed', label: 'Fechados' },
+const POR_VEZ = 20;
+const ABAS: Array<{ id: Situacao; label: string; vazio: string; ajuda: string }> = [
+  { id: 'pending', label: 'Entrada', vazio: 'Nenhum chamado esperando.', ajuda: 'O que chegar pelo botão “Reclamar ou sugerir” aparece aqui.' },
+  { id: 'triaged', label: 'Em andamento', vazio: 'Nenhum chamado em andamento.', ajuda: 'Aceite um chamado da Entrada para começar.' },
+  { id: 'closed', label: 'Concluídos', vazio: 'Nenhum chamado concluído.', ajuda: 'O chamado resolvido fica aqui, com a resposta.' },
 ];
 
-const fmtQuando = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-
-/** Idade do relato — o de 4 dias não é o de 2 h (charter §Goals, frescor visível). */
-function idade(iso: string | null): string {
-  if (!iso) return '';
-  const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
-  if (h < 1) return 'agora';
-  if (h < 24) return `há ${h} h`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'há 1 dia' : `há ${d} dias`;
-}
-
-/** Gravidade auto-declarada 0–4 → Alta/Média/Baixa, a partir do limiar de triagem do módulo. */
-function Gravidade({ valor, limiar }: { valor: number | null; limiar: number }) {
-  if (valor === null) return <span className="text-muted-foreground">—</span>;
-  if (valor >= limiar) return <Badge variant="danger">Alta</Badge>;
-  if (valor === limiar - 1) return <Badge variant="warning">Média</Badge>;
-  return <Badge variant="neutral">Baixa</Badge>;
-}
-
-function SituacaoCelula({ sinal }: { sinal: Sinal }) {
-  if (sinal.status === 'pending') return <Badge variant="warning">Pendente</Badge>;
-  if (sinal.status === 'triaged') {
-    return (
-      <Inline gap={2} align="center">
-        <Badge variant="info">Triado</Badge>
-        {sinal.us && <code className="text-xs">{sinal.us}</code>}
-      </Inline>
-    );
-  }
-  return <Badge variant="neutral">Fechado</Badge>;
-}
-
-export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limiar_alta, contagem, sinais }: Props) {
-  const linhas = sinais?.data ?? [];
-  const contadorDe = (id: Situacao | null) => (id === null ? contagem.total : contagem[id]);
-
-  const colunas: ColumnDef<Sinal>[] = [
-    {
-      id: 'quando',
-      header: 'Quando',
-      meta: { width: 160 },
-      cell: ({ row }) => (
-        <Stack gap={0}>
-          <b className="font-mono tabular-nums">{fmtQuando(row.original.quando)}</b>
-          <small className="text-muted-foreground">{idade(row.original.quando)}</small>
-        </Stack>
-      ),
-    },
-    ...(todas_empresas
-      ? [
-          {
-            id: 'empresa',
-            header: 'Empresa',
-            meta: { width: 160 },
-            cell: ({ row }) => row.original.empresa || <span className="text-muted-foreground">—</span>,
-          } satisfies ColumnDef<Sinal>,
-        ]
-      : []),
-    {
-      id: 'quem',
-      header: 'Quem',
-      meta: { width: 140 },
-      cell: ({ row }) => row.original.autor || <span className="text-muted-foreground">—</span>,
-    },
-    {
-      id: 'disse',
-      header: 'O que disse',
-      meta: { width: 320 },
-      cell: ({ row }) => (
-        <span>
-          {row.original.tipo && row.original.tipo !== 'problema' && (
-            <Badge variant="outline" className="mr-2">{TIPO_ROTULO[row.original.tipo] ?? row.original.tipo}</Badge>
-          )}
-          {row.original.texto}
-        </span>
-      ),
-    },
-    {
-      id: 'onde',
-      header: 'Onde',
-      meta: { width: 180 },
-      cell: ({ row }) =>
-        row.original.onde || row.original.tela ? (
-          <Stack gap={0} asChild>
-            <span>
-              {row.original.tela && <span className="text-xs font-medium">{row.original.tela}</span>}
-              {row.original.onde && <code className="break-all text-xs text-muted-foreground">{row.original.onde}</code>}
-            </span>
-          </Stack>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        ),
-    },
-    {
-      id: 'sev',
-      header: 'Grav.',
-      meta: { width: 90 },
-      cell: ({ row }) => <Gravidade valor={row.original.severidade} limiar={limiar_alta} />,
-    },
-    { id: 'situacao', header: 'Situação', meta: { width: 150 }, cell: ({ row }) => <SituacaoCelula sinal={row.original} /> },
-  ];
-
-  const filtrar = (id: Situacao | null) =>
-    router.get('/voz-do-cliente', id ? { situacao: id } : {}, {
-      only: ['sinais', 'filtro'],
-      preserveScroll: true,
-      preserveState: true,
-      replace: true,
-    });
-
-  const sub = contagem.total
-    ? `${contagem.total} relatos · ${contagem.pending} pendentes`
-    : 'nenhum relato ainda';
+function Fila({ itens, total, abrir, todasEmpresas, podeDecidir, abertos, mais }: {
+  itens: Chamado[];
+  total: number;
+  abrir: number | null;
+  todasEmpresas: boolean;
+  podeDecidir: boolean;
+  abertos: Array<{ id: number; texto: string }>;
+  mais: () => void;
+}) {
+  // Sem escolha, a tela larga já abre o primeiro da fila; a estreita mostra só a fila.
+  const [escolhido, setEscolhido] = useState<number | null>(abrir);
+  const marcado = itens.find((c) => c.id === escolhido);
+  const aberto = marcado ?? itens[0];
 
   return (
-    <AppShellV2 title="Voz do Cliente" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Voz do Cliente' }]}>
-      <Head title="Voz do Cliente" />
+    <Grid gap={0} className="overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(320px,2fr)_3fr]">
+      <div className={cn('min-w-0 lg:border-r', marcado && 'hidden lg:block')}>
+        <ul aria-label="Fila de chamados" className="divide-y">
+          {itens.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                aria-current={c.id === aberto?.id ? 'true' : undefined}
+                onClick={() => setEscolhido(c.id)}
+                className={cn(
+                  'block w-full px-4 py-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  c.id === aberto?.id && 'lg:bg-muted',
+                )}
+              >
+                <span className={cn('line-clamp-2 break-words text-sm', c.status === 'closed' ? 'text-muted-foreground' : 'font-medium')}>{c.texto}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {juntar([String(c.id), todasEmpresas ? c.empresa : c.autor, idade(c.quando)])}
+                </span>
+                <Inline gap={1} wrap className="mt-2 empty:hidden" asChild><span><Selos c={c} /></span></Inline>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {total > itens.length && (
+          <div className="border-t p-3 text-center">
+            <Button size="sm" variant="outline" onClick={mais}>Mostrar mais {Math.min(POR_VEZ, total - itens.length)}</Button>
+          </div>
+        )}
+      </div>
 
-      <div className="p-6 max-w-6xl mx-auto space-y-5">
+      <div className={cn('min-w-0', !marcado && 'hidden lg:block')}>
+        <Button variant="ghost" size="sm" className="ml-3 mt-3 lg:hidden" onClick={() => setEscolhido(null)}>
+          <ArrowLeft aria-hidden="true" /> Voltar para a fila
+        </Button>
+        {aberto && (
+          <ChamadoAberto c={aberto} todasEmpresas={todasEmpresas} acoes={<AcoesDoChamado key={aberto.id} c={aberto} decideDireto={podeDecidir} abertos={abertos} />} />
+        )}
+      </div>
+    </Grid>
+  );
+}
+
+export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode_decidir = false, contagem, mais_antigo = null, sinais, abertos = [] }: Props) {
+  const [busca, setBusca] = useState(filtro.busca);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const aba = ABAS.find((a) => a.id === filtro.situacao) ?? ABAS[0]!;
+  const nenhum = contagem.pending + contagem.triaged + contagem.closed === 0;
+
+  const ir = (parte: Partial<Filtro>) => {
+    clearTimeout(espera.current);
+    const f = { ...filtro, busca, mostrar: POR_VEZ, chamado: null, ...parte };
+    router.get('/voz-do-cliente', {
+      situacao: f.situacao,
+      ...(f.modulo ? { modulo: f.modulo } : {}),
+      ...(f.busca.trim() ? { busca: f.busca.trim() } : {}),
+      ...(f.mostrar > POR_VEZ ? { mostrar: f.mostrar } : {}),
+    }, { only: ['sinais', 'filtro'], preserveScroll: true, preserveState: true, replace: true });
+  };
+  const buscar = (texto: string) => {
+    setBusca(texto);
+    clearTimeout(espera.current);
+    espera.current = setTimeout(() => ir({ busca: texto }), 350);
+  };
+  const limpar = () => { setBusca(''); ir({ busca: '', modulo: '' }); };
+
+  const sub = nenhum ? 'Nenhum chamado ainda' : mais_antigo ? `O mais antigo chegou ${idade(mais_antigo)}` : 'Tudo que chegou já tem alguém cuidando';
+  const modulos = sinais?.modulos ?? [];
+  const daAba = contagem[aba.id];
+
+  return (
+    <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }]}>
+      <Head title="Chamados" />
+
+      <div className="pb-8" data-screen-label="Chamados">
         <div data-contract="cabecalho">
-          <PageHeader title="Voz do Cliente" subtitle={sub} />
-          <p className="mt-1 text-sm text-muted-foreground">
-            o que as pessoas relataram — de dentro do sistema, com a tela em que aconteceu
-            {todas_empresas && ' · todas as empresas'}
-          </p>
+          <PageHeader title="Chamados" subtitle={sub} />
         </div>
 
-        {contagem.total > 0 && (
-          <>
-            <KpiGrid cols={4} data-contract="kpis">
-              <KpiCard label="Pendentes de triagem" value={contagem.pending} description="ninguém olhou ainda" />
-              <KpiCard label="Triados" value={contagem.triaged} description="já viraram US no backlog" />
-              <KpiCard label="Fechados" value={contagem.closed} description="resolvidos ou descartados" />
-              <KpiCard label="Gravidade alta" value={contagem.alta} description="dor que trava o trabalho" />
-            </KpiGrid>
+        <div className="space-y-4 px-6 pt-4">
+          <div data-contract="abas">
+            <SubNav
+              ariaLabel="Situação dos chamados"
+              value={aba.id}
+              onChange={(id) => { setBusca(''); ir({ situacao: id as Situacao, modulo: '', busca: '' }); }}
+              items={ABAS.map((a) => ({ value: a.id, label: a.label, badge: contagem[a.id] }))}
+            />
+          </div>
 
-            <nav data-contract="filtros" aria-label="Situação">
+          {(modulos.length > 1 || filtro.modulo !== '') && (
+            <nav data-contract="filtros" aria-label="Módulo">
               <Inline gap={2} wrap>
-                {FILTROS.map((f) => (
-                  <Button
-                    key={f.label}
-                    size="sm"
-                    variant={filtro === f.id ? 'default' : 'outline'}
-                    aria-pressed={filtro === f.id}
-                    onClick={() => filtrar(f.id)}
-                  >
-                    {f.label}
-                    <span className="ml-1 font-mono tabular-nums">{contadorDe(f.id)}</span>
+                {[{ nome: '', n: daAba }, ...modulos].map((m) => (
+                  <Button key={m.nome} size="sm" variant={filtro.modulo === m.nome ? 'default' : 'outline'} aria-pressed={filtro.modulo === m.nome} onClick={() => ir({ modulo: m.nome })}>
+                    {m.nome || 'Todos os módulos'}
+                    <span className="ml-1 tabular-nums">{m.n}</span>
                   </Button>
                 ))}
               </Inline>
             </nav>
-          </>
-        )}
-
-        <div data-contract="lista">
-          {contagem.total === 0 ? (
-            <EmptyState
-              title="Nenhum relato ainda."
-              description="Quando alguém relatar um problema por dentro do sistema, ele aparece aqui — com a tela em que aconteceu."
-            />
-          ) : (
-            <Deferred data="sinais" fallback={<Skeleton className="h-64 w-full" />}>
-              {linhas.length === 0 ? (
-                <EmptyState title="Nada nesta situação." description="Troque o filtro acima para ver os outros relatos." />
-              ) : (
-                <DataTable
-                  columns={colunas}
-                  data={linhas}
-                  pagination={sinais}
-                  caption="Relatos da Voz do Cliente"
-                  rowKey={(s) => s.id}
-                  rowState={(s) =>
-                    s.status === 'pending' && s.severidade !== null && s.severidade >= limiar_alta
-                      ? 'urgent'
-                      : s.status === 'closed'
-                        ? 'archived'
-                        : undefined
-                  }
-                />
-              )}
-            </Deferred>
           )}
-        </div>
 
-        <p className="text-xs text-muted-foreground">
-          O relato entra por dentro do sistema e guarda a tela de origem; não abre chamado nem notifica ninguém. A
-          triagem é manual.
-        </p>
+          {(daAba > 8 || busca !== '') && (
+            <Input
+              type="search"
+              aria-label="Buscar chamado"
+              placeholder={`Buscar por número, texto, ${todas_empresas ? 'empresa ' : ''}ou pessoa`}
+              className="max-w-md"
+              maxLength={100}
+              value={busca}
+              onChange={(e) => buscar(e.target.value)}
+            />
+          )}
+
+          <div data-contract="lista">
+            {nenhum ? (
+              <EmptyState
+                title="Nenhum chamado ainda."
+                description="Quando alguém usar o botão “Reclamar ou sugerir”, o chamado aparece aqui, com a tela em que aconteceu."
+              />
+            ) : (
+              <DeferredComErro data="sinais" fallback={<Skeleton className="h-64 w-full" />} titulo="Não foi possível ler os chamados. Nenhum foi perdido.">
+                {!sinais || sinais.itens.length === 0 ? (
+                  filtro.busca || filtro.modulo
+                    ? <EmptyState variant="search" icon="search-x" title={filtro.busca ? 'Nenhum chamado com essa busca.' : aba.vazio} action={<Button size="sm" variant="outline" onClick={limpar}>Limpar busca</Button>} />
+                    : <EmptyState title={aba.vazio} description={aba.ajuda} />
+                ) : (
+                  <Fila
+                    key={`${filtro.situacao}|${filtro.modulo}|${filtro.busca}|${filtro.chamado ?? ''}`}
+                    itens={sinais.itens}
+                    total={sinais.total}
+                    abrir={filtro.chamado}
+                    todasEmpresas={todas_empresas}
+                    podeDecidir={pode_decidir}
+                    abertos={abertos}
+                    mais={() => ir({ mostrar: filtro.mostrar + POR_VEZ })}
+                  />
+                )}
+              </DeferredComErro>
+            )}
+          </div>
+
+          <p className="text-xs text-muted-foreground">Ao concluir, quem relatou recebe a resposta aqui no sistema, em “Meus chamados”.</p>
+        </div>
       </div>
     </AppShellV2>
   );

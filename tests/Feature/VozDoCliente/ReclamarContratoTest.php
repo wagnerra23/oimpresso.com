@@ -11,9 +11,10 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Modules\VozDoCliente\Entities\Sinal;
-use Modules\VozDoCliente\Http\Controllers\SinalController;
 
 /**
  * Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Contrato do POST /voz-do-cliente/sinal
@@ -36,6 +37,24 @@ beforeEach(function () {
         ->and(Schema::hasColumn('voz_sinais', 'tipo'))->toBeTrue();
 
     $this->business = $this->seededTenant();
+});
+
+test('Tier 0 voz_sinais tem FK para business (RESTRICT) e para users (SET NULL) — ADR 0093', function () {
+    $porColuna = collect(Schema::getForeignKeys('voz_sinais'))
+        ->mapWithKeys(fn ($fk) => [implode(',', $fk['columns']) => $fk]);
+
+    expect($porColuna->get('business_id')['foreign_table'] ?? null)->toBe('business')
+        ->and(strtolower((string) ($porColuna->get('business_id')['on_delete'] ?? '')))->toBe('restrict')
+        ->and($porColuna->get('user_id')['foreign_table'] ?? null)->toBe('users')
+        ->and(strtolower((string) ($porColuna->get('user_id')['on_delete'] ?? '')))->toBe('set null')
+        ->and($porColuna->get('triado_por')['foreign_table'] ?? null)->toBe('users')
+        ->and(strtolower((string) ($porColuna->get('triado_por')['on_delete'] ?? '')))->toBe('set null');
+
+    // A FK morde: chamado de empresa inexistente é recusado pelo banco.
+    expect(fn () => DB::table('voz_sinais')->insert([
+        'business_id' => 2147483000, 'hash_origem' => str_repeat('f', 64), 'canal' => 'sistema',
+        'tipo' => 'problema', 'texto' => 'empresa que não existe', 'status' => 'pending',
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
 });
 
 function reclamarEntrar($teste, array $permissoes, $business = null)
@@ -71,14 +90,42 @@ test('UC-SHELL-05 o botão aparece para todo usuário logado, sem pacote nem per
 
     // Sem empresa não há a quem pertencer o chamado: o botão some.
     expect($middleware->vozDoClienteAtivo(0, $semNada))->toBeFalse();
+
+    // E é isso que a tela recebe: a prop `shell.voz_do_cliente` numa visita Inertia de verdade.
+    // Aqui o ModuleUtil volta a ser o real: outros atalhos do shell consultam o pacote na mesma visita.
+    $this->forgetMock(ModuleUtil::class);
+    $pagina = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $middleware->version(request()),
+        'X-Requested-With' => 'XMLHttpRequest',
+    ])->get('/home')->assertOk();
+    expect($pagina->json('props.shell.voz_do_cliente'))->toBeTrue();
+});
+
+test('UC-SHELL-05 erro ao decidir o botão esconde o botão e deixa rastro no log, sem nome da pessoa', function () {
+    $user = reclamarEntrar($this, []);
+    $middleware = app(HandleInertiaRequests::class);
+
+    Route::shouldReceive('has')->andThrow(new RuntimeException('falha simulada'));
+    Log::spy();
+
+    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $user))->toBeFalse();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(function ($mensagem, $contexto) use ($user) {
+        return str_contains($mensagem, 'Reclamar ou sugerir')
+            && $contexto['business_id'] === (int) $this->business->id
+            && $contexto['user_id'] === $user->getAuthIdentifier()
+            && $contexto['erro'] === RuntimeException::class
+            // Só ids e o tipo do erro: nenhum campo de nome, e-mail ou mensagem livre.
+            && array_keys($contexto) === ['business_id', 'user_id', 'erro', 'onde'];
+    });
 });
 
 test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio da sessão', function () {
     $user = reclamarEntrar($this, ['vozdocliente.reportar']);
 
-    $r = reclamarEnviar($this, ['business_id' => 99999])->assertCreated();
-    expect($r->json('msg'))->toBe(SinalController::MSG_RECEBIDO)
-        ->and($r->json('msg'))->toBe('Recebido. Obrigado — isso vai para a fila de melhorias.');
+    $r = reclamarEnviar($this, ['business_id' => 99])->assertCreated();
+    expect($r->json('msg'))->toBe("Recebido. É o chamado {$r->json('id')}. A resposta aparece aqui.");
 
     $linha = DB::table('voz_sinais')->where('id', $r->json('id'))->first();
     expect((int) $linha->business_id)->toBe((int) $this->business->id) // business do corpo ignorado
@@ -126,7 +173,11 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
     $outro = $this->seededSupportClientTenant();
     reclamarEntrar($this, ['vozdocliente.triar'], $outro);
 
-    expect(Sinal::query()->where('texto', 'relato da empresa de teste')->exists())->toBeFalse();
+    // Controle positivo: o relato da própria empresa 99 aparece para ela, no mesmo pedido.
+    reclamarEnviar($this, ['texto' => 'relato do cliente fictício'])->assertCreated();
+
+    expect(Sinal::query()->where('texto', 'relato da empresa de teste')->exists())->toBeFalse()
+        ->and(Sinal::query()->where('texto', 'relato do cliente fictício')->exists())->toBeTrue();
 
     $lista = $this->withHeaders([
         'X-Inertia' => 'true',
@@ -135,7 +186,8 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
     ])->get('/voz-do-cliente')->assertOk();
-    expect($lista->getContent())->not->toContain('relato da empresa de teste');
+    // Lê o JSON já decodificado: no corpo cru o acento vem como \u00ed e o controle positivo nunca casaria.
+    expect(array_column($lista->json('props.sinais.itens'), 'texto'))->toBe(['relato do cliente fictício']);
 });
 
 test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {
@@ -152,6 +204,37 @@ test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inv
     expect(DB::table('voz_sinais')->where('business_id', $this->business->id)->count())->toBe(1);
 });
 
+test('UC-VOZ-17 dois envios simultâneos do mesmo texto viram um chamado só, sem erro 500', function () {
+    reclamarEntrar($this, []);
+    $bizId = (int) $this->business->id;
+    $texto = 'A impressora parou no meio do pedido.';
+
+    // Simula a corrida: outro pedido grava o mesmo texto entre a consulta do dedup e o INSERT.
+    $rival = null;
+    Sinal::creating(function (Sinal $s) use (&$rival, $bizId, $texto) {
+        if ($rival !== null || (int) $s->business_id !== $bizId || $s->hash_origem !== Sinal::hashDe($bizId, $texto)) {
+            return;
+        }
+        $rival = DB::table('voz_sinais')->insertGetId([
+            'business_id' => $bizId,
+            'hash_origem' => Sinal::hashDe($bizId, $texto),
+            'canal'       => 'sistema',
+            'tipo'        => 'problema',
+            'texto'       => $texto,
+            'status'      => 'pending',
+        ]);
+    });
+
+    $r = reclamarEnviar($this, ['texto' => $texto])->assertOk(); // 200 = já existia; nunca 500
+    expect($rival)->not->toBeNull()
+        ->and((int) $r->json('id'))->toBe((int) $rival)
+        ->and(DB::table('voz_sinais')->where('business_id', $bizId)->where('texto', $texto)->count())->toBe(1);
+
+    // Controle: outro texto, sem rival, segue criando chamado novo (201).
+    reclamarEnviar($this, ['texto' => 'Outro relato, sem corrida.'])->assertCreated();
+    expect(DB::table('voz_sinais')->where('business_id', $bizId)->count())->toBe(2);
+});
+
 test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function () {
     reclamarEntrar($this, ['vozdocliente.reportar', 'vozdocliente.triar']);
     reclamarEnviar($this, ['tipo' => 'elogio', 'texto' => 'A agenda nova ficou ótima.', 'severidade' => null])->assertCreated();
@@ -162,7 +245,7 @@ test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function ()
         'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
-    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.data.0');
+    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.itens.0');
 
     expect($item['tela'])->toBe('Fisio · Ficha do paciente · Exames e receitas')
         ->and($item['tipo'])->toBe('elogio')
@@ -188,8 +271,9 @@ test('UC-VOZ-17 outro módulo abre chamado pelo contrato, na empresa certa, sem 
     // O mesmo texto em outra empresa é outro chamado.
     expect($abrir->abrir((int) $this->business->id, 'sistema', 'o boleto não chegou')->id)->not->toBe($chamado->id);
 
-    // A caixa da empresa da sessão não mostra o chamado do cliente.
-    expect(Sinal::query()->where('texto', '  O boleto não chegou  ')->exists())->toBeFalse();
+    // A caixa da empresa da sessão não mostra o chamado do cliente, mas mostra o dela (controle positivo).
+    expect(Sinal::query()->where('texto', '  O boleto não chegou  ')->exists())->toBeFalse()
+        ->and(Sinal::query()->where('texto', 'o boleto não chegou')->exists())->toBeTrue();
 
     // Canal, tipo e empresa inválidos são recusados.
     expect(fn () => $abrir->abrir((int) $cliente->id, 'telegram', 'texto qualquer'))->toThrow(InvalidArgumentException::class);

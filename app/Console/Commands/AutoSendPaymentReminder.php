@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Business;
 use App\Notifications\CustomerNotification;
 use App\NotificationTemplate;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Transaction;
 use App\Utils\NotificationUtil;
 use Illuminate\Console\Command;
@@ -12,6 +13,9 @@ use Notification;
 
 class AutoSendPaymentReminder extends Command
 {
+    /** Lembrete que a trava do envio automático barrou (activity_log da venda). */
+    private const BARRADO = 'payment_reminder_barrado';
+
     /**
      * The name and signature of the console command.
      *
@@ -88,7 +92,7 @@ class AutoSendPaymentReminder extends Command
                                     ->leftjoin('activity_log as a', function ($join) {
                                         $join->on('a.subject_id', '=', 'transactions.id')
                                             ->where('subject_type', \App\Transaction::class)
-                                            ->where('description', 'payment_reminder');
+                                            ->whereIn('description', ['payment_reminder', self::BARRADO]);
                                     })
                                     ->whereNull('a.id')
                                     ->with(['contact', 'payment_lines'])
@@ -108,8 +112,20 @@ class AutoSendPaymentReminder extends Command
                         $data['email_settings'] = $business->email_settings ?? [];
                         $data['sms_settings'] = $business->sms_settings ?? [];
 
+                        // Trava do envio automático ([W] 2026-12-23): barrado fica registrado na venda, para o
+                        // lembrete acumulado não sair todo de uma vez quando a trava for desligada.
+                        $destinos = array_filter([
+                            ! empty($data['auto_send']) ? (string) $sell->contact?->email : '',
+                            ! empty($data['auto_send_sms']) ? (string) $sell->contact?->mobile : '',
+                        ]);
+                        $barrado = $destinos !== []
+                            && ! app(TravaDeEnvioAoCliente::class)->permiteTodos($destinos, 'nucleo.lembrete_pagamento', (int) $sell->business_id);
+                        if ($barrado) {
+                            $this->notificationUtil->activityLog($sell, self::BARRADO, null, ['is_automatic' => true, 'motivo' => TravaDeEnvioAoCliente::MOTIVO], false, (int) $sell->business_id);
+                        }
+
                         //send email notification
-                        if (! empty($data['auto_send']) && ! empty($sell->contact->email)) {
+                        if (! empty($data['auto_send']) && ! empty($sell->contact->email) && ! $barrado) {
                             try {
                                 Notification::route('mail', [$sell->contact->email])
                                     ->notify(new CustomerNotification($data));
@@ -121,7 +137,7 @@ class AutoSendPaymentReminder extends Command
                         }
 
                         //send sms notification
-                        if (! empty($data['auto_send_sms']) && ! empty($sell->contact->mobile)) {
+                        if (! empty($data['auto_send_sms']) && ! empty($sell->contact->mobile) && ! $barrado) {
                             try {
                                 $this->notificationUtil->sendSms($data);
 

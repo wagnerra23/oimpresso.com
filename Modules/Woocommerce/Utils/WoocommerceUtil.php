@@ -964,6 +964,46 @@ class WoocommerceUtil extends Util
      */
     public function createNewSaleFromOrder($business_id, $user_id, $order, $business_data)
     {
+        // Idempotente (lote 0.4 da auditoria 2026-12-22): a loja reentrega o webhook, o cron
+        // `syncOrders` cruza com ele e o `order.restored` também cria. Sem esta guarda o mesmo
+        // pedido virava duas vendas e baixava o estoque duas vezes.
+        //
+        // A trava é a linha da empresa (`SELECT ... FOR UPDATE`): serializa as importações da
+        // mesma empresa até o commit, então duas entregas simultâneas não passam juntas pela busca.
+        //
+        // Sem id do pedido não há o que procurar nem o que gravar: com null o where vira
+        // whereNull e acharia uma venda comum da empresa (as que não vieram da loja).
+        $order_id = $order->id ?? null;
+        if (filter_var($order_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new WooCommerceError('Pedido da loja sem id: nada foi gravado.');
+        }
+
+        $nivel = DB::transactionLevel();
+        DB::beginTransaction();
+        try {
+            Business::query()->whereKey($business_id)->lockForUpdate()->first();
+
+            $ja_existe = Transaction::where('business_id', $business_id)
+                ->where('woocommerce_order_id', $order->id)
+                ->exists();
+
+            $resultado = $ja_existe ? true : $this->criarVendaDoPedido($business_id, $user_id, $order, $business_data);
+
+            DB::commit();
+
+            return $resultado;
+        } catch (\Throwable $e) {
+            DB::rollBack($nivel);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Cria a venda do pedido. Só createNewSaleFromOrder chama, já com a trava e a busca feitas.
+     */
+    private function criarVendaDoPedido($business_id, $user_id, $order, $business_data)
+    {
         $input = $this->formatOrderToSale($business_id, $user_id, $order);
 
         if (! empty($input['has_error'])) {

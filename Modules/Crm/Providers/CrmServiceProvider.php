@@ -228,8 +228,28 @@ class CrmServiceProvider extends ServiceProvider
         if ($env === 'live' && $is_installed) {
             $this->app->booted(function () {
                 $schedule = $this->app->make(Schedule::class);
-                $schedule->command('pos:sendScheduleNotification')->everyMinute();
-                $schedule->command('pos:createRecursiveFollowup')->daily();
+                // Auditoria Crm 2026-12-22, I-03 — mesmo padrão dos crons do app/Console/Kernel.php:
+                // withoutOverlapping com validade curta (o padrão é 24h: um processo morto travaria
+                // o lembrete por um dia) e onFailure no log. Sem onOneServer: um único host roda o
+                // schedule:run com APP_ENV=live, e o onOneServer depende do cache (file) e já foi
+                // via de pulo silencioso (ver o comentário do mcp:tasks:unassigned no Kernel).
+                // Heartbeat em banco para cron Laravel ainda não existe no projeto (decisão [W]).
+                $schedule->command('pos:sendScheduleNotification')
+                    ->everyMinute()
+                    ->withoutOverlapping(5)
+                    ->onFailure(function () {
+                        \Illuminate\Support\Facades\Log::channel('single')->error(
+                            'Schedule pos:sendScheduleNotification FALHOU — lembretes de acompanhamento do CRM podem não ter saído'
+                        );
+                    });
+                $schedule->command('pos:createRecursiveFollowup')
+                    ->daily()
+                    ->withoutOverlapping(60)
+                    ->onFailure(function () {
+                        \Illuminate\Support\Facades\Log::channel('single')->error(
+                            'Schedule pos:createRecursiveFollowup FALHOU — acompanhamentos recorrentes do CRM podem não ter sido criados'
+                        );
+                    });
                 if (config('crm.rfm.enabled', false)) {
                     $schedule->command('crm:rfm-calcular')->dailyAt('04:30')->withoutOverlapping();
                 }

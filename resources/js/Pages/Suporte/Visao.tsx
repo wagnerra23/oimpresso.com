@@ -10,7 +10,7 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Building2, Lock, LogIn, ShieldHalf } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 interface Empresa {
   id: number;
@@ -82,7 +82,7 @@ export default function Visao({ empresa, contagens, usuarios }: Props) {
   };
 
   return (
-    <AppShellV2 title="Suporte">
+    <>
       <Head title={`Suporte · ${empresa.name}`} />
 
       <Stack gap={5} className="mx-auto max-w-5xl p-6">
@@ -217,6 +217,9 @@ export default function Visao({ empresa, contagens, usuarios }: Props) {
           </p>
         </Inline>
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Visao.layout = (page: ReactNode) => <AppShellV2 title="Suporte">{page}</AppShellV2>;

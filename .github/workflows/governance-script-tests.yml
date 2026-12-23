@@ -11,6 +11,7 @@ name: Governance script tests (advisory)
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
   workflow_dispatch:
 
@@ -29,6 +30,8 @@ jobs:
   # da proteção é do [W]). Ver governance/required-checks-baseline.json, _meta.democoes.
 
   tests:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: governance script tests (advisory)
     runs-on: ubuntu-latest
     # `actions: read` so para o ultimo step: ele le da API quais steps DESTE job falharam.

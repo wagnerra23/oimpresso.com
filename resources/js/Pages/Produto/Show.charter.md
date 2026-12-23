@@ -29,7 +29,7 @@ Mostrar detalhe completo do produto com Hero KPIs + tabs (Resumo · Composição
 ## Goals
 
 - AppShellV2 + PageHeader (h1 nome + SKU mono + categoria small)
-- Hero KPIs strip 4 cards: Estoque · Custo · Preço varejo · Vendas no mês
+- KPIs no topo, em qualquer aba: Estoque (com o estoque mínimo) · Preço de venda · Preço de compra (2026-12-22, UC-PSHOW-10). "Vendas no mês" fica para quando houver pedido.
 - Tabs: Resumo (default) · Composição (se BOM) · Variações (se variable) · Preços (se price_groups) · Movimento (deferred) · Fiscal
 - `<Deferred>` em rackDetails e variations
 - Ações: "Editar" primary + "Histórico estoque" outline
@@ -77,7 +77,7 @@ it('Page Inertia existe em Pages/Produto/Show.tsx')              // ✅ Wave2Sho
 it('Page importa AppShellV2')                                     // ✅ Wave2ShowInertiaTest (string-match)
 it('Page declara interface ProdutoShowPageProps')                 // ✅ Wave2ShowInertiaTest (string-match)
 it('Controller cross-tenant retorna 404')                         // ✅ defesa REAL: ProdutoShowContratoTest (UC-PSHOW-02)
-it('Page tem Hero KPIs (Estoque/Custo/Preço/Vendas)')             // ⬜ SEM LASTRO — a tela tem 0 KPIs
+it('UC-PSHOW-10 · o topo mostra a soma dos saldos e a faixa…')     // ✅ produto-ficha.test.tsx (2026-12-22)
 ```
 
 <!-- Reconciliação factual 2026-07-26 (Fase 2.6): o bloco prometia 5 testes sem dizer quais
