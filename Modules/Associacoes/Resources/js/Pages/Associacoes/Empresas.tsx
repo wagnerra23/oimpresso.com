@@ -9,7 +9,7 @@
 // própria, vincula pelo número da empresa (suporte) ou desfaz o vínculo; criar a empresa é no dossiê.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
-import { type FormEvent } from 'react';
+import { type FormEvent, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -113,7 +113,7 @@ function LinhaFicha({ f, pedir }: { f: FichaEmpresa; pedir: (p: PedidoDeConfirma
 export default function EmpresasDasAssociacoes({ fichas }: Props) {
   const [pedir, dialogo] = useConfirmar();
   return (
-    <AppShellV2>
+    <>
       <div data-contract="cabecalho">
         <PageHeader title="Empresas das associações" subtitle="Cada associação tem a sua empresa; a plataforma vê só os números" />
       </div>
@@ -138,6 +138,9 @@ export default function EmpresasDasAssociacoes({ fichas }: Props) {
         </Card>
       </div>
       {dialogo}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+EmpresasDasAssociacoes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

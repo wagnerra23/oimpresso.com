@@ -4,7 +4,7 @@
 // Refs: ADR 0104 (MWART), ADR 0093 (multi-tenant — o endpoint já escopa business_id).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pencil, Search } from 'lucide-react';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import AbasVendas from '@/Pages/Sells/_components/AbasVendas';
@@ -212,7 +212,7 @@ export default function SalesOrderIndex({ salesOrderEnabled, filters, permission
   );
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Pedido de venda" />
       <div className="container mx-auto px-6 py-6 space-y-4">
         <div data-contract="cabecalho">
@@ -301,6 +301,9 @@ export default function SalesOrderIndex({ salesOrderEnabled, filters, permission
           </SheetFooter>
         </SheetContent>
       </Sheet>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+SalesOrderIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

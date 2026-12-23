@@ -153,12 +153,13 @@ it('as réplicas B, C, D e E dão a conta à mão do cenário (o "antes" de cada
 
     // B: tudo menos a linha do estorno, com deletado e cancelado: 100+200+300+400+500+600+700.
     // C: tira o deletado (SoftDeletes do whereHas), soma encargos do b2 (+12): 2.100 + 12.
-    // D venc.: título vencendo em março, sem cancelado/deletado: b1 b2 b4 b5 = 1.200 + 12.
-    // D pagto e E: baixa em março, sem cancelado/deletado: b1..b5 = 1.500 + 12.
+    // D venc.: título vencendo em março, sem cancelado/deletado/estornado: b1 b2 b5 = 800 + 12.
+    // D pagto: baixa em março, sem cancelado/deletado/estornado: b1 b2 b3 b5 = 1.100 + 12.
+    // E: a mesma, mas ainda com o b4 que foi estornado: 1.500 + 12.
     // Pagar: p1 80 (B, sem encargos) e 80 + 2 (C, D).
     expect($delta)->toBe([
         'B_receber' => ['valor' => 2800.0, 'qtd' => 7], 'C_receber' => ['valor' => 2112.0, 'qtd' => 6],
-        'Dv_receber' => ['valor' => 1212.0, 'qtd' => 4], 'Dp_receber' => ['valor' => 1512.0, 'qtd' => 5],
+        'Dv_receber' => ['valor' => 812.0, 'qtd' => 3], 'Dp_receber' => ['valor' => 1112.0, 'qtd' => 4],
         'B_pagar' => ['valor' => 80.0, 'qtd' => 1], 'C_pagar' => ['valor' => 82.0, 'qtd' => 1],
         'Dv_pagar' => ['valor' => 82.0, 'qtd' => 1], 'Dp_pagar' => ['valor' => 82.0, 'qtd' => 1],
         'E_receber' => ['valor' => 1512.0, 'qtd' => 5],
@@ -191,7 +192,7 @@ it('réplica D = os cartões da /financeiro/unificado, por vencimento e por data
             ->and((int) $kpis['recebido']['qtd'])->toBe($r["{$k}_receber"]['qtd'], "qtd recebido {$campo}")
             ->and((float) $kpis['pago']['valor'])->toEqualWithDelta($r["{$k}_pagar"]['valor'], 0.005, "pago {$campo}")
             ->and((int) $kpis['pago']['qtd'])->toBe($r["{$k}_pagar"]['qtd'], "qtd pago {$campo}")
-            ->and((float) $kpis['recebido']['valor'])->toBeGreaterThanOrEqual(1212.0);
+            ->and((float) $kpis['recebido']['valor'])->toBeGreaterThanOrEqual(812.0);
     }
 });
 

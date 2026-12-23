@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 211 arquivos em 16 papéis.
+**Total mapeado:** 212 arquivos em 16 papéis.
 
 ## Controllers — 16
 
@@ -35,11 +35,12 @@ module: PaymentGateway
 - [SicrediApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicrediApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 37
+## Services — 39
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
 - [CnabBoletoAdapter.php](../../../Modules/PaymentGateway/Services/Cnab/CnabBoletoAdapter.php)
+- [CnabRetornoLeitura.php](../../../Modules/PaymentGateway/Services/Cnab/CnabRetornoLeitura.php)
 - [AilosCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/AilosCnabDriver.php)
 - [BBCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/BBCnabDriver.php)
 - [BanrisulCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/BanrisulCnabDriver.php)
@@ -73,6 +74,7 @@ module: PaymentGateway
 - [SimuladorTefDriver.php](../../../Modules/PaymentGateway/Services/Tef/SimuladorTefDriver.php)
 - [TefService.php](../../../Modules/PaymentGateway/Services/Tef/TefService.php)
 - [CobrancaWebhookResolver.php](../../../Modules/PaymentGateway/Services/Webhook/CobrancaWebhookResolver.php)
+- [EnderecoWebhook.php](../../../Modules/PaymentGateway/Services/Webhook/EnderecoWebhook.php)
 - [WebhookEventId.php](../../../Modules/PaymentGateway/Services/Webhook/WebhookEventId.php)
 
 ## Models / Entities — 7
@@ -181,7 +183,7 @@ module: PaymentGateway
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 26
+## Demais arquivos (manifestos, docs, assets e misc) — 25
 
 - [CobrancaRecorrenteDriver.php](../../../Modules/PaymentGateway/Contracts/CobrancaRecorrenteDriver.php)
 - [PaymentDriverContract.php](../../../Modules/PaymentGateway/Contracts/PaymentDriverContract.php)
@@ -203,7 +205,6 @@ module: PaymentGateway
 - [WebhookSignatureInvalidException.php](../../../Modules/PaymentGateway/Exceptions/WebhookSignatureInvalidException.php)
 - [CobrancaQuery.php](../../../Modules/PaymentGateway/Repositories/CobrancaQuery.php)
 - [gateway-shared.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/gateway-shared.ts)
-- [useFocoNoDialogo.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/useFocoNoDialogo.ts)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt-BR/paymentgateway.php)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt/paymentgateway.php)
 - [composer.json](../../../Modules/PaymentGateway/composer.json)

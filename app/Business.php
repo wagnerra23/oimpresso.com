@@ -25,7 +25,12 @@ class Business extends Model
      *
      * @var array
      */
-    protected $hidden = ['woocommerce_api_settings'];
+    // Segredos do WooCommerce: o JSON da API e as 4 chaves HMAC dos webhooks não saem em toArray()/toJson()
+    // (ex.: Connector BusinessResource). Lote 1.3 da auditoria Woocommerce 2026-12-22.
+    protected $hidden = [
+        'woocommerce_api_settings',
+        'woocommerce_wh_oc_secret', 'woocommerce_wh_ou_secret', 'woocommerce_wh_od_secret', 'woocommerce_wh_or_secret',
+    ];
 
     /**
      * The attributes that should be cast to native types.

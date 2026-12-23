@@ -6,6 +6,7 @@ namespace Modules\Connector\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
  * D8.c Security Wave 10 — FormRequest extraido de Api\UserController::registerUser.
@@ -30,6 +31,29 @@ class RegisterUserRequest extends FormRequest
             'username' => ['unique:users'],
             'email' => ['required', 'unique:users'],
             'user_type' => ['required'],
+            'role' => ['exclude_unless:user_type,user', 'required', 'integer', $this->papelPermitido()],
         ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'role.required' => 'Informe o papel do usuário.',
+            'role.integer' => 'Papel inválido.',
+            'role.exists' => 'Papel não encontrado nesta empresa.',
+        ];
+    }
+
+    /**
+     * Tier 0 (ADR 0093): mesma regra da tela web (ManageUserController::recusarFuncaoDeFora) — papel da
+     * empresa de quem está autenticado, e o Admin só para quem já é Admin.
+     */
+    private function papelPermitido(): \Illuminate\Validation\Rules\Exists
+    {
+        $user = Auth::user();
+        $businessId = (int) $user?->business_id;
+        $regra = Rule::exists('roles', 'id')->where('business_id', $businessId);
+
+        return $user?->hasRole('Admin#'.$businessId) ? $regra : $regra->whereNot('name', 'Admin#'.$businessId);
     }
 }

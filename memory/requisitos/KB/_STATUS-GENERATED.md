@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 24 |
-| UC com teste que os cita | 22 |
+| UC declarados | 26 |
+| UC com teste que os cita | 25 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -59,7 +59,6 @@ authority: generated
 | UC | Tela | Status |
 |---|---|---|
 | UC-01 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-05 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-06 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-07 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-09 | Index.v2 | 🧪 aguarda veredito da lane |
@@ -79,9 +78,12 @@ authority: generated
 | UC-KBV2-07 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-08 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-09 | Index.v2 | 📝 sem_teste |
-| UC-KBV2-10 | Index.v2 | 📝 sem_teste |
+| UC-KBV2-10 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-11 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-12 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-13 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-14 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-15 | Index.v2 | 🧪 aguarda veredito da lane |
 
 ---
 

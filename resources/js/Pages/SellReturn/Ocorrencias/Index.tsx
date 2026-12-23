@@ -30,7 +30,7 @@
 // (SellReturn/PorCausa/Index, só leitura: período × causa, ocorrências e valor).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · RUNBOOK-devolucoes-ocorrencias · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -838,7 +838,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
     );
 
   return (
-    <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>
+    <>
       <Head title="Devoluções de venda" />
 
       <div data-contract="cabecalho">
@@ -941,6 +941,11 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
       </div>
 
       <Gaveta detalhe={detalhe} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciasIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>{page}</AppShellV2>
+);

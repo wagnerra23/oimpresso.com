@@ -50,6 +50,17 @@ window.KBFavStar = KBFavStar;
 function KBImageBlockEditor({ block, onChange }) {
   const fileRef = useRef(null);
   const [urlInput, setUrlInput] = useState(block.src || "");
+  const [imgErr, setImgErr] = useState(null);
+  const KB_IMG_MAX = 2 * 1024 * 1024; // 2 MB: vai em base64 pro localStorage do protótipo
+  const readImage = (file) => {
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type || "")) { setImgErr("Formato não aceito. Use PNG, JPG, WEBP ou GIF."); return; }
+    if (file.size > KB_IMG_MAX) { setImgErr("Imagem grande demais (" + (file.size / 1048576).toFixed(1).replace(".", ",") + " MB). O limite é 2 MB."); return; }
+    setImgErr(null);
+    const reader = new FileReader();
+    reader.onload = () => setSrc(reader.result);
+    reader.onerror = () => setImgErr("Não foi possível ler o arquivo. Tente de novo.");
+    reader.readAsDataURL(file);
+  };
 
   const setSrc = (src) => {
     onChange({ ...block, src });
@@ -59,9 +70,8 @@ function KBImageBlockEditor({ block, onChange }) {
   const onFile = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setSrc(reader.result);
-    reader.readAsDataURL(file);
+    readImage(file);
+    e.target.value = "";
   };
 
   const onPaste = (e) => {
@@ -72,9 +82,7 @@ function KBImageBlockEditor({ block, onChange }) {
         const file = it.getAsFile();
         if (file) {
           e.preventDefault();
-          const reader = new FileReader();
-          reader.onload = () => setSrc(reader.result);
-          reader.readAsDataURL(file);
+          readImage(file);
           return;
         }
       }
@@ -83,10 +91,11 @@ function KBImageBlockEditor({ block, onChange }) {
 
   return (
     <div className="kb-block-image" onPaste={onPaste}>
+      {imgErr && <p className="kb-block-image-err" role="alert">{imgErr}</p>}
       {block.src ? (
         <div className="kb-block-image-preview">
           <img src={block.src} alt={block.alt || ""}/>
-          <button className="kb-block-image-clear" onClick={() => setSrc("")} title="Remover imagem">×</button>
+          <button className="kb-block-image-clear" onClick={() => setSrc("")} title="Remover imagem" aria-label="Remover imagem">×</button>
         </div>
       ) : (
         <div className="kb-block-image-empty">
@@ -147,12 +156,16 @@ window.KBImageBlockView = KBImageBlockView;
 // IMPRIMIR SOP — modal de preview + impressão
 // ─────────────────────────────────────────────────────────────────
 function KBPrintSOP({ article, onClose }) {
+  // Cabeçalho do POP = identidade da empresa ativa (tenant), não a do ERP.
+  const empresa = window.__company || { name: "Sua empresa", initials: "SE" };
   const today = new Date().toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit", year:"numeric" });
 
   useEffect(() => {
     document.body.classList.add("kb-printing");
     return () => document.body.classList.remove("kb-printing");
   }, []);
+
+  const dlgRef = window.useKBDialog(onClose);
 
   const doPrint = () => {
     window.print();
@@ -161,13 +174,13 @@ function KBPrintSOP({ article, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-print-modal" role="dialog">
+      <div className="kb-modal kb-print-modal" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Imprimir procedimento">
         <header className="kb-modal-h kb-no-print">
           <div>
             <small>Imprimir SOP — modo balcão</small>
             <h3>Pré-visualização</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-print-body">
@@ -175,9 +188,9 @@ function KBPrintSOP({ article, onClose }) {
           <div className="kb-print-sheet">
             <header className="kb-print-head">
               <div className="kb-print-brand">
-                <div className="kb-print-logo">OI</div>
+                <div className="kb-print-logo">{empresa.initials}</div>
                 <div>
-                  <b>Oimpresso ERP</b>
+                  <b>{empresa.name}</b>
                   <small>Procedimento Operacional Padrão</small>
                 </div>
               </div>
@@ -227,7 +240,7 @@ function KBPrintSOP({ article, onClose }) {
 
             <footer className="kb-print-foot">
               <span>Impresso em {today}</span>
-              <span>Oimpresso ERP · Base de Conhecimento</span>
+              <span>{empresa.name} · Base de Conhecimento</span>
               <span>Página <span className="mono">1</span></span>
             </footer>
           </div>

@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 645 arquivos em 16 papéis.
+**Total mapeado:** 653 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -73,7 +73,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 197
+## Services — 201
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -171,6 +171,7 @@ module: Forja
 - [CobrancaVencidosFonte.php](../../../Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php)
 - [CompraAtrasadaFonte.php](../../../Modules/Forja/Services/Motor/Fontes/CompraAtrasadaFonte.php)
 - [ContaAPagarSemSaldoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/ContaAPagarSemSaldoFonte.php)
+- [DecisaoDePessoasFonte.php](../../../Modules/Forja/Services/Motor/Fontes/DecisaoDePessoasFonte.php)
 - [EmailSemRespostaFonte.php](../../../Modules/Forja/Services/Motor/Fontes/EmailSemRespostaFonte.php)
 - [EstoqueMinimoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/EstoqueMinimoFonte.php)
 - [ExtratoSemConciliarFonte.php](../../../Modules/Forja/Services/Motor/Fontes/ExtratoSemConciliarFonte.php)
@@ -178,7 +179,10 @@ module: Forja
 - [FonteDeTarefas.php](../../../Modules/Forja/Services/Motor/Fontes/FonteDeTarefas.php)
 - [FuroDeCaixaFonte.php](../../../Modules/Forja/Services/Motor/Fontes/FuroDeCaixaFonte.php)
 - [InstalacaoEmRiscoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/InstalacaoEmRiscoFonte.php)
+- [IntercorrenciaPendenteFonte.php](../../../Modules/Forja/Services/Motor/Fontes/IntercorrenciaPendenteFonte.php)
 - [LeSinalDoModuloDono.php](../../../Modules/Forja/Services/Motor/Fontes/LeSinalDoModuloDono.php)
+- [LicencaPendenteFonte.php](../../../Modules/Forja/Services/Motor/Fontes/LicencaPendenteFonte.php)
+- [MarcacaoForaDoLocalFonte.php](../../../Modules/Forja/Services/Motor/Fontes/MarcacaoForaDoLocalFonte.php)
 - [MargemOrcamentoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/MargemOrcamentoFonte.php)
 - [MargemProdutoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/MargemProdutoFonte.php)
 - [MensalidadeSemNfseFonte.php](../../../Modules/Forja/Services/Motor/Fontes/MensalidadeSemNfseFonte.php)
@@ -329,7 +333,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 88
+## Migrations (schema) — 89
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -419,6 +423,7 @@ module: Forja
 - [2026_12_17_100000_create_forja_motor_artefato_versoes_table.php](../../../Modules/Forja/Database/Migrations/2026_12_17_100000_create_forja_motor_artefato_versoes_table.php)
 - [2026_12_21_100000_create_forja_motor_responsaveis_table.php](../../../Modules/Forja/Database/Migrations/2026_12_21_100000_create_forja_motor_responsaveis_table.php)
 - [2026_12_21_110000_forja_motor_tarefa_com_o_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_21_110000_forja_motor_tarefa_com_o_dono.php)
+- [2026_12_22_120000_seed_chamados_mcp_jira_project.php](../../../Modules/Forja/Database/Migrations/2026_12_22_120000_seed_chamados_mcp_jira_project.php)
 
 ## Seeders — 2
 
@@ -542,11 +547,11 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 132
+## Testes (Pest) — 135
 
-- 77 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
+- 79 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
 - 45 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
-- 6 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
+- 7 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 2 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

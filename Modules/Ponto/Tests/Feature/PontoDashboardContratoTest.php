@@ -65,7 +65,7 @@ uses(PontoTestCase::class);
 
 const PAINEL_MARCADOR = 'SDD-PAINEL-CONTRATO';
 const PAINEL_PAGE = 'resources/js/Pages/Ponto/Dashboard/Index.tsx';
-const PAINEL_CONTRATO = 'governance/design/contracts/ponto-painel.contract.json';
+const PONTO_PAINEL_CONTRATO = 'governance/design/contracts/ponto-painel.contract.json';
 
 /** Guard de ambiente — schema do Ponto presente. Skip gracioso e VISÍVEL. */
 function painelPrecisaDe(array $tabelas): void
@@ -80,7 +80,7 @@ function painelPrecisaDe(array $tabelas): void
 /** O contrato de tela, decodificado. É a ÂNCORA dos casos de copy/ordem. */
 function painelContrato(): array
 {
-    $raw = file_get_contents(base_path(PAINEL_CONTRATO));
+    $raw = file_get_contents(base_path(PONTO_PAINEL_CONTRATO));
     test()->assertNotFalse($raw, 'Contrato de tela ausente — sem ele não há o que afirmar.');
 
     $json = json_decode($raw, true);

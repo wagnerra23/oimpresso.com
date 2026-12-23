@@ -7,7 +7,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { FileText, Plus, Eye, XCircle, Download } from 'lucide-react';
 
@@ -279,7 +279,7 @@ export default function NfseIndex({ notas, filters }: Props) {
   ];
 
   return (
-    <AppShellV2 title="NFSe">
+    <>
       <Head title="Notas Fiscais de Serviço" />
       <div className="p-6 space-y-5 max-w-6xl mx-auto">
         <PageHeader
@@ -380,6 +380,9 @@ export default function NfseIndex({ notas, filters }: Props) {
           </p>
         )}
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+NfseIndex.layout = (page: ReactNode) => <AppShellV2 title="NFSe">{page}</AppShellV2>;

@@ -20,7 +20,7 @@ import { Inline } from '@/Components/layout/inline';
 import { Stack } from '@/Components/layout/stack';
 import KpiCard from '@/Components/shared/KpiCard';
 import '../../../css/cowork-manufacturing-bundle.css';
-import DataTable from '@/Components/shared/DataTable';
+import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
 import StatusBadge from '@/Components/shared/StatusBadge';
 import FabricacaoAbas from './_components/FabricacaoAbas';
@@ -66,7 +66,12 @@ interface FiltersState {
 }
 
 interface Props {
+  /** As ordens da página atual (25 por página). */
   productions: Production[];
+  /** UC-OP-25: página atual, total de ordens no filtro e links do servidor. */
+  paginacao?: Omit<PaginatorShape<Production>, 'data'>;
+  /** UC-OP-25: soma do `final_total` de TODAS as ordens do filtro. Nulo = sem direito a custo. */
+  custo_da_lista?: number | null;
   /** Todas as ordens da empresa — contador da barra de abas e subtítulo. */
   summary: Summary;
   /** UC-OP-10: os mesmos 4 números, só das ordens no filtro de local + período. */
@@ -81,6 +86,7 @@ interface Props {
 }
 
 const ROUTE = '/manufacturing/production';
+const DADOS_DA_LISTA = ['productions', 'paginacao', 'custo_da_lista', 'summary', 'kpis', 'filters'];
 
 /**
  * Filtros serializados explicitamente em string|number|undefined (RequestPayload do Inertia não
@@ -101,7 +107,7 @@ function applyFilter(current: FiltersState, patch: Partial<FiltersState>) {
   router.get(ROUTE, next, {
     preserveState: true,
     preserveScroll: true,
-    only: ['productions', 'summary', 'kpis', 'filters'],
+    only: DADOS_DA_LISTA,
     replace: true,
   });
 }
@@ -125,8 +131,8 @@ function formatQuantity(value: number): string {
 /**
  * As 8 colunas do `MfgProducaoView` (`manufacturing-producao.jsx`), na anatomia do `DataGrid` do
  * DS (`shared/DataTable` `density="grid"`): data, referência e números em mono, números à
- * direita. Sem ordenação e sem paginação, como o protótipo (`pagination={false}`, nenhuma
- * coluna `sortable`): a lista vem do servidor por data desc.
+ * direita. Sem ordenação, como o protótipo (nenhuma coluna `sortable`): a lista vem do servidor
+ * por data desc, e a paginação só aparece quando há mais de uma página (UC-OP-25).
  */
 const COLUNAS: ColumnDef<Production, unknown>[] = [
   { id: 'data', accessorFn: (p) => p.transaction_date ?? '—', header: 'Data', meta: { mono: true } },
@@ -203,7 +209,7 @@ const COLUNAS: ColumnDef<Production, unknown>[] = [
   },
 ];
 
-function Index({ productions = [], summary, kpis, business_locations = {}, filters = {}, recipes_count, ordem_detalhe }: Props) {
+function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, business_locations = {}, filters = {}, recipes_count, ordem_detalhe }: Props) {
   const [start, setStart] = useState<string>(filters.start_date ?? '');
   const [end, setEnd] = useState<string>(filters.end_date ?? '');
   // Painel da ordem (UC-OP-07): o cabeçalho abre na hora com o que a linha já sabe; o detalhe
@@ -214,7 +220,11 @@ function Index({ productions = [], summary, kpis, business_locations = {}, filte
   const abrirOrdem = (p: Production) => {
     setAberta(p);
     setCarregando(true);
-    router.get(ROUTE, { ...queryDosFiltros(filters), ordem: p.id }, {
+    router.get(ROUTE, {
+      ...queryDosFiltros(filters),
+      page: paginacao && paginacao.current_page > 1 ? paginacao.current_page : undefined,
+      ordem: p.id,
+    }, {
       preserveState: true,
       preserveScroll: true,
       only: ['ordem_detalhe'],
@@ -234,8 +244,8 @@ function Index({ productions = [], summary, kpis, business_locations = {}, filte
   const locationEntries = Object.entries(business_locations);
   const hasLocations = locationEntries.length > 0;
 
-  // §4.5 — soma dos `final_total` das ordens LISTADAS (o mesmo conjunto que a tabela mostra).
-  const custoDoPeriodo = productions.reduce((s, p) => s + (p.final_total ?? 0), 0);
+  // §4.5 — o rodapé fala do filtro inteiro, não só da página à vista (UC-OP-25).
+  const totalDeOrdens = paginacao?.total ?? productions.length;
 
   // UC-OP-10 — o que os indicadores recortam: local, e o período só com as duas datas (mesma
   // regra do servidor). "Só finalizadas" não entra nos indicadores.
@@ -255,7 +265,7 @@ function Index({ productions = [], summary, kpis, business_locations = {}, filte
     router.get(ROUTE, {}, {
       preserveState: true,
       preserveScroll: true,
-      only: ['productions', 'summary', 'kpis', 'filters'],
+      only: DADOS_DA_LISTA,
       replace: true,
     });
   };
@@ -531,6 +541,8 @@ function Index({ productions = [], summary, kpis, business_locations = {}, filte
             showSearch={false}
             rowKey={(p) => p.id}
             onRowClick={abrirOrdem}
+            totalLabel="ordens"
+            pagination={paginacao && paginacao.last_page > 1 ? { ...paginacao, data: productions } : undefined}
           />
         )}
 
@@ -539,9 +551,14 @@ function Index({ productions = [], summary, kpis, business_locations = {}, filte
             da área da lista, como o `.mfg-foot` das irmãs (margem de 10px acima). */}
         {productions.length > 0 && (
           <p className="mt-2.5 pl-0.5 text-[11.5px] leading-[1.45] text-[var(--text-dim)] tabular-nums">
-            {productions.length} {productions.length === 1 ? 'ordem' : 'ordens'} · custo do período{' '}
-            <span className="font-medium text-foreground">{formatCurrency(custoDoPeriodo)}</span> ·
-            ordens finalizadas mostram o custo congelado na data
+            {totalDeOrdens} {totalDeOrdens === 1 ? 'ordem' : 'ordens'}
+            {custo_da_lista != null && (
+              <>
+                {' '}· custo do período{' '}
+                <span className="font-medium text-foreground">{formatCurrency(custo_da_lista)}</span> ·
+                ordens finalizadas mostram o custo congelado na data
+              </>
+            )}
           </p>
         )}
       </div>

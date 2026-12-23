@@ -232,6 +232,8 @@ test('U1-06 · UC-PAC-05 · a ficha única abre com as 6 abas, uma pessoa numa p
 });
 
 test('U1-08 · UC-INICIO-07 · todas as telas da associação cabem em 390 px, sem rolagem lateral, com toque de 44 px', async ({ page }) => {
+  // Percorre todas as telas esperando a rede parar: em máquina lenta do CI levou 27,4 s dos 30 s padrão.
+  test.setTimeout(120_000);
   await page.setViewportSize(CELULAR);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   for (const [nome, url] of telasDaAssociacao(fixture!)) {
@@ -243,6 +245,9 @@ test('U1-08 · UC-INICIO-07 · todas as telas da associação cabem em 390 px, s
 });
 
 test('U1-09 · UC-INICIO-08 · acessibilidade: axe sem violação séria, nos dois temas', async ({ page }) => {
+  // 6 telas × 2 temas com axe: medido no CI em 29,4 s, colado nos 30 s padrão. Estourava em PR sem relação
+  // com a associação (runs 51142822433 e 51169723427, 2026-12-22), sem violação nenhuma encontrada.
+  test.setTimeout(120_000);
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   const telas = telasDaAssociacao(fixture!).filter(([n]) => /inicio|associados|importar|ficha-dados|ficha-saude|ficha-autorizacoes/.test(n));

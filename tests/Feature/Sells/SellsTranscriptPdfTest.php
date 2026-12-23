@@ -162,7 +162,7 @@ it('Blade renderiza header brand + 4-grid + items table + assinaturas + footer',
         ->toContain('vd-tr-sigs')       // assinaturas
         ->toContain('vd-tr-sig-line')   // linha assinatura
         ->toContain('vd-tr-f')          // footer
-        ->toContain('Transcript de venda');
+        ->toContain('Resumo da venda');
 });
 
 it('Blade espelha status label paid/partial/due idêntico ao .tsx', function () {

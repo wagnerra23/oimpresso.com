@@ -298,3 +298,27 @@ it('UC-COBENV-10 · Tier 0: usuário da empresa vizinha recebe 404; sem a permis
     expect($this->chamadasWa)->toHaveCount(0)
         ->and(DB::table('fin_cobranca_envios')->where('cobranca_id', $id)->count())->toBe(0);
 });
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
+it('trava ligada · a cobrança emitida não vai por e-mail, fica registrada e não sai depois; a 2ª via pedida na tela sai', function () {
+    Event::fake([CobrancaEmitida::class]);
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    app(ReguaCobrancaConfig::class)->definir($this->bizA, false, aoEmitir: true);
+    $id = envioEmitir($this, envioContato($this->bizA, $this->ownerA, 'email'));
+
+    envioRodar($id, $this->bizA);
+
+    Mail::assertNothingSent();
+    expect(envioPorCanal($id)['email']->status)->toBe('nao_enviado')
+        ->and(envioPorCanal($id)['email']->motivo)->toBe('trava_de_envio')
+        ->and(DB::table('cobrancas')->where('id', $id)->value('status'))->toBe('emitida'); // a cobrança não cai
+
+    // Trava desligada: o evento repetido não solta o barrado.
+    config(['envio_cliente.trava_ligada' => false]);
+    envioRodar($id, $this->bizA);
+    Mail::assertNothingSent();
+
+    config(['envio_cliente.trava_ligada' => true]);
+    envioManual($this, $id, 'email')->assertOk()->assertJson(['enviado' => true]);
+    Mail::assertSent(CobrancaAoClienteMail::class, 1);
+});

@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-006, US-NFSE-010]
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
 ---
 

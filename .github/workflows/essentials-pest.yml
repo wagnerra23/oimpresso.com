@@ -56,6 +56,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Essentials · MySQL)
     runs-on: ubuntu-latest
 
@@ -132,6 +134,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-essentials-junit.xml \
+            Modules/Essentials/Tests/Feature/AtribuicaoSoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/AttendanceImportMultiTenantTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
@@ -142,6 +145,9 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/PayrollEscritaFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollSalarioFolhaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \

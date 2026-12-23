@@ -33,7 +33,7 @@ Visualização geográfica dos clientes com lista lateral pesquisável + mapa em
 ## Goals
 
 - Layout split: aside 1-col (lista de clientes pesquisável) + main 2-col (mapa)
-- Search input no aside filtra cliente por nome/cidade
+- Busca do aside por nome/cidade, feita no servidor; a lista traz 100 e diz quantos ficaram fora (UC-CMAP-03)
 - Click no item da lista seleciona e renderiza mapa com iframe OpenStreetMap embed (`bbox` + `marker`), mais link "Abrir no mapa completo"
 - Indicador visual MapPin colorido (azul = selecionado, emerald = tem posição, gray = sem posição)
 - Display de contatos sem position com badge "Sem posição" + edit suggestion

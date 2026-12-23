@@ -4,7 +4,7 @@ irmaos: CasosPorTela.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página substitui um artefato publicado à mão; o contrato prova que ela não envelhece e que não vaza pro dono de empresa.
 owner: wagner
-last_run: "2026-11-05"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-10-28 → 2026-10-29 (G-6): troca de componentes, não de comportamento.**

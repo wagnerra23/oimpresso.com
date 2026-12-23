@@ -35,8 +35,8 @@ Extrato financeiro detalhado do cliente com filtros de data/formato/local + tabe
 - Header: nome + doc + back-link pra Show
 - 3 KPI cards: total débitos, total créditos, saldo atual (vermelho se positivo = a receber)
 - Filtros: data inicial, data final, formato (padrão/resumido/detalhado), local
-- Tabela linhas: data, documento, descrição, débito (rose), crédito (emerald), saldo (preto)
-- Action buttons: PDF (abre nova aba), Excel (download)
+- Tabela linhas: data, documento, descrição, local, débito (rose), crédito (emerald), saldo (preto)
+- Action buttons: PDF (abre nova aba), Excel (planilha das linhas da tela), Enviar por e-mail
 - Multi-tenant: `business_id` global scope
 
 ## Non-Goals
@@ -49,7 +49,7 @@ Extrato financeiro detalhado do cliente com filtros de data/formato/local + tabe
 ## UX Targets
 
 - p95 first-paint < 1000ms para 100 lançamentos
-- Filtros aplicam via full-page reload (preserva URL deep-link)
+- Filtros buscam só o extrato e guardam os valores no endereço (UC-CLED-09)
 - PDF gera < 3s para 100 linhas
 
 ## Automation Anti-hooks

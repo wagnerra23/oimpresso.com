@@ -290,44 +290,49 @@ class CmsController extends Controller
             return $notAllowedInDemo;
         }
 
-        if ($request->ajax()) {
-            try {
-                // SubmitContactFormRequest ja validou + sanitizou (trim/honeypot)
-                $lead_details = $request->validated();
-                unset($lead_details['_gotcha']);
+        try {
+            // SubmitContactFormRequest ja validou + sanitizou (trim/honeypot)
+            $lead_details = $request->validated();
+            unset($lead_details['_gotcha']);
 
-                $recipient = CmsSiteDetail::getValue('notifiable_email');
+            $recipient = CmsSiteDetail::getValue('notifiable_email');
 
-                // D9.a OTel — instrumenta dispatch de notificação de lead (HTTP externo: mail).
-                if (! empty($recipient) && ! empty($lead_details['message'])) {
-                    OtelHelper::spanBiz('cms.lead.notify', function () use ($recipient, $lead_details) {
-                        Notification::route('mail', $recipient)
-                            ->notify(new NewLeadGeneratedNotification($lead_details));
-                    }, ['has_recipient' => true]);
-                }
-
-                // D7.a LGPD â€” log com PII redactada (CPF/CNPJ/email/telefone)
-                // antes de gravar trace de lead capturado (skill multi-tenant + ADR 0094 Â§4).
-                \Log::info('[cms.lead.captured] novo lead via formulÃ¡rio pÃºblico', [
-                    'lead' => $piiRedactor->redactArray($lead_details),
-                ]);
-
-                $output = [
-                    'success' => true,
-                    'msg' => __('cms::lang.we_will_contact_soon'),
-                ];
-            } catch (Exception $e) {
-                // PII redaction defensiva â€” exception pode carregar payload com email/telefone.
-                \Log::emergency('[cms.lead.error] '.$piiRedactor->redact(
-                    'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage()
-                ));
-                $output = [
-                    'success' => false,
-                    'msg' => __('messages.something_went_wrong'),
-                ];
+            // D9.a OTel — instrumenta dispatch de notificação de lead (HTTP externo: mail).
+            if (! empty($recipient) && ! empty($lead_details['message'])) {
+                OtelHelper::spanBiz('cms.lead.notify', function () use ($recipient, $lead_details) {
+                    Notification::route('mail', $recipient)
+                        ->notify(new NewLeadGeneratedNotification($lead_details));
+                }, ['has_recipient' => true]);
             }
 
+            // D7.a LGPD â€” log com PII redactada (CPF/CNPJ/email/telefone)
+            // antes de gravar trace de lead capturado (skill multi-tenant + ADR 0094 Â§4).
+            \Log::info('[cms.lead.captured] novo lead via formulÃ¡rio pÃºblico', [
+                'lead' => $piiRedactor->redactArray($lead_details),
+            ]);
+
+            $output = [
+                'success' => true,
+                'msg' => __('cms::lang.we_will_contact_soon'),
+            ];
+        } catch (\Throwable $e) { // `Exception` sem barra aqui é classe do namespace do módulo: nunca casava
+            // PII redaction defensiva â€” exception pode carregar payload com email/telefone.
+            \Log::emergency('[cms.lead.error] '.$piiRedactor->redact(
+                'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage()
+            ));
+            $output = [
+                'success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
             return $output;
         }
+
+        // Navegador sem JavaScript: volta para a página com a mensagem; se falhou, devolve o que foi digitado.
+        $volta = redirect()->route('cms.contact.us')->with('status', $output);
+
+        return $output['success'] ? $volta : $volta->withInput($request->except(['_token', '_gotcha']));
     }
 }
