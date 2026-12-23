@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CMAP-01, UC-CMAP-02 (Map.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-CMAP-01, UC-CMAP-02, UC-CMAP-03 (Map.casos.md) - G-2 rastreabilidade caso-teste.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +61,8 @@ test('UC-CMAP-01 · GET /contacts/map renderiza Inertia Cliente/Map com contacts
 test('UC-CMAP-02 · Tier 0 — o mapa não lista cliente de outro business', function () {
     $otherBusiness = $this->seededSupportClientTenant(); // adversário fictício 99 (ADR 0358), nunca biz=4
 
-    $meuName = 'Cliente Proprio Map '.uniqid();
+    $marca = 'Map '.uniqid();
+    $meuName = 'Cliente Proprio '.$marca;
     DB::table('contacts')->insert([
         'business_id' => $this->business->id,
         // created_by é FK para users: sem ele o INSERT cai (1452).
@@ -73,7 +74,7 @@ test('UC-CMAP-02 · Tier 0 — o mapa não lista cliente de outro business', fun
         'updated_at' => now(),
     ]);
 
-    $otherName = 'Cliente Estrangeiro Map '.uniqid();
+    $otherName = 'Cliente Estrangeiro '.$marca;
     DB::table('contacts')->insert([
         'business_id' => $otherBusiness->id,
         // created_by é FK para users: um usuário DAQUELA empresa (o insert nunca tinha rodado).
@@ -86,7 +87,8 @@ test('UC-CMAP-02 · Tier 0 — o mapa não lista cliente de outro business', fun
     ]);
 
     $response = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
-        ->get('/contacts/map');
+        // A lista vem cortada em 100: busca pelo pedaço comum aos dois nomes.
+        ->get('/contacts/map?q='.urlencode($marca));
 
     $response->assertStatus(200);
     $page = json_decode($response->getContent(), true);
@@ -96,4 +98,27 @@ test('UC-CMAP-02 · Tier 0 — o mapa não lista cliente de outro business', fun
     // passaria pelo not->toContain abaixo sem medir isolamento nenhum.
     expect($names)->toContain($meuName);
     expect($names)->not->toContain($otherName); // global scope biz esconde o estrangeiro
+});
+
+test('UC-CMAP-03 · a lista vem cortada em 100, quem tem posição primeiro, e a busca acha quem ficou fora', function () {
+    $marca = 'Lote'.uniqid();
+    $linha = fn (string $nome, ?string $posicao = null) => [
+        'business_id' => $this->business->id, 'created_by' => $this->user->id, 'type' => 'customer', 'name' => $nome,
+        'mobile' => '', 'position' => $posicao, 'contact_status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+    ];
+    DB::table('contacts')->insert([
+        ...array_map(fn (int $i) => $linha(sprintf('%s A%03d', $marca, $i)), range(1, 104)),
+        $linha("{$marca} Z100%", '-27.5, -48.5'),
+    ]);
+    $abrir = fn (string $q) => json_decode($this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
+        ->get('/contacts/map?q='.urlencode($q))->assertStatus(200)->getContent(), true)['props'];
+
+    $lote = $abrir($marca);
+    expect($lote['all_contacts'])->toHaveCount(100);
+    expect($lote['totais']['encontrados'])->toBe(105);
+    expect($lote['all_contacts'][0]['name'])->toBe("{$marca} Z100%");
+
+    // A104 ficou fora dos 100; e o % digitado é texto, não curinga.
+    expect(array_column($abrir("{$marca} A104")['all_contacts'], 'name'))->toBe(["{$marca} A104"]);
+    expect($abrir("{$marca} %04")['all_contacts'])->toBe([]);
 });

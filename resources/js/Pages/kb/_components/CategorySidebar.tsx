@@ -194,7 +194,10 @@ export default function CategorySidebar({
         </h2>
         <ul className="space-y-px list-none m-0 p-0">
           {renderCat(null)}
-          {categories.map((c) => renderCat(c))}
+          {/* NOVO-B (charter §6): categoria sem documento para a empresa ativa não aparece. */}
+          {categories
+            .filter((c) => (countByCat[c.slug] ?? 0) > 0)
+            .map((c) => renderCat(c))}
         </ul>
       </section>
 

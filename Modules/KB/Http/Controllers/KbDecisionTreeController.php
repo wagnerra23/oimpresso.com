@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Modules\KB\Entities\KbDecisionTree;
 use Modules\KB\Entities\KbDecisionTreeStep;
 use Modules\KB\Http\Requests\StoreDecisionTreeRequest;
+use Modules\KB\Http\Requests\KbTenantRules;
 
 /**
  * KbDecisionTreeController — troubleshooters (Q→Sim/Não→Q'/Fix).
@@ -149,10 +150,10 @@ class KbDecisionTreeController extends Controller
             'steps.*.question'          => 'required_with:steps|string|max:500',
             'steps.*.yes_next_position' => 'nullable|integer|min:1',
             'steps.*.yes_fix'           => 'nullable|string',
-            'steps.*.yes_fix_node_id'   => 'nullable|integer|exists:kb_nodes,id',
+            'steps.*.yes_fix_node_id'   => ['nullable', 'integer', KbTenantRules::exists('kb_nodes')],
             'steps.*.no_next_position'  => 'nullable|integer|min:1',
             'steps.*.no_fix'            => 'nullable|string',
-            'steps.*.no_fix_node_id'    => 'nullable|integer|exists:kb_nodes,id',
+            'steps.*.no_fix_node_id'    => ['nullable', 'integer', KbTenantRules::exists('kb_nodes')],
         ]);
 
         DB::transaction(function () use ($tree, $data) {
