@@ -323,7 +323,10 @@ def emit_insert_sql(data: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True, help="Alias Firebird HKCU (ex MartinhoServidor)")
+    parser.add_argument("--alias", default="-", help="Alias Firebird HKCU (ex MartinhoServidor); dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias (ex.: servidor:D:\\...\\BANCO.FDB)")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só as vendas desta CODEMPRESA do Delphi (banco com mais de uma empresa)")
     parser.add_argument("--target-business", type=int, required=True, help="business_id alvo")
     parser.add_argument(
         "--target",
@@ -358,11 +361,15 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm explícito (segurança)", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"== Importer Vendas v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird       : {args.alias}")
     print(f"  business_id alvo     : {args.target_business}")
     print(f"  Target MySQL         : {args.target}")
+    if args.codempresa is not None:
+        print(f"  CODEMPRESA Delphi    : {args.codempresa}")
     if args.start_date or args.end_date:
         print(f"  Filtro DT_EMISSAO    : [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
     if args.limit:
@@ -424,7 +431,7 @@ def main() -> int:
             print("[delta] checkpoint inexistente — FULL SYNC (próxima rodada será delta)")
 
     print("\n[Firebird] Conectando...")
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
         # Adapter: cols presentes nesta versão
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CANONICAS if c not in cols_existentes_venda]
@@ -511,6 +518,9 @@ def main() -> int:
         if args.end_date:
             where_parts.append("P.DT_EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            where_parts.append("P.CODEMPRESA = ?")
+            params.append(args.codempresa)
         if delta_active and delta_since is not None:
             where_parts.append("P.DT_ALTERACAO > ?")
             params.append(sc.format_firebird_timestamp(delta_since))

@@ -492,6 +492,9 @@ def main() -> int:
     p.add_argument("--selftest", action="store_true")
     p.add_argument("--alias", help="alias do Delphi no registry (HKCU)")
     p.add_argument("--firebird-path", help="caminho do banco, quando a máquina não tem o alias")
+    p.add_argument("--codempresa", type=int, default=None,
+                   help="só os contatos desta CODEMPRESA do Delphi, mais os que as vendas e os títulos dela "
+                        "usam (banco com mais de uma empresa)")
     p.add_argument("--target-business", type=int)
     p.add_argument("--so-mensalistas", action="store_true",
                    help="só quem paga mensalidade: UNIÃO de quem tem o papel Mensalista no Delphi "
@@ -539,6 +542,11 @@ def main() -> int:
             print("[ERRO] PESSOAS sem a coluna CODIGO — versão de banco desconhecida", file=sys.stderr)
             return 4
         sel = ", ".join(f"P.{c}" if c in presentes else f"CAST(NULL AS VARCHAR(1)) AS {c}" for c in COLS_PESSOAS)
+        if args.codempresa is not None:
+            if "CODEMPRESA" not in presentes:
+                print("[ERRO] --codempresa: PESSOAS não tem a coluna CODEMPRESA nesta versão", file=sys.stderr)
+                return 4
+            sel += ", P.CODEMPRESA"
 
         cidade_join, cidade_sel = "", "CAST(NULL AS VARCHAR(1)) AS CIDADE_NOME"
         try:
@@ -557,6 +565,13 @@ def main() -> int:
             linhas.append(dict(zip(nomes, t)))
         cur.close()
 
+        documentos_empresa: set[str] = set()
+        if args.codempresa is not None:
+            from lib.codempresa import documentos_da_empresa
+            documentos_empresa = documentos_da_empresa(fb, args.codempresa)
+            print(f"  CODEMPRESA Delphi: {args.codempresa} · {len(documentos_empresa)} documentos usados "
+                  "pelas vendas e títulos dela")
+
         if args.so_mensalistas:
             marcas = _marcas_titulo_mensalidade(fb, date.today())
             for row in linhas:
@@ -573,6 +588,13 @@ def main() -> int:
     vistos = set()
     for row in linhas:
         stats["pessoas_lidas"] += 1
+        if args.codempresa is not None:
+            from lib.codempresa import contato_da_empresa
+            motivo = contato_da_empresa(row, args.codempresa, documentos_empresa)
+            if motivo is None:
+                stats["skip:outra_empresa" if row.get("CODEMPRESA") is not None else "skip:sem_empresa"] += 1
+                continue
+            stats[f"empresa:{motivo}"] += 1
         tp = papel(row, args.so_mensalistas)
         if tp.startswith("skip:"):
             stats[tp] += 1

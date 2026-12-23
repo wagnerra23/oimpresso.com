@@ -123,6 +123,7 @@ def rodar(script: str, delphi: Banco, oimpresso: Banco, *args: str) -> tuple[int
 
     leitor = types.ModuleType("lib.firebird_reader")
     leitor.firebird_connect = firebird_connect
+    leitor.query = lambda *_a, **_k: []  # o import-vendas importa, mas o main() não usa
     cursores = types.ModuleType("pymysql.cursors")
     cursores.DictCursor = object
     pymysql = types.ModuleType("pymysql")

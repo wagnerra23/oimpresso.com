@@ -1432,7 +1432,7 @@ def map_baixa(
     }
 
 
-def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_date) -> dict:
+def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_date, codempresa=None) -> dict:
     """Segundo caminho da conferência: COUNT/SUM feitos pelo Firebird, não pelas linhas montadas.
 
     Agrupa no banco por (documento, pessoa, tipo, status, mês de vencimento) e só depois filtra em
@@ -1450,6 +1450,9 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     if end_date:
         filtros.append("EMISSAO <= ?")
         params.append(end_date + " 23:59:59")
+    if codempresa is not None:
+        filtros.append("TRIM(CODEMPRESA) = ?")
+        params.append(str(codempresa))
     sql = (
         "SELECT TRIM(DOCUMENTO), PESSOA_RESPONSAVEL_CODIGO, TRIM(TIPO), UPPER(TRIM(STATUS)), "
         "CAST(VENCTO AS DATE), COUNT(*), SUM(VALOR) FROM FINANCEIRO WHERE " + " AND ".join(filtros) +
@@ -1788,10 +1791,10 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
     if args.gravar_separacao or args.ensaio:
         liberado = meio_perda_liberado(con)
         if len(empresas_delphi) > 1:
-            # A leitura não filtra CODEMPRESA: com mais de uma, títulos de outra empresa do
+            # Sem --codempresa a leitura não filtra: com mais de uma, títulos de outra empresa do
             # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
             recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
-                      "a separação só roda com uma empresa")
+                      "a separação só roda com uma empresa; escolha qual com --codempresa")
         elif args.gravar_separacao and args.plano_aprovado != impressao:
             recusa = (f"o plano de agora (impressão {impressao}) não é o aprovado ({args.plano_aprovado}): "
                       "rode a simulação de novo e leve a tabela nova ao [W]")
@@ -1876,6 +1879,9 @@ def main() -> int:
                              "--so-mensalidade o padrão é o último dia do mês atual (decisão [W] "
                              "2026-12-18: daí em diante a Recorrência cobra)")
     parser.add_argument("--path-override", help="Caminho Firebird host:alias (ex.: servidor-crm:banco)")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só os títulos desta CODEMPRESA do Delphi (banco com mais de uma empresa); "
+                             "com ela a --separar-colisao roda num banco de várias empresas")
     parser.add_argument("--so-chave", action="store_true",
                         help="Só migra a chave da carga antiga (legacy_id CODIGO -> PK e a idempotency_key "
                              "da baixa) quando o CODIGO é único. Não insere, não atualiza valor, status "
@@ -2056,6 +2062,10 @@ def main() -> int:
         if args.end_date:
             where_parts.append("EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            # FINANCEIRO.CODEMPRESA é texto ('1'); a mesma condição vale para a leitura da separação.
+            where_parts.append("TRIM(CODEMPRESA) = ?")
+            params.append(str(args.codempresa))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         # SELECT adaptado
@@ -2103,13 +2113,17 @@ def main() -> int:
             # Ex-cliente e não-mensalidade saem no filtro do laço, por estas chaves.
             chaves_mens = {c for c in chaves_mens if c[1] in pessoas_carga}
             agregado_fb = _agregado_mensalidade_firebird(
-                fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date)
+                fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date, args.codempresa)
 
         # CODIGO repetido entre as linhas que entram, na tabela INTEIRA (sem o filtro de data desta
         # carga): o título antigo com legacy_id = CODIGO pode ter vindo de qualquer uma delas.
         rcols = [c for c in ("CODIGO", "ATIVO", "VALOR", "STATUS") if c in cols_existentes]
         rcur = fb_con.cursor()
-        rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO")
+        if args.codempresa is not None:
+            rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO WHERE TRIM(CODEMPRESA) = ?",
+                         (str(args.codempresa),))
+        else:
+            rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO")
         codigos_repetidos = codigos_repetidos_na_carga(dict(zip(rcols, r)) for r in rcur.fetchall())
         rcur.close()
         print(f"[Chave] {len(codigos_repetidos)} CODIGO repetidos entre as linhas que entram "
