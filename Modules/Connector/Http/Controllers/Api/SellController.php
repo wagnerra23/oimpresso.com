@@ -1573,6 +1573,7 @@ class SellController extends ApiController
         $payments = [];
         if (! empty($data['payments'])) {
             foreach ($data['payments'] as $payment_data) {
+                $this->exigirDaEmpresa((int) $business_id, 'accounts', $payment_data['account_id'] ?? null, 'payments.account_id');
                 $transaction_payment = null;
                 if (! empty($payment_data['payment_id'])) {
                     // Só pagamento desta venda, que já foi carregada pela empresa do usuário (Tier 0, ADR 0093).

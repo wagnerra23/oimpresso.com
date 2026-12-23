@@ -274,10 +274,10 @@ it('UC-FORJA-05 · rota de aba da Forja é GET-only (o shell não escreve estado
 // meses apontando pra uma rota que nunca existiu (#4887). Testar o config contra
 // ele mesmo é que seria tautologia (§5 proibicoes.md, 2026-06-05).
 
-it('UC-FORJA-02 · o topnav do hub tem as abas de Chamados que moram sob /forja', function () {
+it('UC-FORJA-02 · o topnav do hub tem as abas da Equipe', function () {
     // ADR 0507. Mudou a lista? Atualize Cockpit.casos.md junto e confira o UC-FORJA-14.
     expect(array_column(config('core_topnavs.Forja.items'), 'href'))->toBe([
-        '/forja/aprovacoes', '/forja/trabalho', '/forja/changelog', '/forja/roadmap-gantt', '/forja/saude',
+        '/forja/trabalho', '/forja/trabalho?visao=quadro', '/forja/roadmap-gantt', '/forja/changelog',
     ]);
 });
 
@@ -286,7 +286,7 @@ it('UC-FORJA-02 · o topnav do hub tem as abas de Chamados que moram sob /forja'
 // -------------------------------------------------------------------------
 //
 // Cruza `config/core_topnavs.php` (a navegação declarada da Forja) contra as abas que a
-// tela mostra: os `ghosts` do item Chamados, que o ForjaHub lê do menu (ADR 0507). São
+// tela mostra: os `ghosts` do item Equipe, que o ForjaHub lê do menu (ADR 0507). São
 // arquivos distintos, mantidos à mão.
 //
 // Existe por causa de um defeito REAL: em 2026-08-06 o Roadmap (Gantt) foi registrado só
@@ -296,7 +296,7 @@ it('UC-FORJA-02 · o topnav do hub tem as abas de Chamados que moram sob /forja'
 // que importa aqui é o conjunto e a ordem dos destinos. Quem prova o que cada papel
 // recebe de verdade é o ForjaSidebarEntradaContratoTest (UC-FORJA-03), pelo `shell.menu`.
 
-it('UC-FORJA-14 · config da Forja e abas de Chamados listam os MESMOS destinos da Forja, na mesma ordem', function () {
+it('UC-FORJA-14 · config da Forja e abas da Equipe listam os MESMOS destinos da Forja, na mesma ordem', function () {
     $doConfig = array_values(array_map(
         static fn (array $i): string => (string) ($i['href'] ?? ''),
         config('core_topnavs.Forja.items') ?? []
@@ -312,7 +312,7 @@ it('UC-FORJA-14 · config da Forja e abas de Chamados listam os MESMOS destinos 
     expect($dasAbas)->toBe($doConfig,
         "A navegação declarada da Forja e as abas que a tela mostra divergiram.\n".
         '  config/core_topnavs.php: '.implode(' · ', $doConfig)."\n".
-        '  abas de Chamados:        '.implode(' · ', $dasAbas)."\n".
+        '  abas da Equipe:          '.implode(' · ', $dasAbas)."\n".
         'Adicionou/removeu/reordenou item? Faça nos DOIS.'
     );
 });
@@ -329,14 +329,14 @@ it('UC-FORJA-20 · /forja leva à Entrada de Chamados quem a abre', function () 
     $this->actingAs(User::findOrFail($user->id))->get('/forja')->assertRedirect(route('voz-do-cliente.index'));
 });
 
-it('UC-FORJA-20 · quem é do time e não lê os chamados de clientes cai em Aprovar, não num 403', function () {
+it('UC-FORJA-20 · quem é do time e não lê os chamados de clientes cai na Equipe, não num 403', function () {
     $user = test()->usuarioComPermissoes([FORJA_PERMISSION], forjaSmokeTenant());
     $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
     $user = User::findOrFail($user->id);
 
     // Premissa: sem a permissão, a Entrada recusa.
     $this->actingAs($user)->get(route('voz-do-cliente.index'))->assertStatus(403);
-    $this->actingAs($user)->get('/forja')->assertRedirect(route('forja.aprovacoes.index'));
+    $this->actingAs($user)->get('/forja')->assertRedirect(route('forja.trabalho'));
 });
 
 it('UC-FORJA-20 · /forja segue fechada para quem não tem a permissão', function () {

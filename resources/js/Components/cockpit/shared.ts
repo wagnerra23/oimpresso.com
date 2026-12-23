@@ -348,6 +348,12 @@ const enderecosDe = (i: ShellMenuItem): string[] =>
 /** Linha única do sidebar para um conjunto de telas: leva à primeira e fica marcada em todas. */
 const linhaUnica = (label: string, rotas: string[]): ShellMenuItem => ({ label, href: rotas[0], group: 'plataforma', rotas });
 
+/** Equipe também é uma linha só (ADR 0507): as seções são abas na tela. As duas telas sem aba a mantêm marcada. */
+const semSubmenu = (i: ShellMenuItem): ShellMenuItem =>
+  i.group === 'plataforma' && i.label === 'Equipe'
+    ? { ...i, ghosts: undefined, rotas: [...(i.ghosts ?? []).map((g) => g.href), '/forja/triagem', '/forja/aprovacoes'] }
+    : i;
+
 /**
  * [W] 2026-12-22: PLATAFORMA com 8 itens e sem submenu. O item "Super Admin" some e as telas dele
  * viram um item por ÁREA (`ghosts[].area`, declarada no DataController do Superadmin): Visão geral,
@@ -363,6 +369,7 @@ export function abrirSuperadmin(menu: ShellMenuItem[]): {
   menu: ShellMenuItem[];
   avulsos: ShellMenuItem[];
 } {
+  menu = menu.map(semSubmenu);
   const pai = menu.find((i) => /^super\s?admin$/i.test(i.label.trim()));
   const admin = menu.filter((i) => isSuperadminMenu(i.label));
   if (!pai) return { menu, avulsos: admin };

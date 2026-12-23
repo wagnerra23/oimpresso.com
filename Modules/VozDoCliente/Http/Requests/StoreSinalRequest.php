@@ -16,6 +16,8 @@ class StoreSinalRequest extends FormRequest
     /** Tipos aceitos no botão "Reclamar ou sugerir". */
     public const TIPOS = ['problema', 'sugestao', 'elogio'];
 
+    public const MAX_FOTOS = 3;
+
     public function rules(): array
     {
         return [
@@ -29,6 +31,11 @@ class StoreSinalRequest extends FormRequest
             'tipo'       => ['nullable', 'string', 'in:' . implode(',', self::TIPOS)],
             // `data-screen-label` da tela — também vem do front, não digitado.
             'tela'       => ['nullable', 'string', 'max:120'],
+            // Nome do módulo no menu — também vem do front.
+            'modulo'     => ['nullable', 'string', 'max:40'],
+            'documento'  => ['nullable', 'string', 'max:40'],
+            'fotos'      => ['nullable', 'array', 'max:' . self::MAX_FOTOS],
+            'fotos.*'    => ['file', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:5120'],
         ];
     }
 
@@ -39,6 +46,11 @@ class StoreSinalRequest extends FormRequest
             'texto.min'        => 'Conte um pouco mais — com poucas palavras não dá pra investigar.',
             'texto.max'        => 'Relato muito longo. Resuma em até 2000 caracteres.',
             'severidade.between' => 'A severidade vai de 0 (incômodo) a 4 (impede trabalhar).',
+            'fotos.max'        => 'São no máximo ' . self::MAX_FOTOS . ' fotos.',
+            'fotos.*.max'      => 'A foto passa de 5 MB. Escolha uma menor.',
+            'fotos.*.uploaded' => 'A foto não chegou inteira. Tente de novo ou escolha uma menor.',
+            'fotos.*.mimetypes' => 'Só dá para anexar foto ou imagem da tela.',
+            'documento.max'    => 'O número do pedido, OS ou nota tem no máximo 40 letras.',
             'tipo.in'          => 'Escolha Problema, Sugestão ou Elogio.',
         ];
     }
