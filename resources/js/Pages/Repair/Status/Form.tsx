@@ -10,6 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Grid, Inline } from '@/Components/layout';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -119,7 +120,7 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
           )
         }
         actions={
-          <div className="flex gap-2">
+          <Inline gap={2}>
             <Button type="button" variant="outline" size="sm" asChild>
               <Link href="/repair/status">Cancelar</Link>
             </Button>
@@ -127,7 +128,7 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
               <Icon name="save" className="mr-1 h-4 w-4" />
               {processing ? 'Salvando…' : 'Salvar'}
             </Button>
-          </div>
+          </Inline>
         }
       />
 
@@ -141,14 +142,14 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
             onChange={(e) => setData('name', e.target.value)} />
           <Erro msg={errors.name} />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Grid cols={1} gap={4} className="sm:grid-cols-2">
           <div>
             <Label htmlFor="color">Cor</Label>
-            <div className="flex items-center gap-2">
+            <Inline gap={2}>
               <Input id="color" value={data.color} placeholder="#2563eb" onChange={(e) => setData('color', e.target.value)} />
               <span aria-label={`Amostra da cor ${data.color}`} className="h-6 w-6 shrink-0 rounded-full border border-border"
                 style={{ backgroundColor: data.color || undefined }} />
-            </div>
+            </Inline>
             <Erro msg={errors.color} />
           </div>
           <div>
@@ -158,14 +159,16 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
             <p className="mt-1 text-xs text-muted-foreground">Posição no kanban e na lista. Número menor aparece antes.</p>
             <Erro msg={errors.sort_order} />
           </div>
-        </div>
-        <label className="flex items-start gap-2 text-sm">
+        </Grid>
+        <Inline asChild gap={2} align="start" className="text-sm">
+          <label>
           <Checkbox checked={data.is_completed_status} onCheckedChange={(v) => setData('is_completed_status', v === true)} />
           <span>
             Marcar este status como conclusão da folha
             <span className="block text-xs text-muted-foreground">Folha neste status sai de “Pendentes” e conta como concluída.</span>
           </span>
-        </label>
+          </label>
+        </Inline>
       </section>
 
       <section className="space-y-2 rounded-lg border border-border bg-card p-5">
@@ -185,7 +188,7 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
 
       <section className="space-y-4 rounded-lg border border-border bg-card p-5">
         <h2 className="text-sm font-semibold">Modelos de mensagem</h2>
-        <div role="group" aria-label="Etiquetas disponíveis" className="flex flex-wrap items-center gap-1.5 text-xs">
+        <Inline role="group" aria-label="Etiquetas disponíveis" gap={2} wrap className="text-xs">
           <span className="text-muted-foreground">Etiquetas (inserem no campo “{ROTULO_CAMPO[campoAlvo]}”):</span>
           {tags.map((t) => (
             <Button key={t} type="button" variant="outline" size="sm" className="h-6 px-2 font-mono text-[11px]"
@@ -193,7 +196,7 @@ export default function StatusForm({ status, job_sheets_count, tags }: Props) {
               {t}
             </Button>
           ))}
-        </div>
+        </Inline>
         <div>
           <Label htmlFor="sms_template">Modelo de SMS</Label>
           <Textarea id="sms_template" rows={3} value={data.sms_template} onFocus={() => setCampoAlvo('sms_template')}
