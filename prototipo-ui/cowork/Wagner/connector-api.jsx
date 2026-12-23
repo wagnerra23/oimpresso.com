@@ -105,7 +105,7 @@ function DocsView() {
         <section className="cnx-card">
           <h3>Como um app externo entra</h3>
           <ol className="cnx-steps">
-            <li>Você cria um <b>API client</b> aqui na aba Clients — ele devolve <span className="mono">client_id</span> e <span className="mono">client_secret</span>.</li>
+            <li>Você cria um <b>API client</b> na aba API clients — ele devolve <span className="mono">client_id</span> e <span className="mono">client_secret</span>.</li>
             <li>O app pede o token em <span className="mono">POST /oauth/token</span> (password grant do Passport: usuário e senha do colaborador + as duas credenciais).</li>
             <li>Toda chamada vai com <span className="mono">Authorization: Bearer …</span> — o middleware <span className="mono">auth:api</span> resolve o negócio pelo usuário do token.</li>
           </ol>
