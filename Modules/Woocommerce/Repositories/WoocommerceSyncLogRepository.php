@@ -44,7 +44,9 @@ class WoocommerceSyncLogRepository
                 'woocommerce_sync_logs.id as DT_RowId',
             ]);
 
-        if (! $superadmin && ! empty($syncTypesPermitidos)) {
+        // Lista vazia (nenhuma das 3 permissões) não vê nada: `whereIn` vazio é falso. Antes vazio não filtrava e quem
+        // não tinha permissão nenhuma via todos os tipos (lote 1.2, S9).
+        if (! $superadmin) {
             $query->whereIn('sync_type', $syncTypesPermitidos);
         }
 
@@ -52,11 +54,18 @@ class WoocommerceSyncLogRepository
     }
 
     /**
-     * Busca detalhes de um log individual — scope obrigatório `business_id`.
+     * Busca detalhes de um log individual — scope obrigatório `business_id`, e só dos tipos que o usuário vê
+     * (o mesmo filtro da lista).
+     *
+     * @param  array<int, string>  $syncTypesPermitidos
      */
-    public function detalhe(int $businessId, int $id): ?WoocommerceSyncLog
+    public function detalhe(int $businessId, int $id, array $syncTypesPermitidos, bool $superadmin = false): ?WoocommerceSyncLog
     {
-        return WoocommerceSyncLog::where('business_id', $businessId)
-            ->find($id);
+        $query = WoocommerceSyncLog::where('business_id', $businessId);
+        if (! $superadmin) {
+            $query->whereIn('sync_type', $syncTypesPermitidos);
+        }
+
+        return $query->find($id);
     }
 }

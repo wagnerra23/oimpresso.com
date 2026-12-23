@@ -65,6 +65,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query, has_column  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -242,7 +243,13 @@ def emit_insert_sql(data: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True)
+    parser.add_argument("--alias", default="-", help="Alias Firebird HKCU; dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só as vendas desta CODEMPRESA do Delphi (banco com mais de uma empresa)")
+    parser.add_argument("--so-novos", action="store_true",
+                        help="só cria o contato cujo documento ainda não existe na empresa; não altera os "
+                             "que já existem (rodar depois do import-contacts-from-pessoas)")
     parser.add_argument("--target-business", type=int, required=True)
     parser.add_argument(
         "--target", choices=["dry-run", "local", "prod"], default="dry-run"
@@ -255,7 +262,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente())
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument(
@@ -273,17 +280,24 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm explicito (seguranca)", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"== Importer Contacts (extraidos inline de VENDA) v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird   : {args.alias}")
     print(f"  business_id alvo : {args.target_business}")
     print(f"  Target MySQL     : {args.target}")
+    if args.codempresa is not None:
+        print(f"  CODEMPRESA Delphi: {args.codempresa}")
+    if args.so_novos:
+        print("  Só novos        : sim (contato que já existe fica como está)")
     if args.start_date or args.end_date:
         print(f"  Filtro DT_EMISSAO: [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
 
     stats = {
         "venda_lidos_distinct": 0,
         "skipped_no_cnpj": 0,
+        "skipped_ja_existe": 0,
         "inserts": 0,
         "updates": 0,
         "errors": 0,
@@ -327,7 +341,7 @@ def main() -> int:
             print("[delta] checkpoint inexistente — FULL SYNC (próxima rodada será delta)")
 
     print("\n[Firebird] Conectando...")
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CLIENTE_INLINE if c not in cols_existentes_venda]
         print(f"[Adapter] VENDA cols presentes: {len(cols_existentes_venda)} · cliente-inline canônicas pedidas: {len(COLS_CLIENTE_INLINE)} · ausentes: {len(cols_ausentes)}")
@@ -353,6 +367,9 @@ def main() -> int:
         if args.end_date:
             where_parts.append("DT_EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            where_parts.append("CODEMPRESA = ?")
+            params.append(args.codempresa)
         if delta_active and delta_since is not None:
             where_parts.append("DT_ALTERACAO > ?")
             params.append(sc.format_firebird_timestamp(delta_since))
@@ -382,6 +399,25 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+            with con.cursor() as ucur:
+                # Documentos que já tinham contato antes desta rodada (--so-novos não os altera).
+                ja_existiam: set[str] = set()
+                vistos_ja_existiam: set[str] = set()
+                if args.so_novos:
+                    ucur.execute("SELECT legacy_id, tax_number FROM contacts WHERE business_id=%s",
+                                 (args.target_business,))
+                    for r in ucur.fetchall():
+                        for v in (r["legacy_id"], r["tax_number"]):
+                            d = re.sub(r"\D", "", str(v or ""))
+                            if len(d) in (11, 14):
+                                ja_existiam.add(d)
+                    print(f"[Só novos] {len(ja_existiam)} documento(s) já com contato na empresa")
+                try:
+                    args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+                except UsuarioForaDaEmpresa as e:
+                    print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                    return 2
+                print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
 
         try:
             for row_tuple in cur:
@@ -392,6 +428,10 @@ def main() -> int:
                     stats["skipped_no_cnpj"] += 1
                     continue
                 data, audit = result
+                if args.so_novos and con is not None and data["legacy_id"] in ja_existiam:
+                    vistos_ja_existiam.add(data["legacy_id"])  # o DISTINCT traz o mesmo documento várias vezes
+                    stats["skipped_ja_existe"] = len(vistos_ja_existiam)
+                    continue
                 audit_records.append(audit)
 
                 if args.target == "dry-run":
@@ -504,6 +544,7 @@ def main() -> int:
     print("\n== Relatório ==")
     print(f"  VENDA distinct (com CNPJ): {stats['venda_lidos_distinct']}")
     print(f"  Skipped (sem CNPJ valido): {stats['skipped_no_cnpj']}")
+    print(f"  Já tinham contato        : {stats['skipped_ja_existe']} documento(s), não alterados")
     print(f"  Contacts INSERT          : {stats['inserts']}")
     print(f"  Contacts UPDATE          : {stats['updates']}")
     print(f"  Errors                   : {stats['errors']}")
