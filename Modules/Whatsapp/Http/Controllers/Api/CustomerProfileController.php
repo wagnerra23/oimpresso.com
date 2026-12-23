@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\CustomerMemory;
 use Modules\Whatsapp\Jobs\RebuildCustomerMemoryJob;
+use Modules\Whatsapp\Services\Acesso\AcessoAoCanal;
 use Modules\Whatsapp\Services\CustomerMemory\CustomerMemoryRebuilder;
 
 /**
@@ -24,7 +25,9 @@ use Modules\Whatsapp\Services\CustomerMemory\CustomerMemoryRebuilder;
  * últimas conversas, e flag LGPD.
  *
  * Tier 0 multi-tenant: `business_id` resolvido via session() do user autenticado
- * (NÃO trusta query string). Acesso requer permission `whatsapp.access`.
+ * (NÃO trusta query string). Acesso requer permission `whatsapp.access` E acesso a
+ * algum canal em que esse cliente conversa (US-WA-069): a resposta traz documento,
+ * saldo e prévia das conversas.
  *
  * Auto-rebuild lazy: se customer_memory não existe ainda OU é stale,
  * dispatcha job em background. Endpoint sempre responde rápido com o
@@ -55,6 +58,17 @@ class CustomerProfileController extends Controller
         $extId = ltrim(trim($externalId), '+');
         if ($extId === '' || ! preg_match('/^\d{8,20}$/', $extId)) {
             return response()->json(['error' => 'invalid_external_id'], 422);
+        }
+
+        $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
+        $conversas = DB::table('conversations')
+            ->where('business_id', $businessId)
+            ->whereIn('customer_external_id', [$extId, '+' . $extId]);
+        AcessoAoCanal::limitar($conversas, $businessId, $userId);
+
+        // Antes de ler a memória e de agendar a reconstrução dela.
+        if (! AcessoAoCanal::veTodos() && ! (clone $conversas)->exists()) {
+            abort(403, 'Sem acesso às conversas deste cliente.');
         }
 
         $memory = CustomerMemory::query()
@@ -106,12 +120,7 @@ class CustomerProfileController extends Controller
                 ]);
         }
 
-        $recentConversations = DB::table('conversations')
-            ->where('business_id', $businessId)
-            ->where(function ($q) use ($extId) {
-                $q->where('customer_external_id', $extId)
-                  ->orWhere('customer_external_id', '+' . $extId);
-            })
+        $recentConversations = $conversas
             ->orderByDesc('updated_at')
             ->limit(5)
             ->get([
