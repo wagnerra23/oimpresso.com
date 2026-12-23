@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista junta planilhas criadas e recebidas por compartilhamento; o compartilhamento cruza usuário, função e tarefa, então o escopo de tenant é Tier 0.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Planilhas (lista e pastas)
