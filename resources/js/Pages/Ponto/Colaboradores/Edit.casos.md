@@ -25,6 +25,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-COLEDT-01 | Abrir a configuração de colaborador de outro empregador → 404 | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `ColaboradorContratoTest` | ✅ verde na lane |
 | UC-COLEDT-03 | A chave "Usa banco de horas" trava para ligar quando a escala não tem banco de horas, e diz por quê | should | `ponto_escalas.permite_banco_horas` + ajuda da tela ("Exige escala com banco de horas ativo") + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-COLEDT-02 | Desligamento anterior à admissão é recusado | must | charter §Automation hooks + CLT (período de vínculo) | `ColaboradorContratoTest` | ✅ verde na lane |
+| UC-COLEDT-04 | Vincular colaborador a escala de outro empregador é recusado | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `ColaboradorContratoTest` | ⬜ contrato nasce no PR do lote 0.1 |
 
 **[BACKLOG]** (contrato em uma fonte só, ou pergunta ainda aberta ao [W] — não vira UC sem teste):
 
@@ -33,11 +34,9 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   prospectivo, com um "(confirmar com backend)" ao lado — ou seja, é inferência pendente, e o
   [SDD §6.6](../../../../../memory/requisitos/Ponto/SDD-espelho-e-jornada-v1.0.md) é explícito em não
   promover inferência de charter a lei. Testar isso agora seria carimbar uma resposta que ninguém deu.
-- `[BACKLOG]` A tela grava `escala_atual_id` validando só `exists:ponto_escalas,id` — sem cláusula de
-  empregador na regra. O que **de fato** impede escolher escala alheia é o select vir escopado
-  (medido: a escala de outro empregador não aparece no payload do formulário). É o mesmo formato de
-  defesa única do `UC-COLIDX-01`, num campo diferente; virar UC exige um caso que poste o id alheio
-  direto na rota, e isso é trabalho próprio.
+- ~~`[BACKLOG]` A tela grava `escala_atual_id` validando só `exists:ponto_escalas,id`~~ —
+  **RESOLVIDO 2026-12-22**, virou `UC-COLEDT-04`: o caso posta o id alheio direto na rota, e a regra
+  passou a ser `Rule::exists('ponto_escalas','id')->where('business_id', <empresa da sessão>)`.
 - `[BACKLOG]` Nenhum caso cobre o efeito de salvar sobre a **apuração já existente** do colaborador
   (o `ApuracaoDia` não é recalculado). É comportamento de serviço, não de tela, e o dono do tema é o
   `ApuracaoService`.
@@ -97,3 +96,16 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): prop `escalas` ganha `permite_banco_horas`; a chave trava com explicação. Só exibição — sem regra nova no update.
+
+## UC-COLEDT-04 · Vincular colaborador a escala de outro empregador é recusado · `must` `[T0]`
+
+- **Persona:** o RH de uma empresa. O id da escala vem do corpo do PUT; o select escopado da tela
+  não impede um PUT montado à mão.
+- **Aceite:** Dado o meu colaborador e uma escala de **outro** empregador · Quando salvo a
+  configuração com o id dessa escala · Então a validação recusa no campo `escala_atual_id` e o
+  vínculo não muda. A escala do **meu** empregador grava (controle no mesmo caso).
+- **Teste:** `Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php` — `UC-COLEDT-04`.
+- **Contrato:** `CU-PONTO-12` + [ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Regressão que defende:** a escala decide a jornada que a apuração usa. Vincular a escala alheia
+  apuraria o colaborador com a jornada de outra empresa e vazaria a existência dela.
+- **Status: ⬜** — contrato nasce no PR do lote 0.1 (2026-12-22); veredito pendente da lane.

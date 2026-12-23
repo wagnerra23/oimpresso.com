@@ -81,3 +81,30 @@ it('schedule kb:drift-detector passa --business-id=1 (Tier 0 ADR 0093)', functio
     expect($kbEvent)->not->toBeNull();
     expect((string) $kbEvent->command)->toContain('--business-id=1');
 })->group('ragas')->group('governance');
+
+// Auditoria KB 2026-12-22 (itens E e G) — as duas rotinas semanais do KB só rodam
+// em prod (Hostinger, APP_ENV=live) e avisam quando falham. Sem environments(),
+// o scheduler do CT 100 (clone de prod) gravava code_drift_state/kb_health_history
+// na base staging; sem onFailure, exit 1/2 passava calado.
+dataset('kb_weekly_schedules', [
+    'drift-detector' => ['kb:drift-detector'],
+    'health-snapshot' => ['kb:health-check --all-businesses --json --snapshot'],
+]);
+
+it('rotina semanal do KB só roda em live', function (string $needle) {
+    $event = collect($this->schedule->events())
+        ->first(fn ($e) => str_contains((string) $e->command, $needle));
+
+    expect($event)->not->toBeNull("schedule '{$needle}' não registrado");
+    expect($event->environments)->toBe(['live']);
+})->with('kb_weekly_schedules')->group('governance');
+
+it('rotina semanal do KB tem onFailure registrado', function (string $needle) {
+    $event = collect($this->schedule->events())
+        ->first(fn ($e) => str_contains((string) $e->command, $needle));
+
+    expect($event)->not->toBeNull("schedule '{$needle}' não registrado");
+
+    $prop = new ReflectionProperty($event, 'afterCallbacks');
+    expect($prop->getValue($event))->not->toBeEmpty('sem onFailure, falha da rotina passa calada');
+})->with('kb_weekly_schedules')->group('governance');
