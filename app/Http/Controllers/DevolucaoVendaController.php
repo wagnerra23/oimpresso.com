@@ -449,6 +449,8 @@ class DevolucaoVendaController extends Controller
             'efetivada_em' => $o->efetivada_em,
             'cancelada_em' => $o->cancelada_em,
             'motivo_cancelamento' => $o->motivo_cancelamento,
+            // 2026-12-23: por que devolveu mais que o valor pago, e quem registrou (UC-DVOC-40).
+            'desconto_motivo' => $this->motivoDoDesconto($businessId, $modelo),
             'totais' => [
                 'antes_imposto' => round((float) $o->total_antes_imposto, 2),
                 'imposto' => round((float) $o->imposto, 2),
@@ -861,15 +863,18 @@ class DevolucaoVendaController extends Controller
             ->all();
         $desconto = (float) $o->desconto_valor;
         $antes = (float) $o->total_antes_imposto;
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($vendaId);
+        $reabrir = $venda === null ? ['tipo' => 'fixed', 'valor' => round($desconto, 2)] : app(DescontoDaVendaNaDevolucao::class)->paraReabrir($venda, $o);
 
         return [
             'id' => (int) $o->id,
             'numero' => (string) $o->numero,
             'motivo_geral' => $o->getAttribute('motivo_geral'),
             'desconto_motivo' => $o->getAttribute('desconto_motivo'),
-            // O rascunho guarda o desconto em valor; a tela o reabre como valor fixo.
-            'desconto_tipo' => 'fixed',
-            'desconto_valor' => round($desconto, 2),
+            // 2026-12-23: o rascunho guarda o desconto em valor; reabre em % quando é o da venda
+            // (acompanha os itens se a quantidade mudar), em valor quando foi mudado à mão.
+            'desconto_tipo' => $reabrir['tipo'],
+            'desconto_valor' => $reabrir['valor'],
             'antes_imposto' => round($antes, 2),
             'total' => round((float) $o->total, 2),
             'itens' => $itens,
@@ -903,7 +908,7 @@ class DevolucaoVendaController extends Controller
                     ]);
                 }
                 // 2026-12-23: o motivo de devolver mais que o valor pago vai junto; só concluir exige.
-                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $o->refresh(), $dados['desconto_motivo'], false);
+                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $o->refresh(), $dados['desconto_motivo'], false, $dados['opcoes']);
 
                 return $pedirAprovacao ? app(AprovacaoDaDevolucao::class)->pedir($businessId, $o, (int) auth()->id()) : $o;
             });
@@ -950,7 +955,7 @@ class DevolucaoVendaController extends Controller
                 }
                 $this->financeiro->guardarEscolha($businessId, $ocorrencia, $dados['escolha']);
                 // 2026-12-23: devolver mais que o valor pago (desconto menor que o da venda) pede motivo.
-                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $ocorrencia->refresh(), $dados['desconto_motivo']);
+                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $ocorrencia->refresh(), $dados['desconto_motivo'], true, $dados['opcoes']);
                 // Onda 5 · alçada: acima do limite, sem aprovação e sem poder aprovar, nada é gravado.
                 app(AprovacaoDaDevolucao::class)->conferir($businessId, $ocorrencia->refresh());
                 $ocorrencia = $this->ocorrencias->confirmar($businessId, (int) $ocorrencia->id);
@@ -1721,6 +1726,18 @@ class DevolucaoVendaController extends Controller
         }
 
         return $query->firstOrFail();
+    }
+
+    /** @return array{motivo:string, por:?string}|null */
+    private function motivoDoDesconto(int $businessId, DevolucaoOcorrencia $o): ?array
+    {
+        $motivo = $o->getAttribute('desconto_motivo');
+        if ($motivo === null || $motivo === '') {
+            return null;
+        }
+        $u = $o->created_by === null ? null : DB::table('users')->where('business_id', $businessId)->where('id', (int) $o->created_by)->first(['first_name', 'last_name']);
+
+        return ['motivo' => (string) $motivo, 'por' => $u === null ? null : trim($u->first_name . ' ' . ($u->last_name ?? ''))];
     }
 
     /** A ocorrência está no escopo do usuário (empresa, local e autor). Fora disso: 404. */

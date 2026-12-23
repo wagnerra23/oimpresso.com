@@ -447,7 +447,13 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const descontoDaVenda = venda.desconto_da_venda;
   const pctDaVenda = descontoDaVenda.legivel ? (descontoDaVenda.percentual ?? 0) : 0;
   const descontoPeloPago = Math.round(previa.antes * pctDaVenda) / 100;
-  const devolveAMais = pctDaVenda > 0 && Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago;
+  // Em %, compara os percentuais (o mesmo da venda nunca pede motivo); em valor, os reais com 1 centavo
+  // de folga. É a mesma regra do servidor (DescontoDaVendaNaDevolucao::conferir).
+  const devolveAMais =
+    pctDaVenda > 0 &&
+    (descontoTipo === 'percentage'
+      ? (numBR(descontoValor) || 0) + 0.00005 < pctDaVenda
+      : Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago);
   const faltaMotivoDesconto = devolveAMais && descontoMotivo.trim() === '';
   // Só refação: nada sai da venda, não há escolha financeira a fazer.
   const temValor = previa.total > 0.0049;
