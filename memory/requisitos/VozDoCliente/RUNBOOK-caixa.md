@@ -6,7 +6,7 @@ module: VozDoCliente
 tela: VozDoCliente/Caixa
 owner: W
 status: ativo
-last_validated: "2026-10-13"
+last_validated: "2026-12-22"
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
@@ -27,7 +27,8 @@ related_adrs:
 > `useV2VozDoClienteCaixa` desligada ou com `?legacy=1`, Page com ela ligada. A flag valeu `true` para todas as
 > empresas de 2026-10-13 a 2026-10-27; no F5 a Blade, a flag e o `?legacy=1` saíram.
 
-- `contagem` — total, pendentes, triados, fechados e gravidade alta, do negócio da sessão (eager, barato);
+- `contagem` — total, pendentes, triados, fechados e gravidade alta entre os pendentes (eager, barato);
+- `mais_antigo` — data do pendente mais antigo, ou nulo;
 - `filtro` — situação pedida em `?situacao=` (`pending|triaged|closed`, ou ausente = todos);
 - `sinais` — paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
 
@@ -47,21 +48,21 @@ enxerga, nem a ordem.
 
 1. A checagem de permissão roda **antes** de qualquer consulta (quem não pode ver não lê nada).
 2. O `business_id` vem da sessão; a consulta tem `where` explícito **e** o global scope de `Sinal`.
-3. A Page mostra cabeçalho, 4 KPIs, os 4 chips de situação e a tabela; a troca de chip recarrega só `sinais` e
+3. A Page mostra cabeçalho, os 4 chips de situação e a fila com o chamado aberto; a troca de chip recarrega só `sinais` e
    `filtro`.
 
 ## 4. Tokens CSS
 
-Só tokens do DS (Badge `warning|info|neutral|danger`, trilha `urgent`/`archived` do `DataTable`).
+Só tokens do DS (Badge `warning|info|neutral|danger|outline`, `bg-card`, `bg-muted`).
 
 ## 5. Estados visuais
 
-Cheia · filtrada-vazia ("Nada nesta situação.") · vazia ("Nenhum relato ainda.", sem KPI nem filtro) ·
+Cheia · filtrada-vazia ("Nada nesta situação.") · vazia ("Nenhum chamado ainda.", sem filtro) ·
 carregando (skeleton do `Deferred`). Sem permissão = 403 do servidor.
 
 ## 6. Responsividade
 
-KPIs em 2 colunas abaixo de `lg`; a tabela rola na horizontal e a coluna "O que disse" não encolhe abaixo de 320px.
+Fila e chamado lado a lado a partir de `lg`; abaixo, um de cada vez, com "Voltar para a fila". Sem rolagem horizontal.
 
 ## 7. Atalhos
 
@@ -69,7 +70,7 @@ Nenhum.
 
 ## 8. Component contract
 
-Seções `data-contract`: `cabecalho`, `kpis`, `filtros`, `lista` — as do contrato proposto
+Seções `data-contract`: `cabecalho`, `filtros`, `lista` (a `kpis` saiu no redesenho de 2026-12-22) — do contrato proposto
 `cowork-inbox/modulos-faltantes/voz-do-cliente.contract.json`. A seção `triagem` entra com a onda da triagem.
 
 ## 9. Testes
