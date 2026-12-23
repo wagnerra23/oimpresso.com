@@ -86,3 +86,20 @@ export function useNovidades(doServidor: number): number {
   useEffect(() => () => { lidas = null; }, [doServidor]);
   return local ?? doServidor;
 }
+
+/** Item do menu com todos os endereços que ele cobre. */
+export interface ItemComEnderecos { label: string; href?: string; ghosts?: Array<{ href: string }>; children?: Array<{ href?: string }> }
+
+const caminho = (href?: string) => (href && !/^\/?#/.test(href) ? new URL(href, window.location.origin).pathname.replace(/\/+$/, '') : '');
+
+/** O item do menu dono da tela: o endereço mais específico que contém o atual. */
+export function moduloDaTela(menu: ItemComEnderecos[], atual: string): string | null {
+  let melhor = { tamanho: 0, label: null as string | null };
+  for (const item of menu) {
+    for (const href of [item.href, ...(item.ghosts ?? []).map((g) => g.href), ...(item.children ?? []).map((c) => c.href)]) {
+      const c = caminho(href);
+      if (c.length > melhor.tamanho && (atual === c || atual.startsWith(`${c}/`))) melhor = { tamanho: c.length, label: item.label };
+    }
+  }
+  return melhor.label?.slice(0, 40) ?? null;
+}

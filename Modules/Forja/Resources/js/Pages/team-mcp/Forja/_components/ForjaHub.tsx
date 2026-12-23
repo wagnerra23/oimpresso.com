@@ -13,6 +13,7 @@ import { Bell, Plus, Search } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
 import SuperadminTabs from '@/Components/shared/SuperadminTabs';
+import { Button } from '@/Components/ui/button';
 import { ABA_DA_EQUIPE, MODULO_EQUIPE, TITULO_DA_MANUTENCAO, menuDe } from '@/Lib/abas-chamados';
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
@@ -79,15 +80,19 @@ export default function ForjaHub({
             </button>
 
             {(naMesa > 0 || active === 'aprovacoes') && (
-              <Link href="/forja/aprovacoes" className="os-btn" aria-current={active === 'aprovacoes' ? 'page' : undefined} data-testid="forja-aprovar">
-                Aprovar{naMesa > 0 ? ` (${naMesa})` : ''}
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/forja/aprovacoes" aria-current={active === 'aprovacoes' ? 'page' : undefined} data-testid="forja-aprovar">
+                  Aprovar{naMesa > 0 ? ` (${naMesa})` : ''}
+                </Link>
+              </Button>
             )}
 
-            <Link href="/forja/triagem" className="os-btn primary" data-testid="forja-novo-issue">
-              <Plus size={11} aria-hidden />
-              Nova tarefa
-            </Link>
+            <Button asChild size="sm">
+              <Link href="/forja/triagem" data-testid="forja-novo-issue">
+                <Plus aria-hidden />
+                Nova tarefa
+              </Link>
+            </Button>
           </>
         }
         below={abas.length > 0 && (

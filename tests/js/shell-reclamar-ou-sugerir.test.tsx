@@ -14,7 +14,8 @@ const props = {
 vi.mock('@inertiajs/react', () => ({ usePage: () => ({ url: '/x', props }), Link: 'a' }));
 
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
-import RelatarChamado, { moduloDaTela } from '@/Components/shared/RelatarChamado';
+import RelatarChamado from '@/Components/shared/RelatarChamado';
+import { moduloDaTela } from '@/Lib/chamados';
 
 const meu = (id: number, extra = {}) => ({
   id, texto: `relato ${id}`, tipo: 'problema', tela: 'Venda', quando: '2026-12-22T10:00:00Z', situacao: 'recebido',

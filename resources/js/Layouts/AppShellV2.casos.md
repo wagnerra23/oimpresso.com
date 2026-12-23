@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-09-02"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar

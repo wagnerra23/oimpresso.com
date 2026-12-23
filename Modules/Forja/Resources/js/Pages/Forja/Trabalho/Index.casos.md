@@ -4,7 +4,7 @@ casos: Forja · lista única de trabalho · /forja/trabalho
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 > ℹ️ **`last_run` 2026-09-03 → 2026-10-02 (G-6), e o que mudou na tela NÃO foi comportamento.**

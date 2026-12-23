@@ -354,17 +354,15 @@ final class TriarChamado
     private function caminho(string $de, string $ate): array
     {
         $fila = [[$de]];
-        $vistos = [$de => true];
+        $vistos = [$de];
         while ($rota = array_shift($fila)) {
             $ultimo = $rota[count($rota) - 1];
             if ($ultimo === $ate) {
                 return array_slice($rota, 1);
             }
-            foreach (McpTask::TRANSITIONS[$ultimo] ?? [] as $proximo) {
-                if (! isset($vistos[$proximo])) {
-                    $vistos[$proximo] = true;
-                    $fila[] = [...$rota, $proximo];
-                }
+            foreach (array_diff(McpTask::TRANSITIONS[$ultimo] ?? [], $vistos) as $proximo) {
+                $vistos[] = $proximo;
+                $fila[] = [...$rota, $proximo];
             }
         }
 

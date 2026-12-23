@@ -187,7 +187,7 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
         'X-Inertia-Partial-Data' => 'sinais',
     ])->get('/voz-do-cliente')->assertOk();
     // Lê o JSON já decodificado: no corpo cru o acento vem como \u00ed e o controle positivo nunca casaria.
-    expect(array_column($lista->json('props.sinais.data'), 'texto'))->toBe(['relato do cliente fictício']);
+    expect(array_column($lista->json('props.sinais.itens'), 'texto'))->toBe(['relato do cliente fictício']);
 });
 
 test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {

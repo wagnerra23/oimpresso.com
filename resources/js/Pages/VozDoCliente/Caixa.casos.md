@@ -5,7 +5,7 @@ irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0508): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 

@@ -21,7 +21,7 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
-import { abrirRelatar, falar, marcarNovidades, useNovidades, type MeuChamado } from '@/Lib/chamados';
+import { abrirRelatar, falar, marcarNovidades, moduloDaTela, useNovidades, type ItemComEnderecos, type MeuChamado } from '@/Lib/chamados';
 
 const TIPOS = [
   { value: 'problema', label: 'Problema' },
@@ -50,25 +50,10 @@ const VAZIO: Rascunho = { tipo: 'problema', texto: '', severidade: '2', document
 /** Fora do componente: o rascunho sobrevive a fechar a janela e a trocar de tela. */
 let rascunho = VAZIO;
 
-interface ItemDoMenu { label: string; href?: string; ghosts?: Array<{ href: string }>; children?: Array<{ href?: string }> }
 interface PropsCompartilhadas {
   csrf_token?: string;
-  shell?: { voz_do_cliente?: boolean; voz_novidades?: number; menu?: ItemDoMenu[] };
+  shell?: { voz_do_cliente?: boolean; voz_novidades?: number; menu?: ItemComEnderecos[] };
   [k: string]: unknown;
-}
-
-const caminho = (href?: string) => (href && !/^\/?#/.test(href) ? new URL(href, window.location.origin).pathname.replace(/\/+$/, '') : '');
-
-/** O item do menu dono da tela: o endereço mais específico que contém o atual. */
-export function moduloDaTela(menu: ItemDoMenu[], atual: string): string | null {
-  let melhor = { tamanho: 0, label: null as string | null };
-  for (const item of menu) {
-    for (const href of [item.href, ...(item.ghosts ?? []).map((g) => g.href), ...(item.children ?? []).map((c) => c.href)]) {
-      const c = caminho(href);
-      if (c.length > melhor.tamanho && (atual === c || atual.startsWith(`${c}/`))) melhor = { tamanho: c.length, label: item.label };
-    }
-  }
-  return melhor.label?.slice(0, 40) ?? null;
 }
 
 const telaAtual = () => document.querySelector('[data-screen-label]')?.getAttribute('data-screen-label')?.trim().slice(0, 120) || null;
