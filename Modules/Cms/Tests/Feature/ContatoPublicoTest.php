@@ -27,6 +27,8 @@ beforeEach(function () {
         $this->markTestSkipped('Schema ausente — rode migrations primeiro.');
     }
     DB::beginTransaction();
+    // Um visitante por teste: o limite de envios é por IP e o cache pode persistir entre testes (CT 100).
+    $this->withServerVariables(['REMOTE_ADDR' => long2ip(random_int(ip2long('10.0.0.1'), ip2long('10.255.255.254')))]);
 
     // Produção tem a página de sistema layout=contact (criada pela migration de dados padrão
     // do Cms, id 4); o banco do CI vem do schema e não traz a linha. Sem ela a view 500a em
@@ -70,7 +72,7 @@ it('o envio tem limite próprio: navegar no site não gasta, e o 6º envio no mi
     $this->get('/c/contact-us')->assertOk(); // o site segue aberto para quem estourou o envio
 
     // Outro visitante não é afetado.
-    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+    $this->withServerVariables(['REMOTE_ADDR' => long2ip(random_int(ip2long('11.0.0.1'), ip2long('11.255.255.254')))])
         ->postJson('/c/submit-contact-form', $dados)->assertOk();
 });
 
