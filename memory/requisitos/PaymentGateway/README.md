@@ -2,7 +2,7 @@
 
 > Camada técnica de cobrança BR — drivers de API (Inter, C6, Asaas, BCB Pix, Pagar.me, Sicoob), CNAB por banco, webhooks, credenciais, TEF. Consumida por Sell, Financeiro, RecurringBilling, NFSe, Superadmin.
 
-**Estado em 2026-11-19:** em produção, com dois agendamentos ativos em `app/Console/Kernel.php` (`inter-reconcile-pix` e `inter-importar-recebimentos`) e um terceiro registrado que só executa com flag (`retry-orphan-webhooks`). As flags que tocam valor nascem `false` em `Modules/PaymentGateway/Config/config.php`. Estado consolidado das capacidades: [BRIEFING.md](BRIEFING.md).
+**Estado em 2026-11-19:** em produção, com dois agendamentos ativos em `app/Console/Kernel.php` (`inter-reconcile-pix` e `inter-importar-recebimentos`) e um terceiro registrado que só executa com flag (`retry-orphan-webhooks`). Em `Modules/PaymentGateway/Config/config.php`, o lançamento do pagamento na venda nasce ligado (decisão [W] 2026-12-11) e o reprocesso de avisos órfãos nasce desligado. Estado consolidado das capacidades: [BRIEFING.md](BRIEFING.md).
 **ADR de criação:** a [ADR 0170](../../decisions/0170-paymentgateway-extracao-camada-cobranca.md) foi arquivada em 2026-07-10 sem sucessora; qual ADR passa a ser o charter do módulo é decisão pendente do [W].
 **Origem:** extraído de `Modules/RecurringBilling` (drivers + webhooks).
 

@@ -96,8 +96,8 @@ describe('UC-COB-17 · Nova cobrança só oferece o que o servidor emite, em lin
 
 describe('UC-COB-18 · o detalhe dá ao cliente o que serve para pagar', () => {
   it('UC-COB-18 · Pix com código mostra QR gerado do próprio copia e cola', () => {
-    const { container } = drawer({ tipo: 'pix_cob', pix_emv: PIX, linha_digitavel: null });
-    const qr = container.querySelector('[data-contract="cob-pix-qr"] svg');
+    drawer({ tipo: 'pix_cob', pix_emv: PIX, linha_digitavel: null });
+    const qr = document.querySelector('[data-contract="cob-pix-qr"] svg');
     expect(qr).not.toBeNull();
     // QR de verdade tem dezenas de módulos desenhados (o desenho antigo era uma grade de <div>).
     expect(qr!.querySelectorAll('path').length).toBeGreaterThan(0);
@@ -105,8 +105,8 @@ describe('UC-COB-18 · o detalhe dá ao cliente o que serve para pagar', () => {
   });
 
   it('UC-COB-18 · Pix sem código não desenha QR', () => {
-    const { container } = drawer({ tipo: 'pix_cob', pix_emv: null, linha_digitavel: null });
-    expect(container.querySelector('[data-contract="cob-pix-qr"]')).toBeNull();
+    drawer({ tipo: 'pix_cob', pix_emv: null, linha_digitavel: null });
+    expect(document.querySelector('[data-contract="cob-pix-qr"]')).toBeNull();
     expect(screen.getByText(/ainda não devolveu o código/)).toBeTruthy();
   });
 

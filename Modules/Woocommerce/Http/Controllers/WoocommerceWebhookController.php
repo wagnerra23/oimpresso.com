@@ -4,6 +4,7 @@ namespace Modules\Woocommerce\Http\Controllers;
 
 use App\Business;
 use App\Transaction;
+use App\User;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -53,7 +54,7 @@ class WoocommerceWebhookController extends Controller
             $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_oc_secret', 'order.created');
 
             if ($business !== null) {
-                $user_id = $business->owner->id;
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -110,7 +111,7 @@ class WoocommerceWebhookController extends Controller
             $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_ou_secret', 'order.updated');
 
             if ($business !== null) {
-                $user_id = $business->owner->id;
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -171,7 +172,7 @@ class WoocommerceWebhookController extends Controller
             $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_od_secret', 'order.deleted');
 
             if ($business !== null) {
-                $user_id = $business->owner->id;
+                $user_id = User::findOrFail($business->owner_id)->id;
                 //$woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
 
                 $order_data = json_decode($payload);
@@ -260,7 +261,7 @@ class WoocommerceWebhookController extends Controller
             $business = $this->empresaQueAceitaOWebhook($request, $business_id, 'woocommerce_wh_or_secret', 'order.restored');
 
             if ($business !== null) {
-                $user_id = $business->owner->id;
+                $user_id = User::findOrFail($business->owner_id)->id;
                 $woocommerce_api_settings = $this->woocommerceUtil->get_api_settings($business_id);
                 $business_data = [
                     'id' => $business_id,
@@ -336,8 +337,9 @@ class WoocommerceWebhookController extends Controller
     {
         $business = Business::find($business_id);
 
+        // Nao e fallback silencioso: toda recusa cai no Log::emergency logo abaixo.
         $motivo = null;
-        if (empty($business)) {
+        if ($business === null) {
             $motivo = 'empresa';
         } elseif (! $this->moduleUtil->hasThePermissionInSubscription($business->id, 'woocommerce_module', 'superadmin_package')) {
             $motivo = 'pacote';

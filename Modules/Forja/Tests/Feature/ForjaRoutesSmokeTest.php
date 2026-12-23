@@ -274,16 +274,11 @@ it('UC-FORJA-05 · rota de aba da Forja é GET-only (o shell não escreve estado
 // meses apontando pra uma rota que nunca existiu (#4887). Testar o config contra
 // ele mesmo é que seria tautologia (§5 proibicoes.md, 2026-06-05).
 
-it('UC-FORJA-02 · topnav do hub tem o motor e a mesa de aprovações', function () {
-    $items = config('core_topnavs.Forja.items');
-
-    expect($items)->toBeArray();
-    expect($items)->toHaveCount(2,
-        '6 → 2 em 2026-12-12 (ADR 0496, [W]: "a Forja só vai servir para isso"): Decisões do dia · '.
-        'Aprovações. Saíram do TOPO (rotas vivas, nada apagado): Trabalho, Saúde, MCP, Changelog, '.
-        'Integrador. Mudou a contagem? Atualize Cockpit.casos.md junto e confira as abas da Jana (UC-FORJA-14).'
-    );
-    expect(array_column($items, 'href'))->toBe(['/forja/motor', '/forja/aprovacoes']);
+it('UC-FORJA-02 · o topnav do hub tem as abas de Chamados que moram sob /forja', function () {
+    // ADR 0507. Mudou a lista? Atualize Cockpit.casos.md junto e confira o UC-FORJA-14.
+    expect(array_column(config('core_topnavs.Forja.items'), 'href'))->toBe([
+        '/forja/aprovacoes', '/forja/trabalho', '/forja/changelog', '/forja/roadmap-gantt', '/forja/saude',
+    ]);
 });
 
 // -------------------------------------------------------------------------
@@ -291,7 +286,7 @@ it('UC-FORJA-02 · topnav do hub tem o motor e a mesa de aprovações', function
 // -------------------------------------------------------------------------
 //
 // Cruza `config/core_topnavs.php` (a navegação declarada da Forja) contra as abas que a
-// tela mostra: os `ghosts` da Jana, que o ForjaHub lê do menu desde 2026-12-22. São
+// tela mostra: os `ghosts` do item Chamados, que o ForjaHub lê do menu (ADR 0507). São
 // arquivos distintos, mantidos à mão.
 //
 // Existe por causa de um defeito REAL: em 2026-08-06 o Roadmap (Gantt) foi registrado só
@@ -299,49 +294,49 @@ it('UC-FORJA-02 · topnav do hub tem o motor e a mesa de aprovações', function
 //
 // Lê o DataController como TEXTO: montar o menu exigiria tenant, assinatura e papel, e o
 // que importa aqui é o conjunto e a ordem dos destinos. Quem prova o que cada papel
-// recebe de verdade é o MenuTelaUnicaContratoTest (UC-JUNICA-71), pelo `shell.menu`.
+// recebe de verdade é o ForjaSidebarEntradaContratoTest (UC-FORJA-03), pelo `shell.menu`.
 
-it('UC-FORJA-14 · config da Forja e abas da Jana listam os MESMOS destinos da Forja, na mesma ordem', function () {
+it('UC-FORJA-14 · config da Forja e abas de Chamados listam os MESMOS destinos da Forja, na mesma ordem', function () {
     $doConfig = array_values(array_map(
         static fn (array $i): string => (string) ($i['href'] ?? ''),
         config('core_topnavs.Forja.items') ?? []
     ));
 
-    $src = (string) file_get_contents(base_path('Modules/Jana/Http/Controllers/DataController.php'));
-    preg_match_all("/\['key' => '[a-z]+',\s*'label' => '[^']+',\s*'href' => '(\/forja\/[^']+)'\]/", $src, $m);
+    $src = (string) file_get_contents(base_path('Modules/VozDoCliente/Http/Controllers/DataController.php'));
+    preg_match_all("/\['key' => '[a-z]+',\s*'label' => '[^']+',\s*'href' => '(\/forja\/[^']+)'\]/u", $src, $m);
     $dasAbas = $m[1] ?? [];
 
     // Guarda anti-falso-verde: lista vazia significa que o regex não casou nada.
-    expect(count($dasAbas))->toBeGreaterThan(0, 'Nenhuma aba da Forja extraída do DataController da Jana — o parse quebrou.');
+    expect(count($dasAbas))->toBeGreaterThan(0, 'Nenhuma aba da Forja extraída do DataController do VozDoCliente — o parse quebrou.');
 
     expect($dasAbas)->toBe($doConfig,
         "A navegação declarada da Forja e as abas que a tela mostra divergiram.\n".
         '  config/core_topnavs.php: '.implode(' · ', $doConfig)."\n".
-        '  abas da Jana:            '.implode(' · ', $dasAbas)."\n".
+        '  abas de Chamados:        '.implode(' · ', $dasAbas)."\n".
         'Adicionou/removeu/reordenou item? Faça nos DOIS.'
     );
 });
 
 // -------------------------------------------------------------------------
-// UC-FORJA-20 — `/forja` é a porta: leva a quem decide para as Decisões do dia
+// UC-FORJA-20 — `/forja` é endereço antigo: leva a Chamados (ADR 0507)
 // -------------------------------------------------------------------------
 
-it('UC-FORJA-20 · /forja leva quem decide às Decisões do dia', function () {
+it('UC-FORJA-20 · /forja leva à Entrada de Chamados quem a abre', function () {
     $user = forjaSmokeBootstrap();
     $user->givePermissionTo(Permission::findOrCreate('superadmin', 'web'));
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
-    $this->actingAs(User::findOrFail($user->id))->get('/forja')->assertRedirect(route('forja.motor.index'));
+    $this->actingAs(User::findOrFail($user->id))->get('/forja')->assertRedirect(route('voz-do-cliente.index'));
 });
 
-it('UC-FORJA-20 · quem é do time e não decide nada na empresa cai na Triagem, não num 403', function () {
+it('UC-FORJA-20 · quem é do time e não lê os chamados de clientes cai em Aprovar, não num 403', function () {
     $user = test()->usuarioComPermissoes([FORJA_PERMISSION], forjaSmokeTenant());
     $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
     $user = User::findOrFail($user->id);
 
-    // Premissa: sem papel de dono nem área, a tela de decisões recusa.
-    $this->actingAs($user)->get(route('forja.motor.index'))->assertStatus(403);
-    $this->actingAs($user)->get('/forja')->assertRedirect(route('forja.triagem'));
+    // Premissa: sem a permissão, a Entrada recusa.
+    $this->actingAs($user)->get(route('voz-do-cliente.index'))->assertStatus(403);
+    $this->actingAs($user)->get('/forja')->assertRedirect(route('forja.aprovacoes.index'));
 });
 
 it('UC-FORJA-20 · /forja segue fechada para quem não tem a permissão', function () {

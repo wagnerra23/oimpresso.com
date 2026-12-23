@@ -47,7 +47,7 @@
 // solto; o `layout-primitives-guard` é catraca e reprova adotante novo.
 
 import { Deferred, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Eye, Pencil, Trash2, Wrench } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -627,7 +627,7 @@ export default function Bens({ abas_contadores, bens, recortes_contagem, bem_sel
   );
 
   return (
-    <AppShellV2>
+    <>
       <Stack gap={4}>
         {/* As âncoras `data-contract` são a ponte Cowork-CSS ↔ Tailwind do gate
             `contrato-de-tela.mjs` (ADR 0286) — mesmo padrão do Painel (`Index.tsx:168`).
@@ -743,6 +743,9 @@ export default function Bens({ abas_contadores, bens, recortes_contagem, bem_sel
         onFechar={() => setExcluindo(null)}
         onExcluido={aoExcluir}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Bens.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

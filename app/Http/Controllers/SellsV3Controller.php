@@ -23,6 +23,9 @@ use App\Utils\ContactUtil;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
+use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
+use Modules\NfeBrasil\Services\Tributacao\PreviaTributariaDoItem;
 
 /**
  * Tela de venda V3 — PREVIEW DE DESIGN, paralela e isolada.
@@ -124,6 +127,51 @@ class SellsV3Controller extends Controller
             ->pluck('categories.name', 'products.id');
 
         return response()->json(['categorias' => (object) $categorias->all()]);
+    }
+
+    /**
+     * Impostos do item — aba Tributação do detalhe do item, só leitura (UC-V407).
+     *
+     * Quem vende não troca a natureza fiscal do item (decisão [W] 2026-11-19, #11191), mas vê o que
+     * a nota vai destacar e o que falta no cadastro do produto. O número vem de
+     * `PreviaTributariaDoItem`, a mesma montagem do simulador do Fiscal e da emissão da NF-e: esta
+     * rota não calcula nada e não grava nada. Não muda o total da venda.
+     *
+     * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
+     * Tier 0: o produto é do business da sessão; de outra empresa é 404.
+     *
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna).
+     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
+     */
+    public function impostosDoItem(int $id)
+    {
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $dados = request()->validate([
+            'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'uf_destino' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        $businessId = (int) request()->session()->get('user.business_id');
+        abort_if($businessId <= 0, 404);
+
+        try {
+            $previa = app(PreviaTributariaDoItem::class)->calcular(
+                $businessId,
+                $id,
+                (float) $dados['quantidade'],
+                (float) $dados['valor_unitario'],
+                isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+            );
+        } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
+            return response()->json(['bloqueio' => $e->getMessage()], 422);
+        }
+        abort_if($previa === null, 404);
+
+        return response()->json($previa);
     }
 
     /**
@@ -478,6 +526,8 @@ class SellsV3Controller extends Controller
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V449/V450: instruções de produção e observação interna, para reabrir e regravar.
+            'instrucoes' => self::instrucoesDaLinha($medida),
             // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
             'nota' => (string) ($l->sell_line_note ?? ''),
         ];
@@ -603,9 +653,64 @@ class SellsV3Controller extends Controller
             'etapas' => self::etapasDaVenda($businessId),
             // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
             'funcionarios' => self::funcionarios($businessId),
+            // Aba Produção do item (UC-V449): equipamento = posto da Produção; estoque = local da empresa.
+            'postos' => self::postosDaProducao($businessId),
+            'locaisEstoque' => collect(BusinessLocation::forDropdown($businessId))
+                ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
         ];
+    }
+
+    /**
+     * Instruções de produção e observação interna gravadas na linha (UC-V449/V450), no formato da
+     * tela; null quando a linha não tem nenhuma.
+     *
+     * @return array<string, int|string|null>|null
+     */
+    private static function instrucoesDaLinha(?array $medida): ?array
+    {
+        if ($medida === null) {
+            return null;
+        }
+        $i = [
+            'acabamento' => $medida['acabamento'] ?? null,
+            'postoId' => $medida['posto_id'] ?? null,
+            'prioridade' => $medida['prioridade'] ?? null,
+            'localEstoqueId' => $medida['local_estoque_id'] ?? null,
+            // A tela mostra dd/mm/aaaa (gravacao-dominio.ts converte de volta ao gravar).
+            'prazoEquipe' => self::dataDaTela($medida['prazo_equipe'] ?? null),
+            'prazoEtapa' => self::dataDaTela($medida['prazo_etapa'] ?? null),
+            'obsProducao' => $medida['obs_producao'] ?? null,
+            'arquivoArte' => $medida['arquivo_arte'] ?? null,
+            'obsInterna' => $medida['obs_interna'] ?? null,
+        ];
+
+        return array_filter($i, fn ($v) => $v !== null) === [] ? null : $i;
+    }
+
+    /** `aaaa-mm-dd` → `dd/mm/aaaa`; o resto, null. */
+    private static function dataDaTela(?string $iso): ?string
+    {
+        return $iso !== null && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $iso, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : null;
+    }
+
+    /**
+     * Postos da Produção (`pcp_postos`) ativos desta empresa, para o "Equipamento / setor" do item
+     * (UC-V449). Sem o módulo instalado, lista vazia e o campo não aparece. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    public static function postosDaProducao(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pcp_postos')) {
+            return [];
+        }
+
+        return DB::table('pcp_postos')->where('business_id', $businessId)->where('ativo', true)
+            ->orderBy('nome')->get(['id', 'nome', 'setor'])
+            ->map(fn (object $p) => ['id' => (int) $p->id, 'nome' => trim((string) $p->nome.($p->setor ? ' · '.$p->setor : ''))])
+            ->values()->all();
     }
 
     /**

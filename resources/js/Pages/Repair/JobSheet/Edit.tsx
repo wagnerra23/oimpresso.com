@@ -4,7 +4,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, Deferred } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -174,7 +174,7 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
   ];
 
   return (
-    <AppShellV2>
+    <>
       {/* O <form> é só o painel: a barra de seções (SubNav do DS) fica fora dele, porque os
           botões dela não declaram type e, dentro do form, trocar de aba enviaria a OS. */}
       <div className="container mx-auto p-4 space-y-4">
@@ -480,6 +480,9 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
           </form>
         </Deferred>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+JobSheetEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

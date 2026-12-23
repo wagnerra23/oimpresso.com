@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a remessa tira mercadoria do estoque e guarda o que está em poder do revendedor; valor, estoque e isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 

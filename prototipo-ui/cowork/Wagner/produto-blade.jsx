@@ -123,11 +123,11 @@ const irPara = (rota, ctx) => {
 window.PBIr = irPara;
 
 // ─────────── Peças ───────────
-function Widget({ titulo, nota, flush, contrato, children }) {
+function Widget({ titulo, nota, flush, contrato, acao, children }) {
   return (
     <section className="pb-widget" data-contract={contrato}>
-      {titulo && <h3>{titulo}{nota && <span className="n">{nota}</span>}</h3>}
-      <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>
+      {titulo && <h3 style={children ? undefined : { borderBottom: 0 }}>{titulo}{nota && <span className="n">{nota}</span>}{acao}</h3>}
+      {children && <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>}
     </section>
   );
 }
@@ -243,12 +243,10 @@ function Filtros({ f, setF }) {
   const [aberto, setAberto] = useState(true);
   const set = (k) => (val) => setF({ ...f, [k]: val });
   return (
-    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}>
-      <div className="pb-filters-h" style={{ marginBottom: aberto ? 12 : 0 }}>
-        <span className="pb-help">Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</span>
-        <button className="os-btn sm ghost" onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>
-      </div>
-      {aberto &&
+    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}
+      acao={<button className="os-btn sm ghost" style={{ marginLeft: "auto" }} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>}>
+      {aberto && <>
+        <p className="pb-help" style={{ margin: "0 0 12px" }}>Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</p>
         <div className="pb-grid c4">
           <Fld label="Tipo de produto"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
           <Fld label="Categoria"><Sel value={f.cat} onChange={set("cat")} options={CATEGORIES} vazio="Todas" /></Fld>
@@ -260,7 +258,7 @@ function Filtros({ f, setF }) {
           <div className="pb-fld" style={{ justifyContent: "flex-end" }}>
             <label className="pb-chk"><input type="checkbox" checked={f.nfs} onChange={(e) => setF({ ...f, nfs: e.target.checked })} /><b>Não para venda</b></label>
           </div>
-        </div>}
+        </div></>}
     </Widget>
   );
 }
@@ -1019,6 +1017,12 @@ function TelaDetalhe({ produto, onIr, perms }) {
           <button className="os-btn sm" onClick={() => onIr("historico", p)}><Ic name="clock" size={12} /> Histórico estoque</button>
           {perms.can("product.update") && <button className="os-btn sm primary" onClick={() => onIr("editar", p)}><Ic name="pencil" size={12} /> Editar</button>}
         </div>
+        {/* Estoque e preços no topo, em qualquer aba (UC-PSHOW-10, 2026-12-22). O preço some sem permissão. */}
+        <div className="pb-grid" style={{ margin: "12px 0" }}>
+          {dt("Estoque", p.stockOn ? fmtQty(p.stock) : "Não controla estoque")}
+          {venda && dt("Preço de venda (com imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dsp))) : "—")}
+          {custo && dt("Preço de compra (sem imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dpp))) : "—")}
+        </div>
         <window.CliTabs ariaLabel="Detalhe do produto" pad={0} active={aba} onChange={setAba}
           tabs={[{ key: "resumo", label: "Resumo" }, { key: "variacoes", label: "Variações" }, { key: "estoque", label: "Estoque" }]} />
         {aba === "resumo" && <>
@@ -1033,11 +1037,11 @@ function TelaDetalhe({ produto, onIr, perms }) {
         {aba === "variacoes" && (p.variations.length === 0
           ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Produto sem variações cadastradas.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
-              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Preço compra</th>}{venda && <th className="r">Preço venda</th>}</tr></thead>
+              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Compra (sem imposto)</th>}{venda && <th className="r">Venda (com imposto)</th>}</tr></thead>
               <tbody>{p.variations.map((va) => <tr key={va.sku}><td>{va.name}</td><td className="m">{va.sku}</td>{custo && <td className="r">{fmtBRL(va.dpp)}</td>}{venda && <td className="r"><b>{fmtBRL(va.dsp)}</b></td>}</tr>)}</tbody>
             </table>)}
         {aba === "estoque" && (racks.length === 0
-          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Sem prateleira/localização cadastrada.</p>
+          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Nenhum saldo nem endereço cadastrado.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
               <thead><tr><th>Local</th><th>Prateleira / Fileira / Posição</th><th className="r">Estoque atual</th></tr></thead>
               <tbody>{racks.map(({ l, r }) => <tr key={l.id}><td>{l.name}</td><td className="m">{[r.rack, r.row, r.pos].filter(Boolean).join(" / ") || "—"}</td><td className="r">{p.stockOn ? fmtQty(p.stock) : "—"}</td></tr>)}</tbody>

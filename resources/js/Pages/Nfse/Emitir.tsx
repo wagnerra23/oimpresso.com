@@ -5,6 +5,7 @@
 //   permissao: nfse.emit
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import { AlertCircle, ArrowLeft, FilePlus, Send, ShoppingCart, User, Calendar, DollarSign } from 'lucide-react';
 
@@ -137,7 +138,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
         : null;
 
   return (
-    <AppShellV2 title="Emitir NFSe">
+    <>
       <Head title="Emitir Nota Fiscal de Serviço" />
       <NfseMoldura
         abasFiscal={abasFiscal}
@@ -580,6 +581,9 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
           )}
         </div>
       </NfseMoldura>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+NfseEmitir.layout = (page: ReactNode) => <AppShellV2 title="Emitir NFSe">{page}</AppShellV2>;
