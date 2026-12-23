@@ -93,10 +93,18 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         return (int) $res->cobrancaId;
     }
 
-    public function consultar(int $businessId, int $cobrancaId): void
+    /**
+     * $incluirCancelada: o aviso do banco pergunta também pela cobrança cancelada, porque ela pode
+     * ter sido paga (vira pendência no Financeiro). A consulta do app não muda.
+     */
+    public function consultar(int $businessId, int $cobrancaId, bool $incluirCancelada = false): void
     {
         $cobranca = $this->cobranca($businessId, $cobrancaId);
-        if (! in_array($cobranca->getAttribute('status'), ['pending', 'emitida', 'vencida'], true)) {
+        $consultaveis = ['pending', 'emitida', 'vencida'];
+        if ($incluirCancelada) {
+            $consultaveis[] = 'cancelada';
+        }
+        if (! in_array($cobranca->getAttribute('status'), $consultaveis, true)) {
             return;
         }
         try {

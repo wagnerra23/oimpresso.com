@@ -43,6 +43,9 @@ class PagamentoSemDestino extends Model
     /** O título estava aberto, mas a empresa não tem conta bancária resolvida para a baixa. */
     public const MOTIVO_SEM_CONTA = 'sem_conta';
 
+    /** A cobrança estava cancelada aqui e mesmo assim foi paga no banco. */
+    public const MOTIVO_COBRANCA_CANCELADA = 'cobranca_cancelada';
+
     public const STATUS_PENDENTE = 'pendente';
 
     public const STATUS_RESOLVIDO = 'resolvido';

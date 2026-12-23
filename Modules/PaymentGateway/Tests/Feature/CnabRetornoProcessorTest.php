@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Events\CobrancaCancelada;
+use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
 use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
@@ -568,6 +569,23 @@ it('UC-PGCNAB-11 · a prévia diz o mesmo que o processador grava', function (ar
     'baixa sem pagamento'             => [['09'], [], 'cancelada'],
     'entrada com vencimento passado'  => [['02'], [], 'registrada'],
 ]);
+
+it('UC-COB-22 · retorno liquida boleto já cancelado: sai o aviso de pendência, nunca o de paga', function () {
+    Event::fake([CobrancaPaga::class, CobrancaCanceladaPaga::class]);
+    [$cred, $cobranca] = cnabTenant98(['status' => 'cancelada']);
+    $path = arquivoCnab98($cred, ['06', '06'], 'cancelado-pago.ret'); // a linha repetida não avisa de novo
+
+    (new CnabRetornoProcessor(credentialId: $cred->id, arquivoRetornoPath: $path))->handle();
+
+    $depois = $cobranca->fresh();
+    expect($depois->status)->toBe('paga');
+    Event::assertNotDispatched(CobrancaPaga::class);
+    Event::assertDispatchedTimes(CobrancaCanceladaPaga::class, 1);
+    Event::assertDispatched(CobrancaCanceladaPaga::class, fn (CobrancaCanceladaPaga $e) => $e->businessId === 98
+        && $e->cobrancaId === (int) $cobranca->id
+        && $e->valorPagoCentavos === (int) $depois->valor_pago_centavos
+        && $e->valorPagoCentavos > 0);
+});
 
 it('[T0] UC-PGCNAB-11 · a prévia não enxerga cobrança de outra empresa', function () {
     // O nosso número existe na 98 e na empresa do beforeEach; a credencial 99 não tem cobrança com ele.
