@@ -27,10 +27,12 @@ last_run: "2026-12-22"
 - **Persona:** [W] vai aplicar uma atualização e precisa ter certeza de que dá para voltar atrás.
 - **Aceite:** Dado que existem backups no disco · Quando faço `GET /backup` · Então a tela lista do mais
   novo para o mais velho e o KPI "Último backup" mostra hora + idade relativa.
-  O zip é "Agendado" pela hora em que o backup **começou** (no nome do arquivo), não pela hora em que terminou.
-- **Regressão que defende:** em produção o agendado de 01:30 termina às 04:33; pela data de modificação a tela
-  diria "Manual" em todos e "Agendamento parado" todo dia (medido em 2026-12-22). Também: lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
-- **Teste:** `tests/Feature/Backup/BackupInertiaTest.php` — ordem, filtro `.zip` e origem derivada do arquivo.
+  O zip é "Agendado" se **começou** (hora no nome do arquivo) até 15 minutos depois do horário agendado.
+  Enquanto lê o disco, a tela não afirma que falta backup; sem nenhum backup e com o agendamento parado, mostra os dois avisos.
+- **Regressão que defende:** pedido manual às 01:50 aparecer como "Agendado" e esconder um agendamento parado.
+  Correção de 2026-12-22: o agendado leva ~5 minutos; o "04:33" registrado antes era o horário UTC do arquivo. Também: lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
+- **Teste:** `tests/Feature/Backup/BackupInertiaTest.php` — ordem, filtro `.zip` e origem derivada do arquivo;
+  `tests/js/backup-index-acoes.test.tsx` — carregando, vazio, tamanhos e idades.
 - **Status: ⬜** _(teste existe e cita o UC; ainda não rodou — Pest só no CT 100)_
 
 ## UC-BKP-02 · Ver que o backup está no mesmo servidor
@@ -45,9 +47,10 @@ last_run: "2026-12-22"
 - **Persona:** [W] pede um backup antes de mexer no banco.
 - **Aceite:** Dado permissão e ambiente não-demo · Quando confirmo "Gerar backup agora" · Então
   `RunBackupJob` é despachado **na fila `backups`** e a resposta volta com aviso de enfileiramento —
-  o `backup:run` **não** roda dentro da requisição.
+  o `backup:run` **não** roda dentro da requisição. Dois cliques seguidos fazem um pedido só.
 - **Regressão que defende:** voltar a rodar na requisição traz o 504 em base grande.
-- **Teste:** `tests/Feature/Backup/BackupJobTest.php` — *"gerar backup despacha o job"* + *"o job vai para a fila backups"*.
+- **Teste:** `tests/Feature/Backup/BackupJobTest.php` — *"gerar backup despacha o job"* + *"o job vai para a fila backups"*;
+  `tests/js/backup-index-acoes.test.tsx` — cliques e cancelamento.
 - **Status: 🧪**
 
 ## UC-BKP-04 · O backup despachado tem quem o execute
@@ -62,7 +65,8 @@ last_run: "2026-12-22"
 ## UC-BKP-05 · Não conseguir apagar o único backup
 - **Persona:** [W] limpando espaço, sem perceber que sobrou um só.
 - **Aceite:** Dado exatamente 1 backup no disco · Quando peço excluir · Então a exclusão é **recusada**
-  com motivo e o arquivo continua lá; Dado 2 ou mais · Então excluir funciona.
+  com motivo e o arquivo continua lá; Dado 2 ou mais · Então excluir funciona; Dado 2 e duas abas excluindo
+  juntas · Então sobra 1.
 - **Regressão que defende:** deixar o disco sem nenhum backup, sem lixeira e sem volta.
 - **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"nao exclui quando e o unico backup do disco"* + *"exclui quando ha mais de um"*.
 - **Status: 🧪**
@@ -81,7 +85,8 @@ last_run: "2026-12-22"
 
 ## UC-BKP-07 · Sem permissão, a tela não existe
 - **Persona:** operador de balcão que não deve ver dump do banco.
-- **Aceite:** Dado usuário sem a permissão · Quando acesso qualquer das 4 rotas · Então **403**.
+- **Aceite:** Dado usuário sem a permissão · Quando acesso qualquer das 4 rotas · Então **403** — inclusive o
+  administrador da empresa (`Admin#{empresa}`).
 - **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"as quatro rotas devolvem 403 sem a permissao backup"*.
 - **Status: 🧪**
 
@@ -97,10 +102,12 @@ last_run: "2026-12-22"
 ## UC-BKP-09 · Falha na geração vira aviso, não 500
 - **Persona:** [W] com disco cheio.
 - **Aceite:** Dado que a geração falha · Quando peço um backup · Então volto para a tela com aviso
-  legível e `status.success = 0` — nunca uma tela de erro 500.
+  legível e `status.success = 0` — nunca uma tela de erro 500. Dado que falha **na fila** · Então a tela mostra
+  "O último backup pedido falhou" até existir um backup mais novo.
 - **Regressão que defende:** o legado usava `catch (Exception)` sem barra dentro do namespace: o catch
-  nunca casava e a falha estourava.
-- **Teste:** `BackupInertiaTest` — em demo as ações vêm desabilitadas com motivo e sem 500.
+  nunca casava e a falha estourava. E o `backup:run` devolve código diferente de zero em vez de exceção: o job
+  registrava "concluido" num backup que falhou.
+- **Teste:** `BackupInertiaTest` (demo), `BackupJobTest` (falha na fila) e `tests/js/backup-index-acoes.test.tsx` (aviso).
 - **Status: ⬜** _(teste existe e cita o UC; ainda não rodou)_
 
 ## UC-BKP-10 · Em demo, nada dispara
@@ -136,6 +143,14 @@ last_run: "2026-12-22"
 - **Teste:** `BackupInertiaTest` (rota) + `tests/js/backup-index.test.tsx` (abas).
 - **Status: 🧪**
 
+## UC-BKP-13 · Um link não apaga nem gera backup
+- **Persona:** [W] logado abre uma página de fora que aponta para o endereço de exclusão.
+- **Aceite:** Dado um superadmin logado · Quando abre por link (`GET`) os endereços de excluir ou de gerar · Então nada
+  acontece. Excluir é só `DELETE` e gerar é só `POST`, os dois com o token da sessão.
+- **Regressão que defende:** até 2026-12-22, `GET /backup/{arquivo}/delete` apagava e `GET /backup/create` gerava.
+- **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"abrir um link nao apaga nem gera backup"*.
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade
@@ -143,7 +158,7 @@ last_run: "2026-12-22"
 | UC | Defendido por | Onda |
 |---|---|---|
 | 03, 04, 10 | `BackupJobTest` | 2 |
-| 05, 06, 07, 10 | `BackupSegurancaTest` | 1 |
+| 05, 06, 07, 10, 13 | `BackupSegurancaTest` | 1 |
 | 01, 09 | `BackupInertiaTest` | 3 |
 | 02, 08 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 3 |
 | 11 | `tests/js/backup-index.test.tsx` (id no título) | 4 |

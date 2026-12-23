@@ -283,3 +283,13 @@ it('excluir e reativar: sai e volta das somas; motivo no detalhe; liquidado e la
     // Excluir = cancelar (o Financeiro não deixa apagar título): o registro segue, com o status de antes guardado.
     expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe('aberto');
 });
+
+it('UC-FUNI-22 · baixar pelo app: título a pagar sem o sim é recusado; aprovado é pago', function (string $aprovacao, bool $paga) {
+    $id = appAcaoTitulo($this, 30000, ['tipo' => 'pagar', 'aprovacao_status' => $aprovacao]);
+
+    $r = appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'conta_id' => null, 'forma_pagamento' => 'Pix', 'valor_pago' => 300, 'vencimento_restante' => null]);
+
+    $paga ? $r->assertOk() : $r->assertJsonMissingPath('id');
+    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->count())->toBe($paga ? 1 : 0);
+    expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe($paga ? 'quitado' : 'aberto');
+})->with(['rejeitado' => ['rejeitado', false], 'pendente' => ['pendente', false], 'aprovado' => ['aprovado', true]]);

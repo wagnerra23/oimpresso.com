@@ -348,6 +348,16 @@ class AdminSidebarMenu
             $catalogue_qr_visible = class_exists(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                 && app(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                     ->authorizeAccess((int) session('user.business_id'), auth()->user());
+            // WooCommerce: a guarda da rota /woocommerce (superadmin ou pacote woocommerce_module, pelo mesmo serviço do
+            // módulo) e ao menos uma permissão de ação do módulo. Antes o item era fixo e levava a 403 (lote 1.4,
+            // auditoria Woocommerce 2026-12-22). `can()` e não `hasAnyPermission()`: permissão não semeada não lança.
+            $woocommerce_visible = class_exists(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                && app(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                    ->podeAcessarModulo((int) session('user.business_id'))
+                && (auth()->user()->can('superadmin')
+                    || collect(['woocommerce.syc_categories', 'woocommerce.sync_products', 'woocommerce.sync_orders',
+                        'woocommerce.map_tax_rates', 'woocommerce.access_woocommerce_api_settings'])
+                        ->contains(fn ($p) => auth()->user()->can($p)));
             //Sell dropdown
             if ($is_admin || auth()->user()->hasAnyPermission(['sell.view', 'sell.create', 'direct_sell.access', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'access_sell_return', 'direct_sell.view', 'direct_sell.update', 'access_own_sell_return'])) {
                 $menu->dropdown(
@@ -514,7 +524,9 @@ class AdminSidebarMenu
                             $catalogue_qr_visible
                                 ? ['key' => 'catalogue-qr', 'label' => 'Catálogo QR', 'href' => '/product-catalogue/catalogue-qr']
                                 : null,
-                            ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce'],
+                            $woocommerce_visible
+                                ? ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce']
+                                : null,
                         ])),
                     ]
                 )->order(30);
@@ -986,19 +998,11 @@ class AdminSidebarMenu
                 )->order(85);
             }
 
-            // PR U2: hub da PLATAFORMA (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte),
-            // só agregados. Mesmo gate da rota (`can('superadmin')`).
-            if (auth()->user()->can('superadmin')) {
-                $menu->url(url('/plataforma'), 'Plataforma', [
-                    'icon' => 'fa fa-globe',
-                    'active' => request()->segment(1) == 'plataforma',
-                    'group' => 'plataforma',
-                ])->order(89);
-            }
-
             // Modo Suporte (ADR 0305/0309): [W] 2026-12-21 "não quero suporte" — o item saiu da
             // sidebar. A tela segue em /suporte/empresas (rota `suporte.empresas`, mesmo gate
-            // SupportAccessService::isSupportAgent no controller) e na aba Suporte do hub Plataforma.
+            // SupportAccessService::isSupportAgent no controller), aberta pela ficha do cliente em
+            // /superadmin/business. O item "Plataforma" também saiu ([W] 2026-12-22): os números dele
+            // estão na Visão geral do Super Admin, e as telas, nas abas do módulo.
 
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.
             // Permissão própria (migration 2026_10_16_150000); grupo SISTEMA declarado,
