@@ -336,13 +336,16 @@ it('UC-PCROT-16 · a OS nasce com as instruções de produção do item, e a Fic
     $local = EstoqueFixture::locationId($this->b98, '-V3OS');
     $localAlheio = EstoqueFixture::locationId($this->b99, '-V3OS');
     $base = ['business_id' => $this->b98, 'transaction_id' => $tx->id, 'pecas' => 1, 'created_at' => now(), 'updated_at' => now()];
-    DB::table(MedidasDoItemDaVenda::TABELA)->insert([
+    // Um insert por item: as colunas diferem, e o insert de várias linhas exige as mesmas em todas.
+    DB::table(MedidasDoItemDaVenda::TABELA)->insert(
         $base + ['transaction_sell_line_id' => $this->linhaLona, 'acabamento' => 'Ilhós', 'posto_id' => $posto, 'prioridade' => 'urgente',
             'local_estoque_id' => $local, 'prazo_equipe' => '2026-12-29', 'prazo_etapa' => '2026-12-30', 'obs_producao' => 'Conferir a cor',
-            'arquivo_arte' => '\\\\servidor\\artes\\lona.pdf', 'obs_interna' => 'Cliente paga no fim do mês'],
-        // O item aponta posto e local da 99: os nomes não podem vir para a OS da 98 (Tier 0).
-        $base + ['transaction_sell_line_id' => $this->linhaAdesivo, 'posto_id' => $postoAlheio, 'local_estoque_id' => $localAlheio, 'prioridade' => 'normal'],
-    ]);
+            'arquivo_arte' => '\\\\servidor\\artes\\lona.pdf', 'obs_interna' => 'Cliente paga no fim do mês']
+    );
+    // O item aponta posto e local da 99: os nomes não podem vir para a OS da 98 (Tier 0).
+    DB::table(MedidasDoItemDaVenda::TABELA)->insert(
+        $base + ['transaction_sell_line_id' => $this->linhaAdesivo, 'posto_id' => $postoAlheio, 'local_estoque_id' => $localAlheio, 'prioridade' => 'normal']
+    );
 
     app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
     v3osAprovar($this, $tx);
