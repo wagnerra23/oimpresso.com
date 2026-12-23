@@ -4,6 +4,6 @@
   "header": { "seletor": ".main-body > .fj-page > .os-page-h" },
   "titulo": { "seletor": ".main-body > .fj-page > .os-page-h > .os-page-h-l" },
   "acoes": { "seletor": ".main-body > .fj-page > .os-page-h > .os-page-h-r" },
-  "abas": { "seletor": ".main-body > .fj-page > .os-page-h > .os-page-h-r > .fj-viewtabs" },
+  "abas": { "seletor": ".main-body > .fj-page > .fj-abas" },
   "novo": { "seletor": ".main-body > .fj-page > .os-page-h > .os-page-h-r > .os-btn.primary" }
 }

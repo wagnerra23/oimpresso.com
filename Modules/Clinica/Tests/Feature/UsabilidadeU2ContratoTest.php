@@ -189,24 +189,25 @@ it('U2-01 · UC-INICIO-05 · todo espaço declara no máximo 6 itens de menu (as
     expect(array_column((array) config('espacos.associacao.menu'), 'rotulo'))->toBe(['Início', 'Associados', 'Saúde', 'Direitos', 'Captação', 'Associação']);
 });
 
-it('U2-01 · UC-PLAHUB-01 · UC-SANEG-17 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
+it('U2-01 · UC-PLAHUB-01 · UC-SANEG-17 · a Visão geral do superadmin mostra a plataforma só em agregados; o endereço antigo leva a ela e quem não é superadmin leva 403', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     config(['constants.administrator_usernames' => $wagner->username]);
     $this->actingAs($wagner);
     session(['user.business_id' => $this->b98]);
 
-    $painel = u2Props($this, '/plataforma');
-    expect($painel['resumo']['empresas']['clinicas'])->toBeGreaterThanOrEqual(1)
-        ->and(json_encode($painel['resumo']))->not->toContain('Maria Fixture U2');
-    // O endereço antigo leva à lista única, com a busca junto.
+    // Os endereços antigos do hub levam à Visão geral e à lista única, com a busca junto.
+    $this->get('/plataforma')->assertRedirect('/superadmin');
     $this->get('/plataforma/clientes?busca=abc')->assertRedirect('/superadmin/business?q=abc');
 
     // A ficha da clínica diz QUANTAS pessoas ela atende, nunca quem.
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $pedir = fn (string $url, string $prop) => $this->get($url, [
+    $pedir = fn (string $url, string $prop, string $tela = 'superadmin/Negocios/Index') => $this->get($url, [
         'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
-        'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Partial-Component' => 'superadmin/Negocios/Index',
+        'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Partial-Component' => $tela,
     ])->assertOk()->json('props.'.$prop);
+    $resumo = $pedir('/superadmin', 'plataforma', 'superadmin/Dashboard/Index');
+    expect($resumo['empresas']['clinicas'])->toBeGreaterThanOrEqual(1)
+        ->and(json_encode($resumo))->not->toContain('Maria Fixture U2');
     $ficha = $pedir('/superadmin/business?negocio='.$this->c['biz'], 'detalhe');
     expect($ficha['pessoas']['tipo'])->toBe('clinica')
         ->and($ficha['pessoas']['total'])->toBeInt()->toBeGreaterThanOrEqual(1)
@@ -219,17 +220,12 @@ it('U2-01 · UC-PLAHUB-01 · UC-SANEG-17 · a plataforma (superadmin) tem o hub 
     expect($achaA98())->not->toContain($this->b98)
         ->and($pedir('/superadmin/business?negocio='.$this->b98, 'detalhe')['suporte'])->toBeFalse();
 
-    // As abas: exatamente 6, na ordem do padrão.
-    $abas = file_get_contents(base_path('resources/js/Components/shared/AbasDaPlataforma.tsx'));
-    preg_match_all("/rotulo: '([^']+)'/", (string) $abas, $m);
-    expect($m[1])->toBe(['Painel', 'Clientes', 'Indicações', 'Leis e mapa', 'Acessos', 'Suporte']);
-
     F::como($this, $this->rt, $this->c['biz']);
     $this->get('/plataforma')->assertForbidden();
     $this->get('/plataforma/clientes')->assertForbidden();
 });
 
-it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa, Acessos e Suporte do hub abrem (200) para o superadmin, e o "Entrar com registro" de um cliente também', function () {
+it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa e Acessos e a tela Suporte abrem (200) para o superadmin, e o "Entrar com registro" de um cliente também', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     // O superadmin mora na empresa operadora: é ela que o faz agente do Suporte (ADR 0309).
     config(['constants.administrator_usernames' => $wagner->username, 'constants.operator_business_id' => $this->b98]);

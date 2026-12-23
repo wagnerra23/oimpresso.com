@@ -67,7 +67,10 @@ class ContactBookingService
                     [
                         'success' => 0,
                         'msg' => trans('restaurant.booking_not_available', [
-                            'customer_name'      => $existing->customer->name ?? '',
+                            // S-02: só o próprio nome. O conflito é buscado pelo contato da
+                            // reserva; nome de outro cliente nunca volta na mensagem.
+                            'customer_name'      => (int) $existing->contact_id === (int) $input['contact_id']
+                                ? ($existing->customer->name ?? '') : '',
                             'booking_time_range' => $timeRange,
                         ]),
                     ],

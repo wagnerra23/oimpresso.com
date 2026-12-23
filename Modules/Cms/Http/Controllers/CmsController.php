@@ -316,7 +316,7 @@ class CmsController extends Controller
                     'success' => true,
                     'msg' => __('cms::lang.we_will_contact_soon'),
                 ];
-            } catch (Exception $e) {
+            } catch (\Throwable $e) { // `Exception` sem barra aqui é classe do namespace do módulo: nunca casava
                 // PII redaction defensiva â€” exception pode carregar payload com email/telefone.
                 \Log::emergency('[cms.lead.error] '.$piiRedactor->redact(
                     'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage()

@@ -192,12 +192,17 @@ class ProposalController extends Controller
 
         if (request()->ajax()) {
             $proposal = Proposal::with(['media'])
-                        ->join('contacts', 'crm_proposals.contact_id', '=', 'contacts.id')
+                        ->join('contacts', function ($j) {
+                            // S-01: o contato da proposta só entra se for do mesmo negócio.
+                            $j->on('crm_proposals.contact_id', '=', 'contacts.id')
+                                ->on('contacts.business_id', '=', 'crm_proposals.business_id');
+                        })
                         ->join('users', 'crm_proposals.sent_by', '=', 'users.id')
                         ->where('crm_proposals.business_id', $business_id)
                         ->where('crm_proposals.id', $id)
                         ->select('contacts.name as contact', 'crm_proposals.subject as subject', 'crm_proposals.created_at as created_at', DB::raw("CONCAT(COALESCE(users.surname, ''), ' ', COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) as sent_by_full_name"), 'crm_proposals.body as body', 'crm_proposals.id', 'crm_proposals.cc', 'crm_proposals.bcc')
                         ->first();
+            abort_if(empty($proposal), 404);
 
             return view('crm::proposal.show')
                 ->with(compact('proposal'));
@@ -283,7 +288,11 @@ class ProposalController extends Controller
      */
     private function propostasQuery(int $business_id, bool $is_admin)
     {
-        $proposal = Proposal::join('contacts', 'crm_proposals.contact_id', '=', 'contacts.id')
+        $proposal = Proposal::join('contacts', function ($j) {
+                            // S-01: proposta cujo contato é de outro negócio não aparece (nem o nome dele).
+                            $j->on('crm_proposals.contact_id', '=', 'contacts.id')
+                                ->on('contacts.business_id', '=', 'crm_proposals.business_id');
+                        })
                         ->join('users', 'crm_proposals.sent_by', '=', 'users.id')
                         ->where('crm_proposals.business_id', $business_id)
                         ->select('contacts.name', 'crm_proposals.subject', 'crm_proposals.created_at',

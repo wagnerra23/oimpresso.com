@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx · Preview.casos.md
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a importação grava venda finalizada e baixa estoque — o valor, o estoque e em que negócio isso grava não mudam num refactor visual nem por ir para a fila.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 

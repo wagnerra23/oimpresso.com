@@ -88,13 +88,13 @@ function calUsuario(string ...$pode): User
     return $u;
 }
 
-function calAbrir(int $id, User $u, int $empresa = 98): ?array
+function calAbrirFicha(int $id, User $u, int $empresa = 98): ?array
 {
     return app(FichasAoLado::class)->abrir($u, $empresa, 'cliente', $id)?->paraTela();
 }
 
 it('UC-JUNICA-17: mostra contato e compras; rascunho, compra e venda de outra empresa não contam', function () {
-    $f = calAbrir(1, calUsuario('customer.view'));
+    $f = calAbrirFicha(1, calUsuario('customer.view'));
 
     expect($f['titulo'])->toBe('Cliente Fictício')
         ->and($f['href'])->toBe('/cliente/1')
@@ -105,24 +105,24 @@ it('UC-JUNICA-17: mostra contato e compras; rascunho, compra e venda de outra em
 });
 
 it('UC-JUNICA-17: campo vazio não aparece', function () {
-    expect(calAbrir(3, calUsuario('customer.view'))['campos'])->toBe([]);
+    expect(calAbrirFicha(3, calUsuario('customer.view'))['campos'])->toBe([]);
 });
 
 it('UC-JUNICA-17 [T0]: outra empresa, sem permissão ou só fornecedor dão a mesma resposta', function () {
     $tudo = calUsuario('customer.view', 'supplier.view', 'superadmin');
 
-    expect(calAbrir(1, $tudo))->not->toBeNull()
-        ->and(calAbrir(2, $tudo))->toBeNull()
-        ->and(calAbrir(1, $tudo, 99))->toBeNull()
-        ->and(calAbrir(4, $tudo))->toBeNull()
-        ->and(calAbrir(1, calUsuario()))->toBeNull()
-        ->and(calAbrir(1, calUsuario('supplier.view')))->toBeNull();
+    expect(calAbrirFicha(1, $tudo))->not->toBeNull()
+        ->and(calAbrirFicha(2, $tudo))->toBeNull()
+        ->and(calAbrirFicha(1, $tudo, 99))->toBeNull()
+        ->and(calAbrirFicha(4, $tudo))->toBeNull()
+        ->and(calAbrirFicha(1, calUsuario()))->toBeNull()
+        ->and(calAbrirFicha(1, calUsuario('supplier.view')))->toBeNull();
 });
 
 it('UC-JUNICA-17 [T0]: quem só vê os próprios abre o seu e o compartilhado, e não o de outro vendedor', function () {
     $vendedor = calUsuario('customer.view_own');
 
-    expect(calAbrir(1, $vendedor))->not->toBeNull()
-        ->and(calAbrir(5, $vendedor))->not->toBeNull()
-        ->and(calAbrir(3, $vendedor))->toBeNull();
+    expect(calAbrirFicha(1, $vendedor))->not->toBeNull()
+        ->and(calAbrirFicha(5, $vendedor))->not->toBeNull()
+        ->and(calAbrirFicha(3, $vendedor))->toBeNull();
 });
