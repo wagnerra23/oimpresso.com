@@ -16,7 +16,7 @@ Seis telas que existiam no vivo (ou eram declaradas nele) e não existiam no pro
 | Catálogo QR | `catalogo-qr` | `Modules/ProductCatalogue` → `Pages/ProductCatalogue/CatalogueQr.tsx` | blade + easy.qrcode, sem charter |
 | Arquivos (DMS) | `arquivos` · `arq-*` | `Pages/Arquivos/Index.tsx` (US-ARQ-013) | **não existe** — `DataController` NO-OP |
 
-Arquivos do build a aplicar (todos em `prototipo-ui/cowork/modulos-faltantes/` no destino):
+Arquivos do build a aplicar (todos em `prototipo-ui/cowork/Wagner/`):
 `comunicacao-visual-page.jsx` · `voz-do-cliente-page.jsx` · `suporte-page.jsx` ·
 `vestuario-page.jsx` · `catalogo-qr-page.jsx` · `arquivos-data.jsx` · `arquivos-page.jsx` ·
 `modulos-faltantes.css` (+ o host `oimpresso.com.html`, `app.jsx` e `data.jsx` já ligados).
@@ -32,13 +32,13 @@ Compras; no vivo é entry `group:'vender'`, order 35, shortcut `G V`) e **Catál
 ## 3. O que eu peço ao Code
 
 1. **Promover os Contratos de Tela a required.** Os 6 `.contract.json` deste diretório vão pra
-   `prototipo-ui/contrato/`. Rodar advisory no `contrato-de-tela.yml` primeiro; promover a required
+   `governance/design/contracts/`. Rodar advisory no `contrato-de-tela.yml` primeiro; promover a required
    quando passar (ADR 0286).
 2. **Rodar `scripts/qa/prototipo-readiness.mjs`** depois de aplicar — não mantenho fila manual
    nem retrato de prontidão em arquivo (L-42).
 3. **Exceção do `cowork-ssot-guard` (R1)**: este diretório carrega `.md`/`.json` de ponte. Se o
    destino escolhido for dentro de `prototipo-ui/cowork/`, o guard precisa da exceção; o caminho
-   limpo é charter → `resources/js/Pages/...`, contrato → `prototipo-ui/contrato/`, e só o build
+   limpo é charter → `resources/js/Pages/...`, contrato → `governance/design/contracts/`, e só o build
    ficar em `cowork/`.
 4. **Charters novos** (`voz-do-cliente`, `catalogo-qr`, `arquivos`) entram como
    `<Tela>.charter.md` ao lado do componente-alvo, `status: draft` até [W] aprovar
