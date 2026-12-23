@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 264 |
-| UC com teste que os cita | 248 |
+| UC declarados | 270 |
+| UC com teste que os cita | 254 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -140,6 +140,9 @@ authority: generated
 | UC-PCAD-32 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-33 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-34 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-35 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-36 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-37 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |
@@ -205,6 +208,8 @@ authority: generated
 | UC-PEDIT-35 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-36 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-37 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-38 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-39 | Edit | 🧪 aguarda veredito da lane |
 | UC-PETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
@@ -272,6 +277,7 @@ authority: generated
 | UC-PIDX-56 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-57 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-58 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-59 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |

@@ -6,7 +6,7 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §4.5 + §15.1 — os UC abaixo DERIVAM dele
 related_us: [US-MANU-004, US-MANU-008, US-MANU-009]
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-11-25 → 2026-12-14 (G-6): a tela mudou em 2026-11-26 só na forma (#11490).**
@@ -433,6 +433,15 @@ last_run: "2026-12-14"
 
 ---
 
+## UC-OP-25 · A lista mostra todas as ordens em páginas, e o rodapé soma o filtro inteiro
+- **Persona:** quem confere a produção do mês em uma empresa com mais de 25 ordens.
+- **Aceite:** Dado 60 ordens no filtro · Quando abro a lista · Então vêm 25, com a paginação dizendo "1–25 de 60 ordens" · E nenhuma ordem repete ou some entre as páginas · E o rodapé conta 60 e soma o custo das 60, em qualquer página · E com uma página só não há paginação · E quem não pode ver custo lê só a contagem.
+- **Teste:** `Modules/Manufacturing/Tests/Feature/ListaDeOrdensPaginadaTest.php` + `tests/js/manufacturing-index-datas.test.tsx` — `UC-OP-25`.
+- **Regressão que defende:** a lista parava nas 25 mais novas sem avisar, e "custo do período" somava só essas 25. O valor é o `final_total` gravado: nada é recalculado nem regravado.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** (D1 · decisão [W] 2026-10-13) A aba "Ordens de produção" é só consulta: nenhum botão leva a `/manufacturing/production/create`; a ordem nasce no módulo Produção. Depende do ADR e do destino em `Modules/Producao`.
@@ -440,7 +449,7 @@ last_run: "2026-12-14"
   comportamento de navegador; lugar é spec Playwright.
 - **[BACKLOG]** O checkbox "Só finalizadas" e o KPI "Finalizadas" governam o MESMO filtro (um
   reflete o outro).
-- **[BACKLOG]** O rodapé soma exatamente as ordens exibidas.
+- **[BACKLOG]** Os 4 indicadores não seguem os locais que o usuário pode ver (a lista e o rodapé seguem): `summary()` não recebe `locais_permitidos`. Visto em 2026-12-22.
 
 ## Trilha do tempo
 - 2026-09-04 · [F+C] US-MANU-004 (emenda: 5 → 8 colunas). 5 UC com teste Pest. A tela é da

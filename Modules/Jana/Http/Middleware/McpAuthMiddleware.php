@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Entities\Mcp\McpAuditLog;
 use Modules\Jana\Entities\Mcp\McpToken;
+use Modules\Jana\Services\Mcp\EquipeDaPlataforma;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class McpAuthMiddleware
 {
+    /** O que a chave de um cliente alcança. Endpoint novo nasce fechado para ele. */
+    private const ROTAS_DO_CLIENTE = ['api/mcp'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $startedAt = microtime(true);
@@ -71,6 +75,18 @@ class McpAuthMiddleware
                 $startedAt,
                 'no_permission',
                 "User não tem permission `jana.mcp.use`. Atribua via Spatie role/permission."
+            );
+        }
+
+        // US-COPI-154: a chave de um cliente só abre o servidor MCP (que recorta as tools em
+        // OimpressoMcpServer::createContext). Os outros endereços deste middleware (brief,
+        // sessões do Claude Code, KB) são da equipe da plataforma.
+        if (! EquipeDaPlataforma::contem($user) && ! $request->is(...self::ROTAS_DO_CLIENTE)) {
+            return $this->denied(
+                $request,
+                $startedAt,
+                'no_permission',
+                'Este endereço é só da equipe do oimpresso.'
             );
         }
 

@@ -12,9 +12,10 @@
 //
 // A conta é EXATA, como a do Blade (Decimal.js): em `number`, 84,75 + 18% dá 100,00499… e
 // arredonda para 100,00, enquanto o Blade grava 100,01. Por isso a conta passa por `exato` (BigInt,
-// sem dependência nova), vira `number` como o `Decimal.toNumber()`, e arredonda como o
-// `accounting.toFixed` do Blade (`Math.round(v · 100) / 100`). Medido em 2026-10-16 contra o Blade
-// rodando as próprias funções de functions.js: 2.725 valores, 0 divergências.
+// sem dependência nova) e vira `number` como o `Decimal.toNumber()`. Medido em 2026-10-16 contra o
+// Blade rodando as próprias funções de functions.js: 2.725 valores, 0 divergências. Desde 2026-12-22
+// o arredondamento final é exato (`arredondar`, UC-PCAD-37) e difere do Blade só no meio centavo
+// que o double do Blade arredonda para baixo, como 1,005.
 
 import { paraNumUf } from '@/Lib/numberPtBR';
 
@@ -66,10 +67,25 @@ function paraNumero(m: bigint, e: number): number {
   return Number(negativo ? `-${texto}` : texto);
 }
 
-/** Arredondamento da tela e do envio: o `accounting.toFixed` do Blade. */
+/**
+ * Arredondamento da tela e do envio: meio centavo para cima, na conta exata (UC-PCAD-37).
+ *
+ * O `accounting.toFixed` do Blade faz `Math.round(v · 100) / 100` em `number`, e aí 1,005 vira 1,00:
+ * 1,005 em double é 1,00499999…, e `1.005 * 100` dá 100,49999…. Aqui o valor passa por `exato` (a
+ * forma curta que o JS imprime, a mesma que a conta exata produz) e arredonda inteiro: 1,005 → 1,01,
+ * como na conta à mão. O meio centavo negativo se afasta do zero (−1,005 → −1,01). Fora do meio
+ * centavo o resultado é o mesmo do Blade.
+ */
 export function arredondar(valor: number): number {
-  const fator = 10 ** CASAS_PRECO;
-  return Math.round(valor * fator) / fator;
+  if (!Number.isFinite(valor)) return 0;
+  const { m, e } = exato(valor);
+  if (e <= CASAS_PRECO) return valor;
+  const divisor = 10n ** BigInt(e - CASAS_PRECO);
+  const negativo = m < 0n;
+  const absoluto = negativo ? -m : m;
+  let centavos = absoluto / divisor;
+  if ((absoluto % divisor) * 2n >= divisor) centavos += 1n;
+  return paraNumero(negativo ? -centavos : centavos, CASAS_PRECO);
 }
 
 /** `valor` + `percentual`% (o `__add_percent` do Blade), em conta exata. */

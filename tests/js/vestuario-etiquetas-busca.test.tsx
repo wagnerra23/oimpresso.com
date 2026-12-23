@@ -76,6 +76,29 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
     })
   })
 
+  it('UC-VET-24 · o campo de busca aponta para uma lista que existe, antes e depois de digitar', async () => {
+    render(<EtiquetasIndex {...props} />)
+    const campo = screen.getByLabelText('Buscar produto')
+    const lista = () => document.getElementById(campo.getAttribute('aria-controls') as string)
+
+    expect(lista()?.getAttribute('role')).toBe('listbox')
+    expect(screen.queryByText('Nenhum produto encontrado.')).toBeNull()
+
+    fireEvent.change(campo, { target: { value: 'cami' } })
+    const opcao = await screen.findByText(/CAMI-042-M-AZU/)
+    expect(lista()?.contains(opcao)).toBe(true)
+  })
+
+  it('UC-VET-24 · a tela fala português e não mostra nome de tabela', async () => {
+    render(<EtiquetasIndex {...props} />)
+    expect(screen.getByText('Lote (0 itens)')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('vestuario_settings')
+
+    fireEvent.change(screen.getByLabelText('Buscar produto'), { target: { value: 'cami' } })
+    fireEvent.click(await screen.findByText(/CAMI-042-M-AZU/))
+    expect(screen.getByText('Lote (1 item)')).toBeTruthy()
+  })
+
   it('a mesma variação não entra duas vezes', async () => {
     await buscarEEscolher()
     fireEvent.change(screen.getByLabelText('Buscar produto'), { target: { value: 'cami' } })
