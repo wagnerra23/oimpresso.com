@@ -201,6 +201,8 @@ it('UC-OAG-06 · uma oficina não vê, não muda e não atende a entrada da outr
 it('UC-OAG-07 · quem só consulta vê a agenda sem poder mexer; sem ver OS, 403', function () {
     $user = new User();
     $user->id = 1;
+    // Com username vazio e administrator_usernames vazio, o Gate trata o usuário como superadmin.
+    $user->username = 'agenda-test-user';
     $user->business_id = BIZ_AGENDA;
     $user->exists = true;
     $this->actingAs($user);
