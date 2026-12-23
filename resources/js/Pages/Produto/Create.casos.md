@@ -70,6 +70,7 @@ last_run_ci: "Revalidação de 2026-12-23: o #13241 mudou só o SKU da cópia na
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
 | UC-PCAD-37 | Preço com meio centavo exato arredonda para cima, como na conta à mão (0,67 + 50% = 1,005 → 1,01; antes 1,00, igual ao Blade) | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-09` | `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local |
+| UC-PCAD-39 | Número mal formado no preço ou no alerta de estoque ("12,3,4", "1,234.56") é recusado com mensagem no campo, em vez de gravado pela metade; os formatos que a tela e o Blade mandam seguem gravando o valor certo | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-04` | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` (Pest, lane Estoque · MySQL) | 🧪 escrito; aguarda a lane |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -347,6 +348,14 @@ last_run_ci: "Revalidação de 2026-12-23: o #13241 mudou só o SKU da cópia na
 - **Contrato:** `CU-PROD-07` + paridade com o `create.blade.php` (`Form::text('sku', null)` num `Form::open` sem modelo: a cópia do Blade sempre abriu sem SKU). O `UC-PCAD-34` (SKU repetido é recusado) continua valendo; era ele que barrava a cópia.
 - **Mordida (2026-12-22):** com `sku: dup?.sku ?? ''` de volta no `Create.tsx`, o caso da cópia fica vermelho.
 - **Status: 🧪** — Vitest verde local (57 testes em 4 arquivos do formulário); aguarda o job `Frontend / Vite build`.
+
+## UC-PCAD-39 · Número mal formado no preço é recusado · `must`
+- **Persona:** quem digita ou cola o preço errado, como "12,3,4". Antes o servidor gravava 12 sem avisar; agora o campo volta com "O preço de venda não é um número válido. Use vírgula para os centavos, como 12,34."
+- **Aceite:** Dado o Novo ou o Editar produto · Quando chega `single_dsp = "12,3,4"` (ou `single_dpp = "1,234.56"`) · Então o salvar é recusado com o erro no campo e nada é gravado · E "1.234,56", "1234,56", "50.0000", "204.99605", "R$ 2.500,80", ",5" e vazio continuam valendo como antes.
+- **Teste:** `CadastroProdutoContratoTest` (3 casos: dois recusados e o controle com valores conferidos à mão) e `ProdutoEditContratoTest` (o preço gravado não muda).
+- **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (preços e alerta de estoque do produto). O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
+- **Já resolvidos à parte:** preço negativo é recusado pelo `UC-PCAD-36`, e o meio centavo arredonda para cima pelo `UC-PCAD-37`.
+- **Status: 🧪** — aguarda a lane `PHP / Pest (Estoque · MySQL)`.
 
 ---
 
