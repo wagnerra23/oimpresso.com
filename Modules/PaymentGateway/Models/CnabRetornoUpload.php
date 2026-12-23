@@ -24,6 +24,9 @@ use Modules\PaymentGateway\Models\Concerns\TrilhaDeAuditoriaBuilder;
  * `confirmado_*`/`processado_em`/`qtd_*`/`erros_json` mudam após criação.
  *
  * Refs: ADR 0170-bancos-nativos-top5-drivers-separados — Onda 4f.0
+ *
+ * @property \Illuminate\Support\Carbon|null $confirmado_em
+ * @property int|null $confirmado_por_user_id
  */
 class CnabRetornoUpload extends Model
 {
