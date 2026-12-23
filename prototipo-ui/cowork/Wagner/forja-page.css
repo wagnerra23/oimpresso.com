@@ -30,12 +30,13 @@
   display:flex; align-items:center; gap:14px; padding:11px 32px; flex-wrap:wrap;
   border-bottom:1px solid var(--border); background:var(--bg-2);
 }
-.fj-groupby{ display:flex; align-items:center; gap:4px; }
+.fj-groupby{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; }
 .fj-groupby-lbl{ font-size:11px; color:var(--text-mute); text-transform:uppercase; letter-spacing:0.05em; margin-right:4px; font-weight:600; }
 .fj-gb-btn{
   padding:4px 10px; border:1px solid transparent; background:transparent; border-radius:6px;
   font-family:inherit; font-size:12px; color:var(--text-dim); cursor:pointer;
 }
+.fj-gb-btn{ white-space:nowrap; }
 .fj-gb-btn:hover{ color:var(--text); background:var(--surface); }
 .fj-gb-btn.active{ color:var(--accent); background:var(--surface); border-color:var(--border); font-weight:500; }
 .fj-search{
