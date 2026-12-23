@@ -81,8 +81,10 @@ on:
       # E1 site público — /login e /register (core): o arquivo SOB TESTE entra no trigger.
       - 'app/Http/Controllers/Auth/LoginController.php'
       - 'app/Http/Controllers/Auth/RegisterController.php'
+      - 'app/Http/Controllers/Auth/SocialAuthController.php'
       - 'resources/js/Pages/Site/Login.tsx'
       - 'resources/js/Pages/Site/Register.tsx'
+      - 'tests/Feature/Auth/AuthSocialTest.php'
       - 'tests/Feature/Site/SiteAuthContratoTest.php'
       # Thread Crm/03 — a lista de acompanhamentos virou Inertia; o contrato dela roda aqui.
       - 'Modules/Crm/Http/Controllers/ScheduleController.php'
@@ -338,8 +340,10 @@ jobs:
               # E1 site público — contrato de /login e /register (core, fora dos módulos).
               - 'app/Http/Controllers/Auth/LoginController.php'
               - 'app/Http/Controllers/Auth/RegisterController.php'
+              - 'app/Http/Controllers/Auth/SocialAuthController.php'
               - 'resources/js/Pages/Site/Login.tsx'
               - 'resources/js/Pages/Site/Register.tsx'
+              - 'tests/Feature/Auth/AuthSocialTest.php'
               - 'tests/Feature/Site/SiteAuthContratoTest.php'
               # Thread Crm/03 — a lista de acompanhamentos virou Inertia; o contrato dela roda aqui.
               - 'Modules/Crm/Http/Controllers/ScheduleController.php'
@@ -1194,6 +1198,10 @@ jobs:
             Modules/Cms/Tests/Feature/ImporterWpTest.php \
             Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php \
             Modules/Cms/Tests/Feature/RastreioComAceiteTest.php \
+            Modules/Cms/Tests/Feature/SiteHomeDinamicoTest.php \
+            Modules/Cms/Tests/Feature/SiteHomeTest.php \
+            Modules/Cms/Tests/Feature/SitePageTest.php \
+            Modules/Cms/Tests/Feature/SitePricingDinamicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
@@ -1615,6 +1623,7 @@ jobs:
             Modules/Vestuario/Tests/Feature/VestuarioFkESeederTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioPacoteGateTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioSettingsIsolamentoContratoTest.php \
+            tests/Feature/Auth/AuthSocialTest.php \
             tests/Feature/Site/SiteAuthContratoTest.php \
             tests/Feature/Site/VivaFibroEntradaTest.php \
             tests/Feature/Site/VivaFibroModulosPorDominioTest.php \

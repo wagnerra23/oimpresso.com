@@ -2,10 +2,24 @@
 
 namespace Modules\Cms\Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use Tests\TestCase;
 
 class SiteHomeTest extends TestCase
 {
+    /**
+     * Cabeçalhos do cliente Inertia. A versão vai junto: sem ela, ou com outra, o servidor responde 409
+     * para o navegador recarregar a página, e o teste nem chega à tela.
+     */
+    private function inertia(array $extra = []): array
+    {
+        return $extra + [
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        ];
+    }
+
     public function test_home_publica_responde_200_sem_auth(): void
     {
         $response = $this->get('/');
@@ -15,7 +29,7 @@ class SiteHomeTest extends TestCase
 
     public function test_home_renderiza_componente_inertia_site_home(): void
     {
-        $response = $this->get('/', ['X-Inertia' => 'true']);
+        $response = $this->get('/', $this->inertia());
 
         $response->assertStatus(200);
         $response->assertHeader('X-Inertia', 'true');
@@ -27,10 +41,14 @@ class SiteHomeTest extends TestCase
 
     public function test_home_passa_props_esperadas_para_o_react(): void
     {
-        $response = $this->get('/', ['X-Inertia' => 'true']);
+        // As quatro chegam depois da tela (Inertia::defer): o navegador pede de novo, só por elas.
+        $response = $this->get('/', $this->inertia([
+            'X-Inertia-Partial-Component' => 'Site/Home',
+            'X-Inertia-Partial-Data' => 'page,testimonials,faqs,statistics',
+        ]));
+        $response->assertStatus(200);
         $props = $response->json('props');
 
-        // PR3 consome essas props no React; aqui só garantimos o contrato.
         $this->assertArrayHasKey('testimonials', $props);
         $this->assertArrayHasKey('page', $props);
         $this->assertArrayHasKey('faqs', $props);
@@ -46,7 +64,7 @@ class SiteHomeTest extends TestCase
 
     public function test_pricing_publico_renderiza_componente_inertia_site_pricing(): void
     {
-        $response = $this->get('/pricing', ['X-Inertia' => 'true']);
+        $response = $this->get('/pricing', $this->inertia());
 
         $response->assertStatus(200);
         $payload = $response->json();
