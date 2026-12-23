@@ -47,7 +47,7 @@ Mostrar cada execução de sincronização com a loja e o que deu errado nela.
 | # | Regra | Onde |
 |---|---|---|
 | R1 | Só logs do negócio da sessão | `WoocommerceSyncLogRepository::paraDatatable` |
-| R2 | Tipos pela permissão; superadmin vê todos; sem permissão nenhuma não filtra (de antes) | `tiposDeLogPermitidos` |
+| R2 | Tipos pela permissão; superadmin vê todos; sem permissão nenhuma não vê nenhum tipo (lote 1.2, 2026-12-22) | `tiposDeLogPermitidos` |
 | R3 | Ramo React decidido por `X-Inertia` antes do `ajax()`; DataTables segue no AJAX sem `X-Inertia` | `viewSyncLog` |
 | R4 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `viewSyncLog` (`usaTelaNova`) |
 

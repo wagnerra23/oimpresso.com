@@ -6,7 +6,8 @@
     	<div class="col-xs-4">
             <div class="form-group">
             	{!! Form::label('woocommerce_wh_oc_secret',  __('woocommerce::lang.webhook_secret') . ':') !!}
-            	{!! Form::text('woocommerce_wh_oc_secret', !empty($business->woocommerce_wh_oc_secret) ? $business->woocommerce_wh_oc_secret : null, ['class' => 'form-control','placeholder' => __('woocommerce::lang.webhook_secret')]); !!}
+            	<input type="password" name="woocommerce_wh_oc_secret" value="" id="woocommerce_wh_oc_secret" class="form-control" autocomplete="off"
+                    placeholder="{{ !empty($segredos_preenchidos['woocommerce_wh_oc_secret']) ? '•••••••• (preenchido — deixe em branco para manter)' : __('woocommerce::lang.webhook_secret') }}">
             </div>
         </div>
         <div class="col-xs-8">
@@ -22,7 +23,8 @@
         <div class="col-xs-4">
             <div class="form-group">
                 {!! Form::label('woocommerce_wh_ou_secret',  __('woocommerce::lang.webhook_secret') . ':') !!}
-                {!! Form::text('woocommerce_wh_ou_secret', !empty($business->woocommerce_wh_oc_secret) ? $business->woocommerce_wh_ou_secret : null, ['class' => 'form-control','placeholder' => __('woocommerce::lang.webhook_secret')]); !!}
+                <input type="password" name="woocommerce_wh_ou_secret" value="" id="woocommerce_wh_ou_secret" class="form-control" autocomplete="off"
+                    placeholder="{{ !empty($segredos_preenchidos['woocommerce_wh_ou_secret']) ? '•••••••• (preenchido — deixe em branco para manter)' : __('woocommerce::lang.webhook_secret') }}">
             </div>
         </div>
         <div class="col-xs-8">
@@ -38,7 +40,8 @@
         <div class="col-xs-4">
             <div class="form-group">
                 {!! Form::label('woocommerce_wh_od_secret',  __('woocommerce::lang.webhook_secret') . ':') !!}
-                {!! Form::text('woocommerce_wh_od_secret', !empty($business->woocommerce_wh_oc_secret) ? $business->woocommerce_wh_od_secret : null, ['class' => 'form-control','placeholder' => __('woocommerce::lang.webhook_secret')]); !!}
+                <input type="password" name="woocommerce_wh_od_secret" value="" id="woocommerce_wh_od_secret" class="form-control" autocomplete="off"
+                    placeholder="{{ !empty($segredos_preenchidos['woocommerce_wh_od_secret']) ? '•••••••• (preenchido — deixe em branco para manter)' : __('woocommerce::lang.webhook_secret') }}">
             </div>
         </div>
         <div class="col-xs-8">
@@ -54,7 +57,8 @@
         <div class="col-xs-4">
             <div class="form-group">
                 {!! Form::label('woocommerce_wh_or_secret',  __('woocommerce::lang.webhook_secret') . ':') !!}
-                {!! Form::text('woocommerce_wh_or_secret', !empty($business->woocommerce_wh_oc_secret) ? $business->woocommerce_wh_or_secret : null, ['class' => 'form-control','placeholder' => __('woocommerce::lang.webhook_secret')]); !!}
+                <input type="password" name="woocommerce_wh_or_secret" value="" id="woocommerce_wh_or_secret" class="form-control" autocomplete="off"
+                    placeholder="{{ !empty($segredos_preenchidos['woocommerce_wh_or_secret']) ? '•••••••• (preenchido — deixe em branco para manter)' : __('woocommerce::lang.webhook_secret') }}">
             </div>
         </div>
         <div class="col-xs-8">
