@@ -84,7 +84,8 @@ last_run: "2026-09-02"
   aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
   manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
   o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
-  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas.
+  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas · E
+  antes de enviar o diálogo avisa que, junto com o texto, ficam gravados a tela e o primeiro nome de quem envia.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
 
 ## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪
@@ -95,8 +96,12 @@ last_run: "2026-09-02"
 ## UC-SHELL-08 · Portões do envio 🧪
 - **Aceite:** Sem login: não grava (302 para o login) · Logado, mesmo sem nenhuma permissão: grava (ADR 0495;
   até 2026-12-11 era 403 sem `vozdocliente.reportar`) · Tipo fora de
-  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
-- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
+  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado · Sessão sem
+  empresa: 403 e nada gravado, e o diálogo diz que a sessão não está ligada a uma empresa (não fala de permissão,
+  que o envio não exige).
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-08`.
+- **Histórico:** até 2026-12-22 o 403 aparecia como "Seu usuário não tem permissão para enviar relatos", resto do
+  portão de permissão removido em 2026-12-11.
 
 ## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
 - **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela

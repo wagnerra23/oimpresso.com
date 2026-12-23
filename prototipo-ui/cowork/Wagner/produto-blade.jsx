@@ -1017,6 +1017,12 @@ function TelaDetalhe({ produto, onIr, perms }) {
           <button className="os-btn sm" onClick={() => onIr("historico", p)}><Ic name="clock" size={12} /> Histórico estoque</button>
           {perms.can("product.update") && <button className="os-btn sm primary" onClick={() => onIr("editar", p)}><Ic name="pencil" size={12} /> Editar</button>}
         </div>
+        {/* Estoque e preços no topo, em qualquer aba (UC-PSHOW-10, 2026-12-22). O preço some sem permissão. */}
+        <div className="pb-grid" style={{ margin: "12px 0" }}>
+          {dt("Estoque", p.stockOn ? fmtQty(p.stock) : "Não controla estoque")}
+          {venda && dt("Preço de venda (com imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dsp))) : "—")}
+          {custo && dt("Preço de compra (sem imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dpp))) : "—")}
+        </div>
         <window.CliTabs ariaLabel="Detalhe do produto" pad={0} active={aba} onChange={setAba}
           tabs={[{ key: "resumo", label: "Resumo" }, { key: "variacoes", label: "Variações" }, { key: "estoque", label: "Estoque" }]} />
         {aba === "resumo" && <>
@@ -1031,11 +1037,11 @@ function TelaDetalhe({ produto, onIr, perms }) {
         {aba === "variacoes" && (p.variations.length === 0
           ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Produto sem variações cadastradas.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
-              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Preço compra</th>}{venda && <th className="r">Preço venda</th>}</tr></thead>
+              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Compra (sem imposto)</th>}{venda && <th className="r">Venda (com imposto)</th>}</tr></thead>
               <tbody>{p.variations.map((va) => <tr key={va.sku}><td>{va.name}</td><td className="m">{va.sku}</td>{custo && <td className="r">{fmtBRL(va.dpp)}</td>}{venda && <td className="r"><b>{fmtBRL(va.dsp)}</b></td>}</tr>)}</tbody>
             </table>)}
         {aba === "estoque" && (racks.length === 0
-          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Sem prateleira/localização cadastrada.</p>
+          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Nenhum saldo nem endereço cadastrado.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
               <thead><tr><th>Local</th><th>Prateleira / Fileira / Posição</th><th className="r">Estoque atual</th></tr></thead>
               <tbody>{racks.map(({ l, r }) => <tr key={l.id}><td>{l.name}</td><td className="m">{[r.rack, r.row, r.pos].filter(Boolean).join(" / ") || "—"}</td><td className="r">{p.stockOn ? fmtQty(p.stock) : "—"}</td></tr>)}</tbody>
