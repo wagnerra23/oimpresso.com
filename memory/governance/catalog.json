@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1450,
-    "edges": 1962,
+    "nodes": 1451,
+    "edges": 1963,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 886,
+      "component": 887,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 895,
+      "hasComponent": 896,
       "dependsOn": 247,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -6952,6 +6952,13 @@
       "module": "Officeimpresso",
       "name": "OfficeimpressoController",
       "desc": ""
+    },
+    {
+      "id": "component:OficinaAuto/AgendaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AgendaController",
+      "desc": "aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
     },
     {
       "id": "component:OficinaAuto/DataController",
@@ -20864,6 +20871,12 @@
       "to": "adr:0137",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AgendaController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:OficinaAuto",
