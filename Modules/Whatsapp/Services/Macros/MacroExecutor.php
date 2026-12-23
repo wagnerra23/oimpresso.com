@@ -28,8 +28,8 @@ use Modules\Whatsapp\Entities\Tag;
  *      assign_user). Ações desconhecidas são silently skipped.
  *   5. Incrementa `used_count` da macro (analytics top-N futuro).
  *
- * **Não usa Service Container fancy** — mantém footprint baixo. Inboxes
- * trust boundary já validou ACL canal antes de chamar.
+ * **Não usa Service Container fancy** — mantém footprint baixo. O acesso ao canal
+ * é conferido por quem chama (`MacrosController::apply`), não aqui.
  *
  * @see memory/requisitos/Whatsapp/COMPARATIVO-MERCADO-2026-05-12.md gap P1 #6+#12
  */

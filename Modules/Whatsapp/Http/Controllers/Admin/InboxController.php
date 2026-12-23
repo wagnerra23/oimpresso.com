@@ -1217,6 +1217,7 @@ class InboxController extends Controller
             ->where('business_id', $businessId)
             ->with('channel')
             ->findOrFail($id);
+        $this->ensureChannelAccessOrAbort($conversation, $businessId, $userId);
 
         if ($conversation->is_blocked) {
             return back()->withErrors(['send_media' => 'Contato bloqueado.']);
