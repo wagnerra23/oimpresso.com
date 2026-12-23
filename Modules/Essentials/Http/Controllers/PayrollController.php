@@ -287,6 +287,14 @@ class PayrollController extends Controller
         ]);
 
         $employee_ids = request()->input('employee_ids');
+
+        // O formulário de folha mostra salário, comissão e verbas de cada colaborador pedido.
+        // Ver isso de outra pessoa é `view_all_payroll` (a mesma regra da listagem e do
+        // detalhe); sem ela, só a própria folha.
+        if (! auth()->user()->can('essentials.view_all_payroll')
+            && array_diff(array_map('intval', $employee_ids), [(int) auth()->user()->id]) !== []) {
+            abort(403, 'Unauthorized action.');
+        }
         $month_year_arr = explode('/', request()->input('month_year'));
         $location_id = request()->get('primary_work_location');
         $month = $month_year_arr[0];
@@ -915,6 +923,8 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
         $this->exigirFolha($business_id, 'essentials.update_payroll');
+        // A edição do grupo mostra os valores e verbas de todos os colaboradores.
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation'])
@@ -1066,6 +1076,8 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
         $this->exigirFolha($business_id, 'essentials.create_payroll');
+        // A tela de pagamento lista total e dados bancários de todos do grupo.
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation', 'business'])
