@@ -37,7 +37,7 @@ contains:
   - "EnviarWebhookSaidaJob — entrega assinada, com novas tentativas"
   - "VendaFinalizadaParaWebhookSaida — listener do evento de venda"
   - "ConnectorHealthCommand — connector:health, diário 06:15 BRT"
-  - "Pages/Api/Index — painel do superadmin em /connector/client"
+  - "Resources/js/Pages/Api/Index.tsx — painel do superadmin em /connector/client"
 not_contains:
   - "Middleware log.delphi e tabelas licenca_computador/licenca_log → Modules/Officeimpresso — a API só responde com ele ligado (declarado em Modules/Officeimpresso/module.json)"
   - "Pacotes e assinaturas → Modules/Superadmin — lidos por active-subscription e packages; salvar-cliente cria os do cliente Delphi novo"
