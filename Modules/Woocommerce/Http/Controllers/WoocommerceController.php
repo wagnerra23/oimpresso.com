@@ -285,7 +285,8 @@ class WoocommerceController extends Controller
         }
 
         if (! empty($business->woocommerce_api_settings)) {
-            $default_settings = json_decode($business->woocommerce_api_settings, true);
+            $padrao = $default_settings;
+            $default_settings = (array) json_decode($business->woocommerce_api_settings, true);
             if (empty($default_settings['product_fields_for_create'])) {
                 $default_settings['product_fields_for_create'] = [];
             }
@@ -293,6 +294,9 @@ class WoocommerceController extends Controller
             if (empty($default_settings['product_fields_for_update'])) {
                 $default_settings['product_fields_for_update'] = [];
             }
+
+            // JSON salvo sem algum campo (ex.: location_id) usa o padrão, em vez de derrubar a Blade com erro 500.
+            $default_settings += $padrao;
         }
 
         // Lote 1.3 (auditoria 2026-12-22, S7): a Blade não recebe mais os segredos, só se cada um está preenchido. O form
