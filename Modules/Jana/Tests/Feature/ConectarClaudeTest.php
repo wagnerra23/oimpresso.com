@@ -194,3 +194,26 @@ it('UC-CLAUDE-05 · a sexta conexão é recusada até desligar uma', function ()
     $ultima->revogar($this->dono->id);
     $this->postJson(CLAUDE_URL, ['nome' => 'Sexto'])->assertOk();
 });
+
+it('UC-CONIA-05 · cortado pela plataforma, o dono só conecta de novo enquanto tiver a Jana no pacote', function () {
+    $super = User::factory()->create(['business_id' => $this->outra->id]);
+    config(['constants.administrator_usernames' => $super->username, 'constants.operator_business_id' => $this->outra->id]);
+    $cortarTudo = function () use ($super) {
+        claudeSessao($super, $this->outra);
+        $this->deleteJson('/superadmin/conexoes-ia/empresa/'.$this->empresa->id)->assertOk();
+        claudeSessao($this->dono, $this->empresa);
+    };
+    McpToken::gerar($this->dono->id, 'Notebook');
+
+    $cortarTudo();
+    expect(claudeAtivas($this->dono))->toBe(0);
+    $this->postJson(CLAUDE_URL, ['nome' => 'De novo'])->assertOk();
+    expect(claudeAtivas($this->dono))->toBe(1);
+
+    // Tirar a Jana do pacote não desliga a que já existe; é o corte que desliga, e aí não volta.
+    claudePacote($this->empresa, false);
+    expect(claudeAtivas($this->dono))->toBe(1);
+    $cortarTudo();
+    $this->postJson(CLAUDE_URL, ['nome' => 'Outra vez'])->assertForbidden();
+    expect(claudeAtivas($this->dono))->toBe(0);
+});
