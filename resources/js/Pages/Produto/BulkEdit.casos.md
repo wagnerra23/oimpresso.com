@@ -5,8 +5,8 @@ irmaos: BulkEdit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
+last_run: "2026-12-23"
+last_run_ci: "Revalidação de 2026-12-23, com o #13276 no main: no CT 100, no tenant 98, passaram os 284 testes de servidor do cadastro, dos vínculos, dos limites, da origem e da edição em massa (commit d45256b0bd, mesmo código desta tela e do ProductController), sem nenhum pulado; na tela, os 511 testes de tests/js/produto-*. O CI deste PR é a prova que vale. Antes: PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
 ---
 
 # Casos de Uso & Aceite — Edição em massa de produtos
