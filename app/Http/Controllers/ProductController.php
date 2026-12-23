@@ -3064,26 +3064,40 @@ class ProductController extends Controller
      *
      * Aceita o que a tela e o Blade mandam: vírgula decimal com ou sem milhar ("1.234,56", "1234,56"),
      * ponto decimal ("50.0000", "204.99605"), inteiro, "R$" e espaços na frente, e o número do JSON.
-     * Vazio não valida, como antes. O sinal de menos continua aceito: recusar negativo é outra regra,
-     * ainda sem decisão. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     * Vazio não valida, como antes. O sinal de menos continua aceito aqui: o negativo é recusado pelo
+     * `recusarPrecoNegativo`. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     *
+     * Vale também nos preços da grade do variável (`product_variation`, `product_variation_edit` e
+     * `variacoes_editadas`), que o `ProductUtil` passa ao mesmo `num_uf`: as mesmas chaves que o
+     * `recusarPrecoNegativo` percorre, mais o % de lucro da linha.
      */
     protected function recusarNumeroMalFormado(Request $request): void
     {
-        $erros = [];
-        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
-            $valor = $request->input($campo);
-            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor)) {
-                continue;
+        $malFormado = function (mixed $valor): bool {
+            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor) || is_bool($valor)) {
+                return false;
             }
             $texto = preg_replace('/^R\$|\s+/u', '', trim((string) $valor));
             if ($texto === '') {
-                continue;
+                return false;
             }
             $ptBr = '/^-?(\d{1,3}(\.\d{3})+|\d+)?(,\d*)?$/';
             $pontoDecimal = '/^-?\d*\.\d+$/';
             $temDigito = preg_match('/\d/', $texto) === 1;
-            if (! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto))) {
+
+            return ! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto));
+        };
+        $erros = [];
+        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
+            if ($malFormado($request->input($campo))) {
                 $erros[$campo] = "O {$rotulo} não é um número válido. Use vírgula para os centavos, como 12,34.";
+            }
+        }
+        $naGrade = ['dpp', 'dpp_inc_tax', 'dsp', 'dsp_inc_tax', 'default_purchase_price', 'default_sell_price', 'sell_price_inc_tax', 'profit_percent'];
+        $grade = \Illuminate\Support\Arr::dot($request->only(['product_variation', 'product_variation_edit', 'variacoes_editadas']));
+        foreach ($grade as $caminho => $valor) {
+            if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $malFormado($valor)) {
+                $erros['product_variation'] = 'Um preço da variação não é um número válido. Use vírgula para os centavos, como 12,34.';
             }
         }
         if ($erros !== []) {
