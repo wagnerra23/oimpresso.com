@@ -190,7 +190,7 @@ export default ProdutoShow;
 
 /* ─── Subcomponentes ─────────────────────────────────────────────────── */
 
-/** "R$ 10,00", ou "R$ 10,00 a R$ 15,00" quando as variações têm preços diferentes. */
+/** Um preço só, ou "menor a maior" quando as variações têm preços diferentes. */
 function faixa(valores: number[]): string {
   if (valores.length === 0) return '—';
   const [menor, maior] = [Math.min(...valores), Math.max(...valores)];
