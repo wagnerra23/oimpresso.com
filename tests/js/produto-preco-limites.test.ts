@@ -55,9 +55,5 @@ describe('UC-PCAD-09 · limites do preço (tela × conta à mão)', () => {
     expect(camposDePreco(mudarCompra(precoInicial(33.33), 10.01), 0).single_dsp).toBe('13,35')
   })
 
-  // Achado de 2026-12-22, sem regra: 0,67 + 50% = 1,005 exato. A conta à mão (meio para cima) dá
-  // 1,01; a tela dá 1,00, igual ao Blade (`Math.round(1.005 * 100)` é 100, porque 1,005 em double
-  // é 1,00499…). A diferença é de um centavo e só no meio exato. Qual vale é decisão do [W]; até
-  // lá, nenhum dos dois lados vira teste.
-  it.todo('meio centavo exato (0,67 + 50% = 1,005): tela e Blade 1,00 × conta à mão 1,01 — regra do [W]')
+  // Meio centavo exato (0,67 + 50% = 1,005 → 1,01): coberto pelo UC-PCAD-37 em produto-preco.test.tsx.
 })
