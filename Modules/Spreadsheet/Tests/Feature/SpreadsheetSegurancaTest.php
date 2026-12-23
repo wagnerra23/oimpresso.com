@@ -347,3 +347,37 @@ it('UC-PLAN-20 · [T0] com sessão, consulta sem filtro não acha planilha nem c
     // E pela rota a minha recebida continua abrindo.
     $this->get('/spreadsheet/sheets/'.$minha)->assertOk();
 });
+
+// ── 1.5 Vários papéis ─────────────────────────────────────────────────────────────────────
+
+it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um deles', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $dono = sgUser($this, $this->sgBiz);
+    $papel1 = $eu->roles()->first();
+    $papel2 = Role::create(['name' => 'sg-seg-2-'.uniqid().'#'.$this->sgBiz, 'guard_name' => 'web', 'business_id' => $this->sgBiz]);
+    $this->sgRoles[] = $papel2;
+    $eu->assignRole($papel2);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $pelo1 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 1');
+    $pelo2 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 2');
+    foreach ([[$pelo1, $papel1->id], [$pelo2, $papel2->id]] as [$sheet, $papel]) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $sheet, 'shared_with' => 'role', 'shared_id' => (int) $papel,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+
+    // Antes só o primeiro papel (`roles()->first()`) contava: uma das duas sumia.
+    $this->get('/spreadsheet/sheets/'.$pelo1)->assertOk();
+    $this->get('/spreadsheet/sheets/'.$pelo2)->assertOk();
+    $props = $this->withHeaders([
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'Spreadsheet/Index',
+        'X-Inertia-Partial-Data'      => 'planilhas',
+    ])->get('/spreadsheet/sheets')->assertOk()->json('props');
+    $ids = collect($props['planilhas'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
+    expect($ids)->toContain($pelo1)->toContain($pelo2);
+});

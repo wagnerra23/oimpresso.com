@@ -162,3 +162,9 @@ Status: 🧪
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-20`.
 - **Regressão que defende:** o Model não tinha global scope de `business_id` (ADR 0093); `SpreadsheetShare` passa a herdar o negócio da planilha, sem migration.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-21 · Com dois papéis, vejo o compartilhado com cada um · `must`
+- **Aceite:** Dado um usuário com dois papéis e uma planilha compartilhada com cada papel · Quando abro a lista e cada planilha · Então as duas aparecem e abrem.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-21`.
+- **Regressão que defende:** `roles()->first()` em `planilhaAcessivel`/`planilhasVisiveis`: só o primeiro papel contava.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
