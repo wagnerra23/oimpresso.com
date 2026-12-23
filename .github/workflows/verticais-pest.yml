@@ -1561,6 +1561,7 @@ jobs:
             Modules/Repair/Tests/Feature/RepairNotificacaoOptInTest.php \
             Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php \
             Modules/Repair/Tests/Feature/RepairRotasAbasVinculosContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesCadastrosImpressaoContratoTest.php \
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
