@@ -41,6 +41,7 @@ Registrar o que volta de uma venda sem passar do saldo de cada item, com motivo 
 - G7 `?fila=` segue para a próxima venda escolhida na origem.
 - G8 Prévia financeira pelo servidor (passo 4; vinha do registro antigo): quanto abate do título da venda e quanto vira crédito do cliente, com aviso se o total do servidor divergir do da tela.
 - G9 O que fazer com o valor (onda 3, `EscolhaFinanceira`; opções e bloqueios do servidor `FinanceiroDaDevolucao::situacao`): abater as parcelas em aberto da última para a primeira (a sobra vira crédito; bloqueado com o caixa fechado = venda fora do prazo de edição), crédito do cliente com validade (meses da empresa), vale-troca (não vence), parcela de devolução a pagar (forma e vencimento), estorno na adquirente (só venda no cartão, com a autorização) e cobrar normalmente (só venda sem nota). Crédito e vale não para o Cliente padrão. Substitui o "Pagar depois / Vale-troca" do passo 4.
+- G10 Desconto da venda (2026-12-23, UC-DVREG-29): a devolução devolve o valor pago. O desconto geral da venda vem sugerido em % (o fixo vira o percentual do subtotal); a tela avisa e mostra o valor pago e o preço das peças; desconto menor pede o motivo, gravado na ocorrência (`DescontoDaVendaNaDevolucao`, que também recusa no servidor). Percentual gravado fora de 0–100% avisa e não trava.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

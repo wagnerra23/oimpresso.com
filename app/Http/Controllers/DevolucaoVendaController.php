@@ -9,6 +9,7 @@ use App\Domain\Devolucao\Models\DevolucaoMotivoDestino;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Domain\Devolucao\Services\AprovacaoDaDevolucao;
+use App\Domain\Devolucao\Services\DescontoDaVendaNaDevolucao;
 use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
 use App\Domain\Devolucao\Services\InspecaoDaDevolucao;
 use App\Domain\Devolucao\Services\NotaDeCreditoDaOcorrencia;
@@ -716,6 +717,8 @@ class DevolucaoVendaController extends Controller
             ];
         }
 
+        $descontoDaVenda = app(DescontoDaVendaNaDevolucao::class)->situacao($venda);
+
         return [
             'id' => (int) $venda->id,
             'numero' => (string) $venda->getAttribute('invoice_no'),
@@ -727,11 +730,13 @@ class DevolucaoVendaController extends Controller
             // US-VEST-021: vale-troca só para cliente cadastrado; o saldo do Cliente padrão seria de todos.
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $venda->contact_id),
             'devolucao' => $this->devolucaoDaVendaPorOrigem($businessId, (int) $venda->id),
+            // 2026-12-23 (DV-0005): o desconto da venda vale para a devolução, em % ou em valor fixo
+            // (o fixo vira o percentual do subtotal); ilegível (fora de 0–100%) não sugere nada.
             'desconto_sugerido' => [
-                // Desconto percentual da venda vale para a devolução; o fixo não se reparte sozinho.
-                'tipo' => $venda->discount_type === 'percentage' ? 'percentage' : 'fixed',
-                'valor' => $venda->discount_type === 'percentage' ? round((float) $venda->discount_amount, 2) : 0.0,
+                'tipo' => 'percentage',
+                'valor' => (float) ($descontoDaVenda['percentual'] ?? 0.0),
             ],
+            'desconto_da_venda' => $descontoDaVenda,
             'linhas' => $linhas,
         ];
     }
@@ -818,7 +823,7 @@ class DevolucaoVendaController extends Controller
             ->all();
     }
 
-    /** @return array{id:int, numero:string, motivo_geral:mixed, desconto_tipo:string, desconto_valor:float, antes_imposto:float, total:float, itens:array<int, array<string, mixed>>, refacao_tipo:?string, refacao_motivo:?string} */
+    /** @return array{id:int, numero:string, motivo_geral:mixed, desconto_motivo:mixed, desconto_tipo:string, desconto_valor:float, antes_imposto:float, total:float, itens:array<int, array<string, mixed>>, refacao_tipo:?string, refacao_motivo:?string} */
     private function rascunhoDaVenda(int $businessId, int $id, int $vendaId): array
     {
         $existe = $this->base($businessId)
@@ -861,6 +866,7 @@ class DevolucaoVendaController extends Controller
             'id' => (int) $o->id,
             'numero' => (string) $o->numero,
             'motivo_geral' => $o->getAttribute('motivo_geral'),
+            'desconto_motivo' => $o->getAttribute('desconto_motivo'),
             // O rascunho guarda o desconto em valor; a tela o reabre como valor fixo.
             'desconto_tipo' => 'fixed',
             'desconto_valor' => round($desconto, 2),
@@ -896,6 +902,8 @@ class DevolucaoVendaController extends Controller
                         'created_by' => (int) auth()->id(),
                     ]);
                 }
+                // 2026-12-23: o motivo de devolver mais que o valor pago vai junto; só concluir exige.
+                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $o->refresh(), $dados['desconto_motivo'], false);
 
                 return $pedirAprovacao ? app(AprovacaoDaDevolucao::class)->pedir($businessId, $o, (int) auth()->id()) : $o;
             });
@@ -941,6 +949,8 @@ class DevolucaoVendaController extends Controller
                     ]);
                 }
                 $this->financeiro->guardarEscolha($businessId, $ocorrencia, $dados['escolha']);
+                // 2026-12-23: devolver mais que o valor pago (desconto menor que o da venda) pede motivo.
+                app(DescontoDaVendaNaDevolucao::class)->conferir($origem, $ocorrencia->refresh(), $dados['desconto_motivo']);
                 // Onda 5 · alçada: acima do limite, sem aprovação e sem poder aprovar, nada é gravado.
                 app(AprovacaoDaDevolucao::class)->conferir($businessId, $ocorrencia->refresh());
                 $ocorrencia = $this->ocorrencias->confirmar($businessId, (int) $ocorrencia->id);
@@ -1429,6 +1439,12 @@ class DevolucaoVendaController extends Controller
         $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
 
         return $this->responder(function () use ($businessId, $ocorrencia) {
+            // 2026-12-23: o rascunho confirmado pela gaveta também precisa do motivo gravado.
+            $modelo = $this->modelo($businessId, $ocorrencia);
+            $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find((int) $modelo->origem_transaction_id);
+            if ($venda !== null) {
+                app(DescontoDaVendaNaDevolucao::class)->conferir($venda, $modelo, $modelo->getAttribute('desconto_motivo'));
+            }
             // Onda 5 · alçada, como no concluir.
             app(AprovacaoDaDevolucao::class)->conferir($businessId, $this->modelo($businessId, $ocorrencia));
 
@@ -1544,7 +1560,7 @@ class DevolucaoVendaController extends Controller
     }
 
     /**
-     * @return array{rascunho_id:int|null, itens:list<array{sell_line_id:int, quantidade:float, resolucao:string, percentual:?float, motivo:?string, causa:?string, destino_tipo?:string, destino_location_id?:int}>, opcoes:array{desconto_tipo:string, desconto_valor:float, motivo_geral:?string, refacao_tipo:?string, refacao_motivo:?string}, escolha:?array{opcao:string, forma:?string, vencimento:?string, autorizacao:?string}}
+     * @return array{rascunho_id:int|null, desconto_motivo:?string, itens:list<array{sell_line_id:int, quantidade:float, resolucao:string, percentual:?float, motivo:?string, causa:?string, destino_tipo?:string, destino_location_id?:int}>, opcoes:array{desconto_tipo:string, desconto_valor:float, motivo_geral:?string, refacao_tipo:?string, refacao_motivo:?string}, escolha:?array{opcao:string, forma:?string, vencimento:?string, autorizacao:?string}}
      */
     private function validarPedido(Request $request): array
     {
@@ -1565,6 +1581,8 @@ class DevolucaoVendaController extends Controller
             'desconto_tipo' => ['nullable', 'string', 'in:fixed,percentage'],
             'desconto_valor' => ['nullable', 'numeric', 'min:0'],
             'motivo_geral' => ['nullable', 'string', 'max:255'],
+            // 2026-12-23: por que devolve mais que o valor pago (DescontoDaVendaNaDevolucao).
+            'desconto_motivo' => ['nullable', 'string', 'max:255'],
             // Onda 3: o que fazer com o valor. Sem o campo, o Financeiro segue como sempre.
             'financeiro' => ['nullable', 'array'],
             'financeiro.opcao' => ['required_with:financeiro', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrencia::FIN_OPCOES))],
@@ -1613,6 +1631,7 @@ class DevolucaoVendaController extends Controller
         return [
             'rascunho_id' => isset($v['rascunho_id']) ? (int) $v['rascunho_id'] : null,
             'itens' => $itens,
+            'desconto_motivo' => isset($v['desconto_motivo']) && trim((string) $v['desconto_motivo']) !== '' ? trim((string) $v['desconto_motivo']) : null,
             'opcoes' => [
                 'desconto_tipo' => (string) ($v['desconto_tipo'] ?? 'fixed'),
                 'desconto_valor' => (float) ($v['desconto_valor'] ?? 0),
