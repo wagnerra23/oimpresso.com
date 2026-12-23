@@ -6,7 +6,7 @@
 // Acesso: botão "Por causa" no cabeçalho da lista de devoluções.
 // Refs: Index.charter.md · Index.casos.md (UC-DVCAU-*) · RUNBOOK-devolucoes-por-causa · ADR 0465 · ADR 0093
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { PageHeader } from '@/Components/PageHeader';
@@ -270,10 +270,7 @@ export default function DevolucoesPorCausa({ relatorio, filtros, locais, so_as_m
   };
 
   return (
-    <AppShellV2
-      title="Devoluções por causa"
-      breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Por causa' }]}
-    >
+    <>
       <Head title="Devoluções por causa" />
 
       <div data-contract="cabecalho">
@@ -345,6 +342,11 @@ export default function DevolucoesPorCausa({ relatorio, filtros, locais, so_as_m
           <Conteudo relatorio={relatorio} />
         </Deferred>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+DevolucoesPorCausa.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções por causa" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Por causa' }]}>{page}</AppShellV2>
+);

@@ -84,9 +84,11 @@ protected $casts = [
 
 ### US-PG-003 · [SEC P0] Throttle 120/min webhooks + timestamp window 5min + nonce-cache
 
-**Implementado em:** _pendente_ — nenhum dos 3 itens landou: rotas webhook em `Modules/PaymentGateway/Routes/web.php` (bloco `webhooks`) seguem só `['web']` (sem `throttle:120,1`), `WebhookProcessor.php` não tem timestamp window nem nonce-cache (grep sem hit de throttle/nonce; sem timestamp-window de replay-protection — ocorrências de timestamp no módulo são timestamps() de migration/vencimento/Retry-After, inócuas @176f9bc; re-medido 2026-11-19 @bedeeb0: `git grep -i -E "throttle|nonce"` no módulo fora de Tests = 0)
+**Implementado em:** _parcial_ · `Modules/PaymentGateway/Routes/web.php` · `Modules/PaymentGateway/Tests/Feature/InterWebhookTest.php` · `Modules/PaymentGateway/Tests/Feature/WebhookSignatureValidationTest.php` — limite de 300/min por IP nas rotas de webhook, resposta única 401 `unauthorized` (não revela quem tem gateway) e credencial inativa recusada no Inter PIX. Ficou em 300, e não nos 120 do rascunho abaixo, para caber a rajada de reenvio dos bancos. Faltam a janela de timestamp e o nonce
 
-> owner: — · priority: p0 · estimate: 4h · status: todo · type: story
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/InterWebhookTest.php` · `Modules/PaymentGateway/Tests/Feature/WebhookSignatureValidationTest.php`
+
+> owner: — · priority: p0 · estimate: 4h · type: story
 > blocked_by: —
 
 **VULN P0-#3:** Webhook routes `Modules/PaymentGateway/Routes/web.php:88-112` usam apenas `['web']`. Sem throttle, sem timestamp window, sem nonce-replay-cache. Vulnerável a (a) DoS 10k req/s aproveitando UNIQUE contention; (b) replay de webhook legítimo capturado em sniff.
@@ -105,8 +107,8 @@ if ($timestamp && abs(now()->timestamp - Carbon::parse($timestamp)->timestamp) >
 }
 ```
 
-**Acceptance:**
-- [ ] Throttle 120/min nos webhook routes
+**Aceite:**
+- [x] Throttle nos webhook routes (300/min por IP)
 - [ ] Timestamp window 5min (Stripe-standard)
 - [ ] Nonce-cache pra prevenção replay
 - [ ] Pest cobre DoS rate-limit + replay rejection

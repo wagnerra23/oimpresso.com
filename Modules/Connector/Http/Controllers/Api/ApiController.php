@@ -2,12 +2,20 @@
 
 namespace Modules\Connector\Http\Controllers\Api;
 
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ApiController extends Controller
 {
+    private const NAO_ENCONTRADO = 'Registro não encontrado.';
+
     protected $statusCode;
 
     protected $perPage;
@@ -59,26 +67,78 @@ class ApiController extends Controller
 
     public function modelNotFoundExceptionResult($e)
     {
-        return $this->setStatusCode(404)->respondWithError($e->getMessage());
-
-        // return [
-        //         'status' => 404,
-        //         'class' => method_exists($e, 'getModel') ? $e->getModel() : '',
-        //         'value' => method_exists($e, 'getIds') ? $e->getIds() : '',
-        //         'message' =>
-        //     ];
+        // A mensagem do Eloquent traz a classe do model e os ids; o app só precisa do 404.
+        return $this->setStatusCode(404)->respondWithError(self::NAO_ENCONTRADO);
     }
 
+    /**
+     * Resposta 400 para falha dentro da action. Dois casos, que não se misturam:
+     *
+     *  - regra de negócio (texto passado pelo controller, ou exceção lançada à mão com a
+     *    mensagem para quem chama): o app precisa ler, então a mensagem segue como está;
+     *  - falha interna (banco, TypeError, biblioteca): a mensagem pode levar SQL com valores,
+     *    então sai um texto genérico com um código, e o detalhe fica no log sob esse código.
+     */
     public function otherExceptions($e)
     {
-        $msg = is_object($e) ? $e->getMessage() : $e;
+        $this->setStatusCode(400);
 
-        return $this->setStatusCode(400)->respondWithError($msg);
+        if (! $e instanceof \Throwable) {
+            return $this->respondWithError($e);
+        }
 
-        // return [
-        //         'status' => 400,
-        //         'message' => $e->getMessage()
-        //     ];
+        if ($e instanceof ModelNotFoundException) {
+            return $this->respondWithError(self::NAO_ENCONTRADO);
+        }
+
+        if ($this->ehMensagemDeNegocio($e)) {
+            return $this->respondWithError($e->getMessage());
+        }
+
+        $codigo = Str::upper(Str::random(10));
+        $this->registrarFalhaInterna($e, $codigo);
+
+        return $this->respondWithError(
+            "Erro interno ao processar a requisição. Informe o código {$codigo} ao suporte."
+        );
+    }
+
+    /**
+     * Só a classe base \Exception, sem exceção anterior, é a que o código lança à mão
+     * (`throw new \Exception('No products added')`). Subclasse desconhecida é falha interna:
+     * na dúvida, não vaza.
+     */
+    private function ehMensagemDeNegocio(\Throwable $e): bool
+    {
+        return (get_class($e) === \Exception::class && $e->getPrevious() === null)
+            || str_starts_with(get_class($e), 'App\\Exceptions\\')
+            || $e instanceof HttpExceptionInterface
+            || $e instanceof ValidationException;
+    }
+
+    /**
+     * Erro de banco: grava o SQL com os `?` e o SQLSTATE, nunca a mensagem nem os bindings
+     * (é neles que vêm os valores). Demais: a mensagem passa pelo redator de PII.
+     */
+    private function registrarFalhaInterna(\Throwable $e, string $codigo): void
+    {
+        $redator = app(PiiRedactor::class);
+        $contexto = [
+            'codigo' => $codigo,
+            'classe' => get_class($e),
+            'arquivo' => $e->getFile(),
+            'linha' => $e->getLine(),
+            'rota' => request()->route()?->uri(),
+        ];
+
+        if ($e instanceof \PDOException) {
+            $contexto['sqlstate'] = (string) $e->getCode();
+            $contexto['sql'] = $e instanceof QueryException ? $redator->redact($e->getSql()) : null;
+        } else {
+            $contexto['mensagem'] = $redator->redact($e->getMessage());
+        }
+
+        Log::error('connector.api.falha_interna', $contexto);
     }
 
     protected function respondWithError($message)

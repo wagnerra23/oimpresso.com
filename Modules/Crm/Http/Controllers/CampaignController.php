@@ -433,8 +433,26 @@ class CampaignController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // S-04 (auditoria Crm 2026-12-22): o GET da Blade passa pelo mesmo portão do `enviar()` —
+        // permissão de campanha, "só as minhas" e campanha já enviada não sai de novo. Antes bastava
+        // ter o módulo para disparar de novo o SMS/e-mail de qualquer campanha da empresa.
+        $todas = auth()->user()->can('crm.access_all_campaigns');
+        if (! ($todas || auth()->user()->can('crm.access_own_campaigns'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
-            $output = $this->__sendCampaignNotification($id, $business_id);
+            $query = Campaign::where('business_id', $business_id);
+            if (! $todas) {
+                $query->where('created_by', auth()->user()->id);
+            }
+            $campanha = $query->findOrFail((int) $id);
+
+            if (! empty($campanha->sent_on)) {
+                return ['success' => false, 'msg' => 'Esta campanha já foi enviada.'];
+            }
+
+            $output = $this->__sendCampaignNotification($campanha->id, $business_id);
 
             return $output;
         }

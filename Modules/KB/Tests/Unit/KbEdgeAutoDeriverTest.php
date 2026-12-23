@@ -144,5 +144,6 @@ function guessKbEdgeDeriverClass(): string
             return $candidate;
         }
     }
-    test()->markTestSkipped('KbEdgeAutoDeriver ainda não criado pelo Agent A. Esperado em Modules\\KB\\Services\\KbEdgeAutoDeriver.');
+    // Tier 0: ausência é FALHA, não skip — renomear a classe/rota não pode virar verde (LC-13).
+    throw new \RuntimeException('KbEdgeAutoDeriver não encontrado em nenhum namespace esperado (Modules\\KB\\Services\\KbEdgeAutoDeriver).');
 }

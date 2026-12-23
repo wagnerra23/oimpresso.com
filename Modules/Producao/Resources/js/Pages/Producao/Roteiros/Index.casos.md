@@ -181,5 +181,31 @@ Teste: `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (UC-V447, lane Sells 
 
 Status: 🧪
 
+## UC-PCROT-16 · A OS leva as instruções de produção do item · `must`
+
+**Dado** um item da Venda V3 com as instruções da aba Produção (UC-V449) **Quando** a venda aprovada cria a OS
+**Então** a OS guarda equipamento/setor e local de estoque pelo **nome**, prioridade, prazo da equipe, prazo da etapa,
+observação de produção e caminho do arquivo de arte (`pcp_ordens`), e a Ficha mostra esses campos (prioridade Normal não aparece).
+**E** o acabamento escolhido na venda vai em `acabamentos` só quando a linha não tem composição.
+**E** posto ou local de outra empresa não vira nome na OS (Tier 0), e a observação interna do item não vem (UC-V450).
+Teste: `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (lane Verticais) e `tests/js/producao-ficha-componente.test.tsx` (vitest).
+
+Status: 🧪 — vitest passou em 2026-12-22; a parte do servidor ainda sem run.
+
+## UC-PCROT-17 · O gestor desativa o roteiro que não usa mais · `must`
+
+**Dado** um roteiro que a gráfica parou de usar **Quando** o gestor clica "Desativar" e confirma **Então** o roteiro
+fica com o selo "inativo" e deixa de gerar OS: o produto ligado a ele conta como produto sem roteiro (cai no roteiro
+padrão, se houver, ou fica sem OS, UC-PCROT-02), e não entra no prazo pela fila (UC-PCPRZ). Desativar o roteiro padrão
+tira a marca de padrão. O vínculo dos produtos fica, e "Reativar" volta a gerar a OS sem religar nada. Não há como
+apagar: as OS já criadas guardam o roteiro que seguiram. A empresa 99 não desativa roteiro da 98 (404); sem
+`producao.access`, 403.
+Origem: na limpeza de um teste em 2026-12-22 o roteiro não tinha como sair de uso.
+Teste: `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (`UC-PCROT-17`, lane Verticais).
+
+Status: 🧪 — sem run ainda; a tela (botão e selo) se confere no smoke pós-deploy.
+
+- 2026-12-23 · [M+C] UC-PCROT-17 — desativar e reativar roteiro; inativo não gera OS nem entra no prazo.
+- 2026-12-22 · [M+C] UC-PCROT-16 — instruções de produção do item na OS e na Ficha.
 - 2026-12-21 · [CC] UC-PCROT-15 — acabamentos do item na OS (US-SELL-087).
 - 2026-12-13 · [CL] UC-PCROT-07..12 — núcleo da gráfica na Venda V3, frente F2 (US-SELL-082).

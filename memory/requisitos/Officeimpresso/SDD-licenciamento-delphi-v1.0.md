@@ -6,8 +6,8 @@ type: sdd
 module: Officeimpresso
 status: ativo
 owner: W
-version: 1.0.0
-last_updated: "2026-11-18"
+version: 1.0.2
+last_updated: "2026-12-22"
 related_docs:
   - SPEC.md
   - BRIEFING.md
@@ -108,7 +108,7 @@ Fora do escopo (é um fluxo, não uma tela). Cada tela tem charter e RUNBOOK pr�
 | Importação Firebird (PHP) | `php artisan officeimpresso:import {biz}` | `Modules/Officeimpresso/Console/Commands/ImportOfficeimpressoCommand.php` → `Services/FirebirdImporter/OfficeimpressoImporterService.php` |
 | Importação Firebird (Python) | `scripts/legacy-migration/migrar-tudo.py` | os `import-*.py` da mesma pasta ([ADR 0203](../../decisions/0203-legacy-migration-pipeline-firebird-oimpresso-w29.md)) |
 
-As rotas `/connector/api/**` do bloco Delphi passam por `['throttle:120,1', 'log.delphi', 'auth:api', 'timezone']` (`Modules/Connector/Routes/api.php:10`). O `log.delphi` vem **antes** do `auth:api`, então uma chamada recusada por token inválido também é logada (teste `log.delphi aplicado ANTES de auth:api` em `tests/Feature/Connector/DelphiOImpressoContractTest.php`).
+As rotas `/connector/api/**` do bloco Delphi passam por `['throttle:120,1', 'log.delphi', 'auth:api', 'timezone']` (`Modules/Connector/Routes/api.php:10`). O `log.delphi` está escrito antes do `auth:api`, mas o Laravel executa a autenticação primeiro: a chamada recusada por token para no 401 e **não** é logada (medido no CI pelo #11147; o teste `log.delphi aplicado ANTES de auth:api` só confere a ordem escrita). O caminho completo está no [SDD da API externa](../Connector/SDD-api-externa-v1.0.md).
 
 ### 5.2 Modelo de dados
 
@@ -126,7 +126,7 @@ As rotas `/connector/api/**` do bloco Delphi passam por `['throttle:120,1', 'log
   Os triggers MySQL da primeira versão do log ([ADR 0018](../../decisions/0018-officeimpresso-log-acesso-passivo.md), migration `2026_04_23_200100`) foram removidos no dia seguinte (`2026_04_24_000000_drop_licenca_log_triggers.php`).
 - **`business`**: `officeimpresso_bloqueado` (bloqueio da empresa inteira, lido pelo desktop), `versao_disponivel` e `versao_obrigatoria` (lidas pelo `check-update`), `caminho_banco_servidor`, `officeimpresso_numerodemaquinas`. São colunas da tabela do núcleo, não do módulo.
 - **`business_locations.cnpj`**: primeira tentativa de identificar a empresa pelo CNPJ (multi-CNPJ), antes de `business.cnpj`.
-- **Fronteira de dono:** as tabelas `licenca_computador` e `licenca_log` são **criadas** por migrations do Officeimpresso e **escritas** pelo Connector. O Connector depende ainda do alias `log.delphi`, que só o provider do Officeimpresso registra. Nenhum `module.json` declara isso (`"requires": []` nos dois em `ec57208855`); o lote L3 trata da declaração.
+- **Fronteira de dono:** as tabelas `licenca_computador` e `licenca_log` são **criadas** por migrations do Officeimpresso e **escritas** pelo Connector. O Connector depende ainda do alias `log.delphi`, que só o provider do Officeimpresso registra. O `module.json` do Officeimpresso declara o alias desde o #11147 (`provides.middleware`).
 
 ### 5.3 Fluxos críticos
 
@@ -204,7 +204,7 @@ Estado de cada CU pelo veredito de teste numa lane de PR. Em `ec57208855`, `node
 1. `[must]` resposta em texto `VersaoNova;VersaoMinObrigatoria` ou `N;VersaoMinObrigatoria`, de `business.versao_disponivel` / `versao_obrigatoria`
 
 #### CU-OI-08 — Toda chamada do desktop fica no log sem PII `[must]` ⬜
-1. `[must]` chamada sem HD também é logada; chamada recusada por token também
+1. `[must]` chamada sem HD também é logada; a recusada por token não chega ao log
 2. `[must]` `body_preview` passa pelo `PiiRedactor`; se ele falhar, o corpo cru não é gravado
 3. `[must]` falha de log não altera a resposta ao desktop
 
@@ -219,7 +219,7 @@ _vazio_
 
 ## 7. Requisitos não-funcionais ⚙️ derivado
 
-- `throttle:120,1` por token nas rotas Delphi (`Modules/Connector/Routes/api.php:10`).
+- Limite por usuário nas rotas Delphi: 60 por minuto do grupo `api` e `throttle:120,1` da rota; vale o menor. O desktop usa um usuário central, então as estações dividem a cota.
 - Os dois endpoints de registro são embrulhados em span OTel (`OtelHelper::spanBiz`, `connector.delphi.processa_dados_cliente` e `connector.delphi.oimpresso.registrar`).
 - Tudo síncrono: nenhum `ShouldQueue` no Officeimpresso. O listener do Passport roda dentro da emissão do token (3 a 4 queries antes do insert).
 - Nenhum comando do Officeimpresso está agendado: `officeimpresso:health`, `licenca-log:parse`, `officeimpresso:import`, `officeimpresso:inspect-api` e `officeimpresso:alinhar-pacotes-catalogo` rodam à mão.
@@ -239,7 +239,7 @@ _vazio_
 | — | Limite de máquinas não aplicado | `officeimpresso_numerodemaquinas` sem leitor no registro (§5.4) | [W]: é para aplicar? |
 | — | Motivo mostrado ao cliente | O motivo do operador não chega ao `N;` (§5.4) | [W]: o cliente deve ver o motivo novo? |
 | — | Bloqueio de empresa sem trilha | Nem o manual nem o da cobrança deixam linha em `licenca_log` | engenharia |
-| — | Dependência não declarada | Connector usa `log.delphi` e escreve nas tabelas do Officeimpresso; `module.json` não declara | lote L3 |
+| — | Dependência só declarada | O `module.json` do Officeimpresso declara o `log.delphi` desde o #11147; nada impede desligar o módulo com o Connector ligado | engenharia |
 | — | Listener do Passport grava todo token | Sem filtro de client em `ec57208855` | lote L3 |
 | — | `POST /api/officeimpresso/audit` aceita `event` livre | `LicencaAuditService` usa o `event` do corpo | lote L3 |
 | **B5** | Importador PHP não grava `products`, `transactions` e `licenca_computador` | Sem coluna `legacy_id` nessas tabelas core, as linhas saem como `Blocked` (#11158). Criar a coluna é decisão sobre tabela core | [W] |
@@ -265,3 +265,4 @@ Lotes L0–L4 da auditoria de 2026-11-05 mexem em §5.1, §5.3 F1, F7 e §9. Est
 
 - 1.0.0 (2026-11-18) — criado no lote L5 da auditoria do Officeimpresso de 2026-11-05, lido de `origin/main` `ec57208855`, com os lotes L0–L3 ainda abertos.
 - 1.0.1 (2026-11-18) — F7 e §9 descrevem o importador PHP depois do #11158 (lote L2): mock só com `--dry-run`, `Failed` com exit 1, `Blocked` sem `legacy_id`. A linha "Importador PHP grava fixtures sem fonte" do §9 saiu e entrou a decisão B5.
+- 1.0.2 (2026-12-22) — §5.1, §5.2, CU-OI-08, §7 e §9: a chamada recusada por token não é logada, o limite é por usuário e a dependência do `log.delphi` está declarada (#11147).

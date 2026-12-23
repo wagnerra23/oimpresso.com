@@ -48,7 +48,7 @@ class CmsPageController extends Controller
     public function index(Request $request)
     {
         // Thread Cms/01 — a lista sai do Blade (cms::page.index) e vira Inertia.
-        // create/edit seguem Blade nesta fase (RUNBOOK-admin-content.md §Fases).
+        // Criar e editar são o drawer da própria lista: `?novo=1` e `?abrir=<id>` já o abrem.
         // Tipo fora do domínio cai em `page`: a tela nunca mostra enum cru (A1 do F1).
         $tipo = in_array($request->get('type'), self::TIPOS, true) ? $request->get('type') : 'page';
 
@@ -155,17 +155,10 @@ class CmsPageController extends Controller
             ->all();
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
+    /** Endereço antigo do formulário: leva à lista com o drawer de criação aberto. */
     public function create(Request $request)
     {
-        $post_type = $request->get('type', 'page');
-
-        return view('cms::page.create')
-            ->with(compact('post_type'));
+        return redirect()->route('cms-page.index', ['type' => $request->get('type', 'page'), 'novo' => 1]);
     }
 
     /**
@@ -294,25 +287,13 @@ class CmsPageController extends Controller
         ->with(compact('page'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
+    /** Endereço antigo da edição: leva à lista com o drawer da página aberto; id inexistente é 404. */
     public function edit($id)
     {
-        $post_type = request()->get('type', 'page');
+        $tipo = request()->get('type', 'page');
+        $page = CmsPage::where('type', $tipo)->findOrFail($id);
 
-        $page = CmsPage::where('type', $post_type)
-                    ->findOrFail($id);
-
-        $page_meta = CmsPageMeta::where('cms_page_id', $id)
-                        ->get()
-                        ->keyBy('meta_key');
-
-        return view('cms::page.edit')
-            ->with(compact('page', 'post_type', 'page_meta'));
+        return redirect()->route('cms-page.index', ['type' => $tipo, 'abrir' => $page->id]);
     }
 
     /**

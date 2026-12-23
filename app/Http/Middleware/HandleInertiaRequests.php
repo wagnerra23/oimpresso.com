@@ -675,6 +675,15 @@ class HandleInertiaRequests extends Middleware
             // não estiver instalado (sem a rota de gravação, o botão levaria a 404).
             return $businessId > 0;
         } catch (\Throwable $e) {
+            // O botão some, mas não sem rastro. Só ids e o tipo do erro: a mensagem da exceção
+            // pode carregar dado da sessão, e o nome da pessoa não entra no log.
+            \Log::warning('voz-do-cliente: falha ao decidir o botão Reclamar ou sugerir; botão escondido', [
+                'business_id' => $businessId,
+                'user_id' => method_exists($user, 'getAuthIdentifier') ? $user->getAuthIdentifier() : null,
+                'erro' => get_class($e),
+                'onde' => basename($e->getFile()).':'.$e->getLine(),
+            ]);
+
             return false;
         }
     }
