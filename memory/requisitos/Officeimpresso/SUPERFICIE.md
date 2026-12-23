@@ -60,8 +60,9 @@ module: Officeimpresso
 
 - [LogPassportAccessToken.php](../../../Modules/Officeimpresso/Listeners/LogPassportAccessToken.php)
 
-## Console / Commands — 5
+## Console / Commands — 6
 
+- [ActivityLogSemCopiaCommand.php](../../../Modules/Officeimpresso/Console/Commands/ActivityLogSemCopiaCommand.php)
 - [AlinharPacotesCatalogoCommand.php](../../../Modules/Officeimpresso/Console/Commands/AlinharPacotesCatalogoCommand.php)
 - [ImportOfficeimpressoCommand.php](../../../Modules/Officeimpresso/Console/Commands/ImportOfficeimpressoCommand.php)
 - [OfficeimpressoHealthCommand.php](../../../Modules/Officeimpresso/Console/Commands/OfficeimpressoHealthCommand.php)
@@ -98,13 +99,11 @@ module: Officeimpresso
 - [config.php](../../../Modules/Officeimpresso/Config/config.php)
 - [retention.php](../../../Modules/Officeimpresso/Config/retention.php)
 
-## Views (Blade) — 5
+## Views (Blade) — 3
 
 - [index.blade.php](../../../Modules/Officeimpresso/Resources/views/clients/index.blade.php)
 - [nav.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/nav.blade.php)
 - [design-system.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/partials/design-system.blade.php)
-- [computadores.blade.php](../../../Modules/Officeimpresso/Resources/views/licenca_computador/computadores.blade.php)
-- [create.blade.php](../../../Modules/Officeimpresso/Resources/views/licenca_computador/create.blade.php)
 
 ## Telas (Inertia/React) — 6
 
@@ -139,9 +138,9 @@ module: Officeimpresso
 - [Index.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Index.casos.md)
 - [Timeline.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Timeline.casos.md)
 
-## Testes (Pest) — 34
+## Testes (Pest) — 35
 
-- 34 em [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
+- 35 em [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 22

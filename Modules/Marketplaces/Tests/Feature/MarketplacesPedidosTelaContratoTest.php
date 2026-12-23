@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-MKT-008
-// Cobre UC-PEDIDO-01, UC-PEDIDO-02, UC-PEDIDO-03 e UC-PEDIDO-04 (Marketplaces/Pedidos.casos.md).
+// Cobre UC-PEDIDO-00 a UC-PEDIDO-05 (Marketplaces/Pedidos.casos.md); UC-PEDIDO-05 aqui é só o botão e o selo — o OAuth está em MarketplacesOAuthNuvemshopContratoTest.
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -28,8 +28,10 @@ beforeEach(function () {
     $this->u98 = $this->usuarioComPermissoes([MarketplacesAcesso::PERMISSAO, MarketplacesAcesso::PERMISSAO_CONECTAR], $this->seededTenant());
     $this->u98SoVer = $this->usuarioComPermissoes([MarketplacesAcesso::PERMISSAO], $this->seededTenant());
     $this->ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
-    $this->loc98 = (int) DB::table('business_locations')->where('business_id', $this->b98)->value('id');
-    $this->loc99 = (int) DB::table('business_locations')->where('business_id', $this->b99)->value('id');
+    // O seed do CI só cria local para o tenant do seed e o biz=2: o 99 nasce sem local.
+    // O teste cria o que faltar; a DatabaseTransactions desfaz no fim de cada caso.
+    $this->loc98 = mktTelaLocal($this->b98);
+    $this->loc99 = mktTelaLocal($this->b99);
 
     $GLOBALS['mkt_tela_pacote'] = [$this->b98, $this->b99];
     $fake = Mockery::mock(ModuleUtil::class)->makePartial();
@@ -53,6 +55,23 @@ beforeEach(function () {
     $this->semVenda98 = $pedido($this->b98, $this->conta98->id, 'TELA-98-SEM', null);
     $this->pedido99 = $pedido($this->b99, $this->conta99->id, 'TELA-99', null);
 });
+
+/** Local de venda da empresa: o primeiro que existir, ou um criado para o caso. */
+function mktTelaLocal(int $biz): int
+{
+    $existente = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    if ($existente > 0) {
+        return $existente;
+    }
+    $esquema = DB::table('invoice_schemes')->insertGetId(['business_id' => $biz, 'name' => 'Esq mkt '.uniqid(), 'scheme_type' => 'blank']);
+    $layout = DB::table('invoice_layouts')->insertGetId(['business_id' => $biz, 'name' => 'Lay mkt '.uniqid()]);
+
+    return (int) DB::table('business_locations')->insertGetId([
+        'business_id' => $biz, 'name' => 'Local mkt '.$biz, 'country' => 'Brasil', 'state' => 'SP', 'city' => 'Teste',
+        'zip_code' => '0', 'invoice_scheme_id' => $esquema, 'invoice_layout_id' => $layout, 'is_active' => 1,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
 
 function mktTelaComo($t, $user)
 {
@@ -90,9 +109,7 @@ it('UC-PEDIDO-02 · o filtro separa pedidos com e sem venda', function () {
 });
 
 it('UC-PEDIDO-03 · escolher o local: aceita local da empresa, recusa local e conta de outra empresa, e exige a permissão', function () {
-    if ($this->loc98 === 0 || $this->loc99 === 0) {
-        $this->markTestSkipped('Tenant sem local de venda no seed.');
-    }
+    expect($this->loc98)->toBeGreaterThan(0)->and($this->loc99)->toBeGreaterThan(0);
 
     mktTelaComo($this, $this->u98)->patch('/marketplaces/contas/'.$this->conta98->id.'/local', ['location_id' => $this->loc98])->assertRedirect();
     // SUPERADMIN: releitura direta.
@@ -128,4 +145,26 @@ it('UC-PEDIDO-00 · o item Marketplaces aparece no menu para quem pode ver e som
     // Controle negativo: a mesma usuária, empresa sem o pacote → sem item.
     $GLOBALS['mkt_tela_pacote'] = [$this->b99];
     expect($labels()->firstWhere('label', 'Marketplaces'))->toBeNull();
+});
+
+it('UC-PEDIDO-05 · o botão Conectar Nuvemshop só aparece com a integração ligada e a permissão de conectar', function () {
+    $prop = fn ($user) => mktTelaComo($this, $user)
+        ->get('/marketplaces/pedidos', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+            'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
+        ->assertOk()->json('props.pode_conectar_nuvemshop');
+
+    config(['services.nuvemshop.ativo' => true, 'services.nuvemshop.app_id' => '4321', 'services.nuvemshop.client_secret' => 'segredo-app-teste']);
+    expect($prop($this->u98))->toBeTrue()
+        // Controle negativo 1: mesma integração ligada, usuária sem a permissão de conectar.
+        ->and($prop($this->u98SoVer))->toBeFalse();
+
+    // Controle negativo 2: a flag MARKETPLACES_NUVEMSHOP_ATIVO desligada esconde o botão.
+    config(['services.nuvemshop.ativo' => false]);
+    expect($prop($this->u98))->toBeFalse();
+});
+
+it('UC-PEDIDO-05 · cada conta traz o canal, para o selo Reconectar apontar para o conectar certo', function () {
+    $contas = collect(mktTelaProp($this, $this->u98, '/marketplaces/pedidos', 'contas'));
+
+    expect($contas->firstWhere('id', (int) $this->conta98->id)['canal'])->toBe(Marketplace::MERCADO_LIVRE);
 });

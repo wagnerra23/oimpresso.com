@@ -43,7 +43,7 @@ class CmsServiceProvider extends ServiceProvider
         });
 
         // D9 Observability — schedule health-check diário (Wave 16 governance v3).
-        // Roda 03:30 BRT (após cron geral). Só ambiente live evita poluir logs dev.
+        // Roda 03:30 BRT (após cron geral). Só no ambiente live.
         $this->registerScheduleCommands();
     }
 
@@ -51,18 +51,14 @@ class CmsServiceProvider extends ServiceProvider
      * Registra schedule de commands do módulo Cms.
      *
      * Pattern canônico nWidart (ver CrmServiceProvider::registerScheduleCommands).
-     * Schedule só ativa em `live` pra não disparar em dev/test.
+     * Só roda em `live`, o APP_ENV de produção (mesmo valor dos demais módulos).
      */
     public function registerScheduleCommands(): void
     {
-        if (config('app.env') !== 'live') {
-            return;
-        }
-
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('cms:health --notify')
                 ->dailyAt('03:30')
+                ->environments(['live'])
                 ->withoutOverlapping()
                 ->onOneServer();
         });
@@ -76,21 +72,6 @@ class CmsServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
-
-        // PR3: registra a conexão DB do WP officeimpresso.com.br para o
-        // command cms:import-wp-officeimpresso (definida via .env).
-        $this->app['config']->set('database.connections.wp_officeimpresso', [
-            'driver' => 'mysql',
-            'host' => env('WP_OFFICEIMPRESSO_DB_HOST', 'localhost'),
-            'port' => env('WP_OFFICEIMPRESSO_DB_PORT', '3306'),
-            'database' => env('WP_OFFICEIMPRESSO_DB_NAME', ''),
-            'username' => env('WP_OFFICEIMPRESSO_DB_USER', ''),
-            'password' => env('WP_OFFICEIMPRESSO_DB_PASS', ''),
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => env('WP_OFFICEIMPRESSO_DB_PREFIX', 'wp_'),
-            'strict' => false,
-        ]);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -113,6 +94,9 @@ class CmsServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(
             __DIR__.'/../Config/config.php', 'cms'
         );
+
+        // Conexão do WordPress usada só por cms:import-wp-officeimpresso.
+        config(['database.connections.wp_officeimpresso' => config('cms.wp_officeimpresso')]);
     }
 
     /**

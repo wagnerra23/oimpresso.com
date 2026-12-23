@@ -8,6 +8,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Essentials\Entities\KnowledgeBase;
@@ -202,7 +203,8 @@ class KnowledgeBaseController extends Controller
             'content'    => 'nullable|string',
             'share_with' => 'nullable|in:public,only_with',
             'user_ids'   => 'nullable|array',
-            'user_ids.*' => 'integer|exists:users,id',
+            // Lote 2.1 (auditoria 2026-12-22, D3): só usuário da empresa da sessão.
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $businessId)],
         ]);
 
         $kb = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);

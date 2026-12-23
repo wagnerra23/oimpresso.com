@@ -35,6 +35,8 @@ O código nasce atrás de flag desligada; ligar exige, nesta ordem:
 - **Escopos de pagamento no Inter (US-FIN-079).** A integração no Inter Empresas precisa dos escopos de pagamento de boleto, de pagamento Pix e de webhook de banking, além dos de extrato que já usa. A aprovação de cada pagamento no app do Inter (se a conta exigir aprovador) também é do [W].
 
 ## Última mudança
+**2026-12-22** · Visão Unificada: pagamento sem aprovação fica bloqueado (tela, lote, app, banco e agrupamento), envio repetido de baixa grava uma vez, valor inválido é recusado, recebimento estornado sai do cartão Recebido, mudar o valor derruba a aprovação e quem só vê um tipo não altera o outro (UC-FUNI-22 a 27).
+
 Desde 2026-08-18 o módulo recebeu mudança de segurança Tier 0 (#6335 — superadmin deixa de ver Financeiro/NFSe de todas as empresas, 2026-08-26), fix do `financeiro:install` que gravava fora do gate (#6305), saída de teste da quarentena (#6018) e E2E Browser novos — Conciliação (#6476), Caixa (#6631) e Cobrança (#6632), com fix de `SetSessionData` nas rotas de conciliação (#6629); Plano de Contas (#6457) e Impostos (#6466) ganharam contrato Pest Feature, não Browser. Antes disso, mudanças estruturais sem impacto em capacidade (#5686 telas no módulo dono, #5568 SCOPE fora de `Modules/` por ADR 0375, #5547 fusão dos CHANGELOG).
 
 ## Proveniência (destilado de)
