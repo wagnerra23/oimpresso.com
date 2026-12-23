@@ -226,6 +226,7 @@ jobs:
             Modules/Forja/Tests/Feature/AprovacoesMesaTest.php \
             Modules/Forja/Tests/Feature/BriefAlertOpsInboxTest.php \
             Modules/Forja/Tests/Feature/CcSessionsContratoTest.php \
+            Modules/Forja/Tests/Feature/EquipeCasosDeTesteTest.php \
             Modules/Forja/Tests/Feature/ForjaBadgePendenciasTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardEstadosTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardTasksAutorTest.php \
