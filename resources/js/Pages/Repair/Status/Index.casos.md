@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "a tela e read-only e a cor vem do banco" vale em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-11-06"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-10-21 (G-6).** A tela mudou neste PR em duas coisas: cada linha mostra
@@ -161,19 +161,34 @@ last_run: "2026-11-06"
 
 ---
 
+## UC-RSTIDX-11 · "Adicionar status" e "Editar" abrem o formulário
+- **Persona:** quem configura o fluxo e vai criar ou ajustar um status.
+- **Aceite:** Dado a lista · Quando clico um dos dois botões · Então abre a página `Repair/Status/Form`
+  (contrato em [Form.casos.md](Form.casos.md)), não a janela de erro do Inertia.
+- **Origem:** auditoria Repair 2026-12-22, lote 0.3 — as rotas devolviam o fragmento de modal Blade.
+- **Teste:** `RepairStatusContratoTest` — *"UC-RSTIDX-11 · UC-RSTFRM-01: "Adicionar status" e "Editar" abrem o formulário React, e status de outra empresa dá 404"*.
+- **Status: 🧪**
+
+## UC-RSTIDX-12 · Salvar no formulário volta para esta lista
+- **Aceite:** Dado o formulário · Quando salvo · Então volto para `/repair/status` com o status gravado.
+- **Teste:** `RepairStatusContratoTest` — *"UC-RSTIDX-12 · UC-RSTFRM-02: salvar pelo formulário React cria e edita o status e volta para a lista; nome vazio não grava"*.
+- **Status: 🧪**
+
+---
+
 ## Rastreabilidade
 
 | UC | Defendido por |
 |---|---|
-| 01, 02, 03, 04, 05, 06, 07, 08 | `Modules/Repair/Tests/Feature/RepairStatusContratoTest.php` |
+| 01 a 12 | `Modules/Repair/Tests/Feature/RepairStatusContratoTest.php` |
 
-Os testes rodam no CT 100, nunca local ([ADR 0062](../../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)),
+Os testes rodam no CI (lane MySQL do `verticais-pest`) ou no CT 100, nunca local
+([ADR 0062](../../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)),
 no tenant fictício 98 ([ADR 0358](../../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 
 ## O que este contrato NÃO cobre
 
-A tela linka para `/repair/status/create` e `/repair/status/{id}/edit`, que **não** são telas Inertia
-— `create()` devolve Blade e `edit()` só responde a requisição ajax. Cobrir o destino desses botões
-exige tocar `Status/Index.tsx`, e **não existe `RUNBOOK-status.md`**: a F1 do processo MWART teria de
-vir antes ([ADR 0104](../../../../../memory/decisions/0104-processo-mwart-canonico-unico-caminho.md)).
-Fica declarado como lacuna conhecida, em vez de virar um UC sem teste que o defenda.
+Excluir status (folha órfã) e o modal Blade da tela de configurações legada, que segue igual.
+
+> ℹ️ **2026-12-22 — a lacuna declarada aqui foi fechada.** Esta seção dizia que os botões levavam a
+> rotas que não eram telas Inertia. Agora são: `Repair/Status/Form` (UC-RSTIDX-11/12).

@@ -28,7 +28,7 @@ Configurar os status que ordens de serviço (Repair) podem assumir — CRUD simp
 ## Goals — Features (faz)
 
 - Listar status com cor + sort_order + flag is_completed
-- Botão "Novo status" → `/repair/status/create`
+- Botão "Novo status" → `/repair/status/create` e "Editar" → `/repair/status/{id}/edit`, as duas na página React `Repair/Status/Form` ([Form.charter.md](Form.charter.md))
 - Empty state quando lista vazia
 - Tabela com colunas: Nome, Cor (swatch + hex), Ordem, Concluído?
 - Multi-tenant: dados scopados por `business_id`
@@ -37,7 +37,7 @@ Configurar os status que ordens de serviço (Repair) podem assumir — CRUD simp
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ CRUD inline (criar/editar via rotas dedicadas Blade)
+- ❌ CRUD inline (criar/editar na página dedicada `Repair/Status/Form`; até 2026-12-22 eram fragmentos Blade, que a visita Inertia não abria)
 - ❌ Drag-and-drop reorder (usar campo sort_order numérico)
 - ❌ Mover OS entre status (essa é tela de config, não de OS)
 - ❌ Histórico de mudanças do status (audit fica em outro lugar)
@@ -114,3 +114,4 @@ performance, validação de cor e unicidade de `sort_order`.
 |---|---|---|
 | 2026-05-07 | Opus + Wagner | Stub criado em S6 F1. Detalhamento Pest GUARD pendente F1.5. |
 | 2026-09-05 | [C] | Pest GUARD cumprido — os 3 anti-hooks viram UC com teste. Os 3 nomes "(stub)" prometidos não existiam. |
+| 2026-12-22 | [W+C] | Criar e editar passam a abrir a página React `Status/Form` (UC-RSTIDX-11/12). |
