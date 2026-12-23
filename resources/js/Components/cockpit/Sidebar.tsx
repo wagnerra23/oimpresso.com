@@ -455,7 +455,7 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             'Superadmin'],
     // Protótipo `data.jsx`, grupo SISTEMA ([W] 2026-11-04 "alinha o app").
     ordem: ['Auditoria', 'Fluxos e regras', 'Chamados', 'Usuários', 'Preferências',
-            'Configurações', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
+            'Configurações', 'Conectar meu Claude', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
   },
   {
     key: 'plataforma',
@@ -866,6 +866,10 @@ function SidebarMenuItem({
   // Ghost com o mesmo href de um filho: a marca fica no filho, nunca nos dois.
   const marcaNoFilho = hasChildren && item.children!.some((c) => c.href === ghostMarcado);
   const [isOpen, setIsOpen] = useState(filhoAtivo);
+  // O menu não remonta mais a cada tela (UC-SHELL-10): chegar num filho também abre.
+  useEffect(() => {
+    if (filhoAtivo) setIsOpen(true);
+  }, [filhoAtivo]);
   // Contador do item com filhos: filhos E ghosts, uma vez por tela. Contar só os filhos
   // mostrava "6" no Super Admin com 15 linhas abertas ([W] 2026-12-22).
   const filhos = item.children ?? [];
@@ -2226,7 +2230,12 @@ export function SidebarFooter({
   return (
     <div className="sb-user-wrap" data-contract="sb-rodape">
       {/* User dropdown — agora inclui Superadmin entre Meu perfil e Disponível */}
-      <div className="sb-user" style={{ position: 'relative' }}>
+      <div
+        className="sb-user"
+        style={{ position: 'relative' }}
+        // Escolheu uma tela: o menu da conta fecha (antes a recarga da página fechava).
+        onClick={(e) => { if ((e.target as Element).closest('a[href]')) setOpenUser(false); }}
+      >
         <SidebarUserMenu
           open={openUser}
           onClose={() => setOpenUser(false)}

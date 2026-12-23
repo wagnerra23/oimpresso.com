@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1451,
-    "edges": 1967,
+    "nodes": 1452,
+    "edges": 1965,
     "by_node_type": {
       "module": 64,
       "table": 183,
-      "adr": 185,
-      "component": 886,
+      "adr": 184,
+      "component": 888,
       "api": 133
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 30,
       "providesApi": 137,
       "charteredByAdr": 30,
-      "governedByAdr": 105,
-      "hasComponent": 895,
-      "dependsOn": 249,
-      "delegatesTo": 199,
+      "governedByAdr": 103,
+      "hasComponent": 897,
+      "dependsOn": 248,
+      "delegatesTo": 198,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -1144,13 +1144,6 @@
       "type": "adr",
       "num": "0441",
       "slug": "0441-funil-de-vendas-sai-da-depreciacao-emenda-0301",
-      "exists": true
-    },
-    {
-      "id": "adr:0443",
-      "type": "adr",
-      "num": "0443",
-      "slug": "0443-nuvemshop-entra-no-marketplaces-como-driver",
       "exists": true
     },
     {
@@ -5687,6 +5680,13 @@
       "desc": "UI chat principal"
     },
     {
+      "id": "component:Jana/ConectarClaudeController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConectarClaudeController",
+      "desc": "o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
+    },
+    {
       "id": "component:Jana/Console/Commands/HealthCheckCommand",
       "type": "component",
       "module": "Jana",
@@ -7091,7 +7091,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Listeners/LancarPagamentoDaCobrancaNaVenda",
-      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, default false)"
+      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, ligada por padrão desde 2026-12-11)"
     },
     {
       "id": "component:PaymentGateway/Models/CnabRetornoUpload",
@@ -7176,6 +7176,13 @@
       "module": "PaymentGateway",
       "name": "Services/PaymentGatewayService",
       "desc": "implementa PaymentGatewayContract; for(Account) resolve credential; idempotência (Onda 4a); DRIVERS mapa atualizado Onda 4b com 3 drivers"
+    },
+    {
+      "id": "component:PaymentGateway/Services/Webhook/EnderecoWebhook",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Webhook/EnderecoWebhook",
+      "desc": "endereço do aviso por credencial, tirado das rotas, para a aba Webhook da tela de gateways (UC-PGSET-16); nunca devolve o valor do segredo"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysCnabRetornoController",
@@ -18227,6 +18234,12 @@
     },
     {
       "from": "module:Jana",
+      "to": "component:Jana/ConectarClaudeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
       "to": "component:Jana/Console/Commands/HealthCheckCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -21212,6 +21225,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Webhook/EnderecoWebhook",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Settings/PaymentGatewaysCnabRetornoController",
       "type": "hasComponent",
       "source": "contains"
@@ -23611,13 +23630,6 @@
     },
     {
       "from": "module:Woocommerce",
-      "to": "module:Marketplaces",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
-    },
-    {
-      "from": "module:Woocommerce",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -23639,13 +23651,6 @@
     },
     {
       "from": "module:Woocommerce",
-      "to": "module:Marketplaces",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
-    },
-    {
-      "from": "module:Woocommerce",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -23653,18 +23658,6 @@
     {
       "from": "module:Woocommerce",
       "to": "adr:0080",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Woocommerce",
-      "to": "adr:0104",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Woocommerce",
-      "to": "adr:0443",
       "type": "governedByAdr",
       "source": "related_adrs"
     },

@@ -360,4 +360,6 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     } else {
         window.addEventListener('DOMContentLoaded', registerSw, { once: true });
     }
+    // O menu troca de tela sem recarregar: chegar em /financeiro por ele também registra.
+    router.on('navigate', registerSw);
 }

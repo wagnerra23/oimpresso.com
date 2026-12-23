@@ -11,8 +11,7 @@ const COLUMNS = [
     heading: 'Soluções',
     links: [
       { label: 'Comunicação visual', href: '/#recursos' },
-      { label: 'Varejo & multi-loja', href: '/#recursos' },
-      { label: 'Serviços', href: '/#recursos' },
+      { label: 'Loja de roupa', href: '/#recursos' },
     ],
   },
   {
@@ -34,7 +33,7 @@ const COLUMNS = [
 export default function SiteFooter() {
   const year = new Date().getFullYear();
   return (
-    <footer className="border-t border-border bg-muted/30">
+    <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-5">
           <div className="md:col-span-1">
@@ -57,7 +56,7 @@ export default function SiteFooter() {
               <h4 className="text-sm font-semibold text-foreground">{col.heading}</h4>
               <ul className="mt-3 space-y-2">
                 {col.links.map((link) => (
-                  <li key={link.href}>
+                  <li key={link.label}>
                     <a
                       href={link.href}
                       className="text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -73,7 +72,7 @@ export default function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} oimpresso. Todos os direitos reservados.</p>
-          <p>Feito no Brasil 🇧🇷</p>
+          <p>Feito no Brasil</p>
         </div>
       </div>
     </footer>

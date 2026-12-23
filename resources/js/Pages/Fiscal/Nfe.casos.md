@@ -202,6 +202,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
+| UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (4) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -269,7 +270,7 @@ O tooltip traz o `motivo` que a SEFAZ gravou naquela nota.
 **E** nota `cancelada` ou `inutilizada` mostra a própria situação ("Cancelada", "Inutilizada"), na lista e na
 gaveta, seja qual for o cStat gravado: cancelar e inutilizar só trocam o `status`, então a cancelada segue com
 o 100 ("Autorizado o uso da NF-e") e a inutilizada com o código da recusa. Motivo em vermelho e "ação" só
-aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "requerem ação".
+aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "pedem ação".
 
 **E** o status `inutilizada` cobre dois casos, e a tela os separa: com o número numa faixa que a SEFAZ autorizou
 (`nfe_inutilizacoes` `autorizado`, mesma empresa, modelo e série), o selo é "Inutilizada"; sem ela, a nota só foi
@@ -1092,6 +1093,21 @@ e enviar, e "Abrir cadastro do cliente"; e sempre lembra que o número fica usad
 nova. O 220 não tem sugestão: é recusa de cancelamento e fica no evento, não na nota. O servidor só manda o
 cliente da venda em nota recusada, da mesma empresa, e sem o celular ou o e-mail cujo canal o cliente
 recusou (LGPD); sem canal, a gaveta diz por quê. Nada é enviado pelo sistema.
+
+## UC-FNFE-96 · A nota não repete o selo, não mostra botão morto e respeita o tema · `should`
+
+Status: 🧪 (`fiscal-nfe-drawer-status.test.tsx` — `UC-FNFE-96 · …`, 4 casos)
+
+Medido em produção em 2026-12-22: "Baixar XML" e "Baixar DANFE" da gaveta ficavam sempre desligados com a dica
+"em breve", embora a linha da lista já baixasse os dois; o motivo repetia palavra por palavra o selo ao lado; e
+as janelas de Carta de correção, Cancelar, Retransmitir e Inutilizar tinham fundo branco fixo no tema escuro.
+**Dado** uma nota autorizada **Quando** o operador abre a gaveta **Então** "Baixar XML" pede o arquivo daquela
+nota (se o servidor recusar, a frase dele aparece ali) e "Baixar DANFE" abre o PDF. **Dado** uma nota sem
+autorização **Então** os dois botões não aparecem e está escrito "XML e DANFE: só em nota autorizada."
+**Dado** um motivo igual ao selo, sem contar acento e o "Rejeicao:" **Então** ele aparece uma vez só; com
+informação a mais (`[nItem:1]`), continua. As quatro janelas usam o fundo e o texto do tema. Abertas de dentro
+da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). Na lista,
+Cliente e Status repartem a largura, no lugar de Status fixo em 168px.
 
 ## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 

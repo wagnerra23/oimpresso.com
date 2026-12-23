@@ -12,12 +12,14 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Services\ContasVendedor;
+use Modules\Marketplaces\Services\MercadoLivre\RefreshRecusado;
 use Throwable;
 
 /**
  * Renova o token de UMA conta de vendedor (US-MKT-003). `business_id` no construtor e na consulta
- * (fila não tem sessão). Recusa do refresh marca a conta `token_expired` (feito pelo serviço) e
- * não tenta de novo: só a empresa reconectando resolve.
+ * (fila não tem sessão). Recusa definitiva do refresh (`invalid_grant`) marca a conta
+ * `token_expired` (feito pelo serviço): só a empresa reconectando resolve. Erro transitório só
+ * loga; a próxima rodada horária tenta de novo.
  */
 class RenovarTokenContaJob implements ShouldQueue, ShouldBeUnique
 {
@@ -50,8 +52,15 @@ class RenovarTokenContaJob implements ShouldQueue, ShouldBeUnique
 
         try {
             $contas->tokenValido($conta, $this->margemMinutos);
-        } catch (Throwable $e) {
+        } catch (RefreshRecusado $e) {
             Log::warning('marketplaces: conta precisa ser conectada de novo', [
+                'business_id' => $this->businessId,
+                'conta_id' => $this->contaId,
+                'erro' => $e->getMessage(),
+            ]);
+        } catch (Throwable $e) {
+            // Transitório (429, timeout, 5xx): a conta segue ativa e a rotina horária tenta de novo.
+            Log::warning('marketplaces: renovação de token adiada', [
                 'business_id' => $this->businessId,
                 'conta_id' => $this->contaId,
                 'erro' => $e->getMessage(),
