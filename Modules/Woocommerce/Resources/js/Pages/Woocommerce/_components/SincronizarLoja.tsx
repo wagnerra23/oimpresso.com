@@ -63,7 +63,16 @@ export default function SincronizarLoja({ pode, ultimas }: { pode: PodeSincroniz
     if (!rodando) return;
     const segurar = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener('beforeunload', segurar);
-    return () => window.removeEventListener('beforeunload', segurar);
+    // Sair pelo menu não recarrega a página, então o `beforeunload` não dispara: pergunta aqui.
+    const soltar = router.on('before', (evento) => {
+      const visita = evento.detail.visit;
+      if (visita.method !== 'get' || visita.only.length > 0) return;
+      if (!window.confirm('A sincronização ainda está rodando. Sair mesmo assim?')) evento.preventDefault();
+    });
+    return () => {
+      window.removeEventListener('beforeunload', segurar);
+      soltar();
+    };
   }, [rodando]);
 
   const fim = (r: Resposta) => (r.success ? toast.success(r.msg ?? 'Pronto.') : toast.error(r.msg ?? 'Não deu certo.'));
