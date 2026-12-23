@@ -15,6 +15,11 @@ class ToolsController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
+        // Ferramenta da plataforma, não da empresa: a mesma permissão que abre a Forja
+        // (`jana.mcp.usage.all`, admin_only no catálogo MCP). Sem ela, o `Gate::before`
+        // dava ao `Admin#{business_id}` de qualquer empresa a permissão própria da tela,
+        // porque ela não é de plataforma (AuthServiceProvider, ADR 0415).
+        $this->middleware('can:jana.mcp.usage.all');
     }
 
     public function index(Request $request, ToolRegistry $registry): Response

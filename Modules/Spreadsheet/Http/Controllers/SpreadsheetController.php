@@ -208,8 +208,13 @@ class SpreadsheetController extends Controller
                 'success' => true,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
+            // `Exception` sem `use` resolvia para uma classe inexistente deste namespace: o catch nunca
+            // pegava nada e a transação ficava aberta segurando lock (lane spreadsheet-pest, erro 1205).
             DB::rollBack();
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                throw $e; // planilha fora do alcance segue 404, como antes
+            }
 
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
@@ -252,7 +257,7 @@ class SpreadsheetController extends Controller
                     'success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
 
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -404,7 +409,7 @@ class SpreadsheetController extends Controller
                     'success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
 
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

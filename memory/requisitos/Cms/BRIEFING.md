@@ -45,12 +45,14 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Capacidade | Status | Evidência |
 |---|---|---|
 | Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) |
-| Pricing público `/pricing` | ✅ | `SiteHomeTest` |
+| Pricing público `/pricing` | ✅ | `SitePricingDinamicoTest.php` e `tests/js/cms-site-publico.test.tsx`. Valor ausente ou zero aparece sob consulta. |
+| Contato público `/c/contact-us` | Blade | `ContatoPublicoTest.php`. Formulário AJAX com CSRF, sem menu ou carrossel do tema antigo. |
 | Páginas dinâmicas `/c/page/{slug}` | 🟡 (sem isolamento) | `SitePageTest.php` |
 | Páginas por ramo com o texto de venda (`/c/page/Sistema-para-loja-de-roupa`, `…comunicação-visual`) | ✅ (2026-12-11, migration idempotente, só bloco Micro com promessa provada) | `CmsPaginasRamoMigrationTest.php` · fonte `TEXTOS-DE-VENDA.md` |
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
 | Pricing dinâmico | 🟡 | `SitePricingDinamicoTest.php` |
 | Auth social (Google/Facebook) | 🟡 | `AuthSocialTest.php` |
+| Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Multi-tenant isolation slug | ❌ **GAP P0** | `MultiTenantSlugIsolationTest.php` (skipped até US-CMS-002) |
 | Multi-tenant site_details | ❌ **GAP P0** | `SiteHomeMultiTenantTest.php` (skipped até US-CMS-003) |

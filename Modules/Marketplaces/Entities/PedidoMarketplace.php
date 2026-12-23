@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplaces\Entities;
 
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Pedido recebido de um marketplace (mkt_orders), ponte para a venda do ERP (`transaction_id`,
  * preenchido pela US-MKT-007). Único por (empresa, marketplace, id externo): webhook repetido
- * não cria segundo pedido. O comprador fica só em hash (`buyer_external`).
+ * não cria segundo pedido.
+ *
+ * `buyer_external` (CPF/CNPJ, UF e destinatário do faturamento, que a NF-e usa) e `raw_payload`
+ * (o pedido inteiro do marketplace) ficam CIFRADOS em repouso com a APP_KEY — não em hash, porque a
+ * nota precisa do documento. Os dois ficam fora de `toArray()`/JSON (`$hidden`): nunca vão para a
+ * tela nem para log. Linha antiga em texto puro é lida pelo cast até `marketplaces:cifrar-pedidos`.
  *
  * @property int $id
  * @property int $business_id
@@ -47,9 +53,12 @@ class PedidoMarketplace extends Model
         'date_closed_external', 'money_release_date', 'raw_payload', 'processed_at',
     ];
 
+    /** PII do comprador e pedido bruto: nunca serializados (tela, log, JSON). */
+    protected $hidden = ['buyer_external', 'raw_payload'];
+
     protected $casts = [
-        'buyer_external' => 'array',
-        'raw_payload' => 'array',
+        'buyer_external' => CifradoEmRepousoJson::class,
+        'raw_payload' => CifradoEmRepousoJson::class,
         'total_amount' => 'decimal:4',
         'total_fee' => 'decimal:4',
         'shipping_cost' => 'decimal:4',

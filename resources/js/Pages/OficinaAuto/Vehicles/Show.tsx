@@ -2,7 +2,7 @@
 // V0 scaffold (US-OFICINA-001) — ADR 0137. Detalhe veículo + histórico OS.
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-show.md
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Edit, Plus } from 'lucide-react';
@@ -57,7 +57,7 @@ export default function VehiclesShow({ vehicle }: Props) {
   const visiveis = verTodas ? historico : historico.slice(0, HISTORICO_INICIAL);
 
   return (
-    <AppShellV2>
+    <>
       <Head title={`${vehicle.plate} · Oficina Auto`} />
       <div className="px-4 py-6 max-w-5xl mx-auto">
         <PageHeader
@@ -155,7 +155,7 @@ export default function VehiclesShow({ vehicle }: Props) {
           </div>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -167,3 +167,6 @@ function Row({ label, value, mono }: { label: string; value: string | number | n
     </div>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+VehiclesShow.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
