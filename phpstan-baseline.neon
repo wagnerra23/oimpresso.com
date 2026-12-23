@@ -1046,7 +1046,7 @@ parameters:
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
 
 		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:edit\(\)` faz Eloquent query \(2\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
+			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:edit\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
 			identifier: oimpresso.missingTenantScope
 			count: 1
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
@@ -1181,7 +1181,7 @@ parameters:
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 6
-			path: Modules/Cms/Providers/CmsServiceProvider.php
+			path: Modules/Cms/Config/config.php
 
 		-
 			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'

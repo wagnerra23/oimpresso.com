@@ -67,6 +67,8 @@ export interface PageHeaderGhost {
   key: string;
   label: string;
   href: string;
+  /** OPT-IN: item do menu a que a tela pertence; o ModuleTabs mostra só as abas da mesma área. */
+  area?: string;
   /**
    * OPT-IN (fidelidade proto [W] 2026-07-10): nome de ícone lucide (kebab-case,
    * resolvido via `@/Components/Icon`). Sem `icon`, nada muda — telas que não

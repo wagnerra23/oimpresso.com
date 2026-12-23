@@ -1187,6 +1187,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
+            Modules/Cms/Tests/Feature/ImporterWpTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
@@ -1541,6 +1542,7 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
