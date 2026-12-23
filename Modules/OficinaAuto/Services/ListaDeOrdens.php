@@ -206,7 +206,7 @@ final class ListaDeOrdens
             'is_overdue'          => $aberta && ! $final && $prazo !== null && $prazo->isPast(),
             'saida'               => $aberta ? null : $saida?->toIso8601String(),
             'mecanico'            => $mecanico === null ? null
-                : (trim($mecanico->first_name . ' ' . ($mecanico->last_name ?? $mecanico->surname)) ?: null),
+                : (trim($mecanico->getAttribute('first_name') . ' ' . ($mecanico->getAttribute('last_name') ?? $mecanico->getAttribute('surname'))) ?: null),
             'total'               => round((float) $os->getAttribute('itens_total'), 2),
         ];
     }
