@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 69 |
+| US no SPEC | 68 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
@@ -104,7 +104,6 @@ authority: generated
 | US-COPI-147 | `todo` | Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 pro |
 | US-COPI-148 | `todo` | Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memór |
 | US-COPI-151 | `todo` | Jana propõe ação, usuário confirma no cartão, só então grava |
-| US-COPI-154 | `desconhecido` | A chave do Claude de um cliente só enxerga a empresa dele |
 | US-COPI-153 | `todo` | Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** |
 
 ## UC por status
