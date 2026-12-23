@@ -178,13 +178,21 @@ function deferGuardRenderMap(): array
     return $map;
 }
 
-/** Page importa `Deferred` de '@inertiajs/react'? */
+/**
+ * Page importa `Deferred` de '@inertiajs/react', ou o `DeferredComErro` do DS?
+ *
+ * O segundo É o `<Deferred>` do Inertia com estado de erro (Components/shared/DeferredComErro.tsx);
+ * o AUTO-TESTA abaixo confere que ele continua sendo, senão importá-lo não provaria nada.
+ */
 function deferGuardPageImportsDeferred(string $pageSource): bool
 {
-    return (bool) preg_match(
+    return preg_match(
         '/import\s*\{[^}]*\bDeferred\b[^}]*\}\s*from\s*[\'"]@inertiajs\/react[\'"]/',
         $pageSource
-    );
+    ) === 1 || preg_match(
+        '/^import\s+DeferredComErro\s+from\s*[\'"]@\/Components\/shared\/DeferredComErro[\'"]/m',
+        $pageSource
+    ) === 1;
 }
 
 it('toda Page alvo de render com Inertia::defer importa <Deferred> ou está na allowlist guard-only', function () {
@@ -246,6 +254,17 @@ it('AUTO-TESTA: o detector morde uma Page sintética com prop deferida crua sem 
     // Page que importa Deferred → passa.
     $safeSource = "import { Deferred, Link } from '@inertiajs/react';";
     expect(deferGuardPageImportsDeferred($safeSource))->toBeTrue();
+});
+
+it('AUTO-TESTA: DeferredComErro conta como <Deferred>, e só enquanto embrulhar o do Inertia', function () {
+    expect(deferGuardPageImportsDeferred("import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeTrue();
+    // Citar em comentário, ou importar um homônimo de outro lugar, não prova o embrulho.
+    expect(deferGuardPageImportsDeferred("// import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeFalse();
+    expect(deferGuardPageImportsDeferred("import DeferredComErro from './DeferredComErro';"))->toBeFalse();
+
+    $wrapper = (string) file_get_contents(deferGuardRepoRoot().'/resources/js/Components/shared/DeferredComErro.tsx');
+    expect($wrapper)->toMatch('/import\s*\{[^}]*\bDeferred\b[^}]*\}\s*from\s*[\'"]@inertiajs\/react[\'"]/');
+    expect($wrapper)->toMatch('/<Deferred\s/');
 });
 
 it('AUTO-TESTA: defer em OUTRO render do mesmo controller não contamina um render eager', function () {
