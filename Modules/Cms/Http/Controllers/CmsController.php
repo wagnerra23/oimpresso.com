@@ -12,6 +12,7 @@ use Modules\Cms\Entities\CmsPage;
 use Modules\Cms\Entities\CmsSiteDetail;
 use Modules\Cms\Http\Requests\SubmitContactFormRequest;
 use Modules\Cms\Notifications\NewLeadGeneratedNotification;
+use Modules\Cms\Services\CmsRenderService;
 use Modules\Cms\Services\SiteContentService;
 use Modules\Cms\Utils\CmsUtil;
 use App\Support\Privacy\PiiRedactor;
@@ -65,12 +66,12 @@ class CmsController extends Controller
             return redirect(auth()->check() ? '/home' : '/login');
         }
 
-        return Inertia::render('Site/Home', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/Home', [
             'page' => Inertia::defer(fn () => $this->buildHomePagePayload()),
             'testimonials' => Inertia::defer(fn () => $this->buildHomeTestimonialsPayload()),
             'faqs' => Inertia::defer(fn () => $this->buildHomeFaqsPayload()),
             'statistics' => Inertia::defer(fn () => $this->buildHomeStatisticsPayload()),
-        ]);
+        ]), request());
     }
 
     /**
@@ -195,9 +196,9 @@ class CmsController extends Controller
     public function getBlogList()
     {
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/Blogs', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/Blogs', [
             'posts' => $this->buildBlogListPayload(),
-        ]);
+        ]), request());
     }
 
     /**
@@ -233,9 +234,9 @@ class CmsController extends Controller
         $id = $this->cmsUtil->findIdFromGivenUrl($request->url());
 
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/BlogPost', [
+        return app(CmsRenderService::class)->comRastreio(Inertia::render('Site/BlogPost', [
             'post' => $this->buildBlogPostPayload($id),
-        ]);
+        ]), $request);
     }
 
     /**

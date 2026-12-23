@@ -240,9 +240,9 @@ class CmsPageController extends Controller
         }
 
         // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('Site/Page', [
+        return app(\Modules\Cms\Services\CmsRenderService::class)->comRastreio(Inertia::render('Site/Page', [
             'page' => $this->buildPagePayload($title),
-        ]);
+        ]), request());
     }
 
     /**

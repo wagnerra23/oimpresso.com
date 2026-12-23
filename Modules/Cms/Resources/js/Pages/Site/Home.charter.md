@@ -56,7 +56,8 @@ charter_version: 1
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não faz polling nem revalida conteúdo sozinha após o load.
 - ❌ Não muta nada em `GET` (render puramente read-only).
-- ❌ Não coleta/envia dado do visitante sem ação explícita (CTA leva pra formulário de contato dedicado).
+- ❌ Não coleta/envia dado do visitante sem ação explícita (o formulário de contato ou o aceite de cookies).
+- ❌ Não carrega Analytics, Pixel nem JavaScript livre sem o aceite de cookies do visitante (decisão [W] 2026-12-22). Sem rastreio configurado, nem o aviso aparece.
 
 ---
 
