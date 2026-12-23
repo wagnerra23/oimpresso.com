@@ -96,7 +96,7 @@ Ordem das âncoras `data-contract`, de cima pra baixo:
 |---|---|
 | `cabecalho` | `Backup` · `Gerar backup agora` |
 | `kpis` | `Último backup` · `Backups guardados` · `Espaço ocupado` · `Agendamento diário` |
-| `alerta-destino` | `O arquivo contém os dados de todos os negócios` · `Backup no mesmo servidor não é backup` |
+| `alerta-destino` | `O arquivo contém os dados de todos os negócios` · `Backup no mesmo servidor não é backup` · `O último backup pedido falhou` |
 | `lista` | `Arquivo` · `Origem` · `Tamanho` · `Data` · `Idade` · `Ações` · `Baixar` · `Excluir` |
 | `cron` | `Backup automático` · `Copiar` · `Pasta` · `Retenção` · `Permissão` |
 
@@ -113,7 +113,9 @@ registrada em [DECISOES-ONDA-0](../../../../memory/requisitos/Backup/DECISOES-ON
 | falha ao gerar | banner com a mensagem do `\Throwable` — nunca 500 |
 | sem permissão | item some da nav; rota 403 |
 | demo | ações desabilitadas com motivo visível |
-| agendado não rodou na janela | alerta próprio — só existe backup manual recente |
+| agendado não rodou na janela | alerta próprio, também sem nenhum backup |
+| lendo o disco | `—` nos números; nenhuma afirmação sobre falta de backup |
+| pedido falhou na fila | alerta "O último backup pedido falhou", até existir backup mais novo |
 
 ## Anti-padrões
 

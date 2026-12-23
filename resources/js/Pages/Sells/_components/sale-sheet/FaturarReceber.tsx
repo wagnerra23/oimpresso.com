@@ -9,7 +9,7 @@
 // O `receber` vive DENTRO do cartão "Pagamento" da gaveta, embaixo do resumo Total/Pago/Saldo (2026-12-18,
 // [L]): não repete os valores do resumo; mostra o que é do título (vencimento, situação), o "Receber" e,
 // só quando o Financeiro discorda da venda (`venda`), o recebido e o em aberto de lá.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
 
 import { Grid, Inline } from '@/Components/layout';
@@ -18,6 +18,7 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 
 interface ItemProntidao {
   chave: string;
@@ -99,6 +100,8 @@ export function FaturarReceber({
   const [msg, setMsg] = useState<Msg>(null);
   const [valor, setValor] = useState(0);
   const [meio, setMeio] = useState('pix');
+  // Troca a cada leitura do a receber: reenviar depois de uma falha de rede não recebe duas vezes (UC-FUNI-23).
+  const chave = useRef(novaChaveDeEnvio());
 
   const carregar = useCallback(async (): Promise<Dados | null> => {
     const res = await fetch(`/sells/${transactionId}/faturar-receber`, {
@@ -111,6 +114,7 @@ export function FaturarReceber({
       return null;
     }
     setDados(corpo.data);
+    chave.current = novaChaveDeEnvio();
     setValor(corpo.data.recebivel?.valor_aberto ?? 0);
     return corpo.data;
   }, [transactionId]);
@@ -136,7 +140,7 @@ export function FaturarReceber({
         credentials: 'same-origin',
         redirect: 'manual',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-        body: new URLSearchParams({ valor_baixa: valor.toFixed(2), meio_pagamento: meio }).toString(),
+        body: new URLSearchParams({ valor_baixa: valor.toFixed(2), meio_pagamento: meio, idempotency_key: chave.current }).toString(),
       });
       if (res.status === 403) {
         setMsg({ tipo: 'erro', texto: 'Seu usuário não pode registrar recebimento no Financeiro.' });

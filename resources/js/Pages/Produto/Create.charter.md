@@ -7,12 +7,12 @@ owner: wagner
 status: draft
 last_validated: "2026-07-17"
 parent_module: Produto
-related_adrs: [104, 149, 93, 107, 101, 264]
+related_adrs: [104, 149, 93, 107, 358, 264]
 related_us: [US-PROD-020, US-PROD-023]
 related_runbook: memory/requisitos/Produto/_telas/RUNBOOK-produto-create.md
 related_visual_comparison: memory/requisitos/Produto/_telas/produto-create-visual-comparison.md
 tier: A
-charter_version: 3
+charter_version: 4
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/produto-blade-forms.jsx"
   blueprint_screenshot_approval: "SYNC_LOG (pendente — Wave 2 B4 Produto 2026-05-15)"
@@ -58,6 +58,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
 > ⚠️ Anti-alucinação. Wagner aprova.
 
 - ❌ Variation builder dinâmico inline (variable type — Wave 3)
+  - _Revogado datado (2026-12-22): o variável ganhou a grade no Novo por decisão do [F] em 2026-11-17 (`UC-PCAD-32`, `UC-PCAD-33`). Segue Non-Goal só o **composto** (`UC-PCAD-11`), que espera a D2 (SDD §10.6)._
 - ❌ Combo composition picker inline (combo type — Wave 3)
 - ❌ Multi-image gallery upload (apenas 1 image — paridade legacy)
   - _Esclarecimento datado (2026-11-19, UC-PCAD-33): vale para a imagem do PRODUTO. As fotos de cada valor da grade do variável (`variation_images_0_<n>[]`, várias por valor) são paridade com o `product_variation_row.blade.php`, pedidas pelo [F]._
@@ -72,6 +73,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
   - _Exceção datada (2026-10-21, UC-PCAD-16): o `store()` passou a aceitar `peso_liquido`, `largura_cm`, `altura_cm` e `comprimento_cm` (números de 0 a 99999, colunas novas em `products`), gravados só quando vêm cheios. Nada mais do método mudou._
   - _Exceção datada (2026-11-06, UC-PCAD-21 · **pede a aprovação do [W]: o merge do PR é a aprovação**): no `submit_type=submit_n_add_opening_stock`, quando o envio vem da tela React (cabeçalho `X-Inertia`), o `store()` devolve `Inertia::location` para a tela de estoque inicial (Blade), em vez do redirect 302 que traria o HTML dela para dentro da página. O envio pelo Blade segue com o mesmo redirect. Nada mais do método mudou._
 - ❌ NÃO valida SKU duplicate cliente-side (server confirma)
+  - _Revogado datado (2026-12-22): desde o `UC-PCAD-34` a tela avisa o SKU repetido ao sair do campo, pela mesma rota do Blade (`/products/check_product_sku`), e o servidor recusa no salvar. Os dois lados conferem._
 
 ## UX Targets
 
@@ -80,6 +82,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
 - Cabe em 1280px sem scroll horizontal (Larissa)
 - TypeScript build verde
 - Submit retorna `/products` lista (paridade legacy)
+  - _Esclarecimento datado (2026-12-22): vale para o botão **Salvar**. Os botões "Salvar e adicionar …" levam para preços por grupo, outro produto ou estoque inicial (`UC-PCAD-18`, `UC-PCAD-21`)._
 
 ## UX Anti-patterns
 
@@ -113,6 +116,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
 
 O contrato de comportamento mora no [`Create.casos.md`](Create.casos.md) — `UC-PCAD-01..06`, defendidos
 por `tests/Feature/Produto/CadastroProdutoContratoTest.php` (lane `Estoque · MySQL`, biz=1 + biz=2).
+_Atualização datada (2026-12-22): o tenant canônico de teste é o **98** desde a [ADR 0358](../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md), que substituiu a 0101; o biz=1 + biz=2 acima é o retrato de 2026-07-17. Os UCs vivos vão até `UC-PCAD-34`, não `06`._
 Os `Wave2Create*Test` ficam como higiene estrutural até alguém decidir se apagam ou viram teste de
 verdade — **nenhum UC os cita de propósito**.
 
@@ -131,6 +135,7 @@ verdade — **nenhum UC os cita de propósito**.
   **Não corrigido aqui** — mexe no `store()` legado (~6.4k chamadas) e exige Pest nos caminhos antigos
   no CT 100 (fora nesta sessão). Task MCP criada. O §Automation Anti-hooks diz *"❌ Não acessa produto
   de outro `business_id`"* — verdadeiro pro **produto**, mas o **insumo** (FK) precisa do mesmo scope.
+  - _Atualização datada (2026-12-22): o guarda entrou no `store()` depois desta nota (comentário `UC-PCAD-05` no `ProductController`, com teste no `CadastroProdutoContratoTest`). O Editar ganhou o mesmo guarda, com o imposto incluído, no [#13234](https://github.com/wagnerra23/oimpresso.com/pull/13234) (`UC-PEDIT-38`)._
 
 ## Paridade Blade → React (o que a casca draft ainda não migrou)
 
@@ -138,21 +143,25 @@ verdade — **nenhum UC os cita de propósito**.
 > O `Create.tsx` é **draft** — cópia ~70% completa. A migração fecha esta lista. Ancorado no Blade
 > lido por inteiro (395 linhas) + `useForm` do React (2026-07-17). Legenda: ✅ migrado · ⚠️ parcial · ❌ falta.
 
-| Falta no React | Blade (linha) | Crit. |
-|---|---|---|
-| **Formação de preço** (`single_dpp`/`_inc_tax`, `profit_percent`, `single_dsp`/`_inc_tax`, todos `required`) | `single_product_form_part` L26-47 | **P0** `[V0]` |
-| **Imagem** (upload) | L157 + form-part L52 | **P0** |
-| **Validação client-side** (`required` + jQuery validate em ~8 campos) | todo o form | P1 |
-| **custom_field 5-20** (React só 1-4) | L272+ | P1 |
-| **`product_racks`** (rack/row/position) | L240-249 | P1 |
-| **`module_form_part` / `pos_module_data`** (campos de módulos) | L144, L303 | P1 |
-| **`type=variable`** (grade tam×cor) · **`type=combo`** (picker) | partials | P1 (já Non-Goal "Wave 3") |
-| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 |
+> _Coluna "Estado em 2026-12-22" acrescentada nesta data, conferida no código (`Create.tsx`, `_components/formulario/`, `ProductController`). As três primeiras colunas são o retrato de 2026-07-17._
+
+| Falta no React | Blade (linha) | Crit. | Estado em 2026-12-22 |
+|---|---|---|---|
+| **Formação de preço** (`single_dpp`/`_inc_tax`, `profit_percent`, `single_dsp`/`_inc_tax`, todos `required`) | `single_product_form_part` L26-47 | **P0** `[V0]` | ✅ `UC-PCAD-09` |
+| **Imagem** (upload) | L157 + form-part L52 | **P0** | ✅ `UC-PCAD-29` |
+| **Validação client-side** (`required` + jQuery validate em ~8 campos) | todo o form | P1 | ⚠️ nome e unidade também no servidor (`UC-PCAD-31`); avisos de NCM, CEST e EAN (`UC-PCAD-14/15/17`) |
+| **custom_field 5-20** (React só 1-4) | L272+ | P1 | ✅ os 20, com o nome da empresa (`UC-PCAD-24`) |
+| **`product_racks`** (rack/row/position) | L240-249 | P1 | ✅ `UC-PCAD-22` |
+| **`module_form_part` / `pos_module_data`** (campos de módulos) | L144, L303 | P1 | ❌ falta |
+| **`type=variable`** (grade tam×cor) · **`type=combo`** (picker) | partials | P1 (já Non-Goal "Wave 3") | ⚠️ variável ✅ (`UC-PCAD-32/33`); composto ❌ (`UC-PCAD-11`, espera a D2) |
+| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 | ⚠️ folheto ✅ (`UC-PCAD-29`) e cadastro rápido de unidade e marca ✅ (`UC-PCAD-28`); unidade secundária e tempo de preparo ❌ |
 
 > **Nota sobre os defaults/validação:** o §Goals abaixo lista "Defaults: type='single'…" — correto
 > **sobre o form** (Blade + `useForm`). O `store()` não default nem valida server-side, **por design**
 > UltimatePOS (validação é client). Isso **não é bug** — é a arquitetura legada que a migração herda.
 > O `CU-PROD-01.1` do SDD dizer *"validados client **+ server**"* é o único ponto impreciso (só client).
+>
+> _Atualização datada (2026-12-22): deixou de ser verdade. O `store()` recusa no servidor nome e unidade vazios (`UC-PCAD-31`), SKU repetido (`UC-PCAD-34`), NCM, CEST, origem, peso e dimensões fora do formato (`UC-PCAD-07/13/15/16`), grade do variável inválida (`UC-PCAD-32/33`), política de preço (`UC-PCAD-23`) e insumo de outra empresa (`UC-PCAD-05`). Os padrões (`type`, `tax_type`) continuam só no form. Cada exceção está datada em §Non-Goals._
 
 ## Refs
 
@@ -163,7 +172,7 @@ verdade — **nenhum UC os cita de propósito**.
 - RUNBOOK: [`memory/requisitos/Produto/_telas/RUNBOOK-produto-create.md`](../../../../memory/requisitos/Produto/_telas/RUNBOOK-produto-create.md)
 - Visual comparison: [`memory/requisitos/Produto/_telas/produto-create-visual-comparison.md`](../../../../memory/requisitos/Produto/_telas/produto-create-visual-comparison.md)
   <br>_(a v1 apontava os dois pra `memory/requisitos/Inventory/…` — a pasta não tem mais esses arquivos; link-rot corrigido nesta v2, mesmo caso do `SellingPrices.charter.md` v2.)_
-- ADR 0149 screen-pattern reuse · ADR 0264 (casos-gate G-1/G-2/G-5/G-6/G-7) · ADR 0101 (biz=1, nunca biz=4)
+- ADR 0149 screen-pattern reuse · ADR 0264 (casos-gate G-1/G-2/G-5/G-6/G-7) · [ADR 0358](../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md) (teste no tenant 98, nunca biz=4; substituiu a 0101)
 
 ## Histórico
 
@@ -176,3 +185,4 @@ verdade — **nenhum UC os cita de propósito**.
 | 2026-10-21 | [M+C] | O cadastro ganha o campo CEST (`UC-PCAD-15`), ao lado do NCM. §Non-Goals: terceira exceção datada ao *"NÃO modifica `store()`"*, no mesmo formato das anteriores. |
 | 2026-10-21 | [M+C] | "Mais opções" ganha peso líquido e dimensões da embalagem (`UC-PCAD-16`), e o "Peso" de sempre passa a se chamar "Peso bruto (kg)". §Non-Goals: quarta exceção datada ao *"NÃO modifica `store()`"*. |
 | 2026-11-25 | [W+C] | Mission e Goals deixam de descrever a seção recolhível "Avançado" (que saiu com o #10380, em 2026-11-05): os campos foram listados pelas seções que o código renderiza hoje. Sem mudança de comportamento. |
+| 2026-12-22 | [M+C] | **v4** — alinha o charter aos casos, sem mudar comportamento: Non-Goals do variável e do SKU repetido revogados com data (`UC-PCAD-32/33/34`); nota "o `store()` não valida no servidor" atualizada; grade de paridade com a coluna do estado de hoje; Salvar × "Salvar e …"; ADR 0101 → 0358 (tenant 98); status do `UC-PCAD-05`. |

@@ -84,7 +84,7 @@ test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio 
     expect((int) $linha->business_id)->toBe((int) $this->business->id) // business do corpo ignorado
         ->and((int) $linha->user_id)->toBe((int) $user->id)
         ->and($linha->tela)->toBe('Fisio · Ficha do paciente · Exames e receitas')
-        ->and($linha->url_vista)->toBe('/fisio/pacientes/12?aba=documentos')
+        ->and($linha->url_vista)->toBe('/fisio/pacientes/12') // sem a query string
         ->and($linha->tipo)->toBe('problema')
         ->and((int) $linha->severidade)->toBe(3)
         ->and($linha->status)->toBe('pending')
@@ -98,6 +98,25 @@ test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio 
     $s = reclamarEnviar($this, ['tipo' => 'sugestao', 'texto' => 'Poderia ter atalho para repetir a venda.', 'severidade' => null, 'tela' => null])->assertCreated();
     $sug = DB::table('voz_sinais')->where('id', $s->json('id'))->first();
     expect($sug->tipo)->toBe('sugestao')->and($sug->severidade)->toBeNull()->and($sug->tela)->toBeNull();
+});
+
+test('UC-SHELL-06 a URL gravada é só o caminho: sem a busca da query string nem o Referer cru', function () {
+    reclamarEntrar($this, []);
+
+    // A busca da lista (nome, documento) vem na query e não pode ir para o chamado.
+    $r = reclamarEnviar($this, ['texto' => 'A busca de cliente travou.', 'url_vista' => '/contacts?q=Fulano+de+Tal#topo'])->assertCreated();
+    expect(DB::table('voz_sinais')->where('id', $r->json('id'))->value('url_vista'))->toBe('/contacts');
+
+    // Sem url_vista no corpo, vale o Referer — também só o caminho, sem host nem query.
+    $r = $this->withHeaders(['Referer' => 'https://oimpresso.com/sells?search=Fulano'])
+        ->postJson('/voz-do-cliente/sinal', ['tipo' => 'problema', 'texto' => 'A lista de vendas não abriu.'])
+        ->assertCreated();
+    expect(DB::table('voz_sinais')->where('id', $r->json('id'))->value('url_vista'))->toBe('/sells');
+
+    // Pelo contrato direto, a mesma regra.
+    $abrir = app(\Modules\VozDoCliente\Services\AbrirChamado::class);
+    $c = $abrir->abrir((int) $this->business->id, 'web_form', 'Formulário sem resposta.', ['url_vista' => '/form?email=x']);
+    expect(DB::table('voz_sinais')->where('id', $c->id)->value('url_vista'))->toBe('/form');
 });
 
 test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () {
@@ -147,7 +166,7 @@ test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function ()
 
     expect($item['tela'])->toBe('Fisio · Ficha do paciente · Exames e receitas')
         ->and($item['tipo'])->toBe('elogio')
-        ->and($item['onde'])->toBe('/fisio/pacientes/12?aba=documentos');
+        ->and($item['onde'])->toBe('/fisio/pacientes/12');
 });
 
 test('UC-VOZ-17 outro módulo abre chamado pelo contrato, na empresa certa, sem depender da sessão', function () {

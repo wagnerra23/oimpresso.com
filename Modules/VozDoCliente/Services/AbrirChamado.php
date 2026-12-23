@@ -64,12 +64,32 @@ final class AbrirChamado
                 'tipo'       => $tipo,
                 'texto'      => $texto,
                 'severidade' => $dados['severidade'] ?? null,
-                'url_vista'  => $dados['url_vista'] ?? null,
+                'url_vista'  => self::soCaminho($dados['url_vista'] ?? null),
                 'tela'       => $dados['tela'] ?? null,
                 'status'     => Sinal::STATUS_PENDENTE,
             ])->save();
         }
 
         return $chamado;
+    }
+
+    /**
+     * Onde a pessoa estava, sem query string nem fragmento.
+     *
+     * A query de uma lista carrega o que foi digitado na busca (nome, CPF/CNPJ do cliente), e o
+     * Referer chega como URL completa. Gravar isso levaria dado pessoal para `voz_sinais` e para a
+     * caixa do superadmin. Fica só o caminho — é o que a triagem usa para achar a tela.
+     */
+    public static function soCaminho(?string $url): ?string
+    {
+        if ($url === null || trim($url) === '') {
+            return null;
+        }
+        $caminho = parse_url(trim($url), PHP_URL_PATH);
+        if (! is_string($caminho) || $caminho === '') {
+            return null;
+        }
+
+        return mb_substr($caminho, 0, 500);
     }
 }
