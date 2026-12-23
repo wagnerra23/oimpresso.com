@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o envio ao fabricante tira mercadoria do estoque e pode gerar conta a receber; estoque, valor e isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-09 (Devolução V3.2 onda 5, decisão do Luiz \"rma OK\"): UC-RMA-01..08. Servidor em tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php (lane Domain · Pest, MySQL); tela em tests/js/devolucao-onda5-rma.test.tsx (Vitest)."
 ---
 

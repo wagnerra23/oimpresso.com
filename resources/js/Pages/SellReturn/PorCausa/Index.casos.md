@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relatório soma valor de devolução por setor responsável; a soma, o período e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-10 (comparação com o mercado: relatório geral por causa): UC-DVCAU-01..06. Servidor em tests/Feature/Domain/Devolucao/DevolucaoPorCausaRelatorioTest.php (lane Domain · Pest, MySQL); tela em tests/js/devolucao-por-causa.test.tsx (Vitest)."
 ---
 

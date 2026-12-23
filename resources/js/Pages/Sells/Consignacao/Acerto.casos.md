@@ -4,7 +4,7 @@ irmaos: Acerto.charter.md (lei) · Acerto.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o acerto mexe em estoque, cria venda, recebe no caixa e usa crédito do cliente; valor e estoque precisam de conta à mão.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 

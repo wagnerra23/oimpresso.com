@@ -2340,6 +2340,24 @@ Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude ao sistema.
 
 **DoD:** (1) cliente lista e chama só as 6 tools de negócio; (2) chamar tarefa, decisão ou chave de liga e desliga devolve "não encontrada"; (3) os outros endereços recusam a chave do cliente; (4) a equipe segue com tudo.
 
+### US-COPI-155 · Conectar meu Claude: o dono liga e desliga sozinho
+
+> owner: claude · priority: p1 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/Jana/Http/Controllers/ConectarClaudeController.php` · `resources/js/Pages/Jana/ConectarClaude.tsx` · `Modules/Jana/Services/Mcp/PacoteClaudeDesktop.php`
+
+**Testado em:** `Modules/Jana/Tests/Feature/ConectarClaudeTest.php` · `tests/js/jana-conectar-claude.test.tsx` · `Modules/Jana/Tests/Feature/Mcp/PacoteClaudeDesktopTest.php`
+
+Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude. Até aqui só a equipe gerava o arquivo, em `/team-mcp/team`. Caminho: Sistema › Conectar meu Claude.
+
+- **Quem:** o dono da empresa (`DonoDoNegocioMcp`), com a Jana no pacote. Funcionário não vê o item nem abre a tela.
+- **Conexões:** só as do próprio usuário, até 5 ligadas, cada uma com nome e validade.
+- **Chave:** vai dentro do arquivo baixado, uma vez. Não aparece na tela nem fica guardada em claro.
+- **Depende de** US-COPI-154: o que a chave alcança é decidido no servidor MCP.
+- **Falta:** tirar a Jana do pacote não desliga chave já emitida. Fica para a aba "Conexões de IA", em Plataforma › Manutenção.
+
+**DoD:** (1) baixar cria uma conexão do usuário logado e devolve o arquivo; (2) desligar corta só a própria; (3) conexão de outra pessoa ou empresa é "não encontrada"; (4) quem não é dono recebe 403.
+
 ### US-COPI-153 · Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2**
 
 > owner: maiara · priority: p2 · estimate: 4h · status: todo · type: story
