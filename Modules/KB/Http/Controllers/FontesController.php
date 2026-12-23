@@ -59,6 +59,7 @@ class FontesController extends Controller
             'sql'  => $this->validarSql($request),
             'php'  => $this->validarPhp($request),
             'http' => $this->validarHttp($request),
+            default => abort(422), // a validação acima já restringe a lista
         };
 
         MetaFonte::updateOrCreate(['meta_id' => $metaId], $data);

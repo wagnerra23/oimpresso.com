@@ -811,7 +811,9 @@ class KbRagService
             return 'anon';
         }
 
-        if (method_exists($user, 'hasRole') && $user->hasRole('superadmin')) {
+        // Mesmo critério de `McpMemoryDocument::scopeAcessiveisPara`: se um divergir do outro,
+        // quem vê menos recebe do cache a resposta de quem vê tudo.
+        if ($user->hasRole('superadmin')) {
             return 'super';
         }
 
