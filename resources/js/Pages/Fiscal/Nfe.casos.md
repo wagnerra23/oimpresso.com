@@ -5,10 +5,10 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
-> **Revalidação `last_run` 2026-12-22 — Cobrança na gaveta (UC-FNFE-96):** a gaveta ganha a seção
+> **Revalidação `last_run` 2026-12-23 — Cobrança na gaveta (UC-FNFE-96):** a gaveta ganha a seção
 > "Cobrança" do protótipo, entre Itens e Eventos SEFAZ, lida no Financeiro pelo mesmo contrato da folha da OS.
 > O UC-FNFE-88 segue verde: as outras seções e a busca única do detalhe não mudam.
 
