@@ -21,6 +21,7 @@ return [
     'items' => [
         ['label' => 'Pátio',              'href' => '/oficina-auto/ordens-servico/board', 'icon' => 'KanbanSquare'],
         ['label' => 'Ordens de serviço',  'href' => '/oficina-auto/ordens-servico',   'icon' => 'ClipboardList'],
+        ['label' => 'Aprovações',         'href' => '/oficina-auto/aprovacoes',       'icon' => 'CheckSquare'],
         ['label' => 'Veículos',           'href' => '/oficina-auto/veiculos',         'icon' => 'Truck'],
     ],
 ];

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ServiceOrderFsmActionController;
 use Illuminate\Support\Facades\Route;
+use Modules\OficinaAuto\Http\Controllers\AprovacoesController;
 use Modules\OficinaAuto\Http\Controllers\DviInspectionController;
 use Modules\OficinaAuto\Http\Controllers\InstallController;
 use Modules\OficinaAuto\Http\Controllers\PecaCompativelController;
@@ -89,6 +90,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::delete('ordens-servico/{order}',     [ServiceOrderController::class, 'destroy'])
             ->middleware('throttle:30,1')
             ->name('oficinaauto.orders.destroy');
+
+        // Aba Aprovações: orçamentos esperando o cliente e os que faltam enviar (só leitura).
+        Route::get('aprovacoes', [AprovacoesController::class, 'index'])->name('oficinaauto.aprovacoes.index');
 
         // US-OFICINA-041 — Gate de aprovação: envia orçamento pro cliente (status → orcamento,
         // Observer dispara WhatsApp link+PIN). Delta protótipo Cowork "Nova OS".

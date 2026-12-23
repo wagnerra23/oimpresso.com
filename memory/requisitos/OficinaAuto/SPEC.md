@@ -1458,7 +1458,7 @@ Delta #7 do protótipo Cowork "Nova OS" — barra de combustível no hero do ve�
 
 Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeção. Item DVI reprovado/atenção vira `ServiceOrderItem` (mão-de-obra) com 1 clique; o valor recomendado entra como valor unitário. Backend DVI (`oa_inspection_items` + `DviInspectionService`) já existia (US-OFICINA-035) — esta US faz o **wire-up de UI** (Wave 3b pendente) no fluxo Show.
 
-**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ServiceOrders/_components/DviBudgetSection.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
+**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
@@ -1467,7 +1467,7 @@ Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeç
 - [x] Idempotência via `metadata.budget_item_id` (reconverter → 409)
 - [x] Rota `POST ordens-servico/{order}/dvi/{item}/to-orcamento` (throttle 60,1)
 - [x] `ServiceOrderController::show` inclui `dvi_items` no payload (com flag de já-orçado)
-- [x] `DviBudgetSection` (Show) — lista vistoria + botão "+orçamento" optimistic
+- [x] Vistoria com botão de levar ao orçamento (`DviInlineEditor` desde 2026-12-22, na gaveta e na tela da OS)
 - [x] Pest (conversão 201 + idempotência 409 + cross-OS 404)
 
 ### US-OFICINA-041 · Gate de aprovação do cliente in-screen
@@ -1486,7 +1486,8 @@ Delta #5 do protótipo Cowork "Nova OS" (card "Aprovação do cliente"). O mecâ
 - [x] Rota `POST ordens-servico/{order}/enviar-aprovacao` (throttle 30,1)
 - [x] `ApprovalGateCard` (Show) — 3 estados (pré/aguardando/aprovado), tokens semânticos success/warning
 - [x] Pest (status→orcamento + job disparado · OS aprovada não reenvia)
-- ℹ️ "Reenviar link" (job idempotência 7d) fica pra US futura
+- [x] Reenviar o link (gaveta e aba Aprovações)
+- [x] Aba Aprovações (2026-12-22): `Modules/OficinaAuto/Services/AprovacoesDaOficina.php` · `resources/js/Pages/OficinaAuto/Aprovacoes.tsx` · `Modules/OficinaAuto/Tests/Feature/AprovacoesDaOficinaTest.php`
 
 ### US-OFICINA-042 · Painel fiscal NF-e/NFS-e na OS
 

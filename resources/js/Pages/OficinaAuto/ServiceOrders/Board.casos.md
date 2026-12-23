@@ -80,7 +80,7 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 
 ## UC-05 · Abrir a OS como documento vivo
 - **Persona:** Larissa / mecânico (tablet).
-- **Aceite:** Quando clica no card · Então abre o **drawer** rico (Fotos & Laudo, FSM, Linha do tempo). Fecha no backdrop/✕.
+- **Aceite:** Quando clica no card · Então abre a **gaveta** com o próximo passo e as abas Serviço, Vistoria e fotos, Aprovação e Histórico. Fecha no fundo ou no ✕.
 - **Teste:** `e2e/oficina-uc06-gate-etapa.spec.ts`
 - **Status: ✅**
 

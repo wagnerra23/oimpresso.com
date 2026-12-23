@@ -395,7 +395,7 @@ estado vazio não revela qual condição quebrou; rejeitar não muda o status.
 
 #### CU-OFI-13 — O balcão vê e cobra a aprovação `[should]` ✅
 A OS mostra o estado de aprovação **derivado** das colunas de decisão; reenviar redispara o aviso.
-→ `UC-OSH-08` · US-OFICINA-041
+→ `UC-OSH-08` · `UC-OAS-01` … `UC-OAS-08` (aba Aprovações) · US-OFICINA-041
 
 #### CU-OFI-14 — Ver o pátio num relance `[must]` 🟡
 Kanban por etapa com contagem e KPIs; arrastar dispara a transição governada.

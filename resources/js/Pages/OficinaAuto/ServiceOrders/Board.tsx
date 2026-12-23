@@ -34,6 +34,7 @@ import type { EtapaDoCartao, ServiceOrderCardData } from './_components/board/Se
 import BoardFila from './_components/board/BoardFila';
 import PlacaVeiculo from './_components/board/PlacaVeiculo';
 import { moveDoBotao, movePara, ROTULO_DA_ACAO, type AllowedMove } from './_components/board/etapas';
+import { mudarEtapa } from './_components/acoesDaOs';
 import { boxesEmUso, ATENCAO, faltaNaConferencia, textoDaFalta, TOM_TEXTO, type AtencaoKey, type StageInfoMap } from './_components/board/patio';
 
 interface BoardColumn {
@@ -212,32 +213,12 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
   const handleConfirm = useCallback(async () => {
     if (!pending) return;
     setLoading(true);
-    try {
-      const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
-      const res = await fetch(`/oficina-auto/service-orders/${pending.subjectId}/fsm/execute`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({ action_key: pending.actionKey }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(json?.error ?? `Falha HTTP ${res.status}`);
-        return;
-      }
-      toast.success(`Etapa aplicada: ${pending.actionLabel}`);
-      setPending(null);
-      reloadBoard();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erro ao mudar a etapa');
-    } finally {
-      setLoading(false);
-    }
+    const ok = await mudarEtapa(pending.subjectId, pending.actionKey);
+    setLoading(false);
+    if (!ok) return;
+    toast.success(`Etapa aplicada: ${pending.actionLabel}`);
+    setPending(null);
+    reloadBoard();
   }, [pending, reloadBoard]);
 
   const handleCancel = useCallback(() => { if (!loading) setPending(null); }, [loading]);

@@ -16,6 +16,8 @@ gerado_em: 2026-09-06
 >
 > **O charter já classificou os gaps por UC** (`Show.charter.md` §UCs cobertos), e esta tabela usa essa classificação em vez de re-derivar: ✅ **UC-03** (DVI), ✅ **UC-05** (gate de aprovação) e ✅ **UC-09** (split fiscal) estão presentes e travados por GUARD Pest; 🟡 **UC-04, UC-06, UC-07, UC-08, UC-10** estão declarados sem cobertura.
 
+> **2026-12-22:** a forma desta tela passou a ser a do `Detalhe` em `oficina-os-page.jsx`, versão aprovada pelo [W]. As linhas "Decidir" de passos, ações da etapa, histórico e fotos foram construídas nessa forma. A tabela abaixo é o retrato de 2026-09-06.
+
 | Parte | Estado no vivo | Ação |
 |---|---|---|
 | Cabeçalho da OS | `PageHeader` com `OS #{id}`, subtítulo com placa e tipo de veículo, e ações Imprimir / Voltar / Editar (`Show.tsx:140-180`) | Nada — paridade funcional. O protótipo tem título, número da OS e hora de abertura (`oficina-os-page.jsx:147-150`). |
