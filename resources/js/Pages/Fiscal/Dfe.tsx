@@ -712,7 +712,7 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
             aria-label="Justificar manifestação"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'white',
+              background: 'var(--surface)', color: 'var(--text)',
               borderRadius: 10,
               padding: 22,
               width: 460,
