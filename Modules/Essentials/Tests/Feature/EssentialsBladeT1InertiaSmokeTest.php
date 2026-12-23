@@ -29,7 +29,7 @@ uses(\Modules\Essentials\Tests\Feature\EssentialsTestCase::class);
  *
  * SQLite skip: usa estrutura DB real (UltimatePOS legacy migrations + triggers).
  *
- * Tests biz=1 (ADR 0101) — NUNCA biz=4 ROTA LIVRE.
+ * Tenant 98 (ADR 0358, via EssentialsTestCase) — NUNCA biz=4 nem biz=1.
  *
  * @see memory/requisitos/Essentials/RUNBOOK-blade-t1-migration-wave-d.md
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
