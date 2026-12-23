@@ -163,6 +163,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-officeimpresso-junit.xml \
+            Modules/Officeimpresso/Tests/Feature/ActivityLogSemCopiaTest.php \
             Modules/Officeimpresso/Tests/Feature/AlinharPacotesCatalogoCommandTest.php \
             Modules/Officeimpresso/Tests/Feature/ArchitectureTest.php \
             Modules/Officeimpresso/Tests/Feature/CatalogoRedirectTest.php \

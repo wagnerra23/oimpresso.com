@@ -255,12 +255,13 @@ return [
      */
     'monitor_backups' => [
         [
-            'name' => env('APP_NAME', 'laravel-backup'),
+            // A mesma pasta de `backup.name`. Era APP_NAME, vazio em produção: vigiava public/uploads inteiro.
+            'name' => 'UltimatePOS',
             // spatie/laravel-backup v10 exige array de disks (era string em v8)
             'disks' => [env('BACKUP_DISK', 'local')],
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
-                \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,
+                \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 20000, // 6 zips de 1,1 GB = 6,6 GB em 2026-12; 5000 dava alarme todo dia
             ],
         ],
 
