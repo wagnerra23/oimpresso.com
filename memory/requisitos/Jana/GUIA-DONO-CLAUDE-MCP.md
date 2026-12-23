@@ -8,6 +8,7 @@ status: ativo
 last_validated: '2026-12-12'
 related_us:
   - US-COPI-152
+  - US-COPI-154
 ---
 
 # Ligar o seu Claude ao oimpresso
@@ -16,6 +17,9 @@ Com isto o seu Claude passa a ler o motor de decisão da sua empresa: o resumo d
 cartões de decisão, os títulos vencidos e as OS atrasadas. Ele **só lê e sugere**. Aprovar,
 editar a mensagem ou recusar continua sendo no cartão dentro do oimpresso: cada resposta traz
 o link do cartão.
+
+A chave de um cliente só alcança os dados da empresa dele: as consultas internas da equipe do
+oimpresso não aparecem nem podem ser chamadas (US-COPI-154).
 
 ## 1. Antes de começar
 

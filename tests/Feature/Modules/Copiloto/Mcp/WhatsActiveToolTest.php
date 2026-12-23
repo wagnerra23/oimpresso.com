@@ -92,12 +92,28 @@ afterEach(function () {
 
 function makeUser(array $attrs = []): \App\User
 {
-    $user = new \App\User();
+    // Sem papel nenhum: o schema desta lane não tem as tabelas de papéis e permissões.
+    $user = new class extends \App\User
+    {
+        protected $table = 'users';
+
+        public function hasRole($roles, ?string $guard = null): bool
+        {
+            return false;
+        }
+
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    };
     $user->id = $attrs['id'] ?? 1;
     $user->username = $attrs['username'] ?? 'wagner';
     $user->email = $attrs['email'] ?? 'wagner@oimpresso.com';
     $user->first_name = $attrs['first_name'] ?? 'Wagner';
     $user->last_name = $attrs['last_name'] ?? 'Rocha';
+    // Equipe da plataforma: cliente nem recebe esta tool (US-COPI-154).
+    $user->business_id = (int) config('constants.operator_business_id');
     DB::table('users')->insert([
         'id' => $user->id,
         'username' => $user->username,
@@ -141,9 +157,9 @@ function makeEditMsg(int $sessId, int $userId, string $filePath, ?\Carbon\Carbon
 }
 
 it('WhatsActiveTool exige autenticação', function () {
+    // Desde a US-COPI-154 o servidor nem entrega a tool a quem não se identificou.
     OimpressoMcpServer::tool(WhatsActiveTool::class)
-        ->assertHasErrors()
-        ->assertSee('Autenticação requerida');
+        ->assertHasErrors(['not found']);
 });
 
 it('WhatsActiveTool retorna mensagem amigável quando ninguém ativo', function () {
