@@ -6,7 +6,7 @@
 // regra exigem fluxos.configurar (POST /fluxos/modelo, PATCH /fluxos/regra e /fluxos/compra).
 
 import '../../../css/cowork-fluxos-bundle.css';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -81,7 +81,7 @@ export default function FluxosIndex({
   const mAberto = modelos.find((m) => m.id === aberto) ?? null;
 
   return (
-    <AppShellV2 title="Fluxos e regras" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Fluxos e regras' }]}>
+    <>
       <Head title={`Fluxos e regras · ${rotuloAba}`} />
       <div className="flx-root" data-screen-label={`Fluxos e regras · ${rotuloAba}`}>
         <PageHeader
@@ -165,6 +165,11 @@ export default function FluxosIndex({
         podeConfigurar={pode_configurar}
         onFechar={() => setAberto(null)}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+FluxosIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Fluxos e regras" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Fluxos e regras' }]}>{page}</AppShellV2>
+);

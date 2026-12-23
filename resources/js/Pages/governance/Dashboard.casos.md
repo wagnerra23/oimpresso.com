@@ -90,8 +90,8 @@ ao de sidebar, `DataController::modifyAdminMenu`). A tela mostra custo de IA som
 **Pronto quando:** sem a permissão no tenant 98, `GET /governance/dashboard` responde 403 e o corpo não traz
 `custo_ia_brl_24h`; com ela, a mesma requisição responde 200 com `governance/Dashboard`; outra permissão do
 Governance (`governance.audit.view`) não abre o painel.
-**Regressão que defende:** voltar a rota para só `auth`. **Não cobre** o papel `Admin#{empresa}`, que o
-`Gate::before` ainda libera (ADR 0415; passo 3 da ADR 0392, decisão [W] em aberto).
+**Regressão que defende:** voltar a rota para só `auth`. O dono de uma empresa (`Admin#{business_id}`) também recebe 403 desde 2026-12-22: `governance.*` é permissão de
+plataforma (ADR 0508). A recusa por HTTP está em `GovernanceTenantIsolationTest`.
 
 ## Divergência registrada, não consertada
 
