@@ -23,20 +23,20 @@
       "detail": {
         "coverage_pct": 93.6,
         "specs_total": 72,
-        "us_total": 1559,
+        "us_total": 1562,
         "anchor_coverage_pct": 93.6,
         "by_state": {
           "sem_campo": 86,
           "placeholder": 12,
-          "pendente": 600,
-          "parcial": 163,
-          "anchored_ok": 696,
+          "pendente": 598,
+          "parcial": 164,
+          "anchored_ok": 700,
           "anchored_dead": 2,
           "anchored_zombie": 0
         },
-        "fields_total": 1480,
+        "fields_total": 1483,
         "fields_placeholder": 12,
-        "fields_grammar_ok": 1041,
+        "fields_grammar_ok": 1039,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -46,7 +46,7 @@
         "req_sem_lane_total": 18,
         "behavior_known": false,
         "servido_total": 38,
-        "nao_servido_total": 144,
+        "nao_servido_total": 145,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -141,8 +141,8 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 344,
-        "effectively_guarded": 344
+        "with_manual_ddl": 348,
+        "effectively_guarded": 348
       },
       "stream": "FV"
     },
@@ -204,18 +204,18 @@
     },
     "distiller_freshness": {
       "status": "measured",
-      "value": 13,
+      "value": 12,
       "unit": "portas atrás dos eventos (>7d vs doc OU código mais novo · ADR 0291 D-D)",
       "direction": "down",
       "target": 0,
       "source": "memory/requisitos/*/BRIEFING.md frontmatter distilled_at vs UNIÃO(data-git do doc não-gerado mais novo, data-git do código do módulo) — determinístico, ADR 0291 D-D",
       "detail": {
         "portas": 101,
-        "carimbadas": 15,
-        "sem_carimbo": 86,
-        "stale": 13,
+        "carimbadas": 14,
+        "sem_carimbo": 87,
+        "stale": 12,
         "oldest_distilled_at": "2026-09-06",
-        "datadas_por_codigo": 14
+        "datadas_por_codigo": 13
       },
       "stream": "MEM"
     },

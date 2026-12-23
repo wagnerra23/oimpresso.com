@@ -23,7 +23,7 @@
 // Layout do protótipo Devolução V3.2 (seções numeradas + painel lateral, "Itens e resolução").
 // Refs: Registrar.charter.md · Registrar.casos.md (UC-DVREG-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
@@ -613,7 +613,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
-    <AppShellV2 title="Nova devolução de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Registrar' }]}>
+    <>
       <Head title="Nova devolução de venda" />
       <div data-contract="cabecalho">
         <PageHeader
@@ -1272,6 +1272,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
           </Stack>
         </Stack>
       </Grid>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciaRegistrar.layout = (page: ReactNode) => (
+  <AppShellV2 title="Nova devolução de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Registrar' }]}>{page}</AppShellV2>
+);

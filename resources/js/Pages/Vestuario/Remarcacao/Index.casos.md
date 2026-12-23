@@ -6,8 +6,8 @@ tecnica: Caso de uso = narrativa de quem remarca + critério de aceite verificá
 por_que: a tela muda preço em massa; ela só pode existir para quem ligou e tem permissão, e as etiquetas e a reversão não podem vazar entre empresas.
 owner: wagner
 related_us: [US-VEST-032]
-last_run: "2026-11-10"
-last_run_ci: "0 UC executado na lane — nasce neste PR"
+last_run: "2026-12-22"
+last_run_ci: "2026-12-22: UC-VREM-07 e UC-VREM-08 rodados localmente em vestuario-remarcacao-valor.test.tsx; a parte Pest roda na lane verticais-pest do PR"
 ---
 
 # Casos de Uso & Aceite — Remarcação por coleção (`/vestuario/remarcacao`)
@@ -49,7 +49,9 @@ last_run_ci: "0 UC executado na lane — nasce neste PR"
 - **Aceite:** Dado o setting ligado · Quando pede a prévia, grava com a assinatura dela e pede as
   etiquetas do lote · Então recebe os itens com o preço de hoje no formato de `lote/pdf`, e produto
   simples sai sem o tamanho interno. Lote revertido não imprime. Lote acima de 500 etiquetas sai em
-  partes de 500, sem nenhuma de fora. Depois de reverter, some o atalho de imprimir daquele lote. Pedir
+  partes de 500, sem nenhuma de fora. Depois de reverter, some o atalho de imprimir daquele lote.
+  Reverter pede confirmação com o nome do lote (cancelar não muda nada), e o histórico mostra quantas peças
+  ficaram de fora por terem o preço mexido depois. Pedir
   as etiquetas (ou reverter) um lote de outra empresa dá 404/422 e não muda preço.
 - **Teste:** `Modules/Vestuario/Tests/Feature/RemarcacaoTelaContratoTest.php` · `tests/js/vestuario-remarcacao-valor.test.tsx`
 - **Regressão que defende:** etiqueta ou reversão de lote de outra empresa, etiqueta saindo com o preço antigo ou com "DUMMY", ou lote cortado em silêncio.

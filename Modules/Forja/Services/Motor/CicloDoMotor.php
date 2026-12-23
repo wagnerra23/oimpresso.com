@@ -160,7 +160,9 @@ final class CicloDoMotor
         $abertas = $this->chavesAbertas($businessId, $hoje, $cfg);
         $filtradas = [];
         foreach ($candidatas as $c) {
-            if (isset($abertas[$c->acaoTipo.'|'.$c->chave])) {
+            $aberta = $abertas[$c->acaoTipo.'|'.$c->chave] ?? null;
+            // Controle de outro dia não segura quem saiu do sorteio: o dono nunca viu aquele caso.
+            if ($aberta !== null && ! ($aberta === Tarefa::CONTROLE && $c->semControle)) {
                 $resumo['ja_abertas']++;
 
                 continue;
@@ -256,7 +258,7 @@ final class CicloDoMotor
      * Chaves que já têm tarefa viva por ação: proposta, aprovada ou controle dentro da
      * janela, ou parqueada há menos de `expira_dias`. Evita propor duas vezes a mesma coisa.
      *
-     * @return array<string, true> acao|chave
+     * @return array<string, string> acao|chave => `controle` (só caso de controle de outro dia) ou `viva`
      */
     private function chavesAbertas(int $businessId, CarbonImmutable $hoje, array $cfg): array
     {
@@ -275,11 +277,17 @@ final class CicloDoMotor
                             ->whereDate('ciclo_data', '>', $hoje->subDays($expira)->toDateString());
                     });
             })
-            ->get(['acao_tipo', 'chave']);
+            ->get(['acao_tipo', 'chave', 'status', 'ciclo_data']);
 
         $saida = [];
         foreach ($vivas as $v) {
-            $saida[$v->acao_tipo.'|'.$v->chave] = true;
+            $chave = $v->acao_tipo.'|'.$v->chave;
+            $soControle = $v->status === Tarefa::CONTROLE && $v->ciclo_data->toDateString() !== $hoje->toDateString();
+            if (! $soControle) {
+                $saida[$chave] = 'viva';
+            } else {
+                $saida[$chave] ??= Tarefa::CONTROLE;
+            }
         }
 
         return $saida;
