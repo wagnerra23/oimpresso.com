@@ -2,8 +2,10 @@
 
 namespace Modules\Connector\Entities;
 
+use App\Business;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Destino de webhook de saída de uma empresa (US-CONN-021). O segredo assina cada entrega
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<int, string>|null $eventos
  * @property bool $ativo
  * @property int|null $created_by
+ * @property-read Business|null $empresa
  */
 class WebhookDestino extends Model
 {
@@ -32,6 +35,12 @@ class WebhookDestino extends Model
         'eventos' => 'array',
         'ativo' => 'boolean',
     ];
+
+    /** @return BelongsTo<Business, $this> */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Business::class, 'business_id');
+    }
 
     public function assina(string $evento): bool
     {
