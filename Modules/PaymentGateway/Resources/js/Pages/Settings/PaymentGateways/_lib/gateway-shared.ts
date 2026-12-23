@@ -1,13 +1,20 @@
 // gateway-shared.ts — types + tokens specific to Settings/PaymentGateways
 // Reusa DRIVERS/Account/GatewayKey de Financeiro/Cobranca/_lib/cobranca-shared.
 export {
-  DRIVERS, TIPOS, brl, fmtDate, fmtDateRel, cn, lsGet, lsSet,
+  DRIVERS, TIPOS, brl, fmtDate, fmtDateRel, cn, lsGet, lsSet, copiar,
 } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 export type {
   Account, DriverToken, GatewayKey, Gateway as CobrancaGateway,
 } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
 export type HealthStatus = 'ok' | 'degraded' | 'down';
+
+// Vem do servidor (Services/Webhook/EnderecoWebhook.php); nunca traz o valor do segredo.
+export interface WebhookDoGateway {
+  url: string;
+  campo_segredo: 'webhook_secret' | 'webhook_token' | null;
+  ativado_pelo_suporte: boolean;
+}
 
 export interface SettingsGateway {
   id: number;
@@ -21,6 +28,7 @@ export interface SettingsGateway {
   latencia: number | null;
   created_at: string | null;
   warn: string | null;
+  webhook?: WebhookDoGateway | null;
 }
 
 export interface SettingsKpis {

@@ -37,7 +37,7 @@ function VdTranscriptPDF({ venda, onClose }) {
     <div className="vd-trans-bd" onClick={onClose}>
       <div className="vd-trans-toolbar">
         <button className="os-btn ghost" onClick={onClose}>← Fechar</button>
-        <span className="vd-trans-tag">Transcript completo · venda #{v.id}</span>
+        <span className="vd-trans-tag">Resumo · venda #{v.id}</span>
         <button className="os-btn primary" onClick={() => window.print()}>⎙ Imprimir / Salvar PDF</button>
       </div>
 
@@ -57,7 +57,7 @@ function VdTranscriptPDF({ venda, onClose }) {
         </header>
 
         <div className="vd-trans-title">
-          <h1>TRANSCRIPT DE VENDA <small>#{v.id}</small></h1>
+          <h1>RESUMO DA VENDA <small>#{v.id}</small></h1>
           <span>Documento jurídico-comercial · gerado em {new Date().toLocaleDateString("pt-BR")} às {new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>
         </div>
 
