@@ -5,7 +5,7 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **513** arquivos · **498** números únicos · máx **0508**
+- **513** arquivos · **498** números únicos · máx **0509**
 - **ADRs ATIVOS (lifecycle ativo): 465** ← resposta única a "quantos ADRs ativos"
 - Por status: aceito 430 · proposto 41 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 465 · substituido 28 · arquivado 20
@@ -551,4 +551,4 @@ _(nenhuma)_
 | 0505 | proposto | ativo | decision | Modo Suporte: além da operadora, exclui as empresas listadas em config — emenda  |
 | 0506 | proposto | ativo | decision | Motor: cada tarefa tem uma área, e o dono escolhe quem da equipe responde por el |
 | 0507 | proposto | ativo | decision | O módulo Forja vira Chamados: um caminho só, da entrada à entrega (emenda à ADR  |
-| 0508 | proposto | ativo | decision | Chamados, Equipe e Manutenção são três assuntos, e a decisão do dono é na Jana ( |
+| 0509 | proposto | ativo | decision | Chamados, Equipe e Manutenção são três assuntos, e a decisão do dono é na Jana ( |
