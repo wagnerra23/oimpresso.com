@@ -90,8 +90,9 @@ it('payload shape inclui items_list, items_summary e fiscal quando venda_derivad
         test()->markTestSkipped('Module gate bloqueia.');
     }
 
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     $columns = $page['columns'] ?? [];
+    expect($columns)->toHaveCount(5);
 
     $checkedAtLeastOne = false;
 
@@ -141,8 +142,9 @@ it('items_list separa produtos (enable_stock=1) de serviços (enable_stock=0) po
         test()->markTestSkipped('Module gate bloqueia.');
     }
 
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     $columns = $page['columns'] ?? [];
+    expect($columns)->toHaveCount(5);
 
     foreach ($columns as $col) {
         foreach ($col['cards'] ?? [] as $card) {

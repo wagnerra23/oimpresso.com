@@ -463,7 +463,8 @@ it('UC-RSTIDX-11 · UC-RSTFRM-01: "Adicionar status" e "Editar" abrem o formulá
     $this->actingAs($user)->withHeaders(rstInertia())->get("/repair/status/{$deles}/edit")->assertNotFound();
 
     // O modal Blade da tela de configurações legada (ajax sem X-Inertia) segue como era.
-    $blade = $this->actingAs($user)->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/repair/status/create');
+    // `flushHeaders`: o `withHeaders` acumula, e o `X-Inertia` das visitas acima iria junto.
+    $blade = $this->flushHeaders()->actingAs($user)->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/repair/status/create');
     expect($blade->status())->toBe(200);
     expect($blade->headers->get('X-Inertia'))->toBeNull();
 });
