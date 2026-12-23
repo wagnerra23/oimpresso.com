@@ -54,25 +54,26 @@ class NotificationUtil extends Util
                 $data['whatsapp_text'] = $tag_replaced_data['whatsapp_text'];
 
                 //Auto send email
-                if (! empty($notification_template->auto_send) && ! empty($contact->email)
-                    && app(TravaDeEnvioAoCliente::class)->permite((string) $contact->email, 'nucleo.modelo_automatico', (int) $business_id)) {
+                if (! empty($notification_template->auto_send) && ! empty($contact->email)) {
                     $data['subject'] = $tag_replaced_data['subject'];
                     $data['to_email'] = $contact->email;
 
                     $customer_notifications = NotificationTemplate::customerNotifications();
                     $supplier_notifications = NotificationTemplate::supplierNotifications();
 
-                    try {
-                        if (array_key_exists($notification_type, $customer_notifications)) {
-                            Notification::route('mail', $data['to_email'])
-                                            ->notify(new CustomerNotification($data));
-                        } elseif (array_key_exists($notification_type, $supplier_notifications)) {
-                            Notification::route('mail', $data['to_email'])
-                                            ->notify(new SupplierNotification($data));
+                    if (app(TravaDeEnvioAoCliente::class)->permite((string) $data['to_email'], 'nucleo.modelo_automatico', (int) $business_id)) {
+                        try {
+                            if (array_key_exists($notification_type, $customer_notifications)) {
+                                Notification::route('mail', $data['to_email'])
+                                                ->notify(new CustomerNotification($data));
+                            } elseif (array_key_exists($notification_type, $supplier_notifications)) {
+                                Notification::route('mail', $data['to_email'])
+                                                ->notify(new SupplierNotification($data));
+                            }
+                            $this->activityLog($transaction, 'email_notification_sent', null, [], false, $business_id);
+                        } catch (\Exception $e) {
+                            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
                         }
-                        $this->activityLog($transaction, 'email_notification_sent', null, [], false, $business_id);
-                    } catch (\Exception $e) {
-                        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
                     }
                 }
 
@@ -80,7 +81,7 @@ class NotificationUtil extends Util
                 if (! empty($notification_template->auto_send_sms)) {
                     $data['mobile_number'] = $contact->mobile;
                     if (! empty($contact->mobile)
-                        && app(TravaDeEnvioAoCliente::class)->permite((string) $contact->mobile, 'nucleo.modelo_automatico', (int) $business_id)) {
+                        && app(TravaDeEnvioAoCliente::class)->permite((string) $data['mobile_number'], 'nucleo.modelo_automatico', (int) $business_id)) {
                         try {
                             $this->sendSms($data);
 
