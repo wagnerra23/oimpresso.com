@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "generated_at": "2026-12-23T11:28:25.513Z",
+    "generated_at": "2026-12-23T07:59:16.521Z",
     "total_lines": 25901,
     "file_count": 46,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",

@@ -55,6 +55,11 @@ class RoadmapGanttController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
+        // O roadmap é do time da plataforma, não da empresa: a mesma permissão que abre a Forja
+        // (`jana.mcp.usage.all`, admin_only no catálogo MCP). Sem ela, o `Gate::before`
+        // dava ao `Admin#{business_id}` de qualquer empresa `jana.mcp.tasks.read/write`,
+        // porque elas não são de plataforma (AuthServiceProvider, ADR 0415).
+        $this->middleware('can:jana.mcp.usage.all');
         // Leitura do roadmap: permission canônica do task board MCP.
         $this->middleware('can:jana.mcp.tasks.read')->only('index');
         // Reschedule via drag-drop (US-COPI-111 B2, Wagner 2026-07-12): exige WRITE.

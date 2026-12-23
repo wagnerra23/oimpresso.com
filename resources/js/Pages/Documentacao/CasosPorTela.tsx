@@ -72,7 +72,7 @@ function Carregando() {
 
 export default function CasosPorTela({ dados, marcas, podeConferir, podeDecidir }: Props) {
   return (
-    <AppShellV2 title="Casos de uso por tela" breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Casos de uso por tela' }]}>
+    <>
       <div data-contract="cabecalho">
         <PageHeader
           title="Casos de uso por tela"
@@ -99,7 +99,7 @@ export default function CasosPorTela({ dados, marcas, podeConferir, podeDecidir 
           ) : <Carregando />}
         </Deferred>
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -571,3 +571,8 @@ function VisaoClientes({ dados, clientes, irParaCaso, irParaCliente }: { dados: 
     </Grid>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+CasosPorTela.layout = (page: ReactNode) => (
+  <AppShellV2 title="Casos de uso por tela" breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Casos de uso por tela' }]}>{page}</AppShellV2>
+);
