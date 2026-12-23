@@ -257,6 +257,6 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 
 ## UC-DVREG-29 · A venda teve desconto: devolve o valor pago, e devolver mais pede o motivo `[V0]` `[E0]` `[must]`
 - **Persona:** quem faz a troca no balcão, com a venda de origem escolhida.
-- **Aceite:** Dado a venda de 139,90 + 155,90 com 9,9% de desconto (ou R$ 29,28 fixo) · Quando devolvo as duas peças · Então o desconto vem sugerido em %, a tela mostra "pelo valor pago 266,52; pelo preço das peças 295,80" e a devolução sai 266,52. Quando zero o desconto · Então aparece "Motivo de devolver mais que o valor pago", "Concluir" fica desligado até preenchê-lo, o servidor recusa com 422 sem ele, e com ele a devolução sai 295,80 e o motivo fica gravado com quem registrou. Percentual gravado fora de 0–100% avisa "desconto errado" e não trava.
+- **Aceite:** Dado a venda (valores fictícios) de 120,00 + 180,00 com 9,9% de desconto (ou 29,71 fixo) · Quando devolvo as duas peças · Então o desconto vem sugerido em %, a tela mostra "pelo valor pago 270,30; pelo preço das peças 300,00" e a devolução sai 270,30. Quando zero o desconto · Então aparece "Motivo de devolver mais que o valor pago", "Concluir" fica desligado até preenchê-lo, o servidor recusa com 422 sem ele, e com ele a devolução sai 300,00 e o motivo fica gravado com quem registrou. Percentual gravado fora de 0–100% avisa "desconto errado" e não trava.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVREG-29` (lane Domain · Pest MySQL).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

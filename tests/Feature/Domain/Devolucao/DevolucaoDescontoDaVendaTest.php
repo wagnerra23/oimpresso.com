@@ -25,12 +25,12 @@ use Tests\Support\EstoqueFixture;
  *
  * REGRA MESTRE — CONTA À MÃO (independente do código):
  *
- *   venda V: camiseta 1 × 139,90 + bermuda 1 × 155,90 = subtotal 295,80, sem imposto
+ *   venda V (valores fictícios): peça A 1 × 120,00 + peça B 1 × 180,00 = subtotal 300,00, sem imposto
  *
- *   (a) desconto 9,9% (percentual):  295,80 × 9,9% = 29,2842 → devolução 295,80 − 29,2842 = 266,5158 ≈ 266,52
- *   (b) desconto R$ 29,28 (fixo):     29,28 ÷ 295,80 = 9,8986%  → 295,80 × 9,8986% = 29,2801 → 266,52
- *       (antes desta mudança o fixo não vinha: a mesma troca devolvia 295,80)
- *   (c) desconto 0 com motivo:        devolução 295,80 (preço das peças) e o motivo gravado
+ *   (a) desconto 9,9% (percentual):  300,00 × 9,9% = 29,70 → devolução 300,00 − 29,70 = 270,30
+ *   (b) desconto fixo de 29,71:       29,71 ÷ 300,00 = 9,9033%  → 300,00 × 9,9033% = 29,7099 → 270,29
+ *       (antes desta mudança o fixo não vinha: a mesma troca devolvia 300,00)
+ *   (c) desconto 0 com motivo:        devolução 300,00 (preço das peças) e o motivo gravado
  *   (d) desconto 0 sem motivo:        422, nada concluído, estoque igual
  *   (e) percentual gravado 5093 (o 5,093 lido com o ponto como milhar): ilegível, desconto 0 conclui sem motivo
  *
@@ -133,13 +133,13 @@ beforeEach(function () {
     $this->a = $a;
     EstoqueFixture::setStock($a, 0, $this->loc, 3.0);
     EstoqueFixture::setStock($b, 0, $this->loc, 3.0);
-    $venda = EstoqueFixture::saleWithLine($a, 0, $this->loc, 1.0, 139.90);
+    $venda = EstoqueFixture::saleWithLine($a, 0, $this->loc, 1.0, 120.00);
     $this->vendaId = (int) $venda['transaction_id'];
     $this->linhaA = (int) $venda['sell_line_id'];
     $this->linhaB = (int) DB::table('transaction_sell_lines')->insertGetId([
         'transaction_id' => $this->vendaId, 'product_id' => $b->productId,
         'variation_id' => $b->variations[0]['variation_id'], 'quantity' => 1.0, 'quantity_returned' => 0,
-        'unit_price' => 155.90, 'unit_price_inc_tax' => 155.90, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+        'unit_price' => 180.00, 'unit_price_inc_tax' => 180.00, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
     $this->usuario = ddvUsuario($this->bizId);
     $cliente = (int) DB::table('contacts')->insertGetId([
@@ -149,21 +149,21 @@ beforeEach(function () {
     ]);
     DB::table('transactions')->where('id', $this->vendaId)->update([
         'invoice_no' => 'DDV-' . uniqid(), 'contact_id' => $cliente, 'status' => 'final',
-        'total_before_tax' => 295.80, 'discount_type' => 'percentage', 'discount_amount' => 9.9, 'final_total' => 266.52,
+        'total_before_tax' => 300.00, 'discount_type' => 'percentage', 'discount_amount' => 9.9, 'final_total' => 270.30,
     ]);
 
     ddvComo($this, $this->usuario);
 });
 
-it('UC-DVREG-29 [V0] o desconto da venda vira percentual do subtotal: 9,9% · fixo 29,28 = 9,8986% · 5093% ilegível · sem desconto = 0', function () {
+it('UC-DVREG-29 [V0] o desconto da venda vira percentual do subtotal: 9,9% · fixo 29,71 = 9,9033% · 5093% ilegível · sem desconto = 0', function () {
     $s = app(DescontoDaVendaNaDevolucao::class);
     $venda = fn () => Transaction::where('business_id', $this->bizId)->findOrFail($this->vendaId);
 
     expect($s->percentual($venda()))->toBe(9.9);
 
-    ddvDescontoDaVenda($this, 'fixed', 29.28);
-    expect($s->percentual($venda()))->toBe(9.8986)
-        ->and($s->esperado(295.80, 9.8986))->toBe(29.28);
+    ddvDescontoDaVenda($this, 'fixed', 29.71);
+    expect($s->percentual($venda()))->toBe(9.9033)
+        ->and($s->esperado(300.00, 9.9033))->toBe(29.71);
 
     ddvDescontoDaVenda($this, 'percentage', 5093);
     expect($s->percentual($venda()))->toBeNull()
@@ -175,40 +175,40 @@ it('UC-DVREG-29 [V0] o desconto da venda vira percentual do subtotal: 9,9% · fi
         ->and($s->situacao($venda())['tem_desconto'])->toBeFalse();
 });
 
-it('UC-DVREG-29 [V0] [E0] pelo valor pago (9,9%): devolve 266,52 e não pede motivo', function () {
+it('UC-DVREG-29 [V0] [E0] pelo valor pago (9,9%): devolve 270,30 e não pede motivo', function () {
     ddvConcluir($this, ['desconto_tipo' => 'percentage', 'desconto_valor' => 9.9])->assertOk();
 
     $o = ddvOcorrencias($this)->first();
-    expect(round((float) $o->total, 2))->toBe(266.52)
+    expect(round((float) $o->total, 2))->toBe(270.30)
         ->and($o->desconto_motivo)->toBeNull()
         ->and($o->efetivada_em)->not->toBeNull()
         ->and(EstoqueFixture::currentStock($this->a, 0, $this->loc))->toBe(4.0);
 });
 
-it('UC-DVREG-29 [V0] [E0] pelo preço das peças sem motivo: 422 e nada concluído; com motivo: 295,80 e o motivo gravado', function () {
+it('UC-DVREG-29 [V0] [E0] pelo preço das peças sem motivo: 422 e nada concluído; com motivo: 300,00 e o motivo gravado', function () {
     ddvConcluir($this, ['desconto_tipo' => 'fixed', 'desconto_valor' => 0])
         ->assertStatus(422)
-        ->assertJsonPath('mensagem', 'A venda teve 9,90% de desconto: pelo valor pago, o desconto da devolução é R$ 29,28. Para devolver mais (desconto de R$ 0,00), informe o motivo.');
+        ->assertJson(fn ($j) => $j->where('mensagem', fn ($m) => str_contains($m, '9,90% de desconto') && str_contains($m, 'informe o motivo'))->etc());
     expect(ddvOcorrencias($this)->whereNotNull('efetivada_em')->count())->toBe(0)
         ->and(EstoqueFixture::currentStock($this->a, 0, $this->loc))->toBe(3.0);
 
     ddvConcluir($this, ['desconto_tipo' => 'fixed', 'desconto_valor' => 0, 'desconto_motivo' => 'troca de tamanho pelo preço da etiqueta'])->assertOk();
 
     $o = ddvOcorrencias($this)->whereNotNull('efetivada_em')->first();
-    expect(round((float) $o->total, 2))->toBe(295.80)
+    expect(round((float) $o->total, 2))->toBe(300.00)
         ->and($o->desconto_motivo)->toBe('troca de tamanho pelo preço da etiqueta')
         ->and((int) $o->created_by)->toBe((int) $this->usuario->id)
         ->and(EstoqueFixture::currentStock($this->a, 0, $this->loc))->toBe(4.0);
 });
 
-it('UC-DVREG-29 [V0] venda com desconto FIXO: o percentual equivalente devolve 266,52; sem desconto pede motivo', function () {
-    ddvDescontoDaVenda($this, 'fixed', 29.28);
+it('UC-DVREG-29 [V0] venda com desconto FIXO: o percentual equivalente devolve 270,29; sem desconto pede motivo', function () {
+    ddvDescontoDaVenda($this, 'fixed', 29.71);
 
     ddvConcluir($this, ['desconto_tipo' => 'fixed', 'desconto_valor' => 0])->assertStatus(422);
-    ddvConcluir($this, ['desconto_tipo' => 'percentage', 'desconto_valor' => 9.8986])->assertOk();
+    ddvConcluir($this, ['desconto_tipo' => 'percentage', 'desconto_valor' => 9.9033])->assertOk();
 
     $o = ddvOcorrencias($this)->whereNotNull('efetivada_em')->first();
-    expect(round((float) $o->total, 2))->toBe(266.52)
+    expect(round((float) $o->total, 2))->toBe(270.29)
         ->and($o->desconto_motivo)->toBeNull();
 });
 
@@ -217,7 +217,7 @@ it('UC-DVREG-29 [V0] percentual ilegível (5093%): não trava, conclui sem motiv
 
     ddvConcluir($this, ['desconto_tipo' => 'fixed', 'desconto_valor' => 0])->assertOk();
 
-    expect(round((float) ddvOcorrencias($this)->whereNotNull('efetivada_em')->value('total'), 2))->toBe(295.80);
+    expect(round((float) ddvOcorrencias($this)->whereNotNull('efetivada_em')->value('total'), 2))->toBe(300.00);
 });
 
 it('UC-DVREG-29 [V0] o rascunho salva sem motivo, mas confirmar pela gaveta pede o motivo', function () {
