@@ -907,6 +907,10 @@ class RepairController extends Controller
 
         if (request()->ajax()) {
             try {
+                // Abre a transação antes de tudo: o catch faz rollBack, e um rollBack sem
+                // beginTransaction desfaz a transação de quem chamou (nos testes, a do próprio teste).
+                DB::beginTransaction();
+
                 $input = $request->only(['repair_id', 'repair_status_id_modal', 'update_note']);
 
                 // Confere venda E status da empresa ANTES de gravar: antes o status vindo da
@@ -915,7 +919,6 @@ class RepairController extends Controller
                 $transaction = Transaction::where('business_id', $business_id)->findOrFail($input['repair_id']);
                 $status = RepairStatus::where('business_id', $business_id)->findOrFail($input['repair_status_id_modal']);
 
-                DB::beginTransaction();
                 $transaction->repair_status_id = $status->id;
                 $transaction->save();
 
