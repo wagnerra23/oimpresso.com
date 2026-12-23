@@ -1092,8 +1092,8 @@ class ContactController extends Controller
         }
 
         $contactsQuery
-            ->select($selectCols)
-            ->orderBy('contacts.id', 'desc');   // tie-breaker determinístico (paginação estável)
+            ->orderBy('contacts.id', 'desc')   // tie-breaker determinístico (paginação estável)
+            ->select($selectCols);
         // A ficha do link é sempre a página 1: o `page` do endereço é o da lista.
         $contacts = $soContato !== null
             ? $contactsQuery->paginate(1, ['*'], 'page', 1)
