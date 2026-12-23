@@ -182,7 +182,11 @@ const MENU = [
     // [W] 2026-12-21 revisão de usabilidade: tudo que é OS no mesmo grupo. Oficina Auto (OS de
     // veículo) saiu de COMERCIAL; Fabricação (receita/ficha técnica e ordem de produção) saiu de CADASTRO.
     { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
-      { id: "oficina-os", icon: "orders", label: "Nova OS" },
+      { id: "ofi-ordens",     icon: "orders", label: "Ordens de serviço" },
+      { id: "ofi-aprovacoes", icon: "check",  label: "Aprovações" },
+      { id: "ofi-agenda",     icon: "clock",  label: "Agenda" },
+      { id: "ofi-veiculos",   icon: "car",    label: "Veículos" },
+      { id: "ofi-revisoes",   icon: "wrench", label: "Revisões" },
     ]},
     // Comunicação Visual (Modules/ComunicacaoVisual · group 'producao' no vivo, order 55)
     { id: "cv",     icon: "print",  label: "Comunicação Visual" },
@@ -211,6 +215,7 @@ const MENU = [
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },
       { id: "cmp-entrada-xml", icon: "upload", label: "Entrada por XML" },
+      { id: "cmp-nova",        icon: "plus",   label: "Nova compra" },
       { id: "cmp-cards-novos", icon: "plus",   label: "Nova compra · cards novos" },
     ]},
     { id: "estoque", icon: "refresh", label: "Movimentações", ghosts: [
@@ -268,7 +273,7 @@ const MENU = [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
     // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
+    { id: "voz",         icon: "chat",  label: "Chamados" },
     // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },

@@ -162,7 +162,7 @@ describe('Onda 7c — wire-up Index.tsx', function () {
 
     it('Footer-tips mostra atalho B + count de favoritos quando >0', function () {
         $src = file_get_contents(FIN_BASE_7C . '/Index.tsx');
-        expect($src)->toContain('<kbd>B</kbd> favoritar linha');
+        expect($src)->toContain('<kbd>B</kbd> favoritar</span>');
         expect($src)->toContain('favs.count > 0');
     });
 });

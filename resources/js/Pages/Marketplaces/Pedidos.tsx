@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /marketplaces/pedidos
 //   module: Marketplaces
-//   stories: US-MKT-008 (UC-PEDIDO-00..04)
+//   stories: US-MKT-008 (UC-PEDIDO-00..04) · US-MKT-026 (UC-PEDIDO-05, botão Conectar Nuvemshop)
 //   permissao: marketplaces.access · escolher local e conectar exige marketplaces.account.connect
 //
 // Marketplaces/Pedidos — carimbado do PT-01 Lista por criar-tela.mjs (UI-0013) e preenchido pelo
@@ -24,7 +24,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
 
-interface Conta { id: number; marketplace: string | null; vendedor: string; situacao: string; local_id: number | null }
+interface Conta { id: number; marketplace: string | null; canal: string | null; vendedor: string; situacao: string; local_id: number | null }
 interface Local { id: number; nome: string }
 interface Pedido {
   id: number;
@@ -38,10 +38,17 @@ interface Pedido {
 interface Props {
   filtros: { q: string; situacao: string };
   pode_conectar: boolean;
+  pode_conectar_nuvemshop: boolean;
   contas?: Conta[];
   locais?: Local[];
   pedidos?: Pedido[];
 }
+
+/** Rota de conectar de cada canal (mesma usada para reconectar uma conta que perdeu o acesso). */
+const CONECTAR = {
+  mercado_livre: '/marketplaces/contas/mercado-livre/conectar',
+  nuvemshop: '/marketplaces/contas/nuvemshop/conectar',
+} as const;
 
 /** Sentinela do item fixo "Todos" — o Radix Select não aceita value vazio. */
 const TODOS = '__todos__';
@@ -98,7 +105,24 @@ const COLUNAS: ColumnDef<Pedido, unknown>[] = [
   },
 ];
 
-function Contas({ contas, locais, podeConectar }: { contas: Conta[]; locais: Local[]; podeConectar: boolean }) {
+function urlReconectar(c: Conta, podeConectar: boolean, podeNuvemshop: boolean): string | null {
+  if (c.canal === 'mercado_livre' && podeConectar) return CONECTAR.mercado_livre;
+  if (c.canal === 'nuvemshop' && podeNuvemshop) return CONECTAR.nuvemshop;
+  return null;
+}
+
+/** Selo da conta que perdeu o acesso: vira link para o conectar do canal quando o usuário pode conectar. */
+function SeloReconectar({ conta, url }: { conta: Conta; url: string | null }) {
+  if (url === null) return <Badge variant="warning">Reconectar</Badge>;
+
+  return (
+    <Badge asChild variant="warning">
+      <a href={url} aria-label={`Reconectar a conta ${conta.vendedor}`} className="hover:underline">Reconectar</a>
+    </Badge>
+  );
+}
+
+function Contas({ contas, locais, podeConectar, podeNuvemshop }: { contas: Conta[]; locais: Local[]; podeConectar: boolean; podeNuvemshop: boolean }) {
   const definirLocal = (conta: number, local: string) =>
     router.patch(`/marketplaces/contas/${conta}/local`, { location_id: Number(local) }, { preserveScroll: true, only: ['contas'] });
 
@@ -113,7 +137,7 @@ function Contas({ contas, locais, podeConectar }: { contas: Conta[]; locais: Loc
           <Inline asChild key={c.id} wrap align="center" gap={3} className="rounded-md border p-3">
             <li>
               <span className="font-medium">{c.marketplace ?? 'Marketplace'} · {c.vendedor}</span>
-              {c.situacao !== 'active' && <Badge variant="warning">Reconectar</Badge>}
+              {c.situacao !== 'active' && <SeloReconectar conta={c} url={urlReconectar(c, podeConectar, podeNuvemshop)} />}
               <Inline asChild align="center" gap={2} className="ml-auto text-sm">
                 <div>
                   <span>Local de venda</span>
@@ -140,7 +164,7 @@ function Contas({ contas, locais, podeConectar }: { contas: Conta[]; locais: Loc
   );
 }
 
-export default function Pedidos({ filtros, pode_conectar, contas, locais, pedidos }: Props) {
+export default function Pedidos({ filtros, pode_conectar, pode_conectar_nuvemshop, contas, locais, pedidos }: Props) {
   const [q, setQ] = useState(filtros.q);
   const visitar = (busca: string, situacao: string) =>
     router.get('/marketplaces/pedidos', { ...(busca ? { q: busca } : {}), ...(situacao ? { situacao } : {}) }, { preserveState: true, replace: true });
@@ -158,9 +182,17 @@ export default function Pedidos({ filtros, pode_conectar, contas, locais, pedido
           title="Pedidos dos marketplaces"
           subtitle="Pedidos recebidos do Mercado Livre e a venda gerada no oimpresso"
           actions={pode_conectar ? (
-            <Button asChild>
-              <a href="/marketplaces/contas/mercado-livre/conectar"><Plug className="size-4" aria-hidden="true" /> Conectar Mercado Livre</a>
-            </Button>
+            <>
+              {/* Protótipo marketplaces-pedidos-page.jsx: Nuvemshop é a ação primária e o Mercado Livre fica secundário. */}
+              <Button asChild variant={pode_conectar_nuvemshop ? 'outline' : 'default'}>
+                <a href={CONECTAR.mercado_livre}><Plug className="size-4" aria-hidden="true" /> Conectar Mercado Livre</a>
+              </Button>
+              {pode_conectar_nuvemshop && (
+                <Button asChild>
+                  <a href={CONECTAR.nuvemshop}><Plug className="size-4" aria-hidden="true" /> Conectar Nuvemshop</a>
+                </Button>
+              )}
+            </>
           ) : undefined}
         />
       </div>
@@ -169,7 +201,7 @@ export default function Pedidos({ filtros, pode_conectar, contas, locais, pedido
           <section aria-label="Contas conectadas">
             <h2 className="text-sm font-semibold">Contas conectadas</h2>
             <Deferred data={['contas', 'locais']} fallback={<Skeleton className="h-16 w-full" />}>
-              <Contas contas={contas ?? []} locais={locais ?? []} podeConectar={pode_conectar} />
+              <Contas contas={contas ?? []} locais={locais ?? []} podeConectar={pode_conectar} podeNuvemshop={pode_conectar_nuvemshop} />
             </Deferred>
           </section>
         </Stack>

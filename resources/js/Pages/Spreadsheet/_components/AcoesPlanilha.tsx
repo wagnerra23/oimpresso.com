@@ -37,7 +37,12 @@ import {
  */
 
 export type Pasta = { id: number; nome: string }
-export type Alvo = { id: number; nome: string; pasta_id: number | null }
+export type Alvo = {
+  id: number
+  nome: string
+  pasta_id: number | null
+  compartilhada?: { usuarios: number; funcoes: number; tarefas: number }
+}
 type Opcao = { id: number; nome: string }
 type Tipo = 'user' | 'role' | 'todo'
 type Compartilhar = { usuarios: Opcao[]; funcoes: Opcao[]; tarefas: Opcao[]; selecionados: Record<Tipo, number[]> }
@@ -114,6 +119,8 @@ export function Mover({ alvo, pastas, onFechar }: { alvo: Alvo | null; pastas: P
 }
 
 export function Excluir({ alvo, onFechar }: { alvo: Alvo | null; onFechar: () => void }) {
+  const c = alvo?.compartilhada
+  const compartilhada = !!c && c.usuarios + c.funcoes + c.tarefas > 0
   const excluir = async () => {
     if (!alvo) return
     try {
@@ -133,8 +140,15 @@ export function Excluir({ alvo, onFechar }: { alvo: Alvo | null; onFechar: () =>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir esta planilha?</AlertDialogTitle>
-          <AlertDialogDescription>“{alvo?.nome}” some para você e para quem a recebeu. Não dá para desfazer.</AlertDialogDescription>
+          <AlertDialogDescription>
+            <b>{alvo?.nome}</b> sai da lista para você e para quem recebeu o compartilhamento. Não tem lixeira.
+          </AlertDialogDescription>
         </AlertDialogHeader>
+        {compartilhada && (
+          <p className="text-sm text-muted-foreground" data-testid="excluir-aviso-compartilhada">
+            Hoje ela está compartilhada — quem depende dela perde o acesso na hora.
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={excluir}>Excluir planilha</AlertDialogAction>
@@ -204,7 +218,9 @@ export function CompartilharPlanilha({ alvo, onFechar }: { alvo: Alvo | null; on
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Compartilhar planilha</DialogTitle>
-          <DialogDescription>Quem recebe abre e edita <b>{alvo?.nome}</b>, mas não redistribui.</DialogDescription>
+          <DialogDescription>
+            Quem recebe <b>{alvo?.nome}</b> pode <b>abrir e editar</b> — o módulo não tem acesso somente-leitura.
+          </DialogDescription>
         </DialogHeader>
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         {!dados && !erro && <p className="text-sm text-muted-foreground">Carregando…</p>}
@@ -214,6 +230,11 @@ export function CompartilharPlanilha({ alvo, onFechar }: { alvo: Alvo | null; on
             <Grupo titulo="Funções" opcoes={dados.funcoes} marcados={sel.role} onTroca={(ids) => setSel((s) => ({ ...s, role: ids }))} />
             <Grupo titulo="Tarefas" opcoes={dados.tarefas} marcados={sel.todo} onTroca={(ids) => setSel((s) => ({ ...s, todo: ids }))} />
           </Stack>
+        )}
+        {dados && dados.tarefas.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Vincular a uma tarefa deixa a planilha aberta para todos os envolvidos nela — o vínculo segue a tarefa, não a pessoa.
+          </p>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onFechar}>Cancelar</Button>

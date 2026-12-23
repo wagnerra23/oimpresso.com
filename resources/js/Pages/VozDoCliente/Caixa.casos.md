@@ -1,14 +1,15 @@
 ---
 id: resources-js-pages-vozdocliente-caixa-casos
-casos: Voz do Cliente · /voz-do-cliente
+casos: Chamados · /voz-do-cliente
 irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
 ---
 
-# Casos de Uso & Aceite — Voz do Cliente · Caixa
+# Casos de Uso & Aceite — Chamados (Voz do Cliente · Caixa)
 
 > Thread `modulos-faltantes/playbook/03`. Derivados do contrato do SPEC (US-INFRA-002, R-VOZ-001/005), do comportamento
 > da Blade `caixa.blade.php` + `SinalController::index`, do caso proposto pelo [CC]
@@ -62,8 +63,8 @@ last_run: "2026-12-11"
 ## UC-VOZ-14 · A caixa mostra a tela e o tipo do relato
 - **Aceite:** Dado um relato enviado pelo botão "Reclamar ou sugerir" do shell (UC-SHELL-06 em
   `resources/js/Layouts/AppShellV2.casos.md`) · Quando a lista carrega · Então o item traz `tela` (o
-  `data-screen-label`) e `tipo` além de `onde` · A coluna "Onde" mostra a tela acima da URL, e sugestão/elogio
-  ganham selo na coluna "O que disse". Relatos antigos chegam com os dois nulos.
+  `data-screen-label`) e `tipo` além de `onde` · O chamado aberto mostra a tela acima da URL, e sugestão/elogio
+  ganham selo na fila. Relatos antigos chegam com os dois nulos.
 - **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-14`.
 - **Status: 🧪**
 
@@ -71,8 +72,33 @@ last_run: "2026-12-11"
 - **Persona:** Wagner (superadmin), priorizando o produto.
 - **Aceite:** Dado um superadmin logado no meu negócio, um relato do meu negócio e um de outro negócio · Quando a caixa
   abre · Então `todas_empresas` é verdadeiro, `contagem` conta os dois, e `sinais` traz os dois, cada um com `empresa`
-  (o nome do negócio do relato) · A tela mostra a coluna "Empresa".
+  (o nome do negócio do relato) · A fila e o chamado aberto mostram a empresa.
 - **Fonte:** decisão [W] 2026-12-11, "juntar empresas".
+- **Status: 🧪**
+
+## UC-VOZ-18 · Chamados tem item próprio no menu, com o número dos que esperam triagem
+- **Persona:** Wagner (superadmin), lendo o que chegou pelo botão "Reclamar ou sugerir".
+- **Aceite:** Dado um superadmin · Quando abre o grupo PLATAFORMA · Então vê "Chamados" abaixo de Clientes, que leva a
+  `/voz-do-cliente`, com o total pendente de todas as empresas ao lado · O item não se repete em SISTEMA. Quem só tem
+  `vozdocliente.triar` vê "Chamados" em SISTEMA, e o número conta só a empresa dele. Com zero, não há número. A tela se
+  chama "Chamados" nos dois casos.
+- **Teste:** `tests/js/voz-chamados-titulo.test.tsx` (tela), `tests/js/sidebar-superadmin-plataforma.test.tsx` (número)
+  e `UC-VOZ-18` em `CaixaContratoTest.php` (menu e contagem por empresa).
+- **Fonte:** pedido [W] 2026-12-22, "Voz do cliente é Chamados" · "Pode trocar". Nome: ADR 0495.
+- **Status: 🧪**
+
+## UC-VOZ-19 · O topo diz o que está esperando
+- **Aceite:** Dado pendentes de idades diferentes e um chamado grave já fechado · Quando a caixa abre · Então
+  `mais_antigo` é a data do pendente mais antigo e `contagem.alta` conta só pendentes · O subtítulo junta os três
+  números · Sem pendente, `mais_antigo` é nulo.
+- **Teste:** `UC-VOZ-19` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Status: 🧪**
+
+## UC-VOZ-20 · Ler o chamado inteiro sem perder a fila
+- **Aceite:** Dada a fila · Quando a tela abre · Então o primeiro chamado já está aberto ao lado · Quando clico em outro ·
+  Então ele abre no lugar, e a fila continua · "Abrir esta tela" só é link para caminho deste site.
+- **Teste:** `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** pedido [W] 2026-12-22, redesenho da tela de Chamados.
 - **Status: 🧪**
 
 ## UC-VOZ-17 · Outro módulo abre chamado pelo contrato, na empresa certa
@@ -87,8 +113,7 @@ last_run: "2026-12-11"
 
 ## Sem teste ainda
 
-- [BACKLOG] Pendente com gravidade alta tem a trilha `urgent`; fechado aparece atenuado (comportamento só no navegador — E2E).
-- [BACKLOG] Lista vazia mostra "Nenhum relato ainda." sem KPI nem filtro; filtro sem resultado mostra "Nada nesta situação." (E2E).
+- [BACKLOG] Lista vazia mostra "Nenhum chamado ainda." sem filtro; filtro sem resultado mostra "Nada nesta situação." (E2E).
 - [BACKLOG] Triagem — "Virar US do backlog" com código (UC-VOZ-08), sem código vira US-NOVA-001 (UC-VOZ-09), "Fechar sem
   ação" com motivo (UC-VOZ-10), papel que lê mas não tria (UC-VOZ-11): entram com a onda da triagem.
 

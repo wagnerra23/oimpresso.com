@@ -4,14 +4,14 @@ component: resources/js/Pages/Spreadsheet/Editor.tsx
 status: draft
 owner: wagner
 parent_module: Spreadsheet
-last_validated: '2026-10-27'
+last_validated: '2026-12-22'
 related_prototype: prototipo-ui/cowork/Wagner/planilhas-page.jsx
 related_runbook: memory/requisitos/Spreadsheet/RUNBOOK-editor.md
 related_us: [US-SHEET-002]
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0
-charter_version: 1
+charter_version: 2
 ---
 
 # Charter — Planilhas (editor)
@@ -46,6 +46,8 @@ ocupa o resto da tela.
 - ❌ Não envia `business_id` nem `created_by` na prop: DTO `{ id, nome, dados, minha }`.
 - ❌ Não abre planilha de outro negócio, nem compartilhada com o meu usuário ([ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)).
 - ❌ Não muda o formato gravado em `sheet_data`.
+- ❌ A Blade não volta: o F5 de 2026-12-17 apagou as Blades `create`/`show` e `?legacy=1` redireciona
+  para o editor React (UC-PLED-07).
 
 ## Divergências declaradas
 
