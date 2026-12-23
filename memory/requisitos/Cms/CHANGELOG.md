@@ -8,6 +8,7 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 ### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
 
 - **CHANGE** O formulário de contato passa pelo `CmsLeadService`, que repetia a mesma lógica sem ser chamado. Aviso por e-mail e resposta iguais; o registro `[cms.lead.captured]` agora diz se o aviso saiu (`sent`).
+- **REMOVE** Código que nada chamava: `CmsPageService`, `CmsPageRepository`, `StoreBlogPostRequest`, `UpdateCmsSiteDetailsRequest`, `UpdateSiteDetailsRequest`, `UpdateSiteHomeRequest` e os métodos de metadados do `CmsRenderService`. O CRUD de páginas continua no `CmsPageController`.
 
 ### Auditoria 2026-12-22, lote L3 (limpeza)
 

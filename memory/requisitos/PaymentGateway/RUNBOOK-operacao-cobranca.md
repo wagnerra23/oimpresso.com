@@ -95,7 +95,7 @@ A quitação PIX do Inter não passa por aqui: ela usa `inter_webhook_log` + `Pr
 
 ## 3. Retorno CNAB
 
-O arquivo de retorno do banco entra pela tela `/settings/payment-gateways/{credentialId}/cnab-retorno` (`Settings/PaymentGatewaysCnabRetornoController@store`), que valida o upload, grava em `cnab_retorno_uploads` e despacha `Jobs/CnabRetornoProcessor` na fila. A tela mostra o histórico de uploads com as contagens.
+O arquivo de retorno do banco entra pela tela `/settings/payment-gateways/{credentialId}/cnab-retorno` (`Settings/PaymentGatewaysCnabRetornoController@store`), que valida o upload e grava em `cnab_retorno_uploads`, **sem aplicar nada**. A tela abre a prévia: situação antes → depois e valor cobrado × recebido por cobrança (`Services/Cnab/CnabRetornoLeitura`, a mesma regra do processador). Só o botão "Confirmar e aplicar" (`@confirmar`) despacha `Jobs/CnabRetornoProcessor` na fila, uma vez por arquivo, e grava `confirmado_em` e `confirmado_por_user_id`. A tela mostra o histórico de uploads com as contagens.
 
 O que o processador faz por linha do arquivo (docblock de `Jobs/CnabRetornoProcessor.php`):
 
@@ -108,11 +108,12 @@ Quando algo dá errado:
 
 | Sintoma | O que olhar |
 |---|---|
-| Upload aceito e contagens não aparecem | worker da fila parado; o job tenta 3 vezes com 60 s de intervalo |
+| Upload "Aguardando confirmação" | ninguém confirmou ainda: abrir "Ver prévia" na linha e confirmar |
+| Upload confirmado ("Pendente") e contagens não aparecem | worker da fila parado; o job tenta 3 vezes com 60 s de intervalo |
 | `sem_match` alto | nosso número do arquivo não bate com `cobrancas.nosso_numero` daquela empresa — arquivo de outra conta/convênio ou cobrança emitida fora do sistema |
 | Cobrança paga no banco e aberta aqui | conferir se ela está no arquivo enviado; se estiver em `sem_match`, a cobrança não existe nesta empresa |
 
-Reprocessar = enviar o mesmo arquivo de novo pela tela. Não há comando de reprocessamento.
+Reprocessar = enviar o mesmo arquivo de novo pela tela e confirmar. Não há comando de reprocessamento.
 
 ---
 

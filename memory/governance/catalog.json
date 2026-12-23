@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1469,
-    "edges": 1999,
+    "nodes": 1472,
+    "edges": 2002,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 902,
+      "component": 905,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 911,
+      "hasComponent": 914,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -7024,6 +7024,20 @@
       "desc": ""
     },
     {
+      "id": "component:OficinaAuto/AgendaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AgendaController",
+      "desc": "aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
+    },
+    {
+      "id": "component:OficinaAuto/AprovacoesController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AprovacoesController",
+      "desc": "aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
+    },
+    {
       "id": "component:OficinaAuto/DataController",
       "type": "component",
       "module": "OficinaAuto",
@@ -7171,6 +7185,13 @@
       "desc": "adapta boleto → layout CNAB (ponte pro contrato do módulo)"
     },
     {
+      "id": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Cnab/CnabRetornoLeitura",
+      "desc": "regra de leitura do retorno, compartilhada entre a prévia da tela e o processador"
+    },
+    {
       "id": "component:PaymentGateway/Services/Cnab/Drivers/*",
       "type": "component",
       "module": "PaymentGateway",
@@ -7252,7 +7273,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Settings/PaymentGatewaysCnabRetornoController",
-      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + histórico processamento, Onda 4f.0)"
+      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + prévia + histórico, Onda 4f.0) e POST …/cnab-retorno/{upload}/confirmar (aplica o arquivo depois da prévia)"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysController",
@@ -21168,6 +21189,18 @@
     },
     {
       "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AgendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AprovacoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
       "to": "component:OficinaAuto/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -21435,6 +21468,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Cnab/CnabBoletoAdapter",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
       "type": "hasComponent",
       "source": "contains"
     },

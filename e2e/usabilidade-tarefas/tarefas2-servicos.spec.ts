@@ -111,6 +111,7 @@ test('T27 · Oficina · concluir a OS do caminhão, faturar e achar o título no
   });
 
   await m.passo('achar o título no Financeiro', async () => {
+    await m.clicar(folha.getByRole('button', { name: 'Ver a cobrança' }));
     const linha = await irAoTitulo(m, page, folha, cliente, 'OS');
     expect(await valorDaLinha(linha), 'o título na tela não vale 660,00').toBe(660);
   });
@@ -201,7 +202,7 @@ test('QA T27 · erro · OS sem cliente não conclui, nem pelo POST direto, e a t
   await entrar(page, '/oficina-auto/ordens-servico/board');
   const folha = await abrirNoQuadro(page, 'UXF2A27');
   await expect(folha.getByText('Cliente informado na OS').first()).toBeVisible({ timeout: 20_000 });
-  await expect(folha.getByRole('button', { name: /requisito pendente/i })).toBeDisabled();
+  await expect(folha.getByRole('button', { name: 'Concluir serviço' })).toBeDisabled();
   await expect(folha.getByRole('button', { name: /mesmo assim/i })).toHaveCount(0);
   expect(await chamar(page, 'POST', `/oficina-auto/service-orders/${os.id}/fsm/execute`, { ...ACAO, override: true })).toBe(422);
   expect(osOficina('UXF2A27').transaction_id).toBeNull();

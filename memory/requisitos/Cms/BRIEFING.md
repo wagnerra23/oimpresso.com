@@ -2,20 +2,20 @@
 id: requisitos-cms-briefing
 module: Cms
 status: parcial
-updated_at: "2026-05-17"
+updated_at: "2026-12-23"
 ---
 
 # BRIEFING — Modules/Cms
 
 > 1-pager executivo. Atualizado por PR (skill `brief-update` Tier B).
-> **Última atualização:** 2026-05-17 (Wave 26 polish 71 → ≥85: +14pp · D1 guard schema preservado + D2 Services/Repository contract expansão + D6 buildPagePayload helper confirmado).
+> **Última atualização:** 2026-05-17 (Wave 26 polish 71 → ≥85: +14pp · D1 guard schema preservado + D2 Services contract expansão + D6 buildPagePayload helper confirmado).
+
+> **2026-12-23:** o formulário de contato usa o `CmsLeadService`; `CmsPageService`, `CmsPageRepository` e quatro FormRequests saíram, porque nenhum código os chamava. O CRUD de páginas vive no `CmsPageController`.
 
 ### Wave 26 polish (2026-05-17) — saturation 71 → ≥85 (+14pp)
 
 - **D1 guard preservado:** test `cms_pages.business_id` AUSENTE permanece canônico (US-CMS-002 schema pendente IRREVOGÁVEL). Detecta drift positivo se alguém adicionar coluna sem migration explícita US-CMS-002 (sinaliza migração concluída).
 - **D2 Pest** novo `Tests/Feature/Wave26CmsSaturationTest.php` (~24 cenários):
-  - `CmsPageService::criar` return type `?CmsPage` (nullable fail-safe); `::remover` retorna bool; `::atualizar` 4 params + metas nullable (preservado Wave 23/25)
-  - `CmsPageRepository` resolvível DI + tem `baseQuery()` canon (ponto futuro injeção `business_id` US-CMS-002)
   - `CmsLeadService::capturar` faz log com PII redactada (D7.a LGPD via `piiRedactor->redactArray` + span `cms.lead.captured`)
   - `SiteContentService::getHomePayload` retorna 4 chaves canon (testimonials/page/faqs/statistics) + ≥4 métodos públicos canon
   - `CmsPage` accessor `feature_image_url` + `feature_image_arquivo` (Sprint 4 Arquivos backbone ADR 0123) + appends slug + HasArquivos trait
@@ -95,9 +95,7 @@ Suítes `markTestSkipped` até US-CMS-002/003 entregarem `business_id` — viram
 ## Wave 18 FULL SATURATION (2026-05-16)
 
 **D4 arquitetura** — extração SoC brutal (ADR 0094 §5):
-- `CmsPageService` (orquestração CRUD) ← extraído de `CmsPageController`
 - `CmsLeadService` (captura+notify leads) ← extraído de `CmsController@postContactForm`
-- `CmsPageRepository` (query layer isolando Eloquent) — ponto único pra `business_id` scope quando US-CMS-002 entregar
 - `SiteContentService` (preservado Wave 17 — home/blog/pricing público)
 
 Ratio Services/Controllers: 4/5 = 0.80 (era 1/5 = 0.20). D4.a satura 6/6.

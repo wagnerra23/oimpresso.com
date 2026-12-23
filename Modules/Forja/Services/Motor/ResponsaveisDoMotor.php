@@ -76,6 +76,7 @@ final class ResponsaveisDoMotor
         'cobrar_fornecedor_atraso'    => 'compras',
         'repor_estoque'               => 'compras',
         'lembrar_orcamento'           => 'comercial',
+        'cobrar_aprovacao_oficina'    => 'comercial',
         'reativar_cliente'            => 'comercial',
         'retomar_negocio'             => 'comercial',
         'responder_whatsapp'          => 'comercial',
