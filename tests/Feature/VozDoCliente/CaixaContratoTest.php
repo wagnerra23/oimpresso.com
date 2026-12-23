@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19, UC-VOZ-21, UC-VOZ-22, UC-VOZ-23, UC-VOZ-24, UC-VOZ-25 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -221,4 +221,139 @@ test('UC-VOZ-19 o topo diz há quanto tempo o pendente mais antigo espera, e só
 
     DB::table('voz_sinais')->where('business_id', $this->business->id)->update(['status' => 'closed']);
     expect(vozAbrir($this)->assertOk()->json('props.mais_antigo'))->toBeNull();
+});
+
+function vozNovo($teste, string $texto = 'o total mudou sozinho', ?int $biz = null, string $status = 'pending'): int
+{
+    vozSinal($biz ?? $teste->business->id, $texto, $status, 1);
+
+    return (int) DB::table('voz_sinais')->where('texto', $texto)->value('id');
+}
+
+function vozAgir($teste, int $id, string $acao, array $dados = [])
+{
+    return $teste->from('/voz-do-cliente')->post("/voz-do-cliente/{$id}/{$acao}", $dados);
+}
+
+/** Muda a situação do trabalho como a mesa, o quadro ou o MCP fazem: salvando a tarefa. */
+function vozTrabalho(string $tarefa, string $situacao, ?string $motivo = null): void
+{
+    $t = Modules\Jana\Entities\Mcp\McpTask::where('task_id', $tarefa)->firstOrFail();
+    if ($motivo !== null) {
+        $t->custom_fields = [Modules\Jana\Entities\Mcp\McpTask::REFUSAL_REASON_KEY => $motivo];
+    }
+    $t->status = $situacao;
+    $t->save();
+}
+
+test('UC-VOZ-21 aceitar cria o trabalho com o número do chamado: direto para o superadmin, em Aprovar para os outros', function (array $permissoes, string $situacao, bool $espera) {
+    vozEntrar($this, $permissoes);
+    $id = vozNovo($this);
+
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda'])->assertRedirect('/voz-do-cliente');
+
+    $tarefa = DB::table('mcp_tasks')->where('task_id', "CHAM-{$id}")->first();
+    expect($tarefa)->not->toBeNull();
+    expect($tarefa->status)->toBe($situacao);
+    expect($tarefa->title)->toBe('Corrigir o total da venda');
+    // [T0] a equipe vê o trabalho: nem o relato, nem quem relatou, nem a empresa vão junto.
+    $tudo = json_encode((array) $tarefa, JSON_UNESCAPED_UNICODE);
+    expect($tudo)->not->toContain('o total mudou sozinho');
+    expect($tudo)->not->toContain('Fulano');
+
+    $item = vozLista($this)->assertOk()->json('props.sinais.data.0');
+    expect($item['status'])->toBe('triaged');
+    expect($item['us'])->toBe("CHAM-{$id}");
+    expect($item['espera_aprovacao'])->toBe($espera);
+    expect($item['texto'])->toBe('o total mudou sozinho');
+    expect($item['historico'][0]['acao'])->toBe('aceito');
+
+    // Dois cliques não criam dois trabalhos.
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
+    expect(DB::table('mcp_tasks')->where('task_id', 'like', "CHAM-{$id}%")->count())->toBe(1);
+})->with([
+    'superadmin' => [['superadmin'], 'todo', false],
+    'quem só tria' => [['vozdocliente.triar'], 'pending_approval', true],
+]);
+
+test('UC-VOZ-22 recusado volta para a Entrada com o motivo, e aceito de novo ganha o número seguinte', function () {
+    vozEntrar($this, ['vozdocliente.triar']);
+    $id = vozNovo($this);
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
+
+    vozTrabalho("CHAM-{$id}", 'cancelled', 'esperar a tela nova');
+
+    $item = vozLista($this)->json('props.sinais.data.0');
+    expect($item['status'])->toBe('pending');
+    expect($item['us'])->toBeNull();
+    expect($item['historico'][0])->toMatchArray(['acao' => 'recusado', 'motivo' => 'esperar a tela nova']);
+
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
+    expect(DB::table('voz_sinais')->where('id', $id)->value('triado_para_us'))->toBe("CHAM-{$id}-2");
+
+    // O trabalho antigo já não manda no chamado.
+    vozTrabalho("CHAM-{$id}", 'todo');
+    expect(DB::table('voz_sinais')->where('id', $id)->value('triado_para_us'))->toBe("CHAM-{$id}-2");
+});
+
+test('UC-VOZ-23 trabalho concluído fecha o chamado, e retomado volta a andar', function () {
+    vozEntrar($this, ['superadmin']);
+    $id = vozNovo($this);
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
+
+    vozTrabalho("CHAM-{$id}", 'done');
+    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('closed');
+
+    vozTrabalho("CHAM-{$id}", 'review');
+    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('triaged');
+
+    // Tarefa CHAM criada por fora não mexe no chamado de mesmo número.
+    $outro = vozNovo($this, 'nunca aceito');
+    DB::table('mcp_tasks')->insert([
+        'task_id' => "CHAM-{$outro}", 'title' => 'criada por fora', 'module' => 'x', 'status' => 'todo',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    vozTrabalho("CHAM-{$outro}", 'done');
+    expect(DB::table('voz_sinais')->where('id', $outro)->value('status'))->toBe('pending');
+});
+
+test('UC-VOZ-24 fechar exige motivo, só vale na Entrada, e fechado reabre', function () {
+    vozEntrar($this, ['vozdocliente.triar']);
+    $id = vozNovo($this);
+
+    vozAgir($this, $id, 'fechar')->assertSessionHasErrors('motivo');
+    vozAgir($this, $id, 'fechar', ['motivo' => 'qualquer'])->assertSessionHasErrors('motivo');
+    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('pending');
+
+    vozAgir($this, $id, 'fechar', ['motivo' => 'duplicado'])->assertSessionHasNoErrors();
+    $item = vozLista($this)->json('props.sinais.data.0');
+    expect($item['status'])->toBe('closed');
+    expect($item['historico'][0])->toMatchArray(['acao' => 'fechado', 'motivo' => 'Duplicado']);
+
+    vozAgir($this, $id, 'reabrir');
+    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('pending');
+
+    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
+    vozAgir($this, $id, 'fechar', ['motivo' => 'resolvido']);
+    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('triaged');
+});
+
+test('UC-VOZ-25 ninguém age em chamado de outra empresa nem sem permissão', function () {
+    $outra = $this->seededSupportClientTenant();
+    $alheio = vozNovo($this, 'relato alheio', $outra->id);
+    $meu = vozNovo($this, 'relato meu');
+    $acoes = ['aceitar' => ['titulo' => 'Corrigir o total'], 'fechar' => ['motivo' => 'resolvido'], 'reabrir' => []];
+
+    vozEntrar($this, ['vozdocliente.triar']);
+    foreach ($acoes as $acao => $dados) {
+        vozAgir($this, $alheio, $acao, $dados)->assertNotFound();
+    }
+
+    vozEntrar($this, ['vozdocliente.reportar']);
+    foreach ($acoes as $acao => $dados) {
+        vozAgir($this, $meu, $acao, $dados)->assertForbidden();
+    }
+
+    expect(DB::table('voz_sinais')->whereIn('id', [$alheio, $meu])->pluck('status')->unique()->all())->toBe(['pending']);
+    expect(DB::table('mcp_tasks')->where('task_id', 'like', 'CHAM-%')->count())->toBe(0);
 });

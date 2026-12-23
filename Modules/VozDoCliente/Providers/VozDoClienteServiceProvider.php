@@ -2,8 +2,11 @@
 
 namespace Modules\VozDoCliente\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Console\Commands\HabilitarVozDoClienteCommand;
+use Modules\VozDoCliente\Listeners\AcompanharTarefaDoChamado;
 
 class VozDoClienteServiceProvider extends ServiceProvider
 {
@@ -14,6 +17,7 @@ class VozDoClienteServiceProvider extends ServiceProvider
         $this->registerViews();
         $this->registerCommands();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        Event::listen('eloquent.updated: ' . McpTask::class, AcompanharTarefaDoChamado::class);
     }
 
     protected function registerCommands(): void

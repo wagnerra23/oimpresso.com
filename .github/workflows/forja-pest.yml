@@ -208,6 +208,8 @@ jobs:
         # 2026-10-09 — ForjaProjectsAcessoTest.php (playbook Forja thread 13, D10/D11): sem
         # jana.mcp.usage.all → 403 em /ads/admin/projects*. Entra pelo MESMO desvio
         # FAILING-FIRST. Tenant 98, DatabaseTransactions.
+        # 2026-12-22 — ForjaPlataformaDonoDeEmpresaTest.php (auditoria Forja): o dono de empresa
+        # (Admin#98) toma 403 em ferramentas, concessão de acesso e Gantt. Tenant 98 × 99.
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
@@ -229,6 +231,7 @@ jobs:
             Modules/Forja/Tests/Feature/ForjaGapsScorecardTasksAutorTest.php \
             Modules/Forja/Tests/Feature/ForjaInstaladaChaveLegadaTest.php \
             Modules/Forja/Tests/Feature/ForjaMcpHandoffsInlineTest.php \
+            Modules/Forja/Tests/Feature/ForjaPlataformaDonoDeEmpresaTest.php \
             Modules/Forja/Tests/Feature/ForjaProjectsAcessoTest.php \
             Modules/Forja/Tests/Feature/ForjaRoutesSmokeTest.php \
             Modules/Forja/Tests/Feature/ForjaSidebarEntradaContratoTest.php \

@@ -69,7 +69,13 @@ on:
       - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
+      - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
+      - 'resources/js/Pages/VozDoCliente/_components/**'
+      - 'resources/js/Lib/abas-chamados.ts'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
       - 'tests/js/setup.ts'
       # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
       - 'resources/js/Lib/dados-da-tela.ts'
@@ -106,7 +112,13 @@ on:
       - 'resources/js/Layouts/AppShellV2.tsx'
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
+      - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
+      - 'resources/js/Pages/VozDoCliente/_components/**'
+      - 'resources/js/Lib/abas-chamados.ts'
+      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-um-topo-so.test.tsx'
       - 'tests/js/setup.ts'
       # UC-SHELL-13: telas cujo título ou trilha depende do dado aberto.
       - 'resources/js/Lib/dados-da-tela.ts'
@@ -171,6 +183,8 @@ jobs:
             tests/js/shell-navegacao.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
+            tests/js/shell-reclamar-ou-sugerir.test.tsx \
+            tests/js/forja-um-topo-so.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml
