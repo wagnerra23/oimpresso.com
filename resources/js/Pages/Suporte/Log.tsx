@@ -12,6 +12,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowLeft, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline } from '@/Components/layout';
@@ -94,6 +95,7 @@ export default function Log({ logs }: Props) {
         <div data-contract="cabecalho">
           <PageHeader
             title="Log de acessos de suporte"
+            below={<SuperadminTabs />}
             subtitle="support_access_logs · append-only — não existe caminho de escrita nem de correção"
           />
         </div>

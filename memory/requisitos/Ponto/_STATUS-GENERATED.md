@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 14 |
 | Telas (.tsx) | 26 |
 | Telas com `casos.md` | 26 |
-| UC declarados | 177 |
-| UC com teste que os cita | 176 |
+| UC declarados | 179 |
+| UC com teste que os cita | 178 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -80,6 +80,7 @@ authority: generated
 | UC-COLEDT-01 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
 | UC-COLEDT-02 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
 | UC-COLEDT-03 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
+| UC-COLEDT-04 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
 | UC-COLIDX-01 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-02 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-03 | Colaboradores/Index | 🧪 aguarda veredito da lane |
@@ -143,6 +144,7 @@ authority: generated
 | UC-INTCRE-03 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-04 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTCRE-05 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
+| UC-INTCRE-06 | Intercorrencias/Create | 🧪 aguarda veredito da lane |
 | UC-INTEDT-01 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-02 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |
 | UC-INTEDT-03 | Intercorrencias/Edit | 🧪 aguarda veredito da lane |

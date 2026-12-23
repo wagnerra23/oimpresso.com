@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Connector\Services\WebhookSaida;
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Entities\WebhookEntrega;
 use Modules\Connector\Jobs\EnviarWebhookSaidaJob;
+use Throwable;
 
 /**
  * Cria uma entrega por destino da empresa que assina o evento e põe o envio na fila
@@ -19,6 +23,22 @@ use Modules\Connector\Jobs\EnviarWebhookSaidaJob;
  */
 class DisparadorWebhookSaida
 {
+    /**
+     * O `exists()` de disparar() evita o caso comum; quem garante "uma vez" é o índice único. Outra
+     * gravação simultânea que chegou antes já criou a entrega, então aqui não há o que fazer.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function criar(array $dados): ?WebhookEntrega
+    {
+        try {
+            // SUPERADMIN: fila/CLI sem sessão — business_id vai explícito nos dados.
+            return WebhookEntrega::withoutGlobalScopes()->create($dados);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return null;
+        }
+    }
+
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
@@ -53,13 +73,13 @@ class DisparadorWebhookSaida
             }
 
             $uuid = (string) Str::uuid();
-            // SUPERADMIN: fila/CLI sem sessão, o escopo global não filtra — business_id vai explícito no where.
-            $entrega = WebhookEntrega::withoutGlobalScopes()->create([
+            $entrega = $this->criar([
                 'business_id' => $businessId,
                 'destino_id' => $destino->id,
                 'entrega_uuid' => $uuid,
                 'evento' => $evento,
                 'recurso_id' => $recursoId,
+                'chave_unica' => $umaVezPorRecurso && $recursoId !== null ? $evento.':'.$recursoId : null,
                 'payload' => [
                     'id' => $uuid,
                     'evento' => $evento,
@@ -68,11 +88,39 @@ class DisparadorWebhookSaida
                 ],
                 'status' => WebhookEntrega::PENDENTE,
             ]);
+            if ($entrega === null) {
+                continue;
+            }
 
-            EnviarWebhookSaidaJob::dispatch($businessId, (int) $entrega->id)->afterCommit();
+            $this->enfileirarDepoisDoCommit($entrega);
             $criadas++;
         }
 
         return $criadas;
+    }
+
+    /**
+     * Enfileira só depois do commit da venda. O callback roda DENTRO do commit, fora do try/catch
+     * do listener: se a fila falhar aqui, a venda já foi gravada e não pode receber erro. A entrega
+     * fica `falhou`, com o motivo, em vez de `pendente` sem ninguém para enviar.
+     */
+    private function enfileirarDepoisDoCommit(WebhookEntrega $entrega): void
+    {
+        DB::afterCommit(function () use ($entrega) {
+            try {
+                Queue::connection(EnviarWebhookSaidaJob::CONEXAO)
+                    ->push(new EnviarWebhookSaidaJob((int) $entrega->business_id, (int) $entrega->id));
+            } catch (Throwable $e) {
+                Log::error('webhook de saída: entrega não entrou na fila', [
+                    'business_id' => (int) $entrega->business_id,
+                    'entrega_id' => (int) $entrega->id,
+                    'erro' => class_basename($e),
+                ]);
+                rescue(fn () => $entrega->update([
+                    'status' => WebhookEntrega::FALHOU,
+                    'ultimo_erro' => 'não entrou na fila: '.class_basename($e),
+                ]));
+            }
+        });
     }
 }

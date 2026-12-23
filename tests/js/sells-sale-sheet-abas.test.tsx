@@ -157,7 +157,7 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
     montar();
     const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
     const rotulos = within(abas).getAllByRole('tab').map((t) => t.textContent);
-    expect(rotulos).toEqual(['Itens2', 'Fiscal', 'Pagamento', 'Timeline', '✦ IA']);
+    expect(rotulos).toEqual(['Itens2', 'Fiscal', 'Pagamento', 'Histórico', '✦ IA']);
     expect(screen.getByText('Banner lona')).toBeTruthy();
     expect(screen.getByText('Adesivo')).toBeTruthy();
 
@@ -172,10 +172,10 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
     expect(within(painel).queryByText('Banner lona')).toBeNull();
   });
 
-  it('UC-SIDX-17 Timeline: linha do tempo do protótipo, do evento mais antigo pro mais novo', async () => {
+  it('UC-SIDX-17 Histórico: linha do tempo do protótipo, do evento mais antigo pro mais novo', async () => {
     montar();
     const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
-    fireEvent.click(within(abas).getByRole('tab', { name: 'Timeline' }));
+    fireEvent.click(within(abas).getByRole('tab', { name: 'Histórico' }));
     expect(await screen.findByText('Linha do tempo')).toBeTruthy();
     const titulos = within(screen.getByRole('tabpanel'))
       .getAllByText(/Venda registrada|Pagamento recebido/)
