@@ -6,7 +6,7 @@
 //         AppShell legado removido em 2026-05-04 (ver git log).
 
 import { Head, router, usePage } from '@inertiajs/react';
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -286,6 +286,16 @@ export default function AppShellV2({
     if (!aoLado) return undefined;
     return router.on('success', () => avisarQueAtualizou());
   }, [aoLado]);
+  // Quem rola é o `.main-body`, não a janela: com o shell montado entre telas, a rolagem da tela
+  // anterior ficaria na nova. Só ao trocar de TELA — filtro, aba e paginação da mesma tela mantêm a
+  // posição. É layout effect para rodar antes do `useEffect` da tela que rola até um item em foco.
+  const mainBodyRef = useRef<HTMLElement>(null);
+  const telaAnterior = useRef(page.component);
+  useLayoutEffect(() => {
+    if (telaAnterior.current === page.component) return;
+    telaAnterior.current = page.component;
+    if (mainBodyRef.current) mainBodyRef.current.scrollTop = 0;
+  }, [page.component]);
   // [W] 2026-12-22: as telas do "Super Admin" e os itens de admin (Módulos, Backup, CMS...)
   // são itens do grupo PLATAFORMA. Os que sobram (sem o item "Super Admin" no menu) seguem
   // pra cascata do avatar — ver abrirSuperadmin.
@@ -800,7 +810,7 @@ export default function AppShellV2({
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
 
-          <main className="main-body">
+          <main className="main-body" ref={mainBodyRef}>
             {espaco && (
               <div className="px-4 pt-3 pl-14 md:pl-4" data-contract="barra-busca-pessoas">
                 <BotaoBuscaPessoas onAbrir={() => setBuscaOpen(true)} />

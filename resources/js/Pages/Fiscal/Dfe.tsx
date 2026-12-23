@@ -12,7 +12,7 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { CheckCircle2, FileSearch, Info, ShieldAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
@@ -237,7 +237,7 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
   };
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · DF-e" />
 
       <FxShell
@@ -773,6 +773,9 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
           </div>
         </div>
       )}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Dfe.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
