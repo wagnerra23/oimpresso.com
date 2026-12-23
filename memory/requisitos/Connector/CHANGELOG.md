@@ -4,6 +4,7 @@
 
 ## 2026-12-23 — Testes com token de verdade
 
+- Isolamento entre empresas provado pela API, com token real de 98 e de 99: 20 leituras de lista e por id, mais `business-details`. O `MultiTenantIsolationTest` volta para a lane, reescrito. Chamada sem token passa a exigir 401 exato, e o `connector:health` é conferido nos dois resultados (0 e 1).
 - Os 3 casos do contrato do desktop que exigem token válido voltam para a lane. `Tests\Support\TokenPassport` emite token real da empresa pedida. O 401 antigo vinha da fixture: client pessoal com segredo, sem dono e com o mesmo id do usuário.
 
 ## 2026-12-22 — Contratos de teste
