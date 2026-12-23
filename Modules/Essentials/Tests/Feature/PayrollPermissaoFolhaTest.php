@@ -100,25 +100,27 @@ function folhaGrupo(int $bizId, User $colaborador, User $autor): array
 }
 
 /**
- * Cada ação da folha: [permissão exigida, função que faz a requisição].
+ * Cada ação da folha: [permissão(ões) exigida(s), função que faz a requisição].
+ * Desde o PR 0.3, ver salário de outros (create, edição de grupo, pagamento) também pede
+ * `view_all_payroll`.
  *
- * @return array<string, array{0:string,1:Closure}>
+ * @return array<string, array{0:string|list<string>,1:Closure}>
  */
 function folhaAcoes(): array
 {
     return [
-        'create' => ['essentials.create_payroll', fn ($t, $f) => $t->get('/hrm/payroll/create?month_year=01/2026&employee_ids[]='.$t->colaborador->id)],
+        'create' => [['essentials.create_payroll', 'essentials.view_all_payroll'], fn ($t, $f) => $t->get('/hrm/payroll/create?month_year=01/2026&employee_ids[]='.$t->colaborador->id)],
         'store' => ['essentials.create_payroll', fn ($t, $f) => $t->post('/hrm/payroll', ['transaction_date' => '2026-01-01', 'payrolls' => []])],
         'edit' => ['essentials.update_payroll', fn ($t, $f) => $t->get('/hrm/payroll/'.$f['tx'].'/edit')],
         'update' => ['essentials.update_payroll', fn ($t, $f) => $t->put('/hrm/payroll/'.$f['tx'], [])],
         'destroy' => ['essentials.delete_payroll', fn ($t, $f) => $t->deleteJson('/hrm/payroll/'.$f['grupo'], [], ['X-Requested-With' => 'XMLHttpRequest'])],
         'payrollGroupDatatable' => ['essentials.view_all_payroll', fn ($t, $f) => $t->getJson('/hrm/payroll-group-datatable', ['X-Requested-With' => 'XMLHttpRequest'])],
         'viewPayrollGroup' => ['essentials.view_all_payroll', fn ($t, $f) => $t->get('/hrm/view/'.$f['grupo'].'/payroll-group')],
-        'getEditPayrollGroup' => ['essentials.update_payroll', fn ($t, $f) => $t->get('/hrm/edit/'.$f['grupo'].'/payroll-group')],
+        'getEditPayrollGroup' => [['essentials.update_payroll', 'essentials.view_all_payroll'], fn ($t, $f) => $t->get('/hrm/edit/'.$f['grupo'].'/payroll-group')],
         'getUpdatePayrollGroup' => ['essentials.update_payroll', fn ($t, $f) => $t->post('/hrm/update-payroll-group', [
             'payroll_group_id' => $f['grupo'], 'payroll_group_name' => 'Grupo P01 editado', 'payroll_group_status' => 'draft', 'payrolls' => [],
         ])],
-        'addPayment' => ['essentials.create_payroll', fn ($t, $f) => $t->get('/hrm/payroll-group/'.$f['grupo'].'/add-payment')],
+        'addPayment' => [['essentials.create_payroll', 'essentials.view_all_payroll'], fn ($t, $f) => $t->get('/hrm/payroll-group/'.$f['grupo'].'/add-payment')],
         'postAddPayment' => ['essentials.create_payroll', fn ($t, $f) => $t->post('/hrm/post-payment-payroll-group', ['payroll_group_id' => $f['grupo'], 'payments' => []])],
     ];
 }
@@ -141,7 +143,7 @@ it('sem a permissão da ação, a empresa assinante recebe 403', function (strin
 
 it('com a permissão da ação, passa do guard', function (string $acao) {
     [$permissao, $requisicao] = folhaAcoes()[$acao];
-    $user = $this->usuarioComPermissoes([$permissao], $this->tenant);
+    $user = $this->usuarioComPermissoes((array) $permissao, $this->tenant);
     $fixture = folhaGrupo($this->tenant->id, $this->colaborador, $user);
 
     $this->actingAs($user);
@@ -154,7 +156,7 @@ it('com a permissão da ação, passa do guard', function (string $acao) {
 it('sem o pacote essentials_module, nem a permissão abre a folha', function (string $acao) {
     [$permissao, $requisicao] = folhaAcoes()[$acao];
     folhaPacote(false);
-    $user = $this->usuarioComPermissoes([$permissao], $this->tenant);
+    $user = $this->usuarioComPermissoes((array) $permissao, $this->tenant);
     $fixture = folhaGrupo($this->tenant->id, $this->colaborador, $user);
 
     $this->actingAs($user);

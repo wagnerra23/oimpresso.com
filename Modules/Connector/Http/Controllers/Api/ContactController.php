@@ -728,6 +728,7 @@ class ContactController extends ApiController
     {
         try {
             DB::beginTransaction();
+            $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
 
             $payment = $this->transactionUtil->payContact($request, false);
 

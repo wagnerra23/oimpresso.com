@@ -101,6 +101,9 @@ Cada recibo prova a varredura da sua edição; nenhum congela contagens.
 - Vínculo de outra empresa recusado também no Editar, no cadastro rápido, no kit e ao pôr local em vários produtos (UC-PCAD-35, UC-PEDIT-38 e UC-PIDX-59, 2026-12-22).
 - Preço negativo, sub-SKU repetido e valor que o banco cortaria recusados no Novo, no Editar e no cadastro rápido (UC-PCAD-36 e UC-PEDIT-39, 2026-12-22).
 - Vínculo de outra empresa e preço negativo recusados também na edição em massa, e unidade de item de kit de outra empresa recusada no Novo e no Editar (UC-PBULK-07, UC-PBULK-08, UC-PCAD-35 e UC-PEDIT-38, 2026-12-22).
+- Modelo de variação de outra empresa recusado ao acrescentar variação no Editar (UC-PEDIT-38, 2026-12-22).
+- Na tela React da edição em massa, só o preço mexido muda; salvar sem mexer não aumenta mais a venda (UC-PBULK-09, 2026-12-22). A tela aberta hoje ainda é a Blade.
+- Na edição em massa Blade, salvar sem mexer mantém as quatro casas do preço e não cria preço zero em tabela sem preço (UC-PBULK-10 e UC-PBULK-11, 2026-12-22).
 
 ### Backlog contratual
 

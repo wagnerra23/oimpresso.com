@@ -482,3 +482,5 @@ R$ 131,25
 # inventados do fixture, não valor de cliente (ADR 0407).
 getByText('R$ 1.234,50 a R$ 1.300,00')
 getByText('R$ 10,00')
+# Produto (UC-PCAD-39): vetor fictício de formato "R$ na frente" no contrato do cadastro, tenant 98
+R$ 2.500,80
