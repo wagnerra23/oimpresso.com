@@ -20,16 +20,27 @@ class StoreKnowledgeBaseRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    /**
+     * Empresa da sessão, com a mesma origem do `KnowledgeBaseController::currentBusinessId`.
+     * Sem sessão vira 0 e nada passa (falha fechada).
+     */
+    public function businessId(): int
+    {
+        return (int) (session('business.id') ?: session('user.business_id'));
+    }
+
     public function rules(): array
     {
         return [
             'title'      => ['required', 'string', 'max:255'],
             'content'    => ['nullable', 'string'],
             'kb_type'    => ['nullable', Rule::in(['knowledge_base', 'section', 'article'])],
-            'parent_id'  => ['nullable', 'integer', 'exists:essentials_kb,id'],
+            // Lote 2.1 (auditoria 2026-12-22, D3): pai e usuários só da empresa da sessão.
+            // Antes bastava o id existir em QUALQUER empresa.
+            'parent_id'  => ['nullable', 'integer', Rule::exists('essentials_kb', 'id')->where('business_id', $this->businessId())],
             'share_with' => ['nullable', Rule::in(['public', 'only_with'])],
             'user_ids'   => ['nullable', 'array'],
-            'user_ids.*' => ['integer', 'exists:users,id'],
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $this->businessId())],
         ];
     }
 
