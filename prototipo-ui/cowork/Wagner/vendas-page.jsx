@@ -1798,7 +1798,7 @@ function VendaDetailDrawer({ venda, onClose, onEdit }) {
           { k: "itens", l: "Itens", ct: v.itemsList?.length || 0 },
           { k: "fiscal", l: "Fiscal", ct: (hasNFe ? 1 : 0) + (hasNFSe ? 1 : 0) },
           { k: "pagamento", l: "Pagamento", ct: null },
-          { k: "timeline", l: "Timeline", ct: null },
+          { k: "timeline", l: "Histórico", ct: null },
           { k: "ia", l: "✦ IA", ct: null, ai: true }].
           map((t) => ({
             key: t.k,
@@ -2060,8 +2060,8 @@ function VendaDetailDrawer({ venda, onClose, onEdit }) {
           }
           {window.PgEmitirCobranca && <window.PgEmitirCobranca venda={v} />}
           {window.VdTranscriptPDF &&
-          <button className="os-btn ghost" onClick={() => setTranscriptOpen(true)} title="Transcript completo (PDF jurídico)">
-              <I.archive size={11} />Transcript
+          <button className="os-btn ghost" onClick={() => setTranscriptOpen(true)} title="Resumo da venda em A4, para imprimir">
+              <I.archive size={11} />Resumo
             </button>
           }
           {window.VdPresentationMode &&

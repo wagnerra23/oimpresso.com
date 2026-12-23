@@ -4,7 +4,7 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
 

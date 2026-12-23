@@ -214,6 +214,18 @@ class DataController extends Controller
             return;
         }
 
+        // Conectar meu Claude (US-COPI-155): configuração da empresa, por isso fica em SISTEMA e
+        // não nas abas da Jana. Mesma pergunta que a tela faz: quem não abre não vê.
+        if (ConectarClaudeController::podeVer()) {
+            Menu::modify('admin-sidebar-menu', function ($menu) {
+                $menu->url(url('/ia/conectar-claude'), 'Conectar meu Claude', [
+                    'icon'   => 'fa fas fa-plug',
+                    'active' => request()->segment(2) === 'conectar-claude',
+                    'group'  => 'sistema',
+                ]);
+            });
+        }
+
         $background_color = config('app.env') == 'demo' ? '#a8d8ea' : '';
         $segmento_ativo = request()->segment(1) == 'jana';
 
