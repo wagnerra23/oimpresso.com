@@ -40,6 +40,7 @@ module: PaymentGateway
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
 - [CnabBoletoAdapter.php](../../../Modules/PaymentGateway/Services/Cnab/CnabBoletoAdapter.php)
+- [CnabRetornoLeitura.php](../../../Modules/PaymentGateway/Services/Cnab/CnabRetornoLeitura.php)
 - [AilosCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/AilosCnabDriver.php)
 - [BBCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/BBCnabDriver.php)
 - [BanrisulCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/BanrisulCnabDriver.php)
