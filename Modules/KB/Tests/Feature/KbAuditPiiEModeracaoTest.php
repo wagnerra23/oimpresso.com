@@ -105,6 +105,8 @@ it('a linha que auditAsk grava em mcp_audit_log não tem o dado pessoal', functi
 
 function kbModComentarioDe(int $autorId): int
 {
+    kbActAsUser(bizId: 98, userId: $autorId); // o autor precisa existir (FK para users)
+
     $nodeId = DB::table('kb_nodes')->insertGetId([
         'business_id' => 98, 'type' => 'article', 'slug' => 'moderacao-'.$autorId,
         'title' => 'Moderação', 'is_editable' => true,

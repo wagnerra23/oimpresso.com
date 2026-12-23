@@ -125,7 +125,8 @@ it('derives supersedes edges from frontmatter metadata', function () {
     $newAdrId = kbCreateMcpDoc(1, 'adr', [
         'slug' => '0131-tiering-memoria',
         'title' => 'ADR 0131',
-        'metadata' => ['supersedes' => ['0061-conhecimento-canonico']],
+        // coluna tipada, preenchida pelo IndexarMemoryGitParaDb a partir do frontmatter
+        'supersedes' => json_encode(['0061-conhecimento-canonico']),
     ]);
 
     $jobClass = guessKbBridgeJobClass();

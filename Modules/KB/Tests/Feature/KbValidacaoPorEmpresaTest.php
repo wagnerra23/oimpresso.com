@@ -87,7 +87,7 @@ it('recusa nó de correção de outra empresa na árvore de decisão, e aceita o
 
     $this->postJson('/kb/decision-trees', [
         'title' => 'Árvore própria',
-        'steps' => [['question' => 'Liga?', 'yes_fix_node_id' => $no98]],
+        'steps' => [['question' => 'Liga?', 'yes_fix' => 'Siga o manual.', 'yes_fix_node_id' => $no98, 'no_fix' => 'Ligue na tomada.']],
     ])->assertCreated();
 });
 
@@ -119,9 +119,9 @@ it('título repetido sem slug dá 422 (o slug derivado também é único por emp
     $this->postJson('/kb/paths', ['title' => 'Rotina do balcão'])
         ->assertStatus(422)->assertJsonValidationErrors('slug');
 
-    $this->postJson('/kb/decision-trees', ['title' => 'Plotter não liga', 'steps' => [['question' => 'Liga?']]])
+    $this->postJson('/kb/decision-trees', ['title' => 'Plotter não liga', 'steps' => [['question' => 'Liga?', 'yes_fix' => 'Pronto.', 'no_fix' => 'Ligue na tomada.']]])
         ->assertCreated();
-    $this->postJson('/kb/decision-trees', ['title' => 'Plotter não liga', 'steps' => [['question' => 'Liga?']]])
+    $this->postJson('/kb/decision-trees', ['title' => 'Plotter não liga', 'steps' => [['question' => 'Liga?', 'yes_fix' => 'Pronto.', 'no_fix' => 'Ligue na tomada.']]])
         ->assertStatus(422)->assertJsonValidationErrors('slug');
 });
 

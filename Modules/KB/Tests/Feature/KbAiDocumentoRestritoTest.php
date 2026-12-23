@@ -126,7 +126,13 @@ it('POST /kb/ai/summarize devolve 404 e nao vaza o resumo de documento restrito'
     $no = kbL0NoRestrito('kbl0-http-sum', "# X\n\nSEGREDO-HTTP-SUM\n", ['admin_only' => 1]);
     kbL0ResumoEmCache($no['slug']);
 
-    kbActAsUser(bizId: 98, userId: 980204, permissions: ['jana.mcp.memory.manage', 'kb.ai.ask']);
+    // Papel de Admin da empresa: o middleware `can:kb.ai.ask|jana.mcp.memory.manage` do controller
+    // não trata a barra como "ou" e responde 403 a quem só tem a permissão (achado em aberto). O
+    // Admin da empresa passa pela porta e NÃO é superadmin: o documento restrito segue escondido.
+    $admin = kbActAsUser(bizId: 98, userId: 980204);
+    $admin->assignRole(\Spatie\Permission\Models\Role::firstOrCreate(
+        ['name' => 'Admin#98', 'guard_name' => 'web', 'business_id' => 98]
+    ));
 
     $resp = $this->postJson("/kb/ai/summarize/{$no['slug']}");
 

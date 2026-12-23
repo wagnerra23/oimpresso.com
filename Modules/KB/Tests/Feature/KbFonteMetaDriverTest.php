@@ -128,6 +128,8 @@ it('driver=php fora da allowlist e recusado', function () {
 
 it('driver=http: http:// recusado em producao, https:// aceito', function () {
     app()->detectEnvironment(fn () => 'live');
+    // Fora do ambiente de teste o CSRF passa a valer e respondia 419 antes da regra medida aqui.
+    $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
 
     $http = $this->patchJson("/ia/metas/{$this->meta->id}/fonte", [
         'driver' => 'http', 'config_json' => ['url' => 'http://exemplo.test/numero'], 'cadencia' => 'diaria',

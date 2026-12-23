@@ -147,8 +147,9 @@ jobs:
         # (git_sha sintético, Helpers.php) + assert escopado ao doc do próprio teste no
         # CrossTenant. Medido nesse dia: 21 dos 40 arquivos do módulo não rodavam em lane
         # nenhuma (test-lane-coverage --modulo KB), entre eles os 12 Unit e o KbGraphContrato
-        # (UC-KBG-01..03 creditados sem execução). Agora a lane roda os 40 menos os 2
-        # sqlite-only da lane compartilhada (KbCodeScan, KbCodeGraph) — KbDriftPersistence e
+        # (UC-KBG-01..03 creditados sem execução). Agora a lane roda os 40 menos 3:
+        # os 2 sqlite-only da lane compartilhada (KbCodeScan, KbCodeGraph) e o KbEdgeAutoDeriver, que
+        # chama deriveForNode() e deriveRelatedByTag(), métodos que nunca existiram — KbDriftPersistence e
         # LgpdCompliance rodam nas duas (o LGPD deixou de pular fora do sqlite no PR 2.3).
         # O texto do BLOQUEIO fica como registro histórico.
         #
@@ -296,7 +297,6 @@ jobs:
             Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php \
             Modules/KB/Tests/Unit/KbBridgeFromMcpJobTest.php \
             Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php \
-            Modules/KB/Tests/Unit/KbEdgeAutoDeriverTest.php \
             Modules/KB/Tests/Unit/KbEdgeTest.php \
             Modules/KB/Tests/Unit/KbHealthCommandTest.php \
             Modules/KB/Tests/Unit/KbNodeTest.php \
