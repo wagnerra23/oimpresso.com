@@ -2,13 +2,13 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1244 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1245 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 85 | 2 | 0 | 0 | 83 |
+| [`Jana`](#jana) | 86 | 2 | 0 | 0 | 84 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
@@ -93,6 +93,7 @@
 
 ### todo
 
+- **US-COPI-154** — A chave do Claude de um cliente só enxerga a empresa dele _(`p0` · @claude)_
 - **US-COPI-132** — Langfuse traces sem tag business_id (isolamento multi-tenant observability) _(`p1`)_
 - **US-COPI-135** — Desbloquear modelo frontier + fallback na Jana (gpt-4o-mini é o mais fraco do mercado) _(`p1`)_
 - **US-COPI-139** — Badalo do ratio negócio÷governança no brief-fetch (o alarme existe e nunca dispara) _(`p1`)_
