@@ -133,8 +133,9 @@ it('UPDATE e DELETE direto em ponto_marcacoes são recusados pelo banco e a marc
 });
 
 it('nenhum teste do Ponto derruba os triggers de imutabilidade de ponto_marcacoes', function () {
-    // Casa CÓDIGO (`unprepared('DROP TRIGGER … trg_ponto_marcacoes…`), não comentário: os dois
-    // arquivos que faziam isso guardam, em comentário, a explicação de por que pararam.
+    // Casa CÓDIGO (a chamada `unprepared` com o DROP do trigger dentro), não comentário: os dois
+    // arquivos que faziam isso guardam, em comentário, a explicação de por que pararam. O exemplo
+    // não fica escrito por extenso aqui, senão a varredura acusa este próprio arquivo.
     $padrao = '/unprepared\(\s*([\'"]|<<<)[^;]*DROP\s+TRIGGER[^;]*trg_ponto_marcacoes/is';
     $achados = [];
     foreach (glob(base_path('Modules/Ponto/Tests/**/*.php')) ?: [] as $f) {

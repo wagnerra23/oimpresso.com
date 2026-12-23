@@ -73,6 +73,9 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->tag([
             \Modules\Ponto\Services\Motor\PontoComDivergenciaSinal::class,
             \Modules\Ponto\Services\Motor\FeriasVencendoSinal::class,
+            // Pedidos esperando o gestor: o cartão só avisa, a decisão é em /ponto/aprovacoes.
+            \Modules\Ponto\Services\Motor\IntercorrenciaPendenteSinal::class,
+            \Modules\Ponto\Services\Motor\MarcacaoForaDoLocalSinal::class,
         ], \App\Contracts\Motor\SinaisDoModulo::TAG);
 
         if ($this->app->runningInConsole()) {

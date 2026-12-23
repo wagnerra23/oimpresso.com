@@ -27,7 +27,5 @@
         "activity_log_note": "Entities CmsPage, CmsPageMeta, CmsSiteDetail usam Spatie LogsActivity. Lead capturado via CmsLeadService passa por PiiRedactor antes do Log::info.",
         "audit_strategy": "spatie_activitylog + PiiRedactor canônico (Modules/Jana)",
         "wave_compliance": "Wave 17 governance v3 — D7 LGPD + Wave 18 saturação D4 (2026-05-16)"
-    },
-    "retention_days": 730,
-    "retention_config": "Modules/Cms/Config/retention.php"
+    }
 }

@@ -58,7 +58,7 @@ class AfdParserService
     /** @var string|null Hash do último tipo 7 (671) lido — base do encadeamento SHA-256. */
     private $hashAnterior7 = null;
 
-    /** @var array<string,int>|null Contadores declarados no trailer (tipo => qtd); null = sem trailer. */
+    /** @var array<int, int>|null Contadores declarados no trailer (tipo => qtd); null = sem trailer. */
     private $trailerDeclarado = null;
 
     /** @var bool O arquivo trouxe cabeçalho (tipo 1)? Sem ele é exportação parcial, sem trailer. */
