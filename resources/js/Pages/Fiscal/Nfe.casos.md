@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 > **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
