@@ -1,9 +1,9 @@
 {
   "_nota": "Contrato de Tela (ADR 0286) do Catálogo QR. No vivo a entry é GHOST do hub Vendas (ADR 0180) e o DataController do ProductCatalogue é NO-OP.",
   "tela": "ProductCatalogue/CatalogueQr",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/catalogo-qr-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/catalogo-qr-page.jsx",
   "alvo": [
-    "resources/js/Pages/ProductCatalogue/CatalogueQr.tsx (hoje Modules/ProductCatalogue/Resources/views/catalogue/generate_qr.blade.php)"
+    "resources/js/Pages/ProductCatalogue/CatalogueQr.tsx"
   ],
   "secoes": [
     {

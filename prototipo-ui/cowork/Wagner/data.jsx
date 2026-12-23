@@ -211,6 +211,7 @@ const MENU = [
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },
       { id: "cmp-entrada-xml", icon: "upload", label: "Entrada por XML" },
+      { id: "cmp-nova",        icon: "plus",   label: "Nova compra" },
       { id: "cmp-cards-novos", icon: "plus",   label: "Nova compra · cards novos" },
     ]},
     { id: "estoque", icon: "refresh", label: "Movimentações", ghosts: [
@@ -268,7 +269,7 @@ const MENU = [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
     // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
+    { id: "voz",         icon: "chat",  label: "Chamados" },
     // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },

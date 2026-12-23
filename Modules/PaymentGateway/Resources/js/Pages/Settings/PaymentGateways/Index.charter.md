@@ -41,7 +41,7 @@ Wagner gerencia credenciais dos 5 drivers (Inter + C6 + Asaas + BCB Pix + PesaPa
   - Credenciais (campos dinâmicos por driver: Inter mTLS + cert / C6 mTLS client_id+secret + cert/key + chave Pix EVP opcional / Cora client_id + certificado e chave (mTLS, sem secret) / Sicredi API x-api-key + código de acesso + cooperativa/posto/beneficiário (sem certificado) / Asaas api_key / BCB CNPJ+mTLS + senha / PesaPal deprecated alert)
   - Webhook (URL pública + HMAC secret + eventos 24h)
   - Health (últ check + latência + histórico 7d sparkline + botão "Rodar agora")
-- **SheetNovoGateway wizard 3 steps**: Driver → Credenciais → Vínculo (FK account)
+- **SheetNovoGateway wizard 3 steps**: Banco → Credenciais → Conta (que recebe)
 - **ConfirmToggleModal (Trust L3)**: ao desativar, mostra N cobranças em aberto afetadas + log audit; ao ativar, info imediato
 - **Health check on-demand**: botão "Rodar agora" + "Testar todos"
 - **CheatSheet** overlay `?` — atalhos teclado (N nova, J/K nav, Enter abre)
@@ -153,3 +153,4 @@ existe no protótipo e na tela; o que diverge está no `_nota_recorte` do contra
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-19 | Wagner [W] + Claude Code [CL] | F3 PaymentGateway UI Tela 2 entregue — Settings de credenciais 5 drivers com drawer 4 tabs + sheet wizard 3 steps + Trust L3 confirm toggle + health check on-demand. Cowork F1.5 score 93/100. |
+| 2026-12-22 | [W+C] | Gavetas e janelas passam aos componentes do DS: seguem o tema, cabem no celular e fecham uma por vez no Esc (UC-PGSET-15). |

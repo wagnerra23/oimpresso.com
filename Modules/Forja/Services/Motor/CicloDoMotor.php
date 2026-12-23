@@ -192,7 +192,7 @@ final class CicloDoMotor
                 $c->chance = round($c->chance * $fator, 4);
             }
             $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
-            $c->grupo = Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
+            $c->grupo = $c->semControle ? Tarefa::GRUPO_TRATADO : Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
             $c->explicacao['historico'] = ['sucessos' => $s, 'tentativas' => $t];
             $c->explicacao['fonte_chance'] = ChanceComPrior::fonte($t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
             $c->explicacao['conta'] = sprintf('R$ %.2f × chance %.2f × urgência %.1f ÷ %d min × (1 − risco %.2f) = %.2f', $c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco, $c->pontuacao);

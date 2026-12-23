@@ -26,6 +26,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
@@ -92,7 +93,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
   return (
     <div className="pb-8">
       <div data-contract="page-header">
-        <PageHeader title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
+        <PageHeader below={<SuperadminTabs />} title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
           actions={<span className="text-xs text-muted-foreground">superadmin · cross-tenant</span>} />
       </div>
       <div data-contract="tabs" className="px-6 pt-2">
