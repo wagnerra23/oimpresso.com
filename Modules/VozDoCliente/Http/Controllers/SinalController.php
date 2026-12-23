@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -214,7 +213,7 @@ class SinalController extends Controller
                     'status' => $s->status,
                     'us' => $s->triado_para_us,
                     'espera_aprovacao' => $etapas->get((string) $s->triado_para_us) === McpTask::AWAITING_HUMAN,
-                    'historico' => $historico->get($s->id, collect())->values(),
+                    'historico' => $historico[$s->id] ?? [],
                 ]);
             }),
         ]);
@@ -224,22 +223,28 @@ class SinalController extends Controller
      * O que já foi feito em cada chamado da página, do mais novo ao mais antigo.
      *
      * @param  list<int>  $ids  chamados que a consulta da caixa já filtrou por empresa
+     * @return array<int, list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>>  por chamado
      */
-    private function historicoDe(array $ids): Collection
+    private function historicoDe(array $ids): array
     {
         // SUPERADMIN: a caixa de todas as empresas precisa do histórico delas; os ids já vêm do
         // alcance da pessoa.
-        return SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
-            ->whereIn('sinal_id', $ids)->orderByDesc('id')->get()
-            ->groupBy('sinal_id')
-            ->map(fn (Collection $linhas) => $linhas->map(fn (SinalMovimento $m) => [
+        $movimentos = SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
+            ->whereIn('sinal_id', $ids)->orderByDesc('id')->get();
+
+        $porChamado = [];
+        foreach ($movimentos as $m) {
+            $porChamado[$m->sinal_id][] = [
                 'id'     => $m->id,
                 'acao'   => $m->acao,
                 'motivo' => $m->motivo,
                 'tarefa' => $m->tarefa,
                 'quem'   => $m->autor_nome,
                 'quando' => $m->created_at?->toIso8601String(),
-            ]));
+            ];
+        }
+
+        return $porChamado;
     }
 
     /** Resposta do botão "Reclamar ou sugerir" — a mesma no toast do JSON e no flash da Blade. */
