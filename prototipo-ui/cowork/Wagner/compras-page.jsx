@@ -631,7 +631,7 @@ function ComprasPage() {
   // As duas telas de entrada já existem no protótipo: o cabeçalho, a lista vazia e os atalhos N e I
   // do rodapé levam até elas.
   const irPara = (rota) => { if (window.__selectRoute) window.__selectRoute(rota); };
-  const novaCompra = () => irPara("cmp-cards-novos");
+  const novaCompra = () => irPara("cmp-nova");
   const importarXml = () => irPara("cmp-entrada-xml");
   useEffect(() => {
     const onKey = (e) => {

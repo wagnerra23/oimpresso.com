@@ -1,4 +1,4 @@
-// UC-PCOSF-05 · o conteúdo da Ficha da OS (FichaDaOs) pede cada aba uma vez, quando ela é aberta e ainda não chegou.
+// UC-PCOSF-05 · UC-PCOSF-13 · UC-PCROT-16 · o conteúdo da Ficha da OS (FichaDaOs) pede cada aba uma vez, quando ela é aberta e ainda não chegou.
 // Fonte: Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md. O componente é o mesmo da página e do painel
 // lateral do Quadro (decisão [W] no #10850); o painel pede as abas sob demanda, por isso o `carregar`.
 //
@@ -49,6 +49,29 @@ describe('UC-PCOSF-13 · medidas e acabamentos do item na ficha', () => {
     const item = container.querySelector('[data-contract="item"]');
     expect(item?.textContent).toBe('Medidas: 2 peças de 1,250 × 1,000 mAcabamentos: Ilhós 8 un');
     rerender(<FichaDaOs ficha={ficha} abas={{}} carregar={vi.fn()} recarregar={vi.fn()} />);
+    expect(container.querySelector('[data-contract="item"]')).toBeNull();
+  });
+});
+
+describe('UC-PCROT-16 · instruções de produção do item na ficha', () => {
+  const os = { ...ficha.os, equipamento: 'Látex HP 3600 · Impressão', prioridade: 'urgente', requisitar_de: 'Depósito Centro',
+    prazo_equipe: '2026-12-29', prazo_etapa: null, obs_producao: 'Conferir a cor com o cliente', arquivo_arte: '\\\\servidor\\artes\\banner.pdf' };
+  const textoDo = (o: typeof os) => {
+    const { container } = render(<FichaDaOs ficha={{ ...ficha, os: o }} abas={{}} carregar={vi.fn()} recarregar={vi.fn()} />);
+    return [...container.querySelectorAll('[data-contract="item"] p')].map((p) => p.textContent);
+  };
+
+  it('mostra cada instrução que veio da venda, com o prazo em dd/mm', () => {
+    expect(textoDo(os)).toEqual([
+      'Equipamento: Látex HP 3600 · Impressão', 'Prioridade: Urgente', 'Requisitar de: Depósito Centro',
+      'Prazo da equipe: 29/12', 'Arquivo de arte: \\\\servidor\\artes\\banner.pdf', 'Observação de produção: Conferir a cor com o cliente',
+    ]);
+  });
+
+  it('controle: prioridade normal não aparece, e sem instruções o bloco some', () => {
+    expect(textoDo({ ...os, prioridade: 'normal' }).filter((t) => t?.startsWith('Prioridade'))).toEqual([]);
+    const vazia = { ...os, equipamento: null, prioridade: null, requisitar_de: null, prazo_equipe: null, obs_producao: null, arquivo_arte: null };
+    const { container } = render(<FichaDaOs ficha={{ ...ficha, os: vazia }} abas={{}} carregar={vi.fn()} recarregar={vi.fn()} />);
     expect(container.querySelector('[data-contract="item"]')).toBeNull();
   });
 });

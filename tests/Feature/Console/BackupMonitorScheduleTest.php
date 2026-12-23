@@ -80,6 +80,15 @@ it('config de monitor exige backup com no máximo 1 dia de idade', function () {
     expect($maxAge)->toBeLessThanOrEqual(1, 'backup não pode passar de 1 dia sem alarme (RPO 24h)');
 });
 
+it('o vigia olha a pasta do backup e tem folga de espaço — com 5000 MB ele acusava backup bom todo dia', function () {
+    $monitor = config('backup.monitor_backups')[0];
+
+    expect($monitor['name'])->toBe(config('backup.backup.name'));
+    // 6 arquivos de 1,1 GB em 2026-12: o limite precisa caber isso com o banco crescendo.
+    expect($monitor['health_checks'][\Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class])
+        ->toBeGreaterThanOrEqual(12000);
+});
+
 /**
  * Incidente 2026-09-22 — o veredito do backup não pode depender do SMTP.
  *

@@ -38,6 +38,8 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 ## Última mudança
 Em 2026-12-22 (Cobrança na gaveta): a gaveta da nota em `/fiscal/nfe` ganhou a seção "Cobrança" do protótipo: o título da venda no Financeiro, com link, vencimento, situação e valor (UC-FNFE-96). Quem não vê contas a receber lê só que a cobrança existe. Seguem fora da gaveta "Etapa" (a NF-e não tem etapas, ADR 0435) e "Arquivos · E-mails".
 
+Em 2026-12-22 (nota substituída): em `/fiscal/nfe`, a nota que a retransmissão trocou por outra aparece como "Substituída", com o aviso de que não há registro da inutilização do número na SEFAZ. "Inutilizada" fica só para o número em faixa autorizada (UC-FNFE-03). O topo deixou de chamar de "no mês" o total da empresa inteira.
+
 Em 2026-12-21 (situação da nota): em `/fiscal/nfe`, nota cancelada ou inutilizada mostra a própria situação, na lista e na gaveta. Antes valia o último código da SEFAZ: a inutilizada saía com a recusa antiga e a etiqueta "ação", e a cancelada como "Autorizado o uso da NF-e". "Ação" segue agora o mesmo conjunto do contador do topo (UC-FNFE-03). "Abrir a venda", no quadro "Jana sugere", abre direto na aba Fiscal. O painel `/fiscal` ainda decide pelo código.
 
 Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva à timeline, com o total de eventos e faixas inutilizadas dos últimos 30 dias) e **Enviar p/ contabilidade** do protótipo (UC-FNFE-94). A gaveta usa o pacote mensal de XML ao contador (US-NFE-073), que só saía pelo agendamento: mostra competência, pré-checagem, conteúdo e histórico, baixa o ZIP e envia por e-mail ao contador cadastrado, com confirmação do que sai e reenvio explícito. Serve também ao Cockpit, no lugar da gaveta com números fixos.
