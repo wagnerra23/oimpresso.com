@@ -10,8 +10,7 @@ uses(Tests\TestCase::class);
  * Wave 27 — Spreadsheet polish 74-86 → ≥88 (2026-05-17).
  *
  * Scope da Wave 27 (Bucket `functional_horizontal_legacy`):
- *   - D7.c: shim canônico `Config/retention.spreadsheet.php` (entities D7.c
- *           rubrica v3, espelha `retention.php` operacional).
+ *   - D7.c: (até 2026-12-22) shim `Config/retention.spreadsheet.php` — removido, ver bloco D7.c
  *   - D9.a: confirma spans nos 6 métodos público críticos (regression test
  *           amplifica Wave 18 ObservabilityTest cobrindo agora attributos
  *           extras + zero-cost check).
@@ -126,55 +125,30 @@ it('027.s12 SpreadsheetService spans incluem attributo module=Spreadsheet (corre
     expect($countSpreadsheet)->toBeGreaterThanOrEqual(6);
 });
 
-// ---------- D7.c — retention shim canônico Wave 27 ----------
+// ---------- D7.c — retenção: um arquivo só (2026-12-22) ----------
+//
+// Até 2026-12-22 estes testes cobravam um segundo arquivo, `retention.spreadsheet.php`, que
+// divergia de `retention.php` (hard_delete × anonymize para shares) e que nenhum código lia.
+// Ele foi removido; os testes passam a cobrar a verdade atual: um arquivo só e nenhum purge.
 
-it('027.s20 Config/retention.spreadsheet.php existe (shim D7.c canon)', function () {
-    $path = base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
-    expect(file_exists($path))->toBeTrue('shim retention canon D7.c ausente');
+it('027.s20 retenção tem um arquivo só (retention.spreadsheet.php removido)', function () {
+    expect(file_exists(base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php')))->toBeFalse();
+    expect(file_exists(base_path('Modules/Spreadsheet/Config/retention.php')))->toBeTrue();
 });
 
-it('027.s21 retention.spreadsheet.php declara 2 entities canônicas (sheets + shares)', function () {
-    $cfg = require base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
+it('027.s21 retention.php declara as 2 tabelas com piso de 5 anos e estratégia preservar', function () {
+    $cfg = require base_path('Modules/Spreadsheet/Config/retention.php');
 
-    expect($cfg)->toBeArray();
-    expect($cfg)->toHaveKeys(['enabled', 'strategy', 'grace_period_days', 'entities', 'pii_redactor']);
-    expect($cfg['entities'])->toHaveKeys(['sheet_spreadsheets', 'sheet_spreadsheet_shares']);
+    expect($cfg['tabelas'])->toBe([
+        'sheet_spreadsheets'       => 1825,
+        'sheet_spreadsheet_shares' => 1825,
+    ]);
+    expect($cfg['strategy'])->toBe('preservar');
 });
 
-it('027.s22 retention.spreadsheet.php valida shape D7.c por entity (days/law_ref/strategy)', function () {
-    $cfg = require base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
+it('027.s22 não existe comando de purge do Spreadsheet (lápide §5 2026-07-27)', function () {
+    $comandos = array_keys(\Illuminate\Support\Facades\Artisan::all());
 
-    foreach ($cfg['entities'] as $entity => $spec) {
-        expect($spec)->toHaveKeys(['days', 'law_ref', 'strategy'], "entity {$entity} sem shape D7.c");
-        expect($spec['days'])->toBeInt("days deve ser int em {$entity}");
-        expect($spec['days'])->toBeGreaterThan(0);
-        expect($spec['strategy'])->toBeIn(['anonymize', 'hard_delete', 'archive']);
-        expect(is_string($spec['law_ref']))->toBeTrue();
-    }
-});
-
-it('027.s23 retention.spreadsheet.php usa 5y (1825d) janela fiscal BR pra ambas entities', function () {
-    $cfg = require base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
-
-    expect($cfg['entities']['sheet_spreadsheets']['days'])->toBe(1825);
-    expect($cfg['entities']['sheet_spreadsheet_shares']['days'])->toBe(1825);
-});
-
-it('027.s24 retention.spreadsheet.php espelha enabled+strategy de retention.php (acoplamento)', function () {
-    $shim = require base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
-    $opr  = require base_path('Modules/Spreadsheet/Config/retention.php');
-
-    // Mesma fonte ENV — defaults devem bater
-    expect($shim['enabled'])->toBe($opr['enabled']);
-    expect($shim['strategy'])->toBe($opr['strategy']);
-});
-
-it('027.s25 retention.spreadsheet.php PII redactor flag presente (UGC opaco)', function () {
-    $cfg = require base_path('Modules/Spreadsheet/Config/retention.spreadsheet.php');
-
-    expect($cfg['pii_redactor'])->toBeArray();
-    expect($cfg['pii_redactor'])->toHaveKeys(['enabled', 'mode', 'targets', 'patterns']);
-    expect($cfg['pii_redactor']['patterns'])->toContain('cpf');
-    expect($cfg['pii_redactor']['patterns'])->toContain('cnpj');
-    expect($cfg['pii_redactor']['targets'])->toContain('sheet_data');
+    expect(collect($comandos)->filter(fn ($c) => str_starts_with($c, 'spreadsheet:') && str_contains($c, 'retention')))
+        ->toBeEmpty();
 });

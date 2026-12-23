@@ -114,6 +114,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ponte mcp_memory_documents → kb_nodes (KbBridgeFromMcpJob)
+    |--------------------------------------------------------------------------
+    | Documento global (business_id NULL: ADR, session, spec, runbook internos)
+    | só entra no KB desta empresa. As demais recebem só o que tem o próprio
+    | business_id. Auditoria KB 2026-12-22, lote 0.
+    */
+    'bridge' => [
+        'platform_business_id' => (int) env('KB_PLATFORM_BUSINESS_ID', 1),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Wave 23 — Estimate custo LLM (USD → BRL)
     |--------------------------------------------------------------------------
     | Fallback se config não definir. KbRagService::estimateCostBrl usa.

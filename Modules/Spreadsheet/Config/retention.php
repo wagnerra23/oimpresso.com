@@ -3,75 +3,51 @@
 declare(strict_types=1);
 
 /**
- * Política de retenção de dados — Módulo Spreadsheet (D7 LGPD compliance).
+ * Retenção de dados — Módulo Spreadsheet. Arquivo único (até 2026-12-22 havia também um
+ * `retention.spreadsheet.php`, que divergia deste e foi removido).
  *
- * Spreadsheet = planilhas colaborativas estilo Google Sheets dentro do oimpresso.
- * Conteúdo das células é dado livre do usuário — pode conter PII (lista de
- * contatos, CPF/CNPJ, dados financeiros pessoais) ou dado puramente operacional
- * (KPIs internos, projeções, cálculos).
+ * O que este arquivo É: a declaração, para auditoria LGPD, de por quanto tempo as planilhas
+ * ficam guardadas e por quê. O que ele NÃO é: configuração de máquina. Nenhum código lê
+ * este arquivo — o provider do módulo só carrega `config.php`, não há job, comando nem
+ * agendamento de purge, e não é para haver: num ERP não se apaga PII por prazo; o controle é
+ * por permissão de acesso (decisão [W], lápide §5 2026-07-27 em `memory/proibicoes.md`).
  *
  * Tabelas:
- * - `sheet_spreadsheets`: metadados + conteúdo serializado da planilha
- * - `sheet_spreadsheet_shares`: ACL (user_id ↔ spreadsheet_id) com permission
+ * - `sheet_spreadsheets`: nome + conteúdo da planilha (`sheet_data`). O conteúdo das células é
+ *   texto livre do usuário e pode conter PII (lista de contatos, CPF/CNPJ); não há como
+ *   detectar isso automaticamente.
+ * - `sheet_spreadsheet_shares`: com quem a planilha foi compartilhada (usuário, função ou
+ *   tarefa). Some junto com a planilha (FK `sheet_spreadsheet_id` em cascata).
  *
- * LGPD Art. 16: dados pessoais devem ser eliminados após o término do tratamento.
+ * Isolamento por empresa (ADR 0093): como não há job, este arquivo não promete escopo de purge.
+ * Quem garante `business_id` nas consultas é o código do módulo (Entities, controller e service);
+ * veja lá, e o baseline `governance/multi-tenant-scope-baseline.json`, em vez de confiar aqui.
  *
- * **Multi-tenant Tier 0 IRREVOGÁVEL** ([ADR 0093]):
- * Jobs de purge respeitam `business_id` global scope — NUNCA cross-tenant cleanup.
- *
- * **Conteúdo opaco — limitação técnica:**
- * Conteúdo de célula é UGC (user-generated content) opaco — NÃO temos como
- * detectar PII automaticamente sem heurística PII regex. PII Redactor pode
- * passar varredura best-effort nas células texto durante anonymize.
- *
- * Valores em DIAS. Defaults conservadores alinhados com janela fiscal Brasil
- * (5 anos) — planilha frequentemente serve como evidência operacional/contábil.
- *
- * **Status atual (2026-05-16):** declaração canônica. Jobs
- * `spreadsheet:retention-purge` em backlog. Esta config É a fonte da verdade
- * pra auditoria LGPD (sub-item D7.c rubrica governance v3).
+ * Exclusão hoje: só pelo usuário, na tela (botão excluir da planilha).
  *
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
- * @see App\Support\Privacy\PiiRedactor
  */
 
 return [
     /*
     |--------------------------------------------------------------------------
-    | Habilitar política de retenção
+    | Prazo mínimo de guarda por tabela (em DIAS)
     |--------------------------------------------------------------------------
-    */
-    'enabled' => env('SPREADSHEET_RETENTION_ENABLED', false),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Retenção por tabela (em DIAS)
-    |--------------------------------------------------------------------------
-    | sheet_spreadsheets: 1825d (5y) — janela fiscal Brasil mínima; planilha
-    |                     pode ser evidência contábil/operacional
-    | sheet_spreadsheet_shares: 1825d (5y) — herda da planilha pai (ACL faz
-    |                           sentido apenas enquanto a planilha vive)
+    | 1825 dias = 5 anos, janela fiscal brasileira (CTN Art. 173): a planilha
+    | pode servir de evidência operacional ou contábil. Depois disso ela também
+    | não é apagada automaticamente — este número é o piso, não um gatilho.
     */
     'tabelas' => [
-        'sheet_spreadsheets'        => 1825,   // 5 anos (fiscal Brasil)
-        'sheet_spreadsheet_shares'  => 1825,   // 5 anos (herda do pai)
+        'sheet_spreadsheets'       => 1825,
+        'sheet_spreadsheet_shares' => 1825,
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Estratégia de purge
+    | Estratégia
     |--------------------------------------------------------------------------
-    | Default 'anonymize' preserva o registro da planilha (count, dono criador)
-    | mas faz best-effort pass com PiiRedactor sobre conteúdo das células texto.
-    | Para planilha que ultrapassou janela e cliente explicitou direito de
-    | eliminação (LGPD Art. 18 §VI), upgrade pra 'hard_delete' via override.
+    | 'preservar': nada é apagado nem anonimizado por prazo. Pedido do titular
+    | (LGPD Art. 18) é atendido caso a caso, por quem tem acesso à planilha.
     */
-    'strategy' => env('SPREADSHEET_RETENTION_STRATEGY', 'anonymize'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Janela de aviso prévio ao titular (em DIAS)
-    |--------------------------------------------------------------------------
-    */
-    'notice_period_days' => 30,
+    'strategy' => 'preservar',
 ];

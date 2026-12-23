@@ -2,39 +2,54 @@
 id: requisitos-payment-gateway-briefing
 module: PaymentGateway
 status: parcial
-updated_at: "2026-09-06"
-distilled_at: "2026-09-06"
-distilled_by: jana:distill-module-truth
+status_nota: "em uso interno na empresa dona do SaaS e com drivers novos (C6, BB, Cora, Sicredi) ainda sem cobrança real confirmada aqui"
+updated_at: "2026-12-22"
 ---
 
-# BRIEFING — PaymentGateway (verdade destilada)
+# BRIEFING — PaymentGateway
+
+> Estado do código em `origin/main` (`dae526b21d`) em 2026-12-22. Volume e variáveis de ambiente de
+> produção não foram medidos nesta atualização.
 
 ## Estado atual
-Camada técnica de cobrança do oimpresso (boleto, PIX, cartão, conciliação e retorno CNAB), extraída do RecurringBilling pela ADR 0170 (hoje arquivada). Código implementado; a flag `PAYMENTGATEWAY_RETRY_ORPHAN_WEBHOOKS_ENABLED` nasce `false` (`Config/config.php`) e o schedule de retry só roda sob ela (`Kernel.php`) — sem cliente pagante (auditoria 2026-07: "docs only até Wagner ativar"). Ressalva: `paymentgateway:inter-importar-recebimentos` roda agendado em `live` com `--business=1`; `paymentgateway:inter-reconcile-pix` roda em `local`+`live` para todos os tenants com credencial Inter ativa (ver `app/Console/Kernel.php`) — consumo interno, não cliente. `README.md` e `SCOPE.md` ainda descrevem o módulo como Onda 0, registrado mas não habilitado — segue verdadeiro, mas os dois ancoram em "ADR 0170 proposto", e a 0170 hoje é `deprecated`/arquivada. O boleto Inter chega ao usuário pela via do RecurringBilling.
+Camada técnica de cobrança do oimpresso: boleto, Pix, cartão, retorno CNAB, avisos dos bancos e cofre de credenciais. Venda, Financeiro, RecurringBilling e Superadmin cobram por ela, sem saber qual banco está embaixo. Foi extraída do RecurringBilling pela ADR 0170, hoje arquivada; qual ADR passa a ser o charter do módulo é decisão pendente do [W].
+
+O caminho completo de "cobrança emitida" até "venda e título baixados" está no [SDD de baixa de cobrança](SDD-baixa-de-cobranca-v1.0.md). O escopo está no [SCOPE](SCOPE.md), o contrato no [CONTRACTS](CONTRACTS.md) e a operação no [RUNBOOK](RUNBOOK-operacao-cobranca.md).
 
 ## Capacidades
-- Drivers API REST (Inter, Asaas, C6, Banco do Brasil, Cora, Sicredi, BCB Pix Automático, Pagar.me, Sicoob) e drivers CNAB por banco — inventário vivo em `Modules/PaymentGateway/Services/Drivers/` e `Services/Cnab/Drivers/`.
-- Validação de assinatura fail-secure nos webhooks — HMAC-SHA256 em Inter/C6/Sicoob, token estático em Asaas e mTLS no BCB Pix (`WebhookProcessor::validateSignature`, `default => false`, controller responde 401); o Pagar.me valida HMAC-SHA256 no próprio `PagarmeWebhookController`; US-PG-002 segue `todo` no SPEC por falta de aceite formal, não por código ausente — a VULN P0-#2 do dossier de 2026-05-25 (SPEC:67) foi endereçada em código e o SPEC ainda não foi reconciliado.
-- Credenciais com cast criptografado (`config_json` → `encrypted:array`; US-PG-001, SEC P0, ainda `todo` no SPEC e na fila `memory/requisitos/_ANCHOR-REVIEW-QUEUE.md`).
-- Conciliação por polling (`InterReconcilePixCommand`) e retry de webhooks órfãos (`RetryOrphanWebhookCommand`, flag OFF por default).
-- Tela de configuração de credenciais e retorno CNAB.
+- **Drivers de API:** Inter, Asaas, C6, Banco do Brasil, Cora, Sicredi, Sicoob, Pagar.me e Pix Automático do BCB (`Services/Drivers/`). C6, BB, Cora e Sicredi foram escritos ou refeitos em dezembro de 2026 pela API oficial de cada banco.
+- **CNAB:** remessa e PDF do boleto, e leitura do retorno, por banco (`Services/Cnab/Drivers/`).
+- **Aviso do banco dá baixa sozinho:** aviso autêntico faz o sistema perguntar ao banco e gravar o valor e a data que o banco informa. O nome do evento não decide nada (`ConferirCobrancaDoAvisoJob`, UC-COB-13).
+- **Avisos recusados sem prova de origem:** cada gateway tem a sua validação e, sem segredo cadastrado, a resposta é `401` (`WebhookProcessor::validateSignature`). C6, Cora e Sicredi não assinam os avisos; neles vale o identificador ou o token da URL, e o aviso serve só de gatilho.
+- **Baixa única:** a cobrança é travada no banco antes de ser marcada; dois avisos juntos geram um `CobrancaPaga` só.
+- **Conferência agendada no Inter:** Pix a cada 10 minutos; boletos da mensalidade de hora em hora, só nas empresas configuradas.
+- **Pagamento chega à venda e ao título:** a cobrança paga de uma venda vira pagamento nela, e o boleto de um título baixa esse título, em qualquer empresa.
+- **Fila própria:** worker agendado para a fila `paymentgateway`.
+- **Credenciais:** `config_json` criptografado; credencial já usada é desativada, não apagada; telas exigem `business_settings.access`.
+- **Trilha:** avisos e retornos CNAB só crescem.
+- **Maquininha (TEF):** contrato e simulador prontos, com a chave `SELLS_TEF_ENABLED` desligada por padrão. Não há driver de adquirente real.
+
+## Chaves que mexem em valor
+| Chave | Padrão | Efeito |
+|---|---|---|
+| `PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA` | **ligada** desde 2026-12-11, decisão [W] | cobrança paga vira pagamento na venda |
+| `PAYMENTGATEWAY_RETRY_ORPHAN_WEBHOOKS_ENABLED` | desligada | reprocessa aviso que chegou antes da cobrança |
+| `RB_MARCAR_FATURA_PAGA_POR_COBRANCA` | desligada | cobrança paga quita a fatura da assinatura |
+| `RB_COBRAR_PIX_AUTOMATICO` | desligada | processa avisos do Pix Automático |
+
+## Em revisão
+- [#13014](https://github.com/wagnerra23/oimpresso.com/pull/13014): limite de taxa nos webhooks, recusa de credencial inativa e resposta igual quando a empresa não tem gateway (US-PG-003, parcial).
+- [#13062](https://github.com/wagnerra23/oimpresso.com/pull/13062) e [#13120](https://github.com/wagnerra23/oimpresso.com/pull/13120): retorno CNAB com prévia; só aplica depois de confirmar.
 
 ## Gaps
-- Cadastro da URL de webhook PIX no Inter: o comando existe (`RegisterInterWebhookCommand`); falta o passo no wizard e o smoke no sandbox (US-PG-005 `todo`).
-- Autenticação do webhook do Inter — mTLS vs HMAC (US-PG-006).
-- Endurecimento dos webhooks: throttle, janela de timestamp e nonce (US-PG-003).
-- PesaPal é vestigial: consta no enum das migrations, em docblocks e num branch de `warnFor()` que o marca deprecated — não há driver.
+- **Aviso de Pix do Inter:** a URL não está cadastrada (US-PG-005) e a autenticação esperada pelo código não é a que o Inter usa (US-PG-006). Quem cobre é a conferência agendada.
+- **Outros bancos não têm conferência agendada:** aviso perdido só se resolve por consulta manual.
+- **Regras que divergem entre os caminhos de baixa:** cobrança cancelada que recebe pagamento e valor pago diferente do cobrado. Pedem decisão do [W] (SDD §5.5).
+- **Banco do Brasil pela API:** falta cadastrar a credencial e fazer o smoke na homologação (US-PG-015).
+- **Estorno:** não é uniforme entre os drivers (US-PG-010).
+- **SPEC atrasado em relação ao código:** US-PG-001 e US-PG-002 têm código e teste, mas seguem `todo` por falta de aceite.
 
 ## Última mudança
-Correção de carga: `$queue` redeclarada colidia com o trait `Queueable` e era fatal ao carregar o job (#5987, 2026-08-19); depois disso, só higiene cross-cutting (quarentena de teste #6018, ponteiros de design #6270, i18n #6307, a11y #6465). Entre a auditoria de julho e agosto nenhuma capacidade ou flag mudou; desde 2026-12-11 a cobrança paga de uma venda baixa a venda (`lancar_pagamento_na_venda`, ligada por padrão) (o #5987 mudou comportamento de carga, não capacidade); a atividade de julho foi avaliação — CAPTERRA-FICHA e Onda 2 test-only (PR #3739) — e a nota vive na FICHA, não aqui.
+2026-12-22: boleto do Inter passa a completar linha digitável e Pix depois da emissão, e o pago dá baixa sozinho ([#12946](https://github.com/wagnerra23/oimpresso.com/pull/12946)). Antes, em dezembro: drivers de C6, BB, Cora e Sicredi, e a correção das cobranças com status vazio ([#12162](https://github.com/wagnerra23/oimpresso.com/pull/12162)). Em novembro: correções da auditoria de 2026-11-19, com trava contra baixa dupla, isolamento entre empresas, fila sem worker e trilha que só cresce.
 
-## Proveniência (destilado de)
-
-- audit `requisitos/PaymentGateway/AUDITORIA-PAYMENTGATEWAY-2026-07.md` — AUDITORIA-PAYMENTGATEWAY-2026-07.md
-- audit `requisitos/PaymentGateway/CAPTERRA-FICHA.md` — CAPTERRA-FICHA.md
-- audit `requisitos/PaymentGateway/CAPTERRA-INVENTARIO.md` — CAPTERRA-INVENTARIO.md
-- session `sessions/2026-08-20-backup-migracao-ondas-0-a-3.md` (2026-08-20) — 2026-08-20-backup-migracao-ondas-0-a-3.md
-- handoff `handoffs/2026-08-20-1138-backup-ondas-mergeadas-f3-bloqueada-por-transporte.md` (2026-08-20) — 2026-08-20-1138-backup-ondas-mergeadas-f3-bloqueada-por-transporte.md
-- session `sessions/2026-08-14-censo-redacao-brl-em-codigo.md` (2026-08-14) — 2026-08-14-censo-redacao-brl-em-codigo.md
-- session `sessions/2026-08-12-pages-para-dentro-dos-modulos-piloto.md` (2026-08-12) — 2026-08-12-pages-para-dentro-dos-modulos-piloto.md
-- handoff `handoffs/2026-08-11-1336-fronteira-que-nao-era-e-o-plano-que-nao-funcionava.md` (2026-08-11) — 2026-08-11-1336-fronteira-que-nao-era-e-o-plano-que-nao-funcionava.md
+A nota de mercado vive na [CAPTERRA-FICHA](CAPTERRA-FICHA.md), não aqui.

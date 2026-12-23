@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Archive, Eraser, RefreshCw, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
 import FxShell from './_components/FxShell';
@@ -36,6 +36,7 @@ import {
   brl,
   formatDoc,
   juntarInfo,
+  motivoAlemDoSelo,
   notaRecusada,
   prazoCancel,
   sefazPill,
@@ -185,15 +186,16 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
   // Crumb dinâmico
   const crumb = useMemo(
     () =>
-      `Modelos 55 + 65 · ${counts.nfe + counts.nfce} no mês · ${counts.rejeitadas} requerem ação`,
+      // O total é o da empresa inteira, de qualquer data: não é "no mês".
+      `Modelos 55 + 65 · ${counts.total} ${counts.total === 1 ? 'nota' : 'notas'} · ${counts.rejeitadas} ${counts.rejeitadas === 1 ? 'pede' : 'pedem'} ação`,
     [counts],
   );
 
   const envTone: 'ok' | 'warn' = counts.rejeitadas > 0 ? 'warn' : 'ok';
-  const envLabel = `${counts.autorizadas} autorizadas · ${counts.processando} processando`;
+  const envLabel = `${counts.autorizadas} ${counts.autorizadas === 1 ? 'autorizada' : 'autorizadas'} · ${counts.processando} processando`;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · NF-e · NFC-e" />
 
       <FxShell
@@ -390,8 +392,10 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                         </th>
                         <th style={{ width: 88 }}>Tipo</th>
                         <th style={{ width: 88 }}>Número</th>
-                        <th>Cliente / chave</th>
-                        <th style={{ width: 168 }}>Status</th>
+                        {/* Cliente e Status repartem a sobra: com 168px fixos, em tela larga o motivo quebrava
+                            em três linhas ao lado de um vão vazio (UC-FNFE-96). */}
+                        <th style={{ width: '32%' }}>Cliente / chave</th>
+                        <th>Status</th>
                         <th style={{ width: 132 }}>Prazo</th>
                         <th style={{ width: 190, textAlign: 'right' }}>Valor</th>
                       </tr>
@@ -457,7 +461,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                               <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
                                 <span className="lbl">{sefaz.label}</span>
                               </span>
-                              {notaRecusada(n.status) && n.motivo && <div className="fx-rej">↳ {n.motivo}</div>}
+                              {notaRecusada(n.status) && motivoAlemDoSelo(sefaz.label, n.motivo) && <div className="fx-rej">↳ {n.motivo}</div>}
                             </td>
                             <td>
                               {cancel ? (
@@ -558,6 +562,9 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
       />
       <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Nfe.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

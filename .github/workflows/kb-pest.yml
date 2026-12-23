@@ -271,6 +271,7 @@ jobs:
             Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
             Modules/KB/Tests/Feature/KbAuditPiiEModeracaoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
+            Modules/KB/Tests/Feature/KbBridgeDocsGlobaisTenantTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorGitFalhaTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php \

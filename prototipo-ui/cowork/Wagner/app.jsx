@@ -869,6 +869,7 @@ function App() {
     "fin-receber":    [{ label: "Link de pagamento", route: "fin-link-pagar" }, { label: "Portal do cliente", route: "fin-portal-cliente" }],
     "venda-cotacoes": [{ label: "Aprovação do orçamento", route: "venda-aprovacao-publica" }],
     "oficinaauto":    [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
+    "ofi-aprovacoes": [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
     "oficina-os":     [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
     // [W] 2026-12-21: "Portal Consulta OS" saiu do menu de Vendas (é a página pública do link da OS).
     "repair":         [{ label: "Consulta da OS pelo cliente", route: "portalos" }],
@@ -899,6 +900,7 @@ function App() {
   if (route === "exportar-dados") content = <window.ExportarDadosPage />;else
   if (route === "atendimento-canais") content = <window.CanaisPage />;else
   if (route === "backup") content = <window.BackupPage destino={tweaks.bkpDestino} estado={tweaks.bkpEstado} permissao={tweaks.bkpPermissao} />;else
+  if (route === "conectar-claude") content = <window.ConectarClaudePage />;else
   if (route === "modulos") content = <window.ModulosPage />;else
   if (route === "os") content = <window.OsListPage />;else
   if (route === "clientes") content = <window.CliListPage />;else
@@ -960,8 +962,7 @@ function App() {
   if (route === "hrm" || (typeof route === "string" && route.indexOf("hrm-") === 0)) content = <window.HrmPage view={route} />;else
   if (route === "essenciais" || (typeof route === "string" && route.indexOf("ess-") === 0)) content = <window.EssenciaisPage view={route} />;else
   if (typeof route === "string" && route.indexOf("cfg-") === 0) content = <window.ConfiguracoesPage view={route} />;else
-  if (route === "oficinaauto") content = <window.OficinaPage />;else
-  if (route === "oficina-os") content = <window.OficinaOSPage />;else
+  if (route === "oficinaauto" || route === "oficina-os" || (typeof route === "string" && route.indexOf("ofi-") === 0)) content = <window.OficinaPage view={route} />;else
   if (route === "crm-ficha") content = <window.CrmFicha />;else
   if ((route === "crm-portal" || route.indexOf("crm-portal-") === 0) && window.CrmPortalPage) content = <window.CrmPortalPage key={route} view={route.slice(11) || "painel"} />;else
   if ((route === "crm" || route.indexOf("crm-") === 0) && window.CrmBladePage) {
@@ -1061,7 +1062,7 @@ function App() {
       {(isMobile || sbMode !== "hidden") &&
       <Sidebar
         company={company} onCompany={setCompany}
-        activeRoute={route} onSelectRoute={handleSelectRoute}
+        activeRoute={{ "oficina-os": "ofi-ordens", "ofi-nova-os": "ofi-ordens", "ofi-veiculo": "ofi-veiculos", "ofi-veiculo-form": "ofi-veiculos" }[route] || route} onSelectRoute={handleSelectRoute}
         mode={isMobile ? "expanded" : sbMode} onModeChange={escolherModo}
         papel={tweaks.sbPapel} showGhosts={tweaks.sbGhosts} />
       }

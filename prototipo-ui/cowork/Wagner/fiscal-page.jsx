@@ -193,8 +193,8 @@ function FxNotasTable({ rows, selected, onToggle, onToggleAll, onOpen, openedId,
             <th style={{ width: 34 }}><input type="checkbox" checked={selected.size === rows.length && rows.length > 0} onChange={onToggleAll} aria-label="Selecionar todas" /></th>
             <th style={{ width: 88 }}>Tipo</th>
             <th style={{ width: 88 }}>Número</th>
-            <th>Cliente / chave</th>
-            <th style={{ width: 168 }}>Status</th>
+            <th style={{ width: "32%" }}>Cliente / chave</th>
+            <th>Status</th>
             <th style={{ width: 132 }}>Prazo</th>
             <th style={{ width: 190, textAlign: "right" }}>Valor</th>
           </tr>

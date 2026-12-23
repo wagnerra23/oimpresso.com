@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6), 2ª: o link `/sells?open=ID` aceita `&aba=` e a venda abre nessa aba. Quem usa é o
@@ -338,7 +338,7 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 
 ## UC-SIDX-15 · O PDF do transcript responde, e só para quem vê a venda `[T0]` `[must]`
 - **Persona:** vendedor que manda o resumo da venda ao cliente; o dono, que separa as carteiras.
-- **Como usa:** na gaveta abre o Transcript e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
+- **Como usa:** na gaveta abre o Resumo e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
 - **Aceite:** Dado a própria venda · Quando pede o PDF · Então recebe o PDF, ou 503 `browsershot_not_installed` onde o gerador não existe, nunca erro 500 · Dado quem só vê as próprias ou as de comissão · Quando pede a de outro vendedor · Então 404 · E a de outra empresa é 404 para todos · Dado `direct_sell.view` · Então qualquer venda da empresa passa.
 - **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
@@ -358,12 +358,21 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 
 ## UC-SIDX-17 · A gaveta da venda segue o protótipo: cabeçalho, Etapa e abas `[must]`
 - **Persona:** vendedor que confere a venda antes de faturar ou cobrar.
-- **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Timeline e ✦ IA sem rolar a gaveta inteira.
-- **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Timeline · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Timeline · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
+- **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Histórico e ✦ IA sem rolar a gaveta inteira.
+- **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Histórico · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Histórico · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
 - **Pelo link:** Dado `/sells?open=ID&aba=fiscal` · Quando a tela carrega · Então a venda abre na aba Fiscal · E, fechada e reaberta, volta a abrir em Itens · E aba que não existe abre em Itens.
 - **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
+
+---
+
+## UC-SIDX-21 · A gaveta da venda fala português e o botão de cobrança segue o tema `[must]`
+- **Persona:** vendedor que nunca ouviu falar em "pipeline FSM" nem em "transcript".
+- **Aceite:** Dado uma venda fora das etapas · Quando abro a gaveta · Então leio que ela "ainda não segue as etapas" e o botão é "Iniciar etapas" · E as abas e os botões do rodapé não têm palavra em inglês · E o botão de cobrança é igual aos vizinhos, com a situação no marcador e no texto, legível no claro e no escuro.
+- **Teste:** `tests/js/sells-gaveta-portugues.test.tsx` — os `UC-SIDX-21 …` (Vitest do `Frontend / Vite build`).
+- **Regressão que defende:** avaliação de gavetas em produção 2026-12-22.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 
@@ -932,4 +941,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.
 - **Revalidação 2026-12-21 (G-6):** a tela lia a data final em UTC (21h do dia anterior em Brasília) e marcava como antigo o filtro que terminou ontem. Agora compara o dia local (`hojeLocal`). Os demais UCs não mudam.
 - **Teste:** `tests/js/sells-filtro-de-data-antigo.test.tsx` — `UC-SIDX-19` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-20 · A gaveta "Emitir cobrança" dá para ler nos dois temas `[must]`
+- **Persona:** quem cobra pela gaveta da venda, no balcão, com o sistema no tema escuro.
+- **Como usa:** abre a venda, clica em "Emitir cobrança", confere pagador e valor, escolhe o tipo e o vencimento; ou reabre uma cobrança em aberto para mostrar o código ao cliente.
+- **Aceite:** Dado o tema claro ou o escuro · Quando abro a gaveta · Então a superfície e o texto seguem o tema (nada de cor fixa) · Quando aperto Esc · Então fecha só a cobrança, a venda continua aberta e o foco volta ao botão · Dado uma cobrança em aberto por qualquer gateway, mesmo um que a tela não conhece · Então ela aparece com o código para pagar.
+- **Âncora de contrato:** gaveta do DS (`@/Components/ui/sheet`) · [ADR UI-0013](../../../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md) · defeito visto em produção em 2026-12-22 (texto claro sobre fundo branco no tema escuro).
+- **Não muda:** o que é enviado ao emitir (tipo, vencimento, chave de idempotência) nem o valor.
+- **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

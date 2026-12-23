@@ -2323,6 +2323,41 @@ Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinet
 
 **DoD:** (1) as 6 tools aparecem para o dono da empresa e só para ele (ou superadmin); (2) a empresa vem do token, nunca de argumento — `business_id` no pedido é ignorado; (3) dono da empresa 1 nunca vê dado da 2, em nenhuma das tools, e cartão de outra empresa é "não encontrado"; (4) nenhuma tool muda linha alguma, provado por retrato das tabelas antes e depois; (5) cada cartão tem link absoluto para a tela do motor; (6) guia em português para o dono ligar o Claude.
 
+### US-COPI-154 · A chave do Claude de um cliente só enxerga a empresa dele
+
+> owner: claude · priority: p0 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/Jana/Services/Mcp/EquipeDaPlataforma.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` · `Modules/Jana/Http/Middleware/McpAuthMiddleware.php`
+
+**Testado em:** `Modules/Jana/Tests/Feature/Mcp/TravaDaChaveDoClienteTest.php`
+
+Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude ao sistema. O dono de qualquer empresa já passa em `jana.mcp.use` pelo papel `Admin#<empresa>`, e as tools de leitura da equipe (tarefas, decisões, sessões) e as de liga e desliga não perguntavam mais nada. Medido no mesmo dia: só a empresa operadora tinha chave ativa, então nada chegou a vazar.
+
+- **Quem é equipe:** usuário da empresa operadora (`constants.operator_business_id`, a mesma do Modo Suporte). Na dúvida, não é.
+- **Cliente** recebe só as tools que usam `ToolDeNegocio`, sem recursos nem prompts, com instruções próprias. Tool nova nasce fechada para ele.
+- **Endereços:** a chave do cliente só abre `POST /api/mcp`. Brief, sessões do Claude Code, KB e a conferência autenticada são da equipe.
+- **Equipe:** nada muda.
+
+**DoD:** (1) cliente lista e chama só as 6 tools de negócio; (2) chamar tarefa, decisão ou chave de liga e desliga devolve "não encontrada"; (3) os outros endereços recusam a chave do cliente; (4) a equipe segue com tudo.
+
+### US-COPI-155 · Conectar meu Claude: o dono liga e desliga sozinho
+
+> owner: claude · priority: p1 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/Jana/Http/Controllers/ConectarClaudeController.php` · `resources/js/Pages/Jana/ConectarClaude.tsx` · `Modules/Jana/Services/Mcp/PacoteClaudeDesktop.php`
+
+**Testado em:** `Modules/Jana/Tests/Feature/ConectarClaudeTest.php` · `tests/js/jana-conectar-claude.test.tsx` · `Modules/Jana/Tests/Feature/Mcp/PacoteClaudeDesktopTest.php`
+
+Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude. Até aqui só a equipe gerava o arquivo, em `/team-mcp/team`. Caminho: Sistema › Conectar meu Claude.
+
+- **Quem:** o dono da empresa (`DonoDoNegocioMcp`), com a Jana no pacote. Funcionário não vê o item nem abre a tela.
+- **Conexões:** só as do próprio usuário, até 5 ligadas, cada uma com nome e validade.
+- **Chave:** vai dentro do arquivo baixado, uma vez. Não aparece na tela nem fica guardada em claro.
+- **Depende de** US-COPI-154: o que a chave alcança é decidido no servidor MCP.
+- **Falta:** tirar a Jana do pacote não desliga chave já emitida. Fica para a aba "Conexões de IA", em Plataforma › Manutenção.
+
+**DoD:** (1) baixar cria uma conexão do usuário logado e devolve o arquivo; (2) desligar corta só a própria; (3) conexão de outra pessoa ou empresa é "não encontrada"; (4) quem não é dono recebe 403.
+
 ### US-COPI-153 · Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2**
 
 > owner: maiara · priority: p2 · estimate: 4h · status: todo · type: story
