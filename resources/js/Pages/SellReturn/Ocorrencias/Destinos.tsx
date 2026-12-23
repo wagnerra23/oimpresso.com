@@ -9,7 +9,7 @@
 // é configurada aqui; vale para os créditos dados daqui em diante.
 // Refs: Destinos.charter.md · Destinos.casos.md (UC-DVDES-*) · ADR 0465 · ADR 0093
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { toast } from 'sonner';
@@ -115,10 +115,7 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses, tro
   };
 
   return (
-    <AppShellV2
-      title="Motivo → depósito"
-      breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Motivo → depósito' }]}
-    >
+    <>
       <Head title="Motivo → depósito" />
       <div data-contract="cabecalho">
         <PageHeader
@@ -255,6 +252,11 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses, tro
           </Button>
         </Inline>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciaDestinos.layout = (page: ReactNode) => (
+  <AppShellV2 title="Motivo → depósito" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Motivo → depósito' }]}>{page}</AppShellV2>
+);

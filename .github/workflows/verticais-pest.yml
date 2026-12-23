@@ -1457,6 +1457,7 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoNuvemshopContratoTest.php \
+            Modules/Marketplaces/Tests/Feature/MarketplacesNuvemshopPedidoDeDadosContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthNuvemshopContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidoViraVendaContratoTest.php \
