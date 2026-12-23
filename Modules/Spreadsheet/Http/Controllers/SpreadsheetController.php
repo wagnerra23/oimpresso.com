@@ -600,7 +600,8 @@ class SpreadsheetController extends Controller
     private function planilhaAcessivel(int $business_id, int $id)
     {
         $user_id = (int) request()->session()->get('user.id');
-        $role_id = User::find($user_id)?->roles()->first()?->id;
+        // Todos os papéis: com `->first()` quem tinha dois só via o compartilhado com o primeiro (lote 1.5).
+        $role_ids = $this->papeisDoUsuario($user_id);
         $todo_ids = $this->moduleUtil->getModuleData('getAssignedTaskForUser', $user_id)['Essentials'] ?? [];
 
         $query = Spreadsheet::where('sheet_spreadsheets.business_id', $business_id)
@@ -611,11 +612,11 @@ class SpreadsheetController extends Controller
             });
 
         if (! auth()->user()->can('superadmin')) {
-            $query->where(function ($q) use ($user_id, $role_id, $todo_ids) {
+            $query->where(function ($q) use ($user_id, $role_ids, $todo_ids) {
                 $q->where('sheet_spreadsheets.created_by', $user_id)
                     ->orWhere(fn ($q) => $q->where('SSS.shared_id', $user_id)->where('SSS.shared_with', 'user'));
-                if ($role_id !== null) {
-                    $q->orWhere(fn ($q) => $q->where('SSS.shared_id', $role_id)->where('SSS.shared_with', 'role'));
+                if (! empty($role_ids)) {
+                    $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $role_ids)->where('SSS.shared_with', 'role'));
                 }
                 if (! empty($todo_ids)) {
                     $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $todo_ids)->where('SSS.shared_with', 'todo'));
@@ -624,6 +625,12 @@ class SpreadsheetController extends Controller
         }
 
         return $query;
+    }
+
+    /** Ids de todos os papéis do usuário. */
+    private function papeisDoUsuario(int $user_id): array
+    {
+        return User::find($user_id)?->roles()->pluck('roles.id')->map(fn ($id) => (int) $id)->all() ?? [];
     }
 
     /**
@@ -637,7 +644,8 @@ class SpreadsheetController extends Controller
     private function planilhasVisiveis(int $business_id)
     {
         $user_id = (int) request()->session()->get('user.id');
-        $role_id = User::find($user_id)?->roles()->first()?->id;
+        // Todos os papéis: com `->first()` quem tinha dois só via o compartilhado com o primeiro (lote 1.5).
+        $role_ids = $this->papeisDoUsuario($user_id);
         $todo_ids = $this->moduleUtil->getModuleData('getAssignedTaskForUser', $user_id)['Essentials'] ?? [];
 
         $query = Spreadsheet::with(['createdBy', 'shares'])
@@ -645,11 +653,11 @@ class SpreadsheetController extends Controller
             ->leftJoin('sheet_spreadsheet_shares as SSS', 'sheet_spreadsheets.id', '=', 'SSS.sheet_spreadsheet_id');
 
         if (! auth()->user()->can('superadmin')) {
-            $query->where(function ($q) use ($user_id, $role_id, $todo_ids) {
+            $query->where(function ($q) use ($user_id, $role_ids, $todo_ids) {
                 $q->where('sheet_spreadsheets.created_by', $user_id)
                     ->orWhere(fn ($q) => $q->where('SSS.shared_id', $user_id)->where('SSS.shared_with', 'user'));
-                if ($role_id !== null) {
-                    $q->orWhere(fn ($q) => $q->where('SSS.shared_id', $role_id)->where('SSS.shared_with', 'role'));
+                if (! empty($role_ids)) {
+                    $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $role_ids)->where('SSS.shared_with', 'role'));
                 }
                 if (! empty($todo_ids)) {
                     $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $todo_ids)->where('SSS.shared_with', 'todo'));
