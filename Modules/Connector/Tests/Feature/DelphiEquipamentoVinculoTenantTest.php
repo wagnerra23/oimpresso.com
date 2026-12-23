@@ -52,6 +52,14 @@ function delphiLiberaMaquina(int $biz, string $hd): void
     DB::table('licenca_computador')->insert(['business_id' => $biz, 'hd' => $hd, 'user_win' => 'VINCULO', 'bloqueado' => 0]); // SUPERADMIN: fixture
 }
 
+/** A criação de empresa pede as permissões do papel Caixa; o banco do CI não as tem e o erro desfaria tudo. */
+function delphiPermiteCriarEmpresa(): void
+{
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $permissao) {
+        Permission::firstOrCreate(['name' => $permissao, 'guard_name' => 'web']);
+    }
+}
+
 it('processa-dados-cliente: token de outra empresa não grava equipamento e recebe N;', function () {
     $r = delphiProcessa($this->usuario98, 'FICTICIO-99', $this->hd);
 
@@ -61,16 +69,33 @@ it('processa-dados-cliente: token de outra empresa não grava equipamento e rece
 });
 
 it('processa-dados-cliente: CNPJ novo com token comum não cria empresa', function () {
-    // A criação de empresa pede as permissões do papel Caixa; o banco do CI não as tem e o erro desfaria tudo.
-    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $permissao) {
-        Permission::firstOrCreate(['name' => $permissao, 'guard_name' => 'web']);
-    }
+    delphiPermiteCriarEmpresa();
     $antes = DB::table('business')->count();
 
     $r = delphiProcessa($this->usuario98, 'FICTICIO-NOVO', $this->hd);
 
     expect(DB::table('business')->count())->toBe($antes);
-    expect($r->getContent())->toBe('N;Acesso negado para este cliente');
+    expect(DB::table('licenca_computador')->where('hd', $this->hd)->count())->toBe(0);
+    expect($r->assertOk()->getContent())->toBe('N;Acesso negado para este cliente');
+});
+
+it('processa-dados-cliente: CNPJ novo com usuário central cria empresa e computador, como hoje', function () {
+    delphiPermiteCriarEmpresa();
+    config(['connector.delphi_master_user_ids' => [$this->usuario98->id]]);
+    $antes = DB::table('business')->count();
+
+    $r = delphiProcessa($this->usuario98, 'FICTICIO-NOVO', $this->hd);
+
+    expect(DB::table('business')->count())->toBe($antes + 1);
+    $empresa = DB::table('business')->where('cnpj', 'FICTICIO-NOVO')->value('id');
+    expect(DB::table('licenca_computador')->where('hd', $this->hd)->pluck('business_id')->all())->toEqual([$empresa]);
+    // Computador novo sempre nasce bloqueado: a primeira resposta é N; com o motivo.
+    expect($r->assertOk()->getContent())->toBe('N;Motivo não informado');
+
+    // Liberada a máquina, o mesmo CNPJ não cria outra empresa e recebe S;.
+    DB::table('licenca_computador')->where('hd', $this->hd)->update(['bloqueado' => 0]); // SUPERADMIN: fixture
+    expect(delphiProcessa($this->usuario98, 'FICTICIO-NOVO', $this->hd)->getContent())->toBe('S;Cliente e equipamento liberados');
+    expect(DB::table('business')->count())->toBe($antes + 1);
 });
 
 it('registrar: token de outra empresa não grava e recebe a mesma resposta de CNPJ inexistente', function () {

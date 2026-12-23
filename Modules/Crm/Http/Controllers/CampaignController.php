@@ -3,6 +3,7 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\Business;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\ModuleUtil;
@@ -487,6 +488,10 @@ class CampaignController extends Controller
 
         $saida = $this->__sendCampaignNotification($campanha->id, $business_id);
 
+        if (! empty($saida['barrada'])) {
+            return response()->json(['success' => false, 'msg' => $saida['msg']], 422);
+        }
+
         return response()->json([
             'success' => (bool) $saida['success'],
             'msg' => $saida['success'] ? 'Campanha enviada.' : 'Não foi possível enviar a campanha. Tente de novo.',
@@ -526,6 +531,10 @@ class CampaignController extends Controller
             $notifiable_users = CrmContact::where('business_id', $business_id)
                 ->whereIn('id', (array) $contact_ids)
                 ->get();
+
+            if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiable_users->pluck($campaign->campaign_type == 'sms' ? 'mobile' : 'email'), 'crm.campanha', (int) $business_id)) {
+                return ['success' => false, 'barrada' => true, 'msg' => 'O envio a clientes está pausado. A campanha não foi enviada.'];
+            }
 
             if ($notifiable_users->isNotEmpty() && $campaign->campaign_type == 'sms') {
                 $notification_data['sms_settings'] = request()->session()->get('business.sms_settings');

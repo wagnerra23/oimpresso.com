@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Jobs;
 
 use App\Contact;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Transaction;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -137,6 +138,10 @@ class NotificarClienteCancelamentoJob implements ShouldQueue
             return;
         }
 
+        if (! app(TravaDeEnvioAoCliente::class)->permite($phoneNumber, 'whatsapp.cancelamento', $this->businessId)) {
+            return;
+        }
+
         $body = CancelamentoVendaTemplate::render($transaction, $contact, $this->motivo);
 
         SendWhatsappMessageJob::dispatch(
@@ -208,6 +213,10 @@ class NotificarClienteCancelamentoJob implements ShouldQueue
 
         $body = CancelamentoVendaTemplate::render($transaction, $contact, $this->motivo);
         $subject = "Venda #{$transaction->invoice_no} cancelada";
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'whatsapp.cancelamento_email', $this->businessId)) {
+            return;
+        }
 
         try {
             Mail::raw($body, function ($message) use ($email, $subject) {
