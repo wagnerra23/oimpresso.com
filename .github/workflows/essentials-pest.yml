@@ -151,6 +151,7 @@ jobs:
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
             tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php \
+            tests/Feature/Essentials/DocumentoTarefaDonoTest.php \
             tests/Feature/Essentials/DocumentsIndexContratoTest.php \
             tests/Feature/Essentials/KnowledgeIndexContratoTest.php \
             tests/Feature/Essentials/MessagesIndexContratoTest.php \

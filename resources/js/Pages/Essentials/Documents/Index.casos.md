@@ -65,6 +65,14 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-05 · arquivos: …` e `UC-EDOC-05 · memos …`; formato da coluna em `tests/js/essentials-documents-tamanho.test.tsx`
 - **Regressão que defende:** tamanho fabricado (zero) para arquivo perdido, e leitura de disco fora de `documents/` (nome com `/` ou `..` devolve `null`, sem tocar o disco).
 
+
+## UC-EDOC-07 · O corpo do memo só abre para o autor ou para quem recebeu o compartilhamento `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — abre "Ver" num memo; o memo de um colega que não foi compartilhado com ele não pode ser lido trocando o id na URL.
+- **Aceite:** Dado um memo do usuário A compartilhado com B · Quando A ou B pedem `GET /essentials/document/{id}` · Então recebem o corpo. Quando o colega C (sem compartilhamento e sem papel de admin) pede o mesmo id · Então recebe 403 sem o corpo. Quando pede o id de um memo de outro tenant · Então recebe 404.
+- **Teste:** `tests/Feature/Essentials/DocumentoTarefaDonoTest.php` — `UC-EDOC-07 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (D4). O `show` só filtrava `business_id` e devolvia o memo de qualquer colega; o `download` já checava autor ou share. Os dois usam agora a mesma regra (`podeAcessar`).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
