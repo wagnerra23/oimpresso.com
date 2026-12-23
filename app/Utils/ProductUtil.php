@@ -223,7 +223,7 @@ class ProductUtil extends Util
                     }
                     $variation = Variation::where('id', $k)
                             ->where('product_variation_id', $key)
-                            ->first();
+                            ->firstOrFail(); // variação DESTE grupo; sem ela o update inteiro volta, em vez de erro 500
 
                     $variation->update($data);
 
