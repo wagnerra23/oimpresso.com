@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1454,
-    "edges": 1967,
+    "edges": 1968,
     "by_node_type": {
       "module": 64,
       "table": 183,
@@ -43,7 +43,7 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 899,
-      "dependsOn": 248,
+      "dependsOn": 249,
       "delegatesTo": 198,
       "migratesTo": 1,
       "supersedes": 27,
@@ -13905,6 +13905,12 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Tasks Jira-style"
+    },
+    {
+      "from": "module:Cms",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "depends_on"
     },
     {
       "from": "module:Cms",

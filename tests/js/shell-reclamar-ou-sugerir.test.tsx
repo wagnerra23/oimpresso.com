@@ -1,5 +1,5 @@
 // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105 — Voz do Cliente).
-// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05, UC-SHELL-06).
+// Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-05, UC-SHELL-06, UC-SHELL-08).
 // O que NÃO prova: gravação e isolamento por empresa — isso é do Pest
 // (tests/Feature/VozDoCliente/ReclamarContratoTest.php). Aqui: o botão some sem o módulo, o
 // diálogo manda a URL e o data-screen-label sem a pessoa digitar, e o toast confirma.
@@ -104,5 +104,25 @@ describe('Reclamar ou sugerir', () => {
     expect(corpo.tipo).toBe('sugestao');
     expect(corpo.severidade).toBeNull();
     expect(corpo.tela).toBeNull();
+  });
+
+  it('UC-SHELL-06 · antes de enviar avisa que a tela e o primeiro nome vão gravados junto', () => {
+    render(<ReclamarOuSugerir />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reclamar ou sugerir' }));
+    const aviso = screen.getByRole('dialog').textContent ?? '';
+    expect(aviso).toContain('a tela em que você está');
+    expect(aviso).toContain('o seu primeiro nome');
+  });
+
+  it('UC-SHELL-08 · 403 é sessão sem empresa, e a mensagem diz isso, sem falar de permissão', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({ message: 'Sessao sem business' }) });
+    render(<ReclamarOuSugerir />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reclamar ou sugerir' }));
+    fireEvent.change(screen.getByLabelText('O que aconteceu?'), { target: { value: 'A tela travou ao salvar.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.textContent).toContain('não está ligada a nenhuma empresa');
+    expect(alerta.textContent).not.toMatch(/permiss/i);
+    expect(sucesso).not.toHaveBeenCalled();
   });
 });
