@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1467,
-    "edges": 1997,
+    "nodes": 1469,
+    "edges": 1999,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 900,
+      "component": 902,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 909,
+      "hasComponent": 911,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -4455,11 +4455,25 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroAnexosController",
+      "desc": "API do app: comprovantes do lançamento em /api/app/financeiro/lancamentos/{id}/anexos (listar, enviar e conteúdo por link assinado)"
+    },
+    {
+      "id": "component:Financeiro/Api/FinanceiroHojeController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroHojeController",
+      "desc": "API do app: visão do dia em /api/app/financeiro/hoje (vencidos, hoje, próximos e clientes em atraso), por empresa e por permissão de cada lado"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroLancamentoAcoesController",
       "type": "component",
       "module": "Financeiro",
       "name": "Api/FinanceiroLancamentoAcoesController",
-      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
+      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar, pedir aprovação e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
     },
     {
       "id": "component:Financeiro/AssinaturaController",
@@ -15901,6 +15915,18 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/AdvisorAccessController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroHojeController",
       "type": "hasComponent",
       "source": "contains"
     },
