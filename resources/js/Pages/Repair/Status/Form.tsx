@@ -162,14 +162,13 @@ export default function StatusForm({ status, job_sheets_count, tags, cor_padrao 
             <Erro msg={errors.sort_order} />
           </div>
         </Grid>
-        <Inline asChild gap={2} align="start" className="text-sm">
-          <label>
-          <Checkbox checked={data.is_completed_status} onCheckedChange={(v) => setData('is_completed_status', v === true)} />
-          <span>
+        <Inline gap={2} align="start" className="text-sm">
+          <Checkbox id="is_completed_status" checked={data.is_completed_status}
+            onCheckedChange={(v) => setData('is_completed_status', v === true)} />
+          <Label htmlFor="is_completed_status" className="font-normal">
             Marcar este status como conclusão da folha
             <span className="block text-xs text-muted-foreground">Folha neste status sai de “Pendentes” e conta como concluída.</span>
-          </span>
-          </label>
+          </Label>
         </Inline>
       </section>
 
