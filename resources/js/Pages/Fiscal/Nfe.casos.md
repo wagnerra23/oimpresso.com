@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-23"
 ---
 
+> **Revalidação `last_run` 2026-12-23 — Cobrança sem título importado (UC-FNFE-97):** no smoke de produção, 2 das
+> 4 notas com cobrança mostravam o título de outro cliente, importado do sistema antigo. A consulta passa a
+> ignorar título importado. Os outros casos seguem verdes: só muda quais títulos entram.
+
 > **Revalidação `last_run` 2026-12-23 — Cobrança na gaveta (UC-FNFE-97):** a gaveta ganha a seção
 > "Cobrança" do protótipo, entre Itens e Eventos SEFAZ, lida no Financeiro pelo mesmo contrato da folha da OS.
 > O UC-FNFE-88 segue verde: as outras seções e a busca única do detalhe não mudam.
@@ -1219,7 +1223,9 @@ Até 2026-12-22 a gaveta não tinha a seção "Cobrança" do `FxNotaDrawer` (com
 nota ligada a uma venda com título a receber no Financeiro, e um título da vizinha com o mesmo id de venda
 **Quando** o operador abre a gaveta **Então** a seção "Cobrança", entre Itens e Eventos SEFAZ, mostra o número
 do título com link para ele no Financeiro, o vencimento, a situação ("a receber", "a receber X de Y" quando
-recebida em parte, ou "recebido") e o valor, tudo só da empresa: o título da vizinha não soma. Quem não vê
+recebida em parte, ou "recebido") e o valor, tudo só da empresa: o título da vizinha não soma. Título
+importado do sistema antigo (`legacy_id`) também não entra: o `origem_id` dele é a linha do arquivo, e coincidia
+com a venda de outro cliente (smoke de 2026-12-23, US-FIN-092). Quem não vê
 contas a receber lê só que a venda tem cobrança, sem número nem valor. Nota sem venda, venda sem título ou de
 valor zero não mostram a seção. A leitura é a do contrato `CobrancaDasVendas`, o mesmo da folha da OS da
 oficina e do reparo; nada aqui cobra nem dá baixa.
