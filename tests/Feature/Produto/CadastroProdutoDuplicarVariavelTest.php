@@ -85,8 +85,9 @@ it('UC-PCAD-40 · duplicar o variável manda o modelo, os valores e os preços d
     $r = $this->withHeaders(pcdupVisitaInertia())->get('/products/create?d=' . $produto->id)
         ->assertOk()->assertJsonPath('component', 'Produto/Create');
 
-    // Igualdade exata: o sub-SKU do original não vai para a cópia (o servidor gera um novo ao salvar).
-    expect($r->json('props.duplicateProduct.grade'))->toBe([
+    // Nenhuma chave a mais: o sub-SKU do original não vai para a cópia (o servidor gera um novo ao salvar).
+    // `toEqual`, e não `toBe`: no JSON o 10.0 chega como inteiro 10.
+    expect($r->json('props.duplicateProduct.grade'))->toEqual([
         'modeloId' => $this->modelo,
         'valores' => [
             ['nome' => 'P', 'compra' => 10.0, 'margem' => 100.0, 'venda' => 20.0],
