@@ -150,12 +150,12 @@ describe('Wave 26 OficinaAuto POLISH 77→88', function () {
         expect($src)->toContain('buildBoardKpis');
     });
 
-    it('D6: ServiceOrderController board() documenta a tela unificada (toggle 4 views)', function () {
+    it('D6: só board() abre o Pátio, para a lista e o quadro não voltarem a ser a mesma tela', function () {
         $src = file_get_contents(base_path('Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php'));
 
-        // A unificação (tela única servida em /ordens-servico e /board) fica documentada
-        // no controller pra não regredir pra 2 páginas duplicadas.
-        expect($src)->toContain('workspace com toggle');
+        // Forma aprovada [W] 2026-12-22: cada rota tem a sua tela, e nenhuma é montada em dois lugares.
+        expect(substr_count($src, "Inertia::render('OficinaAuto/ServiceOrders/Board'"))->toBe(1);
+        expect(substr_count($src, "Inertia::render('OficinaAuto/ServiceOrders/Index'"))->toBe(1);
     });
 
     it('D6: spans oficinaauto.* preservam exception (fail-loud)', function () {
