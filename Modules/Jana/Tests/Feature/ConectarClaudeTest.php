@@ -61,9 +61,12 @@ function claudeSessao(User $user, Business $empresa): void
 
 function claudePacote(Business $empresa, bool $comJana): void
 {
-    // O pacote só vale para módulo instalado, e o CI não roda o instalador da Jana.
-    if (! \App\System::getProperty('jana_version')) {
-        \App\System::addProperty('jana_version', (string) config('copiloto.module_version', '0.1'));
+    // O pacote só vale para módulo instalado, e o CI não roda os instaladores. Sem o Superadmin,
+    // `hasThePermissionInSubscription` libera tudo e o caso "sem pacote" não provaria nada.
+    foreach (['jana_version' => config('copiloto.module_version', '0.1'), 'superadmin_version' => config('superadmin.module_version', '4.0')] as $chave => $versao) {
+        if (! \App\System::getProperty($chave)) {
+            \App\System::addProperty($chave, (string) $versao);
+        }
     }
     Subscription::query()->where('business_id', $empresa->id)->delete();
     $pacote = Package::query()->first() ?: Package::query()->forceCreate([
