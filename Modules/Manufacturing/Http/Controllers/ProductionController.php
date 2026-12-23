@@ -1022,10 +1022,10 @@ class ProductionController extends Controller
         // Lote 2.6 (decisão B3 de [W], UC-OP-24): sem `view_purchase_price` o custo da lista, dos
         // indicadores e do painel vem nulo.
         $podeVerCusto = \Modules\Manufacturing\Support\OcultaCusto::podeVer();
-        $ordensDaLista = $productionService->enrichProductionRows(
-            $productionService->listProductions($business_id, $filters),
-            $business_id
-        );
+        $lista = $productionService->paginarProductions($business_id, $filters, (int) request()->get('page', 1));
+        // Só os filtros entram no endereço das páginas: `ordem` abriria o painel de outra página.
+        $pagina = $lista['pagina']->appends(request()->only(['location_id', 'start_date', 'end_date', 'is_final']));
+        $ordensDaLista = $productionService->enrichProductionRows(collect($pagina->items()), $business_id);
         $resumo = $productionService->summary($business_id);
         $kpis = $productionService->summary($business_id, [
             'location_id' => $filters['location_id'],
@@ -1038,6 +1038,9 @@ class ProductionController extends Controller
             // US-MANU-004 — as 8 colunas do §4.5. O enriquecimento (produto, nº de
             // ingredientes, quem lançou, qtd, custo unit.) é feito em LOTE no Service.
             'productions' => $podeVerCusto ? $ordensDaLista : \Modules\Manufacturing\Support\OcultaCusto::ordens($ordensDaLista),
+            // UC-OP-25: a lista vem em páginas, e o rodapé soma o filtro inteiro.
+            'paginacao' => \Illuminate\Support\Arr::except($pagina->toArray(), 'data'),
+            'custo_da_lista' => $podeVerCusto ? $lista['total_value'] : null,
             // Todas as ordens da empresa: alimenta o contador da barra de abas e o subtítulo, que
             // as 5 telas do módulo mostram igual (as outras 4 não têm filtro de ordens).
             'summary' => $podeVerCusto ? $resumo : \Modules\Manufacturing\Support\OcultaCusto::resumo($resumo),

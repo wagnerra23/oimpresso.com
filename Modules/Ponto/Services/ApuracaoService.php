@@ -34,6 +34,14 @@ class ApuracaoService
         $this->bancoHoras = $bancoHoras;
     }
 
+    /** @var EssentialsDisponivel|null resolvido na 1ª consulta e reaproveitado (o ApuracaoService é singleton) */
+    protected $essentials;
+
+    protected function essentials(): EssentialsDisponivel
+    {
+        return $this->essentials ??= app(EssentialsDisponivel::class);
+    }
+
     /**
      * Apura um dia específico para um colaborador.
      */
@@ -528,6 +536,10 @@ class ApuracaoService
      */
     public function aplicarFeriado(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
+        if (! $this->essentials()->tem('essentials_holidays')) {
+            return; // sem o HRM instalado: apura sem feriado, não quebra o dia
+        }
+
         $localId = null;
         if (! empty($c->user_id)) {
             $localId = DB::table('users')
@@ -621,6 +633,10 @@ class ApuracaoService
      */
     public function aplicarLicencas(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
+        if (! $this->essentials()->tem('essentials_leaves')) {
+            return; // sem o HRM instalado: apura sem licença, não quebra o dia
+        }
+
         if (empty($c->user_id)) {
             return; // colaborador sem vínculo com usuário do HRM — nada a abonar
         }
