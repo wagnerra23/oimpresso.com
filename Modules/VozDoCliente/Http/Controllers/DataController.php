@@ -5,6 +5,7 @@ namespace Modules\VozDoCliente\Http\Controllers;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Menu;
+use Modules\VozDoCliente\Entities\Sinal;
 
 /**
  * DataController — Modules/VozDoCliente.
@@ -79,6 +80,11 @@ class DataController extends Controller
             return;
         }
 
+        // [W] 2026-12-22: "Chamados" (o nome da ADR 0495). Para o superadmin o item fica em PLATAFORMA,
+        // abaixo de Clientes, com a fila de todas as empresas; quem só tria segue em SISTEMA.
+        $superadmin = auth()->user()->can('superadmin');
+        $pendentes = $this->pendentesDeTriagem($superadmin);
+
         $segmento_ativo = request()->segment(1) === 'voz-do-cliente';
 
         // `url()` literal, NÃO `action([Controller::class, 'index'])`: este método
@@ -88,15 +94,33 @@ class DataController extends Controller
         //
         // Label PT-BR literal: LegacyMenuAdapter lê a string crua e NÃO resolve
         // __('alias::file.key') — chave de tradução aqui sai crua em produção.
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
-            $menu->url(url('/voz-do-cliente'), 'Voz do Cliente', [
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $superadmin, $pendentes) {
+            $menu->url(url('/voz-do-cliente'), 'Chamados', [
                 'icon'   => 'fa fa-comment',
                 'active' => $segmento_ativo,
-                // Grupo SISTEMA, entre "Fluxos e regras" e "Usuários", como no protótipo
+                // Em SISTEMA fica entre "Fluxos e regras" e "Usuários", como no protótipo
                 // `data.jsx` ([W] 2026-12-11). Sem `group`, o label não está na lista de
                 // fallback do Sidebar.tsx e o item caía em MAIS.
-                'group'  => 'sistema',
+                'group'  => $superadmin ? 'plataforma' : 'sistema',
+                'pendentes' => $pendentes,
             ]);
         });
+    }
+
+    /** Chamados sem triagem, o número ao lado do item. A mesma conta que a caixa mostra para a pessoa. */
+    private function pendentesDeTriagem(bool $superadmin): int
+    {
+        try {
+            // SUPERADMIN: fila única de todas as empresas, como na caixa (decisão [W] 2026-12-11).
+            $chamados = $superadmin
+                ? Sinal::withoutGlobalScope('business_id')
+                : Sinal::query()->where('voz_sinais.business_id', (int) session('user.business_id'));
+
+            return $chamados->where('voz_sinais.status', Sinal::STATUS_PENDENTE)->count();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0; // sem o número, o menu abre normalmente
+        }
     }
 }
