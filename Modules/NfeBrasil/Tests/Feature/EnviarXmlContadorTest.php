@@ -47,11 +47,12 @@ function xc38Limpar(array $bizs): void
     DB::table('nfe_contadores')->whereIn('business_id', $bizs)->delete();
 }
 
-function xc38Nota(int $biz, int $numero, string $status, string $quando, bool $comXml = true): void
+function xc38Nota(int $biz, int $numero, string $status, string $quando, bool $comXml = true, ?int $tpAmb = null): void
 {
     $path = "nfe-brasil/{$biz}/notas/973-{$numero}.xml";
     if ($comXml) {
-        Storage::put($path, "<nfeProc><numero>{$numero}</numero><biz>{$biz}</biz></nfeProc>");
+        $ide = $tpAmb === null ? '' : "<ide><tpAmb>{$tpAmb}</tpAmb></ide>";
+        Storage::put($path, "<nfeProc>{$ide}<numero>{$numero}</numero><biz>{$biz}</biz></nfeProc>");
     }
     DB::table('nfe_emissoes')->insert([
         'business_id' => $biz, 'modelo' => '55', 'serie' => '973', 'numero' => $numero,
@@ -104,6 +105,58 @@ it('UC-FNFE-37 · nota sem XML no storage é contada, não some', function () {
     expect($p['qtd'])->toBe(1);
     expect(count($p['sem_xml']))->toBe(1);
     @unlink((string) $p['zip']);
+});
+
+it('UC-FNFE-98 · nota de teste (homologação) fica fora do pacote e é contada à parte', function () {
+    xc38Nota($this->a, 9_730_041, 'autorizada', '2026-09-03 10:00:00', tpAmb: 1);
+    xc38Nota($this->a, 9_730_042, 'autorizada', '2026-09-04 10:00:00', tpAmb: 2);
+    xc38Nota($this->a, 9_730_043, 'cancelada', '2026-09-05 10:00:00', tpAmb: 2);
+    xc38Nota($this->b, 9_730_044, 'autorizada', '2026-09-06 10:00:00', tpAmb: 2); // vizinho: não conta aqui
+
+    $svc = app(PacoteXmlContadorService::class);
+    $p = $svc->montar($this->a, '2026-09');
+
+    try {
+        expect($p['qtd'])->toBe(1);
+        expect($p['teste'])->toBe(2);
+        expect($p['sem_xml'])->toBe([]);
+        $zip = new ZipArchive();
+        $zip->open($p['zip']);
+        expect($zip->numFiles)->toBe(1);
+        expect($zip->getNameIndex(0))->toBe('nfe/serie973-973-9730041.xml');
+        $zip->close();
+    } finally {
+        @unlink((string) $p['zip']);
+    }
+
+    // A gaveta promete o mesmo que o ZIP leva.
+    expect($svc->resumo($this->a, '2026-09'))->toBe(['nfe' => 1, 'nfce' => 0, 'canceladas' => 0, 'fora' => 0, 'teste' => 2]);
+});
+
+it('UC-FNFE-98 · mês só com nota de teste não manda e-mail nem registra envio', function () {
+    xc38Contador($this->a, 'contador-a@example.test');
+    xc38Nota($this->a, 9_730_051, 'autorizada', '2026-09-03 10:00:00', tpAmb: 2);
+
+    expect(app(PacoteXmlContadorService::class)->enviar($this->a, '2026-09'))->toBe('sem_notas');
+
+    Mail::assertNothingSent();
+    expect(DB::table('nfe_envios_contador')->where('business_id', $this->a)->count())->toBe(0);
+});
+
+it('UC-FNFE-98 · quem decide é o XML da nota, não o ambiente atual da empresa', function () {
+    xc38Nota($this->a, 9_730_061, 'autorizada', '2026-09-03 10:00:00', tpAmb: 1);
+    xc38Nota($this->a, 9_730_062, 'autorizada', '2026-09-04 10:00:00', tpAmb: 2);
+    $antes = DB::table('business')->where('id', $this->a)->value('ambiente');
+
+    try {
+        foreach ([1, 2] as $ambiente) {
+            DB::table('business')->where('id', $this->a)->update(['ambiente' => $ambiente]);
+            $r = app(PacoteXmlContadorService::class)->resumo($this->a, '2026-09');
+            expect([$r['nfe'], $r['teste']])->toBe([1, 1]);
+        }
+    } finally {
+        DB::table('business')->where('id', $this->a)->update(['ambiente' => $antes]);
+    }
 });
 
 it('UC-FNFE-38 · envia ao contador da empresa, registra e não reenvia no mesmo mês', function () {
