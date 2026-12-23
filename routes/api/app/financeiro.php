@@ -7,6 +7,18 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/financeiro', [\App\Http\Controllers\Api\App\FinanceiroController::class, 'index'])->name('financeiro.index');
 
+// Visão do dia (aba Hoje do app): só leitura.
+Route::get('/financeiro/hoje', \Modules\Financeiro\Http\Controllers\Api\FinanceiroHojeController::class)->name('financeiro.hoje');
+
+// Comprovantes do lançamento = os anexos do título na web. O conteúdo abre pela URL assinada (10 min), sem token,
+// porque um <img> não manda o token; a assinatura cobre o business do anexo.
+Route::controller(\Modules\Financeiro\Http\Controllers\Api\FinanceiroAnexosController::class)->group(function () {
+    Route::get('/financeiro/lancamentos/{id}/anexos', 'index')->whereNumber('id')->name('financeiro.anexos.index');
+    Route::post('/financeiro/lancamentos/{id}/anexos', 'store')->whereNumber('id')->middleware('throttle:30,1')->name('financeiro.anexos.store');
+    Route::get('/financeiro/anexos/{anexo}/conteudo', 'conteudo')->whereNumber('anexo')
+        ->withoutMiddleware('auth:api')->middleware(['signed', 'throttle:60,1'])->name('financeiro.anexos.conteudo');
+});
+
 // Aba Recorrências (chave RECORRENCIAS do app): contratos e contas fixas; interromper para só a geração futura.
 Route::get('/financeiro/recorrencias', [\App\Http\Controllers\Api\App\FinanceiroRecorrenciasController::class, 'index'])->name('financeiro.recorrencias');
 Route::post('/financeiro/recorrencias/{id}/interromper', [\App\Http\Controllers\Api\App\FinanceiroRecorrenciasController::class, 'interromper'])
@@ -25,5 +37,6 @@ Route::controller(\Modules\Financeiro\Http\Controllers\Api\FinanceiroLancamentoA
         Route::post('/estornar', 'estornar')->name('estornar');
         Route::post('/excluir', 'excluir')->name('excluir');
         Route::post('/reativar', 'reativar')->name('reativar');
+        Route::post('/pedir-aprovacao', 'pedirAprovacao')->name('pedir-aprovacao');
         Route::get('/recibo', 'recibo')->name('recibo');
     });
