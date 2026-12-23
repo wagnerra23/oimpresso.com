@@ -5,7 +5,7 @@ irmaos: Cockpit.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-22"
 last_run_ci: "revalidado em 2026-12-18: a gaveta Enviar p/ contabilidade do topo passou a buscar o pacote real ao abrir (UC-FNFE-94, em Nfe.casos.md); o controller deixou de mandar contabilData e o selo de contabil diz leitura real"
 related_us: [US-FISCAL-002, US-FISCAL-019]
 ---

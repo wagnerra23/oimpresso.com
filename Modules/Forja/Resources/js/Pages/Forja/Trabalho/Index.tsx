@@ -249,7 +249,7 @@ export default function Trabalho({
   const isLista = visao === 'lista';
 
   return (
-    <AppShellV2 title="Forja — Trabalho" breadcrumbItems={[{ label: 'Forja' }, { label: 'Trabalho' }]}>
+    <AppShellV2 title="Chamados — Em andamento" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Em andamento' }]}>
       <ForjaHub active="trabalho" />
 
       {/* `.fj-page` é o root do protótipo — e é o escopo onde o `--accent` dark

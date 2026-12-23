@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,7 +26,6 @@ use Modules\Forja\Services\ForjaMcpService;
 use Modules\Forja\Services\ForjaQuadroService;
 use Modules\Forja\Services\ForjaSaudeService;
 use Modules\Forja\Services\HandoffLeverService;
-use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 
 /**
  * ForjaController — cockpit do cowork loop (/forja).
@@ -87,14 +87,13 @@ class ForjaController extends Controller
     }
 
     /**
-     * GET /forja — a porta da Forja. Leva às Decisões do dia ([W] 2026-12-22). Quem é do time mas
-     * não decide nada nesta empresa levaria 403 lá, então cai na Triagem, como antes.
+     * GET /forja — endereço antigo. Leva à primeira aba de Chamados que a pessoa abre (ADR 0507).
      */
-    public function entrada(Request $request, ResponsaveisDoMotor $responsaveis): RedirectResponse
+    public function entrada(Request $request): RedirectResponse
     {
-        $decide = $responsaveis->ehDono((int) $request->session()->get('user.business_id'), $request->user());
+        $ve = $request->user()->can('superadmin') || $request->user()->can('vozdocliente.triar');
 
-        return redirect()->route($decide ? 'forja.motor.index' : 'forja.triagem');
+        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.aprovacoes.index');
     }
 
     public function triagem(): Response

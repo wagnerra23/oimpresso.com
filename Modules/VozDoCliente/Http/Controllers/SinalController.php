@@ -2,14 +2,23 @@
 
 namespace Modules\VozDoCliente\Http\Controllers;
 
+use App\Scopes\ScopeByBusiness;
+use App\User;
+use Closure;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Entities\SinalMovimento;
 use Modules\VozDoCliente\Services\AbrirChamado;
+use Modules\VozDoCliente\Services\TriarChamado;
 use Modules\VozDoCliente\Http\Requests\StoreSinalRequest;
 
 /**
@@ -36,20 +45,81 @@ class SinalController extends Controller
      */
     public function index(): Response
     {
+        return $this->caixaInertia($this->alcance());
+    }
+
+    /**
+     * De que empresa são os chamados que a pessoa pode ver e mexer; `null` = todas.
+     *
+     * Superadmin alcança todas (decisão [W] 2026-12-11, "juntar empresas"); quem só tem
+     * `vozdocliente.triar`, só o negócio da sessão. Sem nenhuma das duas, 403 antes de consultar.
+     */
+    private function alcance(): ?int
+    {
         abort_unless(
             auth()->user()->can('superadmin') || auth()->user()->can('vozdocliente.triar'),
             403
         );
 
-        // Superadmin vê a caixa única de todas as empresas (decisão [W] 2026-12-11, "juntar
-        // empresas"); quem só tem `vozdocliente.triar` continua vendo só o negócio da sessão.
-        if (auth()->user()->can('superadmin')) {
-            return $this->caixaInertia(null);
+        return auth()->user()->can('superadmin')
+            ? null
+            : (int) (session('user.business_id') ?? session('business.id'));
+    }
+
+    public function aceitar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
+    {
+        return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
+            $dados = $request->validate(['titulo' => ['required', 'string', 'min:5', 'max:200']], [
+                'titulo.required' => 'Escreva o que precisa ser feito.',
+                'titulo.min'      => 'Escreva um pouco mais sobre o que precisa ser feito.',
+                'titulo.max'      => 'Resuma em até 200 caracteres.',
+            ]);
+            $triagem->aceitar($id, $dados['titulo'], $quem);
+
+            return $quem->can('superadmin')
+                ? "Chamado {$id} aceito. Agora está em Em andamento."
+                : "Chamado {$id} aceito. Agora espera em Aprovar.";
+        });
+    }
+
+    public function fechar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
+    {
+        return $this->agir($id, function (User $quem) use ($request, $id, $triagem): string {
+            $dados = $request->validate(['motivo' => ['required', Rule::in(array_keys(TriarChamado::MOTIVOS))]], [
+                'motivo.*' => 'Escolha o motivo.',
+            ]);
+            $triagem->fechar($id, $dados['motivo'], $quem);
+
+            return "Chamado {$id} fechado.";
+        });
+    }
+
+    public function reabrir(int $id, TriarChamado $triagem): RedirectResponse
+    {
+        return $this->agir($id, function (User $quem) use ($id, $triagem): string {
+            $triagem->reabrir($id, $quem);
+
+            return "Chamado {$id} reaberto.";
+        });
+    }
+
+    /**
+     * Confere a permissão e o alcance (chamado de outra empresa = 404) antes de qualquer ação.
+     *
+     * @param  Closure(User): string  $acao  devolve a mensagem de sucesso
+     */
+    private function agir(int $id, Closure $acao): RedirectResponse
+    {
+        $this->base($this->alcance())->findOrFail($id);
+
+        /** @var User $quem */
+        $quem = auth()->user();
+
+        try {
+            return back()->with('status', ['success' => 1, 'msg' => $acao($quem)]);
+        } catch (DomainException $e) {
+            return back()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
         }
-
-        $businessId = session('user.business_id') ?? session('business.id');
-
-        return $this->caixaInertia((int) $businessId);
     }
 
     /**
@@ -57,13 +127,13 @@ class SinalController extends Controller
      *
      * Com negócio: o global scope de Sinal filtra (provado por SinalCrossTenantTest) e o
      * `where` explícito é redundante de propósito — defesa em profundidade se o scope sumir.
-     * Sem negócio (`null`): só o superadmin chega aqui, pelo `index()`.
+     * Sem negócio (`null`): só o superadmin chega aqui, por `alcance()`.
      */
     private function base(?int $businessId)
     {
         if ($businessId === null) {
-            // SUPERADMIN: caixa única de todas as empresas — decisão [W] 2026-12-11. Só o
-            // index() passa null, e só depois de conferir can('superadmin').
+            // SUPERADMIN: caixa única de todas as empresas — decisão [W] 2026-12-11. O null só
+            // sai de alcance(), depois de conferir can('superadmin').
             return Sinal::withoutGlobalScope('business_id');
         }
 
@@ -116,10 +186,16 @@ class SinalController extends Controller
                 'alta' => $alta,
             ],
             'mais_antigo' => $maisAntigo ? Carbon::parse($maisAntigo)->toIso8601String() : null,
-            'sinais' => Inertia::defer(fn () => $this->consultaDaCaixa($businessId)
-                ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
-                ->paginate(30)->withQueryString()
-                ->through(fn (Sinal $s) => [
+            'sinais' => Inertia::defer(function () use ($businessId, $situacao) {
+                $pagina = $this->consultaDaCaixa($businessId)
+                    ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
+                    ->paginate(30)->withQueryString();
+                $historico = $this->historicoDe($pagina->getCollection()->pluck('id')->all());
+                // Em que aba o aceito está: a situação da tarefa dele.
+                $etapas = McpTask::whereIn('task_id', $pagina->getCollection()->pluck('triado_para_us')->filter()->all())
+                    ->pluck('status', 'task_id');
+
+                return $pagina->through(fn (Sinal $s) => [
                     'id' => $s->id,
                     // Nome da empresa do relato — a tela só mostra a coluna na caixa de todas.
                     'empresa' => $s->getAttribute('empresa_nome'),
@@ -136,8 +212,39 @@ class SinalController extends Controller
                     'severidade' => $s->severidade,
                     'status' => $s->status,
                     'us' => $s->triado_para_us,
-                ])),
+                    'espera_aprovacao' => $etapas->get((string) $s->triado_para_us) === McpTask::AWAITING_HUMAN,
+                    'historico' => $historico[$s->id] ?? [],
+                ]);
+            }),
         ]);
+    }
+
+    /**
+     * O que já foi feito em cada chamado da página, do mais novo ao mais antigo.
+     *
+     * @param  list<int>  $ids  chamados que a consulta da caixa já filtrou por empresa
+     * @return array<int, list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>>  por chamado
+     */
+    private function historicoDe(array $ids): array
+    {
+        // SUPERADMIN: a caixa de todas as empresas precisa do histórico delas; os ids já vêm do
+        // alcance da pessoa.
+        $movimentos = SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)
+            ->whereIn('sinal_id', $ids)->orderByDesc('id')->get();
+
+        $porChamado = [];
+        foreach ($movimentos as $m) {
+            $porChamado[$m->sinal_id][] = [
+                'id'     => $m->id,
+                'acao'   => $m->acao,
+                'motivo' => $m->motivo,
+                'tarefa' => $m->tarefa,
+                'quem'   => $m->autor_nome,
+                'quando' => $m->created_at?->toIso8601String(),
+            ];
+        }
+
+        return $porChamado;
     }
 
     /** Resposta do botão "Reclamar ou sugerir" — a mesma no toast do JSON e no flash da Blade. */

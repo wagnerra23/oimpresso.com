@@ -1,16 +1,21 @@
-// /voz-do-cliente — fila de chamados e chamado aberto (UC-VOZ-19 · UC-VOZ-20, redesenho [W] 2026-12-22).
+// /voz-do-cliente — fila de chamados e chamado aberto (UC-VOZ-19 a UC-VOZ-25, [W] 2026-12-22).
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
+const { reload, post, pagina } = vi.hoisted(() => ({
+  reload: vi.fn(), post: vi.fn(), pagina: { ghosts: [] as { key: string; label: string; href: string }[] },
+}));
 
 vi.mock('@inertiajs/react', async (original) => ({
   ...(await original<typeof import('@inertiajs/react')>()),
   Head: () => null,
   Deferred: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  router: { reload, get: vi.fn() },
-  usePage: () => ({ url: '/voz-do-cliente', props: { shell: { menu: [] } } }),
+  Link: ({ children, href, role, 'aria-selected': sel }: Record<string, unknown> & { children?: React.ReactNode }) => (
+    <a href={href as string} role={role as string} aria-selected={sel as boolean}>{children}</a>
+  ),
+  router: { reload, post, get: vi.fn() },
+  usePage: () => ({ url: '/voz-do-cliente', props: { shell: { menu: [{ label: 'Chamados', ghosts: pagina.ghosts }] } } }),
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
@@ -18,7 +23,7 @@ import Caixa from '@/Pages/VozDoCliente/Caixa';
 
 const chamado = (id: number, extra = {}) => ({
   id, empresa: 'Empresa A', quando: new Date(Date.now() - 50 * 36e5).toISOString(), autor: 'Ana', texto: `texto ${id}`,
-  onde: '/sells/create', tela: null, tipo: 'problema', canal: 'sistema', severidade: 1, status: 'pending' as const, us: null, ...extra,
+  onde: '/sells/create', tela: null, tipo: 'problema', canal: 'sistema', severidade: 1, status: 'pending' as 'pending' | 'triaged' | 'closed', us: null as string | null, ...extra,
 });
 const abrir = (data: ReturnType<typeof chamado>[], extra = {}) =>
   render(
@@ -32,7 +37,7 @@ const abrir = (data: ReturnType<typeof chamado>[], extra = {}) =>
     />,
   );
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); post.mockClear(); pagina.ghosts = []; });
 
 describe('UC-VOZ-20 · fila e chamado aberto', () => {
   it('abre o primeiro da fila e troca ao clicar em outro', () => {
@@ -67,5 +72,53 @@ describe('UC-VOZ-19 · o topo', () => {
   it('diz quantos esperam, há quanto tempo e quantos são graves', () => {
     abrir([chamado(1), chamado(2)]);
     expect(screen.getByText('2 pendentes · o mais antigo há 2 dias · 1 de gravidade alta')).toBeTruthy();
+  });
+});
+
+describe('UC-VOZ-21 · aceitar', () => {
+  it('pede o título e manda aceitar com ele', () => {
+    abrir([chamado(1)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar' }));
+    const caixa = within(screen.getByRole('dialog', { name: 'Aceitar o chamado 1' }));
+    const confirmar = caixa.getByRole('button', { name: 'Aceitar chamado' }) as HTMLButtonElement;
+    expect(confirmar.disabled).toBe(true);
+    fireEvent.change(caixa.getByRole('textbox'), { target: { value: 'Corrigir o total' } });
+    fireEvent.click(confirmar);
+    expect(post.mock.calls[0]!.slice(0, 2)).toEqual(['/voz-do-cliente/1/aceitar', { titulo: 'Corrigir o total' }]);
+  });
+
+  it.each([
+    [true, 'Espera aprovação', 'Ver em Aprovar', '/forja/aprovacoes'],
+    [false, 'Em andamento', 'Ver em andamento', '/forja/trabalho?q=CHAM-1'],
+  ])('aceito (espera aprovação: %s) diz onde está e leva até lá', (espera, selo, texto, href) => {
+    pagina.ghosts = [{ key: 'andamento', label: 'Em andamento', href: '/forja/trabalho' }];
+    abrir([chamado(1, { status: 'triaged', us: 'CHAM-1', espera_aprovacao: espera })]);
+    const aberto = within(screen.getByRole('article', { name: 'Chamado 1' }));
+    expect(aberto.getByText(selo)).toBeTruthy();
+    expect(aberto.getByRole('link', { name: texto }).getAttribute('href')).toBe(href);
+    expect(aberto.queryByRole('button', { name: 'Fechar' })).toBeNull();
+  });
+
+  it('quem não abre as telas da equipe não recebe link para elas', () => {
+    abrir([chamado(1, { status: 'triaged', us: 'CHAM-1' })]);
+    expect(screen.queryByRole('link', { name: 'Ver em andamento' })).toBeNull();
+    expect(screen.queryByText('Da equipe')).toBeNull();
+  });
+});
+
+describe('UC-VOZ-24 · fechar e reabrir', () => {
+  it('fechar manda o motivo, e fechado só oferece reabrir', () => {
+    abrir([chamado(1)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    const caixa = within(screen.getByRole('dialog', { name: 'Fechar o chamado 1' }));
+    fireEvent.click(caixa.getByRole('radio', { name: 'Duplicado' }));
+    fireEvent.click(caixa.getByRole('button', { name: 'Fechar chamado' }));
+    expect(post.mock.calls[0]!.slice(0, 2)).toEqual(['/voz-do-cliente/1/fechar', { motivo: 'duplicado' }]);
+    cleanup();
+
+    abrir([chamado(2, { status: 'closed' })]);
+    expect(screen.queryByRole('button', { name: 'Aceitar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir' }));
+    expect(post.mock.calls[1]![0]).toBe('/voz-do-cliente/2/reabrir');
   });
 });

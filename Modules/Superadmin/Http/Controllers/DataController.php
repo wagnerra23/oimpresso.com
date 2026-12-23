@@ -187,6 +187,7 @@ class DataController extends Controller
             ['Manutenção', 'backup', 'Backup', '/backup', 'archive', null],
             ['Manutenção', 'conector', 'Conector', '/connector/client', 'plug', 'connector.client.index'],
             ['Manutenção', 'configuracoes', 'Configurações', '/superadmin/settings', 'settings', null],
+            ['Manutenção', 'conexoes-ia', 'Conexões de IA', '/superadmin/conexoes-ia', 'bot', 'jana.conexoes-ia.index'],
             ['Manutenção', 'acessos', 'Acessos', '/suporte/log', 'file-lock-2', 'suporte.log'],
         ];
 

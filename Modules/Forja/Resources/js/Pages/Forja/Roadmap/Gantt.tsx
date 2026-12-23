@@ -733,8 +733,8 @@ function RoadmapGantt(props: Props) {
 export default function RoadmapGanttPage(props: Props) {
   return (
     <AppShellV2
-      title="Forja — Roadmap (Gantt)"
-      breadcrumbItems={[{ label: 'Forja' }, { label: 'Roadmap' }, { label: 'Gantt' }]}
+      title="Chamados — Planejamento"
+      breadcrumbItems={[{ label: 'Chamados' }, { label: 'Planejamento' }]}
     >
       {/* Faixa do hub. Sem isto a tela abre SOLTA — foi o defeito que [W] viu em
           produção. O `AppShellV2` não desenha topnav aqui: o hub Forja esconde a

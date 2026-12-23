@@ -5,7 +5,7 @@ irmaos: Gantt.charter.md (lei) · memory/requisitos/Forja/RUNBOOK-gantt.md (oper
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — "quem enxerga o roadmap" e "quem pode mexer no prazo" não mudam no refactor; o Gantt em si pode virar outra lib.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 > **`last_run` 2026-10-02 → 2026-12-22.** Prazo recusado passou a avisar na tela (UC-RGT-12 a UC-RGT-14). `RoadmapGanttControllerTest` rodou verde no CT 100 nesta data.

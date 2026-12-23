@@ -59,7 +59,6 @@ class AprovacoesController extends Controller
         $svc = app(ForjaAprovacoesService::class);
 
         return Inertia::render('Forja/Aprovacoes/Index', [
-            'titulo'   => 'Aprovações',
             'subtitle' => 'O que espera por uma decisão sua — mais antigo primeiro.',
             // Não é caro (constante derivada do FSM) e a UI precisa dele no 1º paint
             // pra desenhar os botões: vai eager de propósito.

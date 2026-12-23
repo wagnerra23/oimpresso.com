@@ -10,7 +10,7 @@ import { Button } from '@/Components/ui/button';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import FxShell from './_components/FxShell';
 import TransporteDrawer, { type NotaSemMdfe } from './_components/TransporteDrawer';
@@ -54,7 +54,7 @@ export default function Transporte({ mdfes, ctes, semMdfe, podeCriar }: Props) {
   const abertos = (mdfes ?? []).filter((m) => m.status === 'rascunho' || m.status === 'autorizado');
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · MDF-e e CT-e" />
       <FxShell
         route="transporte"
@@ -151,6 +151,9 @@ export default function Transporte({ mdfes, ctes, semMdfe, podeCriar }: Props) {
 
         {drawer && <TransporteDrawer tipo={drawer} notas={semMdfe ?? []} onClose={() => setDrawer(null)} />}
       </FxShell>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Transporte.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
