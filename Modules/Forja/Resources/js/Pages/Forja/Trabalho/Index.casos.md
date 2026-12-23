@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-23"
 ---
 
+> **`last_run` 2026-10-02 → 2026-12-22.** A tela ganhou o aviso de lista cortada (UC-TRAB-20). Os testes do servidor desta tela rodaram no CT 100 nesta data.
+
 > ℹ️ **`last_run` 2026-09-03 → 2026-10-02 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` no [#8508](https://github.com/wagnerra23/oimpresso.com/pull/8508) foram **4 atributos `data-contract`**
 > (âncoras do contrato de tela `forja-trabalho.contract.json`) em elementos que já existiam. Zero handler, zero prop,
@@ -171,3 +173,20 @@ A decisão [W] de 2026-08-11 — **F4 Merge É coluna** — mantém 7 colunas no
 O caso fecha o último elo da cadeia: `protótipo → backend → declaração → **colunas desenhadas**`. Ele **não** crava o número 7 — comparar o render contra a declaração é o que impede o falso-positivo no dia em que o protocolo ganhar uma fase legítima (aí os dois lados crescem juntos e o caso passa). E não é guard sintático: ele renderiza e conta o DOM, então `slice`, `if` ou índice fixo caem igual ao `.filter` (medido: FP 0/3 em mudanças legítimas, mordida 2/2 em regressões, incluindo a variante sem `.filter`).
 
 **Pronto quando:** no eixo Pipeline a contagem de `.fj-kcol` é igual a `FASES_PIPELINE.length` e os IDs saem na mesma ordem da declaração; `F4` é uma das colunas **e** recebe card (não cai no "fora do board"); no eixo Execução as colunas são exatamente `STATUS_ATIVOS` com o rótulo PT do canon, e `done` segue fora com a contagem visível.
+
+## Números do topo e a lista contam a mesma coisa
+
+## UC-TRAB-20 — Com mais de 500 tarefas, os números continuam certos e a tela avisa do corte
+Status: 🧪 (testes em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php), com 499, 500 e 501 tarefas, e em [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx).)
+A lista carrega até 500, e os números eram contados só sobre essas 500, sem aviso.
+**Pronto quando:** com 501 tarefas o total é 501, a P0 que ficou fora do corte entra no número, e a tela diz que mostra 500; com 500 não há aviso. Clicar num cartão ainda recorta só as carregadas.
+
+## UC-TRAB-21 — Tarefa que vence hoje não está atrasada
+Status: 🧪 (1 teste em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
+O prazo é gravado à meia-noite, então a tarefa virava atrasada na manhã do próprio dia.
+**Pronto quando:** a de ontem está atrasada; a de hoje, a de amanhã e a concluída não.
+
+## UC-TRAB-22 — O cartão conta o mesmo que a lista mostra, e dependência concluída não bloqueia
+Status: 🧪 (1 teste em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
+"Bloqueadas" contava só a situação, e a lista incluía também quem depende de outra tarefa. Tarefa que esperava por algo já concluído seguia com cadeado. Dependência desconhecida continua bloqueando.
+**Pronto quando:** número e recorte batem em "Bloqueadas" e em "P0"; dependência fechada some do campo `blocked_by` da lista; tarefa encerrada não conta como bloqueada.

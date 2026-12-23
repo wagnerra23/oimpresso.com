@@ -205,11 +205,22 @@ class TrabalhoService
                 });
             }
 
+            $todas = clone $q;
             $this->aplicarOrdem($q, (string) ($filtros['sort'] ?? 'rank'));
 
-            $tasks = $q->limit(self::LIMIT)->get()->map(fn (McpTask $t): array => $this->serialize($t));
+            $linhas = $q->limit(self::LIMIT)->get();
+            // Com a lista cortada, os números vêm de TODAS as tarefas do filtro, só com as colunas que
+            // eles leem. Sem corte, a mesma consulta serve aos dois (UC-TRAB-04, UC-TRAB-20).
+            $contadas = $linhas->count() < self::LIMIT
+                ? $linhas
+                : $todas->get(['id', 'task_id', 'status', 'priority', 'owner', 'due_date', 'blocked_by']);
+            $status = McpTask::statusMapFor($contadas->pluck('blocked_by')->flatten()->all());
 
-            return ['tasks' => $tasks, 'kpis' => $this->kpis($tasks)];
+            return [
+                'tasks' => $linhas->map(fn (McpTask $t): array => $this->serialize($t, $status)),
+                'kpis'  => ['mostradas' => $linhas->count()]
+                    + $this->kpis($contadas->map(fn (McpTask $t): array => $this->situacao($t, $status))),
+            ];
         });
     }
 
@@ -235,19 +246,18 @@ class TrabalhoService
         if (in_array($saude, self::SAUDE, true)) {
             $tasks = $tasks->filter(fn (array $t): bool => match ($saude) {
                 // Mesmas três definições do protótipo (bloco `kp` do forja-page.jsx):
-                // P0 conta só o que segue ABERTO — P0 concluída não é problema.
-                'p0'         => ($t['priority'] ?? null) === 'p0' && ($t['status'] ?? null) !== 'done',
+                // P0 conta só o que segue ABERTO — P0 concluída ou cancelada não é problema.
+                'p0'         => ($t['priority'] ?? null) === 'p0'
+                    && ! in_array($t['status'] ?? null, McpTask::CLOSED_STATUSES, true),
                 'fazendo'    => ($t['status'] ?? null) === 'doing',
-                // "Bloqueada" é o status OU ter bloqueio declarado: task com
-                // `blocked_by` cheio está travada mesmo que ninguém tenha virado
-                // o status — e é justamente essa que precisa aparecer.
+                // A mesma definição do número do cartão: ver `situacao()`.
                 //
                 // `default` em vez do literal `'bloqueadas'`: o `in_array` acima já
                 // estreitou o tipo pra allowlist, então depois dos dois arms o
                 // PHPStan sabe que só resta esse valor — e acusa o arm literal como
                 // sempre-verdadeiro. Ele está certo, e o `default => true` que vinha
                 // depois era inalcançável.
-                default      => ($t['status'] ?? null) === 'blocked' || ($t['blocked_by'] ?? []) !== [],
+                default      => (bool) ($t['is_blocked'] ?? false),
             });
         }
 
@@ -286,6 +296,31 @@ class TrabalhoService
     }
 
     /**
+     * O que os números do topo e a lista leem do mesmo jeito.
+     *
+     * Travada = situação "bloqueada" OU depender de tarefa que ainda não fechou, mesmo que ninguém
+     * tenha virado a situação. Dependência concluída não trava, e tarefa encerrada não está travada
+     * (UC-TRAB-22). Atrasada = o prazo já passou; a que vence hoje ainda está em dia (UC-TRAB-21).
+     *
+     * @param  array<string,string>  $statusPorId  de {@see McpTask::statusMapFor()}
+     * @return array<string,mixed>
+     */
+    private function situacao(McpTask $t, array $statusPorId): array
+    {
+        $encerrada = in_array($t->status, McpTask::CLOSED_STATUSES, true);
+        $travas = $encerrada ? [] : McpTask::openBlockers($t->blocked_by, $statusPorId);
+
+        return [
+            'status'     => (string) $t->status,
+            'priority'   => $t->priority ?? 'p2',
+            'owner'      => $t->owner,
+            'blocked_by' => $travas,
+            'is_blocked' => $t->status === 'blocked' || $travas !== [],
+            'is_overdue' => ! $encerrada && $t->due_date !== null && $t->due_date->lt(today()),
+        ];
+    }
+
+    /**
      * Os KPIs da fileira de filtros.
      *
      * @param  Collection<int,array<string,mixed>>  $tasks
@@ -300,7 +335,7 @@ class TrabalhoService
             'ativas'   => $abertas->count(),
             'p0'       => $abertas->where('priority', 'p0')->count(),
             'fazendo'  => $tasks->where('status', 'doing')->count(),
-            'bloqueadas' => $tasks->where('status', 'blocked')->count(),
+            'bloqueadas' => $tasks->where('is_blocked', true)->count(),
             'sem_dono' => $abertas->whereNull('owner')->count(),
             'atrasadas' => $tasks->where('is_overdue', true)->count(),
         ];
@@ -312,33 +347,27 @@ class TrabalhoService
      * União dos três: os campos da nativa + a projeção `forja_*` do cockpit +
      * `frente` (o projeto), que só faz sentido quando a lista mistura projetos.
      *
+     * @param  array<string,string>  $statusPorId
      * @return array<string,mixed>
      */
-    private function serialize(McpTask $t): array
+    private function serialize(McpTask $t, array $statusPorId): array
     {
         $cf = is_array($t->custom_fields) ? $t->custom_fields : [];
 
-        return [
+        return $this->situacao($t, $statusPorId) + [
             // — da nativa (Pages/Forja/Backlog) —
             'task_id'      => $t->task_id,
             'identifier'   => $t->identifier,
             'display_id'   => $t->getDisplayIdAttribute(),
             'title'        => (string) $t->title,
             'module'       => $t->module,
-            'owner'        => $t->owner,
             'sprint'       => $t->sprint,
-            'priority'     => $t->priority ?? 'p2',
-            'status'       => (string) $t->status,
             'type'         => $t->type,
             'estimate_h'   => $t->estimate_h !== null ? (float) $t->estimate_h : null,
             'story_points' => $t->story_points !== null ? (float) $t->story_points : null,
             'due_date'     => optional($t->due_date)->toDateString(),
             'epic_id'      => $t->epic_id,
             'cycle_id'     => $t->cycle_id,
-            'blocked_by'   => $t->blocked_by ?? [],
-            'is_blocked'   => $t->status === 'blocked',
-            'is_overdue'   => $t->due_date && $t->due_date->isPast()
-                && ! in_array($t->status, ['done', 'cancelled'], true),
 
             // — do cockpit (ForjaBacklogService): projeção sobre custom_fields —
             // `fase` só existe pra trabalho do pipeline de TELA (F0→F4). Task de
