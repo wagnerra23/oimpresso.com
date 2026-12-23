@@ -119,7 +119,9 @@ class AprovacoesController extends Controller
         if ($destino === 'cancelled') {
             $motivo = trim((string) $request->input('motivo', ''));
             $atual = is_array($task->custom_fields) ? $task->custom_fields : [];
-            $fields['custom_fields'] = $atual + [McpTask::REFUSAL_REASON_KEY => $motivo];
+            // Atribui a chave em vez de somar os arrays: `+` manteria o motivo de uma recusa antiga.
+            $atual[McpTask::REFUSAL_REASON_KEY] = $motivo;
+            $fields['custom_fields'] = $atual;
         }
 
         try {
@@ -137,14 +139,9 @@ class AprovacoesController extends Controller
         ]);
     }
 
-    /** Autor da decisão pro audit trail — mesmo critério do ForjaController. */
+    /** Autor no histórico = quem está logado, nunca um nome enviado no pedido (UC-APROV-09). */
     protected function resolveAuthor(Request $request): string
     {
-        $explicit = trim((string) $request->input('author', ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
-
         $user = $request->user();
         if ($user) {
             return strtolower($user->username ?? $user->first_name ?? 'system');

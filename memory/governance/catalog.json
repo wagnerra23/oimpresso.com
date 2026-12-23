@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1465,
-    "edges": 1992,
+    "nodes": 1466,
+    "edges": 1996,
     "by_node_type": {
       "module": 64,
       "table": 185,
-      "adr": 184,
+      "adr": 185,
       "component": 899,
       "api": 133
     },
@@ -41,10 +41,10 @@
       "consumesTable": 30,
       "providesApi": 137,
       "charteredByAdr": 30,
-      "governedByAdr": 103,
+      "governedByAdr": 105,
       "hasComponent": 908,
-      "dependsOn": 257,
-      "delegatesTo": 203,
+      "dependsOn": 258,
+      "delegatesTo": 204,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -1144,6 +1144,13 @@
       "type": "adr",
       "num": "0441",
       "slug": "0441-funil-de-vendas-sai-da-depreciacao-emenda-0301",
+      "exists": true
+    },
+    {
+      "id": "adr:0443",
+      "type": "adr",
+      "num": "0443",
+      "slug": "0443-nuvemshop-entra-no-marketplaces-como-driver",
       "exists": true
     },
     {
@@ -23901,6 +23908,13 @@
     },
     {
       "from": "module:Woocommerce",
+      "to": "module:Marketplaces",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
+    },
+    {
+      "from": "module:Woocommerce",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -23922,6 +23936,13 @@
     },
     {
       "from": "module:Woocommerce",
+      "to": "module:Marketplaces",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
+    },
+    {
+      "from": "module:Woocommerce",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -23929,6 +23950,18 @@
     {
       "from": "module:Woocommerce",
       "to": "adr:0080",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Woocommerce",
+      "to": "adr:0104",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Woocommerce",
+      "to": "adr:0443",
       "type": "governedByAdr",
       "source": "related_adrs"
     },
