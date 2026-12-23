@@ -1,6 +1,6 @@
 <div class="well">
 <ul class="text-danger">
-	@foreach($log_details as $details)
+	@foreach($log_details ?? [] as $details)
 		@if(is_object($details) && !empty($details->error_type))
 		<li>
 			@if($details->error_type == 'order_product_not_found')

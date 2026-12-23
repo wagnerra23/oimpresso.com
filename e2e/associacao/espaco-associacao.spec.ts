@@ -232,6 +232,8 @@ test('U1-06 · UC-PAC-05 · a ficha única abre com as 6 abas, uma pessoa numa p
 });
 
 test('U1-08 · UC-INICIO-07 · todas as telas da associação cabem em 390 px, sem rolagem lateral, com toque de 44 px', async ({ page }) => {
+  // Percorre todas as telas esperando a rede parar: em máquina lenta do CI levou 27,4 s dos 30 s padrão.
+  test.setTimeout(120_000);
   await page.setViewportSize(CELULAR);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   for (const [nome, url] of telasDaAssociacao(fixture!)) {
