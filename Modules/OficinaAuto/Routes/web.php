@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ServiceOrderFsmActionController;
 use Illuminate\Support\Facades\Route;
+use Modules\OficinaAuto\Http\Controllers\AgendaController;
 use Modules\OficinaAuto\Http\Controllers\AprovacoesController;
 use Modules\OficinaAuto\Http\Controllers\DviInspectionController;
 use Modules\OficinaAuto\Http\Controllers\InstallController;
@@ -93,6 +94,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // Aba Aprovações: orçamentos esperando o cliente e os que faltam enviar (só leitura).
         Route::get('aprovacoes', [AprovacoesController::class, 'index'])->name('oficinaauto.aprovacoes.index');
+
+        // Agenda: entradas marcadas (US-OFICINA-049). "Chegou" passa pela Nova OS (orders.store).
+        Route::get('agenda', [AgendaController::class, 'index'])->name('oficinaauto.agenda.index');
+        Route::post('agenda', [AgendaController::class, 'store'])
+            ->middleware('throttle:60,1')
+            ->name('oficinaauto.agenda.store');
+        Route::post('agenda/{agendamento}/confirmar', [AgendaController::class, 'confirmar'])
+            ->whereNumber('agendamento')->middleware('throttle:60,1')
+            ->name('oficinaauto.agenda.confirmar');
+        Route::post('agenda/{agendamento}/cancelar', [AgendaController::class, 'cancelar'])
+            ->whereNumber('agendamento')->middleware('throttle:60,1')
+            ->name('oficinaauto.agenda.cancelar');
 
         // US-OFICINA-041 — Gate de aprovação: envia orçamento pro cliente (status → orcamento,
         // Observer dispara WhatsApp link+PIN). Delta protótipo Cowork "Nova OS".
