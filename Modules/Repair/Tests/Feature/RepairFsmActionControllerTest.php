@@ -9,6 +9,7 @@ use App\Domain\Fsm\Models\SaleProcessStage;
 use App\Domain\Fsm\Models\SaleStageAction;
 use App\Domain\Fsm\Models\SaleStageActionRole;
 use App\User;
+use App\Utils\ModuleUtil;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -16,6 +17,7 @@ use App\Scopes\ScopeByBusiness;
 use Illuminate\Support\Facades\Event;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Events\RepairStatusChanged;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -310,13 +312,26 @@ it('4. execute happy path: action válida atualiza current_stage_id + retorna hi
 it('5. startPipeline: OS legacy sem stage recebe stage inicial + history audit', function () {
     repairFsmFakeSetup(98);
 
-    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 98]);
-    $this->actingAs($user);
+    // Pôr a OS no pipeline é editar a OS: exige o módulo no pacote E `job_sheet.edit`.
+    $this->mock(ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')->andReturn(true);
     session(['user.business_id' => 98]);
 
     // OS legacy — sem current_stage_id
     $os = repairFsmCreateOs(98, null);
     expect($os->current_stage_id)->toBeNull();
+
+    // Só estar logado não basta, e a OS fica como estava.
+    $semPermissao = User::forceCreate(['username' => 'u0', 'password' => bcrypt('x'), 'business_id' => 98]);
+    $this->actingAs($semPermissao)
+        ->postJson("/repair/job-sheets/{$os->id}/fsm-start-pipeline", ['process_key' => 'os_reparo_padrao'])
+        ->assertForbidden();
+    expect($os->fresh()->current_stage_id)->toBeNull();
+
+    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 98]);
+    $user->givePermissionTo(Permission::findOrCreate('job_sheet.edit', 'web'));
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->actingAs($user);
 
     $response = $this->postJson("/repair/job-sheets/{$os->id}/fsm-start-pipeline", [
         'process_key' => 'os_reparo_padrao',
