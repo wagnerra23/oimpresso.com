@@ -2579,6 +2579,8 @@ class ProductController extends Controller
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
+                    'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
                 'subCategories' => $sub_categories,
                 'rackDetails' => $rack_details,
@@ -3458,6 +3460,35 @@ class ProductController extends Controller
      *
      * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, compra: float, margem: float, venda: float}>}|null
      */
+    /**
+     * UC-PCAD-40: a grade do variável para a cópia, como o `getProductVariationFormPart` com
+     * `action=duplicate` monta no Blade (`edit_product_variation_row.blade.php`): o mesmo modelo,
+     * os mesmos valores e os preços sem imposto de cada um, e o sub-SKU em branco para o servidor
+     * gerar um novo (o do original já é de outro produto). Só variações do produto duplicado, que
+     * já veio da empresa da sessão [T0].
+     */
+    private function gradeParaDuplicar(Product $product): ?array
+    {
+        if ($product->type !== 'variable') {
+            return null;
+        }
+        $modeloId = ProductVariation::where('product_id', $product->id)->orderBy('id')->value('variation_template_id');
+        $valores = Variation::where('product_id', $product->id)
+            ->orderBy('product_variation_id')->orderBy('id')
+            ->get(['name', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
+            ->map(fn (Variation $v) => [
+                'nome' => (string) $v->name,
+                'compra' => (float) $v->default_purchase_price,
+                'margem' => (float) $v->profit_percent,
+                'venda' => (float) $v->default_sell_price,
+            ])->values()->all();
+        if ($valores === []) {
+            return null;
+        }
+
+        return ['modeloId' => $modeloId !== null ? (int) $modeloId : null, 'valores' => $valores];
+    }
+
     private function gradeDoProdutoVariavel(Product $product): ?array
     {
         if ($product->type !== 'variable') {
