@@ -2,13 +2,13 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1247 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1248 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 87 | 2 | 0 | 0 | 85 |
+| [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
@@ -101,6 +101,7 @@
 - **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
 - **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
 - **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
+- **US-COPI-156** — Conexões de IA: quem ligou o Claude, uso e corte _(`p1` · @claude)_
 - **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
 - **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
 - **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_

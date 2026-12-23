@@ -31,6 +31,7 @@ contains:
   - "AlertasController — alerts gerenciados pela IA"
   # Núcleo (ADR 0501): os módulos se conectam à Jana e entregam as configurações
   - "ModulosController — salva configuração de módulo conectado (/ia/modulos/*); Services/Modulos/ModulosConectados confere e registra"
+  - "ConexoesIaController — conexões de IA de todas as empresas, só para o superadmin (/superadmin/conexoes-ia)"
   # Ghosts canon hub IA (stubs ADR 0182 + GUIA-SIDEBAR-V3) — os DOIS foram apagados.
   # BriefController: removido 2026-06-15 [W] (stub redundante com brief-fetch/chat).
   #   ⚠️ Ficou listado aqui por ~7 semanas depois de deixar de existir — nenhuma
