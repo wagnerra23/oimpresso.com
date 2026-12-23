@@ -32,8 +32,14 @@ use Symfony\Component\Process\Process;
  *   php artisan kb:drift-detector --business-id=1 --mock  # CI safe (sem git real)
  *
  * Exit code:
- *   0 = nenhum drift detectado
+ *   0 = nenhum drift detectado (o `git log` rodou e foi medido)
  *   1 = drift detectado (artigos referem paths deletados/movidos)
+ *   2 = NÃO MEDIU: o `git log` falhou (binário ausente, cwd sem repo, timeout).
+ *       Antes de 2026-12-22 este caso caía em "Nenhum path deletado" + exit 0 —
+ *       verde sem medir (proibicoes §5 2026-07-29). Agora falha visível + log error.
+ *
+ * Seam de teste: `config('kb.drift.git_binary')` (default `git`) — o bite-test
+ * aponta pra um binário inexistente e exige exit 2.
  *
  * Tier 0 multi-tenant: --business-id obrigatório (ADR 0093 §"Commands & Jobs sem HTTP context").
  *
@@ -78,10 +84,17 @@ class KbDriftDetectorCommand extends Command
         $mock = (bool) $this->option('mock');
         $detail = (bool) $this->option('detail');
 
-        // 1) Lista paths deletados/movidos no git (last $since)
+        // 1) Lista paths deletados/movidos no git (last $since).
+        // null = o git NÃO respondeu: não dá pra afirmar "nada mudou".
         $deletedPaths = $mock
             ? $this->mockDeletedPaths()
             : $this->gitDeletedPaths($since);
+
+        if ($deletedPaths === null) {
+            $this->error("NÃO MEDIU: git log falhou — drift do business {$bizId} não foi verificado.");
+
+            return 2;
+        }
 
         if (empty($deletedPaths)) {
             $this->info("Nenhum path deletado/movido no git nos últimos {$since}.");
@@ -134,12 +147,17 @@ class KbDriftDetectorCommand extends Command
     /**
      * Lista paths deletados/movidos via `git log --diff-filter=DR --since=<since> --name-only`.
      *
-     * @return array<int,string>
+     * Devolve null quando o git não respondeu (exceção ou exit≠0) — o chamador
+     * trata como "não mediu", nunca como "nenhum path".
+     *
+     * @return array<int,string>|null
      */
-    private function gitDeletedPaths(string $since): array
+    private function gitDeletedPaths(string $since): ?array
     {
+        $gitBinary = (string) config('kb.drift.git_binary', 'git');
+
         $process = new Process(
-            ['git', 'log', '--diff-filter=DR', "--since={$since}", '--name-only', '--pretty=format:'],
+            [$gitBinary, 'log', '--diff-filter=DR', "--since={$since}", '--name-only', '--pretty=format:'],
             base_path()
         );
         $process->setTimeout(30);
@@ -147,15 +165,20 @@ class KbDriftDetectorCommand extends Command
         try {
             $process->run();
         } catch (\Throwable $e) {
-            Log::channel('copiloto-ai')->warning('[KB drift-detector] git log falhou', [
+            Log::channel('copiloto-ai')->error('[KB drift-detector] git log falhou — NÃO MEDIU', [
                 'error' => $e->getMessage(),
             ]);
 
-            return [];
+            return null;
         }
 
         if (! $process->isSuccessful()) {
-            return [];
+            Log::channel('copiloto-ai')->error('[KB drift-detector] git log falhou — NÃO MEDIU', [
+                'exit_code' => $process->getExitCode(),
+                'stderr' => mb_substr(trim($process->getErrorOutput()), 0, 500),
+            ]);
+
+            return null;
         }
 
         $lines = array_filter(array_map('trim', explode("\n", $process->getOutput())));
