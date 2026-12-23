@@ -13,7 +13,8 @@
  * smoke prod Wagner). Split mantém scope (não polui :root) mas garante
  * que drawers herdam os mesmos tokens. */
 .fx-page,
-.fx-drawer {
+.fx-drawer,
+.fx-drawer-bg {
   --fis:       oklch(0.55 0.15 295); /* 2026-09-01: era hue 30; roxo canon DS = --cw-accent (ADR 0235) */
   --fis-soft:  oklch(0.945 0.045 295); /* 2026-11-26: = --accent-soft do protótipo (medido) */
   --fis-fg:    white; /* tinta sobre fundo --fis; no escuro vira tinta escura (bloco dark) */
@@ -369,6 +370,9 @@
   z-index: 90;
   animation: fx-fade .15s;
 }
+/* Janela aberta de dentro da gaveta (Cancelar, Carta de correção, Retransmitir): fica na frente dela.
+ * Com o z-index do fundo (90) ela abria atrás da gaveta (100), com o botão coberto (UC-FNFE-96). */
+.fx-drawer-bg:has(> [role="dialog"]) { z-index: 110; }
 .fx-drawer {
   position: fixed;
   top: 0;
@@ -1402,8 +1406,10 @@
  * ───────────────────────────────────────────────────────────────────────────── */
 .cockpit[data-theme="dark"] .fx-page,
 .cockpit[data-theme="dark"] .fx-drawer,
+.cockpit[data-theme="dark"] .fx-drawer-bg,
 .dark .fx-page,
-.dark .fx-drawer {
+.dark .fx-drawer,
+.dark .fx-drawer-bg {
   --fx-surface:   oklch(0.30 0.008 240);
   --fx-bg-2:      oklch(0.23 0.006 240);
   --fx-border:    oklch(0.34 0.008 240);

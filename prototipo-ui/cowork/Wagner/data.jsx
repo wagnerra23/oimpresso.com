@@ -269,7 +269,7 @@ const MENU = [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
     // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
+    { id: "voz",         icon: "chat",  label: "Chamados" },
     // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },

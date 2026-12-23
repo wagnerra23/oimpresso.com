@@ -155,12 +155,16 @@ export interface NotaParaPilula {
   cstat: number;
   status: string;
   motivo?: string | null;
+  /** Só na `inutilizada`: false = trocada por outra nota, sem inutilização registrada na SEFAZ. */
+  inutilizadaNaSefaz?: boolean | null;
 }
 
 /**
  * Resolve a pílula SEFAZ de uma nota. NUNCA devolve rótulo vazio ou genérico.
  *
  * Nota cancelada ou inutilizada mostra a própria situação, seja qual for o `cstat` (`situacaoFinal`).
+ * O status `inutilizada` cobre dois casos: o número inutilizado na SEFAZ e a nota que só foi trocada por
+ * outra na retransmissão. O segundo aparece como "Substituída", porque o número segue em aberto lá.
  *
  * Nas demais, a ordem vai da mais específica para a mais geral:
  *  1. `cstat` traduzido pela tabela oficial da SEFAZ (prop `sefazCodes`, servida pelo backend);
@@ -171,15 +175,37 @@ export interface NotaParaPilula {
  * O `hint` (tooltip) prefere sempre o `motivo` gravado na própria nota: é o texto que a SEFAZ
  * respondeu para AQUELA emissão, com o item citado (ex.: "Informado NCM inexistente [nItem:1]").
  */
+/**
+ * O motivo da SEFAZ, só quando diz algo além do selo (UC-FNFE-96). "Rejeicao: NFC-e com formato de
+ * DANFE invalido" ao lado do selo "NFC-e com formato de DANFE inválido" é a mesma frase duas vezes;
+ * "Informado NCM inexistente [nItem:1]" diz qual item é, e continua.
+ */
+export function motivoAlemDoSelo(selo: string, motivo: string | null | undefined): string | null {
+  const texto = motivo?.trim();
+  if (!texto) return null;
+  const chave = (t: string) =>
+    t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/^rejeicao\s*:?\s*/, '').replace(/[\s.]+$/, '').trim();
+  return chave(texto) === chave(selo) ? null : texto;
+}
+
 export function sefazPill(nota: NotaParaPilula, mapa: SefazCodesMap): SefazCodeMeta {
   if (situacaoFinal(nota.status)) {
     const resposta = nota.motivo?.trim();
+    const antes = resposta ? ` Antes disso, a SEFAZ respondeu: ${resposta}` : '';
+    if (nota.status === 'inutilizada' && nota.inutilizadaNaSefaz === false) {
+      return {
+        tone: 'warn',
+        label: 'Substituída',
+        hint: `Esta nota foi trocada por outra, com número novo. O sistema não tem registro da inutilização deste número na SEFAZ: confira com o contador.${antes}`,
+      };
+    }
     return {
       tone: TOM_DOMINIO[nota.status] ?? 'warn',
       label: STATUS_DOMINIO[nota.status] ?? nota.status,
       hint: nota.status === 'cancelada'
         ? 'Nota cancelada: não vale mais.'
-        : `Este número não será mais usado.${resposta ? ` Antes disso, a SEFAZ respondeu: ${resposta}` : ''}`,
+        : `Este número não será mais usado.${antes}`,
     };
   }
 

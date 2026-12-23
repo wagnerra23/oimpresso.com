@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1452,
-    "edges": 1965,
+    "nodes": 1453,
+    "edges": 1966,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 888,
+      "component": 889,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 897,
+      "hasComponent": 898,
       "dependsOn": 248,
       "delegatesTo": 198,
       "migratesTo": 1,
@@ -7183,6 +7183,13 @@
       "module": "PaymentGateway",
       "name": "Services/PaymentGatewayService",
       "desc": "implementa PaymentGatewayContract; for(Account) resolve credential; idempotência (Onda 4a); DRIVERS mapa atualizado Onda 4b com 3 drivers"
+    },
+    {
+      "id": "component:PaymentGateway/Services/Webhook/EnderecoWebhook",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Webhook/EnderecoWebhook",
+      "desc": "endereço do aviso por credencial, tirado das rotas, para a aba Webhook da tela de gateways (UC-PGSET-16); nunca devolve o valor do segredo"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysCnabRetornoController",
@@ -21226,6 +21233,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/PaymentGatewayService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Webhook/EnderecoWebhook",
       "type": "hasComponent",
       "source": "contains"
     },
