@@ -95,6 +95,9 @@ on:
       - 'app/Notifications/CustomerNotification.php'
       - 'app/Notifications/SupplierNotification.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Console/Commands/AutoSendPaymentReminder.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'app/Util/HtmlSanitizer.php'
       - 'resources/views/notification_template/**'
       - 'tests/Feature/NotificationTemplateTest.php'
@@ -124,8 +127,14 @@ on:
       - 'app/SupportAccessLog.php'
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
       - 'tests/Feature/VozDoCliente/**'
-      - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+      - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
+      - 'Modules/VozDoCliente/Entities/**'
+      - 'Modules/VozDoCliente/Listeners/**'
+      - 'Modules/VozDoCliente/Providers/**'
+      - 'Modules/VozDoCliente/Routes/**'
+      - 'Modules/VozDoCliente/Services/**'
+      - 'Modules/Forja/Database/Migrations/*chamados*'
       - 'Modules/VozDoCliente/Database/Migrations/**'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -176,6 +185,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Acessos · MySQL)
     runs-on: ubuntu-latest
 
@@ -231,6 +242,9 @@ jobs:
               - 'app/Notifications/CustomerNotification.php'
               - 'app/Notifications/SupplierNotification.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Console/Commands/AutoSendPaymentReminder.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'app/Util/HtmlSanitizer.php'
               - 'resources/views/notification_template/**'
               - 'tests/Feature/NotificationTemplateTest.php'
@@ -258,8 +272,14 @@ jobs:
               - 'app/SupportAccessLog.php'
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
               - 'tests/Feature/VozDoCliente/**'
-              - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+              - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
+              - 'Modules/VozDoCliente/Entities/**'
+              - 'Modules/VozDoCliente/Listeners/**'
+              - 'Modules/VozDoCliente/Providers/**'
+              - 'Modules/VozDoCliente/Routes/**'
+              - 'Modules/VozDoCliente/Services/**'
+              - 'Modules/Forja/Database/Migrations/*chamados*'
               - 'Modules/VozDoCliente/Database/Migrations/**'
               - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
               - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -346,6 +366,7 @@ jobs:
             Modules/Woocommerce/Tests/Feature/ \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \

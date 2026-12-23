@@ -57,9 +57,9 @@ final class OsDeRetrabalho
                 return $existente;
             }
 
-            // O roteiro tem de ser da mesma empresa do vínculo (Tier 0, UC-PCROT-04), como na OS da venda.
+            // O roteiro tem de ser da mesma empresa do vínculo (Tier 0, UC-PCROT-04) e ativo (UC-PCROT-17), como na OS da venda.
             $roteiroId = DB::table('pcp_produto_roteiro as pr')
-                ->join('pcp_roteiros as r', fn ($j) => $j->on('r.id', '=', 'pr.roteiro_id')->where('r.business_id', $businessId))
+                ->join('pcp_roteiros as r', fn ($j) => $j->on('r.id', '=', 'pr.roteiro_id')->where('r.business_id', $businessId)->where('r.ativo', true))
                 ->where('pr.business_id', $businessId)->where('pr.product_id', $pedido['product_id'])
                 ->value('pr.roteiro_id');
             $inicial = $this->processo->etapaInicial($businessId);

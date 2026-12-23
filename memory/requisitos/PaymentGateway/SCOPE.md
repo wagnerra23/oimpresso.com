@@ -61,7 +61,7 @@ contains:
   - "Webhooks/WebhookProcessor + Services/Webhook/CobrancaWebhookResolver — grava gateway_webhook_events e liga cobranca_id (US-PG-008)"
   - "Jobs/ProcessarWebhookPixInterJob — processa inter_webhook_log (PIX Inter recebido → título quitado)"
   - "Jobs/RetryOrphanWebhookJob — reprocessa gateway_webhook_events órfãos (comando paymentgateway:retry-orphan-webhooks)"
-  - "Listeners/LancarPagamentoDaCobrancaNaVenda — CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, default false)"
+  - "Listeners/LancarPagamentoDaCobrancaNaVenda — CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, ligada por padrão desde 2026-12-11)"
   # Saíram em 2026-11-19 (auditoria): "CobrancaController" vive em Modules/Financeiro (ver
   # not_contains); "BoletoService (Onda 4d alto-nível)" só existe em
   # Modules/RecurringBilling/Services/Boleto/BoletoService.php; "PesaPalDriver" nunca foi criado.

@@ -46,7 +46,11 @@ class RemarcacaoController extends Controller
             'marcas' => DB::table('brands')->where('business_id', $biz)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']),
             'lotes' => Inertia::defer(fn () => DB::table('vestuario_remarcacoes')->where('business_id', $biz)
                 ->orderByDesc('id')->limit(30)
-                ->get(['id', 'nome', 'modo', 'valor', 'qtd_itens', 'status', 'created_at', 'revertida_em'])),
+                ->select(['id', 'nome', 'modo', 'valor', 'qtd_itens', 'status', 'created_at', 'revertida_em'])
+                // Peças que a reversão deixou como estavam, porque o preço foi mexido depois.
+                ->selectSub(DB::table('vestuario_remarcacao_itens as i')->selectRaw('count(*)')->where('i.business_id', $biz)
+                    ->whereColumn('i.remarcacao_id', 'vestuario_remarcacoes.id')->where('i.reversao', 'conflito'), 'conflitos')
+                ->get()),
         ]);
     }
 

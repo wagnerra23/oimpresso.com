@@ -7,6 +7,7 @@
 // Lista "Pacientes" da SAÚDE (ADR 0466 item 5 · ADR 0485 D1): o cadastro único do NucleoPaciente.
 // Carimbada do PT-01 Lista por criar-tela.mjs (UI-0013). Cada linha abre o Dossiê do paciente.
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { PageHeader } from '@/Components/PageHeader';
@@ -78,7 +79,7 @@ export default function Pacientes({ filtros, paginator }: Props) {
     router.get('/pacientes', { q: filtros.q || undefined, situacao }, { preserveState: true, preserveScroll: true });
 
   return (
-    <AppShellV2>
+    <>
       {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
           atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
       <div data-contract="cabecalho">
@@ -113,6 +114,9 @@ export default function Pacientes({ filtros, paginator }: Props) {
           </Deferred>
         </div>
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Pacientes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

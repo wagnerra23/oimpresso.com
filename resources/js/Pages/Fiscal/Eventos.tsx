@@ -14,7 +14,7 @@ import { Button } from '@/Components/ui/button';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Activity, Download } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import FxShell from './_components/FxShell';
 import { btnProps } from './_lib/botao-fiscal';
@@ -92,7 +92,7 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
   };
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · Eventos" />
 
       <FxShell
@@ -245,6 +245,9 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
           inutilização acontece nas telas de notas.
         </p>
       </FxShell>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Eventos.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

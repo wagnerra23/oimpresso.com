@@ -12,7 +12,7 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
 import { Archive, CheckCircle2, Download, Eye, FileSearch, X, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
@@ -232,7 +232,7 @@ export default function Sped({
   }, [periodos, status, search]);
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · SPED e livros" />
 
       <FxShell
@@ -747,6 +747,9 @@ export default function Sped({
           </div>
         );
       })()}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Sped.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

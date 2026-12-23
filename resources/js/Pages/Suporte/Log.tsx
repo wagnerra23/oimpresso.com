@@ -11,6 +11,7 @@ import { Deferred, Head, Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowLeft, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
@@ -82,7 +83,7 @@ export default function Log({ logs }: Props) {
   const linhas = logs?.data ?? [];
 
   return (
-    <AppShellV2 title="Suporte" breadcrumbItems={[{ label: 'Suporte' }, { label: 'Log de acessos' }]}>
+    <>
       <Head title="Suporte · log de acessos" />
 
       <div className="p-6 max-w-6xl mx-auto space-y-5">
@@ -127,6 +128,11 @@ export default function Log({ logs }: Props) {
         </p>
         </Inline>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Log.layout = (page: ReactNode) => (
+  <AppShellV2 title="Suporte" breadcrumbItems={[{ label: 'Suporte' }, { label: 'Log de acessos' }]}>{page}</AppShellV2>
+);

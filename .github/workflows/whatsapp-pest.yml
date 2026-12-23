@@ -55,6 +55,8 @@ on:
       - 'app/Contracts/Atendimento/**'
       - 'routes/api/app/atendimento.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'Modules/NfeBrasil/Http/Controllers/DanfePublicaController.php'
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/whatsapp-pest.yml'
@@ -66,6 +68,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Whatsapp · MySQL)
     runs-on: ubuntu-latest
 
@@ -97,6 +101,8 @@ jobs:
               - 'app/Contracts/Atendimento/**'
               - 'routes/api/app/atendimento.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'Modules/NfeBrasil/Http/Controllers/DanfePublicaController.php'
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/whatsapp-pest.yml'

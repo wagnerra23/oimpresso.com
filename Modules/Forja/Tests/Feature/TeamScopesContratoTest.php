@@ -64,8 +64,10 @@ function tscopeUsuario(int $businessId, string $rotulo): User
         // Cache do Spatie pode guardar o id de uma permissão criada numa transação já
         // revertida (FK 1452 em model_has_permissions) — limpa antes de resolver.
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+        // A tela é da plataforma: `jana.mcp.usage.all` abre a rota (ForjaPlataformaDonoDeEmpresaTest).
+        Permission::findOrCreate('jana.mcp.usage.all', 'web');
         Permission::findOrCreate('forja.team_scopes.manage', 'web');
-        $user->givePermissionTo('forja.team_scopes.manage');
+        $user->givePermissionTo(['jana.mcp.usage.all', 'forja.team_scopes.manage']);
     }
 
     return $user;

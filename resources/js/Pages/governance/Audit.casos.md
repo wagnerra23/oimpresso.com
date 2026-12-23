@@ -68,10 +68,8 @@ banco e ficou no [BACKLOG] abaixo.
 Status: 🧪 (Pest — "UC-GAUD-07 · a rota exige login, a permission… e o throttle de 30/min")
 Charter §Goals: acesso gateado por `can:governance.audit.view` na rota (ADR 0392 §D-C). SCOPE.md
 §routes declara a rota; RUNBOOK §2 lista o `throttle:30,1` do grupo.
-⚠️ **Ressalva D-GATE:** o `Gate::before` do `AuthServiceProvider` devolve `true` para a role
-`Admin#{business_id}`, então o `can:` barra o não-admin sem a permission e **não** barra o admin de um
-business. Fechar isso é o passo 1 da ADR 0392, decisão [W] em aberto. O teste prova que o gate está
-**armado**, não que o acesso está fechado.
+O dono de uma empresa (`Admin#{business_id}`) também recebe 403 desde 2026-12-22: `governance.*` é permissão de
+plataforma (ADR 0508). A recusa por HTTP está em `GovernanceTenantIsolationTest`.
 **Pronto quando:** o registry de rotas mostra `auth`, `can:governance.audit.view` e `throttle:30,1` em
 `governance.audit.index`.
 

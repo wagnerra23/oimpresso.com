@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-23T05:07:07.467Z",
-    "count": 10,
+    "generated_at": "2026-12-23T16:52:00.130Z",
+    "count": 9,
     "adr": "0409 — divida transitoria, nao tolerancia",
     "note": "DIVIDA TRANSITORIA do PageHeader antigo (shared/PageHeader), nao selo de conformidade. Estar nesta lista ADIA a cura; nao perdoa: tocar a tela reprova o gate (ADR 0409). A lista so DESCE — o --write recusa crescimento. Meta: zero, e entao este arquivo e apagado."
   },
@@ -14,7 +14,6 @@
     "Modules/KB/Resources/js/Pages/ads/Admin/Graph.tsx",
     "resources/js/Pages/_Showcase/Components.tsx",
     "resources/js/Pages/kb/Graph.tsx",
-    "resources/js/Pages/Whatsapp/Settings.tsx",
     "resources/js/Pages/Whatsapp/Templates/Index.tsx"
   ]
 }

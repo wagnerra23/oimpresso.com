@@ -1028,18 +1028,6 @@ parameters:
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
 
 		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPage\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPageLegacy\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
 			message: '#^Offset ''is_enabled'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -2372,12 +2360,6 @@ parameters:
 			path: Modules/Crm/Http/Controllers/ContactBookingController.php
 
 		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/ContactBookingController.php
-
-		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -2907,12 +2889,6 @@ parameters:
 
 		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/OrderRequestController.php
-
-		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Crm/Http/Controllers/OrderRequestController.php
@@ -6606,7 +6582,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 13
+			count: 14
 			path: Modules/KB/Config/config.php
 
 		-
@@ -10891,18 +10867,6 @@ parameters:
 
 
 
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.spreadsheet.php
 
 		-
 			message: '#^PHPDoc type array of property Modules\\Spreadsheet\\Entities\\Spreadsheet\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
@@ -17530,12 +17494,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkEdit\(\) should return Illuminate\\Http\\Response but returns Inertia\\Response\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/ProductController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkUpdate\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/ProductController.php
