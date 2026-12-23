@@ -44,6 +44,11 @@ on:
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/kb-pest.yml'
       - '.github/actions/pest-mysql-setup/**'
+      # dependências de FORA do módulo que o KB exercita (auditoria 2026-12-22, lote 2):
+      # agente do /kb/ai, redator de PII do RAG e o middleware que já deu 403 na lane.
+      - 'Modules/Jana/Ai/Agents/KbAnswerAgent.php'
+      - 'app/Support/Privacy/PiiRedactor.php'
+      - 'app/Http/Middleware/CheckUserLogin.php'
 
 concurrency:
   group: kb-pest-${{ github.ref }}
@@ -82,6 +87,11 @@ jobs:
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/kb-pest.yml'
               - '.github/actions/pest-mysql-setup/**'
+              # dependências de FORA do módulo que o KB exercita (auditoria 2026-12-22, lote 2):
+              # agente do /kb/ai, redator de PII do RAG e o middleware que já deu 403 na lane.
+              - 'Modules/Jana/Ai/Agents/KbAnswerAgent.php'
+              - 'app/Support/Privacy/PiiRedactor.php'
+              - 'app/Http/Middleware/CheckUserLogin.php'
 
       - name: Skip-as-pass (nada do KB mudou)
         if: steps.changes.outputs.kb == 'false'
@@ -130,6 +140,18 @@ jobs:
         # do kbActAsUser, a mesma que destravou o KbIndexV2ContractTest.
         #   ^^^ SUPERADO — ver ERRATA 2026-08-11 abaixo. O palpite estava errado: não era
         #       Spatie, não era ordem, e não era flake.
+        #
+        # ═══ 2026-12-22 — os 6 do GAP 2 + o resto do módulo ENTRAM (auditoria KB, lote 2) ═══
+        # As duas causas do BLOQUEIO abaixo estão resolvidas: a nº1 pela ERRATA 2026-08-11
+        # (refresh() no kbActAsUser) e a nº2 pela limpeza cirúrgica de mcp_memory_documents
+        # (git_sha sintético, Helpers.php) + assert escopado ao doc do próprio teste no
+        # CrossTenant. Medido nesse dia: 21 dos 40 arquivos do módulo não rodavam em lane
+        # nenhuma (test-lane-coverage --modulo KB), entre eles os 12 Unit e o KbGraphContrato
+        # (UC-KBG-01..03 creditados sem execução). Agora a lane roda os 40 menos 3:
+        # os 2 sqlite-only da lane compartilhada (KbCodeScan, KbCodeGraph) e o KbEdgeAutoDeriver, que
+        # chama deriveForNode() e deriveRelatedByTag(), métodos que nunca existiram — KbDriftPersistence e
+        # LgpdCompliance rodam nas duas (o LGPD deixou de pular fora do sqlite no PR 2.3).
+        # O texto do BLOQUEIO fica como registro histórico.
         #
         # Os 13: provados verdes na DB EFÊMERA do CI (PR #4725 + follow-ups). GAP 1 fechado;
         # GAP 2 tem os 4 bugs de comportamento CORRIGIDOS no código (ver abaixo), mas os 6
@@ -238,22 +260,49 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-kb-junit.xml \
             Modules/KB/Tests/Feature/CrossTenantIsolationTest.php \
+            Modules/KB/Tests/Feature/GovernanceInvariantsTest.php \
+            Modules/KB/Tests/Feature/Http/KbCommentControllerTest.php \
+            Modules/KB/Tests/Feature/Http/KbDecisionTreeControllerTest.php \
+            Modules/KB/Tests/Feature/Http/KbFavoriteControllerTest.php \
+            Modules/KB/Tests/Feature/Http/KbNodeControllerTest.php \
+            Modules/KB/Tests/Feature/Http/KbPathControllerTest.php \
             Modules/KB/Tests/Feature/KbAdsGraphContratoTest.php \
             Modules/KB/Tests/Feature/KbAiAuditEnumContratoTest.php \
+            Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php \
+            Modules/KB/Tests/Feature/KbAuditPiiEModeracaoTest.php \
             Modules/KB/Tests/Feature/KbAutoClassifierTest.php \
+            Modules/KB/Tests/Feature/KbBridgeDocsGlobaisTenantTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorCommandTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorGitFalhaTest.php \
             Modules/KB/Tests/Feature/KbDriftDetectorScheduleTest.php \
             Modules/KB/Tests/Feature/KbDriftPersistenceTest.php \
+            Modules/KB/Tests/Feature/KbFonteMetaDriverTest.php \
+            Modules/KB/Tests/Feature/KbGraphContratoTest.php \
+            Modules/KB/Tests/Feature/KbHealthSnapshotTest.php \
             Modules/KB/Tests/Feature/KbIndexV2ContractTest.php \
+            Modules/KB/Tests/Feature/KbIsolamento98x99Test.php \
+            Modules/KB/Tests/Feature/KbMigrationsRegisteredTest.php \
             Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php \
             Modules/KB/Tests/Feature/KbRagDegradacaoSinalTest.php \
             Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php \
             Modules/KB/Tests/Feature/KbRagasEvalTest.php \
+            Modules/KB/Tests/Feature/KbValidacaoPorEmpresaTest.php \
+            Modules/KB/Tests/Feature/LgpdComplianceTest.php \
             Modules/KB/Tests/Feature/MultiTenantTraitTest.php \
             Modules/KB/Tests/Feature/Wave26KbScaffoldTest.php \
             Modules/KB/Tests/Feature/Wave26KbSmokeTest.php \
             Modules/KB/Tests/Feature/Wave28SaturationTest.php \
+            Modules/KB/Tests/Unit/KbActAsUserTenantTest.php \
+            Modules/KB/Tests/Unit/KbArticleServiceUnitTest.php \
+            Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php \
+            Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php \
+            Modules/KB/Tests/Unit/KbBridgeFromMcpJobTest.php \
+            Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php \
+            Modules/KB/Tests/Unit/KbEdgeTest.php \
+            Modules/KB/Tests/Unit/KbHealthCommandTest.php \
+            Modules/KB/Tests/Unit/KbNodeTest.php \
+            Modules/KB/Tests/Unit/KbNodeVersionTest.php \
+            Modules/KB/Tests/Unit/KbPathStepTest.php \
             --colors=always
 
 

@@ -271,6 +271,9 @@ describe('UC-V433 · gravando, o detalhe do item mostra só o que a venda grava'
     expect(screen.getByRole('combobox', { name: 'Prioridade' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Requisitar do estoque' })).toBeTruthy();
     expect(screen.queryByText(/ainda não são gravados pela nova venda/)).toBeNull();
+    // O aviso do topo não pode dizer que a produção "não é gravada" na aba em que ela é.
+    expect(screen.getByText(/As instruções de produção e\s+a observação do item são gravadas/)).toBeTruthy();
+    expect(screen.queryByText(/Fluxo de produção, preço e/)).toBeNull();
   });
 
   it('UC-V450 · a observação interna vai em producao_linhas e não vira sell_line_note', () => {

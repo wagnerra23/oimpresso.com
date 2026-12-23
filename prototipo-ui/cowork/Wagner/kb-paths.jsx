@@ -59,8 +59,8 @@ const KB_PATHS = [
   {
     id: "onb-balcao",
     title: "Onboarding do Balcão",
-    audience: "Larissa · primeiro mês",
-    desc: "Domínio mínimo para atender no balcão da ROTA LIVRE sem supervisão.",
+    audience: "Atendente nova · primeiro mês",
+    desc: "Domínio mínimo para atender no balcão da gráfica sem supervisão.",
     hue: 145,
     steps: [
       { articleId: "a7",  type: "leitura",   note: "Brief mínimo — base de tudo" },
@@ -88,7 +88,7 @@ const KB_PATHS = [
   {
     id: "emerg-fiscal",
     title: "Emergência fiscal",
-    audience: "Eliana Fin. · quando dá problema",
+    audience: "Sônia Fin. · quando dá problema",
     desc: "Rejeição SEFAZ, boleto travado, NF que não emite — o que olhar primeiro.",
     hue: 60,
     steps: [
@@ -105,6 +105,7 @@ window.KB_PATHS = KB_PATHS;
 // PATHS DIALOG — drawer lateral com progresso
 // ─────────────────────────────────────────────────────────────────
 function KBPathsDialog({ articles, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [activePath, setActivePath] = useState(null);
   const [progress, setProgress] = useState(() => {
     try { return JSON.parse(localStorage.getItem("oimpresso.kb.paths") || "{}"); }
@@ -135,19 +136,19 @@ function KBPathsDialog({ articles, onPick, onClose }) {
     return (
       <React.Fragment>
         <div className="kb-modal-back" onClick={onClose}/>
-        <aside className="kb-paths-drawer">
+        <aside className="kb-paths-drawer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Trilhas de aprendizado">
           <header className="kb-paths-h">
             <button className="kb-paths-back" onClick={() => setActivePath(null)}>‹ Trilhas</button>
-            <button className="kb-x" onClick={onClose}>×</button>
+            <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
           </header>
           <div className="kb-paths-detail">
-            <div className="kb-paths-detail-hero" style={{ background: `oklch(0.96 0.04 ${path.hue})` }}>
-              <small style={{ color: `oklch(0.36 0.13 ${path.hue})` }}>Trilha · {path.audience}</small>
+            <div className="kb-paths-detail-hero" style={{ background: window.kbToneSoft(path.hue) }}>
+              <small style={{ color: window.kbToneText(path.hue) }}>Trilha · {path.audience}</small>
               <h2>{path.title}</h2>
               <p>{path.desc}</p>
               <div className="kb-paths-progress">
                 <div className="kb-paths-pbar">
-                  <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: `oklch(0.52 0.13 ${path.hue})` }}/>
+                  <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: window.kbTone(path.hue) }}/>
                 </div>
                 <span className="mono">{p.done}/{p.total} · {p.pct}%</span>
               </div>
@@ -189,26 +190,26 @@ function KBPathsDialog({ articles, onPick, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <aside className="kb-paths-drawer">
+      <aside className="kb-paths-drawer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Trilhas de aprendizado">
         <header className="kb-paths-h">
           <div>
             <small>Aprendizado guiado</small>
             <h3>Trilhas de conhecimento</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-paths-list">
           {KB_PATHS.map(path => {
             const p = pathProgress(path);
             return (
               <button key={path.id} className="kb-paths-card" onClick={() => setActivePath(path.id)}
-                      style={{ borderLeftColor: `oklch(0.52 0.13 ${path.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${path.hue})` }}>{path.audience}</small>
+                      style={{ borderLeftColor: window.kbTone(path.hue) }}>
+                <small style={{ color: window.kbToneText(path.hue) }}>{path.audience}</small>
                 <h4>{path.title}</h4>
                 <p>{path.desc}</p>
                 <div className="kb-paths-progress">
                   <div className="kb-paths-pbar">
-                    <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: `oklch(0.52 0.13 ${path.hue})` }}/>
+                    <div className="kb-paths-pfill" style={{ width: p.pct + "%", background: window.kbTone(path.hue) }}/>
                   </div>
                   <span className="mono">{p.done}/{p.total}</span>
                 </div>
@@ -295,7 +296,8 @@ function KBCommentBlock({ articleId, blockIdx, comments, onAdd, onRemove, childr
       <button
         className="kb-block-add"
         onClick={() => setOpen(o => !o)}
-        title="Comentar este parágrafo">
+        title="Comentar este parágrafo"
+        aria-label={open ? "Fechar comentário" : "Comentar este parágrafo"} aria-expanded={open}>
         {open ? "×" : "+"}
       </button>
 
@@ -306,7 +308,9 @@ function KBCommentBlock({ articleId, blockIdx, comments, onAdd, onRemove, childr
               <div className="kb-comment-h">
                 <b>{c.author}</b>
                 <span className="kb-comment-when">{c.when}</span>
-                <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover">×</button>
+                {(c.author === "você" || !window.kbPode || window.kbPode()) && (
+                  <button className="kb-comment-del" onClick={() => onRemove(i)} title="Remover" aria-label="Remover comentário">×</button>
+                )}
               </div>
               <p>{c.text}</p>
             </div>

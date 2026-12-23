@@ -26,7 +26,7 @@ use Spatie\Permission\PermissionRegistrar;
 const APP_NOVA_BIZ = 98;
 const APP_NOVA_OUTRO = 2;
 
-function appNovaUsuario(array $permissoes): User
+function appPessoaNovaUsuario(array $permissoes): User
 {
     $user = User::factory()->create(['business_id' => APP_NOVA_BIZ]);
     $papel = Role::create(['name' => 'AppNova' . uniqid() . '#' . APP_NOVA_BIZ, 'business_id' => APP_NOVA_BIZ, 'guard_name' => 'web']);
@@ -86,7 +86,7 @@ afterEach(function () {
 
 it('cria cliente PF no business do token com endereço, prazo e consentimento', function () {
     $cpf = appNovaCpf();
-    $u = appNovaUsuario(['customer.create', 'customer.view']);
+    $u = appPessoaNovaUsuario(['customer.create', 'customer.view']);
     Passport::actingAs($u, [], 'api');
 
     $r = $this->postJson('/api/app/pessoas', [
@@ -124,7 +124,7 @@ it('cria cliente PF no business do token com endereço, prazo e consentimento', 
 });
 
 it('PJ cliente e fornecedor vira type both com razão social', function () {
-    $u = appNovaUsuario(['customer.create', 'supplier.create']);
+    $u = appPessoaNovaUsuario(['customer.create', 'supplier.create']);
     Passport::actingAs($u, [], 'api');
 
     $id = (int) $this->postJson('/api/app/pessoas', [
@@ -139,7 +139,7 @@ it('PJ cliente e fornecedor vira type both com razão social', function () {
 });
 
 it('validação: nome, papéis, CPF e e-mail respondem 422 com o campo; nada é gravado', function () {
-    $u = appNovaUsuario(['customer.create']);
+    $u = appPessoaNovaUsuario(['customer.create']);
     Passport::actingAs($u, [], 'api');
     $antes = DB::table('contacts')->where('business_id', APP_NOVA_BIZ)->count();
 
@@ -152,7 +152,7 @@ it('validação: nome, papéis, CPF e e-mail respondem 422 com o campo; nada é 
 });
 
 it('papel sem a permissão de criar responde 403 e não grava; com a permissão grava (controle)', function () {
-    $u = appNovaUsuario(['customer.create']);
+    $u = appPessoaNovaUsuario(['customer.create']);
     Passport::actingAs($u, [], 'api');
     $antes = DB::table('contacts')->where('business_id', APP_NOVA_BIZ)->count();
 
@@ -166,7 +166,7 @@ it('papel sem a permissão de criar responde 403 e não grava; com a permissão 
 });
 
 it('funcionário não é papel aceito pelo app', function () {
-    $u = appNovaUsuario(['customer.create']);
+    $u = appPessoaNovaUsuario(['customer.create']);
     Passport::actingAs($u, [], 'api');
 
     $r = $this->postJson('/api/app/pessoas', ['tipo' => 'PF', 'nome' => 'Z', 'papeis' => ['funcionario']])

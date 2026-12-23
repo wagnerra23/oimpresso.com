@@ -36,7 +36,7 @@ export function FinBaixaLoteConfirm<T extends LancamentoParaBaixaLote>({
   selecionados: T[];
   onConfirmar: () => void;
 }) {
-  const { elegiveis, liquidados } = separarParaBaixaLote(selecionados);
+  const { elegiveis, liquidados, semAprovacao } = separarParaBaixaLote(selecionados);
   const n = elegiveis.length;
 
   return (
@@ -48,13 +48,20 @@ export function FinBaixaLoteConfirm<T extends LancamentoParaBaixaLote>({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {n === 0
-              ? 'Todos os títulos selecionados já estão pagos ou recebidos.'
+              ? (semAprovacao.length > 0
+                ? 'Os pagamentos selecionados ainda não foram aprovados.'
+                : 'Todos os títulos selecionados já estão pagos ou recebidos.')
               : `${plural(n, 'O título será registrado', 'Cada título será registrado')} como pago ou recebido hoje, pelo valor que falta, na conta bancária padrão da empresa e com a forma de pagamento Transferência.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {liquidados.length > 0 && n > 0 && (
           <p className="text-[12.5px] text-muted-foreground" data-testid="fin-baixa-lote-liquidados">
             {liquidados.length} {plural(liquidados.length, 'selecionado já está pago e fica', 'selecionados já estão pagos e ficam')} de fora.
+          </p>
+        )}
+        {semAprovacao.length > 0 && n > 0 && (
+          <p className="text-[12.5px] text-muted-foreground" data-testid="fin-baixa-lote-sem-aprovacao">
+            {semAprovacao.length} {plural(semAprovacao.length, 'pagamento sem aprovação fica', 'pagamentos sem aprovação ficam')} de fora.
           </p>
         )}
         {n > 0 && (

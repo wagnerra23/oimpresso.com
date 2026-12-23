@@ -118,7 +118,6 @@ interface LinhaPlacar {
 }
 
 interface Props {
-  titulo: string;
   subtitle: string;
   decisoes: Decisao[];
   // Props caras chegam por Inertia::defer → `undefined` no 1º paint. Default no
@@ -230,7 +229,6 @@ interface Pendente {
 }
 
 export default function Aprovacoes({
-  titulo,
   subtitle,
   decisoes,
   fila = [],
@@ -371,7 +369,7 @@ export default function Aprovacoes({
   );
 
   return (
-    <AppShellV2 title={`Forja — ${titulo}`} breadcrumbItems={[{ label: 'Forja' }, { label: titulo }]}>
+    <AppShellV2 title="Chamados — Aprovar" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Aprovar' }]}>
       <ForjaHub active="aprovacoes" pendencias={naMesa} />
 
       <div className="ap-page">

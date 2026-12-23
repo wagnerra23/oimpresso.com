@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a OS nasce no negócio da sessão" e "o custo digitado em pt-BR não infla" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Abertura de OS

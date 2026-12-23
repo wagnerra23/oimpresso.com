@@ -20,7 +20,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Wrench, Save, Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/Lib/utils';
 import { Button } from '@/Components/ui/button';
@@ -215,7 +215,7 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
   }
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Nova OS · Oficina Auto" />
       <Sheet open={open} onOpenChange={(o) => !o && pedirFechamento()}>
         <SheetContent
@@ -533,6 +533,9 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
         onConfirmar={handleClose}
         onFechar={() => setConfirmarDescarte(false)}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ServiceOrdersCreate.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
