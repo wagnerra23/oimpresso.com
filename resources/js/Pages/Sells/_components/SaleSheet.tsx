@@ -42,6 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
+import { toast } from 'sonner';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
@@ -916,10 +917,10 @@ export default function SaleSheet({
                 variant="outline"
                 size="sm"
                 onClick={() => setTranscriptOpen(true)}
-                title="Abrir transcript A4 imprimível"
+                title="Abrir o resumo da venda em A4, para imprimir"
               >
                 <FileText size={14} className="mr-1.5" />
-                Transcript
+                Resumo
               </Button>
               <Button
                 variant="outline"
@@ -952,20 +953,20 @@ export default function SaleSheet({
                           });
                         } catch (err) {
                           console.error('Falha ao imprimir venda', err);
-                          window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+                          toast.error(err instanceof Error ? err.message : 'Não foi possível gerar o recibo.');
                         } finally {
                           setIsPrinting(false);
                         }
                       }}
                     >
                       {mode === 'invoice' && 'Recibo / fatura'}
-                      {mode === 'packing_slip' && 'Romaneio / packing slip'}
+                      {mode === 'packing_slip' && 'Romaneio'}
                       {mode === 'delivery_note' && 'Nota de entrega'}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button size="sm" variant="outline" asChild title="Abrir página completa (Show.tsx)">
+              <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">
                 <Link href={`/sells/${data.id}`}>
                   Ver tela →
                 </Link>
