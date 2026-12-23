@@ -85,3 +85,15 @@ Protótipo: `prototipo-ui/cowork/Wagner/oficina-page.jsx` §Veiculos. Contrato: 
 - **Link antigo** com `?status=` abre em Todos.
 
 Diferença de propósito em relação ao protótipo: páginas de 25.
+
+**O que saiu da tela antiga e o que ficou no lugar (2026-12-23):**
+
+| Saiu | No lugar |
+|---|---|
+| `KpiCard` (quatro cartões) | contagem em cada opção de "Mostrar" |
+| `VehicleStatusBadge`, `pillLabel` (situação do cadastro) | coluna Agora, com a etapa da OS aberta |
+| `EmptyVehicles` | vazio dentro da própria lista, com "Novo veículo" ou "Ver todos" |
+| `Pagination`, `PageBtn`, `resolveMeta` | páginas no rodapé de `TabelaDeVeiculos` |
+| `formatDateBR` | `diaBr` em `revisao.ts` e a data local da última visita |
+| `onKey` | `tecla`, com "/" e "N" |
+| `Row` (ficha) | `Dado`, que mostra "Não informado" quando falta |
