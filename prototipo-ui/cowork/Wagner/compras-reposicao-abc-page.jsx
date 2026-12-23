@@ -1,7 +1,8 @@
 // compras-reposicao-abc-page.jsx — Reposição e curva ABC (rota cmp-reposicao).
 // Era um HTML solto do protótipo de 27/10/2026 (PR #10006), com tokens e botões próprios numa shadow
-// root. Agora é página React com os componentes do DS: PageHeader, Select, Input, Segmented, KpiCard,
-// DataTable, Checkbox e Button. Mesmos dados de EXEMPLO e a mesma conta.
+// root. Agora é página React com os componentes do DS: PageHeader, Input, Segmented, KpiCard,
+// DataTable, Checkbox e Button; o período usa o CmpSelect do módulo (lista no DropdownMenu do DS).
+// Mesmos dados de EXEMPLO e a mesma conta.
 // Protótipo US-ESTOQUE-003 (curva ABC + sugestão de reposição pelo giro).
 // Cálculo real: Modules/Compras/Services/CurvaAbcReposicao.php (PR #9983).
 (() => {
@@ -29,7 +30,7 @@ const sugestao = (i, cobrir) => Math.max(0, Math.ceil(i.dia * ((i.prazo || 0) + 
 
 const ESTILO = `
 .cmp-abc{padding:0 20px 24px;display:grid;gap:14px;overflow:auto;height:100%;align-content:start;grid-auto-rows:max-content;grid-template-columns:minmax(0,1fr)}
-.cmp-abc .filtros{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+.cmp-abc .filtros{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:start}
 .cmp-abc .filtros > div{min-width:150px}
 .cmp-abc .rotulo{display:block;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mute);margin-bottom:4px}
 .cmp-abc .resumo{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) minmax(260px,2fr);gap:10px}
@@ -56,7 +57,9 @@ const ESTILO = `
 `;
 
 function ComprasReposicaoAbcPage() {
-  const { PageHeader, Select, Input, Segmented, KpiCard, DataTable, Checkbox, Button } = DS();
+  const { PageHeader, Input, Segmented, KpiCard, DataTable, Checkbox, Button } = DS();
+  const CmpSelect = window.CmpSelect;
+  const ic = (nome) => window.I && window.I[nome] ? React.createElement(window.I[nome], { size: 18 }) : undefined;
   const [periodo, setPeriodo] = useState("90");
   const [cobrir, setCobrir] = useState("30");
   const [por, setPor] = useState("fat");
@@ -138,17 +141,21 @@ function ComprasReposicaoAbcPage() {
           {sel.length ? `Levar ${sel.length} para a requisição de compra` : "Levar para a requisição de compra"}</Button>} />
 
       <div className="filtros">
-        <div><Select label="Período de venda" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
-          options={[{ value: "30", label: "Últimos 30 dias" }, { value: "90", label: "Últimos 90 dias" }, { value: "180", label: "Últimos 180 dias" }]} /></div>
+        <div>{CmpSelect && <CmpSelect id="abc-periodo" label="Período de venda" value={periodo} onChange={setPeriodo}
+          options={[{ value: "30", label: "Últimos 30 dias" }, { value: "90", label: "Últimos 90 dias" }, { value: "180", label: "Últimos 180 dias" }]} />}</div>
         <div style={{ width: 170 }}><Input label="Cobrir quantos dias" type="number" value={cobrir} onChange={(e) => setCobrir(e.target.value)} help="dias além do prazo" /></div>
         <div><span className="rotulo">Curva por</span>
           <Segmented ariaLabel="Curva por" value={por} onChange={setPor} options={[{ value: "fat", label: "Faturamento" }, { value: "mar", label: "Margem" }]} /></div>
       </div>
 
       <section className="resumo" aria-label="Resumo do período">
-        <KpiCard label="Faturamento no período" value={brl(total)} />
-        <KpiCard label="Itens curva A" value="5 de 9" />
-        <KpiCard label="Para repor" value={REPOR.length + " itens"} tone="warning" />
+        {/* KpiCard variant="filter", como a lista de Compras: clicar filtra a lista abaixo. */}
+        <KpiCard variant="filter" label="Faturamento no período" value={brl(total)} tone="primary" icon={ic("chart")}
+          sub={"últimos " + p + " dias · todos os produtos"} selected={filtro === "todos"} onClick={() => setFiltro("todos")} />
+        <KpiCard variant="filter" label="Itens curva A" value={itens.filter((i) => curva(i) === "A").length + " de " + itens.length} tone="violet" icon={ic("tag")}
+          sub={porMargem ? "pela margem" : "pelo faturamento"} selected={filtro === "A"} onClick={() => setFiltro(filtro === "A" ? "todos" : "A")} />
+        <KpiCard variant="filter" label="Para repor" value={REPOR.length + " itens"} tone="amber" icon={ic("inbox")}
+          sub={"cobrindo " + dias + " dias além do prazo"} selected={filtro === "repor"} onClick={() => setFiltro(filtro === "repor" ? "todos" : "repor")} />
         <div className="pareto">
           <span className="rotulo" style={{ margin: 0 }}>Peso de cada curva no faturamento</span>
           <div className="barra" aria-hidden="true">{peso.map((g) => <i key={g.c} className={"c" + g.c} style={{ width: g.pct + "%" }} />)}</div>
