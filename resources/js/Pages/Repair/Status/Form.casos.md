@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: os botões da lista abriam a janela de erro do Inertia; o contrato fixa que eles abrem e salvam
 owner: wagner
 autor: "[C] 2026-12-22"
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Novo e editar status
