@@ -5,8 +5,8 @@ irmaos: BulkEdit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
-last_run: "2026-07-26"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane Estoque · MySQL"
+last_run: "2026-12-22"
+last_run_ci: "PR de 2026-12-22 (recusas do lote, UC-PBULK-07 e UC-PBULK-08): no CT 100, os 14 testes do ProdutoBulkEditRecusaTest passaram, 12 deles vermelhos antes da correção; os 6 do ProdutoBulkEditContratoTest seguem verdes. A bateria de tests/Feature/Produto passou inteira (660 testes, 3 pulados). O CI deste PR é a prova que vale."
 ---
 
 # Casos de Uso & Aceite — Edição em massa de produtos
@@ -65,6 +65,8 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 | UC-PBULK-04 | Lote com produto alheio não persiste nada (rollback total) | must `[T0]` | `CU-PROD-06`.4 | `ProdutoBulkEditContratoTest` | 🧪 (verde esperado) |
 | UC-PBULK-05 | O payload que a tela React edita persiste sem zerar o resto | must `[V0]` | charter §Goals + Blade (payload real) | `ProdutoBulkEditContratoTest` | 🧪 (vermelho **esperado** — predição) |
 | UC-PBULK-06 | Preço em pt-BR (`"1.234,56"`) persiste 1234.56 — sem inflar | must `[V0]` | `CU-PROD-06`.3 + `AR-PROD-006/008` + REGRA MESTRE | `ProdutoBulkEditContratoTest` | 🧪 (verde esperado) |
+| UC-PBULK-07 | O lote recusa vínculo com cadastro de outra empresa e nada grava | must `[T0]` `[V0]` | ADR 0093 · `CU-PROD-10`.1 · `CU-PROD-06`.4 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-08 | O lote recusa preço negativo e nada grava | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-06`.3 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 
 > 🧪 **e não ✅/❌**: eu não rodo teste (CT 100 · [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > "Vermelho esperado" é **predição** derivada de leitura + varredura contada — o veredito é da lane
@@ -237,12 +239,43 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 
 ---
 
+## UC-PBULK-07 · O lote recusa vínculo com cadastro de outra empresa · `must` `[T0]` `[V0]`
+
+- **Aceite:** *Dado* um lote com dois produtos meus · *Quando* um deles vem com categoria, subcategoria,
+  marca, imposto ou local de outra empresa · *Então* nenhum dos dois grava, e a lista abre com o nome do
+  produto e o que está errado. *Quando* o cadastro é da própria empresa · *Então* os dois gravam.
+- **Vínculo antigo:** marca, categoria ou local de outra empresa que já estava no produto e não mudou não
+  trava o lote, como no Editar. O **imposto** é a exceção: ele entra na conta do preço com imposto, então
+  é recusado mesmo quando já estava gravado, até a pessoa escolher um da empresa.
+- **Teste:** [`ProdutoBulkEditRecusaTest`](../../../../tests/Feature/Produto/ProdutoBulkEditRecusaTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** os cinco vínculos eram gravados, e o preço com imposto
+  saía da alíquota da outra empresa.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-08 · O lote recusa preço negativo · `must` `[V0]`
+
+- **Aceite:** *Dado* um lote com dois produtos · *Quando* um preço de compra, de venda (sem ou com imposto)
+  ou de tabela de preço vem negativo · *Então* nada do lote grava. Preço zero e lucro negativo continuam
+  aceitos.
+- **Teste:** [`ProdutoBulkEditRecusaTest`](../../../../tests/Feature/Produto/ProdutoBulkEditRecusaTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** `-5,00` e `-1,00` eram gravados.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = **órfão** = violação no `casos-gate` (e trava o
 > merge de quem for atendê-lo). Contrato em **1 fonte só** ou achado sem âncora fica aqui, como
 > prosa visível.
 
+- **[BACKLOG] `[V0]` A tela React aumenta o preço ao salvar sem mexer** — medido no CT 100 em 2026-12-22 com
+  imposto de 10%: venda de 20 (22 com imposto) vira 22 (24,20 com imposto). A matriz mostra o preço **com**
+  imposto (`sell_price_inc_tax`) e o envio devolve esse número como preço **sem** imposto
+  (`default_sell_price`). A Blade não tem o defeito: manda os dois. Corrigir antes de ligar a tela; muda
+  valor, então segue a REGRA MESTRE.
 - ~~**[BACKLOG] O destino do submit da tela não existe**~~ — **DECIDIDO [W] 2026-07-27: repontar.**
   Era: `BulkEdit.tsx` postava em `/products/mass-update` (0× em `routes/`), com o charter §Goals e o
   RUNBOOK §3.2 declarando a mesma rota fantasma. [W] escolheu **repontar a tela** pro
