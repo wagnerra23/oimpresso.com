@@ -8,7 +8,8 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 
 import '../../../css/cowork-compras-bundle.css';
 import AcoesDropdown from './components/AcoesDropdown';
@@ -243,6 +244,22 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 
   const drawerOpen = selected_id != null;
 
+  // UC-CMP-16 — os atalhos que o rodapé anuncia. Na captura, para ver o menu ainda aberto: com um menu
+  // ou janela por cima, o Esc é dele e o detalhe da compra fica.
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
+  const fecharRef = useRef(closeDrawer);
+  fecharRef.current = closeDrawer;
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return;
+      fecharRef.current();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [drawerOpen]);
+
   const filteredRows = useMemo<Row[]>(() => {
     if (!rows) return [];
     const data = rows.data;
@@ -269,6 +286,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
           <div className="search">
             <span>⌕</span>
             <input
+              ref={buscaRef}
               placeholder="Buscar NF-e, fornecedor, ref, chave..."
               defaultValue={filters.q}
               onKeyDown={(e) => {
@@ -417,7 +435,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
           )}
           <div className="sp"></div>
           <span>
-            Atalhos: <kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar drawer
+            Atalhos: <kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar detalhe
           </span>
         </footer>
       </div>

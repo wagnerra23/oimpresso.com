@@ -1,15 +1,18 @@
 // SheetNovaCobranca.tsx — wizard 4 steps (Tipo → Pagador → Valores → Revisar)
 // Onda 4d.5: wire-up emissão real via POST /financeiro/cobranca/emitir.
-import { useState, useMemo, useEffect, type ReactNode } from 'react';
+import { useState, useMemo, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
-  X, ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
+  ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
 } from 'lucide-react';
 import { GatewayTipoChip } from './atoms';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
+import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
+import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
 import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
@@ -41,6 +44,7 @@ const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
 
 export default function SheetNovaCobranca({ accounts, onClose }: Props) {
+  const devolverFoco = useDevolverFoco();
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
@@ -56,12 +60,6 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   });
   const [account, setAccount] = useState(accounts[0]?.id || 0);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const driversParaTipo = useMemo<GatewayKey[]>(() => {
     if (!tipo) return [];
@@ -109,18 +107,17 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Nova cobrança">
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative w-full max-w-[640px] bg-card h-full shadow-xl border-l border-border flex flex-col" onClick={e => e.stopPropagation()}>
+    <Sheet open onOpenChange={(aberta) => { if (!aberta) onClose(); }}>
+      <SheetContent side="right" className="w-full sm:max-w-[640px] gap-0 p-0" aria-describedby={undefined} onCloseAutoFocus={devolverFoco}
+        // Com a lista de clientes aberta, o Esc é dela (a lista não é uma camada do Radix).
+        onEscapeKeyDown={e => { if (document.querySelector('[role="dialog"] [cmdk-list]')) e.preventDefault(); }}>
+        <SheetTitle className="sr-only">Nova cobrança</SheetTitle>
 
-        <div className="px-5 py-3 border-b border-border flex items-center gap-3">
+        <div className="pl-5 pr-14 py-3 border-b border-border flex items-center gap-3">
           <div className="flex-1">
             <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Nova cobrança</div>
             <div className="text-[15px] font-semibold mt-0.5">passo {step} de {STEPS.length}</div>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-muted inline-grid place-items-center text-muted-foreground" aria-label="Fechar (Esc)">
-            <X className="h-3.5 w-3.5" />
-          </button>
         </div>
 
         <div className="px-5 py-3 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px]">
@@ -192,14 +189,14 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 3 && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
                   <NumericInputPtBR value={valor} onChange={setValor} placeholder="0,00" aria-label="Valor (R$)"
                     className="w-full h-8 text-[12.5px] font-mono tabular-nums" />
                 </Label></Stack>
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
-                  <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
-                    className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px]" />
+                  <Input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
+                    className="h-8 text-[12.5px]" />
                 </Label></Stack>
               </div>
               <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Conta destino</span>
@@ -214,7 +211,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               </Label></Stack>
               {tipo === 'pix_recv' && (
                 <div className="bg-primary/5 border border-primary/20 rounded p-3 text-[10.5px] text-foreground">
-                  Mandato PIX Automático precisa ser autorizado pelo pagador no app do banco antes da 1ª cobrança.
+                  O cliente precisa autorizar o Pix Automático no app do banco dele antes da 1ª cobrança.
                 </div>
               )}
             </div>
@@ -252,8 +249,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 

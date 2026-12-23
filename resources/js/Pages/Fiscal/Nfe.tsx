@@ -186,7 +186,8 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
   // Crumb dinâmico
   const crumb = useMemo(
     () =>
-      `Modelos 55 + 65 · ${counts.nfe + counts.nfce} no mês · ${counts.rejeitadas} ${counts.rejeitadas === 1 ? 'pede' : 'pedem'} ação`,
+      // O total é o da empresa inteira, de qualquer data: não é "no mês".
+      `Modelos 55 + 65 · ${counts.total} ${counts.total === 1 ? 'nota' : 'notas'} · ${counts.rejeitadas} ${counts.rejeitadas === 1 ? 'pede' : 'pedem'} ação`,
     [counts],
   );
 

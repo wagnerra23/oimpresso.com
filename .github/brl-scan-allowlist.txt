@@ -474,3 +474,7 @@ R$ 143,25
 R$ 73,32
 R$ 216,57
 R$ 131,25
+# UC-PSHOW (2026-12-22): faixa de preço e preço único esperados no teste da ficha do produto; valores
+# inventados do fixture, não valor de cliente (ADR 0407).
+getByText('R$ 1.234,50 a R$ 1.300,00')
+getByText('R$ 10,00')

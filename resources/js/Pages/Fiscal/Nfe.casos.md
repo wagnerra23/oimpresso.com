@@ -8,6 +8,11 @@ owner: wagner
 last_run: "2026-12-22"
 ---
 
+> **Revalidação `last_run` 2026-12-22 — "Substituída" e o total do topo (UC-FNFE-03):** no smoke de produção, 12
+> notas saíam como "Inutilizada" sem nenhuma inutilização registrada na SEFAZ: eram notas recusadas que a
+> retransmissão trocou por outra. Agora saem como "Substituída", com o aviso. O topo dizia "21 no mês", mas o
+> número conta todas as notas da empresa.
+
 > **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
 > smoke de produção, 9 notas já inutilizadas saíam em vermelho, com a recusa antiga e a etiqueta "ação": o topo
 > dizia 8 e a lista marcava 17. "Ação" e motivo agora seguem a situação, o mesmo conjunto que o servidor conta.
@@ -163,7 +168,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 |---|---|---|---|---|---|
 | UC-FNFE-01 | a contagem não vaza outro business | `[must]` `[T0]` | CU-FISC-12 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-02 | janela legal 24h NFC-e / 168h NF-e | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
-| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (4) · `fiscal-nfe-sefaz-pilula.test.tsx` (11) | 🧪 |
+| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (5) · `fiscal-nfe-sefaz-pilula.test.tsx` (13) | 🧪 |
 | UC-FNFE-04 | cancelar exige motivo de 15 a 255 chars | `[must]` | CU-FISC-08 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-05 | CC-e: texto 15–1000, sequência 1–20 | `[must]` | CU-FISC-09 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-06 | inutilização valida modelo, faixa e justificativa | `[must]` | CU-FISC-10 | `AcoesContratoTest` | 🧪 |
@@ -254,8 +259,8 @@ cancelável só até 24h e NF-e (modelo 55) até 168h da emissão; nota não-aut
 pelo método **do Controller** (não por uma cópia da fórmula dentro do teste).
 
 ## UC-FNFE-03 — O código SEFAZ vira status legível com o tom certo
-Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 4 casos — **passam** · CT 100, 20 assertions ·
-`fiscal-nfe-sefaz-pilula.test.tsx` 11 casos — **passam** · lane `Fiscal Teclado Gate`)
+Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 5 casos; os 4 primeiros **passam** no CT 100, 20 assertions ·
+`fiscal-nfe-sefaz-pilula.test.tsx` 13 casos — **passam** · lane `Fiscal Teclado Gate`)
 
 Dado a lista de notas · Quando renderiza a pílula SEFAZ · Então **nenhuma** linha mostra rótulo
 genérico: o cStat conhecido vira o **texto oficial da SEFAZ**, o desconhecido vira o status de
@@ -265,7 +270,12 @@ O tooltip traz o `motivo` que a SEFAZ gravou naquela nota.
 **E** nota `cancelada` ou `inutilizada` mostra a própria situação ("Cancelada", "Inutilizada"), na lista e na
 gaveta, seja qual for o cStat gravado: cancelar e inutilizar só trocam o `status`, então a cancelada segue com
 o 100 ("Autorizado o uso da NF-e") e a inutilizada com o código da recusa. Motivo em vermelho e "ação" só
-aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "requerem ação".
+aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "pedem ação".
+
+**E** o status `inutilizada` cobre dois casos, e a tela os separa: com o número numa faixa que a SEFAZ autorizou
+(`nfe_inutilizacoes` `autorizado`, mesma empresa, modelo e série), o selo é "Inutilizada"; sem ela, a nota só foi
+trocada por outra na retransmissão, o selo é "Substituída" e o texto diz que não há registro da inutilização e
+manda conferir com o contador. O total do topo é o da empresa inteira e não se apresenta como "do mês".
 
 **Pronto quando:** o rótulo (`.fx-sefaz .lbl`) nunca é `"Status"` nem vazio, e o texto de cada
 código vem da tabela oficial — não de um apelido escrito à mão.
