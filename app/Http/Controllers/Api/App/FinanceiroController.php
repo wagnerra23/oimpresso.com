@@ -106,6 +106,33 @@ class FinanceiroController extends Controller
             && $user->can('financeiro.access');
     }
 
+    /**
+     * Lados que a pessoa vê nas rotas do dia, da aprovação e dos comprovantes: a regra da Visão Unificada
+     * (`Titulo::tiposVisiveisPara`). Quem tem só `financeiro.access`, sem permissão por lado, vê os dois, como na
+     * lista do app.
+     *
+     * @return list<'receber'|'pagar'>
+     */
+    public function lados(User $user): array
+    {
+        $tipos = \Modules\Financeiro\Models\Titulo::tiposVisiveisPara($user);
+
+        return $tipos === [] ? ['receber', 'pagar'] : $tipos;
+    }
+
+    /** Títulos em aberto de um lado, no formato que `linha()` lê. Para a visão do dia. */
+    public function emAberto(int $bizId, string $tipo): Builder
+    {
+        return $this->comBaixas($this->base($bizId, 'ativos'), $bizId)
+            ->where('t.tipo', $tipo)->whereIn('t.status', ['aberto', 'parcial']);
+    }
+
+    /** @return array<string, mixed> */
+    public function linha(object $t, string $hojeIso): array
+    {
+        return $this->item($t, $hojeIso);
+    }
+
     public function index(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -460,7 +487,7 @@ class FinanceiroController extends Controller
             ->where('t.business_id', $bizId)
             ->select([
                 't.id', 't.tipo', 't.status', 't.numero', 't.vencimento', 't.parcela_numero', 't.parcela_total',
-                't.emissao', 't.competencia_mes', 't.metadata', 't.deleted_at',
+                't.emissao', 't.competencia_mes', 't.metadata', 't.deleted_at', 't.aprovacao_status',
                 'p.codigo as plano_codigo', 'p.nome as plano_nome',
                 DB::raw("COALESCE(NULLIF(t.cliente_descricao, ''), c.name) as parte"),
                 DB::raw(self::FORMA . ' as forma_pagamento'),
@@ -513,6 +540,8 @@ class FinanceiroController extends Controller
             'plano_codigo' => $t->plano_codigo !== null ? (string) $t->plano_codigo : null,
             'plano_nome' => $t->plano_nome !== null ? (string) $t->plano_nome : null,
             'documento' => $documento !== '' ? $documento : (string) $t->numero,
+            // Só a pagar: pendente e rejeitado travam a baixa (Titulo::bloqueioDePagamento).
+            'aprovacao' => $t->tipo === 'pagar' && $t->aprovacao_status ? (string) $t->aprovacao_status : null,
             'excluido' => $t->deleted_at !== null || $t->status === 'cancelado',
             'contrato' => $t->contrato !== null ? (string) $t->contrato : ((string) ($meta['contrato'] ?? '') !== '' ? (string) $meta['contrato'] : null),
         ];
