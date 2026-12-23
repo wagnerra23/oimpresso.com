@@ -44,6 +44,7 @@ on:
     paths:
       - 'Modules/Connector/**'
       - 'tests/Feature/Connector/**'
+      - 'tests/Support/TokenPassport.php'
       # US-CONN-013 — o contrato da geração OpenAPI lê config/scribe.php.
       - 'config/scribe.php'
       - 'app/Http/Middleware/Authenticate.php'
@@ -90,6 +91,7 @@ jobs:
             connector:
               - 'Modules/Connector/**'
               - 'tests/Feature/Connector/**'
+              - 'tests/Support/TokenPassport.php'
               - 'config/scribe.php'
               - 'app/Http/Middleware/Authenticate.php'
               - 'app/Providers/AuthServiceProvider.php'
@@ -150,12 +152,11 @@ jobs:
         #   - MultiTenantIsolationTest (6/6): 5 com FK (contacts/transactions.created_by,
         #     products.unit_id) — fixture sem dono; 1 acusa "User biz=1 visível com session
         #     biz=99" (o teste presume global scope de business_id no App\User).
-        #   - DelphiOImpressoContractTest, 3 casos que dependem de token VÁLIDO (--exclude-filter):
-        #     medido no run 36839869081 (PR #8383) com personal access client criado no setup —
-        #     o createToken() emite, mas o auth:api devolve 401 (processa-dados-cliente: 401≠400 e
-        #     401≠200; check-update com token: 302≠200, mesmo 401 sem Accept). Token válido
-        #     recusado pelo guard no Passport 13; causa não medida, não consertar às cegas.
         # VOLTARAM (conserto medido, não a produção às cegas):
+        #   - DelphiOImpressoContractTest, os 3 casos com token VÁLIDO (fora até 2026-12-23): o 401
+        #     era da fixture. O client pessoal criado no setup tinha segredo, não tinha dono e
+        #     tinha o mesmo id do usuário; o TokenGuard do Passport 13 lê esse token como
+        #     client_credentials e recusa. Tests\Support\TokenPassport cria o client com dono.
         #   - 5 casos do segredo (ApiClientsPanelTest: segredo_nao_e_hasheado → renomeado
         #     segredo_gravado_com_hash_confere_com_o_entregue_na_criacao,
         #     client_preexistente_ainda_obtem_token, store_cria_password_client_com_secret_de_40;
@@ -177,7 +178,6 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-connector-junit.xml \
-            --exclude-filter 'check-update.responde.text.plain|ProcessaDadosCliente.rejeita.JSON.sem|ProcessaDadosCliente.com.HD.nao.cadastrado' \
             Modules/Connector/Tests/Feature/ApiClientsPanelTest.php \
             Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \
@@ -195,6 +195,7 @@ jobs:
             Modules/Connector/Tests/Feature/PasswordGrantUsuarioAtivoTest.php \
             Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php \
             Modules/Connector/Tests/Feature/SmokeApiRoutesTest.php \
+            Modules/Connector/Tests/Feature/TokenPassportValidoTest.php \
             Modules/Connector/Tests/Feature/UserRegistrationPapelTenantTest.php \
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
             Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
