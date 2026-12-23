@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6), 2ª: o link `/sells?open=ID` aceita `&aba=` e a venda abre nessa aba. Quem usa é o
@@ -932,4 +932,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.
 - **Revalidação 2026-12-21 (G-6):** a tela lia a data final em UTC (21h do dia anterior em Brasília) e marcava como antigo o filtro que terminou ontem. Agora compara o dia local (`hojeLocal`). Os demais UCs não mudam.
 - **Teste:** `tests/js/sells-filtro-de-data-antigo.test.tsx` — `UC-SIDX-19` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-20 · A gaveta "Emitir cobrança" dá para ler nos dois temas `[must]`
+- **Persona:** quem cobra pela gaveta da venda, no balcão, com o sistema no tema escuro.
+- **Como usa:** abre a venda, clica em "Emitir cobrança", confere pagador e valor, escolhe o tipo e o vencimento; ou reabre uma cobrança em aberto para mostrar o código ao cliente.
+- **Aceite:** Dado o tema claro ou o escuro · Quando abro a gaveta · Então a superfície e o texto seguem o tema (nada de cor fixa) · Quando aperto Esc · Então fecha só a cobrança, a venda continua aberta e o foco volta ao botão · Dado uma cobrança em aberto por qualquer gateway, mesmo um que a tela não conhece · Então ela aparece com o código para pagar.
+- **Âncora de contrato:** gaveta do DS (`@/Components/ui/sheet`) · [ADR UI-0013](../../../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md) · defeito visto em produção em 2026-12-22 (texto claro sobre fundo branco no tema escuro).
+- **Não muda:** o que é enviado ao emitir (tipo, vencimento, chave de idempotência) nem o valor.
+- **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
