@@ -6,6 +6,8 @@
 // módulos ligados por associação, pelo AgregadoDaPlataforma; o detalhe só entrando na empresa dela.
 import { Deferred, Link } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -140,9 +142,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
   // ADR 0470: cada associação é uma empresa — o painel dela é o do canvas AssocFicha.
   if (!plataforma) {
     return (
-      <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Painel' }]}>
-        <PainelDaAssociacao ficha={ficha} podeEditar={Boolean(pode_editar)} prontidao={prontidao} documentosProntidao={documentosProntidao} />
-      </AppShellV2>
+      <PainelDaAssociacao ficha={ficha} podeEditar={Boolean(pode_editar)} prontidao={prontidao} documentosProntidao={documentosProntidao} />
     );
   }
   const titulo = plataforma ? 'Painel da plataforma' : 'Painel da associação';
@@ -151,7 +151,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
     : 'Números da sua associação e pendências de documentação';
 
   return (
-    <AppShellV2>
+    <>
       {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
           atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
       <div data-contract="cabecalho">
@@ -281,6 +281,16 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
           )}
         </Deferred>
       </section>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+PainelDasAssociacoes.layout = (page: ReactNode) => {
+  const daPlataforma = dadosDaTela<Props>(page).alcance === 'plataforma';
+  return (
+    <AppShellV2 breadcrumbItems={daPlataforma ? undefined : [{ label: 'Associação', href: '/associacoes' }, { label: 'Painel' }]}>
+      {page}
+    </AppShellV2>
+  );
+};

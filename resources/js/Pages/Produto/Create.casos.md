@@ -65,6 +65,7 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
 | UC-PCAD-34 | SKU digitado no produto (simples, combo ou o SKU do variável) que já é SKU ou sub-SKU de outro produto da empresa é recusado no salvar com "O SKU X já existe em outro produto." embaixo do SKU e nada nasce; o mesmo SKU num produto de outra empresa não impede; no Editar só o SKU que mudou é conferido, sem contar o próprio produto; ao sair do campo a tela avisa, pela mesma rota do Blade | must `[T0]` | `CU-PROD-01` item 2 ("SKU digitado → validado duplicado") · paridade `product.js` (`/products/check_product_sku` ao sair do campo) · ADR 0093 | `CadastroProdutoSkuDuplicadoTest` (Pest) + `produto-sku-duplicado.test.tsx` (Vitest) | 🧪 escrito, sem veredito |
 | UC-PCAD-35 | O produto novo só se liga a cadastro da própria empresa: imposto, local do negócio, sub-unidade, item de kit ou unidade do item de kit de outra empresa é recusado com a mensagem dizendo o que trocar, e nada nasce; vale também no cadastro rápido. A recusa sem campo próprio na tela aparece no aviso do topo do formulário | must `[T0]` | ADR 0093 · `CU-PROD-10`.1 (complementa o UC-PCAD-05, que cobria categoria, marca, unidade e garantia) | `ProdutoVinculoDeOutraEmpresaTest` (Pest) + `produto-erros-do-servidor.test.tsx` (Vitest) | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | UC-PCAD-36 | O que fica gravado é o que foi digitado: preço de compra ou de venda negativo (simples, grade e kit), nome ou SKU com mais de 191 letras, validade fora de 0 a 99,99, margem alvo fora de 0,01 a 99,99 e NCM 0000.00.00 são recusados com a mensagem e nada nasce; preço zero e lucro negativo seguem aceitos; o SKU "0" digitado fica "0". Vale no Novo e no cadastro rápido | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-01` · `CU-PROD-16` · `CU-PROD-21` (complementa os UC-PCAD-12, 13 e 23) | `ProdutoValoresELimitesTest` (Pest) + `produto-formulario.test.tsx` (Vitest, aviso do NCM) | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PCAD-38 | Duplicar produto abre a cópia com o SKU em branco, como no Blade; ao salvar, o servidor gera um SKU novo e a cópia nasce (antes vinha o SKU do original e o salvar era recusado por SKU repetido) | must | `CU-PROD-07` · paridade `create.blade.php` (`Form::text('sku', null)`) · `UC-PCAD-34` | `produto-duplicar-sku.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local |
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
@@ -337,6 +338,14 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
 - **Mordida:** com o arredondamento antigo de volta, 4 casos ficam vermelhos.
 - **Status: 🧪** — Vitest verde local (87 testes em 5 arquivos do formulário); aguarda o job `Frontend / Vite build`.
 
+## UC-PCAD-38 · Duplicar produto abre a cópia com o SKU em branco · `must`
+- **Persona:** quem duplica um produto parecido para cadastrar mais rápido. Antes, "Duplicar" e "Salvar" sem mexer dava "O SKU … já existe em outro produto." e a cópia não nascia.
+- **Aceite:** Dado `GET /products/create?d={id}` de um produto da minha empresa · Quando a tela abre · Então o SKU vem **vazio** (os outros campos vêm do original) · E ao salvar o envio leva o SKU vazio e o servidor gera um novo (`UC-PCAD-01`) · E sem duplicar o SKU também começa vazio.
+- **Teste:** [`produto-duplicar-sku.test.tsx`](../../../../tests/js/produto-duplicar-sku.test.tsx) — `UC-PCAD-38` (a cópia e o controle).
+- **Contrato:** `CU-PROD-07` + paridade com o `create.blade.php` (`Form::text('sku', null)` num `Form::open` sem modelo: a cópia do Blade sempre abriu sem SKU). O `UC-PCAD-34` (SKU repetido é recusado) continua valendo; era ele que barrava a cópia.
+- **Mordida (2026-12-22):** com `sku: dup?.sku ?? ''` de volta no `Create.tsx`, o caso da cópia fica vermelho.
+- **Status: 🧪** — Vitest verde local (57 testes em 4 arquivos do formulário); aguarda o job `Frontend / Vite build`.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -347,6 +356,7 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
   do produto; o sub-SKU da grade é o `UC-PCAD-33`. _Texto original:_ `CU-PROD-01` item 2, segunda
   metade. O `UC-PCAD-01` cobre o SKU **vazio**; a validação de duplicado vive em `validateVaritionSkus`
   e é contrato do produto **variável** (`CU-PROD-02` item 2) — vira UC junto com o `casos.md` da grade/variação.
+- ~~**Duplicar traz o SKU do original e o salvar falha (defeito, 2026-12-22)**~~ — **virou o `UC-PCAD-38`** no mesmo PR (#13241): a cópia começa com o SKU em branco, como no Blade.
 - **Submit retorna `/products`** — `CU-PROD-01` item 6. É paridade de **navegação**, não de dado;
   o Pest vê o 302 mas o que importa (o operador chega na lista) é smoke da US-PROD-023.
 - **Natureza fiscal (mercadoria × serviço) no cadastro** — `CU-PROD-19`. A natureza existe (`nfe_naturezas_produto`) e é decidida pelo contador na Tributação. Desde 2026-10-21 o Editar a mostra (`UC-PEDIT-14` em `Edit.casos.md`); no Novo produto não há o que mostrar, porque o produto ainda não existe para o contador decidir. Falta a ficha.

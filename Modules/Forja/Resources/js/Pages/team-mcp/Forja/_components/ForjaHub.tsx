@@ -1,15 +1,9 @@
-// ForjaHub — topo das telas do time sob /forja/* e das absorvidas /team-mcp/*.
+// ForjaHub — topo das telas da equipe, sob /forja/* e /team-mcp/*, que são abas de Chamados.
 //
-// 2026-12-22 · um topo só ([W]: "as abas da forja ? a forja pode melhorar" → "Pode fazer").
-// "Decisões do dia" já usava o PageHeader canon com as abas da Jana, e "Aprovações" usava um
-// cabeçalho próprio com duas abas: trocar de uma para a outra trocava o topo inteiro. Agora as
-// duas usam o mesmo cabeçalho e a mesma lista de abas (`ghosts` da Jana, no
-// `Modules/Jana/Http/Controllers/DataController.php`, a mesma que o sidebar mostra).
-// Isto encerra, para este cabeçalho, a réplica do `forja-page.jsx` de 2026-09-02 (ADR 0388);
-// sino, busca e "Novo issue" seguem, com os mesmos `data-testid`.
-//
-// As telas que não têm aba (Triagem, Trabalho, Saúde, MCP, Changelog…) mostram o mesmo topo sem
-// aba acesa. As rotas delas seguem vivas.
+// 2026-12-22 · ADR 0507 ([W]: "o módulo Forja vai se tornar Chamados"). Título, abas e sub-telas
+// são os do módulo Chamados, os mesmos da Entrada (/voz-do-cliente). A lista de abas é a do menu
+// (`ghosts` do item "Chamados"); em que aba cada tela mora está em `@/Lib/abas-chamados`.
+// "Decisões do dia" é da Jana e não passa por aqui.
 
 import { Link, usePage } from '@inertiajs/react';
 // O bundle do protótipo (Onda 1) vive AQUI, não no Cockpit: cada Page do hub é um chunk do Vite,
@@ -19,9 +13,8 @@ import '../../../../../../../../resources/css/cowork-forja-bundle.css';
 import { Bell, Plus, Search } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
-
-const SUBTITULO_DA_FORJA =
-  'Trabalho do time: aprovações, backlog, telas em andamento, tarefas, changelog e quem fez o quê.';
+import SubNav from '@/Components/shared/SubNav';
+import { ABA_DA_TELA, MODULO_CHAMADOS, SUBTITULO_DA_ABA, TELAS_DA_ABA, temAba } from '@/Lib/abas-chamados';
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
 // keydown que o shell escuta no window.
@@ -39,7 +32,7 @@ export default function ForjaHub({
   active: string;
   /** contagem viva da fila de triagem — vai pro sino (é a "minha fila" do protótipo) */
   triagemCount?: number;
-  /** pendências da mesa de Aprovações — número na aba "Aprovações" */
+  /** o que espera decisão — número na aba "Aprovar" */
   pendencias?: number;
 }) {
   const sino = triagemCount ?? 0;
@@ -52,14 +45,18 @@ export default function ForjaHub({
   // que ela mesma mostra, sem esperar o 2º round-trip do defer.
   // O hook vem ANTES do `??`: `a ?? usePage()` só chamaria o hook quando `a` fosse
   // nulo — chamada condicional, que quebra a regra dos hooks do React.
-  const daPagina = usePage<{ pendencias?: number }>().props.pendencias;
-  const naMesa = pendencias ?? daPagina;
+  const { props } = usePage<{ pendencias?: number }>();
+  const naMesa = pendencias ?? props.pendencias;
+
+  const aba = ABA_DA_TELA[active] ?? '';
+  // Só mostra a sub-tela que a pessoa pode abrir: a Entrada dos clientes tem permissão própria.
+  const telas = (TELAS_DA_ABA[aba] ?? []).filter((t) => t.value !== 'clientes' || temAba(props, 'entrada'));
 
   return (
     <div className="fj-hub" data-testid="forja-hub">
       <PageHeader
-        title={active === 'aprovacoes' ? 'Aprovações' : 'Forja'}
-        subtitle={active === 'aprovacoes' ? 'O que a equipe mandou e espera a sua decisão' : SUBTITULO_DA_FORJA}
+        title="Chamados"
+        subtitle={SUBTITULO_DA_ABA[aba]}
         actions={
           <>
             <button type="button" className="fj-bell" title="Minha fila" aria-label="Minha fila" data-testid="forja-sino">
@@ -79,8 +76,11 @@ export default function ForjaHub({
             </Link>
           </>
         }
-        below={<ModuleTabs modulo="Jana" active={active} badges={{ aprovacoes: naMesa || null }} />}
+        below={<ModuleTabs modulo={MODULO_CHAMADOS} active={aba} badges={{ aprovar: naMesa || null }} />}
       />
+      {telas.length > 1 && (
+        <SubNav variant="segmented" ariaLabel="Telas desta aba" items={telas} className="mx-6 mt-4" />
+      )}
     </div>
   );
 }

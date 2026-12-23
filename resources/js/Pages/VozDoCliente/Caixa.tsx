@@ -9,26 +9,38 @@
 // Charter: ./Caixa.charter.md · Casos: ./Caixa.casos.md · RUNBOOK: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 // Âncora de design: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx → VozDoClientePage()
 //
-// Só leitura: a triagem (Virar US / Fechar com motivo) do protótipo é onda própria — o motivo do
-// fechamento ainda não tem coluna em voz_sinais.
+// Aba "Entrada" do módulo Chamados (ADR 0507): as abas vêm do menu, iguais às das telas da equipe.
+// Ações do chamado (aceitar, fechar, reabrir): ./_components/AcoesDoChamado.tsx.
 
 import { useState, type ReactNode } from 'react';
-import { Deferred, Head, router } from '@inertiajs/react';
+import { Deferred, Head, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import type { PaginatorShape } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import SubNav from '@/Components/shared/SubNav';
 import { Grid, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { MODULO_CHAMADOS, TELAS_DA_ABA, temAba } from '@/Lib/abas-chamados';
 import { cn } from '@/Lib/utils';
-
-type Situacao = 'pending' | 'triaged' | 'closed';
+import AcoesDoChamado, { type Situacao } from './_components/AcoesDoChamado';
 
 const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
 const CANAL_ROTULO: Record<string, string> = { sistema: 'Botão no sistema', whatsapp: 'WhatsApp', web_form: 'Formulário por link' };
+
+/** Uma ação feita no chamado, da mais nova para a mais antiga. */
+interface Movimento {
+  id: number;
+  acao: string;
+  motivo: string | null;
+  tarefa: string | null;
+  quem: string | null;
+  quando: string | null;
+}
 
 interface Sinal {
   id: number;
@@ -47,6 +59,9 @@ interface Sinal {
   severidade: number | null;
   status: Situacao;
   us: string | null;
+  /** Aceito que ainda espera decisão na aba Aprovar. */
+  espera_aprovacao?: boolean;
+  historico?: Movimento[];
 }
 
 interface Props {
@@ -63,7 +78,7 @@ interface Props {
 const FILTROS: Array<{ id: Situacao | null; label: string }> = [
   { id: null, label: 'Todos' },
   { id: 'pending', label: 'Pendentes' },
-  { id: 'triaged', label: 'Triados' },
+  { id: 'triaged', label: 'Aceitos' },
   { id: 'closed', label: 'Fechados' },
 ];
 
@@ -90,7 +105,7 @@ function Gravidade({ valor, limiar }: { valor: number | null; limiar: number }) 
 
 function SeloSituacao({ sinal }: { sinal: Sinal }) {
   if (sinal.status === 'pending') return <Badge variant="warning">Pendente</Badge>;
-  if (sinal.status === 'triaged') return <Badge variant="info">Triado</Badge>;
+  if (sinal.status === 'triaged') return <Badge variant="info">{sinal.espera_aprovacao ? 'Espera aprovação' : 'Em andamento'}</Badge>;
   return <Badge variant="neutral">Fechado</Badge>;
 }
 
@@ -98,6 +113,16 @@ function SeloSituacao({ sinal }: { sinal: Sinal }) {
 const caminhoInterno = (onde: string | null) => (onde && /^\/(?![/\\])/.test(onde) ? onde : null);
 
 const juntar = (partes: Array<string | null | undefined>) => partes.filter(Boolean).join(' · ');
+
+const textoDoMovimento = (m: Movimento) =>
+  ({
+    aceito: 'Aceito',
+    recusado: `Voltou para a Entrada${m.motivo ? `: ${m.motivo}` : ''}`,
+    concluido: 'Concluído',
+    retomado: 'Voltou a andar',
+    fechado: `Fechado${m.motivo ? `: ${m.motivo}` : ''}`,
+    reaberto: 'Reaberto',
+  })[m.acao] ?? m.acao;
 
 function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
@@ -115,10 +140,22 @@ function ChamadoAberto({ sinal, limiar, todasEmpresas }: { sinal: Sinal; limiar:
       <Inline gap={2} align="center" wrap>
         <h2 className="mr-1 text-sm font-semibold">Chamado {sinal.id}</h2>
         <SeloSituacao sinal={sinal} />
-        {sinal.us && <code className="text-xs text-muted-foreground">{sinal.us}</code>}
       </Inline>
 
       <p className="max-w-prose whitespace-pre-line break-words text-lg leading-relaxed">{sinal.texto}</p>
+
+      <AcoesDoChamado key={sinal.id} id={sinal.id} status={sinal.status} tarefa={sinal.us} esperaAprovacao={!!sinal.espera_aprovacao} decideDireto={todasEmpresas} />
+
+      {!!sinal.historico?.length && (
+        <ol aria-label="Histórico" className="space-y-2 border-t pt-5">
+          {sinal.historico.map((m) => (
+            <li key={m.id} className="text-sm">
+              <span className="break-words">{textoDoMovimento(m)}</span>
+              <span className="block text-xs text-muted-foreground">{juntar([m.quem, fmtQuando(m.quando)])}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <Grid asChild gap={4} className="gap-x-6 border-t pt-5 sm:grid-cols-2">
         <dl>
@@ -217,6 +254,7 @@ function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
 }
 
 export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limiar_alta, contagem, mais_antigo = null, sinais }: Props) {
+  const daEquipe = temAba(usePage().props, 'aprovar');
   const contadorDe = (id: Situacao | null) => (id === null ? contagem.total : contagem[id]);
 
   // Volta para a página 1: a página 3 de "Todos" pode não existir em "Fechados".
@@ -239,15 +277,16 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
         ].map((x) => x || null));
 
   return (
-    <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }]}>
+    <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }, { label: 'Entrada' }]}>
       <Head title="Chamados" />
 
-      <div className="pb-8">
+      <div className="pb-8" data-screen-label="Chamados · Entrada">
         <div data-contract="cabecalho">
-          <PageHeader title="Chamados" subtitle={sub} />
+          <PageHeader title="Chamados" subtitle={sub} below={<ModuleTabs modulo={MODULO_CHAMADOS} active="entrada" />} />
         </div>
 
         <div className="space-y-4 px-6 pt-4">
+          {daEquipe && <SubNav variant="segmented" ariaLabel="Telas desta aba" items={TELAS_DA_ABA.entrada ?? []} />}
           {contagem.total > 0 && (
             <nav data-contract="filtros" aria-label="Situação">
               <Inline gap={2} wrap>
@@ -285,7 +324,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Por enquanto esta tela só mostra os chamados. Quem abriu ainda não recebe resposta por aqui.
+            Quem abriu o chamado ainda não recebe resposta por aqui.
           </p>
         </div>
       </div>

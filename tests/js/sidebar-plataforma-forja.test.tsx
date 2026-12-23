@@ -1,8 +1,8 @@
 /**
- * Sidebar — o grupo PLATAFORMA e a Forja dentro dele.
+ * Sidebar — o grupo PLATAFORMA e Chamados dentro dele (até 2026-12-22 o item era "Forja"; ADR 0507).
  *
- * Âncora: `prototipo-ui/cowork/Wagner/data.jsx` (grupo `PLATAFORMA`, entry `projects`
- * label "Forja") + `prototipo-ui/cowork/Wagner/sidebar.jsx` (o accordion abre com
+ * Âncora: `prototipo-ui/cowork/Wagner/data.jsx` (grupo `PLATAFORMA`, entry `voz`
+ * label "Chamados") + `prototipo-ui/cowork/Wagner/sidebar.jsx` (o accordion abre com
  * `return entry.group !== "PLATAFORMA"`). Conferidos contra o Cowork VIVO por
  * ID em 2026-09-08 (`DesignSync.get_file` de `data.jsx`, `truncated: false`).
  * Contrato do shell: `resources/js/Layouts/AppShellV2.charter.md`.
@@ -32,8 +32,8 @@ const MENU: ShellMenuItem[] = [
   { label: 'Visão geral', href: '/home', group: 'landing' },
   { label: 'Clientes', href: '/contacts?type=customer', group: 'cadastro' },
   { label: 'Auditoria', href: '/auditoria', group: 'sistema' },
-  // O que o DataController da Forja declara desde 2026-09-08.
-  { label: 'Forja', href: '/forja', group: 'plataforma' },
+  // O que o DataController do VozDoCliente declara desde 2026-12-22.
+  { label: 'Chamados', href: '/voz-do-cliente', group: 'plataforma' },
 ];
 
 const cabecalhosDeGrupo = (): string[] =>
@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 
 describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
-  it('renderiza a Forja como item do grupo PLATAFORMA', () => {
+  it('renderiza Chamados como item do grupo PLATAFORMA', () => {
     render(<SidebarMenu items={MENU} />);
 
     expect(cabecalhosDeGrupo()).toContain('PLATAFORMA');
@@ -62,14 +62,14 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
     // é o caminho que o usuário percorre.
     fireEvent.click(cabecalho('PLATAFORMA')!);
 
-    const link = screen.getByRole('link', { name: /Forja/ });
-    expect(link.getAttribute('href')).toBe('/forja');
+    const link = screen.getByRole('link', { name: /Chamados/ });
+    expect(link.getAttribute('href')).toBe('/voz-do-cliente');
     // O link mora DENTRO do bloco do grupo — não solto no menu.
     const grupo = link.closest('.sb-group');
     expect(grupo?.querySelector('.sb-group-l')?.textContent?.trim()).toBe('PLATAFORMA');
   });
 
-  it('Suporte e Super Admin entram na PLATAFORMA, depois da Forja ([W] 2026-11-04)', () => {
+  it('Suporte e Super Admin entram na PLATAFORMA, depois de Chamados ([W] 2026-11-04)', () => {
     // O que o core (AdminSidebarMenu) e o DataController do Superadmin declaram.
     const menu: ShellMenuItem[] = [
       ...MENU,
@@ -81,7 +81,7 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
 
     const grupo = cabecalho('PLATAFORMA')!.closest('.sb-group') as HTMLElement;
     const rotulos = Array.from(grupo.querySelectorAll('a')).map((a) => a.textContent?.trim());
-    expect(rotulos).toEqual(['Forja', 'Suporte', 'Super Admin']);
+    expect(rotulos).toEqual(['Chamados', 'Suporte', 'Super Admin']);
 
     // Suporte saiu de SISTEMA: não pode aparecer duas vezes no menu.
     const sistema = cabecalho('SISTEMA')!.closest('.sb-group') as HTMLElement;
@@ -134,7 +134,7 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
     expect(cabecalho('SISTEMA')?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('a Forja NÃO fica também nos atalhos de topo (o design tem três, sem ela)', () => {
+  it('Chamados NÃO fica também nos atalhos de topo (o design tem três, sem ela)', () => {
     render(<SidebarMenu items={MENU} />);
 
     const atalhos = Array.from(
@@ -146,7 +146,7 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
       'Atendimento',
     ]);
     // Anti-duplicação (ADR UI-0013): um destino, uma porta no menu.
-    expect(atalhos.filter((a) => a.getAttribute('href') === '/forja')).toHaveLength(0);
+    expect(atalhos.filter((a) => a.getAttribute('href') === '/voz-do-cliente')).toHaveLength(0);
   });
 
   it('no modo rail os atalhos são os MESMOS três do expandido', () => {
