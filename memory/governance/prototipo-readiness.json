@@ -301,6 +301,16 @@
       ]
     },
     {
+      "tela": "Fiscal/Transporte",
+      "arquivo": "resources/js/Pages/Fiscal/Transporte.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/fiscal-transporte.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Fluxos/Index",
       "arquivo": "resources/js/Pages/Fluxos/Index.tsx",
       "modulo": "core",
@@ -982,5 +992,5 @@
       ]
     }
   ],
-  "total": 258
+  "total": 259
 }
