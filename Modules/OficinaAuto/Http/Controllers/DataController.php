@@ -143,7 +143,7 @@ class DataController extends Controller
                 //
                 //  - `shortcut` G Y → atalho overlay (não-conflito com Repair G O)
                 //  - `primary`     → "Nova OS" via ServiceOrderController@create
-                //  - `ghosts`      → Pátio, Ordens de serviço, Aprovações, Veículos (as abas da tela)
+                //  - `ghosts`      → Pátio, Ordens de serviço, Aprovações, Agenda, Veículos (as abas da tela)
                 // Kanban canônico ÚNICO = Quadro de OS (ADR 0265 — unificação dos 2
                 // kanbans; /oficina-auto/producao-oficina virou redirect 301 pro board).
                 $menu->url(
@@ -162,6 +162,7 @@ class DataController extends Controller
                             ['key' => 'quadro-os',      'label' => 'Pátio',              'href' => '/oficina-auto/ordens-servico/board'],
                             ['key' => 'ordens-servico', 'label' => 'Ordens de serviço',  'href' => '/oficina-auto/ordens-servico'],
                             ['key' => 'aprovacoes',     'label' => 'Aprovações',         'href' => '/oficina-auto/aprovacoes'],
+                            ['key' => 'agenda',         'label' => 'Agenda',             'href' => '/oficina-auto/agenda'],
                             ['key' => 'veiculos',       'label' => 'Veículos',           'href' => '/oficina-auto/veiculos'],
                         ],
                     ]

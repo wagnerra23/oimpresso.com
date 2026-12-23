@@ -92,7 +92,7 @@ propósito em relação a ele:
 
 1. **"Com a peça no balcão" fora da faixa**: não há dado de chegada de peça por OS.
 2. **Lista** saiu do Pátio: a aba Ordens de serviço tem tela própria ([`RUNBOOK-index.md`](RUNBOOK-index.md)).
-3. **Abas**: só Pátio, Ordens de serviço e Veículos. Aprovações, Agenda e Revisões entram com a rota.
+3. **Abas**: Revisões entra quando tiver rota.
 4. **Ocupação dos boxes** no título de Em execução e **item crítico da vistoria** no cartão: já
    existiam em produção e foram mantidos.
 

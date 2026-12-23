@@ -5,6 +5,7 @@ namespace Modules\OficinaAuto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,6 +16,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
+use Modules\OficinaAuto\Services\AgendaDaOficina;
 use Modules\OficinaAuto\Services\EtapasDaOs;
 use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
@@ -474,7 +476,7 @@ class ServiceOrderController extends Controller
     }
 
 
-    public function create(): Response
+    public function create(Request $request, AgendaDaOficina $agenda): Response
     {
         abort_unless(
             auth()->user()->can('superadmin')
@@ -492,9 +494,34 @@ class ServiceOrderController extends Controller
         // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
         // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
         // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
-        $contacts = $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0));
+        $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+        $contacts = $this->clientes($businessId);
+
+        // "Chegou, abrir OS" da Agenda: o formulário nasce com o veículo, o cliente e o motivo.
+        $entrada = $request->integer('agendamento') > 0
+            ? $agenda->aberto($businessId, $request->integer('agendamento')) : null;
+        if ($entrada !== null) {
+            // As listas param em 500: o veículo e o cliente marcados entram mesmo fora delas.
+            if (! $vehicles->contains('id', $entrada->vehicle_id)) {
+                $marcado = Vehicle::query()->where('business_id', $businessId)
+                    ->find($entrada->vehicle_id, ['id', 'plate', 'secondary_plate', 'vehicle_type']);
+                $marcado === null ?: $vehicles->push($marcado);
+            }
+            if ($entrada->contact_id !== null && ! $contacts->contains('id', $entrada->contact_id)) {
+                $dono = \App\Contact::where('contacts.business_id', $businessId)
+                    ->find($entrada->contact_id, ['contacts.id', 'contacts.name']);
+                $dono === null ?: $contacts->push($dono);
+            }
+        }
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
+            'agendamento' => $entrada === null ? null : [
+                'id'         => (int) $entrada->id,
+                'quando'     => $entrada->inicio->format('d/m') . ' às ' . $entrada->inicio->format('H:i'),
+                'vehicle_id' => (int) $entrada->vehicle_id,
+                'contact_id' => $entrada->contact_id,
+                'motivo'     => $entrada->observacao,
+            ],
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
             'contacts' => $contacts,
@@ -515,7 +542,7 @@ class ServiceOrderController extends Controller
             ->get(['contacts.id', 'contacts.name']);
     }
 
-    public function store(StoreServiceOrderRequest $request): RedirectResponse
+    public function store(StoreServiceOrderRequest $request, AgendaDaOficina $agenda): RedirectResponse
     {
         // D8 Security Wave 15: FormRequest authorize() + abort_unless defense-in-depth.
         abort_unless(
@@ -535,7 +562,18 @@ class ServiceOrderController extends Controller
         // real de reparo) quando não informado. Create.tsx já manda 'mecanica'.
         $validated['order_type'] ??= 'mecanica';
 
-        $order = ServiceOrder::create($validated);
+        $agendamentoId = isset($validated['agendamento_id']) ? (int) $validated['agendamento_id'] : null;
+        unset($validated['agendamento_id']);
+
+        // Mesma transação: a OS só existe se a entrada marcada virou `atendido`, e vice-versa.
+        $order = DB::transaction(function () use ($validated, $agendamentoId, $agenda): ServiceOrder {
+            $order = ServiceOrder::create($validated);
+            if ($agendamentoId !== null) {
+                $agenda->atender((int) $order->business_id, $agendamentoId, $order);
+            }
+
+            return $order;
+        });
 
         // UC-07/UC-11 (casos.md Produção/Oficina): a OS recém-criada é o "documento vivo"
         // do veículo no kanban. Sem este vínculo o card fica "sem OS" (bucket disponivel não

@@ -423,6 +423,11 @@ Invariante de domínio ([ADR 0265](../../decisions/0265-oficina-reparo-erradica-
 `order_type` só aceita os dois valores de reparo; o backend recusa o terceiro.
 → `UC-OCR-02`
 
+#### CU-OFI-20 — Marcar a entrada e receber o veículo `[should]` 🟡
+Entrada com veículo, dia, hora e motivo; na chegada, a OS nasce preenchida e a entrada fica atendida,
+na mesma transação.
+→ `UC-OAG-01` … `UC-OAG-08` · US-OFICINA-049
+
 ### 6.1 Non-goals explícitos (por design, não regressão)
 
 | Non-goal | Fonte |
