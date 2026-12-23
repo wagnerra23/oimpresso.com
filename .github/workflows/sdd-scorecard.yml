@@ -68,6 +68,8 @@ permissions:
 
 jobs:
   scorecard:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: SDD scorecard meta-catraca (advisory · determinismo + staleness + ratchet)
     runs-on: ${{ vars.CI_RUNNER_LEVE == 'ct100' && !github.event.pull_request.head.repo.fork && fromJSON('["self-hosted","ct100-leve"]') || 'ubuntu-latest' }}
     # Job-level (não por step): o agregador roda 3× aqui (Medir + Determinismo + Ratchet)
