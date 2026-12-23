@@ -172,8 +172,8 @@ jobs:
             Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
-            Modules/Whatsapp/Tests/Feature/EmpresaEmMacroEFeedbackContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
+            Modules/Whatsapp/Tests/Feature/EmpresaEmMacroEFeedbackContratoTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
             Modules/Whatsapp/Tests/Feature/IdEstavelNoRetryContratoTest.php \
@@ -190,8 +190,8 @@ jobs:
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TempoRealPorCanalContratoTest.php \
-            Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TokenWhatsmeowDoCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/Wave23SaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave25WhatsappSaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave26WhatsappSaturationTest.php \
