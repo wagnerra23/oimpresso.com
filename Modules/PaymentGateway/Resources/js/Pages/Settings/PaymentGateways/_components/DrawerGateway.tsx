@@ -10,7 +10,7 @@ import {
   HealthBadge, Toggle, FileField, Field,
 } from './atoms-settings';
 import {
-  DRIVERS, cn, fmtDate, type GatewayKey,
+  DRIVERS, cn, copiar, fmtDate, type GatewayKey,
 } from '../_lib/gateway-shared';
 import type { SettingsGateway, Account } from '../_lib/gateway-shared';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -71,6 +71,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
   const devolverFoco = useDevolverFoco();
   const d = DRIVERS[gateway.driver as GatewayKey];
   const acct = accounts.find(a => a.id === gateway.account_id);
+  const webhook = gateway.webhook;
   const [tab, setTab] = useState<Tab>(initialTab);
 
   // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs); a aba escolhida recebe o foco.
@@ -87,7 +88,6 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
     setTab(proxima.id);
     document.getElementById(`gw-aba-${proxima.id}`)?.focus();
   };
-  const [revealSecret, setRevealSecret] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testando' | 'ok' | 'fail'>('idle');
 
   // Onda 5+: state controlado pra edit
@@ -605,24 +605,43 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
           {tab === 'webhook' && (
             <div className="space-y-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">URL pública</div>
-              <div className="flex items-center gap-2 bg-muted/40 border border-border rounded px-2.5 py-2">
-                <div className="font-mono text-[11.5px] flex-1 break-all text-foreground">
-                  {window.location.origin}/paymentgateway/webhooks/{d.key.replace('_', '-')}/{`{businessId}`}
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Endereço do aviso de pagamento</div>
+              {webhook ? (
+                <>
+                  <div className="flex items-center gap-2 bg-muted/40 border border-border rounded px-2.5 py-2">
+                    <div className="font-mono text-[11.5px] flex-1 break-all text-foreground">{webhook.url}</div>
+                    <Btn variant="outline" size="xs" onClick={() => void copiar(webhook.url, 'Endereço copiado')}><Copy className="h-3 w-3" />Copiar</Btn>
+                  </div>
+                  <div className="text-[10.5px] text-muted-foreground">
+                    {webhook.ativado_pelo_suporte
+                      ? <>O suporte do oimpresso ativa este aviso no {d.nome}: você não precisa colar o endereço no banco.</>
+                      : <>Cole este endereço na área de webhooks do painel {d.nome}.</>}
+                    {' '}Se o banco repetir um aviso, ele não conta duas vezes.
+                  </div>
+                </>
+              ) : (
+                <div className="bg-muted/40 border border-border rounded p-3 text-[11.5px] text-muted-foreground">
+                  O {d.nome} não envia aviso de pagamento para o oimpresso.
                 </div>
-                <Btn variant="outline" size="xs"><Copy className="h-3 w-3" />Copiar</Btn>
-              </div>
-              <div className="text-[10.5px] text-muted-foreground">
-                Cole esta URL no painel {d.nome} → Integrações → Webhooks. Se o banco repetir um aviso, ele não conta duas vezes.
-              </div>
+              )}
 
-              <div className="pt-2">
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-1.5">Assinatura HMAC (verificação)</div>
-                <div className="flex gap-2">
-                  <Input type={revealSecret ? 'text' : 'password'} placeholder="whsec_••••••••" className="flex-1 h-8 text-[11.5px] font-mono" />
-                  <Btn variant="outline" size="xs" onClick={() => setRevealSecret(s => !s)}>{revealSecret ? 'Ocultar' : 'Rotacionar'}</Btn>
+              {webhook?.campo_segredo && (
+                <div className="pt-2">
+                  <Field label={webhook.campo_segredo === 'webhook_token' ? 'Token de autenticação do webhook (atualizar)' : 'Segredo do webhook (atualizar)'}>
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      value={config[webhook.campo_segredo] ?? ''}
+                      onChange={e => setConfigField(webhook.campo_segredo!, e.target.value)}
+                      placeholder="•••••• (digite novo pra trocar)"
+                      className="h-8 text-[11.5px] font-mono"
+                    />
+                  </Field>
+                  <div className="mt-1.5 text-[10.5px] text-muted-foreground">
+                    Precisa ser igual ao cadastrado no {d.nome}. Sem ele, os avisos são recusados. Clique em Salvar para gravar.
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="pt-3 border-t border-border">
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-2">Eventos recebidos (últimos 50)</div>

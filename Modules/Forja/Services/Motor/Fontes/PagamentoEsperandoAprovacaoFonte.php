@@ -103,6 +103,7 @@ final class PagamentoEsperandoAprovacaoFonte implements FonteDeTarefas
                     'dias_ate_vencer' => $dias,
                     'regra'           => 'título a pagar aberto com aprovação pendente no Financeiro; aprovar não paga',
                 ],
+                semControle: true,
             );
             $c->assunto = $contatoId > 0 ? 'fornecedor:'.$contatoId : 'titulo_pagar:'.$id;
             $saida[] = $c;
