@@ -72,6 +72,7 @@ last_run_ci: "Revalidação de 2026-12-23: o #13241 mudou só o SKU da cópia na
 | UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
 | UC-PCAD-37 | Preço com meio centavo exato arredonda para cima, como na conta à mão (0,67 + 50% = 1,005 → 1,01; antes 1,00, igual ao Blade) | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-09` | `produto-preco.test.tsx` (Vitest) | 🧪 escrito; Vitest verde local |
 | UC-PCAD-39 | Número mal formado no preço, no alerta de estoque ou no preço de uma variação ("12,3,4", "1,234.56") é recusado com mensagem no campo, em vez de gravado pela metade; os formatos que a tela e o Blade mandam seguem gravando o valor certo | must | `CU-PROD-01.4` · REGRA MESTRE de valor · `UC-PCAD-04` | `CadastroProdutoContratoTest` · `ProdutoEditContratoTest` · `CadastroProdutoVariacaoTest` (Pest, lane Estoque · MySQL) | 🧪 escrito; aguarda a lane |
+| UC-PCAD-40 | Duplicar produto variável abre a cópia com a grade do original (o mesmo modelo, os valores e os preços sem imposto), com o sub-SKU de cada valor em branco para o servidor gerar um novo, como no Blade (antes a cópia abria com uma linha vazia e preços 0,00) | must | `CU-PROD-07` · paridade `getProductVariationFormPart` (`action=duplicate`) e `edit_product_variation_row.blade.php` · `UC-PCAD-33` · `UC-PCAD-38` | `CadastroProdutoDuplicarVariavelTest` (Pest, lane Estoque · MySQL) + `produto-duplicar-sku.test.tsx` (Vitest) | 🧪 escrito, sem veredito |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -366,6 +367,17 @@ last_run_ci: "Revalidação de 2026-12-23: o #13241 mudou só o SKU da cópia na
 - **Contrato:** `CU-PROD-01.4` e a REGRA MESTRE de valor. A trava fica no `ProductController` (preços e alerta de estoque do produto e os preços da grade do variável, no Novo e no Editar). O `num_uf` não muda: ele serve o sistema todo, inclusive a Venda.
 - **Já resolvidos à parte:** preço negativo é recusado pelo `UC-PCAD-36`, e o meio centavo arredonda para cima pelo `UC-PCAD-37`.
 - **Status: 🧪** — aguarda a lane `PHP / Pest (Estoque · MySQL)`.
+
+---
+
+## UC-PCAD-40 · Duplicar produto variável traz a grade do original · `must`
+- **Persona:** quem cadastra um produto com variações parecido com outro (outra cor, outro modelo) e usa "Duplicar" para não digitar a grade de novo. Antes a cópia abria como variável, mas com a grade vazia e os preços em 0,00.
+- **Aceite:** Dado `GET /products/create?d={id}` de um produto variável da minha empresa · Quando a tela abre · Então a grade vem com o modelo, os valores e a compra, o % de lucro e a venda sem imposto de cada valor, iguais aos do original · E o sub-SKU de cada valor vem **vazio** · E ao salvar o envio leva esses valores e o sub-SKU vazio, e o servidor gera os sub-SKUs novos (`UC-PCAD-33`) · E duplicar um produto simples não traz grade.
+- **Teste:** [`produto-duplicar-sku.test.tsx`](../../../../tests/js/produto-duplicar-sku.test.tsx) — `UC-PCAD-40` (a tela e o envio, mais o controle sem grade) e `CadastroProdutoDuplicarVariavelTest` (o servidor manda a grade do variável e nenhuma do simples).
+- **Contrato:** `CU-PROD-07` + paridade com o Blade ao duplicar: `getProductVariationFormPart` com `action=duplicate` monta as linhas do original em `edit_product_variation_row.blade.php`, com o modelo (`variation_template_id`) e o sub-SKU `null` fora do editar. O imposto da cópia é o do original, então os preços com imposto saem da mesma conta da tela.
+- **Mordida (2026-12-23):** com a grade vazia de antes (`gradeDaCopia(null, …)`) no `Create.tsx`, os dois casos da cópia ficam vermelhos.
+- **Fora deste caso:** as fotos de cada valor não vêm na cópia (arquivo não vem do servidor para a tela). O preço do produto **simples** duplicado é o `UC-PCAD-41`.
+- **Status: 🧪** — Vitest verde local (41 testes em 3 arquivos do formulário); aguarda o job `Frontend / Vite build` e a lane `PHP / Pest (Estoque · MySQL)`.
 
 ---
 

@@ -43,3 +43,9 @@ last_run: "2026-12-23"
 - **Aceite:** Dado o cadastro ainda com o texto de exemplo do instalador · Quando a atualização roda · Então depoimentos de exemplo ficam desativados, perguntas e contato passam ao português · E o que foi editado no painel fica intocado · E nenhum componente do site traz valor redigido, teste grátis ou depoimento inventado.
 - **Teste:** `Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php`.
 - **Status:** 🧪
+
+## UC-SHOME-06 · Rastreio só com aceite de cookies · `must`
+- **Fonte:** decisão do [W] em 2026-12-22 ("só com aceite de cookies") · ADR 0191 (aviso e cookie de consentimento). Vale para as 4 telas públicas do Cms, a página de contato e as versões `/old`.
+- **Aceite:** Dado Analytics, Pixel ou JavaScript livre configurados em Detalhes do site · Quando o visitante ainda não respondeu ou recusou · Então nenhum código sai · E quando aceitou só análise, sai só o Analytics; só marketing, só o Pixel; as duas, também o JavaScript livre · E sem nada configurado não há aviso · E as telas do ERP e o login nunca recebem os códigos.
+- **Teste:** `Modules/Cms/Tests/Feature/RastreioComAceiteTest.php` · `tests/js/site-aviso-de-cookies.test.tsx`.
+- **Status:** 🧪

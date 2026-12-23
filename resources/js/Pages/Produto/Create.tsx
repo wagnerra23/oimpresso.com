@@ -27,8 +27,8 @@ import { armazenagemInicial, camposDaArmazenagem } from './_components/formulari
 import type { EnderecoNoEstoque } from './_components/formulario/armazenagem';
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { apagarRascunho, gravarRascunho, lerRascunho, semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
-import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeInicial, gradeSemArquivos } from './_components/formulario/grade';
-import type { ModeloVariacao } from './_components/formulario/grade';
+import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeDaCopia, gradeSemArquivos } from './_components/formulario/grade';
+import type { GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
 
 function localUnico(locais: OptionMap): number[] {
   const ids = opcoesDe(locais).map(([id]) => Number(id));
@@ -61,6 +61,8 @@ interface ProdutoDuplicate {
   type: 'single' | 'variable' | 'combo';
   sub_unit_ids?: number[];
   enable_sr_no?: number;
+  /** UC-PCAD-40: a grade do variável duplicado; null nos outros tipos. */
+  grade?: GradeDoOriginal | null;
 }
 
 export interface ProdutoCreatePageProps {
@@ -117,7 +119,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
   const [preco, setPreco] = useState(() => precoDaCopia(dup?.preco, Number(props.defaultProfitPercent)));
   const [metodoCusto, setMetodoCusto] = useState(() => valorInicialDoMetodo(props.metodoCusto));
   // UC-PCAD-32: grade do produto variável (grade.ts). O erro local some quando a grade muda.
-  const [grade, setGrade] = useState(() => gradeInicial(Number(props.defaultProfitPercent)));
+  // UC-PCAD-40: a cópia de um variável começa com a grade do original.
+  const [grade, setGrade] = useState(() => gradeDaCopia(dup?.grade, Number(props.defaultProfitPercent)));
   const [erroGrade, setErroGrade] = useState<string | null>(null);
   const mudarGrade = (g: typeof grade) => {
     setGrade(g);
