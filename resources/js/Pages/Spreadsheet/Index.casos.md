@@ -116,3 +116,37 @@ Status: 🧪
 - **Teste:** `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-12`.
 - **Regressão que defende:** ação desabilitada sem motivo legível, e exclusão sem aviso de quem perde o acesso.
 - **Status: ⬜** — escrito e no `ci.yml`; sem run do CI ainda.
+
+## UC-PLAN-13 · Sem `create.spreadsheet` não crio pasta nem movo planilha · `must`
+- **Persona:** usuário que só lê planilhas.
+- **Aceite:** Dado um usuário só com `access.spreadsheet` · Quando chamo `add-folder` ou `move-to-folder` · Então recebo 403 · E nada grava.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-13`.
+- **Regressão que defende:** até 2026-12-23 as duas rotas não checavam permissão; o botão escondia, a rota gravava (auditoria Spreadsheet, lote 1.1).
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-14 · Sem o módulo no pacote não crio pasta nem movo planilha · `must`
+- **Aceite:** Dado um negócio sem `spreadsheet_module` no pacote · Quando chamo `add-folder` ou `move-to-folder` · Então recebo 403 · E nada grava.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-14`.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-15 · [T0] Não movo para pasta de outro negócio nem para categoria que não é de planilha · `must`
+- **Aceite:** Dado uma planilha minha · Quando movo para pasta de outro negócio ou para uma categoria de produto · Então volta erro em `move_to_folder` · E a planilha fica na pasta em que estava.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-15`.
+- **Regressão que defende:** o id ia cru para `folder_id` (ADR 0093).
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-16 · Mover para 0 é "Sem pasta" · `must`
+- **Aceite:** Dado uma planilha numa pasta · Quando movo para `0` · Então ela fica sem pasta · E volto para a lista.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-16`.
+- **Regressão que defende:** o `0` caía fora do `if` e a resposta saía vazia.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-17 · [T0] Só movo planilha que criei, deste negócio · `must`
+- **Aceite:** Dado uma planilha de colega e uma de outro negócio · Quando tento movê-las · Então recebo 404 · E nada muda.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-17`.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-18 · [T0] Não renomeio pasta de outro negócio · `must`
+- **Aceite:** Dado uma pasta de outro negócio · Quando mando renomeá-la · Então volta erro em `folder_id` · E o nome dela não muda.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-18`.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.

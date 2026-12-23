@@ -71,6 +71,14 @@ recebo um 302 para a mesma URL sem `legacy` (os outros parâmetros ficam) **E** 
 
 Status: 🧪
 
+## UC-PLED-08 · [T0] Planilha nova não entra em pasta de outro negócio · `must`
+
+**Dado** uma pasta de outro negócio **Quando** gravo planilha nova com `folder_id` dela **Então** volta
+erro em `folder_id` **E** nenhuma planilha nasce; na minha pasta, ela nasce lá.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-08`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
 - [BACKLOG] Importar um `.xls` mostra "Só arquivos .xlsx".
