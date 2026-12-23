@@ -902,30 +902,6 @@ parameters:
 			path: Modules/Cms/Entities/CmsSiteDetail.php
 
 		-
-			message: '#^Call to method getFile\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getLine\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getMessage\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Caught class Modules\\Cms\\Http\\Controllers\\Exception not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
 			message: '#^Method Modules\\Cms\\Http\\Controllers\\CmsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
@@ -1094,55 +1070,7 @@ parameters:
 			path: Modules/Cms/Http/Controllers/DataController.php
 
 		-
-			message: '#^Call to method getFile\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Call to method getLine\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Call to method getMessage\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Caught class Modules\\Cms\\Http\\Controllers\\Exception not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Cms/Http/Controllers/SettingsController.php
@@ -1154,28 +1082,16 @@ parameters:
 			path: Modules/Cms/Http/Controllers/SettingsController.php
 
 		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$product$#'
 			identifier: parameter.notFound
 			count: 1
 			path: Modules/Cms/Http/Controllers/SettingsController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 3
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 6
-			path: Modules/Cms/Providers/CmsServiceProvider.php
+			path: Modules/Cms/Config/config.php
 
 		-
 			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
