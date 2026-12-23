@@ -150,7 +150,11 @@ final class ListaDeVeiculos
         };
     }
 
-    /** Placa (com ou sem hífen), marca e modelo ou cliente. */
+    /**
+     * Placa (com ou sem hífen), marca e modelo ou cliente.
+     *
+     * @param Builder<Vehicle> $consulta
+     */
     private static function buscar(Builder $consulta, string $q): void
     {
         $q = trim($q);
@@ -170,7 +174,11 @@ final class ListaDeVeiculos
                 ->whereHas('serviceOrders.contact', fn (Builder $c) => $c->where('name', 'like', $like))));
     }
 
-    /** OS do veículo da linha, para usar como subconsulta. @return Builder<ServiceOrder> */
+    /**
+     * OS do veículo da linha, para usar como subconsulta.
+     *
+     * @return Builder<ServiceOrder>
+     */
     private static function daOs(): Builder
     {
         return ServiceOrder::query()->whereColumn('service_orders.vehicle_id', 'vehicles.id');
