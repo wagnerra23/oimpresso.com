@@ -47,8 +47,11 @@ final class PrazoPelaFila
 
         $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $transactionId)
             ->whereNull('parent_sell_line_id')->orderBy('id')->get(['id', 'product_id', 'quantity']);
-        $roteiros = DB::table('pcp_produto_roteiro')->where('business_id', $businessId)
-            ->whereIn('product_id', $linhas->pluck('product_id'))->pluck('roteiro_id', 'product_id');
+        // Só roteiro ativo da mesma empresa (UC-PCROT-17): o inativo não gera OS, então não ocupa a fila.
+        $roteiros = DB::table('pcp_produto_roteiro as pr')
+            ->join('pcp_roteiros as r', fn ($j) => $j->on('r.id', '=', 'pr.roteiro_id')->where('r.business_id', $businessId)->where('r.ativo', true))
+            ->where('pr.business_id', $businessId)
+            ->whereIn('pr.product_id', $linhas->pluck('product_id'))->pluck('pr.roteiro_id', 'pr.product_id');
         $etapas = DB::table('pcp_roteiro_etapas')->where('business_id', $businessId)
             ->whereIn('roteiro_id', $roteiros->values()->unique())->whereNull('opcional_por')
             ->orderBy('bloco')->orderBy('trilha')->orderBy('ordem')->get()->groupBy('roteiro_id');
