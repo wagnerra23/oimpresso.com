@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 271 |
-| UC com teste que os cita | 255 |
+| UC declarados | 273 |
+| UC com teste que os cita | 257 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -303,11 +303,13 @@ authority: generated
 | UC-PSHOW-02 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-03 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-04 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-05 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-05 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-06 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-07 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-07 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-08 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-09 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-10 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-11 | Show | 🧪 aguarda veredito da lane |
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |
