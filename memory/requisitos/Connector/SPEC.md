@@ -255,7 +255,7 @@ o veredito, a US segue pendente — arquivo existir não é teste passar (LC-13)
 
 **Testado em:** `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php`
 
-**DoD:** venda finalizada da empresa avisa só os destinos dela, uma vez por venda, com payload sem dado pessoal; a entrega sai assinada (HMAC-SHA256 conferível pelo destino); recusa do destino não vira entregue e, esgotadas as tentativas, fica falhou; job com empresa errada não envia; segredo cifrado no banco.
+**DoD:** venda finalizada da empresa avisa só os destinos dela, uma vez por venda, com payload sem dado pessoal; a entrega sai assinada (HMAC-SHA256 conferível pelo destino); recusa do destino não vira entregue e, esgotadas as tentativas, fica falhou; job com empresa errada não envia; segredo cifrado no banco; "uma vez por venda" garantido por índice único; destino só https em endereço público, conferido de novo a cada envio, sem seguir redirecionamento.
 
 Origem: levantamento de lacunas 2026-10-25 (P1 Plataforma — API pública e webhooks de saída).
 - A empresa cadastra URL de destino + eventos (venda finalizada, venda cancelada, cliente criado/alterado, estoque alterado).

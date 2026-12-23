@@ -4,6 +4,7 @@ namespace Modules\Crm\Http\Requests;
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * FormRequest pra criar Proposal (proposta enviada a contato) no Crm.
@@ -45,7 +46,9 @@ class StoreProposalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'contact_id' => ['required', 'integer'],
+            // S-01: o contato tem de ser do negócio da sessão. Sem isto a proposta gravava com o
+            // contact_id de outra empresa e a lista mostrava o nome dele (IDOR entre empresas).
+            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $this->session()->get('user.business_id'))],
             'subject' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string'],
             'cc' => ['nullable', 'string', 'max:500'],

@@ -6,6 +6,7 @@ use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
+use Spatie\Permission\Models\Permission;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -60,6 +61,10 @@ it('processa-dados-cliente: token de outra empresa não grava equipamento e rece
 });
 
 it('processa-dados-cliente: CNPJ novo com token comum não cria empresa', function () {
+    // A criação de empresa pede as permissões do papel Caixa; o banco do CI não as tem e o erro desfaria tudo.
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $permissao) {
+        Permission::firstOrCreate(['name' => $permissao, 'guard_name' => 'web']);
+    }
     $antes = DB::table('business')->count();
 
     $r = delphiProcessa($this->usuario98, 'FICTICIO-NOVO', $this->hd);

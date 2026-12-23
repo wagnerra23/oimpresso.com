@@ -156,7 +156,7 @@ Em 2026-11-19 ela mostrava o módulo importando de Jana, Forja e Whatsapp, e sen
 
 ## Estado de implementação
 
-As 7 telas estão no ar (Dashboard, Policies, Audit, Drift, DsRollout, Custos, QualidadeIa). Policies, Audit, Drift e DsRollout têm `can:` na rota desde 2026-09-08 (ADR 0392 §D-D passo 2); Custos e QualidadeIa checam `jana.*` no construtor do controller; em 2026-11-19 `/governance/dashboard` tinha só `auth` na rota (confira o `routes.php` antes de citar). Por causa do `Gate::before` do admin, `can:` não barra o Admin de um business: o passo 1 da 0392 segue como decisão [W] aberta. O estado detalhado, os gaps abertos e as decisões pendentes de [W] ficam no [BRIEFING](BRIEFING.md), não aqui.
+As 7 telas estão no ar (Dashboard, Policies, Audit, Drift, DsRollout, Custos, QualidadeIa). Policies, Audit, Drift e DsRollout têm `can:` na rota desde 2026-09-08 (ADR 0392 §D-D passo 2); Custos e QualidadeIa checam `jana.*` no construtor do controller; em 2026-11-19 `/governance/dashboard` tinha só `auth` na rota (confira o `routes.php` antes de citar). Desde 2026-12-22 o módulo é só da plataforma (ADR 0508): o Admin de um business recebe 403. O estado detalhado, os gaps abertos e as decisões pendentes de [W] ficam no [BRIEFING](BRIEFING.md), não aqui.
 
 A tabela de estado que existia aqui era de 2026-05-05 (scaffold) e dizia que as telas eram "próxima sessão". Foi removida em 2026-11-19 porque descrevia o oposto do código.
 

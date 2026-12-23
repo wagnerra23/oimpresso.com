@@ -88,6 +88,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Officeimpresso · MySQL)
     runs-on: ubuntu-latest
 
@@ -163,6 +165,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-officeimpresso-junit.xml \
+            Modules/Officeimpresso/Tests/Feature/ActivityLogSemCopiaTest.php \
             Modules/Officeimpresso/Tests/Feature/AlinharPacotesCatalogoCommandTest.php \
             Modules/Officeimpresso/Tests/Feature/ArchitectureTest.php \
             Modules/Officeimpresso/Tests/Feature/CatalogoRedirectTest.php \

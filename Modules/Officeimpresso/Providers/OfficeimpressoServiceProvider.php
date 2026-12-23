@@ -39,6 +39,8 @@ class OfficeimpressoServiceProvider extends ServiceProvider
                 \Modules\Officeimpresso\Console\Commands\ImportOfficeimpressoCommand::class,
                 // Thread 08 (D3, [W] 2026-10-01): pacotes antes do redirect do QR.
                 \Modules\Officeimpresso\Console\Commands\AlinharPacotesCatalogoCommand::class,
+                // 2026-12-22 [W]: apaga as cópias antigas de licenca_log no activity_log.
+                \Modules\Officeimpresso\Console\Commands\ActivityLogSemCopiaCommand::class,
             ]);
         }
 

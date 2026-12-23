@@ -249,3 +249,82 @@ it('V7: payload de biz=1 carrega code_drift_state e nao vaza drift de biz=99 (UC
     expect($response->getContent())->not->toContain('DRIFT BIZ99 OCULTO');
     expect($response->getContent())->not->toContain('ModulesSecretoBiz99.php');
 });
+
+// ── UC-KBV2-15 — Trilhas e troubleshooter vêm da empresa, nunca de exemplo ──────
+// Lote 1 da auditoria KB (2026-12-22): a tela caía em MOCK_PATHS/MOCK_TROUBLESHOOTERS
+// em produção porque o controller não mandava `paths` nem `decision_trees`. Agora manda,
+// adiadas (Inertia::defer). Tenant 98 (o da empresa) × 99 (outra empresa), ADR 0358.
+it('UC-KBV2-15 · V8: paths e decision_trees chegam adiados, da empresa 98, sem nada da 99', function () use ($permKb) {
+    kbCreateBusinessRow(99);
+    $agora = now();
+    DB::table('kb_paths')->insert([
+        'business_id' => 99, 'slug' => 'trilha-biz99-oculta', 'title' => 'TRILHA BIZ99 OCULTA',
+        'status' => 'published', 'hue' => 240, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_decision_trees')->insert([
+        'business_id' => 99, 'slug' => 'arvore-biz99-oculta', 'title' => 'ARVORE BIZ99 OCULTA',
+        'status' => 'published', 'hue' => 240, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+
+    kbActAsUser(bizId: 98, userId: 9801, permissions: $permKb);
+    $noId = DB::table('kb_nodes')->insertGetId([
+        'business_id' => 98, 'type' => 'article', 'slug' => 'passo-biz98', 'title' => 'Passo 98',
+        'is_editable' => true, 'body_blocks' => json_encode([]), 'status' => 'ok',
+        'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $trilhaId = DB::table('kb_paths')->insertGetId([
+        'business_id' => 98, 'slug' => 'trilha-biz98', 'title' => 'Trilha 98',
+        'status' => 'published', 'hue' => 145, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_paths')->insert([
+        'business_id' => 98, 'slug' => 'trilha-biz98-rascunho', 'title' => 'Rascunho 98',
+        'status' => 'draft', 'hue' => 145, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_path_steps')->insert([
+        'business_id' => 98, 'path_id' => $trilhaId, 'node_id' => $noId, 'position' => 1,
+        'step_type' => 'leitura', 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $arvoreId = DB::table('kb_decision_trees')->insertGetId([
+        'business_id' => 98, 'slug' => 'arvore-biz98', 'title' => 'Arvore 98',
+        'status' => 'published', 'hue' => 60, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    foreach ([1, 2] as $pos) {
+        DB::table('kb_decision_tree_steps')->insert([
+            'business_id' => 98, 'tree_id' => $arvoreId, 'position' => $pos,
+            'question' => "Pergunta {$pos}", 'yes_fix' => 'sim', 'no_fix' => 'nao',
+            'created_at' => $agora, 'updated_at' => $agora,
+        ]);
+    }
+
+    $props = null;
+    $response = $this->get('/kb');
+    $response->assertOk();
+    // Closure comum (não arrow fn): a arrow fn captura $props por valor.
+    $response->assertInertia(function (AssertableInertia $p) use (&$props) {
+        $p->component('kb/Index.v2')
+            ->missing('paths')            // adiadas: não vêm no 1º pedido
+            ->missing('decision_trees')
+            ->loadDeferredProps(function (AssertableInertia $r) use (&$props) {
+                $props = $r->toArray()['props'];
+            });
+    });
+    // A primeira pintura não carrega nada de trilha/árvore (nem da 99).
+    expect($response->getContent())->not->toContain('TRILHA BIZ99 OCULTA');
+
+    expect($props)->toBeArray('as props adiadas não chegaram no 2º pedido');
+    $trilhas = collect($props['paths']);
+    $arvores = collect($props['decision_trees']);
+
+    // Controle positivo: o dado da própria empresa chega, com passo e nó.
+    expect($trilhas->pluck('slug')->all())->toBe(['trilha-biz98']);
+    expect($trilhas->first()['steps'])->toHaveCount(1);
+    expect($trilhas->first()['steps'][0]['node']['slug'])->toBe('passo-biz98');
+    expect($arvores->pluck('slug')->all())->toBe(['arvore-biz98']);
+    expect(collect($arvores->first()['steps'])->pluck('question')->all())->toBe(['Pergunta 1', 'Pergunta 2']);
+
+    // Tier 0: nada da empresa 99; rascunho não aparece.
+    $json = json_encode($props);
+    expect(str_contains($json, 'TRILHA BIZ99 OCULTA'))->toBeFalse();
+    expect(str_contains($json, 'ARVORE BIZ99 OCULTA'))->toBeFalse();
+    expect(str_contains($json, 'trilha-biz98-rascunho'))->toBeFalse();
+});

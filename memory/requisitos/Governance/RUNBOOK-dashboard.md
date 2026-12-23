@@ -70,8 +70,8 @@ A rota exige `auth` + `can:governance.dashboard.view` (mais `SetSessionData`/`Ch
 _Fato datado:_ até 2026-11-19 ela era só `auth` e a permission decidia apenas a entry de sidebar; nesse
 dia o [W] aprovou o gate de rota (lote L0 da auditoria do Governance). Contrato HTTP em
 `tests/Feature/Governance/DashboardAcessoGateTest.php` (UC-GDSH-07), lane `governance-pest.yml`.
-⚠️ O dono de uma empresa (`Admin#{empresa}`) ainda passa pelo `Gate::before` — `governance.*` não está em
-`permissoesDePlataforma()` (ADR 0415); fechar isso é decisão [W] em aberto (passo 3 da ADR 0392).
+O dono de uma empresa (`Admin#{empresa}`) também recebe 403 desde 2026-12-22: `governance.*` é permissão de
+plataforma (ADR 0508).
 
 ### 2. Controller — props eager vs deferred
 

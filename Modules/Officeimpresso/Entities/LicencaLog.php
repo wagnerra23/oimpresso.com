@@ -19,7 +19,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 class LicencaLog extends Model
 {
-    use LogsActivity;
+    use LogsActivity {
+        shouldLogEvent as protected traitShouldLogEvent;
+    }
 
     protected $table = 'licenca_log';
 
@@ -88,6 +90,25 @@ class LicencaLog extends Model
      * governance/multi-tenant-global-model-contract.json.
      */
     public const CAMPOS_FORA_DO_HISTORICO = ['metadata', 'token_hint', 'ip', 'user_agent'];
+
+    /**
+     * Só a ação de admin ganha cópia no activity_log (2026-12-22, decisão [W]).
+     *
+     * As chamadas da API do Delphi e os logins do Passport são a própria trilha: já
+     * ficam inteiros nesta tabela, que é append-only. Copiá-los custava ~119 MB em
+     * produção (82.014 de 82.017 cópias) sem leitor nenhum além da tela genérica de
+     * Auditoria. Bloquear/liberar máquina segue indo para lá, que é o motivo da trait.
+     */
+    public const FONTES_COM_HISTORICO = ['admin_action'];
+
+    protected function shouldLogEvent(string $eventName): bool
+    {
+        if (! in_array($this->source, self::FONTES_COM_HISTORICO, true)) {
+            return false;
+        }
+
+        return $this->traitShouldLogEvent($eventName);
+    }
 
     public function getActivitylogOptions(): LogOptions
     {

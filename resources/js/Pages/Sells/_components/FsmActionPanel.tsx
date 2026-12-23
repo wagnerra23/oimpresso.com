@@ -128,7 +128,7 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
       }
       onStarted();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao iniciar pipeline');
+      setError(e instanceof Error ? e.message : 'Não foi possível iniciar as etapas');
     } finally {
       setStarting(false);
     }
@@ -137,8 +137,8 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
-        Esta venda ainda não está em pipeline FSM (Orçamento → Produção → Faturamento).
-        Inicie pra rastrear o ciclo completo via timeline auditável.
+        Esta venda ainda não segue as etapas (orçamento, produção, faturamento).
+        Ao iniciar, cada mudança de etapa fica registrada no histórico.
       </p>
       <Button
         size="sm"
@@ -155,7 +155,7 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
         ) : (
           <>
             <Play size={12} className="mr-1" />
-            Iniciar pipeline FSM
+            Iniciar etapas
           </>
         )}
       </Button>
@@ -181,7 +181,7 @@ export default function FsmActionPanel({ saleId, enabled, onTransition, variante
         credentials: 'same-origin',
       });
       if (res.status === 401 || res.status === 403) {
-        setError('Sem permissão pra ver transições FSM');
+        setError('Você não tem permissão para ver as etapas desta venda');
         setData(null);
         return;
       }
@@ -239,10 +239,10 @@ export default function FsmActionPanel({ saleId, enabled, onTransition, variante
       // Feedback de sucesso — usa label da action recém-executada (lookup no state atual)
       const executedLabel =
         data?.actions.find((a) => a.key === actionKey)?.label ?? actionKey;
-      toast.success(`Transição aplicada: ${executedLabel}`);
+      toast.success(`Etapa atualizada: ${executedLabel}`);
     } catch (e) {
       // Erro de rede / parse — substitui alert() legacy
-      toast.error(e instanceof Error ? e.message : 'Erro ao executar transição');
+      toast.error(e instanceof Error ? e.message : 'Não foi possível mudar a etapa');
     } finally {
       setExecuting(false);
     }

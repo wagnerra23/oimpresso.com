@@ -37,6 +37,8 @@ permissions:
 
 jobs:
   mutation:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: Pest mutation (advisory)
     runs-on: ubuntu-latest
     steps:

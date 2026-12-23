@@ -25,6 +25,13 @@ use Throwable;
  *
  * `business_id` no construtor e em toda consulta. O log de webhook é append-only: o resultado
  * entra como linha nova apontando `superseded_id` para a notificação recebida.
+ *
+ * Respostas da API que não são falha do pedido:
+ *  - 401: o ML recusou o token (app revogado pelo vendedor). A conta vira `token_expired`, a
+ *    empresa precisa conectar de novo, e o job para — tentar de novo não muda nada.
+ *  - 429: limite de chamadas. O job volta para a fila (`release`) depois do `Retry-After` ou do
+ *    passo de {@see self::ESPERA_LIMITE}. Isso não é exceção, então não conta no `maxExceptions`:
+ *    só falha de verdade gasta as 3 chances; o `tries` maior deixa espaço para as esperas.
  */
 class ProcessarNotificacaoMercadoLivreJob implements ShouldQueue
 {
@@ -32,7 +39,14 @@ class ProcessarNotificacaoMercadoLivreJob implements ShouldQueue
 
     public const TOPICOS_PEDIDO = ['orders_v2'];
 
-    public int $tries = 3;
+    /** Total de execuções, contando as voltas por limite de chamadas (429). */
+    public int $tries = 8;
+
+    /** Falhas de verdade (exceção) antes de desistir. */
+    public int $maxExceptions = 3;
+
+    /** @var list<int> segundos de espera por 429 quando o ML não manda `Retry-After` */
+    public const ESPERA_LIMITE = [30, 120, 300];
 
     public function __construct(public int $businessId, public int $contaId, public int $logId)
     {
@@ -62,6 +76,19 @@ class ProcessarNotificacaoMercadoLivreJob implements ShouldQueue
         try {
             $base = (string) Marketplace::query()->where('id', $conta->marketplace_id)->value('api_base_url');
             $resposta = Http::withToken($contas->tokenValido($conta))->acceptJson()->timeout(15)->get($base.'/orders/'.$m[1]);
+            if ($resposta->status() === 401) {
+                $conta->forceFill(['status' => ContaVendedor::STATUS_TOKEN_EXPIRADO])->save();
+                $this->registrar($log, WebhookRecebido::FALHOU, 'Mercado Livre recusou o token da conta (HTTP 401: app revogado ou token inválido). Conta marcada como token_expired: conecte de novo.');
+
+                return;
+            }
+            if ($resposta->status() === 429) {
+                $espera = $this->esperaDoLimite($resposta->header('Retry-After'));
+                $this->registrar($log, WebhookRecebido::PENDENTE, "Limite de chamadas do Mercado Livre (HTTP 429). Nova tentativa em {$espera} s.");
+                $this->release($espera);
+
+                return;
+            }
             if (! $resposta->successful()) {
                 throw new RuntimeException('Mercado Livre devolveu HTTP '.$resposta->status().' para o pedido.');
             }
@@ -78,6 +105,16 @@ class ProcessarNotificacaoMercadoLivreJob implements ShouldQueue
                 throw $e;
             }
         }
+    }
+
+    /** `Retry-After` em segundos (1 a 600) ou, sem ele, o passo da tentativa atual. */
+    private function esperaDoLimite(?string $retryAfter): int
+    {
+        if ($retryAfter !== null && ctype_digit(trim($retryAfter))) {
+            return max(1, min(600, (int) trim($retryAfter)));
+        }
+
+        return self::ESPERA_LIMITE[min(max($this->attempts(), 1), count(self::ESPERA_LIMITE)) - 1];
     }
 
     /** @param  array<string, mixed>  $p */
