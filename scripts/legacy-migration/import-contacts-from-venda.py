@@ -402,6 +402,7 @@ def main() -> int:
             with con.cursor() as ucur:
                 # Documentos que já tinham contato antes desta rodada (--so-novos não os altera).
                 ja_existiam: set[str] = set()
+                vistos_ja_existiam: set[str] = set()
                 if args.so_novos:
                     ucur.execute("SELECT legacy_id, tax_number FROM contacts WHERE business_id=%s",
                                  (args.target_business,))
@@ -428,7 +429,8 @@ def main() -> int:
                     continue
                 data, audit = result
                 if args.so_novos and con is not None and data["legacy_id"] in ja_existiam:
-                    stats["skipped_ja_existe"] += 1
+                    vistos_ja_existiam.add(data["legacy_id"])  # o DISTINCT traz o mesmo documento várias vezes
+                    stats["skipped_ja_existe"] = len(vistos_ja_existiam)
                     continue
                 audit_records.append(audit)
 
@@ -542,7 +544,7 @@ def main() -> int:
     print("\n== Relatório ==")
     print(f"  VENDA distinct (com CNPJ): {stats['venda_lidos_distinct']}")
     print(f"  Skipped (sem CNPJ valido): {stats['skipped_no_cnpj']}")
-    print(f"  Já tinham contato        : {stats['skipped_ja_existe']}")
+    print(f"  Já tinham contato        : {stats['skipped_ja_existe']} documento(s), não alterados")
     print(f"  Contacts INSERT          : {stats['inserts']}")
     print(f"  Contacts UPDATE          : {stats['updates']}")
     print(f"  Errors                   : {stats['errors']}")

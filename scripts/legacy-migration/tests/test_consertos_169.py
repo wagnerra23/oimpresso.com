@@ -87,6 +87,7 @@ class Importadores(unittest.TestCase):
         self.delphi.tabela("VENDA", ["CODIGO", "CODEMPRESA", "DT_EMISSAO DATE", "RESPONSAVEL_CNPJCPF",
                                      "RAZAOSOCIAL", "RESPONSAVEL_TIPO"], [
             ("V1", 1, "2026-12-01", DOC_CAD, "Nome na venda", "J"),
+            ("V3", 1, "2026-12-04", DOC_CAD, "Outro nome na venda", "J"),
             ("V2", 1, "2026-12-02", DOC_NOVO, "Cliente só da venda", "J"),
             ("V9", 2, "2026-12-03", DOC_OUTRA, "Cliente da irmã", "J")])
         self.oi.tabela("contacts", CONTATO)
@@ -95,7 +96,7 @@ class Importadores(unittest.TestCase):
         usuarios(self.oi, (303, BIZ, None))
         saida = self.rodar("import-contacts-from-venda.py", "--path-override", "x:banco.fdb", "--target", "local",
                            "--codempresa", "1", "--so-novos")
-        self.assertIn("Já tinham contato        : 1", saida)
+        self.assertIn("Já tinham contato        : 1 documento(s)", saida)
         self.assertEqual(self.oi.ver("SELECT legacy_id, name, created_by FROM contacts ORDER BY id"), [
             (DOC_CAD, "Nome do cadastro", None), (DOC_NOVO, "Cliente só da venda", 303)])
 
