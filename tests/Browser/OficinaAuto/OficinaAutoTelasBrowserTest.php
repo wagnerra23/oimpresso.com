@@ -178,6 +178,29 @@ it('UC-OAS-01 · Aprovações · mostra o orçamento enviado e a soma, cabe em 1
     expect((string) $pagina->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"'))->toBe('cabe');
 });
 
+// ── Agenda ───────────────────────────────────────────────────────────────────
+
+it('UC-OAG-01 · Agenda · mostra a entrada de hoje, cabe em 1280px e passa no axe', function () {
+    $id = DB::table('oficina_agendamentos')->insertGetId([
+        'business_id' => BRW_BIZ, 'vehicle_id' => $this->os->vehicle_id, 'inicio' => now()->setTime(14, 0),
+        'observacao' => 'Revisão marcada', 'status' => 'agendado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    try {
+        $pagina = brwAbrir('/oficina-auto/agenda')
+            ->assertSee('Chegam hoje')
+            ->assertSee(BRW_PLACA)
+            ->assertSee('Revisão marcada')
+            ->assertSee('Chegou, abrir OS')
+            ->assertNoConsoleLogs()
+            ->assertNoAccessibilityIssues(level: 1);
+
+        expect((string) $pagina->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"'))->toBe('cabe');
+    } finally {
+        DB::table('oficina_agendamentos')->where('id', $id)->delete();
+    }
+});
+
 // ── Detalhe da OS ────────────────────────────────────────────────────────────
 
 it('Detalhe da OS · mostra placa e o item lançado, e passa no axe', function () {

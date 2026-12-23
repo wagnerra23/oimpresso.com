@@ -16,6 +16,7 @@ Pages dir: `resources/js/Pages/OficinaAuto/`. Zero Blade servido pelo módulo (`
 |---|---|---|
 | `ServiceOrders/Board.tsx` | `/oficina-auto/ordens-servico` (e `/board`) — Quadro · Lista · Grade · Fila | `RUNBOOK-board.md` |
 | `Aprovacoes.tsx` | `/oficina-auto/aprovacoes` | `RUNBOOK-aprovacoes.md` |
+| `Agenda.tsx` | `/oficina-auto/agenda` | `RUNBOOK-agenda.md` |
 | `ServiceOrders/Create.tsx` | `/oficina-auto/ordens-servico/create` | `RUNBOOK-create.md` |
 | `ServiceOrders/Edit.tsx` | `/oficina-auto/ordens-servico/{order}/edit` | `RUNBOOK-edit.md` |
 | `ServiceOrders/Show.tsx` | `/oficina-auto/ordens-servico/{order}` | `RUNBOOK-show.md` (V0); `RUNBOOK-service-orders-show.md` no PR #10465 |

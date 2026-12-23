@@ -46,6 +46,9 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   (`Services/AprovacoesDaOficina.php`, só leitura). Registrar a resposta pelo cliente ainda não existe.
 - **Aviso na Jana** (2026-12-22): orçamento sem resposta há 3 dias vira cartão que leva à aba Aprovações
   (`Services/Motor/OrcamentoEsperandoClienteSinal.php`). O cartão só avisa.
+- **Agenda** (`Agenda.tsx`, 2026-12-22): veículos marcados por dia, na mesma tabela do app das lojas; marca,
+  confirma e cancela, e a chegada abre a Nova OS preenchida, que ao ser criada atende a entrada
+  (`Services/AgendaDaOficina.php`). Não avisa o cliente.
 - **Detalhe da OS** (forma aprovada em 2026-12-22): a gaveta e a tela cheia são o mesmo corpo, com os
   passos até a entrega, o que falta para a próxima etapa e as abas Serviço, Vistoria e fotos,
   Aprovação e cobrança e Histórico (`Services/EtapasDaOs.php`, só leitura).
