@@ -55,8 +55,8 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` |
 | Rastreio (Analytics, Pixel, JavaScript livre) no site público | ✅ só com aceite de cookies, por categoria; nunca no ERP | `RastreioComAceiteTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
-| Multi-tenant isolation slug | ❌ **GAP P0** | `MultiTenantSlugIsolationTest.php` (skipped até US-CMS-002) |
-| Multi-tenant site_details | ❌ **GAP P0** | `SiteHomeMultiTenantTest.php` (skipped até US-CMS-003) |
+| Site único, sem separação por empresa | ✅ decisão [W] 2026-12-22 | `CmsSiteUnicoContratoTest.php` falha se `business_id` aparecer nas tabelas do Cms |
+| Trilha de auditoria de páginas e configurações (`activity_log`) | ❌ não grava nada: os modelos registram `fillable`, que está vazio (medido em 2026-12-23). Criar, editar e excluir página ficam só no log do servidor | `CmsSiteUnicoContratoTest.php` · UC-CMS-10 |
 | CRUD admin React (MWART) | 🟡 | Lista e drawer de criar/editar em React, sem Blade desde 2026-12-22; falta parte das Configurações do site (`?legado=1`) — US-CMS-004 |
 | Page builder drag-drop | ❌ | US-CMS-010 backlog |
 
@@ -68,7 +68,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 
 ## Risco principal (Tier 0)
 
-`cms_pages` e `cms_site_details` SEM `business_id`. Se evoluirmos pra multi-tenant sem fix, slug biz=1 vaza em queries biz=99 → **violação ADR 0093 IRREVOGÁVEL**. Bloqueia entrada de qualquer business novo no CMS.
+Vale só se a decisão de site único (2026-12-22) mudar: `cms_pages` e `cms_site_details` não têm `business_id`. Se evoluirmos pra multi-tenant sem fix, slug biz=1 vaza em queries biz=99 → **violação ADR 0093 IRREVOGÁVEL**. Bloqueia entrada de qualquer business novo no CMS.
 
 ## Próximos passos sugeridos
 
@@ -87,11 +87,9 @@ Futuro: módulos verticais com CMS próprio (ComVis serigrafia precisa portfolio
 
 `SiteHomeTest.php`, `SitePageTest.php`, `SiteHomeDinamicoTest.php`, `SitePricingDinamicoTest.php`, `AuthSocialTest.php`, `ImporterWpTest.php` (6 arquivos).
 
-## Tests novos (Wave Massive 2026-05-16)
+## Testes que saíram (2026-12-23)
 
-`MultiTenantSlugIsolationTest.php` (5 cenários — D3) · `SiteHomeMultiTenantTest.php` (3 cenários — D1+D3).
-
-Suítes `markTestSkipped` até US-CMS-002/003 entregarem `business_id` — viram alarme passivo automático: assim que a coluna existir, testes ativam sem reescrita.
+Os testes estruturais das Waves 16 a 28 (procuravam nome de classe, método ou span no código) e os dois de isolamento por empresa, sempre pulados. O comportamento que guardavam está em `CmsSiteUnicoContratoTest.php`, na lane Verticais. As menções a eles nas seções de Wave são históricas.
 
 ## Wave 18 FULL SATURATION (2026-05-16)
 
