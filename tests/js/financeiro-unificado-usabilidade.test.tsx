@@ -86,6 +86,21 @@ describe('UC-FUNI-13 · Baixa em lote pede confirmação', () => {
     expect(onConfirmar).toHaveBeenCalledTimes(1);
   });
 
+  it('UC-FUNI-22: pagamento rejeitado ou pendente fica de fora do lote, e a tela diz', () => {
+    render(
+      <FinBaixaLoteConfirm
+        open onClose={() => {}} onConfirmar={vi.fn()}
+        selecionados={[
+          { id: 1, status: 'aberto', kind: 'payable', aprovacao_status: 'aprovado' },
+          { id: 2, status: 'aberto', kind: 'payable', aprovacao_status: 'rejeitado' },
+          { id: 3, status: 'aberto', kind: 'payable', aprovacao_status: 'pendente' },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Dar baixa em 1 título?')).toBeTruthy();
+    expect(screen.getByTestId('fin-baixa-lote-sem-aprovacao').textContent).toContain('2 pagamentos sem aprovação ficam');
+  });
+
   it('só títulos já pagos: não há botão de confirmar', () => {
     render(<FinBaixaLoteConfirm open onClose={() => {}} selecionados={[{ id: 3, status: 'recebido' }]} onConfirmar={vi.fn()} />);
     expect(screen.getByText('Nenhum título para dar baixa')).toBeTruthy();
