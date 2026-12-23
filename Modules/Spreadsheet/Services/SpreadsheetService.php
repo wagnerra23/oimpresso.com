@@ -165,8 +165,8 @@ class SpreadsheetService
      * antes inlined no Controller (acoplava UI a query lógica).
      *
      * Multi-tenant Tier 0: bizId obrigatório; query principal sempre filtra
-     * `business_id` explicitamente (Spreadsheet NÃO tem global scope porque pre-data
-     * convenção ADR 0093 — back-compat preserva manual filter via Controller/Service).
+     * `business_id` explicitamente. Desde 2026-12-23 o Model também tem o global scope
+     * (`HasBusinessScope`, ADR 0093); o filtro explícito fica porque job/CLI não têm sessão.
      *
      * @param  int       $bizId    business_id ativo (Tier 0)
      * @param  int       $userId   User logado

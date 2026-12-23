@@ -2,12 +2,16 @@
 
 namespace Modules\Spreadsheet\Entities;
 
+use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class Spreadsheet extends Model
 {
+    // ADR 0093 — multi-tenant Tier 0: `business_id` direto em sheet_spreadsheets (auditoria Spreadsheet, lote 1.4).
+    // As consultas do módulo seguem com o `where('business_id', ...)` explícito; o scope é a rede por baixo.
+    use HasBusinessScope;
     use LogsActivity;
 
     /**
