@@ -4,7 +4,8 @@ name: Envio — teste dos avisos automáticos no WhatsApp do Wagner (empresa 1)
 # Roda scripts/deploy/envio-teste-numero-do-dono.php: com a trava do envio a cliente ligada, confere o
 # celular do cadastro dele, prova que outro número é barrado e manda uma mensagem [TESTE] de cada tipo
 # só a ele. Nunca vai a cliente, não grava configuração e não escreve número no log.
-# Roda uma vez quando este arquivo chega ao main.
+# Roda uma vez quando este arquivo chega ao main. 1ª rodada (23/12, 13h57): número confirmado e nada
+# enviado, porque a empresa 1 não tem canal de saída padrão; a 2ª manda pela conexão Suporte (ou Jana).
 
 on:
   push:
