@@ -2,6 +2,8 @@
 
 Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
 
+- 2026-12-22 — `update`/`destroy`/`postShareSpreadsheet` passam a capturar `\Throwable` e sempre dar `DB::rollBack()`: o `catch (Exception)` sem `use` nunca pegava nada e deixava transação aberta (erro 1205 na lane `spreadsheet-pest`).
+
 ## Wave 28 — 2026-05-17 (polish 74-88 → ≥92 +4pp · D9+D2+D3)
 
 ### D9 +1 span `spreadsheet.share_with_user` (7º span SpreadsheetService)

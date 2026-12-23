@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fila de entrega reflete o que está gravado na venda — isso não muda quando a tela troca de Blade pra React.
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 

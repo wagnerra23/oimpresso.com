@@ -1380,7 +1380,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px] 2xl:max-w-[460px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
