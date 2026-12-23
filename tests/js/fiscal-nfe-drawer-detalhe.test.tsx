@@ -3,7 +3,7 @@
  * (`prototipo-ui/cowork/Wagner/fiscal-page.jsx`) que faltavam em produção (medido em 2026-12-17).
  *
  * @covers-us UC-FNFE-88
- * @covers-us UC-FNFE-96
+ * @covers-us UC-FNFE-97
  *
  * Os dados vêm de GET /fiscal/nfe/{id}/detalhe quando a gaveta abre. O lado servidor (escopo da
  * empresa, XML × venda, permissão) está em `Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php`.
@@ -89,7 +89,7 @@ describe('UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta', () => {
   });
 });
 
-describe('UC-FNFE-96 · Cobrança da venda na gaveta', () => {
+describe('UC-FNFE-97 · Cobrança da venda na gaveta', () => {
   // Mesmo formato da tela, com o espaço comum que `linhas` usa no lugar do espaço fixo.
   const reais = (n: number) => brl(n).replace(/\u00a0/g, ' ');
   const cobranca = { situacao: 'aberta', titulo: 'R-0042', valor: 84.8, aberto: 84.8, vencimento: '15/01/2027', href: '/financeiro/unificado?lente=receber&busca=R-0042' };

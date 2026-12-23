@@ -36,7 +36,7 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
-Em 2026-12-22 (Cobrança na gaveta): a gaveta da nota em `/fiscal/nfe` ganhou a seção "Cobrança" do protótipo: o título da venda no Financeiro, com link, vencimento, situação e valor (UC-FNFE-96). Quem não vê contas a receber lê só que a cobrança existe. Seguem fora da gaveta "Etapa" (a NF-e não tem etapas, ADR 0435) e "Arquivos · E-mails".
+Em 2026-12-22 (Cobrança na gaveta): a gaveta da nota em `/fiscal/nfe` ganhou a seção "Cobrança" do protótipo: o título da venda no Financeiro, com link, vencimento, situação e valor (UC-FNFE-97). Quem não vê contas a receber lê só que a cobrança existe. Seguem fora da gaveta "Etapa" (a NF-e não tem etapas, ADR 0435) e "Arquivos · E-mails".
 
 Em 2026-12-22 (nota substituída): em `/fiscal/nfe`, a nota que a retransmissão trocou por outra aparece como "Substituída", com o aviso de que não há registro da inutilização do número na SEFAZ. "Inutilizada" fica só para o número em faixa autorizada (UC-FNFE-03). O topo deixou de chamar de "no mês" o total da empresa inteira.
 

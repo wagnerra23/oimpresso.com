@@ -15,7 +15,7 @@ export interface NotaDetalhe {
   /** Cliente da venda, só em nota que a SEFAZ não aceitou. Telefone e e-mail só com o canal liberado (LGPD). */
   cliente?: { id: number; nome: string; telefone: string | null; email: string | null } | null;
   /**
-   * Cobrança da venda da nota no Financeiro (UC-FNFE-96), pelo contrato `CobrancaDasVendas`. `null` = nota
+   * Cobrança da venda da nota no Financeiro (UC-FNFE-97), pelo contrato `CobrancaDasVendas`. `null` = nota
    * sem venda. "restrita" = quem não vê contas a receber: sem número nem valor.
    */
   cobranca?: {

@@ -2061,6 +2061,103 @@ class ProductController extends Controller
         }
     }
 
+    /** UC-PCAD-31 · UC-PEDIT-39: nome e unidade são obrigatórios no Novo e no Editar, com a mesma mensagem. */
+    private function exigirNomeEUnidade(Request $request): void
+    {
+        $faltando = array_filter([
+            'name' => trim((string) $request->input('name')) === '' ? 'Informe o nome do produto.' : null,
+            'unit_id' => (int) $request->input('unit_id') <= 0 ? 'Escolha a unidade.' : null,
+        ]);
+        if ($faltando !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($faltando);
+        }
+    }
+
+    /**
+     * UC-PCAD-36 · UC-PEDIT-39: o que não cabe na coluna. A conexão não é estrita, então o banco cortaria
+     * o nome e trocaria 100 dias por 99,99 sem avisar (`varchar(191)` e `decimal(4,2)`).
+     */
+    private function validarTamanhos(Request $request): void
+    {
+        $request->validate(
+            ['name' => ['nullable', 'max:191'], 'sku' => ['nullable', 'max:191']],
+            ['name.max' => 'O nome do produto vai até 191 letras.', 'sku.max' => 'O SKU vai até 191 letras.'],
+        );
+        if (! $request->filled('expiry_period') || ! $request->filled('expiry_period_type')) {
+            return;
+        }
+        $validade = $this->productUtil->num_uf($request->input('expiry_period'));
+        if ($validade < 0 || $validade > 99.99) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['expiry_period' => $request->input('expiry_period_type') === 'days'
+                ? 'A validade em dias vai de 0 a 99,99. Para um prazo maior, use meses.'
+                : 'A validade em meses vai de 0 a 99,99.']);
+        }
+    }
+
+    /**
+     * UC-PCAD-36 · UC-PEDIT-39 [V0]: preço de compra e de venda não é negativo, no simples, no kit e em
+     * cada linha da grade (Novo, Editar React e Blade). O lucro % pode ser: é a venda abaixo do custo.
+     */
+    private function recusarPrecoNegativo(Request $request): void
+    {
+        $compra = ['single_dpp', 'single_dpp_inc_tax', 'item_level_purchase_price_total', 'purchase_price_inc_tax'];
+        $venda = ['single_dsp', 'single_dsp_inc_tax', 'selling_price', 'selling_price_inc_tax'];
+        $negativo = fn (mixed $valor): bool => is_scalar($valor) && $this->productUtil->num_uf($valor) < 0;
+        $erros = [];
+        foreach ([...$compra, ...$venda] as $campo) {
+            if ($negativo($request->input($campo))) {
+                $erros[$campo] = in_array($campo, $compra, true) ? 'O preço de compra não pode ser negativo.' : 'O preço de venda não pode ser negativo.';
+            }
+        }
+        $naGrade = ['dpp', 'dpp_inc_tax', 'dsp', 'dsp_inc_tax', 'default_purchase_price', 'default_sell_price', 'sell_price_inc_tax'];
+        $grade = \Illuminate\Support\Arr::dot($request->only(['product_variation', 'product_variation_edit', 'variacoes_editadas']));
+        foreach ($grade as $caminho => $valor) {
+            if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $negativo($valor)) {
+                $erros['product_variation'] = 'Os preços das variações não podem ser negativos.';
+            }
+        }
+        if ($erros !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
+     * UC-PEDIT-39: o sub-SKU mudado na grade do Editar não pode se repetir na grade nem ser de outro
+     * produto da empresa. Compara a grade como ela vai ficar, então trocar o SKU de duas linhas passa.
+     * O sub-SKU que não mudou não é conferido, como no SKU do produto.
+     */
+    private function validarSubSkusDaGradeEditada(Request $request, int $business_id, Product $produto): void
+    {
+        $linhas = $request->input('variacoes_editadas');
+        if (! is_array($linhas) || $produto->type !== 'variable') {
+            return;
+        }
+        $gravados = Variation::where('product_id', $produto->id)->pluck('sub_sku', 'id')->map(fn ($sku) => trim((string) $sku))->all();
+        $enviados = array_filter(array_map(fn ($linha) => is_array($linha) ? trim((string) ($linha['sub_sku'] ?? '')) : '', array_intersect_key($linhas, $gravados)), fn ($sku) => $sku !== '');
+        // Sem diferença de maiúscula, como o banco compara.
+        $vezes = array_count_values(array_map('mb_strtolower', array_replace($gravados, $enviados)));
+        foreach ($enviados as $id => $sku) {
+            if ($sku === $gravados[$id]) {
+                continue;
+            }
+            $erro = match (true) {
+                mb_strlen($sku) > 191 => 'O SKU da variação vai até 191 letras.',
+                $vezes[mb_strtolower($sku)] > 1 => "O SKU {$sku} aparece em mais de um valor da variação.",
+                $this->skuEmUsoNaEmpresa($business_id, $sku, (int) $produto->id) => "O SKU {$sku} já existe em outro produto.",
+                default => null,
+            };
+            if ($erro !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => $erro]);
+            }
+        }
+    }
+
+    /** UC-PCAD-36: só o SKU em branco é gerado pelo servidor. "0" foi digitado e fica. */
+    private function skuEmBranco(mixed $sku): bool
+    {
+        return trim((string) $sku) === '';
+    }
+
     /**
      * Os ids do envio, sem repetição e sem os que o produto já tem.
      *
@@ -2464,8 +2561,8 @@ class ProductController extends Controller
     protected function validarNcm(Request $request): void
     {
         $request->validate(
-            ['ncm' => ['sometimes', 'nullable', 'digits:8']],
-            ['ncm.digits' => 'O NCM tem 8 dígitos, só números.'],
+            ['ncm' => ['sometimes', 'nullable', 'digits:8', 'not_in:00000000']],
+            ['ncm.digits' => 'O NCM tem 8 dígitos, só números.', 'ncm.not_in' => 'O NCM tem 8 dígitos e não pode ser 0000.00.00.'],
         );
     }
 
@@ -2581,6 +2678,42 @@ class ProductController extends Controller
             ->selectRaw('vld.location_id, SUM(vld.qty_available) as saldo')
             ->pluck('saldo', 'location_id')
             ->mapWithKeys(fn ($saldo, $local) => [(int) $local => (float) $saldo])
+            ->all();
+    }
+
+    /**
+     * UC-PSHOW-03 e UC-PSHOW-10: os locais da ficha, com o endereço (prateleira/fileira/posição) e o saldo.
+     * O saldo é a mesma soma da coluna Estoque da lista: `variation_location_details` nos locais que o
+     * usuário pode ver, sem variação excluída. Só leitura. Local com endereço que o usuário não pode ver
+     * vem com saldo nulo, assim como o produto sem controle de estoque: a tela mostra "—", nunca zero.
+     *
+     * @return list<array{location_name: string, rack: ?string, row: ?string, position: ?string, current_stock: ?float}>
+     */
+    protected function locaisDaFicha(int $business_id, Product $product): array
+    {
+        $permitidos = auth()->user()->permitted_locations($business_id);
+        $saldos = ! $product->enable_stock ? collect() : DB::table('variation_location_details as vld')
+            ->join('variations as v', 'v.id', '=', 'vld.variation_id')
+            ->where('vld.product_id', $product->id)
+            ->whereNull('v.deleted_at')
+            ->when($permitidos != 'all', fn ($q) => $q->whereIn('vld.location_id', $permitidos))
+            ->groupBy('vld.location_id')
+            ->selectRaw('vld.location_id, SUM(vld.qty_available) as saldo')
+            ->pluck('saldo', 'location_id');
+        $enderecos = $this->armazenagemAtual($business_id, (int) $product->id)['enderecos'];
+
+        return DB::table('business_locations')
+            ->where('business_id', $business_id)
+            ->whereIn('id', $saldos->keys()->merge(array_keys($enderecos))->unique()->all())
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($local) => [
+                'location_name' => (string) $local->name,
+                'rack' => $enderecos[$local->id]['prateleira'] ?? null,
+                'row' => $enderecos[$local->id]['fileira'] ?? null,
+                'position' => $enderecos[$local->id]['posicao'] ?? null,
+                'current_stock' => $saldos->has($local->id) ? (float) $saldos[$local->id] : null,
+            ])
             ->all();
     }
 
@@ -2789,20 +2922,20 @@ class ProductController extends Controller
 
     /**
      * Política de preço (CU-PROD-21): `fixo`, `acompanha` ou `margem`. Com `margem`, a margem alvo é
-     * obrigatória e fica acima de 0 e abaixo de 100: ela é sobre o preço de venda, então 100% não
-     * existe. O Blade não manda nenhum dos dois e não muda nada. Fora do `try`, como os outros.
+     * obrigatória e fica de 0,01 a 99,99: ela é sobre o preço de venda, então 100% não existe, e
+     * 99,995 viraria 100 nas duas casas da coluna (UC-PCAD-36). O Blade não manda nenhum dos dois e não muda nada. Fora do `try`, como os outros.
      */
     protected function validarPoliticaDePreco(Request $request): void
     {
         $request->validate(
             [
                 'politica_preco' => ['sometimes', 'string', 'in:'.implode(',', self::POLITICAS_DE_PRECO)],
-                'margem_alvo_pct' => ['nullable', 'required_if:politica_preco,margem', 'numeric', 'gt:0', 'lt:100'],
+                'margem_alvo_pct' => ['nullable', 'required_if:politica_preco,margem', 'numeric', 'between:0.01,99.99'],
             ],
             [
                 'politica_preco.*' => 'A política de preço não é válida.',
                 'margem_alvo_pct.required_if' => 'Informe a margem alvo.',
-                'margem_alvo_pct.*' => 'A margem alvo tem que ser um número maior que 0 e menor que 100.',
+                'margem_alvo_pct.*' => 'A margem alvo vai de 0,01 a 99,99.',
             ],
         );
     }
@@ -2854,13 +2987,9 @@ class ProductController extends Controller
         // UC-PCAD-31: nome e unidade são obrigatórios também aqui, como no cadastro rápido. O Blade
         // barrava na tela; a tela React deixava passar e o produto nascia sem unidade, invisível na
         // lista (a consulta faz `join units`). Medido no navegador em 2026-11-16.
-        $obrigatorios = array_filter([
-            'name' => trim((string) $request->input('name')) === '' ? 'Informe o nome do produto.' : null,
-            'unit_id' => (int) $request->input('unit_id') <= 0 ? 'Escolha a unidade.' : null,
-        ]);
-        if ($obrigatorios !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages($obrigatorios);
-        }
+        $this->exigirNomeEUnidade($request);
+        $this->validarTamanhos($request);
+        $this->recusarPrecoNegativo($request);
 
         // UC-PCAD-32: produto variável só com modelo e valores desta empresa, e ao menos um valor.
         if ($request->input('type') === 'variable') {
@@ -2931,7 +3060,7 @@ class ProductController extends Controller
                 $product_details['secondary_unit_id'] = $request->input('secondary_unit_id');
             }
 
-            if (empty($product_details['sku'])) {
+            if ($this->skuEmBranco($product_details['sku'] ?? null)) {
                 $product_details['sku'] = ' ';
             }
 
@@ -2961,7 +3090,7 @@ class ProductController extends Controller
 
             event(new ProductsCreatedOrModified($product_details, 'added'));
 
-            if (empty(trim($request->input('sku')))) {
+            if ($this->skuEmBranco($request->input('sku'))) {
                 $sku = $this->productUtil->generateProductSku($product->id);
                 $product->sku = $sku;
                 $product->save();
@@ -3092,10 +3221,12 @@ class ProductController extends Controller
                     'unit' => $product->unit?->actual_name,
                     'enableStock' => (bool) $product->enable_stock,
                     'alertQuantity' => $product->alert_quantity ? (string) $product->alert_quantity : null,
-                    'productDescription' => $product->product_description,
-                    'image' => $product->image_url,
+                    // O cadastro antigo grava HTML do editor; a ficha mostra texto.
+                    'productDescription' => trim(html_entity_decode(strip_tags((string) preg_replace('#<br\s*/?>|</(p|div|li)>#i', "\n", (string) $product->product_description)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: null,
+                    // Sem foto cadastrada vem nulo: `image_url` devolveria a imagem genérica do sistema.
+                    'image' => $product->image ? $product->image_url : null,
                 ],
-                'rackDetails' => Inertia::defer(fn () => $this->productUtil->getRackDetails($business_id, $id, true)),
+                'rackDetails' => Inertia::defer(fn () => $this->locaisDaFicha($business_id, $product)),
                 // UC-PSHOW-01 — a ficha Blade que o operador realmente abre (`view-modal.blade.php`
                 // + os 3 partials de detalhe) envolve preço de compra e de venda em
                 // `@can('view_purchase_price')` / `@can('access_default_selling_price')`, e o
@@ -3105,7 +3236,10 @@ class ProductController extends Controller
                     return $product->variations->map(function ($v) use ($podeVerCusto, $podeVerPreco) {
                         $variacao = [
                             'id' => (int) $v->id,
-                            'name' => (string) $v->name,
+                            // UC-PSHOW-04: o eixo vai junto ("Cor - Azul"), como na lista.
+                            'name' => $v->name === 'DUMMY'
+                                ? 'Única'
+                                : trim(($v->product_variation?->name ?? '') . ' - ' . $v->name, ' -'),
                             'sku' => (string) ($v->sub_sku ?? ''),
                         ];
 
@@ -3430,6 +3564,10 @@ class ProductController extends Controller
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
 
         $this->recusarVinculoDeOutraEmpresa($request, (int) $business_id, $alvo);
+        $this->exigirNomeEUnidade($request);
+        $this->validarTamanhos($request);
+        $this->recusarPrecoNegativo($request);
+        $this->validarSubSkusDaGradeEditada($request, (int) $business_id, $alvo);
         $this->validarOrigemMercadoria($request);
         $this->validarTipoDoItem($request);
         $this->validarNcm($request);
@@ -3686,7 +3824,7 @@ class ProductController extends Controller
                     foreach ($composition_variation_id as $key => $value) {
                         $combo_variations[] = [
                             'variation_id' => $value,
-                            'quantity' => $quantity[$key],
+                            'quantity' => $this->productUtil->num_uf($quantity[$key]),
                             'unit_id' => $unit[$key],
                         ];
                     }
@@ -4232,6 +4370,8 @@ class ProductController extends Controller
         // UC-PQCK-02 · UC-PCAD-35 [T0]: a mesma conferência do store(). Este caminho é chamado de 10 Blades
         // (compra, pedido, PDV, venda) + 1 JS direto: quem cadastra produto no meio de uma venda passa por AQUI.
         $this->recusarVinculoDeOutraEmpresa($request, (int) $request->session()->get('user.business_id'));
+        $this->validarTamanhos($request);
+        $this->recusarPrecoNegativo($request);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -4259,7 +4399,7 @@ class ProductController extends Controller
             if (! empty($request->input('not_for_selling')) && $request->input('not_for_selling') == 1) {
                 $product_details['not_for_selling'] = 1;
             }
-            if (empty($product_details['sku'])) {
+            if ($this->skuEmBranco($product_details['sku'] ?? null)) {
                 $product_details['sku'] = ' ';
             }
 
@@ -4284,7 +4424,7 @@ class ProductController extends Controller
             $product = Product::create($product_details);
             event(new ProductsCreatedOrModified($product_details, 'added'));
 
-            if (empty(trim($request->input('sku')))) {
+            if ($this->skuEmBranco($request->input('sku'))) {
                 $sku = $this->productUtil->generateProductSku($product->id);
                 $product->sku = $sku;
                 $product->save();
@@ -4367,8 +4507,8 @@ class ProductController extends Controller
 
         $preco = ['required', 'string', 'regex:/^\d{1,13}(,\d{1,4})?$/'];
         $dados = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:191'],
+            'sku' => ['nullable', 'string', 'max:191'],
             'unit_id' => ['required', 'integer'],
             'category_id' => ['nullable', 'integer'],
             'compra' => $preco,
@@ -4378,6 +4518,8 @@ class ProductController extends Controller
             'product_locations.*' => ['integer'],
         ], [
             'name.required' => 'Informe o nome do produto.',
+            'name.max' => 'O nome do produto vai até 191 letras.',
+            'sku.max' => 'O SKU vai até 191 letras.',
             'unit_id.required' => 'Escolha a unidade.',
             'compra.required' => 'Informe o preço de compra.',
             'venda.required' => 'Informe o preço de venda.',

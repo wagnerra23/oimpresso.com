@@ -1,4 +1,4 @@
-// NotaDrawerDetalhe.tsx — Itens, Cobrança, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88, UC-FNFE-96).
+// NotaDrawerDetalhe.tsx — Itens, Cobrança, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88, UC-FNFE-97).
 // Forma do `FxNotaDrawer` do protótipo (prototipo-ui/cowork/Wagner/fiscal-page.jsx): cada seção é
 // uma `fx-list` com uma linha `fx-list-i` por registro. Os dados vêm de
 // GET /fiscal/nfe/{id}/detalhe quando a gaveta abre, não com a lista: são três consultas e a

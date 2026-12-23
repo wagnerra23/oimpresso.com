@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 420 |
-| UC com teste que os cita | 413 |
+| UC declarados | 422 |
+| UC com teste que os cita | 415 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -177,7 +177,6 @@ authority: generated
 | UC-PCLIB-04 | Index | 🧪 aguarda veredito da lane |
 | UC-PCLIB-08 | Create | 🧪 aguarda veredito da lane |
 | UC-PCPRZ-01 | Quotations | 🧪 aguarda veredito da lane |
-| UC-PCROT-09 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PCROT-15 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PCROT-16 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PIDX-53 | CreateV3 | 🧪 aguarda veredito da lane |
@@ -329,6 +328,8 @@ authority: generated
 | UC-SIDX-17 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-18 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-19 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-20 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-21 | Index | 🧪 aguarda veredito da lane |
 | UC-SPRE-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-03 | Create | 🧪 aguarda veredito da lane |

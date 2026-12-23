@@ -21,7 +21,7 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * Itens, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88), as três seções do
  * `FxNotaDrawer` do protótipo (fiscal-page.jsx) que a gaveta de produção não tinha, e a
- * Cobrança da venda da nota (UC-FNFE-96).
+ * Cobrança da venda da nota (UC-FNFE-97).
  *
  * Só leitura. Recebe a nota JÁ resolvida pelo escopo da empresa (HasBusinessScope + `where`
  * explícito no controller): eventos e auditoria são filtrados por ela, não por id solto.
@@ -164,7 +164,7 @@ class NotaDetalheService
     }
 
     /**
-     * UC-FNFE-96 · a cobrança da venda da nota, pelo mesmo contrato que a folha da OS usa
+     * UC-FNFE-97 · a cobrança da venda da nota, pelo mesmo contrato que a folha da OS usa
      * (`CobrancaDasVendas`): só leitura, com a empresa da nota na consulta. Quem não vê contas a
      * receber recebe "restrita", sem número nem valor. Sem o Financeiro, vale o contrato nulo
      * ("sem_titulo"). Nota sem venda não tem cobrança a mostrar.

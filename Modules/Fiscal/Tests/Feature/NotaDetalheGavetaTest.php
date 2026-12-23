@@ -13,7 +13,7 @@ uses(Tests\TestCase::class);
 
 /**
  * UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta da nota (`GET /fiscal/nfe/{id}/detalhe`).
- * UC-FNFE-96 · Cobrança da venda da nota, pelo contrato `CobrancaDasVendas`.
+ * UC-FNFE-97 · Cobrança da venda da nota, pelo contrato `CobrancaDasVendas`.
  *
  * Tenants fictícios 98 (o da sessão) e 99 (a vizinha), ADR 0358. Nunca biz=4 nem biz=1.
  * Nada aqui fala com a SEFAZ.
@@ -183,7 +183,7 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
     }
 });
 
-it('UC-FNFE-96 · a gaveta traz a cobrança da venda da nota, só da empresa; sem contas a receber, só "restrita"', function () {
+it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa; sem contas a receber, só "restrita"', function () {
     ndgExigeBanco($this);
     if (! Schema::hasTable('fin_titulos') || ! class_exists(\Modules\Financeiro\Services\CobrancaDasVendas::class)) {
         $this->markTestSkipped('fin_titulos ausente ou Financeiro não carregado.');
