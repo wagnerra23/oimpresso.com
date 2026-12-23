@@ -41,10 +41,14 @@ function woocfgBaseGrupo(int $businessId): int
     ]);
 }
 
-/** O formulário inteiro, como a Blade posta (os 4 segredos de webhook sempre vão, mesmo vazios). */
+/**
+ * O formulário inteiro, como a Blade posta (os 4 segredos de webhook sempre vão, mesmo vazios). Desde o lote 1.3 a Blade
+ * manda `manter_segredos`: segredo em branco mantém o salvo.
+ */
 function woocfgBasePayload(array $sobrescreve = []): array
 {
     return $sobrescreve + [
+        'manter_segredos' => '1',
         'woocommerce_app_url' => 'https://loja.exemplo.test', 'woocommerce_consumer_key' => 'ck_novo',
         'woocommerce_consumer_secret' => 'cs_novo', 'location_id' => '', 'default_tax_class' => '',
         'product_tax_type' => 'inc', 'default_selling_price_group' => '', 'sync_description_as' => 'long',
@@ -67,7 +71,7 @@ test('a Blade da configuração lista só os grupos de preço do negócio da ses
     expect($grupos->has($alheio))->toBeFalse();
 });
 
-test('o salvar grava no negócio da sessão, não toca o outro, e segredo vazio apaga o salvo', function () {
+test('o salvar grava no negócio da sessão, não toca o outro, e segredo em branco mantém o salvo', function () {
     $outro = $this->seededSupportClientTenant();
     $antesDoOutro = DB::table('business')->where('id', $outro->id)->value('woocommerce_api_settings');
     DB::table('business')->where('id', $this->business->id)->update([
@@ -83,8 +87,48 @@ test('o salvar grava no negócio da sessão, não toca o outro, e segredo vazio 
     $json = json_decode($meu->woocommerce_api_settings, true);
     expect($json['woocommerce_app_url'])->toBe('https://loja.exemplo.test');
     expect($json['woocommerce_consumer_key'])->toBe('ck_novo');
-    expect($json['woocommerce_consumer_secret'] ?? null)->toBeEmpty();
-    expect($meu->woocommerce_wh_oc_secret)->toBeEmpty();
+    // Lote 1.3: antes o campo em branco apagava; a Blade não mostra mais o segredo, então em branco = manter.
+    expect($json['woocommerce_consumer_secret'])->toBe('cs_antigo');
+    expect($meu->woocommerce_wh_oc_secret)->toBe('wh_antigo');
     expect($meu->woocommerce_wh_ou_secret)->toBe('wh_ou');
     expect(DB::table('business')->where('id', $outro->id)->value('woocommerce_api_settings'))->toBe($antesDoOutro);
+});
+
+// Lote 1.3 (auditoria Woocommerce 2026-12-22, S7) — segredos mascarados na Blade e fora do toArray() de Business.
+
+test('Tier 0 — a Blade da configuração não entrega nenhum dos 6 segredos, só avisa que estão preenchidos', function () {
+    $segredos = [];
+    foreach (['ck_', 'cs_', 'oc_', 'ou_', 'od_', 'or_'] as $p) {
+        $segredos[$p] = $p.bin2hex(random_bytes(8));
+    }
+    DB::table('business')->where('id', $this->business->id)->update([
+        'woocommerce_api_settings' => json_encode([
+            'woocommerce_app_url' => 'https://loja.exemplo.test',
+            'woocommerce_consumer_key' => $segredos['ck_'], 'woocommerce_consumer_secret' => $segredos['cs_'],
+        ]),
+        'woocommerce_wh_oc_secret' => $segredos['oc_'], 'woocommerce_wh_ou_secret' => $segredos['ou_'],
+        'woocommerce_wh_od_secret' => $segredos['od_'], 'woocommerce_wh_or_secret' => $segredos['or_'],
+    ]);
+
+    $r = $this->get('/woocommerce/api-settings');
+
+    $r->assertOk()->assertViewIs('woocommerce::woocommerce.api_settings');
+    foreach ($segredos as $valor) {
+        expect($r->getContent())->not->toContain($valor);
+    }
+    expect(array_values($r->viewData('segredos_preenchidos')))->each->toBeTrue();
+    expect($r->getContent())->toContain('name="manter_segredos"');
+    expect($r->getContent())->toContain('https://loja.exemplo.test');
+});
+
+test('Tier 0 — Business::toArray() não leva os 4 segredos de webhook nem o JSON da API', function () {
+    DB::table('business')->where('id', $this->business->id)->update(['woocommerce_wh_oc_secret' => 'oc_'.uniqid()]);
+
+    $array = \App\Business::findOrFail($this->business->id)->toArray();
+
+    foreach (['woocommerce_api_settings', 'woocommerce_wh_oc_secret', 'woocommerce_wh_ou_secret', 'woocommerce_wh_od_secret', 'woocommerce_wh_or_secret'] as $campo) {
+        expect(array_key_exists($campo, $array))->toBeFalse();
+    }
+    // O atributo continua legível pelo código que precisa dele (o webhook confere a assinatura assim).
+    expect(\App\Business::findOrFail($this->business->id)->woocommerce_wh_oc_secret)->toStartWith('oc_');
 });

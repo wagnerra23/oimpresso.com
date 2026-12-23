@@ -255,8 +255,8 @@ class WoocommerceController extends Controller
         $this->authService->ensureAcao($business_id, 'woocommerce.access_woocommerce_api_settings');
 
         // Thread woocommerce/playbook/02: com a flag ligada a configuração é a tela React. Tier 0: os 6 segredos
-        // (consumer key/secret e os 4 de webhook) não vão em prop — a Blade os entrega em claro, a tela nova só sabe
-        // se cada um está preenchido.
+        // (consumer key/secret e os 4 de webhook) não vão em prop — nem na tela nova nem na Blade (lote 1.3): as duas só
+        // sabem se cada um está preenchido.
         if ($this->usaTelaNova($business_id)) {
             return Inertia::render('Woocommerce/Configuracao/Index', $this->propsDaConfiguracao($business_id));
         }
@@ -294,6 +294,17 @@ class WoocommerceController extends Controller
             }
         }
 
+        // Lote 1.3 (auditoria 2026-12-22, S7): a Blade não recebe mais os segredos, só se cada um está preenchido. O form
+        // manda `manter_segredos`, então salvar com o campo em branco mantém o valor (o mesmo da tela React).
+        $segredos_preenchidos = [];
+        foreach (self::SEGREDOS_DO_JSON as $k) {
+            $segredos_preenchidos[$k] = ! empty($default_settings[$k]);
+            $default_settings[$k] = '';
+        }
+        foreach (self::SEGREDOS_DE_WEBHOOK as $k) {
+            $segredos_preenchidos[$k] = ! empty($business?->{$k}); // demonstração zera o $business
+        }
+
         $locations = BusinessLocation::forDropdown($business_id);
         $module_version = System::getProperty('woocommerce_version');
 
@@ -302,7 +313,7 @@ class WoocommerceController extends Controller
         $shipping_statuses = $this->moduleUtil->shipping_statuses();
 
         return view('woocommerce::woocommerce.api_settings')
-                ->with(compact('default_settings', 'locations', 'price_groups', 'module_version', 'cron_job_command', 'business', 'shipping_statuses'));
+                ->with(compact('default_settings', 'locations', 'price_groups', 'module_version', 'cron_job_command', 'segredos_preenchidos', 'shipping_statuses'));
     }
 
     /** Segredo guardado no JSON `woocommerce_api_settings`. */
