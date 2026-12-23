@@ -65,6 +65,23 @@ class TituloBaixa extends Model
         return $query->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, '!=', self::MEIO_PERDA));
     }
 
+    /**
+     * Só as baixas que valem: sem a linha do estorno e sem a baixa que foi estornada. Tirar só a
+     * linha do estorno deixa o recebimento desfeito somando para sempre (UC-FUNI-25).
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     *
+     * @param  T  $query
+     * @return T
+     */
+    public static function semEstornadas($query)
+    {
+        return $query->whereNull('fin_titulo_baixas.estorno_de_id')
+            ->whereNotExists(fn ($e) => $e->selectRaw('1')->from('fin_titulo_baixas as estorno')
+                ->whereColumn('estorno.estorno_de_id', 'fin_titulo_baixas.id')
+                ->whereColumn('estorno.business_id', 'fin_titulo_baixas.business_id'));
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

@@ -74,6 +74,7 @@ import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forj
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { semAprovacaoParaPagar } from './_lib/baixa-lote';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
 // Fidelidade protótipo ([W] 2026-06-29, ADR 0313) — PeriodBar (presets Dia/Semana/Mês/
 // Ano/Tudo + Personalizado) substitui os campos dd/mm crus. Frontend-only: seta data_inicio/fim.
@@ -1278,7 +1279,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         {/* Rótulo "Recebi/Paguei" (1ª pessoa + ✓) — fidelidade protótipo [W] 2026-07-06,
             eq. "marcar recebido/pago". Ação inalterada (onBaixar abre a FinBaixaSheet). */}
         {!settled ? (
-          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar}>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar} disabled={semAprovacaoParaPagar(row)}>
             <span aria-hidden>✓</span>{' '}{isIn ? 'Recebi' : 'Paguei'}
           </Button>
         ) : (
@@ -2639,6 +2640,15 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           ✗ Rejeitado — bloqueado pra pagamento
                         </span>
                       )}
+                      {selected.aprovacao_status === 'rejeitado' && (
+                        <button
+                          type="button"
+                          className="os-btn ghost ml-2"
+                          onClick={() => router.post(`/financeiro/unificado/${selected.id}/solicitar-aprovacao`, {}, { preserveScroll: true })}
+                        >
+                          Pedir aprovação de novo
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -2726,7 +2736,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     )
                   )}
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
-                    <Button onClick={() => openBaixa(selected.id)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
+                    <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
                       <span aria-hidden>✓</span>
                       <span className="ml-1">{selected.kind === 'receivable' ? 'Recebi' : 'Paguei'}</span>
                       <kbd className="fin-kbd fin-kbd-acc">R</kbd>

@@ -369,6 +369,12 @@ class LegacyMenuAdapter
             }
         }
 
+        // Número ao lado do item: quantos esperam ação. Zero não mostra nada.
+        $pendentes = (int) ($props['pendentes'] ?? $props['attributes']['pendentes'] ?? 0);
+        if ($pendentes > 0) {
+            $result['pendentes'] = $pendentes;
+        }
+
         if (!empty($children)) {
             $result['children'] = $children;
             // Pais dropdown geralmente não têm URL própria no nwidart — deixamos undef

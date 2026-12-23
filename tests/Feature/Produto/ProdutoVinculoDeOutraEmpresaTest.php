@@ -153,13 +153,24 @@ it('UC-PEDIT-38 · Editar recusa o vínculo de outra empresa e aceita o da próp
     $p = Product::findOrFail(EstoqueFixture::singleProduct($biz, false)->productId);
     $antes = $p->getAttribute($campo);
 
-    $this->put("/products/{$p->id}", vincEditar($p, [$campo => vincCadastro((int) $this->vizinho->id, $campo)]))
+    $this->put("/products/{$p->id}", vincEditar($p, [$campo => vincCadastro((int) $this->vizinho->id, $campo), 'name' => 'Não pode gravar']))
         ->assertSessionHasErrors([$campo]);
-    expect(Product::findOrFail($p->id)->getAttribute($campo))->toBe($antes);
+    $depois = Product::findOrFail($p->id);
+    expect($depois->getAttribute($campo))->toBe($antes)->and($depois->name)->toBe($p->name);
 
     $meu = vincCadastro($biz, $campo);
     $this->put("/products/{$p->id}", vincEditar($p, [$campo => $meu]))->assertSessionHasNoErrors();
     expect((int) Product::findOrFail($p->id)->getAttribute($campo))->toBe($meu);
+})->with(VINC_CAMPOS);
+
+it('UC-PCAD-35 · UC-PEDIT-38 · texto no lugar do código do cadastro é recusado, não vira "sem vínculo" [T0]', function (string $campo) {
+    $biz = (int) $this->business->id;
+    $p = Product::findOrFail(EstoqueFixture::singleProduct($biz, false)->productId);
+    $this->put("/products/{$p->id}", vincEditar($p, [$campo => 'abc']))->assertSessionHasErrors([$campo]);
+
+    $nome = 'Produto UC-PCAD-35 texto ' . uniqid();
+    $this->post('/products', [$campo => 'abc'] + vincNovo($biz, $nome))->assertSessionHasErrors([$campo]);
+    expect(Product::where('name', $nome)->exists())->toBeFalse();
 })->with(VINC_CAMPOS);
 
 it('UC-PEDIT-38 · vínculo antigo que não mudou não impede de editar o resto', function () {
