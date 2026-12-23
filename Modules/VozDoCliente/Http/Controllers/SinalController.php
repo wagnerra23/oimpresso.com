@@ -5,6 +5,7 @@ namespace Modules\VozDoCliente\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\VozDoCliente\Entities\Sinal;
@@ -98,8 +99,9 @@ class SinalController extends Controller
 
         $porStatus = $this->base($businessId)
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
-        $alta = $this->base($businessId)
-            ->where('severidade', '>=', $limiar)->count();
+        $pendentes = $this->base($businessId)->where('status', Sinal::STATUS_PENDENTE);
+        $alta = (clone $pendentes)->where('severidade', '>=', $limiar)->count();
+        $maisAntigo = $pendentes->min('voz_sinais.created_at');
 
         return Inertia::render('VozDoCliente/Caixa', [
             'filtro' => $situacao,
@@ -110,8 +112,10 @@ class SinalController extends Controller
                 'pending' => (int) ($porStatus[Sinal::STATUS_PENDENTE] ?? 0),
                 'triaged' => (int) ($porStatus[Sinal::STATUS_TRIADO] ?? 0),
                 'closed' => (int) ($porStatus[Sinal::STATUS_FECHADO] ?? 0),
+                // Só as pendentes: gravidade alta já fechada não espera ninguém.
                 'alta' => $alta,
             ],
+            'mais_antigo' => $maisAntigo ? Carbon::parse($maisAntigo)->toIso8601String() : null,
             'sinais' => Inertia::defer(fn () => $this->consultaDaCaixa($businessId)
                 ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
                 ->paginate(30)->withQueryString()
@@ -128,6 +132,7 @@ class SinalController extends Controller
                     // Colunas do botão "Reclamar ou sugerir" (2026-12-02) — nulas nos sinais antigos.
                     'tela' => $s->getAttribute('tela'),
                     'tipo' => $s->getAttribute('tipo'),
+                    'canal' => $s->getAttribute('canal'),
                     'severidade' => $s->severidade,
                     'status' => $s->status,
                     'us' => $s->triado_para_us,

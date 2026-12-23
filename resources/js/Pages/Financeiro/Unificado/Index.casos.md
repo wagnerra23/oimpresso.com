@@ -1233,6 +1233,42 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 
 ---
 
+## Riscos de dinheiro e autorização achados no QA de 2026-12-22
+
+> Medidos no CT 100 em 2026-12-22 (tenant 98): os seis falhavam antes da correção e passam depois. Cada um
+> tem um controle que passa nos dois lados, então a falha não era do cenário.
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoRiscosQaContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-22 · Título a pagar sem aprovação concluída não é pago `[V0]` `[must]`
+- **Aceite:** Dado um título a pagar de 300,00 rejeitado ou pendente · Quando clico em Paguei · Então nada é gravado e ele segue aberto. Na baixa em lote, o rejeitado fica de fora e os livres são pagos. Aprovado, ou sem aprovação pedida, paga normalmente. Vale também no app, no pagamento pelo banco e no agrupamento. Decisão [W] 2026-12-22 ("Corrigir os seis").
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-22`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-23 · O mesmo envio de baixa não grava duas vezes `[V0]` `[must]`
+- **Aceite:** Dado um título de 100,00 e um envio de 40,00 com a sua `idempotency_key` · Quando o envio chega duas vezes · Então há uma baixa de 40,00 e restam 60,00. Dois envios com chaves diferentes gravam duas baixas. A mesma chave em outro título é recusada. Fonte: Financeiro ADR tech/0001.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-23`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-24 · Baixa com valor inválido é recusada `[V0]` `[must]`
+- **Aceite:** Dado um título de 100,00 · Quando a baixa chega com zero, negativo ou texto · Então é recusada e nada é gravado. O menor valor aceito é 0,01.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-24`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-25 · Recebimento estornado sai do cartão Recebido `[V0]` `[must]`
+- **Aceite:** Dado um recebimento de 250,00 no período · Quando ele é estornado · Então o cartão Recebido volta ao valor e à quantidade de antes, filtrando por vencimento ou por pagamento.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-25`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-26 · Mudou o valor, a aprovação cai `[V0]` `[must]`
+- **Aceite:** Dado um título a pagar aprovado por 1.000,00 · Quando o dono muda para 5.000,00 · Então ele volta a pendente. Vale também quando o dono confirma o valor depois, no app e quando a compra muda. Mudar só a observação, ou pagar uma parte, mantém a aprovação. Decisão [W] 2026-12-22 ("Corrigir os seis").
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-26`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-27 · Quem só vê contas a receber não altera contas a pagar `[T0]` `[must]`
+- **Aceite:** Dado um usuário com o painel e só "ver contas a receber" · Quando envia editar, conferir, cancelar em lote ou baixar em lote para um título a pagar · Então o título não muda. No título a receber, as mesmas ações funcionam. Completa a UC-FUNI-06, que cobre leitura e baixa individual.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-27`.
+- **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
@@ -1261,6 +1297,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Persona:** quem fecha o caixa à noite e dá baixa sem mexer na data sugerida.
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro a baixa ou crio um título · Então a data da baixa, a emissão e o vencimento sugeridos são 20/12.
 - **Teste:** `tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx` — `UC-FUNI-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-21 · Janela "Resolver problemas comuns": Esc fecha, e funciona pela gaveta `[should]`
+- **Persona:** quem consulta um guia no meio do trabalho e quer voltar à lista sem pegar o mouse.
+- **Aceite:** Dado a janela Resolver aberta, na lista ou dentro de um guia · Quando aperto Esc · Então ela fecha. Se foi aberta pela gaveta de um título, o primeiro Esc fecha só a janela e a gaveta continua; o segundo fecha a gaveta. Aberta pela gaveta, a janela recebe clique (guias, Sim/Não e ×), e as teclas apertadas nela não acionam os atalhos da tela.
+- **Teste:** `tests/js/financeiro-resolver-esc.test.tsx` — `UC-FUNI-21` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

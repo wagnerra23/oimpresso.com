@@ -51,6 +51,19 @@ class ProductController extends Controller
     /** Peso líquido (kg) e dimensões da embalagem (cm) — UC-PCAD-16 e UC-PEDIT-13, CU-PROD-17. */
     private const PESO_E_DIMENSOES = ['peso_liquido', 'largura_cm', 'altura_cm', 'comprimento_cm'];
 
+    /** Os cadastros a que o produto se liga: campo do envio => [tabela, mensagem quando é de outra empresa]. */
+    private const VINCULOS_DA_EMPRESA = [
+        'category_id' => ['categories', 'A categoria escolhida não é desta empresa.'],
+        'sub_category_id' => ['categories', 'A subcategoria escolhida não é desta empresa.'],
+        'brand_id' => ['brands', 'A marca escolhida não é desta empresa.'],
+        'unit_id' => ['units', 'A unidade escolhida não é desta empresa.'],
+        'secondary_unit_id' => ['units', 'A segunda unidade escolhida não é desta empresa.'],
+        'warranty_id' => ['warranties', 'A garantia escolhida não é desta empresa.'],
+        'tax' => ['tax_rates', 'O imposto escolhido não é desta empresa.'],
+    ];
+
+    private const MSG_LOCAL_DE_OUTRA_EMPRESA = 'Um dos locais escolhidos não é desta empresa.';
+
     /** Política de preço do produto (CU-PROD-21), nos nomes de Fluxos e da Fabricação. */
     protected const POLITICAS_DE_PRECO = ['fixo', 'acompanha', 'margem'];
 
@@ -2004,6 +2017,69 @@ class ProductController extends Controller
     }
 
     /**
+     * UC-PCAD-35 · UC-PEDIT-38 · UC-PQCK-02 [T0] (ADR 0093): o produto só se liga a cadastro da empresa
+     * da sessão. Chamado ANTES do `try` de store(), update() e saveQuickProduct(): o `catch (\Exception)`
+     * deles engoliria a ValidationException. Vazio é "sem vínculo" e passa. No Editar (`$atual`) só se
+     * confere o que mudou, como no SKU: vínculo antigo já gravado não impede de editar o resto.
+     */
+    private function recusarVinculoDeOutraEmpresa(Request $request, int $business_id, ?Product $atual = null): void
+    {
+        $erros = [];
+        foreach (self::VINCULOS_DA_EMPRESA as $campo => [$tabela, $mensagem]) {
+            $valor = $request->input($campo);
+            $id = is_scalar($valor) ? (int) $valor : 0;
+            // Texto no lugar do id ("abc") não é "sem vínculo": o id 0 não existe, então é recusado.
+            if (! empty($valor) && ($id === 0 || $id !== (int) $atual?->getAttribute($campo)) && $this->temIdDeOutraEmpresa($tabela, [$id], $business_id)) {
+                $erros[$campo] = $mensagem;
+            }
+        }
+
+        $locais = $this->idsNovos($request->input('product_locations'), $atual?->product_locations()->pluck('business_locations.id')->all());
+        if ($this->temIdDeOutraEmpresa('business_locations', $locais, $business_id)) {
+            $erros['product_locations'] = self::MSG_LOCAL_DE_OUTRA_EMPRESA;
+        }
+        $subUnidades = $this->idsNovos($request->input('sub_unit_ids'), $atual?->sub_unit_ids);
+        if ($this->temIdDeOutraEmpresa('units', $subUnidades, $business_id)) {
+            $erros['sub_unit_ids'] = 'Uma das sub-unidades escolhidas não é desta empresa.';
+        }
+
+        if (($atual->type ?? $request->input('type')) === 'combo') {
+            $variacaoDoKit = $atual === null ? null : Variation::where('product_id', $atual->id)->find((int) $request->input('combo_variation_id'));
+            if ($atual !== null && $request->filled('combo_variation_id') && $variacaoDoKit === null) {
+                $erros['combo_variation_id'] = 'Os preços enviados não são deste kit. Abra o produto de novo e salve outra vez.';
+            }
+            $itens = $this->idsNovos($request->input('composition_variation_id'), array_column($variacaoDoKit->combo_variations ?? [], 'variation_id'));
+            $daEmpresa = Variation::join('products', 'variations.product_id', '=', 'products.id')
+                ->where('products.business_id', $business_id)->whereIn('variations.id', $itens)->count();
+            if ($daEmpresa !== count($itens)) {
+                $erros['composition_variation_id'] = 'Um dos itens do kit não é desta empresa.';
+            }
+        }
+
+        if ($erros !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
+     * Os ids do envio, sem repetição e sem os que o produto já tem.
+     *
+     * @return list<int>
+     */
+    private function idsNovos(mixed $enviados, mixed $gravados): array
+    {
+        $ids = fn (mixed $lista): array => array_map('intval', array_filter(is_array($lista) ? $lista : [], 'is_scalar'));
+
+        return array_values(array_diff(array_unique($ids($enviados)), $ids($gravados)));
+    }
+
+    /** @param  list<int>  $ids */
+    private function temIdDeOutraEmpresa(string $tabela, array $ids, int $business_id): bool
+    {
+        return $ids !== [] && DB::table($tabela)->where('business_id', $business_id)->whereIn('id', $ids)->count() !== count($ids);
+    }
+
+    /**
      * UC-PCAD-32: a grade do produto variável antes de gravar. O `createVariableProductVariations`
      * acha o modelo por `find()` (sem empresa) e, sem modelo, cria um com `business_id` nulo; aqui o
      * modelo tem de ser desta empresa, cada valor escolhido tem de ser desse modelo e precisa haver ao
@@ -2509,6 +2585,42 @@ class ProductController extends Controller
     }
 
     /**
+     * UC-PSHOW-03 e UC-PSHOW-10: os locais da ficha, com o endereço (prateleira/fileira/posição) e o saldo.
+     * O saldo é a mesma soma da coluna Estoque da lista: `variation_location_details` nos locais que o
+     * usuário pode ver, sem variação excluída. Só leitura. Local com endereço que o usuário não pode ver
+     * vem com saldo nulo, assim como o produto sem controle de estoque: a tela mostra "—", nunca zero.
+     *
+     * @return list<array{location_name: string, rack: ?string, row: ?string, position: ?string, current_stock: ?float}>
+     */
+    protected function locaisDaFicha(int $business_id, Product $product): array
+    {
+        $permitidos = auth()->user()->permitted_locations($business_id);
+        $saldos = ! $product->enable_stock ? collect() : DB::table('variation_location_details as vld')
+            ->join('variations as v', 'v.id', '=', 'vld.variation_id')
+            ->where('vld.product_id', $product->id)
+            ->whereNull('v.deleted_at')
+            ->when($permitidos != 'all', fn ($q) => $q->whereIn('vld.location_id', $permitidos))
+            ->groupBy('vld.location_id')
+            ->selectRaw('vld.location_id, SUM(vld.qty_available) as saldo')
+            ->pluck('saldo', 'location_id');
+        $enderecos = $this->armazenagemAtual($business_id, (int) $product->id)['enderecos'];
+
+        return DB::table('business_locations')
+            ->where('business_id', $business_id)
+            ->whereIn('id', $saldos->keys()->merge(array_keys($enderecos))->unique()->all())
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($local) => [
+                'location_name' => (string) $local->name,
+                'rack' => $enderecos[$local->id]['prateleira'] ?? null,
+                'row' => $enderecos[$local->id]['fileira'] ?? null,
+                'position' => $enderecos[$local->id]['posicao'] ?? null,
+                'current_stock' => $saldos->has($local->id) ? (float) $saldos[$local->id] : null,
+            ])
+            ->all();
+    }
+
+    /**
      * Grava os locais de armazenagem do envio (CU-PROD-20): cria o endereço dos locais novos
      * (`product_racks`), muda o dos gravados (`product_racks_update`) e tira os sem saldo
      * (`product_racks_remover`). Se um local tirado era o padrão e o envio não trouxe outro, o padrão
@@ -2771,28 +2883,9 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // UC-PCAD-05 (Tier 0 multi-tenant · ADR 0093) — os FKs de insumo (categoria/marca/
-        // unidade/garantia) só podem ser do business atual. Sem isto o `$request->only()`
-        // abaixo gravava id ALHEIO (achado [M]/[F] no #4417, casos UC-PCAD-05; mesma família
-        // do UC-PTAB-04/#4300). Validação ANTES do `try` — o `catch (\Exception)` engoliria a
-        // ValidationException num redirect genérico. `! empty()` trata ''/null como AUSENTE
-        // (produto sem categoria/marca é legítimo — não quebra o fluxo antigo).
-        $uc_pcad_05_bid = $request->session()->get('user.business_id');
-        $fk_scoped = [
-            'category_id' => 'categories', 'sub_category_id' => 'categories',
-            'brand_id' => 'brands', 'unit_id' => 'units', 'secondary_unit_id' => 'units',
-            'warranty_id' => 'warranties',
-        ];
-        $fk_alheio = [];
-        foreach ($fk_scoped as $field => $table) {
-            $val = $request->input($field);
-            if (! empty($val) && ! DB::table($table)->where('id', $val)->where('business_id', $uc_pcad_05_bid)->exists()) {
-                $fk_alheio[$field] = "O {$field} selecionado não pertence a este negócio.";
-            }
-        }
-        if (! empty($fk_alheio)) {
-            throw \Illuminate\Validation\ValidationException::withMessages($fk_alheio);
-        }
+        // UC-PCAD-05 · UC-PCAD-35 [T0]: categoria, marca, unidade, garantia, imposto, locais e itens do kit.
+        $business_id = (int) $request->session()->get('user.business_id');
+        $this->recusarVinculoDeOutraEmpresa($request, $business_id);
 
         // UC-PCAD-31: nome e unidade são obrigatórios também aqui, como no cadastro rápido. O Blade
         // barrava na tela; a tela React deixava passar e o produto nascia sem unidade, invisível na
@@ -2807,16 +2900,16 @@ class ProductController extends Controller
 
         // UC-PCAD-32: produto variável só com modelo e valores desta empresa, e ao menos um valor.
         if ($request->input('type') === 'variable') {
-            $this->validarGradeDeVariacao($request, (int) $uc_pcad_05_bid);
+            $this->validarGradeDeVariacao($request, $business_id);
         }
 
         $this->validarOrigemMercadoria($request);
         $this->validarNcm($request);
         $this->validarCest($request);
         $this->validarPesoEDimensoes($request);
-        $this->validarLocaisDeArmazenagem($request, (int) $uc_pcad_05_bid);
+        $this->validarLocaisDeArmazenagem($request, $business_id);
         $this->validarPoliticaDePreco($request);
-        $this->validarSkuDigitado($request, (int) $uc_pcad_05_bid);
+        $this->validarSkuDigitado($request, $business_id);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -3035,10 +3128,12 @@ class ProductController extends Controller
                     'unit' => $product->unit?->actual_name,
                     'enableStock' => (bool) $product->enable_stock,
                     'alertQuantity' => $product->alert_quantity ? (string) $product->alert_quantity : null,
-                    'productDescription' => $product->product_description,
-                    'image' => $product->image_url,
+                    // O cadastro antigo grava HTML do editor; a ficha mostra texto.
+                    'productDescription' => trim(html_entity_decode(strip_tags((string) preg_replace('#<br\s*/?>|</(p|div|li)>#i', "\n", (string) $product->product_description)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: null,
+                    // Sem foto cadastrada vem nulo: `image_url` devolveria a imagem genérica do sistema.
+                    'image' => $product->image ? $product->image_url : null,
                 ],
-                'rackDetails' => Inertia::defer(fn () => $this->productUtil->getRackDetails($business_id, $id, true)),
+                'rackDetails' => Inertia::defer(fn () => $this->locaisDaFicha($business_id, $product)),
                 // UC-PSHOW-01 — a ficha Blade que o operador realmente abre (`view-modal.blade.php`
                 // + os 3 partials de detalhe) envolve preço de compra e de venda em
                 // `@can('view_purchase_price')` / `@can('access_default_selling_price')`, e o
@@ -3048,7 +3143,10 @@ class ProductController extends Controller
                     return $product->variations->map(function ($v) use ($podeVerCusto, $podeVerPreco) {
                         $variacao = [
                             'id' => (int) $v->id,
-                            'name' => (string) $v->name,
+                            // UC-PSHOW-04: o eixo vai junto ("Cor - Azul"), como na lista.
+                            'name' => $v->name === 'DUMMY'
+                                ? 'Única'
+                                : trim(($v->product_variation?->name ?? '') . ' - ' . $v->name, ' -'),
                             'sku' => (string) ($v->sub_sku ?? ''),
                         ];
 
@@ -3372,6 +3470,7 @@ class ProductController extends Controller
         // UC-PIDX-45: o excluído só se edita depois de restaurar.
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
 
+        $this->recusarVinculoDeOutraEmpresa($request, (int) $business_id, $alvo);
         $this->validarOrigemMercadoria($request);
         $this->validarTipoDoItem($request);
         $this->validarNcm($request);
@@ -3614,7 +3713,9 @@ class ProductController extends Controller
                 if (! empty($input_variations)) {
                     $this->productUtil->createVariableProductVariations($product->id, $input_variations, $request->input('sku_type'));
                 }
-            } elseif ($product->type == 'combo') {
+            } elseif ($product->type == 'combo' && $request->filled('combo_variation_id')) {
+                // UC-PEDIT-38 [T0] [V0]: a variação tem que ser DESTE kit. Sem ela no envio (a tela Editar
+                // React não manda o kit), a composição e os preços ficam como estão.
 
                 //Create combo_variations array by combining variation_id and quantity.
                 $combo_variations = [];
@@ -3632,7 +3733,7 @@ class ProductController extends Controller
                     }
                 }
 
-                $variation = Variation::find($request->input('combo_variation_id'));
+                $variation = Variation::where('product_id', $product->id)->findOrFail((int) $request->input('combo_variation_id'));
                 $variation->sub_sku = $product->sku;
                 $variation->default_purchase_price = $this->productUtil->num_uf($request->input('item_level_purchase_price_total'));
                 $variation->dpp_inc_tax = $this->productUtil->num_uf($request->input('purchase_price_inc_tax'));
@@ -4169,34 +4270,9 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // UC-PQCK-02 (Tier 0 multi-tenant · ADR 0093) — MESMO guard do `store()` acima
-        // (UC-PCAD-05), aplicado ao caminho que NÃO tinha nenhum: aqui o payload nasce de
-        // `$request->only($form_fields)` e vai direto pro `Product::create`, então os FKs de
-        // insumo chegavam CRUS. Os dropdowns da Blade já são escopados
-        // (`Category::forDropdown($business_id)`) — o que faltava era o servidor não confiar
-        // no que a UI mandou. Mesma família do UC-PTAB-04 (#4300), UC-PBULK-03 e UC-PBOM-02.
-        //
-        // Este caminho é chamado de 10 Blades (compra, pedido, PDV, venda) + 1 JS direto:
-        // quem cadastra produto no meio de uma venda passa por AQUI.
-        //
-        // ANTES do `try` de propósito: o `catch (\Exception)` lá embaixo engoliria a
-        // ValidationException e devolveria sucesso genérico (mesma razão escrita no `store()`).
-        // `! empty()` trata ''/null como AUSENTE — produto sem categoria/marca segue legítimo.
-        $uc_pqck_02_bid = $request->session()->get('user.business_id');
-        $uc_pqck_02_fks = [
-            'category_id' => 'categories', 'sub_category_id' => 'categories',
-            'brand_id' => 'brands', 'unit_id' => 'units', 'warranty_id' => 'warranties',
-        ];
-        $uc_pqck_02_alheios = [];
-        foreach ($uc_pqck_02_fks as $field => $table) {
-            $val = $request->input($field);
-            if (! empty($val) && ! DB::table($table)->where('id', $val)->where('business_id', $uc_pqck_02_bid)->exists()) {
-                $uc_pqck_02_alheios[$field] = "O {$field} selecionado não pertence a este negócio.";
-            }
-        }
-        if (! empty($uc_pqck_02_alheios)) {
-            throw \Illuminate\Validation\ValidationException::withMessages($uc_pqck_02_alheios);
-        }
+        // UC-PQCK-02 · UC-PCAD-35 [T0]: a mesma conferência do store(). Este caminho é chamado de 10 Blades
+        // (compra, pedido, PDV, venda) + 1 JS direto: quem cadastra produto no meio de uma venda passa por AQUI.
+        $this->recusarVinculoDeOutraEmpresa($request, (int) $request->session()->get('user.business_id'));
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -5236,6 +5312,12 @@ class ProductController extends Controller
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // UC-PIDX-59 [T0] (ADR 0093): só entra local da própria empresa.
+        if ($request->input('update_type') === 'add'
+            && $this->temIdDeOutraEmpresa('business_locations', $this->idsNovos($request->input('product_location'), []), (int) $request->session()->get('user.business_id'))) {
+            return ['success' => 0, 'msg' => self::MSG_LOCAL_DE_OUTRA_EMPRESA];
         }
 
         try {

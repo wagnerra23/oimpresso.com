@@ -47,6 +47,7 @@ on:
       - 'resources/js/Pages/Nfse/Index.tsx'
       - 'tests/a11y-primitives.test.tsx'
       - 'tests/js/backup-index.test.tsx'
+      - 'tests/js/backup-index-acoes.test.tsx'
       - '.github/workflows/datatable-nome-acessivel-gate.yml'
   push:
     branches: [main]
@@ -60,6 +61,7 @@ on:
       - 'resources/js/Pages/Nfse/Index.tsx'
       - 'tests/a11y-primitives.test.tsx'
       - 'tests/js/backup-index.test.tsx'
+      - 'tests/js/backup-index-acoes.test.tsx'
 
 concurrency:
   group: datatable-nome-acessivel-gate-${{ github.ref }}
@@ -80,4 +82,4 @@ jobs:
       - name: Install deps
         run: npm ci
       - name: nome acessível — primitivo + tela (vitest/jsdom)
-        run: npx vitest run tests/a11y-primitives.test.tsx tests/js/backup-index.test.tsx
+        run: npx vitest run tests/a11y-primitives.test.tsx tests/js/backup-index.test.tsx tests/js/backup-index-acoes.test.tsx
