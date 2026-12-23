@@ -5,11 +5,11 @@ component: resources/js/Pages/VozDoCliente/Caixa.tsx
 related_prototype: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-13"
+last_validated: "2026-12-22"
 parent_module: VozDoCliente
-related_adrs: [93, 104, 105, 358]
+related_adrs: [93, 104, 105, 358, 495]
 tier: C
-charter_version: 1
+charter_version: 2
 related_runbook: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 related_us: [US-INFRA-002]
 ---
@@ -22,6 +22,9 @@ related_us: [US-INFRA-002]
 > `GET /voz-do-cliente` serve só esta Page desde o F5 de 2026-10-27; até então era dual (flag
 > `useV2VozDoClienteCaixa` + Blade `vozdocliente::caixa`, removidas no F5). Casos: [`Caixa.casos.md`](./Caixa.casos.md).
 
+> **v2, 2026-12-22 ([W]: "redesign da tela de Chamados"; o acesso é o item da PLATAFORMA, UC-VOZ-18):** a tela passa a se
+> chamar **Chamados** (ADR 0495) e troca a tabela de 7 colunas e os 4 KPIs por fila + chamado aberto.
+
 ## Mission
 
 Deixar quem cuida do produto ver, num lugar só, o que as pessoas relataram de dentro do sistema — com a tela em que
@@ -33,9 +36,10 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Goals
 
-- Lista: Quando · Quem · O que disse · Onde (`url_vista`) · Grav. · Situação — pendente primeiro, mais novo primeiro (a
-  mesma ordem da Blade).
-- Contagem por situação + gravidade alta; filtro por situação (Todos / Pendentes / Triados / Fechados).
+- Fila à esquerda (texto, empresa, quem, idade, selos) e chamado aberto à direita, com o texto inteiro em destaque e
+  empresa, quem, quando, tipo, gravidade, canal e tela. Pendente primeiro, mais novo primeiro.
+- O topo diz quantos esperam, há quanto tempo espera o mais antigo e quantos pendentes são de gravidade alta.
+- Filtro por situação com contagem (Todos / Pendentes / Triados / Fechados).
 - Frescor visível: data e idade do relato.
 - **(onda seguinte)** Triagem manual: pendente → US do backlog ou fechado com motivo.
 
@@ -54,7 +58,8 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 - Classifica a gravidade auto-declarada (0–4) em Alta / Média / Baixa pelo limiar `vozdocliente.severidade_que_exige_triagem`
   (padrão 3): `≥ limiar` Alta · `limiar − 1` Média · abaixo Baixa · sem valor "—".
-- Marca a linha pendente de gravidade alta (trilha `urgent`) e atenua a fechada (`archived`).
+- Marca com selo o chamado de gravidade alta e atenua o texto do fechado.
+- "Abrir esta tela" só vira link quando `url_vista` é caminho deste site; endereço de fora ou `javascript:` fica em texto.
 
 ## Anti-hooks
 
@@ -72,7 +77,7 @@ antes de a flag ser avaliada.
 
 ## UX targets
 
-- Cabe em 1280px; "O que disse" nunca esmagada (a tabela rola na horizontal).
+- Cabe em 1280px sem rolagem horizontal. Abaixo de `lg`, mostra a fila **ou** o chamado, com "Voltar para a fila".
 - Copy do vazio: "Nenhum chamado ainda."
 - Estados: cheia · filtrada-vazia · vazia · carregando.
 

@@ -1,14 +1,21 @@
-// Wave 2 B4 Produto · F3 FRONTEND — Pages/Produto/Show.tsx
+// Ficha do produto (`/products/{id}`), PT-03 Detalhe.
 // MWART (ADR 0104) + pattern reuse blueprint drawer Cowork → Page full (ADR 0149)
-// Refs: RUNBOOK-produto-show.md · Show.charter.md
-// Agent W2-C · 2026-05-15
+// Refs: RUNBOOK-produto-show.md · Show.charter.md · Show.casos.md
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Edit, History, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Edit, History } from 'lucide-react';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { PageHeader } from '@/Components/PageHeader';
+import EmptyState from '@/Components/shared/EmptyState';
+import KpiCard from '@/Components/shared/KpiCard';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { Button } from '@/Components/ui/button';
+import { Skeleton } from '@/Components/ui/skeleton';
+import { ROTULO_TIPO } from './_components/formulario/tipos';
+import { brl, qtdComUnidade } from './_components/lista/formato';
 
 interface ProdutoShowResumo {
   id: number;
@@ -26,11 +33,12 @@ interface ProdutoShowResumo {
 }
 
 interface RackDetail {
-  location_name?: string;
-  rack?: string;
-  row?: string;
-  position?: string;
-  current_stock?: number;
+  location_name: string;
+  rack: string | null;
+  row: string | null;
+  position: string | null;
+  /** Nulo = produto sem controle de estoque, ou local que o usuário não pode ver. */
+  current_stock: number | null;
 }
 
 interface VariationDetail {
@@ -60,120 +68,107 @@ export interface ProdutoShowPageProps {
 }
 
 const TABS = [
-  { id: 'resumo', label: 'Resumo' },
-  { id: 'variacoes', label: 'Variações' },
-  { id: 'estoque', label: 'Estoque' },
-] as const;
+  { key: 'resumo', label: 'Resumo', href: '?aba=resumo' },
+  { key: 'variacoes', label: 'Variações', href: '?aba=variacoes' },
+  { key: 'estoque', label: 'Estoque', href: '?aba=estoque' },
+];
 
-type TabId = (typeof TABS)[number]['id'];
+/** A aba mora no endereço (`?aba=`): recarregar ou mandar o link abre a mesma (UC-PSHOW-11). */
+function abaDoEndereco(): string {
+  if (typeof window === 'undefined') return 'resumo';
+  const aba = new URLSearchParams(window.location.search).get('aba');
+  return TABS.some((t) => t.key === aba) ? (aba as string) : 'resumo';
+}
+
+const CARTAO = 'overflow-x-auto rounded-lg border border-border bg-card';
+const TH = 'px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+const TD = 'px-4 py-2.5';
 
 function ProdutoShow(props: ProdutoShowPageProps) {
   const { product, permissions } = props;
-  const [activeTab, setActiveTab] = useState<TabId>('resumo');
+  const [aba, setAba] = useState(abaDoEndereco);
+  const podeVerCusto = permissions.view_purchase_price ?? false;
+  const podeVerPreco = permissions.access_default_selling_price ?? false;
+
+  const trocarAba = (key: string) => {
+    setAba(key);
+    const url = new URL(window.location.href);
+    url.searchParams.set('aba', key);
+    window.history.replaceState(window.history.state, '', url);
+  };
 
   return (
     <>
       <Head title={`${product.name} · Produto`} />
-      <div className="min-h-screen bg-stone-50 text-stone-900">
-        <header className="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-stone-200">
-          <div className="px-6 pt-4 pb-3 flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[12px] text-stone-500">
-                <Link href="/products" className="hover:underline">
-                  Produtos
-                </Link>
-                <span className="text-stone-400">›</span>
-                <span className="text-stone-900 font-medium">Detalhe</span>
-              </div>
-              <h1 className="mt-1 text-[24px] font-semibold tracking-tight truncate">
-                {product.name}
-              </h1>
-              <div className="mt-1 flex items-center gap-3 text-[12px] text-stone-600">
-                <span className="font-mono">{product.sku}</span>
-                {product.category && (
-                  <>
-                    <span className="text-stone-400">·</span>
-                    <span>{product.category}</span>
-                  </>
-                )}
-                {product.unit && (
-                  <>
-                    <span className="text-stone-400">·</span>
-                    <span>{product.unit}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button variant="outline" asChild>
-                <Link href="/products">
-                  <ArrowLeft className="w-4 h-4 mr-1.5" />
-                  Voltar
+      <PageHeader
+        title={product.name}
+        subtitle={[product.sku, product.category, product.unit].filter(Boolean).join(' · ')}
+        actions={
+          <Inline gap={2} wrap>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/products">
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                Voltar
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/products/stock-history/${product.id}`}>
+                <History className="mr-1.5 h-4 w-4" />
+                Histórico de estoque
+              </Link>
+            </Button>
+            {permissions.update && (
+              <Button size="sm" asChild>
+                <Link href={`/products/${product.id}/edit`}>
+                  <Edit className="mr-1.5 h-4 w-4" />
+                  Editar
                 </Link>
               </Button>
-              <Button variant="outline" asChild>
-                <Link href={`/products/stock-history/${product.id}`}>
-                  <History className="w-4 h-4 mr-1.5" />
-                  Histórico estoque
+            )}
+            {/* #10765: quem só pode mexer nos locais abre o Editar enxuto, que só tem os locais. */}
+            {!permissions.update && (permissions.armazenagem ?? false) && product.enableStock && (
+              <Button size="sm" asChild>
+                <Link href={`/products/${product.id}/edit`}>
+                  <Edit className="mr-1.5 h-4 w-4" />
+                  Locais de armazenagem
                 </Link>
               </Button>
-              {permissions.update && (
-                <Button asChild>
-                  <Link href={`/products/${product.id}/edit`}>
-                    <Edit className="w-4 h-4 mr-1.5" />
-                    Editar
-                  </Link>
-                </Button>
-              )}
-              {/* #10765: quem só pode mexer nos locais abre o Editar enxuto, que só tem os locais. */}
-              {!permissions.update && (permissions.armazenagem ?? false) && product.enableStock && (
-                <Button asChild>
-                  <Link href={`/products/${product.id}/edit`}>
-                    <Edit className="w-4 h-4 mr-1.5" />
-                    Locais de armazenagem
-                  </Link>
-                </Button>
-              )}
-            </div>
+            )}
+          </Inline>
+        }
+        below={
+          <div className="px-6">
+            <PageHeaderTabs ghosts={TABS} activeGhostKey={aba} onGhostChange={trocarAba} group="cadastro" />
           </div>
+        }
+      />
 
-          {/* Tabs */}
-          <nav className="px-6 pb-2 flex items-center gap-1 text-[12.5px]">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`h-7 px-3 rounded-md transition-colors duration-150 ${
-                  activeTab === t.id
-                    ? 'bg-stone-900 text-stone-50 font-medium'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        </header>
-
-        <div className="pb-16 px-6 mt-4 max-w-5xl">
-          {activeTab === 'resumo' && <ResumoTab product={product} />}
-          {activeTab === 'variacoes' && (
-            <Deferred data="variations" fallback={<TabSkeleton />}>
-              <VariacoesTab
-                variations={props.variations ?? []}
-                podeVerCusto={permissions.view_purchase_price ?? false}
-                podeVerPreco={permissions.access_default_selling_price ?? false}
-              />
-            </Deferred>
-          )}
-          {activeTab === 'estoque' && (
-            <Deferred data="rackDetails" fallback={<TabSkeleton />}>
-              <EstoqueTab rackDetails={props.rackDetails ?? []} />
-            </Deferred>
-          )}
-        </div>
-      </div>
+      <Stack gap={4} className="max-w-6xl px-6 pb-16 pt-4">
+        <Deferred data={['variations', 'rackDetails']} fallback={<Skeleton className="h-24 w-full" />}>
+          <Numeros
+            product={product}
+            locais={props.rackDetails ?? []}
+            variacoes={props.variations ?? []}
+            podeVerCusto={podeVerCusto}
+            podeVerPreco={podeVerPreco}
+          />
+        </Deferred>
+        {aba === 'resumo' && <ResumoTab product={product} />}
+        {aba === 'variacoes' && (
+          <Deferred data="variations" fallback={<Skeleton className="h-40 w-full" />}>
+            <VariacoesTab
+              variations={props.variations ?? []}
+              podeVerCusto={podeVerCusto}
+              podeVerPreco={podeVerPreco}
+            />
+          </Deferred>
+        )}
+        {aba === 'estoque' && (
+          <Deferred data="rackDetails" fallback={<Skeleton className="h-40 w-full" />}>
+            <EstoqueTab locais={props.rackDetails ?? []} unidade={product.unit} />
+          </Deferred>
+        )}
+      </Stack>
     </>
   );
 }
@@ -195,47 +190,109 @@ export default ProdutoShow;
 
 /* ─── Subcomponentes ─────────────────────────────────────────────────── */
 
-function ResumoTab({ product }: { product: ProdutoShowResumo }) {
+/** Um preço só, ou "menor a maior" quando as variações têm preços diferentes. */
+function faixa(valores: number[]): string {
+  if (valores.length === 0) return '—';
+  const [menor, maior] = [Math.min(...valores), Math.max(...valores)];
+  return menor === maior ? brl(menor) : `${brl(menor)} a ${brl(maior)}`;
+}
+
+/** Soma dos saldos que o usuário pode ver; nulo quando não há saldo nenhum a somar. */
+function saldoTotal(locais: RackDetail[]): number | null {
+  const saldos = locais.flatMap((l) => (l.current_stock === null ? [] : [l.current_stock]));
+  return saldos.length === 0 ? null : Math.round(saldos.reduce((a, b) => a + b, 0) * 10000) / 10000;
+}
+
+/** Estoque e preços no topo, em qualquer aba. Sem permissão, o cartão do preço não existe (UC-PSHOW-01). */
+function Numeros({
+  product,
+  locais,
+  variacoes,
+  podeVerCusto,
+  podeVerPreco,
+}: {
+  product: ProdutoShowResumo;
+  locais: RackDetail[];
+  variacoes: VariationDetail[];
+  podeVerCusto: boolean;
+  podeVerPreco: boolean;
+}) {
+  const unidade = product.unit ?? '';
+  const saldo = saldoTotal(locais) ?? 0;
+  const alerta = product.alertQuantity === null ? null : Number(product.alertQuantity);
+  const abaixo = alerta !== null && saldo <= alerta;
+
   return (
-    <div className="space-y-4">
-      <section className="rounded-md bg-white border border-stone-200 shadow-sm p-6">
-        <h3 className="text-[13px] font-medium uppercase tracking-widest text-stone-500 mb-3">
-          Identificação
-        </h3>
-        <dl className="grid grid-cols-2 gap-4 text-[13px]">
-          <FieldRow label="Nome" value={product.name} />
-          <FieldRow label="SKU" value={<span className="font-mono">{product.sku}</span>} />
-          <FieldRow label="Tipo" value={product.type} />
-          <FieldRow label="Unidade" value={product.unit ?? '—'} />
-          <FieldRow label="Categoria" value={product.category ?? '—'} />
-          <FieldRow label="Sub-categoria" value={product.subCategory ?? '—'} />
-          <FieldRow label="Marca" value={product.brand ?? '—'} />
-          <FieldRow
-            label="Estoque controlado?"
-            value={product.enableStock ? 'Sim' : 'Não'}
-          />
-        </dl>
-      </section>
-      {product.productDescription && (
-        <section className="rounded-md bg-white border border-stone-200 shadow-sm p-6">
-          <h3 className="text-[13px] font-medium uppercase tracking-widest text-stone-500 mb-3">
-            Descrição
-          </h3>
-          <p className="text-[13px] text-stone-700 whitespace-pre-wrap">
-            {product.productDescription}
-          </p>
-        </section>
+    <Grid fit="sm" gap={3}>
+      {product.enableStock ? (
+        <KpiCard
+          label="Estoque"
+          value={qtdComUnidade(saldo, unidade)}
+          tone={abaixo ? 'warning' : 'default'}
+          description={
+            alerta === null
+              ? 'Sem estoque mínimo definido'
+              : `${abaixo ? 'No mínimo ou abaixo: avisa em' : 'Avisa ao chegar em'} ${qtdComUnidade(alerta, unidade)}`
+          }
+        />
+      ) : (
+        <KpiCard label="Estoque" value="—" description="Este produto não controla estoque" />
       )}
-    </div>
+      {podeVerPreco && (
+        <KpiCard
+          label="Preço de venda"
+          value={faixa(variacoes.map((v) => v.defaultSellPrice ?? 0))}
+          description="Com imposto"
+        />
+      )}
+      {podeVerCusto && (
+        <KpiCard
+          label="Preço de compra"
+          value={faixa(variacoes.map((v) => v.defaultPurchasePrice ?? 0))}
+          description="Sem imposto"
+        />
+      )}
+    </Grid>
   );
 }
 
-function FieldRow({ label, value }: { label: string; value: React.ReactNode }) {
+function ResumoTab({ product }: { product: ProdutoShowResumo }) {
+  const campos: [string, string][] = [
+    ['Nome', product.name],
+    ['SKU', product.sku || '—'],
+    ['Tipo', ROTULO_TIPO[product.type] ?? product.type],
+    ['Unidade', product.unit ?? '—'],
+    ['Categoria', product.category ?? '—'],
+    ['Subcategoria', product.subCategory ?? '—'],
+    ['Marca', product.brand ?? '—'],
+    ['Controla estoque?', product.enableStock ? 'Sim' : 'Não'],
+  ];
+
   return (
-    <div>
-      <dt className="text-[10.5px] uppercase tracking-widest text-stone-500 font-medium">{label}</dt>
-      <dd className="mt-1 text-stone-900">{value}</dd>
-    </div>
+    <>
+      <section className="rounded-lg border border-border bg-card p-6">
+        <h2 className="mb-4 text-sm font-semibold text-foreground">Identificação</h2>
+        <Inline gap={6} align="start" wrap>
+          {product.image && (
+            <img src={product.image} alt={`Foto de ${product.name}`} className="h-32 w-32 rounded-md border border-border object-cover" />
+          )}
+          <dl className="grid min-w-0 flex-1 grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            {campos.map(([rotulo, valor]) => (
+              <div key={rotulo} className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+                <dd className="mt-0.5 break-words text-foreground">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </Inline>
+      </section>
+      {product.productDescription && (
+        <section className="rounded-lg border border-border bg-card p-6">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Descrição</h2>
+          <p className="whitespace-pre-wrap text-sm text-foreground">{product.productDescription}</p>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -250,44 +307,35 @@ function VariacoesTab({
 }) {
   if (variations.length === 0) {
     return (
-      <div className="rounded-md bg-white border border-stone-200 p-6 text-center text-stone-500 text-[13px]">
-        Produto sem variações cadastradas.
+      <div className={CARTAO}>
+        <EmptyState icon="layers" title="Produto sem variações cadastradas" />
       </div>
     );
   }
   return (
-    <div className="rounded-md bg-white border border-stone-200 shadow-sm overflow-hidden">
-      <table className="w-full text-left">
-        <thead className="text-[10.5px] uppercase tracking-widest text-stone-500 font-medium">
-          <tr className="border-b border-stone-200 bg-stone-50/40">
-            <th className="pl-6 pr-3 py-2">Variação</th>
-            <th className="pr-3 py-2 w-32">SKU</th>
+    <div className={CARTAO}>
+      <table className="w-full text-sm">
+        <thead className="border-b border-border bg-muted/50">
+          <tr>
+            <th className={TH}>Variação</th>
+            <th className={TH}>SKU</th>
             {/* UC-PSHOW-01 — a COLUNA some, não a célula: cabeçalho sobre células vazias
-                afirmaria que existe um valor escondido ali (AR-PROD-015 = ausência). */}
-            {podeVerCusto && <th className="pr-3 py-2 w-32 text-right">Preço compra</th>}
-            {podeVerPreco && <th className="pr-6 py-2 w-32 text-right">Preço venda</th>}
+                afirmaria que existe um valor escondido ali (AR-PROD-015 = ausência).
+                UC-PSHOW-05 — as duas bases são diferentes, e o cabeçalho diz qual é cada uma. */}
+            {podeVerCusto && <th className={`${TH} text-right`}>Compra (sem imposto)</th>}
+            {podeVerPreco && <th className={`${TH} text-right`}>Venda (com imposto)</th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border">
           {variations.map((v) => (
-            <tr key={v.id} className="border-b border-stone-100" style={{ height: 40 }}>
-              <td className="pl-6 pr-3 text-[13px] font-medium">{v.name}</td>
-              <td className="pr-3 font-mono text-[11.5px] text-stone-500">{v.sku}</td>
+            <tr key={v.id}>
+              <td className={`${TD} font-medium text-foreground`}>{v.name}</td>
+              <td className={`${TD} font-mono text-xs text-muted-foreground`}>{v.sku}</td>
               {podeVerCusto && (
-                <td className="pr-3 text-[12.5px] text-right tabular-nums">
-                  {(v.defaultPurchasePrice ?? 0).toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL',
-                  })}
-                </td>
+                <td className={`${TD} text-right tabular-nums`}>{brl(v.defaultPurchasePrice ?? 0)}</td>
               )}
               {podeVerPreco && (
-                <td className="pr-6 text-[12.5px] text-right tabular-nums font-semibold">
-                  {(v.defaultSellPrice ?? 0).toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL',
-                  })}
-                </td>
+                <td className={`${TD} text-right font-semibold tabular-nums`}>{brl(v.defaultSellPrice ?? 0)}</td>
               )}
             </tr>
           ))}
@@ -297,51 +345,42 @@ function VariacoesTab({
   );
 }
 
-function EstoqueTab({ rackDetails }: { rackDetails: RackDetail[] }) {
-  if (rackDetails.length === 0) {
+function EstoqueTab({ locais, unidade }: { locais: RackDetail[]; unidade: string | null }) {
+  if (locais.length === 0) {
     return (
-      <div className="rounded-md bg-white border border-stone-200 p-6 text-center text-stone-500 text-[13px]">
-        Sem rack/localização cadastrada.
+      <div className={CARTAO}>
+        <EmptyState
+          icon="warehouse"
+          title="Nenhum saldo nem endereço cadastrado"
+          description="O saldo aparece aqui depois da primeira entrada, e o endereço, ao preencher os locais de armazenagem no Editar."
+        />
       </div>
     );
   }
   return (
-    <div className="rounded-md bg-white border border-stone-200 shadow-sm overflow-hidden">
-      <table className="w-full text-left">
-        <thead className="text-[10.5px] uppercase tracking-widest text-stone-500 font-medium">
-          <tr className="border-b border-stone-200 bg-stone-50/40">
-            <th className="pl-6 pr-3 py-2">Local</th>
-            <th className="pr-3 py-2">Rack/Row/Position</th>
-            <th className="pr-6 py-2 w-32 text-right">Estoque atual</th>
+    <div className={CARTAO}>
+      <table className="w-full text-sm">
+        <thead className="border-b border-border bg-muted/50">
+          <tr>
+            <th className={TH}>Local</th>
+            <th className={TH}>Prateleira / Fileira / Posição</th>
+            <th className={`${TH} text-right`}>Estoque atual</th>
           </tr>
         </thead>
-        <tbody>
-          {rackDetails.map((rd, idx) => (
-            <tr key={idx} className="border-b border-stone-100" style={{ height: 36 }}>
-              <td className="pl-6 pr-3 text-[13px]">{rd.location_name ?? '—'}</td>
-              <td className="pr-3 text-[12px] font-mono text-stone-600">
-                {[rd.rack, rd.row, rd.position].filter(Boolean).join(' / ') || '—'}
+        <tbody className="divide-y divide-border">
+          {locais.map((l) => (
+            <tr key={l.location_name}>
+              <td className={`${TD} text-foreground`}>{l.location_name}</td>
+              <td className={`${TD} font-mono text-xs text-muted-foreground`}>
+                {[l.rack, l.row, l.position].filter(Boolean).join(' / ') || '—'}
               </td>
-              <td className="pr-6 text-[12.5px] text-right tabular-nums">
-                {rd.current_stock ?? '—'}
+              <td className={`${TD} text-right tabular-nums`}>
+                {l.current_stock === null ? '—' : qtdComUnidade(l.current_stock, unidade ?? '')}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function TabSkeleton() {
-  return (
-    <div className="rounded-md bg-white border border-stone-200 p-6">
-      <div className="h-4 w-32 bg-stone-200 rounded animate-pulse mb-3" />
-      <div className="space-y-2">
-        <div className="h-3 w-full bg-stone-200 rounded animate-pulse" />
-        <div className="h-3 w-3/4 bg-stone-200 rounded animate-pulse" />
-        <div className="h-3 w-2/3 bg-stone-200 rounded animate-pulse" />
-      </div>
     </div>
   );
 }
