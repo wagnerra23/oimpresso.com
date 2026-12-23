@@ -15,7 +15,7 @@ name: Browser E2E (Pest 4 Browser)
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   # Dispatch manual re-roda os testes de browser num ref (sem modo update de baseline).
   workflow_dispatch:
 
@@ -41,6 +41,8 @@ concurrency:
 
 jobs:
   visual-regression:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -1479,7 +1481,8 @@ jobs:
   # do job principal, pelo mesmo script.
   tema-escuro-producao:
     name: tema-escuro · Pages de produção vs baseline
-    if: github.event_name == 'pull_request'
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:

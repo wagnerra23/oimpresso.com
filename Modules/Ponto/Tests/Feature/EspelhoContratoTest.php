@@ -238,46 +238,64 @@ it('UC-ESPSH-02 · Espelho cobre todos os dias do mês, não só os com marcaç�
 });
 
 /**
- * UC-ESPSH-03 · [must]
+ * UC-ESPSH-03 · [must] — valor (minutos de jornada): REGRA MESTRE, dupla prova.
  *
  * Contrato: CU-PONTO-13 + US-PONTO-008 ("para corrigir: criar marcação com
- * origem=ANULACAO") + Portaria MTP 671/2021 (append-only).
+ * origem=ANULACAO") + Portaria MTP 671/2021 (append-only) + SPEC US-PONTO-017
+ * ("marcação anulada e a própria linha de anulação não contam").
+ *
+ * Até 2026-12-22 este caso exigia o comportamento ERRADO: montava a anulação sem
+ * `marcacao_anulada_id` e afirmava que a batida original "permanece no espelho". O
+ * `ApuracaoService` e o espelho tiravam só a linha de anulação — a batida anulada
+ * seguia contando. Como `Marcacao::anular()` grava a anulação com `momento = now()`
+ * (outro dia), o filtro por data nem alcançava a linha de anulação.
+ *
+ * Cenário (números à mão): entrada errada às 07:00, anulada; entrada 08:00; saída 17:00.
+ *   errado  → entrada 07:00, 3 batidas, 17:00 − 07:00 = 600 min
+ *   certo   → entrada 08:00, 2 batidas, 17:00 − 08:00 = 540 min
+ * Caminho 1: `ApuracaoService::apurar` grava 540. Caminho 2, independente:
+ * `PresencaDoDiaService::doUsuario` (outra consulta, outro código) dá 540 também.
  */
-it('UC-ESPSH-03 · Marcação anulada não conta como jornada', function () {
+it('UC-ESPSH-03 · Marcação anulada e a linha de anulação não contam na jornada nem aparecem no espelho', function () {
     $this->actAsAdmin();
     espelhoPrecisaDeSchema();
 
-    $colaborador = espelhoCriarColaborador($this->business->id);
+    $biz = (int) $this->business->id;
+    $colaborador = espelhoCriarColaborador($biz);
     $dia = sprintf('%04d-%02d-07', ESPELHO_ANO, ESPELHO_MES);
 
-    // `usuario_criador_id` é obrigatório: coluna `int NOT NULL` sem default, guardada
-    // pela FK `ponto_marcacoes_usuario_criador_id_foreign` → `users`. O Model NÃO
-    // preenche (sem default, sem observer); quem exige é o Service —
-    // `MarcacaoService::registrar()` lança `RuntimeException` se vier vazio. Este caso
-    // monta o estado pelo Model de propósito, pra testar a LEITURA do espelho, então
-    // precisa passar o campo à mão. Sem ele o MySQL usa o 0 implícito, a FK reprova
-    // com 1452, e o caso morre no fixture — antes de exercer o contrato de anulação
-    // (CU-PONTO-13 · Portaria MTP 671/2021). Os 6 testes verdes do módulo que criam
-    // Marcacao pelo Model já passam o campo; só este arquivo não passava.
-    Marcacao::create([
-        'business_id'           => $this->business->id,
+    $bater = fn (string $hora, string $tipo) => Marcacao::create([
+        'business_id'           => $biz,
         'colaborador_config_id' => $colaborador->id,
-        'momento'               => $dia . ' 08:00:00',
+        'momento'               => "{$dia} {$hora}",
         'origem'                => Marcacao::ORIGEM_REP_P,
-        'tipo'                  => Marcacao::TIPO_ENTRADA,
+        'tipo'                  => $tipo,
+        // Obrigatório: `int NOT NULL` + FK para users; o Model não preenche.
         'usuario_criador_id'    => $this->admin->id,
     ]);
 
-    // A correção legal: NÃO edita a anterior — acrescenta a anulação.
-    Marcacao::create([
-        'business_id'           => $this->business->id,
-        'colaborador_config_id' => $colaborador->id,
-        'momento'               => $dia . ' 09:00:00',
-        'origem'                => Marcacao::ORIGEM_ANULACAO,
-        'tipo'                  => Marcacao::TIPO_ENTRADA,
-        'usuario_criador_id'    => $this->admin->id,
-    ]);
+    $errada = $bater('07:00:00', Marcacao::TIPO_ENTRADA);
+    $bater('08:00:00', Marcacao::TIPO_ENTRADA);
+    $bater('17:00:00', Marcacao::TIPO_SAIDA);
 
+    // A correção legal: NÃO edita a anterior — acrescenta a anulação pelo fluxo canônico.
+    $anulacao = $errada->anular($this->admin->id, 'Entrada batida por engano — texto neutro de teste.');
+    expect($anulacao->marcacao_anulada_id)->toBe($errada->id, 'Pré-condição: a anulação aponta a batida errada.');
+
+    // Caminho 1 — apuração.
+    $apurado = app(\Modules\Ponto\Services\ApuracaoService::class)
+        ->apurar($colaborador->fresh(), \Carbon\Carbon::parse($dia));
+    expect([(int) $apurado->qtd_marcacoes, (string) $apurado->realizada_entrada, (string) $apurado->realizada_saida, (int) $apurado->realizada_trabalhada_minutos])
+        ->toBe([2, '08:00:00', '17:00:00', 540],
+            'A batida anulada não pode contar: com ela a entrada vira 07:00 e a jornada 600 min (CU-PONTO-13).'
+        );
+
+    // Caminho 2 — serviço independente, mesma escolha de batidas (SPEC US-PONTO-017).
+    $presenca = app(\Modules\Ponto\Services\PresencaDoDiaService::class)
+        ->doUsuario($biz, (int) $colaborador->user_id, \Carbon\CarbonImmutable::parse($dia));
+    expect($presenca['presenca_minutos'])->toBe(540, 'Os dois serviços têm de chegar ao mesmo número.');
+
+    // Espelho — nem a anulada nem a anulação aparecem entre as batidas do dia.
     $url = "/ponto/espelho/{$colaborador->id}?mes=" . espelhoMesRef();
     $resp = $this->inertiaPartialGet($url, ['linhas'], 'Ponto/Espelho/Show');
     $resp->assertStatus(200);
@@ -285,19 +303,14 @@ it('UC-ESPSH-03 · Marcação anulada não conta como jornada', function () {
     $linha = collect($resp->json('props.linhas') ?? [])->firstWhere('data', $dia);
     $this->assertNotNull($linha, 'O dia com marcação precisa existir no espelho.');
 
-    $origens = collect($linha['marcacoes'] ?? [])->pluck('origem')->all();
+    $batidas = collect($linha['marcacoes'] ?? [])->map(fn ($m) => $m['hora'] . ' ' . $m['tipo'])->all();
+    expect($batidas)->toBe(['08:00 ' . Marcacao::TIPO_ENTRADA, '17:00 ' . Marcacao::TIPO_SAIDA],
+        'O espelho mostra só as batidas válidas do dia: a de 07:00 foi anulada.'
+    );
+    expect((int) $linha['trabalhado'])->toBe(540, 'O espelho lê a apuração: 540 min.');
 
-    $this->assertContains(
-        Marcacao::ORIGEM_REP_P,
-        $origens,
-        'A marcação original permanece no espelho — append-only preserva o registro.'
-    );
-    $this->assertNotContains(
-        Marcacao::ORIGEM_ANULACAO,
-        $origens,
-        'Marcação de anulação não pode aparecer como jornada — somaria o registro '
-        . 'corrigido E a correção, inflando a jornada apurada (CU-PONTO-13).'
-    );
+    // Append-only: a batida anulada continua gravada.
+    expect(DB::table('ponto_marcacoes')->where('id', $errada->id)->exists())->toBeTrue();
 });
 
 /**
