@@ -858,7 +858,7 @@ function QuotaForm({ user, onClose }: { user: TeamMember; onClose: () => void })
 }
 
 TeamIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="Chamados — Equipe" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Equipe' }]}>
+  <AppShellV2 title="Acesso ao MCP" breadcrumbItems={[{ label: 'Manutenção' }, { label: 'Acesso ao MCP' }]}>
     {page}
   </AppShellV2>
 );

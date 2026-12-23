@@ -4,7 +4,7 @@ casos: Forja · cockpit do cowork loop · /forja
 irmaos: Cockpit.charter.md (lei) · Cockpit.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-03"
+last_run: "2026-12-23"
 ---
 
 # Casos de uso — /forja (cockpit Forja · shell)
@@ -57,7 +57,9 @@ O topnav vem de `config/core_topnavs.php['Forja']` via `useAutoModuleNav`. São 
 
 > **A Forja vira Chamados em 2026-12-22** ([ADR 0507](../../../../../../../memory/decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md)). O config passa a ter as abas de Chamados que moram sob `/forja`: `Aprovar`, `Em andamento`, `Concluídos`, `Planejamento` e `Técnico`. `Decisões do dia` fica na Jana.
 
-**Pronto quando:** o config tem os 5 destinos, nessa ordem, e cada um resolve para rota registrada.
+> **Equipe em 2026-12-22** ([ADR 0509](../../../../../../../memory/decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md)). O config passa a ter as abas da Equipe: `Lista`, `Quadro`, `Planejamento` e `Entregas`. Chamados é outra tela, Saúde e MCP são de Manutenção, e Aprovar é um botão no topo.
+
+**Pronto quando:** o config tem os 4 destinos, nessa ordem, e cada um resolve para rota registrada.
 
 ## UC-FORJA-14 — As duas superfícies de navegação servem os mesmos destinos
 Status: 🧪 (1 teste de `ForjaRoutesSmokeTest` cita este UC. **Não é tautológico**: cruza `config/core_topnavs.php` — que alimenta o SHELL (`AppShellV2`) — contra `FORJA_TABS` do `ForjaHub.tsx` — que alimenta a FAIXA do hub, a que as telas sob `/forja/*` de fato renderizam. Arquivos distintos, linguagens distintas, mantidos à mão. Tem **guarda anti-falso-verde**: se o parse do `.tsx` não extrair href nenhum, o teste falha em vez de comparar duas listas vazias e passar.)
@@ -81,6 +83,8 @@ A regra dura, e é o que separa este UC de "tem 4 cards bonitos": **o sparkline 
 - a seção **"Automação"** (3 toggles de regra) **não é replicada** — produção não tem motor de regras, e toggle que não liga nada é controle falso;
 - **"Gates de CI por fase"** vira **"Checks do MCP"**: mesmo markup (`fj-gate-health`), dado real (`buildChecks()`), porque não há fonte de runtime pro estado verde/âmbar/vermelho dos gates de CI;
 - o **custo em BRL** que `buildFacts()` traz **não entra nesta tela** — o cockpit é a superfície que mais recebe screenshot e smoke, e valor monetário nesses artefatos é proibição Tier 0.
+
+**Textos simples (2026-12-22, [W]):** os rótulos citados acima mudaram na tela, sem mudar o dado. "Chamadas MCP" é "Uso das ferramentas", "Movimentações" é "Tarefas movidas", "Devs ativos" é "Pessoas ativas", "Checks verdes" é "Testes certos" e "Checks do MCP" é "Testes do sistema". O nome técnico e o custo de cada teste ficam só no `/team-mcp/scorecard`.
 
 **Pronto quando:** a rota responde 200 com `tab=saude`; os 4 cards mostram número vindo de query real; o card sem série não tem `<svg class="fj-spark">`; e a comparação medida com o protótipo (`design-diff --compare --check`, tema dark nos dois lados) dá **0 `DIVERGE(bug)`** em D2/D4/D6/D8 — o critério de fechamento da Onda 7 no [PARIDADE §11](../../../../memory/requisitos/Forja/PARIDADE-area-forja-diagnostico-e-ondas.md).
 
@@ -116,10 +120,10 @@ As **9** divergências são todas da MESMA família e **nenhuma muda o valor com
 
 **O que este PR NÃO afirma:** que a tela está "igual ao protótipo". Isso é o T7 do pacote e exige `design-diff --compare --check` nos dois renders, com prod deployada e autenticada — não rodado aqui. O que está medido é o CSS e a estrutura declarada; o par renderizado, não.
 
-## UC-FORJA-03 — As telas da equipe são abas de Chamados na sidebar
+## UC-FORJA-03 — Chamados e Equipe são dois itens na sidebar
 Status: 🧪 (1 teste de `ForjaSidebarEntradaContratoTest` cita este UC e passa pelo caminho real — `AdminSidebarMenu` → `shell.menu`. Ele monta o estado de instalação **medido em produção** e espera a entry. O defeito que ele expôs foi consertado pelo #8949 (abaixo); o veredito do teste chega pelo manifesto do CI.)
-A sidebar tem **um** item "Chamados", no grupo **PLATAFORMA**, e nenhum item "Forja" (ADR 0507, [W] 2026-12-22). As abas dele são as do caminho do chamado; cada pessoa recebe só as que abre: a Entrada pede ler os chamados de clientes, o Planejamento pede `jana.mcp.tasks.read` e o Técnico é do superadmin.
-**Pronto quando:** o superadmin recebe as seis abas e todas abrem; quem é do time sem ler chamados de clientes recebe Aprovar, Em andamento e Concluídos, e o item leva a Aprovar.
+A sidebar tem "Chamados" e "Equipe" no grupo **PLATAFORMA**, e nenhum item "Forja" (ADR 0509, [W] 2026-12-22, *"acho que precisa separar melhor os assuntos"*). Cada pessoa recebe só as abas da Equipe que abre: o Planejamento pede `jana.mcp.tasks.read`.
+**Pronto quando:** o superadmin recebe os dois itens, e as quatro abas da Equipe abrem; quem é do time sem ler chamados de clientes recebe só a Equipe.
 
 > **Reconciliado em 2026-10-07 (playbook Forja thread 03) — a redação anterior caducou.** Ela dizia *dropdown "Forja" (ícone martelo, atalho `G F`) e ghosts 1:1 com o topnav*. A decisão [W] de 2026-09-08 ([#7038](https://github.com/wagnerra23/oimpresso.com/pull/7038), textual: *"no sidebar pode colocar a Forja na PLATAFORMA, como está no protótipo"*) trocou isso por link único no grupo PLATAFORMA — fonte `prototipo-ui/cowork/Wagner/data.jsx`, entry `projects` label "Forja" — e tirou ghosts (o hub já publica as abas no topnav) e atalho (`G F` colide com o Financeiro). O UC era o perdedor da precedência e foi corrigido aqui, no mesmo PR do teste.
 >
@@ -273,14 +277,14 @@ Os 7 controllers do hub passam a servir `pendencias` (`Inertia::defer` sobre `Fo
 
 ## UC-FORJA-20 — `/forja` leva a Chamados
 Status: 🧪 (3 casos de `Modules/Forja/Tests/Feature/ForjaRoutesSmokeTest.php` citam este UC no título.)
-`/forja` é endereço antigo: leva à Entrada de Chamados. Quem é do time e não lê os chamados de clientes receberia 403 lá, então cai em Aprovar. A Triagem segue em `/forja/triagem`; nenhuma tela foi apagada. Por algumas horas do mesmo dia (#12977) a porta levou às Decisões do dia.
+`/forja` é endereço antigo: leva à Entrada de Chamados. Quem é do time e não lê os chamados de clientes receberia 403 lá, então cai na Equipe. A Triagem segue em `/forja/triagem`; nenhuma tela foi apagada. Por algumas horas do mesmo dia (#12977) a porta levou às Decisões do dia.
 **Origem:** ADR 0507, [W] 2026-12-22 (*"Pode seguir"*).
 **Pronto quando:** `/forja` redireciona conforme o que a pessoa abre e segue fechada (403) para quem não tem `jana.mcp.usage.all`.
 
-## UC-FORJA-21 — As telas da equipe têm o topo de Chamados
+## UC-FORJA-21 — As telas da equipe têm o topo de Equipe, e as técnicas o de Manutenção
 Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`; a lista por pessoa em `ForjaSidebarEntradaContratoTest`, UC-FORJA-03.)
-Toda tela sob `/forja/*` e `/team-mcp/*` mostra o título Chamados e as mesmas abas, com a sua acesa. O número do que espera decisão aparece em `Aprovar` em qualquer tela, e zero não aparece. A Entrada tem duas telas (dos clientes e da equipe) e o Técnico tem quatro (Saúde, MCP, Equipe, Sessões), com troca dentro da aba.
-**Pronto quando:** cada tela acende a aba certa, e quem não lê os chamados de clientes não recebe o atalho para eles.
+Tela de trabalho mostra o título Equipe e as abas Lista, Quadro, Planejamento e Entregas, com a sua acesa; trocar de aba leva o filtro. O que espera decisão aparece no botão `Aprovar (n)`, e zero não aparece. Saúde, MCP, integrador, acesso ao MCP e sessões mostram o próprio nome e as abas de Manutenção.
+**Pronto quando:** cada tela acende a aba certa, e tela técnica não mostra as abas da Equipe.
 
 ## Dívida SALDADA — o Pest das rotas estava quebrado E mudo (resolvido em #4887)
 

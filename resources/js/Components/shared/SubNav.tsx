@@ -209,6 +209,8 @@ function Segmented({ items, value, onChange, ariaLabel, className }: Omit<SubNav
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
 function resolveActive(item: SubNavItem, value: string | undefined, currentUrl: string): boolean {
+  // A tela disse qual é a ativa: vale mais que o endereço (duas abas podem ter o mesmo caminho, com filtro).
+  if (item.href && value !== undefined && item.value !== undefined) return item.value === value;
   if (item.href) {
     const clean = currentUrl.split('?')[0].split('#')[0];
     return clean === item.href || clean.startsWith(item.href + '/');
