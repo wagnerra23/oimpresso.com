@@ -4,7 +4,7 @@ irmaos: Home.charter.md (lei) · Home.tsx (código) · Modules/Cms/Tests/Feature
 tecnica: Caso de uso = o que o visitante sem conta precisa receber + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a primeira impressão do produto; abrir sem login e trazer o conteúdo do CMS é o contrato, e o shell não pode esperar as seções
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Site/Home (`/`)

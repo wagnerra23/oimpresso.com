@@ -93,7 +93,7 @@ function tiersFromPackages(packages: PackageRow[]): Tier[] {
       features.push(pkg.product_count === 1 ? '1 produto' : `Até ${pkg.product_count} produtos`);
     }
     return {
-      name: /gr[aá]tis|gratuit|trial|sem fidelidade|14 dias/i.test(pkg.name) ? 'Plano sob consulta' : pkg.name,
+      name: /gr[aá]tis|gratuit|trial|sem fidelidade|14\s*dias/i.test(pkg.name) ? 'Plano sob consulta' : pkg.name,
       tagline: '',
       price: period ? price : 'Sob consulta',
       priceSuffix: price === 'Sob consulta' || !period ? '' : `/${period}`,
