@@ -43,7 +43,7 @@ class CmsServiceProvider extends ServiceProvider
         });
 
         // D9 Observability — schedule health-check diário (Wave 16 governance v3).
-        // Roda 03:30 BRT (após cron geral). Só ambiente live evita poluir logs dev.
+        // Roda 03:30 BRT (após cron geral). Só no ambiente live.
         $this->registerScheduleCommands();
     }
 
@@ -51,18 +51,14 @@ class CmsServiceProvider extends ServiceProvider
      * Registra schedule de commands do módulo Cms.
      *
      * Pattern canônico nWidart (ver CrmServiceProvider::registerScheduleCommands).
-     * Schedule só ativa em `live` pra não disparar em dev/test.
+     * Só roda em `live`, o APP_ENV de produção (mesmo valor dos demais módulos).
      */
     public function registerScheduleCommands(): void
     {
-        if (config('app.env') !== 'live') {
-            return;
-        }
-
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('cms:health --notify')
                 ->dailyAt('03:30')
+                ->environments(['live'])
                 ->withoutOverlapping()
                 ->onOneServer();
         });

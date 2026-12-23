@@ -231,6 +231,8 @@ Modules/Jana/Tests/Feature/Mcp/LgpdEsquecerTitularEmpresaTest.php
 # PR-7c — guard do fix de auth-manager resolver no McpAuthMiddleware (ADR 0283/0081).
 # Source-ratchet (sem DB) → sqlite-safe.
 Modules/Jana/Tests/Feature/Mcp/McpAuthUserResolverTest.php
+# US-COPI-155 — arquivo .dxt do Claude Desktop (equipe e cliente usam o mesmo). Sem banco.
+Modules/Jana/Tests/Feature/Mcp/PacoteClaudeDesktopTest.php
 Modules/Forja/Tests/Feature/LeaseBriefSectionServiceTest.php
 # Linha de saúde dos planos no brief (ADR 0294 Onda 1) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/PlanHealthBriefLineServiceTest.php
