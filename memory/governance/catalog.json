@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1464,
-    "edges": 1991,
+    "nodes": 1466,
+    "edges": 1993,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 184,
-      "component": 898,
+      "component": 900,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 907,
+      "hasComponent": 909,
       "dependsOn": 257,
       "delegatesTo": 203,
       "migratesTo": 1,
@@ -8386,7 +8386,14 @@
       "type": "component",
       "module": "VozDoCliente",
       "name": "DataController",
-      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
+      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com Chamados e as abas da Equipe)"
+    },
+    {
+      "id": "component:VozDoCliente/DecisaoController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "DecisaoController",
+      "desc": "o que espera o dono, lido pelo canal Chamados da Jana (superadmin)"
     },
     {
       "id": "component:VozDoCliente/Entities/Sinal",
@@ -8415,6 +8422,13 @@
       "module": "VozDoCliente",
       "name": "Listeners/AcompanharTarefaDoChamado",
       "desc": "ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
+    },
+    {
+      "id": "component:VozDoCliente/MeusChamadosController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "MeusChamadosController",
+      "desc": "o que a própria pessoa relatou: ler, responder, dizer que não resolveu e ver a foto"
     },
     {
       "id": "component:VozDoCliente/Services/AbrirChamado",
@@ -9493,7 +9507,7 @@
       "id": "module:VozDoCliente",
       "type": "module",
       "module": "VozDoCliente",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica os itens Chamados e Equipe do menu, aceita o chamado (que vira o trabalho CHAM de mesmo número), pergunta, responde a quem relatou, fecha com motivo, reabre e acompanha o trabalho (ADR 0508). O roteamento por módulo não está ligado.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -23473,6 +23487,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/DecisaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Entities/Sinal",
       "type": "hasComponent",
       "source": "contains"
@@ -23492,6 +23512,12 @@
     {
       "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/MeusChamadosController",
       "type": "hasComponent",
       "source": "contains"
     },
