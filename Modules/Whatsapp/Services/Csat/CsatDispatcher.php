@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Csat;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Scopes\ScopeByBusiness;
@@ -98,6 +99,10 @@ class CsatDispatcher
                 'channel_id' => $channel->id,
                 'channel_type' => $channel->type,
             ]);
+            return null;
+        }
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite((string) $conv->customer_external_id, 'whatsapp.csat', (int) $conv->business_id)) {
             return null;
         }
 

@@ -9,6 +9,7 @@ use App\Notifications\RecurringInvoiceNotification;
 use App\Notifications\SupplierNotification;
 use App\NotificationTemplate;
 use App\Restaurant\Booking;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\System;
 use Config;
 use Notification;
@@ -53,7 +54,8 @@ class NotificationUtil extends Util
                 $data['whatsapp_text'] = $tag_replaced_data['whatsapp_text'];
 
                 //Auto send email
-                if (! empty($notification_template->auto_send) && ! empty($contact->email)) {
+                if (! empty($notification_template->auto_send) && ! empty($contact->email)
+                    && app(TravaDeEnvioAoCliente::class)->permite((string) $contact->email, 'nucleo.modelo_automatico', (int) $business_id)) {
                     $data['subject'] = $tag_replaced_data['subject'];
                     $data['to_email'] = $contact->email;
 
@@ -77,7 +79,8 @@ class NotificationUtil extends Util
                 //Auto send sms
                 if (! empty($notification_template->auto_send_sms)) {
                     $data['mobile_number'] = $contact->mobile;
-                    if (! empty($contact->mobile)) {
+                    if (! empty($contact->mobile)
+                        && app(TravaDeEnvioAoCliente::class)->permite((string) $contact->mobile, 'nucleo.modelo_automatico', (int) $business_id)) {
                         try {
                             $this->sendSms($data);
 
