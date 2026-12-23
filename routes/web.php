@@ -1323,8 +1323,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
-    Route::get('backup/{id}/delete', [BackUpController::class, 'delete'])->name('delete_backup');
-    Route::resource('backup', BackUpController::class)->only('index', 'create', 'store');
+    Route::delete('backup/{file_name}', [BackUpController::class, 'delete'])->name('backup.destroy');
+    Route::resource('backup', BackUpController::class)->only('index', 'store');
 
     Route::get('selling-price-group/activate-deactivate/{id}', [SellingPriceGroupController::class, 'activateDeactivate']);
     Route::get('update-product-price', [SellingPriceGroupController::class, 'updateProductPrice'])->name('update-product-price');
