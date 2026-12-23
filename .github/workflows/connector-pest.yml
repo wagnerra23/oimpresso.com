@@ -58,6 +58,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Connector · MySQL)
     runs-on: ubuntu-latest
 
@@ -184,6 +186,7 @@ jobs:
             Modules/Connector/Tests/Feature/ObservabilityTest.php \
             Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php \
             Modules/Connector/Tests/Feature/SmokeApiRoutesTest.php \
+            Modules/Connector/Tests/Feature/UserRegistrationPapelTenantTest.php \
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
             Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
             Modules/Connector/Tests/Feature/Wave28PolishTest.php \

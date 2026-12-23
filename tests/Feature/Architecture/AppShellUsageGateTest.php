@@ -137,3 +137,62 @@ it('toda tela Inertia renderiza dentro do AppShellV2 (exceto allowlist pública/
         implode("\n  - ", $violations)
     ));
 });
+
+/**
+ * Telas que ainda montam o shell dentro do próprio JSX (o menu é refeito a cada troca de página).
+ * Só ENCOLHE: ao passar a tela para `Page.layout`, tire-a daqui. Termina em `/` = pasta inteira.
+ */
+const APPSHELL_LAYOUT_PENDENTES = [
+    // Migradas em PRs irmãos (#13277 e o lote de Vendas e Oficina); saem na última leva.
+    'Fiscal/', 'OficinaAuto/', 'Repair/', 'SellReturn/', 'Sells/', 'SalesOrder/', 'PurchaseReturn/', 'ImportSales/', 'Discount/',
+    // Título ou trilha depende do dado aberto.
+    'Associacoes/Paciente', 'Associacoes/Painel', 'Documentacao/Busca', 'Documentacao/Doc', 'Forja/Aprovacoes/Index',
+    'Forja/Motor/Conferencia', 'Jana/Chat', 'Jana/TelaUnica', 'Nfse/Show', 'Spreadsheet/Editor',
+    // Em mudança nos PRs de Chamados (#12979, #12987, #12994, #13233).
+    'Forja/Roadmap/Gantt', 'Forja/Trabalho/Index', 'VozDoCliente/Caixa',
+    // Rota piloto em remoção (#13198).
+    'Ponto/Welcome',
+];
+
+/** O shell aparece antes de `Tela.layout = ...`, ou seja, dentro do JSX da tela? Comentário não conta. */
+function montaShellNoJsx(string $tsx): bool
+{
+    $codigo = preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $tsx) ?? $tsx;
+    $antesDoLayout = preg_split('/^\s*\(?\w+(?: as [^)]*\))?\.layout\s*=/m', $codigo, 2)[0] ?? $codigo;
+
+    return preg_match('/<AppShellV2\b/', $antesDoLayout) === 1;
+}
+
+it('UC-SHELL-13 · tela declara o shell em Page.layout, não dentro do JSX', function () {
+    // A sonda distingue os dois lados antes de julgar o repositório.
+    expect(montaShellNoJsx("return (\n <AppShellV2>x</AppShellV2>\n);"))->toBeTrue()
+        ->and(montaShellNoJsx("// <AppShellV2>\nX.layout = (p) => <AppShellV2>{p}</AppShellV2>;"))->toBeFalse();
+
+    $lidas = 0;
+    $violacoes = [];
+    $raizes = [appShellRepoRoot().'/resources/js/Pages', ...glob(appShellRepoRoot().'/Modules/*/Resources/js/Pages')];
+
+    foreach ($raizes as $raiz) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS)) as $arquivo) {
+            if ($arquivo->getExtension() !== 'tsx') {
+                continue;
+            }
+            $lidas++;
+            if (! montaShellNoJsx((string) file_get_contents($arquivo->getPathname()))) {
+                continue;
+            }
+            $tela = str_replace('\\', '/', substr($arquivo->getPathname(), strlen($raiz) + 1, -4));
+            $pendente = array_filter(
+                APPSHELL_LAYOUT_PENDENTES,
+                fn (string $p) => $tela === $p || (str_ends_with($p, '/') && str_starts_with($tela, $p)),
+            );
+            if ($pendente === []) {
+                $violacoes[] = $tela;
+            }
+        }
+    }
+
+    expect($lidas)->toBeGreaterThan(500);
+    sort($violacoes);
+    expect($violacoes)->toBe([], 'Use `Tela.layout = (page) => <AppShellV2>{page}</AppShellV2>`: '.implode(', ', $violacoes));
+});

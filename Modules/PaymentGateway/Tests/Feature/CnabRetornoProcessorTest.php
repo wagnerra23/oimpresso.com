@@ -15,6 +15,7 @@ use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 
 uses(Tests\TestCase::class, Illuminate\Foundation\Testing\DatabaseTransactions::class);
 
@@ -499,4 +500,98 @@ it('2.2 o mesmo arquivo de liquidação processado duas vezes gera um único Cob
     Event::assertDispatched(CobrancaPaga::class, fn (CobrancaPaga $e) => $e->cobrancaId === (int) $cobranca->id && $e->businessId === 98);
     // A cobrança do tenant 1 (beforeEach), com o mesmo nosso número, segue intocada.
     expect($this->cobranca->fresh()->status)->toBe('emitida');
+});
+
+// ─── Auditoria PG 4.3 — prévia antes→depois, tenant 98 ───
+
+/** Grava um arquivo com um detalhe por ocorrência (mesmo nosso número) e devolve o caminho. */
+function arquivoCnab98(PaymentGatewayCredential $cred, array $ocorrencias, string $nome): string
+{
+    $linhas = array_map(fn (string $o) => explode("\n", fakeCnabRetorno($o)), $ocorrencias);
+    $path = 'cnab-retornos/biz-98/cred-' . $cred->id . '/' . $nome;
+    Storage::disk('local')->put($path, implode("\n", [
+        $linhas[0][0],
+        ...array_map(fn (array $l) => $l[1], $linhas),
+        $linhas[0][2],
+    ]));
+
+    return $path;
+}
+
+it('UC-PGCNAB-11 · a prévia mostra antes→depois e valores sem gravar nem disparar nada', function () {
+    [$cred, $cobranca] = cnabTenant98(['payer_name' => 'Pagador Ficticio']);
+    $path = arquivoCnab98($cred, ['06'], 'previa.ret');
+    $antes = DB::table('cobrancas')->orderBy('id')->get()->toJson();
+
+    $previa = (new CnabRetornoLeitura())->previa($cred, $path);
+
+    // Conferido à mão no fixture: posições 153-165 = 0000000010000 → 10000 centavos; a cobrança tem 4321.
+    expect(substr(explode("\n", fakeCnabRetorno('06'))[1], 152, 13))->toBe('0000000010000');
+    expect($previa['erro_leitura'])->toBeNull();
+    expect($previa['linhas_total'])->toBe(1);
+    expect($previa['linhas'][0])->toMatchArray([
+        'cobranca_id' => $cobranca->id, 'pagador' => 'Pagador Ficticio', 'acao' => 'paga',
+        'status_antes' => 'emitida', 'status_depois' => 'paga',
+        'valor_cobranca_centavos' => 4321, 'valor_arquivo_centavos' => 10000, 'valor_divergente' => true,
+    ]);
+    expect($previa['totais'])->toMatchArray([
+        'paga' => 1, 'valor_divergente' => 1, 'valor_cobranca_centavos' => 4321, 'valor_arquivo_centavos' => 10000,
+    ]);
+
+    expect(DB::table('cobrancas')->orderBy('id')->get()->toJson())->toBe($antes);
+    expect(DB::table('gateway_webhook_events')->count())->toBe(0);
+    Event::assertNothingDispatched();
+});
+
+it('UC-PGCNAB-11 · a prévia diz o mesmo que o processador grava', function (array $ocorrencias, array $attrs, string $acaoFinal) {
+    [$cred, $cobranca] = cnabTenant98($attrs);
+    $path = arquivoCnab98($cred, $ocorrencias, 'par.ret');
+
+    $previa = (new CnabRetornoLeitura())->previa($cred, $path);
+    (new CnabRetornoProcessor(credentialId: $cred->id, arquivoRetornoPath: $path))->handle();
+
+    $depois = $cobranca->fresh();
+    $ultima = $previa['linhas'][count($ocorrencias) - 1];
+    expect($ultima['acao'])->toBe($acaoFinal);
+    expect($depois->status)->toBe($ultima['status_depois']);
+    Event::assertDispatchedTimes(CobrancaPaga::class, $previa['totais']['paga']);
+    Event::assertDispatchedTimes(CobrancaCancelada::class, $previa['totais']['cancelada']);
+    Event::assertDispatchedTimes(CobrancaVencida::class, $previa['totais']['vencida']);
+    if ($previa['totais']['paga'] > 0) {
+        expect((int) $depois->valor_pago_centavos)->toBe($previa['totais']['valor_arquivo_centavos']);
+    }
+})->with([
+    'liquidação'                      => [['06'], [], 'paga'],
+    'liquidação repetida no arquivo'  => [['06', '06'], [], 'sem_mudanca'],
+    'entrada depois da liquidação'    => [['06', '02'], [], 'sem_mudanca'],
+    'liquidação de cobrança já paga'  => [['06'], ['status' => 'paga', 'valor_pago_centavos' => 4321], 'sem_mudanca'],
+    'baixa sem pagamento'             => [['09'], [], 'cancelada'],
+    'entrada com vencimento passado'  => [['02'], [], 'registrada'],
+]);
+
+it('[T0] UC-PGCNAB-11 · a prévia não enxerga cobrança de outra empresa', function () {
+    // O nosso número existe na 98 e na empresa do beforeEach; a credencial 99 não tem cobrança com ele.
+    cnabTenant98();
+    $cred99 = PaymentGatewayCredential::query()->withoutGlobalScopes()->create([
+        'business_id' => 99, 'gateway_key' => 'bradesco_cnab', 'ambiente' => 'production', 'ativo' => true,
+        'nome_display' => 'Bradesco CNAB 99', 'config_json' => ['agencia' => '1', 'conta' => '2', 'carteira' => '09'],
+    ]);
+
+    $previa = (new CnabRetornoLeitura())->previa($cred99, arquivoCnab98($cred99, ['06'], 'alheio.ret'));
+
+    expect($previa['totais']['sem_match'])->toBe(1);
+    expect($previa['totais']['paga'])->toBe(0);
+    expect($previa['linhas'][0]['cobranca_id'])->toBeNull();
+});
+
+it('UC-PGCNAB-11 · arquivo ausente ou ilegível vira erro de leitura na prévia', function () {
+    [$cred] = cnabTenant98();
+    Storage::disk('local')->put('cnab-retornos/biz-98/lixo.ret', "conteudo inerte\n");
+    $leitura = new CnabRetornoLeitura();
+
+    foreach (['cnab-retornos/biz-98/nao-existe.ret', 'cnab-retornos/biz-98/lixo.ret'] as $path) {
+        $previa = $leitura->previa($cred, $path);
+        expect($previa['erro_leitura'])->not->toBeNull();
+        expect($previa['linhas'])->toBe([]);
+    }
 });

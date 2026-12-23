@@ -132,7 +132,7 @@ function ConfiguracaoIndex({ config, segredos, demonstracao, opcoes }: Props) {
     woocommerce_consumer_key: '', woocommerce_consumer_secret: '',
     woocommerce_wh_oc_secret: '', woocommerce_wh_ou_secret: '', woocommerce_wh_od_secret: '', woocommerce_wh_or_secret: '',
   } satisfies Record<Segredo, string>;
-  const { data, setData, post, processing, transform, reset } = useForm({
+  const { data, setData, post, processing, transform, reset, errors } = useForm({
     ...config,
     location_id: config.location_id === null || config.location_id === '' ? (opcoes.locais[0]?.id ?? '') : String(config.location_id),
     default_selling_price_group: String(config.default_selling_price_group ?? ''),
@@ -198,6 +198,14 @@ function ConfiguracaoIndex({ config, segredos, demonstracao, opcoes }: Props) {
 
       <form id="woocommerce-configuracao" onSubmit={salvar}>
         <Stack gap={4} className="px-6 pt-4">
+          {Object.keys(errors).length > 0 && (
+            <Alert variant="destructive" data-contract="erros-validacao" role="alert">
+              <AlertTitle>A configuração não foi salva</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc pl-4">{Object.values(errors).map((m) => <li key={m}>{m}</li>)}</ul>
+              </AlertDescription>
+            </Alert>
+          )}
           {demonstracao && (
             <Alert><AlertTitle>Ambiente de demonstração</AlertTitle><AlertDescription>A configuração da loja não é salva aqui.</AlertDescription></Alert>
           )}

@@ -1028,18 +1028,6 @@ parameters:
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
 
 		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPage\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPageLegacy\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
 			message: '#^Offset ''is_enabled'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -17506,12 +17494,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkEdit\(\) should return Illuminate\\Http\\Response but returns Inertia\\Response\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/ProductController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkUpdate\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/ProductController.php
