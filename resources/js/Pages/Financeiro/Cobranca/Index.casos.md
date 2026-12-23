@@ -162,7 +162,7 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **UC-COBJ-03** · O aviso chega antes de o banco confirmar (ou é forjado): a consulta diz "em aberto", nada é baixado e o aviso fica marcado `banco_diz_emitida`.
 - **UC-COBJ-04** · Banco fora do ar (503) na conferência: a cobrança e o título não mudam e o aviso fica pendente; quando o banco volta, a nova tentativa da fila dá a baixa.
 - **UC-COBJ-05** · Gerar o boleto duas vezes (duplo clique): volta o mesmo boleto e o banco recebe **uma** emissão.
-- **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; um aviso depois disso não baixa nada.
+- **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; se o cliente pagar mesmo assim, o aviso não baixa o título e vira pendência (UC-COB-22).
 **Não prova:** o certificado mTLS de produção nem a resposta real de cada banco — isso só a primeira chamada com a credencial cadastrada confirma.
 
 ## UC-COB-20 · Depois das 21h, a cobrança nova vence 7 dias depois de hoje `[V0]` `[must]`
