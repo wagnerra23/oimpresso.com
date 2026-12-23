@@ -1094,12 +1094,6 @@ parameters:
 			path: Modules/Cms/Config/config.php
 
 		-
-			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Cms/Repositories/CmsPageRepository.php
-
-		-
 			message: '#^Array has 2 duplicate keys with value ''contact_no_help_text'' \(''contact_no_help_text'', ''contact_no_help_text''\)\.$#'
 			identifier: array.duplicateKey
 			count: 1
@@ -1110,12 +1104,6 @@ parameters:
 			identifier: array.duplicateKey
 			count: 1
 			path: Modules/Cms/Resources/lang/en/lang.php
-
-		-
-			message: '#^Parameter \#1 \$request of method App\\Utils\\Util\:\:uploadFile\(\) expects App\\Utils\\obj, Illuminate\\Http\\Request given\.$#'
-			identifier: argument.type
-			count: 2
-			path: Modules/Cms/Services/CmsPageService.php
 
 		-
 			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
