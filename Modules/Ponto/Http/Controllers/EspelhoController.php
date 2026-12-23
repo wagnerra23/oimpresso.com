@@ -233,6 +233,9 @@ class EspelhoController extends Controller
             ->whereYear('momento', $ano)
             ->whereMonth('momento', $mesNum)
             ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
+            // A batida anulada também sai — mesma escolha do `ApuracaoService` e do
+            // `PresencaDoDiaService` (UC-ESPSH-03).
+            ->whereNotIn('id', Marcacao::idsAnuladas($businessId))
             ->orderBy('momento')
             ->get();
 
