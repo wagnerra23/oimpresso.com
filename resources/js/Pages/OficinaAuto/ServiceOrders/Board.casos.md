@@ -5,7 +5,7 @@ irmaos: Board.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 related_us: [US-OFICINA-004, US-AUTO-005]
 related_cu: [CU-OFI-14, CU-OFI-07]
 ---
@@ -13,6 +13,10 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 # Casos de Uso & Aceite — Quadro de OS da Oficina
 
 > **Reescrita 2026-12-22 (Pátio, forma aprovada).** UC-01 a 04 mudaram junto com a tela e o UC-12 é novo.
+
+> **Revalidação 2026-12-23 (`last_run`).** O merge da tela Ordens de serviço (PR #13282) tirou do Pátio a
+> visão Lista, que virou aba própria, e trocou o texto da busca vazia. Lido o diff do `Board.tsx`: etapas,
+> arraste, conferência, busca e gaveta não mudaram. Vitest `tests/js/oficina-*`: 50 passaram.
 
 > **Revalidação 2026-11-06 (barra de abas do módulo, `last_run`).** A tela ganhou a barra de abas do
 > módulo no topo (`ModuleTabs`, a mesma lista do sidebar — pedido [W] 2026-11-06, PR #10561). Nada do
