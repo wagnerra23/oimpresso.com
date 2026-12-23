@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Services;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Modules\VozDoCliente\Entities\Sinal;
 
@@ -47,27 +48,38 @@ final class AbrirChamado
             throw new InvalidArgumentException("Tipo de chamado desconhecido: {$tipo}");
         }
 
+        $hash = Sinal::hashDe($businessId, $texto);
+
         // SUPERADMIN: o contrato recebe o business explícito e pode rodar fora da sessão da empresa
         // dona do chamado (fila, atendente da WR2); o filtro por business_id é feito aqui, à mão.
-        $chamado = Sinal::withoutGlobalScope('business_id')->firstOrNew([
+        $existente = $this->existente($businessId, $hash);
+        if ($existente !== null) {
+            return $existente;
+        }
+
+        // `forceFill`: `tipo` e `tela` não estão no `$fillable` de Sinal (dívida grandfathered do
+        // MultiTenantScopeArchitectureTest). O business vem do argumento, explícito.
+        $chamado = (new Sinal())->forceFill([
             'business_id' => $businessId,
-            'hash_origem' => Sinal::hashDe($businessId, $texto),
+            'hash_origem' => $hash,
+            'user_id'    => $dados['user_id'] ?? null,
+            'autor_nome' => $dados['autor_nome'] ?? null,
+            'canal'      => $canal,
+            'tipo'       => $tipo,
+            'texto'      => $texto,
+            'severidade' => $dados['severidade'] ?? null,
+            'url_vista'  => self::soCaminho($dados['url_vista'] ?? null),
+            'tela'       => $dados['tela'] ?? null,
+            'status'     => Sinal::STATUS_PENDENTE,
         ]);
 
-        if (! $chamado->exists) {
-            // `forceFill`: `tipo` e `tela` não estão no `$fillable` de Sinal (dívida grandfathered do
-            // MultiTenantScopeArchitectureTest). O business vem do argumento, explícito.
-            $chamado->forceFill([
-                'user_id'    => $dados['user_id'] ?? null,
-                'autor_nome' => $dados['autor_nome'] ?? null,
-                'canal'      => $canal,
-                'tipo'       => $tipo,
-                'texto'      => $texto,
-                'severidade' => $dados['severidade'] ?? null,
-                'url_vista'  => self::soCaminho($dados['url_vista'] ?? null),
-                'tela'       => $dados['tela'] ?? null,
-                'status'     => Sinal::STATUS_PENDENTE,
-            ])->save();
+        try {
+            $chamado->save();
+        } catch (UniqueConstraintViolationException $e) {
+            // Dois envios do mesmo texto ao mesmo tempo: o outro gravou entre a consulta acima e
+            // este INSERT, e o índice `voz_sinais_biz_hash_uq` recusou o segundo. É o mesmo
+            // chamado — devolve o que já existe, da MESMA empresa, em vez de erro 500.
+            return $this->existente($businessId, $hash) ?? throw $e;
         }
 
         return $chamado;
@@ -91,5 +103,15 @@ final class AbrirChamado
         }
 
         return mb_substr($caminho, 0, 500);
+    }
+
+    /** O chamado deste business com este texto, se já existe. Filtro de business à mão (ver acima). */
+    private function existente(int $businessId, string $hash): ?Sinal
+    {
+        // SUPERADMIN: contrato com business explícito, fora da sessão; filtra por business_id aqui.
+        return Sinal::withoutGlobalScope('business_id')
+            ->where('business_id', $businessId)
+            ->where('hash_origem', $hash)
+            ->first();
     }
 }

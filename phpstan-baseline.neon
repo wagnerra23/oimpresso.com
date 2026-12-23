@@ -866,12 +866,6 @@ parameters:
 			path: Modules/Forja/Mcp/Tools/BriefFetchTool.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 4
-			path: Modules/Cms/Config/retention.php
-
-		-
 			message: '#^Call to function method_exists\(\) with \$this\(Modules\\Cms\\Entities\\CmsPage\) and ''arquivos'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -6612,7 +6606,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 13
+			count: 14
 			path: Modules/KB/Config/config.php
 
 		-
@@ -10899,18 +10893,6 @@ parameters:
 
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.spreadsheet.php
-
-		-
 			message: '#^PHPDoc type array of property Modules\\Spreadsheet\\Entities\\Spreadsheet\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
 			identifier: property.phpDocType
 			count: 1
@@ -14513,12 +14495,6 @@ parameters:
 		-
 			message: '#^Caught class App\\Http\\Controllers\\Exception not found\.$#'
 			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/BackUpController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\BackUpController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/BackUpController.php
 

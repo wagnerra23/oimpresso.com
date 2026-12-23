@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -207,4 +207,18 @@ test('UC-VOZ-18 Chamados fica em PLATAFORMA para o superadmin e em SISTEMA para 
     expect($menu->firstWhere('label', 'Chamados')['group'] ?? null)->toBe('sistema');
     // [T0] só a empresa dele: o pendente da outra não entra na conta.
     expect($menu->firstWhere('label', 'Chamados')['pendentes'] ?? null)->toBe(1);
+});
+
+test('UC-VOZ-19 o topo diz há quanto tempo o pendente mais antigo espera, e só pendente conta como gravidade alta', function () {
+    vozEntrar($this, ['vozdocliente.triar']);
+    vozCenario($this->business->id);
+    vozSinal($this->business->id, 'fechado grave e antigo', 'closed', 90, 'Fulano', 4);
+
+    $r = vozAbrir($this)->assertOk();
+    expect($r->json('props.contagem.alta'))->toBe(1);
+    expect(now()->diffInHours($r->json('props.mais_antigo'), true))->toEqualWithDelta(30, 0.1);
+    expect(vozLista($this)->json('props.sinais.data.0.canal'))->toBe('sistema');
+
+    DB::table('voz_sinais')->where('business_id', $this->business->id)->update(['status' => 'closed']);
+    expect(vozAbrir($this)->assertOk()->json('props.mais_antigo'))->toBeNull();
 });

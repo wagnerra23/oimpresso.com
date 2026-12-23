@@ -90,6 +90,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
                 'teto'          => $teto,
                 'regra'         => 'R$ = Σ (mínimo − saldo) × preço de venda, limitado ao menor entre o teto e 25% do faturamento de 30 dias',
             ],
+            semControle: true,
         );
 
         return [$c];

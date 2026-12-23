@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 17 |
 | Telas (.tsx) | 1 |
 | Telas com `casos.md` | 1 |
-| UC declarados | 15 |
-| UC com teste que os cita | 15 |
+| UC declarados | 18 |
+| UC com teste que os cita | 18 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -75,7 +75,6 @@ authority: generated
 | US-COM-017 | `cancelled` | ~~PiiRedactor no Drawer de compra~~ → RETIRADA (2026-07-03) |
 | US-COM-018 | `todo` | Autosave rascunho de compra (`localStorage` `{biz}.{user}` debounced) |
 | US-COM-019 | `wontfix` | ~~Eager-load `->with(['contact','location'])` em `listarCompras().paginate()`~~  |
-| US-COM-020 | `todo` | A11y do drawer (`role=dialog` + focus-trap + `aria-label` + `Esc`) |
 | US-COM-021 | `cancelled` | ~~Investigar flakiness das baselines dark/empty do VRT e reabilitar no gate L2~~ |
 | US-COM-022 | `todo` | Lane required de Compras vira árvore-menos-quarentena (vermelha no main há 5 run |
 | US-COM-023 | `todo` | Teste de 7 dias do cockpit Compras na ROTA LIVRE (biz=4) |
@@ -101,7 +100,10 @@ authority: generated
 | UC-CMP-12 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-13 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-14 | Index | 🧪 aguarda veredito da lane |
+| UC-CMP-15 | Index | 🧪 aguarda veredito da lane |
+| UC-CMP-16 | Index | 🧪 aguarda veredito da lane |
 | UC-DCREG-09 | Index | 🧪 aguarda veredito da lane |
+| UC-PCAGM-02 | Index | 🧪 aguarda veredito da lane |
 
 ---
 
