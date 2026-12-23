@@ -15,12 +15,14 @@
                         <ul class="nav nav--lg-side flex-column-reverse flex-lg-row-reverse list-unstyled align-items-center p-0">
                             <li class="flex-grow-1">
                                 <ul class="nav nav--lg-side flex-column-reverse flex-lg-row-reverse list-unstyled align-items-center p-0">
+                                    @if(!empty($navbar_btn['text']))
                                     <li class="hero-nav__item">
                                         <a href="{{ $navbar_btn['link'] }}" target="_blank" 
                                             class="btn btn-primary">
                                             {{$navbar_btn['text']}}
                                         </a>
                                     </li>
+                                    @endif
                                 </ul>
                             </li>
                             {{-- If already loggedin show dashboard link --}}

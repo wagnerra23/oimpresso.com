@@ -43,6 +43,7 @@ import {
   SheetTitle,
 } from '@/Components/ui/sheet';
 import { Badge } from '@/Components/ui/badge';
+import { toast } from 'sonner';
 import { Gantt } from '@svar-ui/react-gantt';
 import '@svar-ui/react-gantt/style.css';
 
@@ -470,7 +471,14 @@ function RoadmapGantt(props: Props) {
       router.patch(
         `${ROTA}/tasks/${encodeURIComponent(task.task_id)}/schedule`,
         { due_date: dueDate },
-        { preserveState: true, preserveScroll: true, only: ['tasks'] },
+        {
+          preserveState: true, preserveScroll: true, only: ['tasks'],
+          // Recusado: a barra ficou na data arrastada, então avisa e relê o prazo gravado (UC-RGT-14).
+          onError: (erros) => {
+            toast.error(erros.due_date ?? 'Não foi possível mudar o prazo.');
+            router.reload({ only: ['tasks'] });
+          },
+        },
       );
     },
     [tasks],

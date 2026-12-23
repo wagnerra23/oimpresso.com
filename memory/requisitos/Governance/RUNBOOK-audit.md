@@ -179,13 +179,9 @@ Sub-navegação: `<GovernancaSubNav active="audit" />` — a key `audit` é a de
 5. **Filtro de actor falha fechado.** Slug inválido → `1=0`. Se alguém "consertar" isso pra
    ignorar o filtro, a tela passa a mostrar tudo quando o operador pediu um recorte — pior
    que vazio.
-6. ⬜ **ABERTO — multi-tenant.** O charter §Goals afirma *"query scopada pelo `business_id`
-   do usuário autenticado"*. **Medido no código hoje**: `getRecentEntries` seleciona a coluna
-   `business_id` mas **não filtra por ela**; a rota também não aplica `can:governance.audit.view`
-   (só `auth`). Não estou chamando isso de bug — `mcp_audit_log` é tabela de governança do
-   MCP e o recorte pode ser intencional. **É decisão [W]**: ou o charter descreve a intenção
-   e o código precisa do scope, ou o charter é que precisa ser corrigido. Registrar antes de
-   qualquer mudança de comportamento (Tier 0 — ADR 0093).
+6. **Leitura de todas as empresas, de propósito.** `getRecentEntries` devolve `business_id` e não filtra
+   por ele: a tela é da plataforma (ADR 0508, decisão [W] 2026-12-22). O isolamento é de acesso — a rota
+   exige `can:governance.audit.view`, que o dono de uma empresa não herda. Não "consertar" com `where`.
 
 ---
 

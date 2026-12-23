@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: produto de outro negócio na fila, ou as chaves da loja na página, é incidente Tier 0; um número diferente do da Blade engana quem sincroniza.
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 28/10 (sincronizar e mapear impostos no painel, #10036). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Painel do WooCommerce
 
@@ -50,7 +52,7 @@ last_run: "2026-10-14"
 
 ## UC-WOOP-06 · Reiniciar categorias pela tela nova só limpa o meu negócio · `[T0]`
 - **Aceite:** Dado uma categoria minha e uma de outro negócio, as duas com id na loja · Quando chamo
-  `/woocommerce/reset-categories` como a tela nova chama (`X-Requested-With`) · Então a minha perde o id na loja · E a
+  `/woocommerce/reset-categories` como a tela nova chama (POST com CSRF e `X-Requested-With`) · Então a minha perde o id na loja · E a
   alheia mantém o dela.
 - **Status: 🧪**
 

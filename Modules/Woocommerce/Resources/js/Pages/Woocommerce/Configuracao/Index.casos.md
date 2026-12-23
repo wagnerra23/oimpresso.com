@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a consumer key/secret ou o segredo de webhook na página é vazamento de credencial da loja (Tier 0); salvar que apaga a chave sem querer derruba a sincronização.
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela ganhou o aviso com os erros de validação ao salvar. Reli os UC-WOOC-01 a 05 contra ela e nenhum muda. Sem rodar teste novo aqui: a prova é o CI. -->
 
 # Casos de Uso & Aceite — Configuração da loja WooCommerce
 

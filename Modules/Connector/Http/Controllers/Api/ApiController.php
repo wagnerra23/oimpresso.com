@@ -6,6 +6,7 @@ use App\Support\Privacy\PiiRedactor;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +45,24 @@ class ApiController extends Controller
     public function respond($data)
     {
         return response()->json($data);
+    }
+
+    /**
+     * Tier 0 (ADR 0093): id vindo do corpo só vale se o registro for da empresa do token.
+     * Vazio passa (campo opcional). Consulta a tabela direto para conferir só a posse: registro
+     * próprio já excluído continua aceito, como antes.
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     */
+    protected function exigirDaEmpresa(int $business_id, string $tabela, mixed $id, string $campo): void
+    {
+        if (empty($id)) {
+            return;
+        }
+
+        if (! is_scalar($id) || ! DB::table($tabela)->where('business_id', $business_id)->where('id', (int) $id)->exists()) {
+            throw new ModelNotFoundException("Registro não encontrado nesta empresa: {$campo}");
+        }
     }
 
     public function modelNotFoundExceptionResult($e)

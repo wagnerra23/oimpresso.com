@@ -2,7 +2,7 @@
 //
 // Chama os MESMOS endpoints JSON que a Blade `woocommerce::woocommerce.index` chama (sync-categories,
 // sync-products em páginas de 100 por offset, sync-orders, reset-categories, reset-products), com o
-// X-Requested-With que eles exigem. Nada de cálculo aqui: o que sobe para a loja é decidido pelo backend
+// X-Requested-With que eles exigem, por POST com o token CSRF. Nada de cálculo aqui: o que sobe para a loja é decidido pelo backend
 // de sempre. Reiniciar pede confirmação com a mesma caixa "sim, reiniciar" da Blade.
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -36,7 +36,13 @@ type Reinicio = 'reset-categorias' | 'reset-produtos';
 interface Resposta { success?: boolean | number; msg?: string; total_products?: number }
 
 async function chamar(url: string): Promise<Resposta> {
-  const r = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+  // POST com o token CSRF da página: as rotas de sincronizar e reiniciar não aceitam GET (lote 1.2).
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf },
+    credentials: 'same-origin',
+  });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as Resposta;
 }

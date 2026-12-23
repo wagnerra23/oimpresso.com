@@ -90,6 +90,23 @@ Output esperado:
 3. Wagner aprova ADR
 4. Fase 3 — schema baseline reconstruído
 
+## Banco com mais de uma empresa (`--codempresa`)
+
+Um banco do WR Comercial pode ter mais de uma empresa na tabela `EMPRESA`. Sem filtro, o importador
+leva todas para a empresa alvo. Os importadores de vendas, itens, contatos e financeiro aceitam
+`--codempresa N` e só trazem a empresa N do Delphi:
+
+| Tabela | Como a empresa é lida |
+|---|---|
+| `VENDA` | `CODEMPRESA` da venda |
+| `VENDA_PRODUTO` | a `CODEMPRESA` do item vem vazia: vale a da venda do item |
+| `FINANCEIRO` | `CODEMPRESA` do título (texto) |
+| `PESSOAS` | `CODEMPRESA` do cadastro, mais quem as vendas e os títulos da empresa usam pelo CPF/CNPJ |
+
+Com `--codempresa`, a `--separar-colisao` do financeiro roda num banco de várias empresas.
+`import-vendas` e `import-venda-itens` aceitam `--path-override` (caminho do `.FDB`), como os outros.
+Regra em `lib/codempresa.py`; testes em `tests/test_codempresa.py`.
+
 ## Por que aqui em `scripts/` e não em `Modules/`
 
 Decisão arquitetural: **Python script puro primeiro, Laravel module depois quando

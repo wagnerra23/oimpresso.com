@@ -125,7 +125,8 @@ it('derives supersedes edges from frontmatter metadata', function () {
     $newAdrId = kbCreateMcpDoc(1, 'adr', [
         'slug' => '0131-tiering-memoria',
         'title' => 'ADR 0131',
-        'metadata' => ['supersedes' => ['0061-conhecimento-canonico']],
+        // coluna tipada, preenchida pelo IndexarMemoryGitParaDb a partir do frontmatter
+        'supersedes' => json_encode(['0061-conhecimento-canonico']),
     ]);
 
     $jobClass = guessKbBridgeJobClass();
@@ -251,5 +252,6 @@ function guessKbBridgeJobClass(): string
             return $candidate;
         }
     }
-    test()->markTestSkipped('KbBridgeFromMcpJob ainda não criado pelo Agent A. Esperado em Modules\\KB\\Jobs\\KbBridgeFromMcpJob.');
+    // Tier 0: ausência é FALHA, não skip — renomear a classe/rota não pode virar verde (LC-13).
+    throw new \RuntimeException('KbBridgeFromMcpJob não encontrado em nenhum namespace esperado (Modules\\KB\\Jobs\\KbBridgeFromMcpJob).');
 }
