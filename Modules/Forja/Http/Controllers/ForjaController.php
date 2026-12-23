@@ -63,7 +63,7 @@ class ForjaController extends Controller
     private const TABS = [
         'triagem'   => ['label' => 'Triagem',   'subtitle' => 'Tickets propostos aguardando o analista [AN] enriquecer e sua aprovação. Entram no backlog só depois — é o F0 do protocolo, formalizado.'],
         'backlog'   => ['label' => 'Backlog',   'subtitle' => 'Issues agrupáveis por Onda / Fase / Papel / Prioridade / Módulo.'],
-        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'Fluxo do cowork loop por fase: F0 Brief → F1 Design → F1.5 Critique → F2 Screenshot → F3 Code → F3.5 A11y.'],
+        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'O que está sendo feito agora, por situação ou por etapa'],
         'changelog' => ['label' => 'Changelog', 'subtitle' => 'O que shippou — PRs, ADRs, sessões e ondas.'],
         'mcp'       => ['label' => 'MCP',       'subtitle' => 'Contrato de ferramentas, tokens e auditoria — design; o enforce real é do servidor TeamMcp.'],
         // Handoffs saiu de DENTRO da aba MCP em 2026-08-08. Handoff é dado VIVO
@@ -77,7 +77,7 @@ class ForjaController extends Controller
         // Saúde — view `saude` do protótipo (PARIDADE §11 Onda 7). Até 2026-09-02 a
         // pílula apontava pro /team-mcp/scorecard; agora tem tela própria, e o
         // Scorecard vira o destino do drill "ver →" em vez do destino da aba.
-        'saude'      => ['label' => 'Saúde',      'subtitle' => 'Semáforo do loop: chamadas e devs no MCP, movimentação das tasks, WIP por fase, aging do backlog e os checks do scorecard.'],
+        'saude'      => ['label' => 'Saúde',      'subtitle' => 'O que está certo, o que falhou e o que parou no sistema e na equipe.'],
     ];
 
     public function __construct()
@@ -87,13 +87,13 @@ class ForjaController extends Controller
     }
 
     /**
-     * GET /forja — endereço antigo. Leva à primeira aba de Chamados que a pessoa abre (ADR 0507).
+     * GET /forja — endereço antigo. Leva a Chamados quem os lê e à Equipe quem não lê (ADR 0507).
      */
     public function entrada(Request $request): RedirectResponse
     {
         $ve = $request->user()->can('superadmin') || $request->user()->can('vozdocliente.triar');
 
-        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.aprovacoes.index');
+        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.trabalho');
     }
 
     public function triagem(): Response

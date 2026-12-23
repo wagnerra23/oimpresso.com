@@ -81,7 +81,7 @@ test('UC-VOZ-01 a caixa renderiza Inertia VozDoCliente/Caixa com contagem e list
     $r = vozAbrir($this)->assertOk();
 
     expect($r->json('component'))->toBe('VozDoCliente/Caixa');
-    expect($r->json('props.contagem'))->toMatchArray(['total' => 6, 'pending' => 3, 'triaged' => 2, 'closed' => 1, 'alta' => 1]);
+    expect($r->json('props.contagem'))->toMatchArray(['pending' => 3, 'triaged' => 2, 'closed' => 1]);
     expect($r->json('deferredProps.default'))->toContain('sinais');
     expect($r->json('props'))->not->toHaveKey('sinais');
 });
@@ -95,34 +95,33 @@ test('UC-VOZ-02 a Blade saiu: ?legacy=1 também serve a Page', function () {
     expect($r->json('component'))->toBe('VozDoCliente/Caixa');
 });
 
-test('UC-VOZ-03 ?situacao=pending traz só pendentes e situação desconhecida volta todos', function () {
+test('UC-VOZ-03 cada aba traz só a situação dela, e a tela abre na Entrada', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     vozCenario($this->business->id);
 
-    $r = vozLista($this, '?situacao=pending')->assertOk();
-    expect($r->json('props.filtro'))->toBe('pending');
-    expect(collect($r->json('props.sinais.data'))->pluck('status')->unique()->values()->all())->toBe(['pending']);
-    expect($r->json('props.sinais.data'))->toHaveCount(3);
-
-    $todos = vozLista($this, '?situacao=qualquer')->assertOk();
-    expect($todos->json('props.filtro'))->toBeNull();
-    expect($todos->json('props.sinais.data'))->toHaveCount(6);
+    foreach (['' => ['pending', 3], '?situacao=qualquer' => ['pending', 3], '?situacao=triaged' => ['triaged', 2], '?situacao=closed' => ['closed', 1]] as $query => [$situacao, $quantos]) {
+        $r = vozLista($this, $query)->assertOk();
+        expect($r->json('props.filtro.situacao'))->toBe($situacao);
+        expect(collect($r->json('props.sinais.itens'))->pluck('status')->unique()->values()->all())->toBe([$situacao]);
+        expect($r->json('props.sinais.itens'))->toHaveCount($quantos);
+    }
 });
 
-test('UC-VOZ-04 pendente antes de triado antes de fechado, mais novo primeiro dentro da situação', function () {
+test('UC-VOZ-04 na Entrada quem não consegue trabalhar vem primeiro, e depois do mais novo ao mais velho', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     vozCenario($this->business->id);
+    vozSinal($this->business->id, 'urgente antigo', 'pending', 200, 'Fulano', 4);
 
-    $textos = collect(vozLista($this)->assertOk()->json('props.sinais.data'))->pluck('texto')->all();
+    $textos = collect(vozLista($this)->assertOk()->json('props.sinais.itens'))->pluck('texto')->all();
 
-    expect($textos)->toBe(['pendente novo', 'pendente meio', 'pendente velho', 'triado B', 'triado A', 'fechado']);
+    expect($textos)->toBe(['pendente novo', 'urgente antigo', 'pendente meio', 'pendente velho']);
 });
 
 test('UC-VOZ-07 relato anônimo chega com autor nulo', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     vozSinal($this->business->id, 'sem autor', 'pending', 1, null);
 
-    $item = vozLista($this)->assertOk()->json('props.sinais.data.0');
+    $item = vozLista($this)->assertOk()->json('props.sinais.itens.0');
 
     expect($item['texto'])->toBe('sem autor');
     expect($item['autor'])->toBeNull();
@@ -144,11 +143,11 @@ test('UC-VOZ-13 contagem e lista trazem só o negócio da sessão', function () 
     vozSinal($outro->id, 'relato alheio', 'pending', 1);
 
     $pagina = vozAbrir($this)->assertOk();
-    expect($pagina->json('props.contagem.total'))->toBe(1);
+    expect($pagina->json('props.contagem.pending'))->toBe(1);
     expect($pagina->json('props.todas_empresas'))->toBeFalse();
 
     $lista = vozLista($this)->assertOk();
-    expect(collect($lista->json('props.sinais.data'))->pluck('texto')->all())->toBe(['relato meu']);
+    expect(collect($lista->json('props.sinais.itens'))->pluck('texto')->all())->toBe(['relato meu']);
     expect($lista->getContent())->not->toContain('relato alheio');
 });
 
@@ -160,9 +159,9 @@ test('UC-VOZ-15 superadmin vê a caixa de todas as empresas, com o nome de cada 
 
     $pagina = vozAbrir($this)->assertOk();
     expect($pagina->json('props.todas_empresas'))->toBeTrue();
-    expect($pagina->json('props.contagem.total'))->toBeGreaterThanOrEqual(2);
+    expect($pagina->json('props.contagem.pending'))->toBeGreaterThanOrEqual(2);
 
-    $itens = collect(vozLista($this)->assertOk()->json('props.sinais.data'))->keyBy('texto');
+    $itens = collect(vozLista($this)->assertOk()->json('props.sinais.itens'))->keyBy('texto');
     expect($itens->has('relato meu'))->toBeTrue();
     expect($itens->has('relato de outra empresa'))->toBeTrue();
     expect($itens['relato meu']['empresa'])->toBe($this->business->name);
@@ -209,15 +208,14 @@ test('UC-VOZ-18 Chamados fica em PLATAFORMA para o superadmin e em SISTEMA para 
     expect($menu->firstWhere('label', 'Chamados')['pendentes'] ?? null)->toBe(1);
 });
 
-test('UC-VOZ-19 o topo diz há quanto tempo o pendente mais antigo espera, e só pendente conta como gravidade alta', function () {
+test('UC-VOZ-19 o topo diz há quanto tempo o pendente mais antigo espera', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     vozCenario($this->business->id);
     vozSinal($this->business->id, 'fechado grave e antigo', 'closed', 90, 'Fulano', 4);
 
     $r = vozAbrir($this)->assertOk();
-    expect($r->json('props.contagem.alta'))->toBe(1);
     expect(now()->diffInHours($r->json('props.mais_antigo'), true))->toEqualWithDelta(30, 0.1);
-    expect(vozLista($this)->json('props.sinais.data.0.canal'))->toBe('sistema');
+    expect(vozLista($this)->json('props.sinais.itens.0.canal'))->toBe('sistema');
 
     DB::table('voz_sinais')->where('business_id', $this->business->id)->update(['status' => 'closed']);
     expect(vozAbrir($this)->assertOk()->json('props.mais_antigo'))->toBeNull();
@@ -246,7 +244,7 @@ function vozTrabalho(string $tarefa, string $situacao, ?string $motivo = null): 
     $t->save();
 }
 
-test('UC-VOZ-21 aceitar cria o trabalho com o número do chamado: direto para o superadmin, em Aprovar para os outros', function (array $permissoes, string $situacao, bool $espera) {
+test('UC-VOZ-21 aceitar cria o trabalho com o número do chamado: direto para o superadmin, à espera da Jana para os outros', function (array $permissoes, string $situacao, bool $espera) {
     vozEntrar($this, $permissoes);
     $id = vozNovo($this);
 
@@ -261,10 +259,10 @@ test('UC-VOZ-21 aceitar cria o trabalho com o número do chamado: direto para o 
     expect($tudo)->not->toContain('o total mudou sozinho');
     expect($tudo)->not->toContain('Fulano');
 
-    $item = vozLista($this)->assertOk()->json('props.sinais.data.0');
+    $item = vozLista($this, '?situacao=triaged')->assertOk()->json('props.sinais.itens.0');
     expect($item['status'])->toBe('triaged');
     expect($item['us'])->toBe("CHAM-{$id}");
-    expect($item['espera_aprovacao'])->toBe($espera);
+    expect($item['espera_decisao'])->toBe($espera);
     expect($item['texto'])->toBe('o total mudou sozinho');
     expect($item['historico'][0]['acao'])->toBe('aceito');
 
@@ -283,7 +281,7 @@ test('UC-VOZ-22 recusado volta para a Entrada com o motivo, e aceito de novo gan
 
     vozTrabalho("CHAM-{$id}", 'cancelled', 'esperar a tela nova');
 
-    $item = vozLista($this)->json('props.sinais.data.0');
+    $item = vozLista($this)->json('props.sinais.itens.0');
     expect($item['status'])->toBe('pending');
     expect($item['us'])->toBeNull();
     expect($item['historico'][0])->toMatchArray(['acao' => 'recusado', 'motivo' => 'esperar a tela nova']);
@@ -317,32 +315,32 @@ test('UC-VOZ-23 trabalho concluído fecha o chamado, e retomado volta a andar', 
     expect(DB::table('voz_sinais')->where('id', $outro)->value('status'))->toBe('pending');
 });
 
-test('UC-VOZ-24 fechar exige motivo, só vale na Entrada, e fechado reabre', function () {
+test('UC-VOZ-24 fechar exige como terminou e a resposta, e fechado reabre', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     $id = vozNovo($this);
 
     vozAgir($this, $id, 'fechar')->assertSessionHasErrors('motivo');
-    vozAgir($this, $id, 'fechar', ['motivo' => 'qualquer'])->assertSessionHasErrors('motivo');
+    vozAgir($this, $id, 'fechar', ['motivo' => 'qualquer', 'resposta' => 'x'])->assertSessionHasErrors('motivo');
+    vozAgir($this, $id, 'fechar', ['motivo' => 'nao_vamos_fazer'])->assertSessionHasErrors('resposta');
     expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('pending');
 
-    vozAgir($this, $id, 'fechar', ['motivo' => 'duplicado'])->assertSessionHasNoErrors();
-    $item = vozLista($this)->json('props.sinais.data.0');
+    vozAgir($this, $id, 'fechar', ['motivo' => 'duvida', 'resposta' => 'O desconto fica no rodapé.'])->assertSessionHasNoErrors();
+    $item = vozLista($this, '?situacao=closed')->json('props.sinais.itens.0');
     expect($item['status'])->toBe('closed');
-    expect($item['historico'][0])->toMatchArray(['acao' => 'fechado', 'motivo' => 'Duplicado']);
+    expect($item['resposta'])->toBe('O desconto fica no rodapé.');
+    expect($item['historico'][0])->toMatchArray(['acao' => 'fechado', 'motivo' => 'Era uma dúvida']);
 
     vozAgir($this, $id, 'reabrir');
-    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('pending');
-
-    vozAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total da venda']);
-    vozAgir($this, $id, 'fechar', ['motivo' => 'resolvido']);
-    expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('triaged');
+    $linha = DB::table('voz_sinais')->where('id', $id)->first();
+    expect($linha->status)->toBe('pending');
+    expect($linha->resposta)->toBeNull();
 });
 
 test('UC-VOZ-25 ninguém age em chamado de outra empresa nem sem permissão', function () {
     $outra = $this->seededSupportClientTenant();
     $alheio = vozNovo($this, 'relato alheio', $outra->id);
     $meu = vozNovo($this, 'relato meu');
-    $acoes = ['aceitar' => ['titulo' => 'Corrigir o total'], 'fechar' => ['motivo' => 'resolvido'], 'reabrir' => []];
+    $acoes = ['aceitar' => ['titulo' => 'Corrigir o total'], 'fechar' => ['motivo' => 'resolvido', 'resposta' => 'Pronto.'], 'reabrir' => [], 'perguntar' => ['pergunta' => 'Qual pedido?']];
 
     vozEntrar($this, ['vozdocliente.triar']);
     foreach ($acoes as $acao => $dados) {

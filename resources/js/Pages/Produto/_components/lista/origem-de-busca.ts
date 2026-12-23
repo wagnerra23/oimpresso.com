@@ -16,6 +16,7 @@
 // A origem fica guardada na aba (sessionStorage), porque a lista refaz a URL a cada filtro e a
 // recarga da página perderia `de`. Sai quando o usuário volta ou dispensa o aviso.
 
+import { caminhoInterno } from '@/Lib/caminho-interno';
 import { canalValido } from '@/Lib/produto-escolhido';
 
 export interface OrigemDaBusca {
@@ -31,15 +32,7 @@ export interface OrigemDaBusca {
 
 export const CHAVE_ORIGEM = 'oi.produto.origem-da-busca';
 
-/** Caminho interno: começa com "/" e não com "//" nem "/\" (que o navegador lê como outro host). */
-export function caminhoInterno(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const v = valor.trim();
-  if (!v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\')) return null;
-  // Quebra de linha e tab no meio do caminho: o navegador as descarta e o resto pode virar outro host.
-  if ([...v].some((c) => c.charCodeAt(0) < 32)) return null;
-  return v;
-}
+export { caminhoInterno };
 
 /** Lê a origem da URL; sem ela na URL, a guardada na aba. */
 export function lerOrigem(search: string, guardada: string | null): OrigemDaBusca | null {

@@ -1,6 +1,8 @@
 <?php
 
+use Modules\VozDoCliente\Http\Controllers\DecisaoController;
 use Modules\VozDoCliente\Http\Controllers\InstallController;
+use Modules\VozDoCliente\Http\Controllers\MeusChamadosController;
 use Modules\VozDoCliente\Http\Controllers\SinalController;
 
 /*
@@ -25,8 +27,23 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 
         // O que se faz com o chamado — mesma permissão da caixa, checada no controller.
         Route::post('/{id}/aceitar', [SinalController::class, 'aceitar'])->whereNumber('id')->name('aceitar');
+        Route::post('/{id}/perguntar', [SinalController::class, 'perguntar'])->whereNumber('id')->name('perguntar');
         Route::post('/{id}/fechar', [SinalController::class, 'fechar'])->whereNumber('id')->name('fechar');
         Route::post('/{id}/reabrir', [SinalController::class, 'reabrir'])->whereNumber('id')->name('reabrir');
+
+        // O relato lido pela Equipe, da tarefa: mesma permissão da caixa. A tarefa não o copia.
+        Route::get('/tarefa/{tarefa}', [SinalController::class, 'daTarefa'])->where('tarefa', '[A-Z0-9-]+')->name('tarefa');
+
+        // Quem relatou acompanha os próprios chamados: todo usuário logado (ADR 0495), só os dele.
+        Route::get('/meus', [MeusChamadosController::class, 'index'])->name('meus');
+        Route::post('/meus/lidos', [MeusChamadosController::class, 'lidos'])->name('meus.lidos');
+        Route::post('/{id}/responder', [MeusChamadosController::class, 'responder'])->whereNumber('id')->name('responder');
+        Route::post('/{id}/voltou', [MeusChamadosController::class, 'voltou'])->whereNumber('id')->name('voltou');
+        Route::get('/{id}/foto/{foto}', [MeusChamadosController::class, 'foto'])->whereNumber('id')->whereNumber('foto')->name('foto');
+
+        // O canal Chamados da Jana: o que espera a decisão do dono da plataforma (só superadmin).
+        Route::get('/decisoes', [DecisaoController::class, 'index'])->name('decisoes');
+        Route::post('/{id}/decidir', [DecisaoController::class, 'decidir'])->whereNumber('id')->name('decidir');
     });
 
 /*

@@ -369,7 +369,7 @@ export default function Aprovacoes({
   );
 
   return (
-    <AppShellV2 title="Chamados — Aprovar" breadcrumbItems={[{ label: 'Chamados' }, { label: 'Aprovar' }]}>
+    <AppShellV2 title="Equipe — Aprovar" breadcrumbItems={[{ label: 'Equipe', href: '/forja/trabalho' }, { label: 'Aprovar' }]}>
       <ForjaHub active="aprovacoes" pendencias={naMesa} />
 
       <div className="ap-page">
