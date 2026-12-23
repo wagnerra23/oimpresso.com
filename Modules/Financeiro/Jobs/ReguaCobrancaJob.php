@@ -8,6 +8,7 @@ use App\Contact;
 use App\Contracts\Crm\AgendaDeTarefas;
 use App\Contracts\Financeiro\ClientesSemCobranca;
 use App\Contracts\Financeiro\Nulo\CobraTodosOsClientes;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -371,6 +372,10 @@ class ReguaCobrancaJob implements ShouldQueue
         $email = trim((string) $contato->email);
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['nao_enviado', 'sem_email'];
+        }
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'financeiro.regua_cobranca', $this->businessId)) {
+            return ['nao_enviado', TravaDeEnvioAoCliente::MOTIVO];
         }
 
         try {

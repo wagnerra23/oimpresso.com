@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 9 |
 | Telas com `casos.md` | 11 |
-| UC declarados | 246 |
-| UC com teste que os cita | 240 |
+| UC declarados | 247 |
+| UC com teste que os cita | 241 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -244,6 +244,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFE-94 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-95 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-96 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-97 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFSE-01 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-02 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-03 | Nfse | 🧪 aguarda veredito da lane |

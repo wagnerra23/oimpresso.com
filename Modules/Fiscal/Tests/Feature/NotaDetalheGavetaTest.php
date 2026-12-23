@@ -13,6 +13,7 @@ uses(Tests\TestCase::class);
 
 /**
  * UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta da nota (`GET /fiscal/nfe/{id}/detalhe`).
+ * UC-FNFE-97 · Cobrança da venda da nota, pelo contrato `CobrancaDasVendas`.
  *
  * Tenants fictícios 98 (o da sessão) e 99 (a vizinha), ADR 0358. Nunca biz=4 nem biz=1.
  * Nada aqui fala com a SEFAZ.
@@ -202,5 +203,53 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
         DB::table('products')->where('business_id', $biz)->where('id', $cadastro['produto'])->delete(); // variação sai em cascata
         DB::table('units')->where('business_id', $biz)->where('id', $cadastro['unidade'])->delete();
         DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->delete();
+    }
+});
+
+it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa; sem contas a receber, só "restrita"', function () {
+    ndgExigeBanco($this);
+    if (! Schema::hasTable('fin_titulos') || ! class_exists(\Modules\Financeiro\Services\CobrancaDasVendas::class)) {
+        $this->markTestSkipped('fin_titulos ausente ou Financeiro não carregado.');
+    }
+
+    $tenant = $this->seededTenant();
+    $biz = (int) $tenant->id;
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+    $uid = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    // Id de venda fictício: a cobrança é lida por `origem_id`, e o título da vizinha usa o mesmo id.
+    $venda = 948100000 + random_int(1, 99999);
+    $vence = now()->addDays(10)->startOfDay();
+
+    $titulo = fn (int $empresa, string $numero, float $total, float $aberto) => (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $empresa, 'numero' => $numero, 'tipo' => 'receber',
+        'status' => $aberto > 0 ? 'aberto' : 'quitado', 'valor_total' => $total, 'valor_aberto' => $aberto,
+        'moeda' => 'BRL', 'emissao' => now()->toDateString(), 'vencimento' => $vence->toDateString(),
+        'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $venda,
+        'created_by' => $uid ?: 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $ids = [
+        $titulo($biz, 'NDG-' . substr(uniqid(), -8), 100.00, 40.00),
+        $titulo($vizinha, 'NDGV-' . substr(uniqid(), -7), 900.00, 900.00),
+    ];
+
+    try {
+        session(['business.id' => $biz, 'user.business_id' => $biz]);
+        $nota = ndgNota($biz, 9481006, ['transaction_id' => $venda]);
+        $semVenda = ndgNota($biz, 9481007);
+
+        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'financeiro.contas_receber.view'], $tenant));
+        $cobranca = $this->getJson('/fiscal/nfe/' . $nota->id . '/detalhe')->assertOk()->json('cobranca');
+
+        // valor e aberto só do título da empresa: o da vizinha, com o mesmo id de venda, não soma
+        expect($cobranca)->toMatchArray(['situacao' => 'aberta', 'valor' => 100, 'aberto' => 40, 'vencimento' => $vence->format('d/m/Y')])
+            ->and($cobranca['titulo'])->toStartWith('NDG-')
+            ->and($cobranca['href'])->toContain('/financeiro/unificado?');
+        $this->getJson('/fiscal/nfe/' . $semVenda->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', null);
+
+        // controle: sem contas a receber, a mesma nota diz só que há cobrança
+        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+        $this->getJson('/fiscal/nfe/' . $nota->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', ['situacao' => 'restrita']);
+    } finally {
+        DB::table('fin_titulos')->whereIn('id', $ids)->delete();
     }
 });

@@ -48,6 +48,8 @@ on:
       - 'config/scribe.php'
       - 'app/Http/Middleware/Authenticate.php'
       - 'app/Providers/AuthServiceProvider.php'
+      - 'app/User.php'
+      - 'app/Auth/AppMobileOAuth.php'
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/connector-pest.yml'
       - '.github/actions/pest-mysql-setup/**'
@@ -91,6 +93,8 @@ jobs:
               - 'config/scribe.php'
               - 'app/Http/Middleware/Authenticate.php'
               - 'app/Providers/AuthServiceProvider.php'
+              - 'app/User.php'
+              - 'app/Auth/AppMobileOAuth.php'
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/connector-pest.yml'
               - '.github/actions/pest-mysql-setup/**'
@@ -175,17 +179,22 @@ jobs:
             --log-junit test-results/pest-connector-junit.xml \
             --exclude-filter 'check-update.responde.text.plain|ProcessaDadosCliente.rejeita.JSON.sem|ProcessaDadosCliente.com.HD.nao.cadastrado' \
             Modules/Connector/Tests/Feature/ApiClientsPanelTest.php \
+            Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \
             Modules/Connector/Tests/Feature/BusinessDetailsSemSegredosTest.php \
             Modules/Connector/Tests/Feature/ClientControllerBaselineTest.php \
             Modules/Connector/Tests/Feature/ConnectorOpenApiConfigContratoTest.php \
             Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php \
             Modules/Connector/Tests/Feature/CustomerJourneyTest.php \
+            Modules/Connector/Tests/Feature/EscritaFinanceiraIdsTenantTest.php \
             Modules/Connector/Tests/Feature/LicencaComputadorApiEscopoTest.php \
             Modules/Connector/Tests/Feature/LicencaComputadorSegredoDesktopTest.php \
+            Modules/Connector/Tests/Feature/LimiteDeRequisicoesTest.php \
             Modules/Connector/Tests/Feature/ObservabilityTest.php \
+            Modules/Connector/Tests/Feature/PasswordGrantUsuarioAtivoTest.php \
             Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php \
             Modules/Connector/Tests/Feature/SmokeApiRoutesTest.php \
+            Modules/Connector/Tests/Feature/UserRegistrationPapelTenantTest.php \
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
             Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
             Modules/Connector/Tests/Feature/Wave28PolishTest.php \

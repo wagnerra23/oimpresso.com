@@ -305,3 +305,20 @@ it('UC-CRREG-11 · a mensagem leva o meio de pagar da cobrança aberta do títul
         ->and($corpoDe($soPaga))->not->toContain('copia e cola');
     expect($corpoDe($deVenda))->toContain('Linha digitável do boleto: 23790.00000 LINHA-DA-VENDA');
 });
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
+it('trava ligada · a régua registra o lembrete barrado e não o manda quando a trava é desligada', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    $id = reguaTitulo($this->bizA, $this->ownerA, 5, reguaContato($this->bizA, $this->ownerA));
+
+    (new ReguaCobrancaJob($this->bizA, REGUA_HOJE))->handle(app(ReguaCobrancaConfig::class));
+
+    $l = reguaLembretes($id);
+    expect($l)->toHaveCount(1)
+        ->and($l[0]->status)->toBe('nao_enviado')
+        ->and($l[0]->motivo)->toBe('trava_de_envio');
+
+    config(['envio_cliente.trava_ligada' => false]);
+    (new ReguaCobrancaJob($this->bizA, REGUA_HOJE))->handle(app(ReguaCobrancaConfig::class));
+    Mail::assertNothingSent();
+});

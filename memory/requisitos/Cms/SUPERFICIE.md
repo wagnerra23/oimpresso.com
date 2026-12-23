@@ -156,9 +156,9 @@ module: Cms
 - [Home.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Home.casos.md)
 - [Page.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Page.casos.md)
 
-## Testes (Pest) — 27
+## Testes (Pest) — 29
 
-- 27 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
+- 29 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 39
