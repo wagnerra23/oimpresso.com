@@ -7084,7 +7084,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Listeners/LancarPagamentoDaCobrancaNaVenda",
-      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, default false)"
+      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, ligada por padrão desde 2026-12-11)"
     },
     {
       "id": "component:PaymentGateway/Models/CnabRetornoUpload",
