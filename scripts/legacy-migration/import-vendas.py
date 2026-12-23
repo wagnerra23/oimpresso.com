@@ -66,6 +66,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -201,6 +202,7 @@ def map_venda_to_transaction(
     business_id: int,
     vehicle_lookup: dict[str, int],
     contact_lookup: dict[str, int],
+    created_by: int | None = None,
 ) -> tuple[dict, dict]:
     """VENDA Delphi → linha em `transactions`.
 
@@ -262,7 +264,8 @@ def map_venda_to_transaction(
             if sem_documento else normalize_str(venda.get("OBSERVACAO"))
         ),
         "sub_type": derive_subtype(venda),
-        "created_by": 1,  # Wagner system user — sobrescrito via --created-by
+        # Usuário da empresa alvo (lib/usuario.py): o usuário 1 é da WR2.
+        "created_by": created_by,
         # NOT NULL sem default no schema UltimatePOS — fallbacks seguros:
         "essentials_duration": 0,  # decimal NOT NULL — campo HR não-usado em Sells
     }
@@ -343,7 +346,8 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente(),
+                        help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
     parser.add_argument("--confirm", action="store_true", help="Obrigatório pra --target prod")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument(
@@ -465,6 +469,12 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    try:
+                        args.created_by = usuario_da_empresa(cur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
                         "SELECT id, legacy_id FROM vehicles WHERE business_id=%s AND legacy_id IS NOT NULL",
                         (args.target_business,),
@@ -555,7 +565,7 @@ def main() -> int:
                 stats["lidos"] += 1
                 venda = dict(zip(col_names, row))
                 data, audit = map_venda_to_transaction(
-                    venda, args.target_business, vehicle_lookup, contact_lookup
+                    venda, args.target_business, vehicle_lookup, contact_lookup, args.created_by
                 )
                 audit_records.append(audit)
 

@@ -508,7 +508,8 @@ def main() -> int:
     p.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     p.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     p.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    p.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    p.add_argument("--created-by", type=int, default=int(os.environ["CREATED_BY"]) if os.environ.get("CREATED_BY", "").strip() else None,
+                   help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
     p.add_argument("--confirm", action="store_true")
     p.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = p.parse_args()
@@ -627,6 +628,14 @@ def main() -> int:
             password=args.mysql_password, database=args.mysql_database, charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor, autocommit=False,
         )
+        from lib.usuario import UsuarioForaDaEmpresa, usuario_da_empresa
+        with con.cursor() as ucur:
+            try:
+                args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+            except UsuarioForaDaEmpresa as e:
+                print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                return 2
+            print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
 
     audit = []
     try:
@@ -640,7 +649,7 @@ def main() -> int:
                     + ", ".join(sql_value(chave) if c == "legacy_id"
                                 else "'[PII]'" if c in CAMPOS_PII and data[c]
                                 else sql_value(data[c]) for c in cols)
-                    + f", {args.created_by}, NOW(), NOW());"
+                    + f", {args.created_by if args.created_by is not None else 'NULL'}, NOW(), NOW());"
                 )
                 audit.append({"chave": chave, "acao": "insert_ou_existente", "tipo": data["type"]})
                 continue

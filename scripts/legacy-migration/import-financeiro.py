@@ -70,6 +70,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -1397,6 +1398,7 @@ def map_financeiro_to_titulo(
 def map_baixa(
     fin: dict, titulo_id: int, business_id: int, conta_default: int,
     created_by: int, conta_legacy_map: dict[str, int] | None = None,
+    conta_por_codconta: dict[str, int] | None = None,
 ) -> dict | None:
     """Se DATAPAGTO != NULL, gera fin_titulo_baixas row.
 
@@ -1404,6 +1406,10 @@ def map_baixa(
     NÃO usar accounts_legacy_map.account_id aqui — aquele bridge mapeia pra
     UltimatePOS accounts.id, não pra fin_contas_bancarias.id. FK quebraria.
     Param conta_legacy_map mantido pra compat de assinatura mas ignorado.
+
+    conta_por_codconta: {CONTAS.CODIGO do Delphi → fin_contas_bancarias.id desta empresa}, montado
+    pelo legacy_id que o import-contas-bancarias grava. A baixa vai para a conta em que o Delphi a
+    lançou (caixa, banco, Mercado Pago...); sem correspondência, fica na conta_default.
     """
     datapagto = fin.get("DATAPAGTO")
     if datapagto is None:
@@ -1414,7 +1420,10 @@ def map_baixa(
     if valor == 0:
         return None
     legacy_id = legacy_id_financeiro(fin)
+    codconta = fin.get("CODCONTA")
     conta_id = conta_default  # sempre fallback safe (fin_contas_bancarias.id válido)
+    if conta_por_codconta and codconta is not None:
+        conta_id = conta_por_codconta.get(str(codconta).strip(), conta_default)
 
     return {
         "business_id": business_id,
@@ -1863,7 +1872,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente())
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument("--skip-baixas", action="store_true", help="Importa só fin_titulos (sem baixas)")
@@ -1941,7 +1950,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "baixas_na_conta_padrao": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1976,6 +1985,7 @@ def main() -> int:
         conta_legacy_map: dict[str, int] = {}
         conta_default = 1  # fallback: primeira conta bancária biz alvo
         conta_da_empresa = False  # a separação só grava baixa com conta desta empresa (Tier 0)
+        conta_por_codconta: dict[str, int] = {}  # CONTAS.CODIGO Delphi → fin_contas_bancarias.id
 
         if args.target in ("local", "prod"):
             if pymysql is None:
@@ -1989,6 +1999,12 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    try:
+                        args.created_by = usuario_da_empresa(cur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
                         "SELECT id, ref_no FROM transactions WHERE business_id=%s AND ref_no IS NOT NULL",
                         (args.target_business,),
@@ -2028,6 +2044,13 @@ def main() -> int:
                     if row:
                         conta_default = int(row["id"])
                         conta_da_empresa = True
+                    cur.execute(
+                        "SELECT id, legacy_id FROM fin_contas_bancarias WHERE business_id=%s "
+                        "AND legacy_source=%s AND legacy_id IS NOT NULL AND deleted_at IS NULL",
+                        (args.target_business, LEGACY_SOURCE),
+                    )
+                    for r in cur.fetchall():
+                        conta_por_codconta[str(r["legacy_id"]).strip()] = int(r["id"])
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -2042,6 +2065,8 @@ def main() -> int:
             print(f"[Clientes por PESSOAS.CODIGO] {len(por_pessoa)} de {len(pessoas)} pessoas ligadas a um contato")
             print(f"[Accounts legacy map] {len(conta_legacy_map)} CODCONTA Delphi → account_id mapeados")
             print(f"[Conta bancária default] id={conta_default} (fallback)")
+            print(f"[Contas do Delphi] {len(conta_por_codconta)} CONTAS.CODIGO com conta nesta empresa "
+                  "(a baixa vai para a conta em que o Delphi a lançou)")
         else:
             print("[Lookups] dry-run · vazio (origem_id e cliente_id ficarão NULL)")
 
@@ -2394,6 +2419,7 @@ def main() -> int:
                             baixa = map_baixa(
                                 fin, titulo_id, args.target_business, conta_default,
                                 args.created_by, conta_legacy_map=conta_legacy_map,
+                                conta_por_codconta=conta_por_codconta,
                             )
                             if baixa and not grava_baixa(data["status"]):
                                 baixa = None
@@ -2433,6 +2459,10 @@ def main() -> int:
                                         tuple(baixa.values()),
                                     )
                                     stats["inserts_baixas"] += 1
+                                    if baixa["conta_bancaria_id"] == conta_default and not (
+                                            conta_por_codconta.get(str(fin.get("CODCONTA") or "").strip())
+                                            == conta_default):
+                                        stats["baixas_na_conta_padrao"] += 1
                                     if len(sample_baixas) < 3:
                                         sample_baixas.append({k: str(v)[:60] for k, v in baixa.items()})
 
@@ -2510,6 +2540,7 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    print(f"    sem conta do Delphi (foram para a conta padrão): {stats['baixas_na_conta_padrao']}")
     if stats["perda_cancelada"]:
         print(f"  [AVISO] {stats['perda_cancelada']} título(s) lançado(s) como perda estão CANCELADOS no Delphi: "
               "continuam quitados pela perda (a DRE mostra a perda). Estornar a perda é decisão à parte.")

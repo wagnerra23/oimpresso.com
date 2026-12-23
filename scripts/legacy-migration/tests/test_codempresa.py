@@ -116,7 +116,7 @@ class Importadores(unittest.TestCase):
         self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at", "legacy_source", "legacy_id"])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
         self.oi.tabela("activity_log", colunas_mysql("activity_log"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))

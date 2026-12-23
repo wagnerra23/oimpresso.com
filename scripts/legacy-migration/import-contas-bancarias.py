@@ -50,6 +50,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, get_versao_banco, query  # noqa: E402
 from lib.mysql_writer import MysqlWriter  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 IMPORTER_VERSION = "0.2.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
@@ -77,8 +78,18 @@ def query_contas_delphi(
     where = []
     params: list = []
     if codempresa:
-        where.append("CODEMPRESA = ?")
-        params.append(codempresa)
+        # A conta sem empresa no Delphi é compartilhada: entra quando a empresa escolhida tem
+        # baixa nela (na Extreme, 4 contas sem empresa somam ~20 mil baixas da EXTREME DESIGN).
+        usadas = sorted({int(r["CODCONTA"]) for r in query(
+            con, "SELECT CODCONTA FROM FINANCEIRO WHERE TRIM(CODEMPRESA) = ? AND DATAPAGTO IS NOT NULL "
+                 "AND CODCONTA IS NOT NULL GROUP BY CODCONTA", (str(codempresa),))})
+        if usadas:
+            where.append("(CODEMPRESA = ? OR (CODEMPRESA IS NULL AND CODIGO IN ("
+                         + ", ".join("?" * len(usadas)) + ")))")
+            params.extend([codempresa, *usadas])
+        else:
+            where.append("CODEMPRESA = ?")
+            params.append(codempresa)
     if only_ativo:
         where.append("ATIVO = 'S'")
     if where:
@@ -261,7 +272,8 @@ def map_conta_to_oimpresso(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True, help="Alias do banco no registry (ex: ServidorWR2)")
+    parser.add_argument("--alias", default="-", help="Alias do banco no registry (ex: ServidorWR2); dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias")
     parser.add_argument("--target-business", type=int, required=True, help="business_id no oimpresso (ex: 1)")
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
@@ -279,7 +291,7 @@ def main() -> int:
                         help="Soft-delete em accounts pré-existentes da biz alvo SEM bridge legacy_map "
                              "(limpa placeholders manuais antes de importar). Idempotente.")
     parser.add_argument("--limit", type=int, default=None, help="Limitar N primeiras (debug)")
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")),
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente(),
                         help="users.id pra preencher accounts.created_by (default 1=admin)")
     parser.add_argument("--confirm", action="store_true",
                         help="OBRIGATÓRIO em --target prod. Sem isso, prod aborta.")
@@ -289,6 +301,8 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("❌ --target prod requer --confirm explícito (segurança)", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"🚀 Importer v{IMPORTER_VERSION}")
     print(f"   Alias Firebird       : {args.alias}")
@@ -301,7 +315,7 @@ def main() -> int:
 
     # 1) Conecta Firebird
     print(f"\n🔌 Conectando no Firebird...")
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
         versao = get_versao_banco(fb_con)
         print(f"   Versão schema banco  : {versao or '?'}")
 
@@ -343,6 +357,14 @@ def main() -> int:
 
         # 4) Itera + UPSERT
         with writer:
+            if writer.con is not None:
+                with writer.con.cursor() as ucur:
+                    try:
+                        args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
             # 4.0) Pre-flight: garante account_types (Banco/Caixa/Cartão de Crédito) na biz alvo
             account_type_id_map = writer.ensure_account_types(
                 business_id=args.target_business,
