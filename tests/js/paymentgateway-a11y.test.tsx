@@ -8,7 +8,7 @@
 // axe em jsdom confere ARIA e estrutura, não contraste (color-contrast desligado de propósito).
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import axe from 'axe-core'
 
 vi.mock('@inertiajs/react', () => ({
@@ -100,7 +100,7 @@ describe('Gateways · acessibilidade', () => {
     expect(screen.getByRole('tab', { name: 'Histórico' }).getAttribute('aria-selected')).toBe('true')
   })
 
-  it('o drawer recebe o foco, prende o Tab e devolve o foco ao botão que o abriu', () => {
+  it('o drawer recebe o foco, prende o Tab e devolve o foco ao botão que o abriu', async () => {
     montar()
     const abrir = screen.getByRole('button', { name: 'Configurar Inter matriz' })
     abrir.focus()
@@ -122,10 +122,10 @@ describe('Gateways · acessibilidade', () => {
 
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
     expect(screen.queryByRole('dialog', { name: 'Gateway Inter matriz' })).toBeNull()
-    expect(document.activeElement).toBe(abrir)
+    await waitFor(() => expect(document.activeElement).toBe(abrir))
   })
 
-  it('a confirmação de desativar recebe o foco e o devolve ao switch ao cancelar', () => {
+  it('a confirmação de desativar recebe o foco e o devolve ao switch ao cancelar', async () => {
     montar()
     const sw = screen.getByRole('switch', { name: 'Inter matriz ativo' })
     sw.focus()
@@ -136,6 +136,47 @@ describe('Gateways · acessibilidade', () => {
 
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
     expect(screen.queryByRole('dialog', { name: 'Confirmar desativação' })).toBeNull()
-    expect(document.activeElement).toBe(sw)
+    await waitFor(() => expect(document.activeElement).toBe(sw))
+  })
+
+  it('UC-PGSET-15 com a confirmação por cima do drawer, cada Esc fecha uma camada', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar Inter matriz' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Ativo' }))
+    expect(await screen.findByRole('dialog', { name: 'Confirmar desativação' })).toBeTruthy()
+
+    act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
+    expect(screen.queryByRole('dialog', { name: 'Confirmar desativação' })).toBeNull()
+    expect(await screen.findByRole('dialog', { name: 'Gateway Inter matriz' })).toBeTruthy()
+
+    act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('UC-PGSET-15 drawer, assistente e confirmação só usam cor que acompanha o tema e cabem no celular', async () => {
+    montar()
+    const corFixa = /(?:bg|text|border|ring)-(?:stone|gray|fuchsia)-\d|\[var\(--/
+    const conferir = (nome: string) => {
+      const d = screen.getByRole('dialog', { name: nome })
+      const achados = [d, ...d.querySelectorAll('[class]')]
+        .map(el => el.getAttribute('class') ?? '').filter(c => corFixa.test(c) && !/text-white/.test(c)) // selo do banco: cor da marca com letra branca
+      expect(achados, nome).toEqual([])
+      return d
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar Inter matriz' }))
+    for (const aba of ['Identificação', 'Credenciais', 'Webhook', 'Health', 'Histórico']) {
+      fireEvent.click(screen.getByRole('tab', { name: aba }))
+      expect(conferir('Gateway Inter matriz').className).toMatch(/(^| )w-full( |$)/)
+    }
+    act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
+
+    fireEvent.click(screen.getByRole('button', { name: /Novo gateway/ }))
+    const assistente = conferir('Novo gateway')
+    expect(assistente.className).toMatch(/(^| )w-full( |$)/)
+    expect(assistente.textContent).not.toMatch(/deprecated|Onda \d|settlement|driver nativo|REFERENCE/)
+    act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Inter matriz ativo' }))
+    conferir('Confirmar desativação')
   })
 })
