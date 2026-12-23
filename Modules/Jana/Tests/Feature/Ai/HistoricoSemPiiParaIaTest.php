@@ -44,7 +44,7 @@ function historicoSemPiiConversa(): Conversa
 /** @return list<string> o conteúdo de cada mensagem que vai ao provedor. */
 function historicoSemPiiPayload(Conversa $conversa): array
 {
-    $msgs = (new ChatCopilotoAgent($conversa->fresh()))->messages();
+    $msgs = (new ChatCopilotoAgent($conversa))->messages();
 
     return array_map(fn (Message $m) => (string) $m->content, is_array($msgs) ? $msgs : iterator_to_array($msgs));
 }
@@ -88,9 +88,12 @@ it('UC-JANA-L1-02 — o texto do motor (`para_ia`) também passa pela redação'
 
 it('UC-JANA-L1-03 — o resumo dos turnos antigos também passa pela redação', function () {
     $conversa = historicoSemPiiConversa();
-    $conversa->update(['metadata' => ['summary' => 'O usuário informou o CPF 111.444.777-35 no começo.']]); // pii-allowlist (CPF de teste)
-
     Mensagem::create(['conversa_id' => $conversa->id, 'role' => 'user', 'content' => 'E agora?']);
+
+    // `jana_conversas` não tem coluna `metadata` (o `update()` do ConversationSummarizer é descartado pelo
+    // `$fillable`), então o resumo entra em memória: o que se mede aqui é a redação dele, não a gravação.
+    $conversa = $conversa->fresh();
+    $conversa->setAttribute('metadata', ['summary' => 'O usuário informou o CPF 111.444.777-35 no começo.']); // pii-allowlist (CPF de teste)
 
     $payload = historicoSemPiiPayload($conversa);
 
