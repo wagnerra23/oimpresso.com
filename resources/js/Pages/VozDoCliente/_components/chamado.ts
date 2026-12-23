@@ -57,9 +57,6 @@ export function idade(iso: string | null): string {
   return d === 1 ? 'há 1 dia' : `há ${d} dias`;
 }
 
-/** Só caminho deste site vira link: `onde` vem do navegador de quem relatou. */
-export const caminhoInterno = (onde: string | null) => (onde && /^\/(?![/\\])/.test(onde) ? onde : null);
-
 /** Como terminou: o rótulo do último fechamento. */
 export const fimDe = (c: Chamado) =>
   c.historico.find((m) => m.acao === 'fechado' || m.acao === 'concluido')?.motivo ?? 'Resolvido';

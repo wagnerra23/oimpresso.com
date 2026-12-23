@@ -7,7 +7,8 @@ import { Grid, Inline } from '@/Components/layout';
 import FotosDoChamado from '@/Components/shared/FotosDoChamado';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { andamento, caminhoInterno, fimDe, fmtQuando, idade, juntar, textoDoMovimento, URGENTE, type Chamado } from './chamado';
+import { caminhoInterno } from '@/Lib/caminho-interno';
+import { andamento, fimDe, fmtQuando, idade, juntar, textoDoMovimento, URGENTE, type Chamado } from './chamado';
 
 const TIPO: Record<string, string> = { sugestao: 'Sugestão', elogio: 'Elogio' };
 const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', web_form: 'Formulário por link' };
@@ -72,6 +73,7 @@ export function Relato({ c }: { c: Chamado }) {
 }
 
 export default function ChamadoAberto({ c, todasEmpresas, acoes }: { c: Chamado; todasEmpresas: boolean; acoes: ReactNode }) {
+  // `onde` vem do navegador de quem relatou: só caminho deste site vira link.
   const link = caminhoInterno(c.onde);
   return (
     <article aria-label={`Chamado ${c.id}`} className="space-y-6 p-6">
