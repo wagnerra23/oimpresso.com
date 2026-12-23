@@ -1193,6 +1193,7 @@ jobs:
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
             Modules/Cms/Tests/Feature/ImporterWpTest.php \
             Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php \
+            Modules/Cms/Tests/Feature/RastreioComAceiteTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
