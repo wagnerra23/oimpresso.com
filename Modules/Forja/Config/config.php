@@ -220,6 +220,9 @@ return [
         'janela_ajustar_ponto'             => 7,
         'dias_programar_ferias'            => 60,   // férias cujo prazo para dar acaba em até N dias
         'janela_programar_ferias'          => 30,
+        // Pedidos de pessoas esperando decisão (intercorrência, marcação do celular, licença): só avisa.
+        'dias_decidir_pessoas'             => 60,   // pedido mais velho que N dias não vira cartão
+        'janela_decidir_pessoas'           => 7,
 
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
@@ -252,6 +255,9 @@ return [
             \Modules\Forja\Services\Motor\Fontes\InstalacaoEmRiscoFonte::class,     // confirmar_instalacao (onda D)
             \Modules\Forja\Services\Motor\Fontes\PontoComDivergenciaFonte::class,   // ajustar_ponto (onda D)
             \Modules\Forja\Services\Motor\Fontes\FeriasVencendoFonte::class,        // programar_ferias (onda D)
+            \Modules\Forja\Services\Motor\Fontes\IntercorrenciaPendenteFonte::class, // decidir_intercorrencia (só avisa)
+            \Modules\Forja\Services\Motor\Fontes\MarcacaoForaDoLocalFonte::class,   // decidir_marcacao_celular (só avisa)
+            \Modules\Forja\Services\Motor\Fontes\LicencaPendenteFonte::class,       // decidir_licenca (só avisa)
             // Margem
             \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
             \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto

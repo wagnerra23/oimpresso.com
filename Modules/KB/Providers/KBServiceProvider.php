@@ -98,6 +98,14 @@ class KBServiceProvider extends ServiceProvider
                 ->onOneServer()              // race-condition guard multi-server
                 ->withoutOverlapping(60)     // 60min lock (drift detector típico <2min)
                 ->runInBackground()
+                ->environments(['live'])     // só Hostinger prod — CT 100 staging não grava code_drift_state (ADR 0062)
+                ->onFailure(function (): void {
+                    // exit 1 = drift achado · exit 2 = git log falhou (não mediu)
+                    \Illuminate\Support\Facades\Log::channel('single')->error(
+                        'Schedule kb:drift-detector-weekly FALHOU — drift detectado (exit 1) ou git log '.
+                        'indisponível, NÃO MEDIU (exit 2). Rode kb:drift-detector --business-id=1 --detail.'
+                    );
+                })
                 ->name('kb:drift-detector-weekly')
                 ->description('KB drift detector weekly Sun 03:00 BRT (Wave 27 §G2)');
 
@@ -113,6 +121,13 @@ class KBServiceProvider extends ServiceProvider
                 ->onOneServer()
                 ->withoutOverlapping(30)     // health-check é SQL leve (<1min típico)
                 ->runInBackground()
+                ->environments(['live'])     // só Hostinger prod — CT 100 staging não grava kb_health_history (ADR 0062)
+                ->onFailure(function (): void {
+                    \Illuminate\Support\Facades\Log::channel('single')->error(
+                        'Schedule kb:health-snapshot-weekly FALHOU — algum business com check fail '.
+                        '(ver kb_health_history do dia ou rode kb:health-check --all-businesses).'
+                    );
+                })
                 ->name('kb:health-snapshot-weekly')
                 ->description('KB health snapshot weekly Sun 04:00 BRT (régua doc↔código, série kb_health_history)');
         });

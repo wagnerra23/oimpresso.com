@@ -188,6 +188,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
 # Orçamento da oficina esperando o cliente: cartão que só avisa (UC-MOTOR-530 a 534).
 Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php
+# Intercorrência, marcação do celular e licença esperando decisão: cartão que só avisa (UC-MOTOR-520 a 526).
+Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php
 # Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
 # A Jana fala primeiro: push no app do dono (D17) e a rota do aparelho do app.
@@ -230,6 +232,8 @@ Modules/Jana/Tests/Feature/Mcp/LgpdEsquecerTitularEmpresaTest.php
 # PR-7c — guard do fix de auth-manager resolver no McpAuthMiddleware (ADR 0283/0081).
 # Source-ratchet (sem DB) → sqlite-safe.
 Modules/Jana/Tests/Feature/Mcp/McpAuthUserResolverTest.php
+# US-COPI-155 — arquivo .dxt do Claude Desktop (equipe e cliente usam o mesmo). Sem banco.
+Modules/Jana/Tests/Feature/Mcp/PacoteClaudeDesktopTest.php
 Modules/Forja/Tests/Feature/LeaseBriefSectionServiceTest.php
 # Linha de saúde dos planos no brief (ADR 0294 Onda 1) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/PlanHealthBriefLineServiceTest.php
@@ -972,6 +976,8 @@ tests/Unit/TransactionPrazoTextoTest.php
 # US-COPI-152 — tools de negócio do MCP (dono lê o motor): isolamento por empresa + nenhuma escreve.
 # Tabelas do motor pelas migrations do motor + financeiro sintético (sqlite :memory:).
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
+# US-COPI-154 — chave de cliente só alcança as tools de negócio; equipe segue com tudo. Sem banco.
+Modules/Jana/Tests/Feature/Mcp/TravaDaChaveDoClienteTest.php
 # US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
 # Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.

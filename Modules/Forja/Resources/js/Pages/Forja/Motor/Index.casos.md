@@ -1356,6 +1356,42 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
 Na tela, entre o resumo e os cartões só cabem o aviso de que o envio está desligado e o "Dá para desfazer". Os números do caixa e os ajustes (mensagens ao cliente, degrau de confiança, aviso no celular, e-mail e agenda) ficam depois, na mesma página: o dono continua podendo ligar e desligar tudo por aqui. Pedido [W] 2026-12-22.
 Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`)
 
+## UC-MOTOR-520 · Intercorrência do ponto esperando o gestor vira cartão que só avisa
+Um cartão por empresa com os pedidos pendentes dos últimos 60 dias, quem espera há mais tempo primeiro. Decidida, apagada ou de outra empresa fica fora.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-521 · Marcação do celular fora do local vira cartão que só avisa
+Usa a mesma fila da tela de Aprovações do Ponto (7 dias, fora do local da empresa, sem validação nem recusa). A que está para sair da fila vem primeiro. Validação feita em outra empresa não conta.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-522 · Licença esperando decisão vira cartão que só avisa
+Licença pendente do RH, a que começa antes primeiro; a que começa em até 2 dias, ou já começou, sobe na fila.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-523 · O cartão de pessoas leva só nome e datas
+Tipo, motivo, justificativa, coordenada e aparelho nunca saem do módulo dono: podem ser dado de saúde (LGPD art. 11).
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-524 · O cartão de pessoas rendeu quando todos foram decididos
+Conta aprovado ou recusado. Pedido apagado não entra na conta e outra empresa não mede.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-525 · O cartão de pessoas não aprova o pedido
+O sim no cartão não aprova nem recusa: o próximo passo diz isso e o link abre `/ponto/aprovacoes` ou `/hrm/leave?status=pending`, onde vale a permissão do módulo. A área é Pessoas.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-526 · Sem a tabela do módulo, o cartão de pessoas não aparece
+A fonte fica vazia e não mede. A urgência sobe com o prazo e com a espera.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-527 · O cartão de pessoas nunca cai no grupo de controle
+O motor separa parte dos casos sem mostrar ao dono, para medir o ganho das ações. Aqui não: o cartão é o único aviso de um pedido que um funcionário espera, então os três tipos ficam fora do sorteio.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-528 · Os avisos da empresa e o pagamento a aprovar não caem no grupo de controle
+Estoque mínimo, furo de caixa, nota sem manifestação e vendas abaixo da meta usam uma chave só por empresa: sorteada para o controle, a empresa nunca veria aquele aviso. Pagamento esperando aprovação sumia para cerca de 1 em cada 10 títulos. Os cinco ficam fora do sorteio, e um caso de controle de outro dia não segura o cartão novo. Em troca, o motor deixa de medir o ganho deles contra o controle. Decisão [W] 2026-12-22.
+Status: 🧪 (`MotorIsolamentoTest.php`, `Fontes/CaixaVendasFontesTest.php`, `Fontes/EntregaMargemFiscalFontesTest.php`, `Fontes/OndaDProducaoFiscalPontoFontesTest.php`, `MotorSimAprovaPagamentoTest.php`)
+
 ## UC-MOTOR-530 · Orçamento da oficina sem resposta há 3 dias vira cartão
 O cartão diz a OS, o cliente, há quantos dias espera e o total do orçamento, sem item excluído. Conta do último envio. Link vencido (7 dias) entra com o aviso e prazo curto.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)

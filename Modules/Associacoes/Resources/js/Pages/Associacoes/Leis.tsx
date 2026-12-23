@@ -1,10 +1,11 @@
 // Associacoes/Leis — biblioteca de leis da rede ([W] 2026-12-02). Cadastra uma vez: aparece no
 // dossiê de toda associação da mesma cidade/UF e, marcada "publicar no site", em /direitos/leis.
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -142,9 +143,10 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
   const contagem = (n: string) => leis.filter((l) => l.nivel === n).length;
 
   return (
-    <AppShellV2>
+    <>
       <PageHeader
         title="Biblioteca de leis"
+        below={<SuperadminTabs />}
         subtitle={`${leis.length} leis · ${leis.filter((l) => l.publicar_site).length} no site`}
         actions={podeEditar ? (
           <div className="flex gap-2">
@@ -217,6 +219,9 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
         </Card>
       </div>
       {aberta !== null && <Formulario lei={aberta === 'nova' ? null : aberta} cidades={cidadesDaRede} onClose={() => setAberta(null)} />}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Leis.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

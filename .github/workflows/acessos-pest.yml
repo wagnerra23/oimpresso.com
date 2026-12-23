@@ -124,8 +124,14 @@ on:
       - 'app/SupportAccessLog.php'
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
       - 'tests/Feature/VozDoCliente/**'
-      - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+      - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
+      - 'Modules/VozDoCliente/Entities/**'
+      - 'Modules/VozDoCliente/Listeners/**'
+      - 'Modules/VozDoCliente/Providers/**'
+      - 'Modules/VozDoCliente/Routes/**'
+      - 'Modules/VozDoCliente/Services/**'
+      - 'Modules/Forja/Database/Migrations/*chamados*'
       - 'Modules/VozDoCliente/Database/Migrations/**'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -133,16 +139,9 @@ on:
       - 'app/Http/Controllers/PrinterController.php'
       - 'app/Http/Controllers/BarcodeController.php'
       - 'app/Http/Controllers/BusinessLocationController.php'
-      - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-      - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-      - 'Modules/Woocommerce/Tests/Feature/Painel*'
-      - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-      - 'Modules/Woocommerce/Tests/Feature/Log*'
-      # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-      - 'Modules/Woocommerce/Jobs/**'
-      - 'Modules/Woocommerce/Listeners/**'
-      - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-      - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+      # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+      # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+      - 'Modules/Woocommerce/**'
       - 'app/Http/Controllers/BusinessController.php'
       - 'app/Utils/ModuleUtil.php'
       - 'app/Services/FeatureFlagService.php'
@@ -265,8 +264,14 @@ jobs:
               - 'app/SupportAccessLog.php'
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
               - 'tests/Feature/VozDoCliente/**'
-              - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+              - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
+              - 'Modules/VozDoCliente/Entities/**'
+              - 'Modules/VozDoCliente/Listeners/**'
+              - 'Modules/VozDoCliente/Providers/**'
+              - 'Modules/VozDoCliente/Routes/**'
+              - 'Modules/VozDoCliente/Services/**'
+              - 'Modules/Forja/Database/Migrations/*chamados*'
               - 'Modules/VozDoCliente/Database/Migrations/**'
               - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
               - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -274,16 +279,9 @@ jobs:
               - 'app/Http/Controllers/PrinterController.php'
               - 'app/Http/Controllers/BarcodeController.php'
               - 'app/Http/Controllers/BusinessLocationController.php'
-              - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-              - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-              - 'Modules/Woocommerce/Tests/Feature/Painel*'
-              - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-              - 'Modules/Woocommerce/Tests/Feature/Log*'
-              # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-              - 'Modules/Woocommerce/Jobs/**'
-              - 'Modules/Woocommerce/Listeners/**'
-              - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-              - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+              # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+              # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+              - 'Modules/Woocommerce/**'
               - 'app/Http/Controllers/BusinessController.php'
               - 'app/Utils/ModuleUtil.php'
               - 'app/Services/FeatureFlagService.php'
@@ -357,15 +355,10 @@ jobs:
             tests/Feature/NotificationTemplateTest.php \
             tests/Feature/NotificationTemplate/DualTest.php \
             tests/Feature/Support/SuporteLogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/LogBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/LogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWooContratoTest.php \
+            Modules/Woocommerce/Tests/Feature/ \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \

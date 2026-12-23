@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-23"
 ---
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): sem mudança na tela.** A entrada do [#13248](https://github.com/wagnerra23/oimpresso.com/pull/13248) no `main` deu data de 23/12 ao `Index.tsx`, com o mesmo conteúdo. Os testes de tela (`tests/js/paymentgateway*`, 35 casos) foram repetidos em 23/12 e passaram; os de servidor e de navegador ficam com o CI.
+
+> ℹ️ **`last_run` 2026-12-16 → 2026-12-22 (G-6): gavetas e janelas passam aos componentes do DS.** No `Index.tsx` muda só o Esc: quem fecha é a camada de cima (UC-PGSET-15). Rotas, dados enviados, permissão e credencial não mudam.
 
 > ℹ️ **`last_run` 2026-11-19 → 2026-12-09 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O redesenho da Cobrança ([#12160](https://github.com/wagnerra23/oimpresso.com/pull/12160)) tirou `Btn`/`KpiCard`/`PageHeader`
@@ -159,6 +163,20 @@ last_run: "2026-12-16"
 - **Regressão que defende:** scorecard 2026-07-05 (a11y_wcag 76) — `aria-pressed` com rótulo que mudava e não nomeava o gateway, cabeçalho vazio, abas sem painel e diálogos sem foco preso nem devolvido.
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-15 · Gavetas e janelas seguem o tema, cabem no celular e fecham uma por vez
+- **Persona:** dono da empresa cadastrando o banco no tema escuro ou pelo celular.
+- **Aceite:** Dado o tema claro ou o escuro · Quando abro o gateway, o assistente ou a confirmação · Então fundo, texto e bordas vêm dos tokens do DS (a única cor fixa é o selo do banco, com letra branca). No celular a gaveta ocupa a largura toda e os campos lado a lado empilham. Com a confirmação por cima do gateway, o Esc fecha a confirmação e o gateway continua aberto; o Esc seguinte o fecha, e o foco volta a quem abriu. O texto não cita termo interno ("deprecated", "onda", comando de servidor, nome de tabela).
+- **Teste:** `tests/js/paymentgateway-a11y.test.tsx` — `UC-PGSET-15 …` (2 casos) e os 2 de foco do `UC-PGSET-14`.
+- **Regressão que defende:** avaliação de gavetas em produção 2026-12-22 — fundo cinza claro no tema escuro, 640px fixos no celular; o Esc com a confirmação aberta fechava o gateway de baixo.
+- **Status: 🧪** sem veredito.
+
+## UC-PGSET-16 · A aba Webhook mostra o endereço real do banco, copia e grava o segredo
+- **Persona:** dono da empresa ligando o aviso de pagamento do banco.
+- **Aceite:** Dado um gateway aberto na aba Webhook · Então o endereço aparece completo, com o número da minha empresa, igual à rota que recebe o aviso daquele banco. Quando clico em "Copiar" · Então o endereço vai para a área de transferência e a tela confirma; se a cópia falhar, a tela avisa. Nos bancos que conferem um segredo digitável (Inter, Pagar.me e Sicoob; no Asaas, o token de autenticação) há um campo que grava pelo "Salvar" sem apagar os outros dados; nos demais o campo não existe. Onde o suporte ativa o aviso (Inter, C6, Cora, Sicredi, BCB Pix) a tela diz isso em vez de mandar colar no banco. Banco sem aviso diz que não envia. `[T0]` O segredo gravado e o `?token=` nunca voltam para a tela, e gravar na credencial de outra empresa devolve 404.
+- **Teste:** `tests/js/paymentgateway-webhook.test.tsx` e `tests/Feature/PaymentGateway/PaymentGatewaysWebhookEnderecoTest.php` — casos `UC-PGSET-16 …`.
+- **Regressão que defende:** o endereço aparecia com o texto `{businessId}`, "Copiar" não tinha ação e "Rotacionar" só abria um campo que não gravava.
+- **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -175,6 +193,8 @@ last_run: "2026-12-16"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-22 · [W+C] Aba Webhook: endereço completo vindo do servidor, "Copiar" ligado e segredo gravado pelo Salvar; sai o "Rotacionar". Novo `UC-PGSET-16`.
+- 2026-12-22 · [W+C] Gavetas e janelas passam a `Sheet`/`Dialog`/`Input`/`Button`/`Switch`/`Segmented` do DS; o foco volta por `useDevolverFoco` (hook compartilhado, no lugar do `useFocoNoDialogo` desta pasta). Novo `UC-PGSET-15`.
 - 2026-12-16 · [W+C] Acessibilidade: liga/desliga vira `switch` com o nome do gateway, cabeçalho "Ações", abas do drawer com setas e painel, e foco preso e devolvido nos 4 diálogos (`useFocoNoDialogo`). Novo `UC-PGSET-14`.
 - 2026-12-16 · [W+C] Ações da linha ligadas: testar a conexão de um gateway, "Testar todos" com resultado e "Mais ações" com menu (abas do drawer + ativar/desativar com confirmação). Sai do backlog o item "Ações de linha não-wired". Novo `UC-PGSET-13`.
 - 2026-12-16 · [W+C] QA de tela em produção: assistente exige a credencial do banco, avisa conta sem vínculo, abre no banco do card, perde o jargão; tarifas apagadas voltam com fonte oficial (página do banco ou teto no Banco Central, dez/2026); KPI de health mostra traço sem gateway. Novo `UC-PGSET-12`.
