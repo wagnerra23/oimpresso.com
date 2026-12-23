@@ -55,6 +55,9 @@ final class RelatorioMensal
         'manifestar_nota_recebida' => 'Manifestar nota de fornecedor',             // onda D
         'ajustar_ponto'            => 'Ajustar ponto',                             // onda D
         'programar_ferias'         => 'Marcar férias',                             // onda D
+        'decidir_intercorrencia'   => 'Decidir intercorrência do ponto',
+        'decidir_marcacao_celular' => 'Decidir marcação feita fora do local',
+        'decidir_licenca'          => 'Decidir licença',
         'aprovar_pagamento'        => 'Aprovar pagamento de título no Financeiro', // etapa 5 da tela única
     ];
 

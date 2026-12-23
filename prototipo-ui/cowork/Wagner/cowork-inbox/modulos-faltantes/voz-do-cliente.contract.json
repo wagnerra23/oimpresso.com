@@ -1,9 +1,9 @@
 {
-  "_nota": "Contrato de Tela (ADR 0286) da Voz do Cliente. A tela nasce como caixa read-mostly: a triagem é a única escrita.",
+  "_nota": "Contrato de Tela (ADR 0286) da Voz do Cliente. A tela nasce como caixa read-mostly: a triagem é a única escrita. Voz do Cliente está virando o módulo Chamados (Aceitar/Fechar/Reabrir). A triagem descrita aqui é anterior a isso; a decisão fica na ADR 0507, ainda a escrever.",
   "tela": "VozDoCliente/Caixa",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/voz-do-cliente-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx",
   "alvo": [
-    "resources/js/Pages/VozDoCliente/Caixa.tsx (hoje Modules/VozDoCliente/Resources/views/caixa.blade.php)"
+    "resources/js/Pages/VozDoCliente/Caixa.tsx"
   ],
   "secoes": [
     {
@@ -101,7 +101,7 @@
     "Abrir US automaticamente por severidade ou volume — priorizar é decisão de produto.",
     "Expor a caixa a papel sem gestão de produto: texto + autor + tela é dado de pessoa identificada (LGPD Art. 7º).",
     "Editar ou apagar o texto do relato — a caixa é registro do que a pessoa disse.",
-    "Copy do vazio diferente do blade vivo (\"Nenhum relato ainda…\")."
+    "Copy do vazio diferente da produção (\"Nenhum relato ainda.\")."
   ],
   "casos_ligados": "cowork-inbox/modulos-faltantes/voz-do-cliente.casos.md"
 }

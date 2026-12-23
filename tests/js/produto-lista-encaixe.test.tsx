@@ -391,3 +391,24 @@ describe('UC-PIDX-55 · em janela baixa o painel de filtros nasce recolhido, e a
     expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBeNull();
   });
 });
+
+describe('UC-PIDX-60 · recolhido, o painel de filtros ocupa uma linha só', () => {
+  const FILTROS: FiltrosLista = {
+    type: null, category_id: null, brand_id: null, unit_id: null, tax_id: null, location_id: null, active_state: null,
+    not_for_selling: false, woocommerce_enabled: false, repair_model_id: null, q: '', sort: 'name', dir: 'asc',
+    per_page: 25, page: 1, aba: 'lista', estoque_pagina: 1, estoque_por_pagina: 25,
+  };
+  const OPCOES: OpcoesLista = {
+    categorias: [], marcas: [], unidades: [], impostos: [], locais: [{ id: '1', nome: 'Matriz' }], modelos_dispositivo: null,
+  };
+
+  it('o botão fica no título e a caixa de baixo só existe com o painel aberto', () => {
+    const { container } = render(<FiltrosListaProdutos filtros={FILTROS} opcoes={OPCOES} woocommerce={false} aplicar={() => undefined} />);
+    expect(container.querySelector('.pb-widget-b')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher' }));
+    expect(container.querySelector('.pb-widget-b')).toBeNull();
+    const expandir = screen.getByRole('button', { name: 'Expandir' });
+    expect(expandir.closest('h3')).toBeTruthy();
+    expect(expandir.getAttribute('aria-expanded')).toBe('false');
+  });
+});

@@ -33,7 +33,7 @@ PII de leads/contatos/conteúdo público Cms é redactada via `App\Support\Priva
 
 - ✅ **D7.a Pii Redaction** — `PiiRedactor` aplicado em 4 pontos de log Cms (CmsController + SettingsController + CmsPageController + NewLeadGeneratedNotification)
 - ✅ **D7.b Audit Trail** — `LogsActivity` ativo em 3 Models críticos (CmsPage + CmsSiteDetail + CmsPageMeta) escrevendo em `activity_log` (spatie append-only)
-- ✅ **D7.c Retention** — `Modules/Cms/Config/retention.php` declara janelas (leads 730d, contatos 1095d, blog comments 1825d, activity log 2555d)
+- **D7.c Retenção** — sem eliminação automática por prazo (ver seção abaixo)
 
 ## Trait LogsActivity nos Models
 
@@ -45,24 +45,20 @@ PII de leads/contatos/conteúdo público Cms é redactada via `App\Support\Priva
 
 Config canônica: `LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs()`.
 
-## Retention canônica
+## Retenção
 
-Arquivo: `Modules/Cms/Config/retention.php` — chaves:
-
-- `leads_days` = 730 (~24 meses, prospecção B2B típica)
-- `contacts_days` = 1095 (~36 meses, futura tabela `cms_contact_messages`)
-- `blog_comments_days` = 1825 (~5 anos, Marco Civil)
-- `activity_log_days` = 2555 (~7 anos, prescricional civil BR Art. 205)
-
-Override via `.env` (`CMS_RETENTION_LEADS_DAYS` etc).
+O Cms não elimina nada por prazo, e nenhum comando deve ser criado para isso: num ERP o controle de
+PII é por permissão de acesso (decisão [W], `memory/proibicoes.md` §5 2026-07-27). O
+`Config/retention.php` e as chaves `retention_*` do `module.json`, que anunciavam prazos sem
+executor, saíram em 2026-12-22. O contato do site não é gravado em tabela: só sai por e-mail.
 
 ## Cross-ref
 
-- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) (multi-tenant Tier 0) — PII NUNCA cruza tenant; purge sempre scopado por `business_id`
-- [ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §4 — custo IA tracking (purge não toca LLM)
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) (multi-tenant Tier 0) — PII NUNCA cruza tenant
+- [ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §4 — custo IA tracking
 - skill `commit-discipline` (Tier A) — bloqueia PII real em commit
 - `app/Support/Privacy/PiiRedactor.php` — implementação canônica
 - `memory/requisitos/Crm/PII-REDACTION.md` — pattern espelho (Onda 9)
 
 ---
-**Última atualização:** 2026-05-16 — Wave 11 D7 push Cms 55→62 (PiiRedactor + LogsActivity 3 Models + retention.php)
+**Última atualização:** 2026-12-22 — retenção por prazo removida (auditoria Cms, lote L3)

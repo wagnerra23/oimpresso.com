@@ -4,7 +4,7 @@ page: /financeiro/unificado
 component: resources/js/Pages/Financeiro/Unificado/Index.tsx
 owner: wagner
 status: live
-last_validated: "2026-12-12"
+last_validated: "2026-12-22"
 intent_contract: governance/design/contracts/financeiro-unificado.intent.json
 intent_auditor: scripts/auditar-intencao-fluxo.mjs
 parent_module: Financeiro
@@ -18,7 +18,7 @@ bundle_source: financeiro-page.jsx
 canon_method: Bundle copy CSS 9054 LOC inteiro (regra Tier 0 feedback-cowork-bundle-aplicar-inteiro) — Ondas 12-21
 runbook: memory/requisitos/Financeiro/RUNBOOK-unificado.md
 tier: A
-charter_version: 25
+charter_version: 26
 related_visual_comparison: memory/requisitos/Financeiro/financeiro-unificado-visual-comparison.md
 ---
 
@@ -26,6 +26,7 @@ related_visual_comparison: memory/requisitos/Financeiro/financeiro-unificado-vis
 
 > **Status:** F3 entregue (PR #349). Charter retroativo (sessão 2026-05-09 audit) — sem `Index.charter.md` original, divergências do ADR ui/0002 documentadas abaixo.
 > Persona: **Eliana [E]** — financeiro escritório, densidade alta, atalhos teclado.
+> **v26 (2026-12-22) · seis travas de dinheiro e autorização (QA da tela, decisão [W] "Corrigir os seis"):** (1) título a pagar pendente ou rejeitado não é pago (botão, lote, app, banco, agrupamento), e o rejeitado ganha "Pedir aprovação de novo" (UC-FUNI-22); (2) a baixa leva `idempotency_key` gerada na tela, e o envio repetido não grava de novo (UC-FUNI-23); (3) valor zero, negativo ou texto é recusado, não vira 0,01 (UC-FUNI-24); (4) Recebido/Pago tiram a baixa que foi estornada (UC-FUNI-25); (5) mudar o valor derruba a aprovação para pendente (UC-FUNI-26); (6) quem só vê um tipo não altera o outro (UC-FUNI-27).
 > **v24 (2026-12-12) · cartão do motor dentro do título (Forja, ADR 0496/0497):** o drawer do título **a receber** mostra, logo abaixo do veredito, o cartão do motor de decisão que envolve aquele título (`CartaoNoTitulo`, componente do módulo Forja importado por caminho relativo, como em `Pages/Associacoes/Painel.tsx`). Proposta pendente: a mensagem exata, editar o texto, aprovar com o texto visto, parquear e recusar com motivo, pelo mesmo `POST /forja/motor/{tarefa}/decidir`. Tarefa decidida: o estado (esperando o cliente, resolvido, parado). Título suspeito na conferência: "O motor não cobra este título: <motivo>" com link para `/forja/motor/conferencia`. Dados de `GET /forja/motor/titulo/{id}/cartao`; quem não é dono da empresa recebe 403 e o bloco não aparece. **Ligação só no front, por HTTP:** nenhuma classe PHP do Financeiro conhece o motor (ratchet do grafo de módulos). Título a pagar não mostra nada. UC-FMOT-01; casos completos em `Modules/Forja/.../Motor/Index.casos.md` (UC-MOTOR-140..146).
 > **v25 (2026-12-11, entra depois da v24) · a gaveta só mostra o que é verdade, e dar baixa sempre confirma (usabilidade, pergunta de suporte):** (1) **Histórico** passa a ler `GET /unificado/{id}/audit` (registro de atividades do título, só da empresa) com carregando / "Nenhuma alteração registrada" / erro — acabou a lista inventada a partir do id (UC-FUNI-14). (2) **Comentários** passam a ler e gravar em `GET|POST /unificado/{id}/comments` com o nome de quem está logado; saem o localStorage, o "visíveis pra …" com nomes do time, o botão de excluir (não há rota) e o selo 💬N da linha e da aba (contava o localStorage) (UC-FUNI-15). (3) Sai a lente **Conciliação** (o payload não diz se a baixa foi conciliada; mostrava "100% match" em todo pago) e a etapa "Conciliado" do ciclo compacto (agora Lançado → Conferido → Liquidado); a lente **Fiscal** só aparece com dado real — nº da NF e a retenção da NFS-e (UC-FUNI-09) — sem ISS 5%/DAS ≈6%/regime fixos (UC-FUNI-16). (4) **Espaço** abre a gaveta de baixa em vez de baixar direto (UC-FUNI-12); **"Marcar pago/recebido (N)"** abre uma confirmação que diz quantos títulos e como a baixa é gravada (valor que falta, hoje, conta padrão, Transferência — o endpoint não recebe forma/conta/valor, por isso não há seletor) (UC-FUNI-13). (5) Guias "? Resolver" e trilha de fechamento sem marcador de valor redigido, sem nome do time e sem termo de sistema. (6) Cancelar em lote: a tela não pede mais "estorne o pagamento" (não há estorno nesta tela) — diz que o título com pagamento não pode ser cancelado e fica de fora. Nenhum cálculo, parsing ou payload de valor mudou.
 > **v23 (2026-12-10) · não se cancela título com pagamento (decisão [W] "Sim, siga"):** o cancelar em lote pula o título com **baixa ativa** (não é estorno e nenhum estorno aponta — `Titulo::idsComBaixaAtiva`, a mesma noção do resto do módulo) e diz quantos pulou e por quê; lote só com títulos pagos = erro de validação *"Este título tem pagamento registrado. Estorne o pagamento antes de cancelar."*. A trava se repete no próprio UPDATE. A confirmação (`_components/FinCancelarLoteSheet.tsx`) lê `tem_baixa_ativa` do payload, conta os pagos à parte e desabilita o Cancelar com a explicação quando não sobra nenhum. Motivo: o dinheiro que entrou ficava num título cancelado e recebido/pago divergia entre telas. UC-FCAN-01..06.
