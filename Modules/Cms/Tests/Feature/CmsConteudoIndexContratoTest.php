@@ -298,3 +298,15 @@ it('UC-CMS-10 · página livre é excluída e o evento fica no log', function ()
     \Illuminate\Support\Facades\Log::shouldHaveReceived('info')
         ->withArgs(fn ($msg, $ctx = []) => $msg === 'cms.page.deleted' && ($ctx['page_id'] ?? null) === $livre->id);
 });
+
+// ── Fase 5 · os endereços dos formulários antigos ────────────────────────────
+
+it('UC-CMS-26 · os endereços antigos de criar e editar levam à lista com o drawer pedido', function () {
+    $livre = CmsPage::create(['type' => 'blog', 'title' => 'Contrato cms01 antigo', 'content' => 'x']);
+    $this->actingAs(cmsUsuario('cms_superadmin_test'));
+
+    $this->get(ROTA_CMS.'/create?type=blog')->assertRedirect(ROTA_CMS.'?type=blog&novo=1');
+    $this->get(ROTA_CMS.'/'.$livre->id.'/edit?type=blog')->assertRedirect(ROTA_CMS.'?type=blog&abrir='.$livre->id);
+    // Tipo trocado ou id que não existe não abre drawer vazio.
+    $this->get(ROTA_CMS.'/'.$livre->id.'/edit?type=page')->assertNotFound();
+});

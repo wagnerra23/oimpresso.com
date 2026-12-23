@@ -29,7 +29,7 @@ Origem: módulo opcional UltimatePOS v6 — preservado intencionalmente como **s
 | Capacidade | Status | Notas |
 |---|---|---|
 | Todo (gestão de tarefas) | ✅ em prod | Status (new/in_progress/on_hold/completed) + priority (low/medium/high/urgent) + assignees + comments + media |
-| Leave Request (ausências) | ✅ em prod | Workflow pending → approved/rejected, ActivityLog Spatie |
+| Leave Request (ausências) | ✅ em prod | Workflow pending → approved/rejected, ActivityLog Spatie. Licença pendente vira cartão da Jana que só avisa, sem o motivo; a decisão continua em `/hrm/leave` (UC-MOTOR-522) |
 | Documents + Share | ✅ em prod | Upload + share por usuário |
 | Reminder | ✅ em prod | CRUD calendário pessoal |
 | Attendance (ponto) | ⛔ cedida ao Ponto | Desde 2026-09-24 ([ADR 0014](../../decisions/0014-essentials-pontowr2-integracao.md) emenda, D1 [W]): rotas `/hrm/attendance*` viram 301 pro Ponto, botão de entrada/saída do cabeçalho removido, API `clock-in`/`clock-out` do Connector responde 410, cron `pos:autoClockOutUser` desagendado, 5 chaves de presença das Configurações aposentadas. Dado de `essentials_attendances` ainda não migrado (PR próprio) |
