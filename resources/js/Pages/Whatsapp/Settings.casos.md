@@ -5,7 +5,7 @@ irmaos: Settings.charter.md (lei)
 tecnica: Caso de uso = narrativa do admin + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela lida com credencial Meta de um business — isolamento de tenant, segredo fora do front e CSRF de uso único são o contrato.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Conexão WhatsApp (Meta Cloud)

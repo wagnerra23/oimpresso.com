@@ -141,7 +141,7 @@ const MIGRATION_INFO = {
 
   // ─────── INTEGRAÇÕES ───────
   connector: { phase: 1, status: "later", blade: "Modules/Connector/Resources/views/", routes: ["/connector"], priority: "Integração", desc: "Connector UltimatePOS: integrações via API, webhooks, importers.", actions: ["Tokens API", "Webhooks", "Importers"] },
-  woocommerce: { phase: 1, status: "later", blade: "Modules/Woocommerce/Resources/views/", routes: ["/woocommerce"], priority: "Integração", desc: "Sincronização WooCommerce: produtos, estoque, pedidos.", actions: ["Sync produtos", "Pedidos", "Logs"] },
+  woocommerce: { phase: 1, status: "done", blade: "—", routes: ["/woocommerce"], priority: "Integração", desc: "Já migrado para React: painel de sincronização, configurações da API e log (Modules/Woocommerce).", actions: ["Sincronizar", "Configuração", "Log"] },
   teammcp: { phase: 1, status: "later", blade: "Modules/TeamMcp/Resources/views/", routes: ["/team-mcp"], priority: "Experimental", desc: "Team MCP: expor o ERP via Model Context Protocol para agentes (Claude Desktop, Cursor). Ver ADR 0035.", actions: ["Tokens MCP", "Recursos", "Logs"] },
   srs: { phase: 1, status: "later", blade: "Modules/SRS/Resources/views/", routes: ["/srs"], priority: "Interno", desc: "SRS — Software Requirement Specifications. Documentação interna de requisitos.", actions: ["Specs", "Versões"] },
 
@@ -724,6 +724,9 @@ function App() {
     "repDensidade": "confortável",
     "repEstado": "dados",
     "repPapel": "administrador",
+    "kbEstado": "dados",
+    "kbPapel": "editor",
+    "kbSalvar": "ok",
     "patEstado": "dados",
     "patToque": "mouse",
     "toque": "mouse",
@@ -947,7 +950,7 @@ function App() {
   if (route === "cmp-grade") content = <window.ComprasGradeMatrixPage />;else
   if (typeof route === "string" && route.indexOf("cmp-") === 0) content = <window.ComprasExtrasPage view={route} />;else
   if (typeof route === "string" && ["fin-receber", "fin-pagar", "fin-despesas", "fin-categorias", "fin-bancos", "fin-extrato"].indexOf(route) >= 0) content = <window.FinanceiroLegadoPage view={route} />;else
-  if (route === "woocommerce") content = <window.WooCommercePage />;else
+  if (route === "woocommerce") content = <window.WooCommercePage estado={tweaks.wooEstado || "dados"} papel={tweaks.wooPapel || "admin"} pacote={tweaks.wooPacote !== false} />;else
   if (route === "cfg-mesas" || route === "cfg-atendentes") content = <window.RestauranteExtrasPage view={route} />;else
   if (route === "cfg-reservas" || route === "cfg-cozinha" || route === "cfg-pedidos-rest") content = <window.RestauranteOperacaoPage view={route} />;else
   if (route === "estoque" || (typeof route === "string" && route.indexOf("est-") === 0)) content = <window.EstoquePage view={route} papel={tweaks.estPapel} dense={tweaks.estDensidade === "compacto"} lote={tweaks.estLote} />;else
@@ -969,7 +972,7 @@ function App() {
   }else
   if (route === "inbox") content = <window.InboxPage />;else
   if (route === "equipe") content = <window.EquipePage />;else
-  if (route === "kb") content = <window.KBPage />;else
+  if (route === "kb") content = <window.KBPage estado={tweaks.kbEstado} papel={tweaks.kbPapel} salvar={tweaks.kbSalvar} />;else
   if (route === "documentacao") content = <window.DocumentacaoPage />;else
   if (route === "fluxos") content = <window.FluxosPage />;else
   if (route === "entregas") content = <window.EntregasPage />;else
@@ -1294,6 +1297,15 @@ function App() {
           <TweakToggle label="Hard-block de permissão (D-1)" value={tweaks.vstHardBlock} onChange={(v) => setTweak("vstHardBlock", v)} />
         </>}
 
+        {route === "woocommerce" && <>
+          <TweakSection label="WooCommerce" />
+          <TweakSelect label="Estado da integração" value={tweaks.wooEstado || "dados"}
+            options={["dados", "vazio", "carregando", "erro-conexao", "credencial", "webhook-falhou"]} onChange={(v) => setTweak("wooEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.wooPapel || "admin"}
+            options={["admin", "operador", "sem-acesso"]} onChange={(v) => setTweak("wooPapel", v)} />
+          <TweakToggle label="Módulo no plano da empresa" value={tweaks.wooPacote !== false} onChange={(v) => setTweak("wooPacote", v)} />
+        </>}
+
         {route === "catalogo-qr" && <>
           <TweakSection label="Catálogo QR" />
           <TweakRadio label="Densidade da tela" value={tweaks.cqrDensidade}
@@ -1340,6 +1352,25 @@ function App() {
             value={tweaks.bkpPermissao}
             options={["total", "leitura"]}
             onChange={(v) => setTweak("bkpPermissao", v)} />
+        </>}
+
+        {route === "kb" && <>
+          <TweakSection label="Base de conhecimento" />
+          <TweakSelect
+            label="Estado dos dados"
+            value={tweaks.kbEstado}
+            options={["dados", "vazio", "carregando", "erro", "conflito", "longo"]}
+            onChange={(v) => setTweak("kbEstado", v)} />
+          <TweakRadio
+            label="Papel simulado"
+            value={tweaks.kbPapel}
+            options={["editor", "leitor"]}
+            onChange={(v) => setTweak("kbPapel", v)} />
+          <TweakRadio
+            label="Salvar"
+            value={tweaks.kbSalvar}
+            options={["ok", "falha"]}
+            onChange={(v) => setTweak("kbSalvar", v)} />
         </>}
 
         <TweakSection label="Sistema" />

@@ -95,6 +95,9 @@ on:
       - 'app/Notifications/CustomerNotification.php'
       - 'app/Notifications/SupplierNotification.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Console/Commands/AutoSendPaymentReminder.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'app/Util/HtmlSanitizer.php'
       - 'resources/views/notification_template/**'
       - 'tests/Feature/NotificationTemplateTest.php'
@@ -182,6 +185,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Acessos · MySQL)
     runs-on: ubuntu-latest
 
@@ -237,6 +242,9 @@ jobs:
               - 'app/Notifications/CustomerNotification.php'
               - 'app/Notifications/SupplierNotification.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Console/Commands/AutoSendPaymentReminder.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'app/Util/HtmlSanitizer.php'
               - 'resources/views/notification_template/**'
               - 'tests/Feature/NotificationTemplateTest.php'

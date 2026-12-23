@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "nao da para excluir o unico backup" e "download so aceita .zip da pasta" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-08-20"
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Backup do sistema
@@ -188,3 +188,9 @@ aparece). Toda invocação de `vendor/bin/pest` no CI é path-específica; nenhu
 Esses UCs não foram revalidados aqui **porque não há onde rodá-los em PR** — e a mudança
 desta tela é provadamente inerte a eles (`BackupInertiaTest` não lê arquivo-fonte nenhum).
 Criar a lane é trabalho próprio, fora do intent deste PR.
+
+## Revalidação — 2026-12-23 (PR #13280)
+
+O `AppShellV2` saiu do `return` e foi para `BackupIndex.layout`, por cima da mudança do #13236.
+**O que foi revalidado:** `tests/js/backup-index.test.tsx` e `tests/js/backup-index-acoes.test.tsx`,
+verdes com as duas mudanças juntas. Os UCs provados por Pest não foram rodados aqui; o PR não altera PHP do Backup.

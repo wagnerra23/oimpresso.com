@@ -5,7 +5,7 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-17"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
@@ -46,7 +46,7 @@ Um visitante não autenticado que abre `/kb` ou `/sops` é barrado pela stack mi
 **Pronto quando:** GET anônimo em `/kb` e `/sops` retorna redirect (302) OU 401/403 — nunca 200 nem 500.
 
 ## UC-KBV2-02 — Renderiza o componente Inertia kb/Index.v2
-Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada + 302)
+Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada + 302) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
 Wagner autenticado (biz=1) abre `/kb` e recebe a página Inertia `kb/Index.v2` (tri-pane). Desde 2026-12-17 ([W]: *"Fica a v2"*) `/kb/v2` e o atalho `/sops` são 302 para `/kb` e levam a query junto. Âncora: charter `component: kb/Index.v2.tsx` + rotas `kb.index`, `kb.v2` e `sops.index`.
 **Pronto quando:** `/kb` responde 200 com `assertInertia(component == 'kb/Index.v2')`; `Route::has('kb.v2')` e `Route::has('sops.index')` são true; `/kb/v2` e `/sops` respondem 302 para `/kb`, e `/kb/v2?category=fiscal&q=nfe` vai para `/kb?category=fiscal&q=nfe`.
 
@@ -88,7 +88,7 @@ Favoritos, recentes e categorias expandidas persistem via `localStorage` prefixa
 > ⚠️ **NÃO é contrato estável (2026-07-16):** existe favorito **server-side real e não usado** — `routes.php:100 (verificado@d4afe95)` → `KbFavoriteController@toggle` grava `kb_favorites` com `business_id` (cross-device, por tenant). O docblock do hook (`useKbFavorites.ts:6-8 (verificado@d4afe95)`) declara o localStorage como **temporário**. Este UC trava uma decisão da era-mock (favorito device-local); **não o use como argumento pra não migrar** pro server-side. Quando [W] decidir o destino da V2 (D2 §7 do charter), este UC é reescrito junto.
 
 ## UC-KBV2-08 — ⌘K/Esc (teste) + tri-pane a 1280px sem scroll (manual)
-Status: 🧪 (`tests/kbIndexV2Client.spec.tsx` — ⌘K/Ctrl+K abre paleta, Esc fecha, "/" foca busca, controles-negativos; aguarda run verde CT100)
+Status: 🧪 (`tests/kbIndexV2Client.spec.tsx` — ⌘K/Ctrl+K abre paleta, Esc fecha, "/" foca busca, controles-negativos; aguarda run verde CT100) + `tests/Browser/KB/KbIndexBrowserTest.php` (a parte "1280px sem scroll" deixou de ser manual; step advisory do `visual-regression.yml`)
 A 1280px o layout tri-pane (sidebar + lista + leitor) não gera scroll horizontal; `⌘K`/`Ctrl+K` (ou `/`) abre o CommandPalette; `Esc` fecha o leitor. 0 erros no console. Âncora: charter §4 Goals 4 e 8.
 **Pronto quando:** ⌘K/Ctrl+K abre a paleta e Esc fecha (automatizado, com controle-negativo: `k` sem modificador NÃO abre, letra não dispara digitando em input); screenshot 1280px sem barra horizontal + console limpo (**manual/browser** — jsdom não tem layout engine; dividido em vez de fingir).
 
@@ -133,19 +133,33 @@ Veio da tela antiga (`kb/Index.casos.md`, removida em 2026-12-17 com a decisão 
 
 **Pronto quando:** para um nó-ponte cujo documento é `admin_only`, ou pede `scope_required` que o usuário não tem, (a) o nó **não aparece** na lista de `GET /kb` e (b) `GET /kb/nodes/{slug}` **não entrega o corpo** — o texto sensível não sai na resposta. O contrato é *"o conteúdo não aparece"*, não *"a resposta é 404"*: hoje é 404, mas 403 ou payload filtrado satisfariam igualmente.
 
-## Backlog — decidido, não construído (vira UC quando ganhar teste)
+## UC-KBV2-15 — Trilhas e troubleshooter vêm da empresa, nunca de exemplo `[must][T0]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V8. Aguarda run verde na lane kb-pest.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
 
-> **Por que estes NÃO são UCs numerados ainda** (padrão `[BACKLOG]` do projeto — [how-trabalhar.md](../../../memory/how-trabalhar.md) §"Pedido de tela"): um `## UC-XX` no casos.md é **contrato executável** e o `casos-gate` (required, ADR 0264 G-2) exige teste citando o id. Os três abaixo são **decididos por [W] e documentados no charter** (§4/§6/§7), mas o **código não existe** (indicador de empresa e filtro de categoria ainda não construídos; toasts esperam de-risk bloqueado). Escrever teste pra comportamento inexistente = teste vermelho ou tautológico. Então ficam **prosa visível sem gate** — viram `UC-KBV2-10/11/12` **no mesmo PR que entregar o código + teste**. Isto NÃO é esconder: a dívida está à vista, medida, com o file:line pronto pra quem for construir.
+Até 2026-12-22 o diálogo de **Trilhas** caía em `MOCK_PATHS` e o **Troubleshooter** usava `MOCK_TROUBLESHOOTERS` sempre: em produção a empresa via trilhas e árvores de uma gráfica que não existe. Agora `KbController@indexV2` manda `paths` e `decision_trees` da empresa ativa (escopo do `BelongsToBusinessTrait`, [ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)) como props **adiadas** (`Inertia::defer`), e a tela usa só isso. Atende [US-KB-004](../../../memory/requisitos/KB/SPEC.md) e [US-KB-005](../../../memory/requisitos/KB/SPEC.md) na leitura; criar e editar trilha/árvore segue fora (charter §5).
 
-**[BACKLOG] Nenhuma ação afirma sucesso sem persistir** (charter §6 Anti-hook · de-risk §8-bis passo 3)
-4 ações mock respondem `toast.success` de conclusão sem gravar nada: `Index.v2.tsx:322 (verificado@d4afe95)` `voteHelpful` → *"Voto registrado"* · `:326` `voteOutdated` · `:330` `reverify` → *"…marcado como fresco"* · `:334` `attachToOS`. Os honestos de referência: `toggleFav` (`:307`) **persiste** (UC-07); `summarizeAI` (`:338`) usa `toast.info('… em breve')` — o padrão certo. **Vira UC quando:** o de-risk (`toast.success`→`toast.info` sob `usingMock`) + o teste (spy no `toast`) landarem — hoje bloqueado (a tela é mock atrás do gate visual; [#4365](https://github.com/wagnerra23/oimpresso.com/pull/4365) foi fechado).
+**Pronto quando:** (a) o primeiro pedido de `GET /kb` não traz `paths` nem `decision_trees` (adiadas); (b) o pedido adiado traz só as **publicadas** da empresa — trilha com os passos e o nó de cada passo, árvore com os passos em ordem; (c) nada de outra empresa (teste: empresa 98 vê a sua, a da 99 não aparece) e rascunho não aparece; (d) na tela, enquanto a prop não chegou o diálogo diz *"Carregando…"*, e sem dado diz que a empresa ainda não tem trilha/troubleshooter — nunca cai em exemplo (`MOCK_*` só vale fora do controller, `usingMock`).
 
-**[BACKLOG] NOVO-A — indicador da empresa ativa ao lado da busca** (charter §2-bis/§4 Goal 9 · decidido [W] 2026-07-17)
-[W]: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar."* Ao lado da busca (`Index.v2.tsx:460 (verificado@d4afe95)`), **RÓTULO** "Buscando em: «empresa ativa»" — leitura, **não** seletor. O KB herda o tenant via `SetSessionData` → global scope de `KbNode`; a troca de empresa vive no `CompanyPicker` do rodapé da Sidebar (`resources/js/Components/cockpit/Sidebar.tsx` ~L342, campo `ativa`) — duplicar seria 2º oráculo. **Não é seletor de eixo** (medido: governança biz=1 `adr=498` não vaza pra biz=4 `adr=0`; ver charter §3 + UC-05 — não há eixo pra Larissa escolher). **Vira UC quando:** o componente ler `props.business.name` e o Controller injetar o nome da sessão + teste (`render` assere "Buscando em: {name}"; troca de business troca o rótulo).
+## UC-KBV2-10 — Nenhuma ação afirma sucesso sem gravar; nenhum botão que não abre nada `[must]`
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-10, 5 casos; roda no job *Frontend / Vite build* do `ci.yml`.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
 
-**[BACKLOG] NOVO-B — categoria sem documento não aparece na lateral** (charter §4 Goal 10/§6 Anti-hook · decidido [W] 2026-07-17)
-Categoria fantasma promete conteúdo que o multi-tenant nunca deixa aparecer. **Gap de código medido:** `CategorySidebar.tsx:204 (verificado@d4afe95)` faz `categories.map(renderCat)` **sem filtrar** — `renderCat` (`:101`) computa `count` mas não pula `count===0` no nível de categoria (só a **sub**categoria pula, `:158`). Correção: `categories.filter((c) => (countByCat[c.slug] ?? 0) > 0)` antes do `.map` ("Todas" sempre visível). **Vira UC quando:** a mudança de código + teste que **conta os `<li>` RENDERIZADOS** (não a prop — é a prova contra "tela vazia passa verde"): categoria X sem nó ausente do DOM, Y com nó presente. Seed em **biz=99** fictício.
+Até 2026-12-22 quatro ações respondiam `toast.success` sem gravar nada (voto útil, voto desatualizado, re-verificar, anexar à OS), e "Perguntar ao KB" e "Novo SOP" mudavam estado sem abrir diálogo nenhum (charter §6 Anti-hook). Agora: **re-verificar** chama `POST /kb/nodes/{slug}/reverify` (`kb.nodes.reverify`), só para quem tem `kb.write`, e diz sucesso só depois do 2xx — em erro, diz que nada foi gravado. **Voto** e **anexar à OS** não aparecem enquanto não houver backend (o `NodeReader` esconde o botão sem handler). **Perguntar ao KB**, **Novo SOP** e os atalhos `a`/`n` ficam fora até a decisão B9 de [W] (quais vistas do protótipo entram). Os "em breve" (resumo IA, apresentar, imprimir, histórico, editar) seguem como `toast.info` — avisam, não afirmam.
 
+**Pronto quando:** com `can.write` e `can.ai_ask` verdadeiros, o cabeçalho não tem "Perguntar ao KB" nem "Novo SOP"; o leitor não tem Útil/Desatualizado/Anexar a OS e tem Re-verificar; clicar faz POST na rota real e o sucesso só aparece com resposta 2xx; resposta 500 → erro, nunca sucesso; sem `kb.write`, Re-verificar não aparece.
+
+## UC-KBV2-11 — "Buscando em «empresa»" ao lado da busca (NOVO-A)
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-11. O nome vem de `business.name`, que o `indexV2` já injeta — V6 do `KbIndexV2ContractTest`.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
+
+[W] 2026-07-17: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar."* Rótulo de **leitura** ao lado da busca, lido de `props.business.name` (empresa ativa da sessão). Não é seletor: a troca de empresa vive no `CompanyPicker` da Sidebar (charter §2-bis/§6).
+
+**Pronto quando:** a tela mostra "Buscando em «nome da empresa»" e não renderiza nenhum seletor de empresa (`combobox`).
+
+## UC-KBV2-12 — Categoria sem documento não aparece na lateral (NOVO-B)
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-12; conta o que está **renderizado** na lateral, não a prop.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
+
+Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo de empresa nunca libera (charter §6). `CategorySidebar` agora filtra `count > 0` antes de renderizar; "Tudo" sempre fica. Com o `category_id` NULL na quase totalidade dos nós (charter §3), a lateral pode mostrar só "Tudo" — é o comportamento certo, não um defeito.
+
+**Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
 ---
 
 > **Decisão pendente (metabolismo — charter §7):**
