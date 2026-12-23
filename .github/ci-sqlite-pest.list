@@ -122,7 +122,10 @@ Modules/KB/Tests/Feature/KbCodeGraphTest.php
 # (CPF/CNPJ/email/telefone), LogsActivity em KbNode/KbComment e os buckets de
 # retenção. Medido pelo eixo 2 do test-lane-coverage (--mudos) em 2026-08-10.
 Modules/KB/Tests/Feature/LgpdComplianceTest.php
-# NOTA: KbHealthSnapshotTest NÃO entra aqui — é MySQL-only (roda na lane kb-pest.yml).
+# NOTA: KbHealthSnapshotTest NÃO entra aqui — é MySQL-only. Até 2026-12-22 esta linha dizia
+# que ele "roda na lane kb-pest.yml" e era FALSO: não estava na allowlist de lá e não rodava
+# em lane nenhuma (test-lane-coverage --modulo KB). Passou a rodar na kb-pest.yml no lote 2
+# da auditoria KB.
 # Suas asserções de contagem por-business + multi-tenant divergem no sqlite :memory:
 # da lane compartilhada (o comando enxerga resíduo que a re-query do teste não vê;
 # artefato de conexão, mesmo motivo de estoque-pest/essentials-pest). Passa em MySQL.
@@ -661,6 +664,8 @@ Modules/Governance/Tests/Feature/GovernanceModuleSubscriptionGateTest.php
 # Gate `can:` por rota do Governance (ADR 0392 D-D passo 2, 2026-09-08): le o REGISTRY
 # de rotas (gatherMiddleware), nao o texto do routes.php — roda sem migrate.
 Modules/Governance/Tests/Feature/GovernanceRotasCanGateTest.php
+# governance.* e so da plataforma (ADR 0508): le registry de rotas + lista do provider, sem banco.
+Modules/Governance/Tests/Feature/GovernancePlataformaTest.php
 # Testes do artisan jana:validate-memory. Estavam FORA de qualquer lane desde que o
 # arquivo nasceu (medido 2026-08-11: nao aparece em jana-pest.yml, jana-logica-pura-pest.yml
 # nem aqui) — teste no repo fora do CI e LC-13, "verde por nao-execucao". O comando tambem

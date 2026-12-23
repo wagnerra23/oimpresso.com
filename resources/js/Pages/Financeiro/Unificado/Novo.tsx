@@ -1,4 +1,5 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowDownCircle, ArrowUpCircle, ArrowRight } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
@@ -34,7 +35,7 @@ export const OPCOES = [
 
 export default function Novo(_props: Props) {
   return (
-    <AppShellV2>
+    <>
       <Head title="Novo lançamento — Financeiro" />
       <PageHeader
         title="Novo lançamento"
@@ -69,6 +70,9 @@ export default function Novo(_props: Props) {
           uma conta a receber e <kbd className="rounded border border-border bg-muted px-1 font-mono text-[11px]">P</kbd> uma conta a pagar.
         </p>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Novo.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

@@ -27,7 +27,8 @@ import { cn } from '@/Lib/utils';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  paths: KbPath[];
+  /** `undefined` = ainda carregando (prop adiada do controller). */
+  paths: KbPath[] | undefined;
   nodes: KbNode[];
   onPickNode: (id: number) => void;
 }
@@ -48,7 +49,7 @@ export default function PathsDialog({
   }, [open]);
 
   const activePath = activePathId
-    ? paths.find((p) => p.id === activePathId)
+    ? paths?.find((p) => p.id === activePathId)
     : null;
 
   return (
@@ -80,9 +81,13 @@ export default function PathsDialog({
               </SheetDescription>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-              {paths.length === 0 ? (
+              {paths === undefined ? (
+                <p className="text-[12.5px] text-muted-foreground text-center py-12" role="status">
+                  Carregando…
+                </p>
+              ) : paths.length === 0 ? (
                 <p className="text-[12.5px] text-muted-foreground italic text-center py-12">
-                  Nenhuma trilha publicada ainda.
+                  Esta empresa ainda não tem trilha publicada.
                 </p>
               ) : (
                 paths.map((p) => {
@@ -188,7 +193,8 @@ function PathDetail({
       </SheetHeader>
       <ol className="flex-1 overflow-y-auto px-4 py-3 space-y-2 list-none m-0">
         {steps.map((step, i) => {
-          const node = nodes.find((n) => n.id === step.node_id);
+          // O controller manda o nó de cada passo; a lista da tela é o reforço.
+          const node = nodes.find((n) => n.id === step.node_id) ?? step.node;
           if (!node) return null;
           const done = isStepDone(i);
           return (
