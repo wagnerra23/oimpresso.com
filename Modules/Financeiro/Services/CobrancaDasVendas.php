@@ -17,7 +17,7 @@ final class CobrancaDasVendas implements Contrato
 {
     /**
      * @param  iterable<int|string|null>  $vendas
-     * @return array{situacao:string, titulo?:string, valor?:float, aberto?:float, href?:string}
+     * @return array{situacao:string, titulo?:string, valor?:float, aberto?:float, vencimento?:string, href?:string}
      */
     public function das(?Authorizable $usuario, int $businessId, iterable $vendas): array
     {
@@ -53,6 +53,8 @@ final class CobrancaDasVendas implements Contrato
             'titulo' => (string) $alvo->numero,
             'valor' => $valor,
             'aberto' => $aberto,
+            // do mesmo título do link: o primeiro em aberto, ou o primeiro quando todos foram quitados
+            'vencimento' => $alvo->vencimento->format('d/m/Y'),
             'href' => $this->endereco($alvo),
         ];
     }

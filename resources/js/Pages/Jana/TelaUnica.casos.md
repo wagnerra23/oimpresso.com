@@ -884,7 +884,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-te
 
 **Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
 (nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
-Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas e notas (Financeiro ou NF-e). Cada assunto
+Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa), Contas e notas (Financeiro ou NF-e) e Chamados (só o
+superadmin, UC-VOZ-39 em `VozDoCliente/Caixa.casos.md`). Cada assunto
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na

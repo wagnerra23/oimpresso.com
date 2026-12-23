@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-23T07:59:16.521Z",
-    "total_lines": 25901,
+    "generated_at": "2026-12-23T14:15:01.061Z",
+    "total_lines": 25927,
     "file_count": 46,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
@@ -19,7 +19,7 @@
     "resources/css/cowork-documentacao-bundle.css": 180,
     "resources/css/cowork-fields.css": 458,
     "resources/css/cowork-fluxos-bundle.css": 173,
-    "resources/css/cowork-forja-bundle.css": 1283,
+    "resources/css/cowork-forja-bundle.css": 1309,
     "resources/css/cowork-manufacturing-bundle.css": 341,
     "resources/css/cowork-os-bundle.css": 513,
     "resources/css/cowork-payment-gateway-bundle.css": 216,

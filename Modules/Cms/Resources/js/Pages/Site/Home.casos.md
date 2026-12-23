@@ -32,6 +32,12 @@ last_run: "2026-12-23"
 - **Aceite:** Dado a primeira visita · Quando a página chega · Então as 4 seções estão declaradas como diferidas (o shell pinta sem esperá-las) · E quando o navegador pede essas 4 seções · Então as 4 chegam.
 - **Status:** 🧪
 
+## UC-SHOME-05 · Texto despublicado não aparece, e a página continua abrindo · `must`
+- **Fonte:** pedido do [W] em 2026-12-23 (início e contato respeitam o "publicada" do painel).
+- **Aceite:** Dado o texto do início ou do contato despublicado no painel · Quando o visitante abre `/`, `/old` ou `/c/contact-us` · Então recebe 200, sem aquele texto: `/` e o contato mostram o texto padrão da tela, e `/old` fica sem título e sem parágrafo no topo · E o formulário de contato aparece e envia · E com o texto publicado nada muda.
+- **Teste:** `Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php`.
+- **Status:** 🧪
+
 ## UC-SHOME-03 · Sem texto de exemplo nem promessa sem prova · `must`
 - **Fonte:** `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` §0 (regras 1 a 4 e 7) · tabela comercial aprovada por [W] em 2026-12-21.
 - **Aceite:** Dado o cadastro ainda com o texto de exemplo do instalador · Quando a atualização roda · Então depoimentos de exemplo ficam desativados, perguntas e contato passam ao português · E o que foi editado no painel fica intocado · E nenhum componente do site traz valor redigido, teste grátis ou depoimento inventado.
