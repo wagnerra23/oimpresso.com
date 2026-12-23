@@ -192,6 +192,14 @@ class RepairFsmActionController extends Controller
             abort(Response::HTTP_UNAUTHORIZED);
         }
 
+        // Pôr a OS no pipeline muda a etapa dela e grava histórico: é editar a OS.
+        // Antes bastava estar logado (actions/execute já passam pelo StageActionPolicy).
+        $businessIdGate = (int) session('user.business_id');
+        if (! (auth()->user()->can('superadmin') || (app(\App\Utils\ModuleUtil::class)->hasThePermissionInSubscription($businessIdGate, 'repair_module')
+            && auth()->user()->can('job_sheet.edit')))) {
+            abort(Response::HTTP_FORBIDDEN, 'Unauthorized action.');
+        }
+
         $validated = $request->validate([
             'process_key' => 'sometimes|string|max:80',
         ]);
@@ -210,6 +218,8 @@ class RepairFsmActionController extends Controller
             ], 422);
         }
 
+        // SUPERADMIN: escopo da sessão trocado por business_id explícito (o processo FSM é
+        // lido também fora de request com sessão); o where abaixo mantém o isolamento.
         $process = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
             ->where('key', $processKey)
@@ -239,6 +249,8 @@ class RepairFsmActionController extends Controller
         $os->save();
 
         // Audit log: registra entrada no pipeline
+        // SUPERADMIN: create com business_id explícito da sessão — o escopo global não
+        // participa de INSERT; tirado só para não depender da sessão no boot do model.
         SaleStageHistory::withoutGlobalScope(ScopeByBusiness::class)->create([
             'business_id' => $businessId,
             'transaction_id' => $os->id,
@@ -279,6 +291,7 @@ class RepairFsmActionController extends Controller
             return 'recebido_para_diagnostico';
         }
 
+        // SUPERADMIN: escopo da sessão trocado por business_id explícito (abaixo).
         // Scope global aplica ao RepairStatus via HasBusinessScope; OS já está
         // scopada por business_id no caller, então status do mesmo biz vai bater.
         // withoutGlobalScope ScopeByBusiness pra evitar dependência de session

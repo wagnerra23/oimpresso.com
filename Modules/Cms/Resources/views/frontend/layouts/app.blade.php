@@ -75,20 +75,12 @@
         <script src="{{ asset('modules/cms/js/cms.js?v=' . $asset_v) }}"></script>
 
         @endunless
-        <!-- Google analytics code -->
-        @if(!empty($__site_details['google_analytics']))
-            {!!$__site_details['google_analytics']!!}
-        @endif
-
-        <!-- facebook pixel code -->
-        @if(!empty($__site_details['fb_pixel']))
-            {!!$__site_details['fb_pixel']!!}
-        @endif
-
-        <!-- custom js -->
-        @if(!empty($__site_details['custom_js']))
-            {!!$__site_details['custom_js']!!}
-        @endif
+        {{-- Analytics, Pixel e JavaScript livre: só com aceite de cookies (CmsRenderService). --}}
+        @inject('rastreio', 'Modules\Cms\Services\CmsRenderService')
+        @foreach ($rastreio->rastreioAceito(request()) as $codigo)
+            {!! $codigo !!}
+        @endforeach
+        @includeWhen($rastreio->trackingSnippets() !== [], 'layouts.partials.consent-banner')
 
         <!-- 3rd party chat_widget -->
         @if(

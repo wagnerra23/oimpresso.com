@@ -1,4 +1,4 @@
-// UC-PCAD-38 (Create.casos.md): duplicar produto começa com o SKU em branco, como no Blade.
+// UC-PCAD-38 e UC-PCAD-40 (Create.casos.md): duplicar produto começa com o SKU em branco, como no Blade.
 //
 // Defeito I-9 da revisão de QA (2026-12-22): a tela React preenchia o SKU do original
 // (`sku: dup?.sku`) e o servidor recusava o salvar por SKU repetido (UC-PCAD-34,
@@ -98,5 +98,61 @@ describe('UC-PCAD-38 · duplicar produto e o SKU', () => {
     const { container } = novo(original)
     expect(campoSku().value).toBe('')
     expect(salvar(container)?.sku).toBe('')
+  })
+})
+
+// UC-PCAD-40 (Create.casos.md): duplicar um produto variável traz a grade do original, como o Blade
+// (`getProductVariationFormPart` com `action=duplicate`, `edit_product_variation_row.blade.php`): o
+// mesmo modelo, os valores e os preços sem imposto, e o sub-SKU em branco (`$action == 'edit' ?
+// $variation->sub_sku : null`). Antes a cópia abria com uma linha vazia e preços 0,00. Mordida: com
+// `gradeInicial(...)` de volta no `Create.tsx`, os dois casos da cópia ficam vermelhos.
+describe('UC-PCAD-40 · duplicar produto variável e a grade', () => {
+  const modelos = [{ id: 7, nome: 'Tamanho', valores: [{ id: 70, nome: 'P' }, { id: 71, nome: 'M' }] }]
+  const variavel = {
+    ...original, name: 'Camiseta (copy)', type: 'variable',
+    // Preços como o servidor grava: P 10 + 100% = 20; M 15 + 150% = 37,5.
+    grade: { modeloId: 7, valores: [{ nome: 'P', compra: 10, margem: 100, venda: 20 }, { nome: 'M', compra: 15, margem: 150, venda: 37.5 }] },
+  }
+  const abrir = (duplicateProduct: Record<string, unknown>) =>
+    render(
+      <ProdutoCreate
+        {...(listasDoServidor as never)}
+        barcodeDefault="C128"
+        defaultProfitPercent={25}
+        duplicateProduct={duplicateProduct as never}
+        modelosVariacao={modelos}
+        sellingPriceGroupCount={0}
+        commonSettings={{}}
+        enableExpiry={false}
+        enableLot={false}
+        enableRacks={false}
+      />,
+    )
+  const campo = (rotulo: string) => (document.querySelector(`[aria-label="${rotulo}"]`) as HTMLInputElement | null)?.value
+
+  it('UC-PCAD-40 · a cópia abre com os valores e os preços do original e o sub-SKU em branco', () => {
+    abrir(variavel)
+    expect([campo('Valor 1'), campo('Valor 2')]).toEqual(['P', 'M'])
+    expect([campo('Compra sem imposto 1'), campo('% de lucro 1'), campo('Venda sem imposto 1')]).toEqual(['10,00', '100,00', '20,00'])
+    expect([campo('Compra sem imposto 2'), campo('% de lucro 2'), campo('Venda sem imposto 2')]).toEqual(['15,00', '150,00', '37,50'])
+    expect([campo('Sub-SKU 1'), campo('Sub-SKU 2')]).toEqual(['', ''])
+  })
+
+  // O envio usa o formato do `paraNumUf` (vírgula, sem zeros à direita), que o `num_uf` lê certo.
+  it('UC-PCAD-40 · ao salvar a cópia envia o modelo, os valores e os preços, com o sub-SKU vazio', () => {
+    const { container } = abrir(variavel)
+    const enviadoAgora = salvar(container) as { product_variation?: Array<{ variation_template_id: unknown; variations: Array<Record<string, unknown>> }> } | null
+    const linha = enviadoAgora?.product_variation?.[0]
+    expect(linha?.variation_template_id).toBe(7)
+    expect(linha?.variations.map((v) => [v.value, v.variation_value_id, v.sub_sku, v.default_purchase_price, v.profit_percent, v.default_sell_price])).toEqual([
+      ['P', 70, '', '10', '100', '20'],
+      ['M', 71, '', '15', '150', '37,5'],
+    ])
+  })
+
+  it('UC-PCAD-40 · controle: sem grade no original, a grade nova de sempre (uma linha vazia)', () => {
+    abrir({ ...variavel, grade: null })
+    expect(campo('Valor 1')).toBe('')
+    expect(campo('Valor 2')).toBeUndefined()
   })
 })
