@@ -32,6 +32,7 @@ on:
   # se nada de Purchase mudou, pula o pesado e conclui verde (mesmo padrão do
   # sells-pest.yml / essentials-pest.yml, ADR 0271 onda 2 — required-ready sem deadlock).
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     # paths-ignore FAIL-CLOSED: PR que toca SÓ memory/, prototipo-ui/ ou o estado do
     # design-sync não sobe esta lane. O paths-filter interno já pularia tudo (veredito
@@ -88,6 +89,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Purchase · MySQL)
     runs-on: ubuntu-latest
 

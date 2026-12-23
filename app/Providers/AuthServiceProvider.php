@@ -73,8 +73,11 @@ class AuthServiceProvider extends ServiceProvider
      *
      * Fonte única: os scopes `admin_only` do catálogo MCP (os mesmos que o
      * `DataController@mcpScopePermissions` da Jana já tira do editor de papéis,
-     * #6962) + `jana.superadmin`. Não é lista escrita à mão: marcar um scope novo
-     * como `admin_only` no catálogo já o tira do bypass.
+     * #6962) + `jana.superadmin` + as três `governance.*` (ADR 0508, decisão [W]
+     * 2026-12-22: o Governance é só da plataforma — políticas globais, log MCP e custo
+     * de IA de todas as empresas). Marcar um scope novo como `admin_only` no catálogo já
+     * o tira do bypass; permission nova do Governance entra aqui à mão, e o
+     * `GovernancePlataformaTest` reprova rota do módulo que use uma fora desta lista.
      *
      * @return array<int, string>
      */
@@ -92,7 +95,12 @@ class AuthServiceProvider extends ServiceProvider
                     }
                 }
             }
-            $lista = array_values(array_unique(array_merge($adminOnly, ['jana.superadmin'])));
+            $lista = array_values(array_unique(array_merge($adminOnly, [
+                'jana.superadmin',
+                'governance.dashboard.view',
+                'governance.policies.edit',
+                'governance.audit.view',
+            ])));
         }
 
         return $lista;

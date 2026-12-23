@@ -111,7 +111,7 @@ function extractDestaques(page?: CmsPage | null): Destaques | null {
       .map((c) => ({
         title: c.title as string,
         description: c.description ?? '',
-        icon: !c.icon || c.icon.includes('fa-') ? Sparkles : c.icon,
+        icon: !c.icon || (typeof c.icon === 'string' && c.icon.includes('fa-')) ? Sparkles : c.icon,
       }));
     // Ignora apenas o exemplo de desconto da campanha anterior, sem mudar o cadastro.
     const campanhaAntiga = j.title?.trim() === 'O cliente pediu 10% de desconto. Vale fechar?'
