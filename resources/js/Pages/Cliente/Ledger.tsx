@@ -22,7 +22,7 @@ interface LedgerLine {
   description: string;
   debit: number;
   credit: number;
-  /** Saldo depois da linha: positivo = em aberto (UC-CLED-08). */
+  /** Saldo depois da linha (no Resumido, o que falta no documento): positivo = em aberto (UC-CLED-08). */
   balance: number;
   location: string;
   payment_method: string | null;

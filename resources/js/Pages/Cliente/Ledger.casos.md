@@ -83,9 +83,16 @@ last_run: "2026-12-22"
 - **Persona:** Larissa — lê a coluna Saldo para dizer ao cliente quanto ele devia em cada data.
 - **Aceite:** Dado um cliente com saldo inicial de 5.000 · Quando abro o extrato · Então a primeira linha mostra 5.000,00 (nunca 5,00) · E a última linha é igual ao "Saldo atual" do topo e ao saldo da listagem de clientes · E o cartão diz de quem é a dívida.
 - **Teste:** `tests/Feature/Calculo/CalculoValorClienteTest.php` (conta à mão + dois caminhos) + `tests/Feature/Cliente/ClienteLedgerTenantIsolationTest.php` (rota) + `tests/js/cliente-extrato-pagina.test.tsx` (tela) — `UC-CLED-08`.
-- **Regressão que defende:** a tela fazia `(float)` do texto formatado e o saldo de mil para cima aparecia dividido por mil (visto em produção na biz=1 em 2026-12-22). O PDF e o e-mail usam o texto e sempre estiveram certos. Nenhum valor gravado muda.
+- **Regressão que defende:** a tela fazia `(float)` do texto formatado e o saldo de mil para cima aparecia dividido por mil (visto em produção na biz=1 em 2026-12-22). Nenhum valor gravado muda.
 - **Limite conhecido:** com desconto no extrato ou adiantamento não usado no período, `balance_due` não os abate e a última linha sim; é a conta herdada, não mexida aqui.
 - **Status: 🧪**
+
+## UC-CLED-11 · Sem período ou no Resumido, o saldo atual é o real
+- **Persona:** Larissa — abre o extrato pela gaveta do cliente, sem escolher datas.
+- **Aceite:** Dado saldo inicial de 5.000, venda de 1.234,56 e pagamento de 1.000 · Quando abro sem período, com só uma das datas ou no Resumido · Então "Saldo atual" é 5.234,56, igual ao da listagem · E no Resumido a coluna Saldo mostra o que falta em cada documento, como no PDF.
+- **Teste:** `tests/Feature/Calculo/CalculoValorClienteTest.php` (cinco combinações) + `tests/Feature/Cliente/ClienteLedgerTenantIsolationTest.php` (rota sem período) — `UC-CLED-11`.
+- **Regressão que defende:** sem período cada venda entrava duas vezes e o pagamento não era lido; no Resumido o pagamento não era abatido. Valia também para o PDF e para o saldo citado no e-mail. Nenhum valor gravado muda.
+- **Status: ⬜** — vira 🧪 com o run verde da lane Cliente.
 
 ## UC-CLED-09 · Aplicar os filtros não recarrega a página
 - **Aceite:** Dado o extrato aberto · Quando mudo as datas e clico em Aplicar · Então só o extrato é buscado, e o endereço guarda os filtros.
@@ -121,6 +128,7 @@ last_run: "2026-12-22"
 | UC-CLED-08 | CU-CLI-08 | — |
 | UC-CLED-09 | CU-CLI-08 | — |
 | UC-CLED-10 | CU-CLI-08 | — |
+| UC-CLED-11 | CU-CLI-08 | — |
 
 > Coluna US vazia de propósito: o saldo do cliente (`getContactDue`/`getLedgerDetails`) **não tem US no SPEC** — o dente nasceu como onda de cálculo, não como US. É registro honesto de que a régua de valor mais crítica do módulo está fora do escopo declarado.
 

@@ -5399,6 +5399,16 @@ class TransactionUtil extends Util
     public function getLedgerDetails($contact_id, $start, $end, $format = 'format_1', $location_id = null, $line_details = false)
     {
         $business_id = request()->session()->get('user.business_id');
+
+        // Sem período vale o histórico inteiro. Com data vazia as consultas de "antes do início" não
+        // filtravam nada e cada venda entrava duas vezes no saldo; sem formato os pagamentos não eram
+        // lidos. É assim que a gaveta do cliente abre a tela (UC-CLED-11).
+        $inicio_pedido = $start;
+        $fim_pedido = $end;
+        $start = $start ?: '1900-01-01';
+        $end = $end ?: '2999-12-31';
+        $format = $format ?: 'format_1';
+
         //Get sum of totals before start date
         $previous_transaction_sums = $this->__transactionQuery($contact_id, $start, null, $location_id)
                 ->select(
@@ -5531,14 +5541,10 @@ class TransactionUtil extends Util
         $sell_return_sum = $transactions->where('type', 'sell_return')->sum('final_total');
         $purchase_return_sum = $transactions->where('type', 'purchase_return')->sum('final_total');
 
-        //Get payment totals between dates
-        if ($format == 'format_1' || $format == 'format_3') {
-            $payments = $this->__paymentQuery($contact_id, $start, $end, $location_id)
-                            ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 't.ref_no', 't.invoice_no')
-                            ->get();
-        } else {
-            $payments = [];
-        }
+        // Get payment totals between dates. O format_2 (resumido) não lista pagamento, mas o total abate.
+        $payments = $this->__paymentQuery($contact_id, $start, $end, $location_id)
+                        ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 't.ref_no', 't.invoice_no')
+                        ->get();
 
         $paymentTypes = $this->payment_types(null, true, $business_id);
 
@@ -5557,7 +5563,7 @@ class TransactionUtil extends Util
             }
 
             //Hide all the adjusted payments because it has already been summed as advance payment
-            if (! empty($payment->parent_id)) {
+            if (! empty($payment->parent_id) || $format == 'format_2') {
                 continue;
             }
 
@@ -5615,8 +5621,8 @@ class TransactionUtil extends Util
 
         $total_invoice_paid += $opening_balance_paid;
 
-        $start_date = $this->format_date($start);
-        $end_date = $this->format_date($end);
+        $start_date = $this->format_date($inicio_pedido);
+        $end_date = $this->format_date($fim_pedido);
 
         $total_invoice = $invoice_sum - $sell_return_sum;
         $total_purchase = $purchase_sum - $purchase_return_sum;
@@ -5642,7 +5648,7 @@ class TransactionUtil extends Util
         if ($format != 'format_2') {
             //Add Beginning balance & openining balance to ledger
             $ledger = array_merge([[
-                'date' => $start,
+                'date' => $inicio_pedido,
                 'ref_no' => '',
                 'type' => __('lang_v1.opening_balance'),
                 'location' => '',
@@ -5684,8 +5690,15 @@ class TransactionUtil extends Util
 
             $ledger[$key]['balance'] = $balance;
 
-            // A 1ª linha é o próprio saldo inicial (fora do format_2), que já está no ponto de partida.
-            if ($key > 0 || $format == 'format_2') {
+            if ($format == 'format_2') {
+                // Resumido: o que falta NESTE documento, como no PDF (não há linha de pagamento para acumular).
+                $ledger[$key]['balance_value'] = round($sinalEmAberto * ($debit <=> $credit) * (float) $val['total_due'], 2);
+
+                continue;
+            }
+
+            // A 1ª linha é o próprio saldo inicial, que já está no ponto de partida.
+            if ($key > 0) {
                 $saldoEmAberto += $sinalEmAberto * ($debit - $credit);
             }
             $ledger[$key]['balance_value'] = round((float) $saldoEmAberto, 2);

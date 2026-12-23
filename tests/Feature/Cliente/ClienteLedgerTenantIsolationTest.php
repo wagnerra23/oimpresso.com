@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CLED-06, UC-CLED-08 (Ledger.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-CLED-06, UC-CLED-08, UC-CLED-11 (Ledger.casos.md) - G-2 rastreabilidade caso-teste.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +31,7 @@ beforeEach(function () {
     session([
         'user.business_id' => $this->business->id,
         'business.id' => $this->business->id,
+        'business.date_format' => 'd/m/Y',
         // getLedgerDetails formata valores com num_f, que lê a moeda da sessão (sem ela: 500).
         'currency' => ['id' => 1, 'code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
     ]);
@@ -112,10 +113,13 @@ test('UC-CLED-08 — a tela recebe o saldo da linha como número, sem perder o m
         'final_total' => 5000, 'created_by' => $this->user->id,
     ]));
 
-    $resposta = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
-        ->get('/contacts/ledger?contact_id='.$contato.'&start_date=2026-01-01&end_date=2026-12-31')->assertStatus(200);
-    $extrato = json_decode($resposta->getContent(), true)['props']['ledger'];
+    // UC-CLED-11: o segundo endereço é o da gaveta, sem período (contava em dobro).
+    foreach (['&start_date=2026-01-01&end_date=2026-12-31', ''] as $periodo) {
+        $resposta = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
+            ->get('/contacts/ledger?contact_id='.$contato.$periodo)->assertStatus(200);
+        $extrato = json_decode($resposta->getContent(), true)['props']['ledger'];
 
-    expect((float) $extrato['lines'][0]['balance'])->toBe(5000.0);
-    expect((float) $extrato['balance'])->toBe(5000.0);
+        expect((float) $extrato['lines'][0]['balance'])->toBe(5000.0);
+        expect((float) $extrato['balance'])->toBe(5000.0);
+    }
 });

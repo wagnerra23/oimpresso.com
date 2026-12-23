@@ -473,12 +473,41 @@ it('UC-CLED-08 · o saldo da linha guarda o milhar e a ultima linha fecha com os
     $extrato = $this->transactionUtil->getLedgerDetails($contact, '2000-01-01', '2999-12-31', $formato);
     $saldos = array_column($extrato['ledger'], 'balance_value');
 
+    expect($saldos)->toHaveCount(3);
     expect(end($saldos))->toBe(5234.56);
-    if ($formato === 'format_1') {
-        expect($saldos[0])->toBe(5000.0);
-        expect($extrato['ledger'][0]['balance'])->toStartWith('5.000,00');
-    }
+    expect($saldos[0])->toBe(5000.0);
+    expect($extrato['ledger'][0]['balance'])->toStartWith('5.000,00');
     // Dois caminhos independentes: o total do período e o saldo da listagem.
     expect(end($saldos))->toEqualWithDelta((float) $extrato['balance_due'], 0.001);
     expect(end($saldos))->toEqualWithDelta((float) $this->util->getContactDue($contact, $biz), 0.001);
-})->with(['format_1', 'format_2']);
+})->with(['format_1', 'format_3']);
+
+/**
+ * Mesmos números. Sem período, 5.000 + 1.234,56 - 1.000 somava duas vezes; sem formato e no resumido o
+ * pagamento de 1.000 não era abatido (6.234,56).
+ */
+it('UC-CLED-11 · sem periodo, sem formato ou no resumido o saldo atual e o mesmo da listagem', function (?string $inicio, ?string $fim, ?string $formato) {
+    [$biz, $loc, $usr] = $this->seedBaseOrSkip();
+
+    $contact = $this->makeContact($biz, $usr);
+    $this->makeSell($biz, $loc, $contact, $usr, 5000.00, type: 'opening_balance');
+    $sell = $this->makeSell($biz, $loc, $contact, $usr, 1234.56);
+    $this->insertPayment($sell->id, $biz, $usr, 1000.00, isReturn: false);
+
+    $extrato = $this->transactionUtil->getLedgerDetails($contact, $inicio, $fim, $formato);
+
+    expect((float) $extrato['balance_due'])->toEqualWithDelta(5234.56, 0.001);
+    expect((float) $extrato['balance_due'])->toEqualWithDelta((float) $this->util->getContactDue($contact, $biz), 0.001);
+    if ($formato === 'format_2') {
+        // Só a venda, com o que falta nela.
+        expect(array_column($extrato['ledger'], 'balance_value'))->toEqualWithDelta([234.56], 0.001);
+    } else {
+        expect(array_column($extrato['ledger'], 'balance_value')[2])->toBe(5234.56);
+    }
+})->with([
+    'gaveta: nada escolhido' => [null, null, null],
+    'só o início' => ['2000-01-01', null, 'format_1'],
+    'só o fim' => [null, '2999-12-31', 'format_1'],
+    'resumido com período' => ['2000-01-01', '2999-12-31', 'format_2'],
+    'resumido sem período' => [null, null, 'format_2'],
+]);
