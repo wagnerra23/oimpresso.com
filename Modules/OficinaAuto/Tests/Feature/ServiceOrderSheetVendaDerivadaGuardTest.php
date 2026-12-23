@@ -17,13 +17,15 @@ uses(Tests\TestCase::class);
  *  - resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx (consumidor)
  *    O consumidor original, ServiceOrders/_components/ServiceOrderSheet.tsx, foi removido no
  *    #2544 (2026-06-11, "UNIFICA a tela de OS"); o drawer da OS passou a ser o RichSheet do
- *    workspace, e o mesmo PR repontou o ServiceOrderSheetSmokeTest para ele.
+ *    workspace, e o mesmo PR repontou o ServiceOrderSheetSmokeTest para ele. Desde 2026-12-22 o
+ *    card fica na aba Aprovação do detalhe (ServiceOrders/_components/detalhe/AbaAprovacao.tsx).
  *  - Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php (backend payload)
  *  - memory/decisions/0192-auto-faturar-os-venda-jobsheet-observer.md
  */
 
 const SHARED_VENDA_CARD_TSX = 'resources/js/Components/shared/VendaDerivadaCard.tsx';
-const OFICINA_SHEET_TSX = 'resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx';
+const OFICINA_ABA_TSX = 'resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/AbaAprovacao.tsx';
+const OFICINA_TIPOS_TS = 'resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos.ts';
 const OFICINA_CONTROLLER_PHP = 'Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php';
 
 function vendaDerivadaGuardReadFile(string $relativePath): string
@@ -44,14 +46,12 @@ it('GUARD: VendaDerivadaCard shared existe + exporta interfaces canon ADR 0192',
         ->toContain('export default function VendaDerivadaCard(');
 });
 
-it('GUARD: OficinaAuto ServiceOrderRichSheet importa VendaDerivadaCard do shared', function () {
-    $src = vendaDerivadaGuardReadFile(OFICINA_SHEET_TSX);
-    expect($src)
+it('GUARD: a aba Aprovação do detalhe da OS mostra o VendaDerivadaCard do shared', function () {
+    expect(vendaDerivadaGuardReadFile(OFICINA_TIPOS_TS))->toContain('venda_derivada?: VendaDerivada | null;');
+    expect(vendaDerivadaGuardReadFile(OFICINA_ABA_TSX))
         ->toContain("from '@/Components/shared/VendaDerivadaCard'")
-        ->toContain('venda_derivada?: VendaDerivada | null;')
-        // Card renderizado SÓ quando a OS gerou venda: no RichSheet o render fica num
-        // wrapper (-mx-5), então a condição e o card são casados juntos, não em separado.
-        ->toMatch('/\{data\.venda_derivada && \(\s*<div[^>]*>\s*<VendaDerivadaCard venda=\{data\.venda_derivada\} \/>/');
+        // Card SÓ quando a OS gerou venda: a condição e o card são casados juntos.
+        ->toMatch('/\{os\.venda_derivada && \(\s*<div[^>]*>\s*<VendaDerivadaCard venda=\{os\.venda_derivada\} \/>/');
 });
 
 it('GUARD: OficinaAuto ServiceOrderController eager-loads transaction + entrega venda_derivada', function () {

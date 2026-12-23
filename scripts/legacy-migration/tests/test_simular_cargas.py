@@ -41,7 +41,7 @@ class Simulacao(unittest.TestCase):
         o = self.oi = Banco(mysql=True)
         o.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         o.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        o.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
+        o.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at", "legacy_source", "legacy_id"], [(3, BIZ, None, None, None)])
         o.tabela("units", colunas_mysql("units"))
         o.ver(f"INSERT INTO units (id,business_id,actual_name,short_name,allow_decimal,created_by) VALUES (1,{BIZ},'Un','UN',0,1)")
         for t in ("fin_titulos", "fin_titulo_baixas", "product_variations", "variations", "activity_log"):

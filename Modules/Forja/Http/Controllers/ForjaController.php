@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,7 +26,6 @@ use Modules\Forja\Services\ForjaMcpService;
 use Modules\Forja\Services\ForjaQuadroService;
 use Modules\Forja\Services\ForjaSaudeService;
 use Modules\Forja\Services\HandoffLeverService;
-use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 
 /**
  * ForjaController — cockpit do cowork loop (/forja).
@@ -63,7 +63,7 @@ class ForjaController extends Controller
     private const TABS = [
         'triagem'   => ['label' => 'Triagem',   'subtitle' => 'Tickets propostos aguardando o analista [AN] enriquecer e sua aprovação. Entram no backlog só depois — é o F0 do protocolo, formalizado.'],
         'backlog'   => ['label' => 'Backlog',   'subtitle' => 'Issues agrupáveis por Onda / Fase / Papel / Prioridade / Módulo.'],
-        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'Fluxo do cowork loop por fase: F0 Brief → F1 Design → F1.5 Critique → F2 Screenshot → F3 Code → F3.5 A11y.'],
+        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'O que está sendo feito agora, por situação ou por etapa'],
         'changelog' => ['label' => 'Changelog', 'subtitle' => 'O que shippou — PRs, ADRs, sessões e ondas.'],
         'mcp'       => ['label' => 'MCP',       'subtitle' => 'Contrato de ferramentas, tokens e auditoria — design; o enforce real é do servidor TeamMcp.'],
         // Handoffs saiu de DENTRO da aba MCP em 2026-08-08. Handoff é dado VIVO
@@ -77,7 +77,7 @@ class ForjaController extends Controller
         // Saúde — view `saude` do protótipo (PARIDADE §11 Onda 7). Até 2026-09-02 a
         // pílula apontava pro /team-mcp/scorecard; agora tem tela própria, e o
         // Scorecard vira o destino do drill "ver →" em vez do destino da aba.
-        'saude'      => ['label' => 'Saúde',      'subtitle' => 'Semáforo do loop: chamadas e devs no MCP, movimentação das tasks, WIP por fase, aging do backlog e os checks do scorecard.'],
+        'saude'      => ['label' => 'Saúde',      'subtitle' => 'O que está certo, o que falhou e o que parou no sistema e na equipe.'],
     ];
 
     public function __construct()
@@ -87,14 +87,13 @@ class ForjaController extends Controller
     }
 
     /**
-     * GET /forja — a porta da Forja. Leva às Decisões do dia ([W] 2026-12-22). Quem é do time mas
-     * não decide nada nesta empresa levaria 403 lá, então cai na Triagem, como antes.
+     * GET /forja — endereço antigo. Leva a Chamados quem os lê e à Equipe quem não lê (ADR 0507).
      */
-    public function entrada(Request $request, ResponsaveisDoMotor $responsaveis): RedirectResponse
+    public function entrada(Request $request): RedirectResponse
     {
-        $decide = $responsaveis->ehDono((int) $request->session()->get('user.business_id'), $request->user());
+        $ve = $request->user()->can('superadmin') || $request->user()->can('vozdocliente.triar');
 
-        return redirect()->route($decide ? 'forja.motor.index' : 'forja.triagem');
+        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.trabalho');
     }
 
     public function triagem(): Response
@@ -561,12 +560,9 @@ class ForjaController extends Controller
         return McpProject::where('key', self::PROJECT_KEY)->value('id');
     }
 
+    /** Autor no histórico = quem está logado, nunca um nome enviado no pedido (UC-APROV-09). */
     protected function resolveAuthor(Request $request): string
     {
-        $explicit = trim((string) $request->input('author', ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
         $user = $request->user();
         if ($user) {
             return strtolower($user->username ?? $user->first_name ?? 'system');

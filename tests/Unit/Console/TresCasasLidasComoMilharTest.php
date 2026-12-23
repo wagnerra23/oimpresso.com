@@ -48,3 +48,31 @@ it('UC-V423 · frete e desconto da venda entram na referência', function () {
     ]);
     expect(Auditoria::linhasTresCasasLidasComoMilhar($venda, [tcLinha(1, 1.125, 40)]))->toBeNull();
 });
+
+// O desconto da VENDA também passava pelo num_uf (84 vendas antes do #12340). Números fictícios.
+// À mão: 2 × 50,00 = 100,00; desconto 5,093% → 94,907 → total 94,91.
+it('UC-V423 · acha o desconto % da venda gravado como milhar (5,093% → 5093)', function () {
+    $venda = ['final_total' => 94.91, 'shipping_charges' => 0, 'discount_type' => 'percentage', 'discount_amount' => 5093];
+    expect(Auditoria::linhasTresCasasLidasComoMilhar($venda, [tcLinha(1, 2, 50)]))->toBe([
+        ['linha' => 0, 'campo' => 'discount_amount', 'gravado' => 5093.0, 'provavel' => 5.093],
+    ]);
+});
+
+it('UC-V423 · a mesma venda com o desconto gravado certo (5,093%) não aparece', function () {
+    $venda = ['final_total' => 94.91, 'shipping_charges' => 0, 'discount_type' => 'percentage', 'discount_amount' => 5.093];
+    expect(Auditoria::linhasTresCasasLidasComoMilhar($venda, [tcLinha(1, 2, 50)]))->toBeNull();
+});
+
+it('UC-V423 · desconto da venda e preço da linha lidos como milhar aparecem juntos', function () {
+    // 7 × 12,345 = 86,415; desconto 5,093% → 82,014 → total 82,01.
+    $venda = ['final_total' => 82.01, 'shipping_charges' => 0, 'discount_type' => 'percentage', 'discount_amount' => 5093];
+    expect(Auditoria::linhasTresCasasLidasComoMilhar($venda, [tcLinha(1, 7, 12345)]))->toBe([
+        ['linha' => 0, 'campo' => 'discount_amount', 'gravado' => 5093.0, 'provavel' => 5.093],
+        ['linha' => 1, 'campo' => 'unit_price_before_discount', 'gravado' => 12345.0, 'provavel' => 12.345],
+    ]);
+});
+
+it('UC-V423 · desconto de 100% de verdade não é lido como milhar', function () {
+    $venda = ['final_total' => 0.0, 'shipping_charges' => 0, 'discount_type' => 'percentage', 'discount_amount' => 100];
+    expect(Auditoria::linhasTresCasasLidasComoMilhar($venda, [tcLinha(1, 2, 50)]))->toBeNull();
+});

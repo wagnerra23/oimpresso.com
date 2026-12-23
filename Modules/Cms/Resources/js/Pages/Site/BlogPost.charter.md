@@ -54,6 +54,7 @@ Página de leitura de um artigo do blog (marketing de conteúdo/SEO). O visitant
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não muta nada em `GET`.
 - ❌ Não faz polling nem sugere posts relacionados dinamicamente.
+- ❌ Não carrega Analytics, Pixel nem JavaScript livre sem o aceite de cookies do visitante (decisão [W] 2026-12-22). Sem rastreio configurado, nem o aviso aparece.
 - ❌ Não renderiza HTML não-sanitizado.
 
 ---

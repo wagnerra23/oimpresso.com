@@ -138,8 +138,11 @@ it('perda entra nas duas listas de baixa sem dinheiro; semPerda não tira a comp
         ->and(FluxoRealizadoService::MEIO_SEM_CAIXA)->toBe('compensacao')
         // Cópia em app/ (que não importa de Modules/): tem de andar junto.
         ->and(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::MEIOS_SEM_DINHEIRO)->toBe(TituloBaixa::MEIOS_SEM_CAIXA);
-    $sql = TituloBaixa::semPerda(DB::table('fin_titulo_baixas'))->toSql();
-    expect($sql)->toContain('meio_pagamento')->and($sql)->toContain('!=')->and($sql)->not->toContain(' in ');
+    // semPerda tira a perda (e, desde 2026-12-22, o desconto concedido — BaixaPorDescontoTest), nunca a compensação.
+    $q = TituloBaixa::semPerda(DB::table('fin_titulo_baixas'));
+    expect($q->toSql())->toContain('meio_pagamento')
+        ->and($q->getBindings())->toContain('perda')
+        ->and($q->getBindings())->not->toContain('compensacao');
 });
 
 it('(a)(c) baixa por perda fica fora de Recebido, Dashboard, Fluxo realizado e DAS; pix e compensação seguem como antes', function () {

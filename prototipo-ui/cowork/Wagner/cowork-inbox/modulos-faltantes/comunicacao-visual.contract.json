@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de Tela (ADR 0286) da Comunicação Visual. Trava seções, copy literal e estados. Rodar advisory no contrato-de-tela.yml antes de promover a required.",
   "tela": "ComunicacaoVisual/Index",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/comunicacao-visual-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/comunicacao-visual-page.jsx",
   "alvo": [
     "resources/js/Pages/ComunicacaoVisual/Index.tsx"
   ],

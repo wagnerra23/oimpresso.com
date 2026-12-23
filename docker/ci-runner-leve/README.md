@@ -108,6 +108,10 @@ O carimbo só é gravado quando todas as vagas foram trocadas. Ver o que acontec
 `journalctl -u ci-runner-leve-atualiza --since today`. Forçar agora:
 `systemctl start ci-runner-leve-atualiza`.
 
+O clone só espelha o `main`: a rotina descarta qualquer alteração local que encontre nele
+(`git checkout -f`). Não edite nada em `/opt/oimpresso-ci-src`. O `atualiza.sh` que roda é o de
+`/opt/oimpresso/ci-runner-leve/`, e ele não se atualiza sozinho: mudou no `main`, copie para lá.
+
 Origem: em 2026-10-28 o conserto do workspace (#10093) ficou parado no `main` porque a troca das
 vagas dependia de alguém entrar no CT 100. O clone ainda apontava para o branch do PR, que já
 tinha sido apagado.

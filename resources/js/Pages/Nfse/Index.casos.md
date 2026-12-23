@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-008]
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "2026-12-21 — NfseIndexTelaTest (UC-NFSL-04..07 + UC-NFSD-08) 5 passed / 148 asserções no CT 100, tenant 98, branch claude/nfse-abas-fiscal; UC-NFSL-01..03 na lane sqlite do ci.yml"
 ---
 

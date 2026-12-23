@@ -70,6 +70,18 @@ class ServiceOrder extends Model
 
     protected $table = 'service_orders';
 
+    /** Rótulo do status livre, para OS que não está no fluxo de etapas. */
+    public const ROTULOS_DE_STATUS = [
+        'aberta'       => 'Aberta',
+        'orcamento'    => 'Em Orçamento',
+        'aprovada'     => 'Aprovada',
+        'em_servico'   => 'Em Serviço',
+        'em_producao'  => 'Em Produção',
+        'concluida'    => 'Concluída',
+        'entregue'     => 'Entregue',
+        'cancelada'    => 'Cancelada',
+    ];
+
     protected $fillable = [
         'business_id',
         'transaction_id',

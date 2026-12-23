@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 150 arquivos em 6 papéis.
+**Total mapeado:** 152 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 106
+## Componentes compartilhados (React) — 108
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -26,13 +26,13 @@ module: _Geral
 - [PageHeader.tsx](../../../resources/js/Components/PageHeader/PageHeader.tsx)
 - [PageHeaderPrimary.tsx](../../../resources/js/Components/PageHeader/PageHeaderPrimary.tsx)
 - [index.ts](../../../resources/js/Components/PageHeader/index.ts)
-- [DashboardMockup.tsx](../../../resources/js/Components/Site/DashboardMockup.tsx)
 - [Faqs.tsx](../../../resources/js/Components/Site/Faqs.tsx)
 - [FeatureGrid.tsx](../../../resources/js/Components/Site/FeatureGrid.tsx)
 - [GoogleIcon.tsx](../../../resources/js/Components/Site/GoogleIcon.tsx)
 - [Hero.tsx](../../../resources/js/Components/Site/Hero.tsx)
 - [JanaSection.tsx](../../../resources/js/Components/Site/JanaSection.tsx)
 - [MicrosoftIcon.tsx](../../../resources/js/Components/Site/MicrosoftIcon.tsx)
+- [OrcamentoExemplo.tsx](../../../resources/js/Components/Site/OrcamentoExemplo.tsx)
 - [PricingFaq.tsx](../../../resources/js/Components/Site/PricingFaq.tsx)
 - [PricingTiers.tsx](../../../resources/js/Components/Site/PricingTiers.tsx)
 - [SiteFooter.tsx](../../../resources/js/Components/Site/SiteFooter.tsx)
@@ -56,7 +56,6 @@ module: _Geral
 - [inline.tsx](../../../resources/js/Components/layout/inline.tsx)
 - [stack.tsx](../../../resources/js/Components/layout/stack.tsx)
 - [text.tsx](../../../resources/js/Components/layout/text.tsx)
-- [AbasDaPlataforma.tsx](../../../resources/js/Components/shared/AbasDaPlataforma.tsx)
 - [AppPacienteCartoes.tsx](../../../resources/js/Components/shared/AppPacienteCartoes.tsx)
 - [AppPacienteEntrada.tsx](../../../resources/js/Components/shared/AppPacienteEntrada.tsx)
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
@@ -68,6 +67,7 @@ module: _Geral
 - [DeferredComErro.tsx](../../../resources/js/Components/shared/DeferredComErro.tsx)
 - [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)
 - [EmptyState.tsx](../../../resources/js/Components/shared/EmptyState.tsx)
+- [FotosDoChamado.tsx](../../../resources/js/Components/shared/FotosDoChamado.tsx)
 - [KanbanDndProvider.tsx](../../../resources/js/Components/shared/KanbanDndProvider.tsx)
 - [KpiCard.tsx](../../../resources/js/Components/shared/KpiCard.tsx)
 - [KpiGrid.tsx](../../../resources/js/Components/shared/KpiGrid.tsx)
@@ -83,9 +83,11 @@ module: _Geral
 - [PwaInstallBanner.tsx](../../../resources/js/Components/shared/PwaInstallBanner.tsx)
 - [QuadroAssinatura.tsx](../../../resources/js/Components/shared/QuadroAssinatura.tsx)
 - [ReclamarOuSugerir.tsx](../../../resources/js/Components/shared/ReclamarOuSugerir.tsx)
+- [RelatarChamado.tsx](../../../resources/js/Components/shared/RelatarChamado.tsx)
 - [ResumoDeErros.tsx](../../../resources/js/Components/shared/ResumoDeErros.tsx)
 - [StatusBadge.tsx](../../../resources/js/Components/shared/StatusBadge.tsx)
 - [SubNav.tsx](../../../resources/js/Components/shared/SubNav.tsx)
+- [SuperadminTabs.tsx](../../../resources/js/Components/shared/SuperadminTabs.tsx)
 - [TaskBadges.tsx](../../../resources/js/Components/shared/TaskBadges.tsx)
 - [Toolbar.tsx](../../../resources/js/Components/shared/Toolbar.tsx)
 - [VendaDerivadaCard.tsx](../../../resources/js/Components/shared/VendaDerivadaCard.tsx)

@@ -866,12 +866,6 @@ parameters:
 			path: Modules/Forja/Mcp/Tools/BriefFetchTool.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 4
-			path: Modules/Cms/Config/retention.php
-
-		-
 			message: '#^Call to function method_exists\(\) with \$this\(Modules\\Cms\\Entities\\CmsPage\) and ''arquivos'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -906,30 +900,6 @@ parameters:
 			identifier: property.phpDocType
 			count: 1
 			path: Modules/Cms/Entities/CmsSiteDetail.php
-
-		-
-			message: '#^Call to method getFile\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getLine\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Call to method getMessage\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
-
-		-
-			message: '#^Caught class Modules\\Cms\\Http\\Controllers\\Exception not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsController.php
 
 		-
 			message: '#^Method Modules\\Cms\\Http\\Controllers\\CmsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
@@ -1058,18 +1028,6 @@ parameters:
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
 
 		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPage\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPageLegacy\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
 			message: '#^Offset ''is_enabled'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -1100,55 +1058,7 @@ parameters:
 			path: Modules/Cms/Http/Controllers/DataController.php
 
 		-
-			message: '#^Call to method getFile\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Call to method getLine\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Call to method getMessage\(\) on an unknown class Modules\\Cms\\Http\\Controllers\\Exception\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Caught class Modules\\Cms\\Http\\Controllers\\Exception not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Cms/Http/Controllers/SettingsController.php
@@ -1160,34 +1070,16 @@ parameters:
 			path: Modules/Cms/Http/Controllers/SettingsController.php
 
 		-
-			message: '#^Method Modules\\Cms\\Http\\Controllers\\SettingsController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$product$#'
 			identifier: parameter.notFound
 			count: 1
 			path: Modules/Cms/Http/Controllers/SettingsController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 3
-			path: Modules/Cms/Http/Controllers/SettingsController.php
-
-		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 6
-			path: Modules/Cms/Providers/CmsServiceProvider.php
-
-		-
-			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Cms/Repositories/CmsPageRepository.php
+			path: Modules/Cms/Config/config.php
 
 		-
 			message: '#^Array has 2 duplicate keys with value ''contact_no_help_text'' \(''contact_no_help_text'', ''contact_no_help_text''\)\.$#'
@@ -1200,12 +1092,6 @@ parameters:
 			identifier: array.duplicateKey
 			count: 1
 			path: Modules/Cms/Resources/lang/en/lang.php
-
-		-
-			message: '#^Parameter \#1 \$request of method App\\Utils\\Util\:\:uploadFile\(\) expects App\\Utils\\obj, Illuminate\\Http\\Request given\.$#'
-			identifier: argument.type
-			count: 2
-			path: Modules/Cms/Services/CmsPageService.php
 
 		-
 			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
@@ -2462,12 +2348,6 @@ parameters:
 			path: Modules/Crm/Http/Controllers/ContactBookingController.php
 
 		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/ContactBookingController.php
-
-		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -2997,12 +2877,6 @@ parameters:
 
 		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/OrderRequestController.php
-
-		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Crm/Http/Controllers/OrderRequestController.php
@@ -6696,7 +6570,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 13
+			count: 14
 			path: Modules/KB/Config/config.php
 
 		-
@@ -10983,18 +10857,6 @@ parameters:
 
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.spreadsheet.php
-
-		-
 			message: '#^PHPDoc type array of property Modules\\Spreadsheet\\Entities\\Spreadsheet\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
 			identifier: property.phpDocType
 			count: 1
@@ -14601,12 +14463,6 @@ parameters:
 			path: app/Http/Controllers/BackUpController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\BackUpController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/BackUpController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\BackUpController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
@@ -17626,12 +17482,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkEdit\(\) should return Illuminate\\Http\\Response but returns Inertia\\Response\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/ProductController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkUpdate\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/ProductController.php

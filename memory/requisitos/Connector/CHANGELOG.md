@@ -1,5 +1,56 @@
 # Modules/Connector — CHANGELOG
 
+> As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
+
+## 2026-12-23 — Testes com token de verdade
+
+- Os 3 casos do contrato do desktop que exigem token válido voltam para a lane. `Tests\Support\TokenPassport` emite token real da empresa pedida. O 401 antigo vinha da fixture: client pessoal com segredo, sem dono e com o mesmo id do usuário.
+
+## 2026-12-22 — Contratos de teste
+
+- Testes do Connector que falhavam no main voltam a passar ([#12965](https://github.com/wagnerra23/oimpresso.com/pull/12965)).
+
+## 2026-12-02 — Instalação pelo /modulos
+
+- Instalar o módulo passa a ser só pelo `/modulos`; `GET /connector/install` redireciona para lá ([#11767](https://github.com/wagnerra23/oimpresso.com/pull/11767)).
+
+## 2026-11-19 — Dependência do Officeimpresso declarada
+
+- `Modules/Officeimpresso/module.json` declara que fornece o middleware `log.delphi`, usado por todas as rotas da API ([#11147](https://github.com/wagnerra23/oimpresso.com/pull/11147)).
+
+## 2026-11-16 — Pagamento pertence à venda
+
+- Editar venda pela API só aceita linha de pagamento da própria venda ([#10903](https://github.com/wagnerra23/oimpresso.com/pull/10903)).
+
+## 2026-10-27 — Webhook de saída
+
+- Evento `venda.finalizada` enviado aos destinos da empresa, com assinatura HMAC-SHA256 e novas tentativas; sem tela de cadastro (US-CONN-021 parcial, [#9846](https://github.com/wagnerra23/oimpresso.com/pull/9846)).
+
+## 2026-10-26 — Gerador OpenAPI seguro
+
+- `config/scribe.php` cobre só `connector/api/*`, sem chamar endpoint nem usar dado real; nada foi gerado ainda (US-CONN-013, [#9837](https://github.com/wagnerra23/oimpresso.com/pull/9837)).
+
+## 2026-10-05 — Painel concluído e Blade removida
+
+- Drawer com quem usa cada credencial, citado também na confirmação de exclusão ([#8657](https://github.com/wagnerra23/oimpresso.com/pull/8657), [#8709](https://github.com/wagnerra23/oimpresso.com/pull/8709)).
+- Aba Saúde com histórico de 14 dias ([#8667](https://github.com/wagnerra23/oimpresso.com/pull/8667)).
+- Ajuste de espaçamento aprovado por [W] em produção ([#8677](https://github.com/wagnerra23/oimpresso.com/pull/8677)).
+- Saem a Blade, o `ConnectorController` e `GET /connector/api` ([#8696](https://github.com/wagnerra23/oimpresso.com/pull/8696)).
+
+## 2026-10-01 — Painel em Inertia e travas da API
+
+- Lista de clients em Inertia ([#8354](https://github.com/wagnerra23/oimpresso.com/pull/8354)) e abas Documentação, Saúde e Módulo ([#8379](https://github.com/wagnerra23/oimpresso.com/pull/8379)), com teste, charter e casos ([#8336](https://github.com/wagnerra23/oimpresso.com/pull/8336)).
+- Segredo do client: ninguém lê depois da criação ([#8350](https://github.com/wagnerra23/oimpresso.com/pull/8350)); o contrato passa a aceitar o hash do Passport 13 ([#8405](https://github.com/wagnerra23/oimpresso.com/pull/8405)).
+- Excluir client revoga os tokens na mesma transação; instalação sai do GET ([#8344](https://github.com/wagnerra23/oimpresso.com/pull/8344)).
+- O menu abre o painel; saem `/regenerate` e a permissão `connector.access` ([#8374](https://github.com/wagnerra23/oimpresso.com/pull/8374)).
+- API de licença restrita à empresa do usuário ([#8326](https://github.com/wagnerra23/oimpresso.com/pull/8326)); trava em `salvar-equipamento/{business_id}` ([#8358](https://github.com/wagnerra23/oimpresso.com/pull/8358)).
+- `senha` e `contra_senha` do desktop deixam de ser gravadas ([#8365](https://github.com/wagnerra23/oimpresso.com/pull/8365)).
+- Lane Pest MySQL do módulo ([#8382](https://github.com/wagnerra23/oimpresso.com/pull/8382)); `GET /connector/client/{id}` deixa de responder 500 ([#8383](https://github.com/wagnerra23/oimpresso.com/pull/8383)).
+
+## 2026-08-24 — Testes antes da migração
+
+- Baseline Pest do `ClientController` (US-CONN-015, [#6202](https://github.com/wagnerra23/oimpresso.com/pull/6202)).
+
 ## [Wave 28] - 2026-05-17
 
 ### Test (D2 — Pest +2 sentry Delphi handshake)

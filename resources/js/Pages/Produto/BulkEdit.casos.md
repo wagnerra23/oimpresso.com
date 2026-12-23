@@ -5,8 +5,8 @@ irmaos: BulkEdit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
-last_run: "2026-07-26"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane Estoque · MySQL"
+last_run: "2026-12-23"
+last_run_ci: "Revalidação de 2026-12-23, com o #13276 no main: no CT 100, no tenant 98, passaram os 284 testes de servidor do cadastro, dos vínculos, dos limites, da origem e da edição em massa (commit d45256b0bd, mesmo código desta tela e do ProductController), sem nenhum pulado; na tela, os 511 testes de tests/js/produto-*. O CI deste PR é a prova que vale. Antes: PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
 ---
 
 # Casos de Uso & Aceite — Edição em massa de produtos
@@ -37,14 +37,14 @@ Sem eles, este arquivo soaria mais forte do que a realidade. Medidos em 2026-07-
 
 | # | Fato | Como re-medir |
 |---|---|---|
-| **1** | **O operador não chega nesta tela.** O botão "Edição em massa" da lista está atrás de `config('constants.enable_product_bulk_edit')`, hardcoded **`false`** — com a nota upstream *"Will be depreciated in future"*. | `grep -n "enable_product_bulk_edit" config/constants.php resources/views/product/partials/product_list.blade.php` |
+| **1** | **O operador chega na edição em massa, mas pela tela Blade.** A lista React (`Produto/Index.tsx`, padrão de `/products`) mostra "Edição em massa" a quem tem `product.update` e envia um formulário comum, sem `X-Inertia`: o servidor abre a Blade. Só o botão da lista **Blade** depende de `enable_product_bulk_edit` (`false`). Nenhum caminho abre `BulkEdit.tsx`. _(Corrigido em 2026-12-22: antes dizia que o operador não chegava.)_ | `grep -n "bulk-edit" resources/js/Pages/Produto/Index.tsx` · `grep -rn "enable_product_bulk_edit" config resources/views app` |
 | **2** | ~~**O botão Salvar da tela React aponta pra uma rota que não existe.**~~ **FECHADO em 2026-09-21** — o `.tsx` foi repontado pro writer real. Era: `BulkEdit.tsx` fazia `post('/products/mass-update')`, **0** ocorrências em `routes/`. O writer real é `POST /products/bulk-update` → `ProductController@bulkUpdate` (`routes/web.php:443 (verificado@d4afe95)`). ⚖️ **DECIDIDO [W] 2026-07-27: repontar a tela** (não criar alias). O charter §Goals e o RUNBOOK §3.2 já declaram a rota certa; **a linha do `.tsx` foi aplicada em 2026-09-21** — destravada pelo [#7523](https://github.com/wagnerra23/oimpresso.com/pull/7523), que entregou o `UC-PBULK-05` (o writer passou a derivar a chave ausente, então o reponte deixou de ser órfão). O fato **1** segue valendo: a flag continua `false`. | `grep -rn "mass-update" routes/ resources/js/Pages/Produto/ memory/requisitos/Produto/` |
 | **3** | **As telas React do Produto seguem inalcançáveis em prod** (sidebar usa `<a href>` puro, sem `X-Inertia` → cai no Blade). | mesmo enquadramento dos irmãos `Edit`/`Show`/`Index` |
 
 **Consequência para o veredito:** vermelho aqui é **bloqueador de migração** (gate MWART F5,
 [ADR 0104](../../../../memory/decisions/0104-processo-mwart-canonico-unico-caminho.md)) e **defeito
 de endpoint vivo** — os endpoints `bulk-edit`/`bulk-update` respondem hoje pra qualquer um com
-`product.update`, independentemente do botão estar escondido. **Não** é incidente de produção em curso.
+`product.update`, e a lista React leva o operador até a tela Blade (fato 1).
 
 ⚖️ **Força do veredito destes UC — `advisory`, não bloqueante.** Os testes rodam em
 `PHP / Pest (Estoque · MySQL)` no PR (allowlist do [`estoque-pest.yml`](../../../../.github/workflows/estoque-pest.yml))
@@ -65,6 +65,11 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 | UC-PBULK-04 | Lote com produto alheio não persiste nada (rollback total) | must `[T0]` | `CU-PROD-06`.4 | `ProdutoBulkEditContratoTest` | 🧪 (verde esperado) |
 | UC-PBULK-05 | O payload que a tela React edita persiste sem zerar o resto | must `[V0]` | charter §Goals + Blade (payload real) | `ProdutoBulkEditContratoTest` | 🧪 (vermelho **esperado** — predição) |
 | UC-PBULK-06 | Preço em pt-BR (`"1.234,56"`) persiste 1234.56 — sem inflar | must `[V0]` | `CU-PROD-06`.3 + `AR-PROD-006/008` + REGRA MESTRE | `ProdutoBulkEditContratoTest` | 🧪 (verde esperado) |
+| UC-PBULK-07 | O lote recusa vínculo com cadastro de outra empresa e nada grava | must `[T0]` `[V0]` | ADR 0093 · `CU-PROD-10`.1 · `CU-PROD-06`.4 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-09 | Só o preço que a pessoa mexeu muda; salvar sem mexer não altera nada | must `[V0]` | REGRA MESTRE de valor · `AR-PROD-007` | `ProdutoBulkEditPrecoTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-10 | Na tela Blade, salvar sem mexer mantém as quatro casas do preço | must `[V0]` | REGRA MESTRE de valor | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-11 | Na tela Blade, tabela sem preço continua sem preço | must `[V0]` | REGRA MESTRE de valor · `UC-PTAB-01` | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-08 | O lote recusa preço negativo e nada grava | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-06`.3 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 
 > 🧪 **e não ✅/❌**: eu não rodo teste (CT 100 · [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > "Vermelho esperado" é **predição** derivada de leitura + varredura contada — o veredito é da lane
@@ -185,8 +190,8 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 ## UC-PBULK-05 · O payload que a tela React edita persiste sem zerar o resto · `must` `[V0]`
 
 - **Persona:** Larissa clica "Confirmar (12)". O charter promete que isso **atualiza os 12**.
-- **Aceite:** *Dado* o payload **exato** do `useForm` de `BulkEdit.tsx` (2 campos por variação:
-  `default_purchase_price` + `default_sell_price`) · *Quando* o writer o recebe · *Então* (a) o custo
+- **Aceite:** *Dado* o payload **exato** do `useForm` de `BulkEdit.tsx` (só o preço mexido:
+  `default_purchase_price` e `sell_price_inc_tax`, desde o UC-PBULK-09) · *Quando* o writer o recebe · *Então* (a) o custo
   editado persiste **e** (b) o custo **com imposto** não fica menor que o líquido (i.e. a chave
   ausente não virou zero).
 - **Teste:** [`ProdutoBulkEditContratoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditContratoTest.php)
@@ -237,12 +242,85 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 
 ---
 
+## UC-PBULK-07 · O lote recusa vínculo com cadastro de outra empresa · `must` `[T0]` `[V0]`
+
+- **Aceite:** *Dado* um lote com dois produtos meus · *Quando* um deles vem com categoria, subcategoria,
+  marca, imposto ou local de outra empresa · *Então* nenhum dos dois grava, e a lista abre com o nome do
+  produto e o que está errado. *Quando* o cadastro é da própria empresa · *Então* os dois gravam.
+- **Vínculo antigo:** marca, categoria ou local de outra empresa que já estava no produto e não mudou não
+  trava o lote, como no Editar. O **imposto** é a exceção: ele entra na conta do preço com imposto, então
+  é recusado mesmo quando já estava gravado, até a pessoa escolher um da empresa.
+- **Teste:** [`ProdutoBulkEditRecusaTest`](../../../../tests/Feature/Produto/ProdutoBulkEditRecusaTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** os cinco vínculos eram gravados, e o preço com imposto
+  saía da alíquota da outra empresa.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-08 · O lote recusa preço negativo · `must` `[V0]`
+
+- **Aceite:** *Dado* um lote com dois produtos · *Quando* um preço de compra, de venda (sem ou com imposto)
+  ou de tabela de preço vem negativo · *Então* nada do lote grava. Preço zero e lucro negativo continuam
+  aceitos.
+- **Teste:** [`ProdutoBulkEditRecusaTest`](../../../../tests/Feature/Produto/ProdutoBulkEditRecusaTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** `-5,00` e `-1,00` eram gravados.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-09 · Só o preço que a pessoa mexeu muda · `must` `[V0]`
+
+- **Aceite:** *Dado* produtos com compra, margem e venda gravadas · *Quando* a pessoa salva sem mexer em preço,
+  uma ou mais vezes, ou muda só a marca · *Então* compra, margem, venda e tabela de preço ficam iguais, até a
+  quarta casa decimal.
+- **Mudar a venda** (com imposto): refaz a venda sem imposto e a margem; a compra fica.
+- **Mudar a compra** (sem imposto): refaz a compra com imposto e a margem; a venda fica.
+- **Mudar só o imposto:** os preços sem imposto e a margem ficam; os com imposto são refeitos. A tela mostra a
+  venda nova antes de salvar.
+- **Envio:** a tela manda só o campo mexido. Preço ausente no envio fica como está.
+- **Teste:** [`ProdutoBulkEditPrecoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditPrecoTest.php) (banco) e
+  [`produto-edicao-em-massa-preco.test.tsx`](../../../../tests/js/produto-edicao-em-massa-preco.test.tsx) (o envio da tela).
+- **Medido antes da correção (CT 100, 2026-12-22):** com imposto de 10%, venda de 20 (22 com imposto) virava 22
+  (24,20) ao salvar sem mexer, e 24,20 (26,62) na segunda vez. A tela mostrava o preço com imposto e o devolvia
+  como preço sem imposto.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-10 · Na tela Blade, salvar sem mexer mantém as quatro casas · `must` `[V0]`
+
+- **Aceite:** *Dado* preços gravados com quatro casas, que a tela mostra com duas · *Quando* a pessoa salva sem
+  mexer, uma ou mais vezes · *Então* tudo fica como estava, inclusive o preço da tabela de preço. Campo que volta
+  igual ao mostrado não foi mexido; um centavo de diferença já é mudança e fica gravado.
+- **Teste:** [`ProdutoBulkEditBladePrecoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditBladePrecoTest.php),
+  que abre a tela e devolve o formulário como o navegador.
+- **Medido antes da correção (CT 100, 2026-12-22):** 33,3333 virava 33,33 e 36,6666 virava 36,67.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
+## UC-PBULK-11 · Na tela Blade, tabela sem preço continua sem preço · `must` `[V0]`
+
+- **Aceite:** *Dado* um produto sem preço numa tabela de preço, que a tela mostra como 0 · *Quando* o lote é salvo
+  com 0 ou vazio nesse campo · *Então* nenhum preço é criado e a venda por essa tabela segue usando o preço normal.
+  Preço digitado é gravado. Preço que já existe pode mudar, inclusive para zero.
+- **Teste:** [`ProdutoBulkEditBladePrecoTest`](../../../../tests/Feature/Produto/ProdutoBulkEditBladePrecoTest.php).
+- **Medido antes da correção (CT 100, 2026-12-22):** salvar sem mexer gravava `0,0000`, e `getVariationGroupPrice`
+  passava a devolver esse zero para o PDV.
+- **Status: 🧪** — passou no CT 100; aguarda a lane.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = **órfão** = violação no `casos-gate` (e trava o
 > merge de quem for atendê-lo). Contrato em **1 fonte só** ou achado sem âncora fica aqui, como
 > prosa visível.
 
+- **[BACKLOG] `[V0]` Preço zero já gravado em tabela de preço** — a correção do UC-PBULK-11 não desfaz as linhas
+  `0,0000` que a tela Blade criou antes, e ninguém mediu quantas existem. Conferir e limpar é decisão [W].
+- **[BACKLOG] `[V0]` A tela Tabelas de preço também grava zero** — `add-selling-prices` (Blade) mostra 0 em tabela
+  sem preço e o `saveSellingPrices` grava o que vier. Lido no código em 2026-12-22, não medido.
 - ~~**[BACKLOG] O destino do submit da tela não existe**~~ — **DECIDIDO [W] 2026-07-27: repontar.**
   Era: `BulkEdit.tsx` postava em `/products/mass-update` (0× em `routes/`), com o charter §Goals e o
   RUNBOOK §3.2 declarando a mesma rota fantasma. [W] escolheu **repontar a tela** pro
@@ -289,11 +367,9 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
   retorna nada (`if (! empty(...))` sem `else`), então o Laravel devolve **200 com corpo vazio**. O
   RUNBOOK §1 promete *"sem `selected_products` → redirect Index"*. Fato ≠ promessa; o remédio é
   decisão [W] (redirect vs 422).
-- **[BACKLOG] `enable_product_bulk_edit = false`** — a feature inteira está desligada por config, com
-  a nota upstream *"Will be depreciated in future"*. Decisão [W]: **ligar** (e aí os UCs acima viram
-  P0), **manter desligada** (e então a tela React é candidata a Non-Goal/remoção), ou **substituir**
-  pelo caminho `/unificado`. Enquanto não há decisão, os endpoints seguem vivos e os UCs seguem
-  válidos.
+- **[BACKLOG] `enable_product_bulk_edit = false`** — esconde só o botão da lista Blade, com a nota upstream
+  *"Will be depreciated in future"*; pela lista React a edição em massa abre (fato 1). Decisão [W]: trocar a
+  Blade por esta tela, manter as duas, ou substituir pelo caminho `/unificado`.
 
 ---
 

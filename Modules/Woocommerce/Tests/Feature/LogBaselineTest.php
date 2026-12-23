@@ -87,3 +87,32 @@ test('quem só sincroniza produtos não vê o log de pedidos', function () {
     expect($ids)->toContain($produtos);
     expect(in_array($pedidos, $ids, true))->toBeFalse();
 });
+
+// Lote 1.2 (auditoria Woocommerce 2026-12-22, S9) — sem nenhuma das 3 permissões, nenhum tipo; o detalhe segue o mesmo
+// filtro da lista.
+
+test('sem nenhuma das 3 permissões, o log não mostra nenhum tipo', function () {
+    $this->mock(\App\Utils\ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')->andReturn(true);
+    woologBaseEntrar($this, []);
+    $pedidos = woologBaseLog($this->business->id, $this->criador, 'orders');
+    $produtos = woologBaseLog($this->business->id, $this->criador, 'all_products');
+
+    $ids = woologBaseIds($this);
+
+    expect(in_array($pedidos, $ids, true))->toBeFalse();
+    expect(in_array($produtos, $ids, true))->toBeFalse();
+});
+
+test('o detalhe de um log de tipo que não posso ver vem vazio; o do meu tipo vem', function () {
+    $this->mock(\App\Utils\ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')->andReturn(true);
+    woologBaseEntrar($this, ['woocommerce.sync_products']);
+    $pedidos = woologBaseLog($this->business->id, $this->criador, 'orders');
+    $produtos = woologBaseLog($this->business->id, $this->criador, 'all_products');
+    DB::table('woocommerce_sync_logs')->whereIn('id', [$pedidos, $produtos])->update(['details' => json_encode(['WOOLOG-ERRO'])]);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    expect($this->withHeaders($ajax)->get("/woocommerce/get-log-details/$pedidos")->assertOk()->viewData('log_details'))->toBeNull();
+    expect($this->withHeaders($ajax)->get("/woocommerce/get-log-details/$produtos")->assertOk()->viewData('log_details'))->toBe(['WOOLOG-ERRO']);
+});
