@@ -93,6 +93,10 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->estado($t->tipo === 'receber' ? 'Este lançamento já foi recebido.' : 'Este lançamento já foi pago.');
             }
 
+            if (($bloqueio = $t->bloqueioDePagamento()) !== null) {
+                return $this->estado($bloqueio);
+            }
+
             return $this->aplicarBaixa($t, $user, $corpo);
         });
     }
@@ -366,6 +370,9 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $parte = $contato ? (trim((string) $contato->name) !== '' ? (string) $contato->name : (string) $contato->supplier_business_name) : null;
         $valor = sprintf('%d.%02d', intdiv((int) $centavos, 100), (int) $centavos % 100);
+        if ((int) $centavos !== $antesCent) {
+            $t->derrubarAprovacao();
+        }
         $t->fill([
             'cliente_id' => $contato?->id,
             // Sem pessoa no corpo: mantém o nome digitado de título sem cadastro; se tinha cadastro, a pessoa sai.
