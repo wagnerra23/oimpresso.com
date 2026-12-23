@@ -21,6 +21,7 @@ use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HealthCheckService;
+use Modules\PaymentGateway\Services\Webhook\EnderecoWebhook;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -735,6 +736,7 @@ class PaymentGatewaysController extends Controller
                 'latencia' => null,
                 'created_at' => $c->created_at?->toDateString(),
                 'warn' => $this->warnFor($c),
+                'webhook' => EnderecoWebhook::para($c),
             ])
             ->all();
     }

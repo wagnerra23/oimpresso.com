@@ -2,13 +2,13 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1238 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1246 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 85 | 2 | 0 | 0 | 83 |
+| [`Jana`](#jana) | 87 | 2 | 0 | 0 | 85 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
@@ -28,6 +28,7 @@
 | [`ComunicacaoVisual`](#comunicacaovisual) | 23 | 0 | 0 | 0 | 23 |
 | [`Compras`](#compras) | 21 | 2 | 0 | 0 | 18 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
+| [`Ponto`](#ponto) | 21 | 0 | 0 | 0 | 21 |
 | [`Forja`](#forja) | 20 | 0 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
@@ -35,7 +36,6 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`Ponto`](#ponto) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -93,12 +93,14 @@
 
 ### todo
 
+- **US-COPI-154** — A chave do Claude de um cliente só enxerga a empresa dele _(`p0` · @claude)_
 - **US-COPI-132** — Langfuse traces sem tag business_id (isolamento multi-tenant observability) _(`p1`)_
 - **US-COPI-135** — Desbloquear modelo frontier + fallback na Jana (gpt-4o-mini é o mais fraco do mercado) _(`p1`)_
 - **US-COPI-139** — Badalo do ratio negócio÷governança no brief-fetch (o alarme existe e nunca dispara) _(`p1`)_
 - **US-COPI-143** — Deprecar o `jana:drift-sentinel` tautológico (o "alarme de drift" mede gt-vs-gt, não a Jana) _(`p1`)_
 - **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
 - **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
+- **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
 - **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
 - **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
 - **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_
@@ -884,7 +886,7 @@
 - **US-MKT-005** — Importar 1 anúncio manual ML (proof of concept) — **P0** · 5h
 - **US-MKT-006** — Webhook receiver ML orders_v2 + idempotency-key — **P0** · 5h
 - **US-MKT-007** — Pedido ML → cria `mkt_orders` + transaction UltimatePOS + FSM stage initial — **P0** · 8h
-- **US-MKT-008** — UI Page `Marketplaces/Orders/Index.tsx` (Cockpit V2) — **P0** · 6h
+- **US-MKT-008** — UI Page `Marketplaces/Pedidos.tsx` (Cockpit V2) — **P0** · 6h
 - **US-MKT-009** — NFe automática ao emitir → CFOP marketplace resolver + dispatch SEFAZ — **P0** · 7h
 - **US-MKT-010** — Sync rastreamento Correios + auto-fechamento — **P0** · 6h
 - **US-MKT-011** — Sync estoque oimpresso → ML (one-way push) — **P1** · 8h
@@ -1059,6 +1061,33 @@
 
 - **US-CONN-015** — F2 — Pest baseline do ClientController antes de tocar _(`p2` · @[F])_
 
+## Ponto
+
+
+### todo
+
+- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena (vermelha no main ha 5 runs; 27 de 38 testes fora da allowlist) _(`p0`)_
+- **US-PONTO-018** — Férias CLT: período aquisitivo, concessivo, dias de direito e alerta de férias vencidas _(`p0`)_
+- **US-PONTO-017** — Presença do dia lida por outro módulo (somente leitura) _(`p1`)_
+- **US-PONTO-019** — Exportação do ponto para folha e contabilidade: Horas Extras, Banco de Horas e Atrasos/Faltas por competência _(`p1`)_
+- **US-PONTO-020** — Ciência do espelho mensal pelo colaborador _(`p1`)_
+- **US-PONTO-021** — Turnos da escala editáveis na própria tela _(`p1`)_
+- **US-PONTO-022** — Parâmetros CLT e de banco de horas ajustáveis por empresa _(`p1`)_
+- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
+- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
+- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
+- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
+- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
+- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
+- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
+- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
+- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
+- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
+- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
+- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
+- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
+- **US-PONTO-013** — Consertar as duas telas que nao persistem
+
 ## Forja
 
 
@@ -1231,27 +1260,6 @@
 - **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
-
-## Ponto
-
-
-### todo
-
-- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena _(`p0`)_
-- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
-- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
-- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
-- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
-- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
-- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
-- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
-- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
-- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
-- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
-- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
-- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
-- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
-- **US-PONTO-013** — Consertar as duas telas que nao persistem
 
 ## PaymentGateway
 

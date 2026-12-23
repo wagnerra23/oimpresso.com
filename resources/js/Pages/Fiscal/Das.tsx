@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
 
@@ -63,7 +64,7 @@ export default function Das({ competencia, anexo, anexos, faixas, apuracao }: Pr
   const semValor = !apuracao || apuracao.das === null;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · Apuração do DAS" />
       <FxShell
         route="das"
@@ -217,6 +218,9 @@ export default function Das({ competencia, anexo, anexos, faixas, apuracao }: Pr
           </Deferred>
         )}
       </FxShell>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Das.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
