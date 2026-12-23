@@ -18,7 +18,7 @@ import { Head, router } from '@inertiajs/react';
 import {
   Archive, RefreshCw, Scale,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import AlertasFiscais, { type AlertaFiscal } from './_components/AlertasFiscais';
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -381,7 +381,7 @@ export default function Cockpit({
         : 'vigente';
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · Notas Fiscais" />
 
       <FxShell
@@ -850,6 +850,9 @@ export default function Cockpit({
         onClose={() => setContabilOpen(false)}
       />
       {dialogo}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Cockpit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

@@ -2,12 +2,9 @@
    Teal --dev ESCOPADO: só selos de proveniência (proposta --origin-DEV, NÃO accent de chrome). */
 .fj-page{
   --dev:       oklch(0.52 0.10 195);
-  --dev-soft:  oklch(0.95 0.035 195);
-  --dev-line:  oklch(0.82 0.06 195);
   display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
   background:var(--bg);
 }
-[data-theme="dark"] .fj-page{ --dev-soft: oklch(0.27 0.05 195); --dev-line: oklch(0.40 0.06 195); }
 
 /* eyebrow teal — único uso do --dev no header */
 .fj-eyebrow{
@@ -30,11 +27,11 @@
   display:flex; align-items:center; gap:14px; padding:11px 32px; flex-wrap:wrap;
   border-bottom:1px solid var(--border); background:var(--bg-2);
 }
-.fj-groupby{ display:flex; align-items:center; gap:4px; }
+.fj-groupby{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; }
 .fj-groupby-lbl{ font-size:11px; color:var(--text-mute); text-transform:uppercase; letter-spacing:0.05em; margin-right:4px; font-weight:600; }
 .fj-gb-btn{
   padding:4px 10px; border:1px solid transparent; background:transparent; border-radius:6px;
-  font-family:inherit; font-size:12px; color:var(--text-dim); cursor:pointer;
+  font-family:inherit; font-size:12px; color:var(--text-dim); cursor:pointer; white-space:nowrap;
 }
 .fj-gb-btn:hover{ color:var(--text); background:var(--surface); }
 .fj-gb-btn.active{ color:var(--accent); background:var(--surface); border-color:var(--border); font-weight:500; }

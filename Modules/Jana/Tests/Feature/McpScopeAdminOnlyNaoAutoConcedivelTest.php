@@ -102,12 +102,13 @@ it('nenhum scope admin_only e ofertado como checkbox — expor um so ja quebra',
 /**
  * CONTRATO Tier 0 — nenhuma permissao de PLATAFORMA (ADR 0415) e ofertada no editor
  * de papeis da empresa. Fonte unica: `AuthServiceProvider::permissoesDePlataforma()`
- * (scopes `admin_only` + `jana.superadmin`).
+ * (scopes `admin_only` + `jana.superadmin` + `governance.*`).
  *
  * Decisao [W] 2026-10-14 (residuo (1) da ADR 0415): `jana.superadmin` deixa de ser
  * concedivel pelo dono da empresa — `MetasController::store` aceita `business_id`
  * alheio para quem a tem. Ate esta data ela era checkbox em `/roles/{id}/edit`.
- * `governance.*` segue concedivel (residuo (2) = nao).
+ * `governance.*` saiu do editor em 2026-12-22 (ADR 0508; residuo (2) fechado); o contrato
+ * dela esta em `GovernanceModuleSubscriptionGateTest`.
  */
 it('nenhuma permissao de plataforma e ofertada no editor de papeis', function () {
     $plataforma = \App\Providers\AuthServiceProvider::permissoesDePlataforma();

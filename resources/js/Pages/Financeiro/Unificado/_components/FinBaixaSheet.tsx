@@ -9,7 +9,7 @@
 // body vazio = comportamento legacy preservado).
 
 import { Link, useForm } from '@inertiajs/react';
-import { useEffect, type FormEvent } from 'react';
+import { useEffect, useRef, type FormEvent } from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -23,6 +23,7 @@ import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 import { hojeLocal } from '@/Lib/datetime-br';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
 const CAMPOS_BAIXA: Array<[string, string]> = [
@@ -75,8 +76,12 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
     data_baixa: hojeLocal(),
   });
 
+  // Uma chave por abertura da gaveta: reenviar o mesmo recebimento não grava duas vezes (UC-FUNI-23).
+  const chave = useRef(novaChaveDeEnvio());
+
   // Reset ao trocar de lançamento.
   useEffect(() => {
+    chave.current = novaChaveDeEnvio();
     form.setData({
       valor_baixa: aberto,
       conta_bancaria_id: (contas[0]?.id ?? '') as number | '',
@@ -98,6 +103,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
       plano_conta_id: form.data.plano_conta_id ?? null,
       data_baixa: form.data.data_baixa,
     };
+    form.transform((d) => ({ ...d, idempotency_key: chave.current }));
     form.post(`/financeiro/unificado/${lancamento.id}/baixar`, {
       ...({ data } as Record<string, unknown>),
       preserveScroll: true,

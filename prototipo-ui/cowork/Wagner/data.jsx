@@ -182,7 +182,11 @@ const MENU = [
     // [W] 2026-12-21 revisão de usabilidade: tudo que é OS no mesmo grupo. Oficina Auto (OS de
     // veículo) saiu de COMERCIAL; Fabricação (receita/ficha técnica e ordem de produção) saiu de CADASTRO.
     { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
-      { id: "oficina-os", icon: "orders", label: "Nova OS" },
+      { id: "ofi-ordens",     icon: "orders", label: "Ordens de serviço" },
+      { id: "ofi-aprovacoes", icon: "check",  label: "Aprovações" },
+      { id: "ofi-agenda",     icon: "clock",  label: "Agenda" },
+      { id: "ofi-veiculos",   icon: "car",    label: "Veículos" },
+      { id: "ofi-revisoes",   icon: "wrench", label: "Revisões" },
     ]},
     // Comunicação Visual (Modules/ComunicacaoVisual · group 'producao' no vivo, order 55)
     { id: "cv",     icon: "print",  label: "Comunicação Visual" },
@@ -211,6 +215,7 @@ const MENU = [
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },
       { id: "cmp-entrada-xml", icon: "upload", label: "Entrada por XML" },
+      { id: "cmp-nova",        icon: "plus",   label: "Nova compra" },
       { id: "cmp-cards-novos", icon: "plus",   label: "Nova compra · cards novos" },
     ]},
     { id: "estoque", icon: "refresh", label: "Movimentações", ghosts: [
@@ -267,8 +272,7 @@ const MENU = [
   { group: "SISTEMA", items: [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
-    // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
+    // Chamados: item da PLATAFORMA (abaixo). Quem só tria os da própria empresa o vê aqui em SISTEMA.
     // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },
@@ -292,6 +296,8 @@ const MENU = [
       { id: "cfg-pacote",        icon: "refresh", label: "Assinatura de pacote" },
       { id: "atendimento-canais", icon: "inbox",  label: "Canais de atendimento" },
     ]},
+    // Conectar meu Claude (US-COPI-155, [W] 2026-12-22): só o dono da empresa vê.
+    { id: "conectar-claude", icon: "bot", label: "Conectar meu Claude" },
     // Arquivos (Modules/Arquivos · DMS backbone ADR 0123). No vivo o DataController é NO-OP e a
     // UI nasce em Pages/Arquivos dentro do Admin Center (US-ARQ-013) — aqui entra como destino próprio.
     { id: "arquivos",    icon: "archive", label: "Arquivos", ghosts: [
@@ -313,7 +319,10 @@ const MENU = [
     // Governança → SISTEMA (o DataController declara group 'sistema'); Tarefas/Equipe saem da
     // nav (no vivo o group 'equipe' cai em __hidden__) mas seguem roteáveis via FORA_DA_NAV.
     // [W] 2026-08: Forja saiu de SISTEMA → PLATAFORMA (uso só p/ programação)
-    { id: "projects",   icon: "bot",       label: "Forja" },
+    // Um assunto por item (proposta [W] 2026-12-22): o que os clientes relatam · o trabalho interno · a parte técnica.
+    { id: "voz",        icon: "chat",      label: "Chamados" },
+    { id: "projects",   icon: "users",     label: "Equipe" },
+    { id: "manutencao", icon: "cog",       label: "Manutenção" },
     // [W] 2026-06-16: removidos da nav (Copiloto · MemCofre · Arquivos · Connector · Team MCP · SRS)
     // [W] 2026-08: removidos da nav também — Briefings · Frotas 360 (não serão usados)
   ]},
@@ -343,6 +352,7 @@ const SUPERADMIN_MENU = [
     { id: "sa-pacotes",     icon: "folder",  label: "Pacotes" },
     { id: "sa-comunicador", icon: "inbox",   label: "Comunicador" },
     { id: "sa-config",      icon: "cog",     label: "Configurações" },
+    { id: "sa-conexoes-ia", icon: "bot",     label: "Conexões de IA" },
     { id: "sa-usuarios",    icon: "users",   label: "Usuário 360°" },
   ]},
   { id: "modulos",        icon: "grid",    label: "Módulos" },
@@ -408,7 +418,7 @@ const ROUTE_STATE_LABEL = { mock: "Esqueleto — tela ainda não desenhada", stu
 const FORA_DA_NAV = [
   { id: "chat", icon: "chat", label: "Jana em abas (como está hoje)" },
   { id: "tarefas", icon: "inbox", label: "Tarefas" },
-  { id: "equipe",  icon: "users", label: "Equipe" },
+  { id: "equipe",  icon: "users", label: "Equipe · canais de conversa" },
 ];
 function flattenMenu() {
   const out = [];
@@ -702,7 +712,34 @@ const GROUP_META = {
   // GESTÃO: hue 275 (o do grupo Equipe, que não aparece na sidebar). No vivo é token novo: decisão [W].
   "GESTÃO":    { icon:"chart",   label:"Gestão",    hue: 275,  key:"gestao",    desc:"Relatórios, planilhas, base de conhecimento" },
   "SISTEMA":   { icon:"cog",     label:"Sistema",   hue: 245,  key:"sistema",   desc:"Usuários, configurações, fluxos, auditoria" },
-  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Forja" },
+  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Chamados, equipe e manutenção" },
 };
 
+// Chamados separados por assunto (proposta [W] 2026-12-22): Chamados só com chamados, Equipe com o trabalho
+// interno e Manutenção com a parte técnica. Esta é a lista única: a tela Chamados e a Equipe leem daqui, por
+// isso o chamado aceito aparece na Equipe com o mesmo número, sem cadastro repetido.
+// quem = está resolvendo · espera = parado na decisão do dono, no canal Chamados da Jana · resposta = como terminou.
+window.CHAMADOS = (() => {
+  const AGORA = new Date(2026, 7, 24, 10, 40);
+  const atras = (h) => new Date(AGORA.getTime() - h * 36e5);
+  // Quem relatou lê a resposta em "Meus chamados" (chamado-relatar.jsx). Toda troca de `lista` avisa as telas abertas.
+  let lista = [
+    { id: 94, tela: "Compras", rota: "compras", sugestao: "Avisar quando a mesma nota de compra entrar duas vezes", modulo: "Compras", at: atras(0.7), empresa: "Papelaria Exemplo", autor: "Otávio Ramos", texto: "Lancei a mesma nota do fornecedor duas vezes e o sistema não avisou.", vista: "/purchases/create", sev: "média", status: "pending" },
+    { id: 93, tela: "NF-e", rota: "fiscal-nfe", modulo: "Fiscal", at: atras(1.5), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "A nota recusada não diz qual campo do cadastro está faltando.", vista: "/fiscal/nfe", sev: "alta", status: "triaged", us: "CHAM-93", quem: "Claude", titulo: "Mostrar o campo que falta na nota recusada", hist: [{ t: "Claude começou", q: "Claude", at: atras(1) }, { t: "Aceito", q: "Paula", at: atras(1.2) }] },
+    { id: 92, tela: "Contagem cíclica", rota: "est-contagem", modulo: "Estoque", at: atras(4), empresa: "Vestuário Exemplo", autor: "Marcos Vinícius", texto: "A contagem de inventário perde o que digitei quando a internet cai.", vista: "/estoque/contagem", sev: "alta", status: "triaged", us: "CHAM-92", quem: "Ana", titulo: "Guardar a contagem quando a internet cai", hist: [{ t: "Ana pegou", q: "Ana", at: atras(2) }, { t: "Passou para a equipe", q: "Claude", at: atras(3) }, { t: "Aceito", q: "Paula", at: atras(3.6) }] },
+    { id: 91, tela: "Adicionar venda", rota: "venda-nova", sugestao: "Manter o total da venda ao trocar o cliente", modulo: "Vendas", at: atras(2), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "O total da venda mudou depois que troquei o cliente. Precisei refazer a linha do banner.", vista: "/sells/create", sev: "alta", status: "pending" },
+    { id: 90, tela: "Financeiro", rota: "financeiro", modulo: "Financeiro", at: atras(5), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "Baixa de boleto pago não aparece no extrato no mesmo dia. Fico sem saber se entrou.", vista: "/financeiro/receber", sev: "alta", status: "triaged", us: "CHAM-90", quem: "Claude", espera: true, titulo: "Mostrar o boleto pago no extrato do mesmo dia", hist: [{ t: "Correção pronta, esperando a aprovação na Jana", q: "Claude", at: atras(1) }, { t: "Aceito", q: "Paula", at: atras(4) }] },
+    { id: 89, tela: "Clientes", rota: "clientes", modulo: "Clientes", at: atras(9), empresa: "Vestuário Exemplo", autor: "Renata Prado", texto: "Na busca de cliente, digitar CNPJ com ponto não acha ninguém.", vista: "/cliente", sev: "média", status: "triaged", us: "CHAM-89", quem: "Claude", espera: true, titulo: "Achar cliente pelo CNPJ com ponto", hist: [{ t: "Correção pronta, esperando a aprovação na Jana", q: "Claude", at: atras(3) }, { t: "Aceito", q: "Paula", at: atras(8) }] },
+    { id: 88, tela: "Oficina", rota: "oficinaauto", modulo: "Oficina", at: atras(26), empresa: "Oficina Exemplo", autor: "Marcos Vinícius", texto: "No tablet da oficina o botão de iniciar execução fica atrás do teclado.", vista: "/oficina-auto/os/8815", sev: "média", status: "triaged", us: "CHAM-88", quem: "Claude", espera: true, titulo: "Botão de iniciar escondido pelo teclado no tablet", hist: [{ t: "Não consegui repetir no tablet; perguntei na Jana se passa para a equipe", q: "Claude", at: atras(6) }, { t: "Aceito", q: "Paula", at: atras(24) }] },
+    { id: 87, tela: "Etiquetas", rota: "vest-etiquetas", sugestao: "Imprimir o preço inteiro na etiqueta", modulo: "Vestuário", at: atras(31), empresa: "Loja Exemplo", autor: null, texto: "Etiqueta saiu com o preço cortado na direita.", vista: "/vestuario/etiquetas", sev: "baixa", status: "pending" },
+    { id: 86, tela: "Relatórios de estoque", rota: "rel-estoque", modulo: "Relatórios", at: atras(52), empresa: "Papelaria Exemplo", autor: "Otávio Ramos", texto: "Relatório de estoque demora uns 20 segundos com filtro de local vazio.", vista: "/reports/stock-report", sev: "baixa", status: "closed", us: "CHAM-86", quem: "Claude", fim: "Resolvido", resposta: "O relatório agora abre em 2 segundos, com ou sem filtro de local.", hist: [{ t: "Aprovado na Jana e publicado", q: "Wagner", at: atras(40) }, { t: "Aceito", q: "Paula", at: atras(50) }] },
+    { id: 85, tela: "Ordens de Serviço", rota: "os", modulo: "Produção", at: atras(74), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "Não consigo imprimir a OS sem passar pelo orçamento antes.", vista: "/os/1187", sev: "média", status: "closed", fim: "Não vamos fazer", resposta: "A OS nasce do orçamento aprovado. Para um serviço rápido, use Venda no balcão e imprima dali.", hist: [{ t: "Fechado: não vamos fazer", q: "Paula", at: atras(60) }] },
+    { id: 84, tela: "Conciliação", rota: "fin-concil", modulo: "Financeiro", at: atras(96), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "A conciliação some do menu quando entro pela empresa da matriz.", vista: "/financeiro/conciliacao", sev: "alta", status: "closed", us: "CHAM-84", quem: "Ana", fim: "Resolvido", resposta: "A conciliação aparece no menu da matriz e das filiais.", hist: [{ t: "Aprovado na Jana e publicado", q: "Wagner", at: atras(80) }, { t: "Aceito", q: "Paula", at: atras(94) }] },
+    { id: 83, tela: "Clientes", rota: "clientes", modulo: "Clientes", at: atras(120), empresa: "Oimpresso Matriz", autor: "Wagner Rocha", texto: "A lista de clientes volta para o começo quando eu fecho um cadastro.", vista: "/cliente", sev: "média", status: "closed", us: "CHAM-83", quem: "Claude", fim: "Resolvido", resposta: "A lista agora fica no mesmo lugar quando você fecha o cadastro.", hist: [{ t: "Aprovado na Jana e publicado", q: "Paula", at: atras(20) }, { t: "Aceito", q: "Paula", at: atras(118) }] },
+  ];
+  return { AGORA, EU: "Wagner Rocha", get lista() { return lista; }, set lista(v) {
+    // chamado repetido recebe a mesma resposta quando o original termina, venha ela de Chamados ou da Jana
+    lista = v.map((x) => { const o = x.igual && !x.juntou && v.find((y) => y.id === x.igual); return o && o.status === "closed" ? { ...x, juntou: true, fim: o.fim, resposta: o.resposta, lida: false } : x; });
+    window.dispatchEvent(new Event("oi:chamados")); } };
+})();
 window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

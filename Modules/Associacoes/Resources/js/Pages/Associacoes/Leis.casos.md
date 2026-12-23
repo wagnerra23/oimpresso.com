@@ -5,7 +5,8 @@ irmaos: Leis.charter.md (lei) · Leis.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno da rede vazando para associação ou para o site; lei errada no dossiê de uma associação.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
 related_us: []
 ---

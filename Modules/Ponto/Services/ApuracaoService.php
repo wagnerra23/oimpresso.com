@@ -34,6 +34,14 @@ class ApuracaoService
         $this->bancoHoras = $bancoHoras;
     }
 
+    /** @var EssentialsDisponivel|null resolvido na 1ª consulta e reaproveitado (o ApuracaoService é singleton) */
+    protected $essentials;
+
+    protected function essentials(): EssentialsDisponivel
+    {
+        return $this->essentials ??= app(EssentialsDisponivel::class);
+    }
+
     /**
      * Apura um dia específico para um colaborador.
      */
@@ -144,9 +152,16 @@ class ApuracaoService
 
     public function carregarMarcacoes(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        $marcacoes = Marcacao::where('colaborador_config_id', $c->id)
+        // Ficam de fora a linha de anulação E a batida que ela anulou (apontada por
+        // `marcacao_anulada_id`) — a mesma escolha do `PresencaDoDiaService` (SPEC
+        // US-PONTO-017). A anulação é gravada com `momento = now()`, quase sempre em OUTRO
+        // dia, então o filtro por data não a alcança: tem de ser pelo id anulado.
+        // `business_id` explícito: na fila o global scope não filtra (ADR 0093).
+        $marcacoes = Marcacao::where('business_id', $c->business_id)
+            ->where('colaborador_config_id', $c->id)
             ->whereDate('momento', $data)
             ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
+            ->whereNotIn('id', Marcacao::idsAnuladas((int) $c->business_id))
             ->orderBy('momento')
             ->get();
 
@@ -250,6 +265,7 @@ class ApuracaoService
             ->whereDate('momento', $data->copy()->subDay())
             ->where('tipo', Marcacao::TIPO_SAIDA)
             ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
+            ->whereNotIn('id', Marcacao::idsAnuladas((int) $c->business_id)) // saída anulada não conta
             ->orderByDesc('momento')
             ->first();
 
@@ -520,6 +536,10 @@ class ApuracaoService
      */
     public function aplicarFeriado(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
+        if (! $this->essentials()->tem('essentials_holidays')) {
+            return; // sem o HRM instalado: apura sem feriado, não quebra o dia
+        }
+
         $localId = null;
         if (! empty($c->user_id)) {
             $localId = DB::table('users')
@@ -613,6 +633,10 @@ class ApuracaoService
      */
     public function aplicarLicencas(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
+        if (! $this->essentials()->tem('essentials_leaves')) {
+            return; // sem o HRM instalado: apura sem licença, não quebra o dia
+        }
+
         if (empty($c->user_id)) {
             return; // colaborador sem vínculo com usuário do HRM — nada a abonar
         }

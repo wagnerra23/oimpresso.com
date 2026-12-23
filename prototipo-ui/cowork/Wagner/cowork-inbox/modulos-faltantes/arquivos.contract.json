@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de Tela (ADR 0286) de Arquivos · DMS backbone. A tela NÃO existe no vivo: DataController::modifyAdminMenu() é NO-OP e a UI nasce em Pages/Arquivos no Admin Center (US-ARQ-013, Sprint 2). Este contrato é a proposta F1.",
   "tela": "Arquivos/Index (4 vistas)",
-  "fonte": "prototipo-ui/cowork/modulos-faltantes/arquivos-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/arquivos-page.jsx",
   "alvo": [
     "resources/js/Pages/Arquivos/Index.tsx (Admin Center)"
   ],

@@ -73,6 +73,9 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->tag([
             \Modules\Ponto\Services\Motor\PontoComDivergenciaSinal::class,
             \Modules\Ponto\Services\Motor\FeriasVencendoSinal::class,
+            // Pedidos esperando o gestor: o cartão só avisa, a decisão é em /ponto/aprovacoes.
+            \Modules\Ponto\Services\Motor\IntercorrenciaPendenteSinal::class,
+            \Modules\Ponto\Services\Motor\MarcacaoForaDoLocalSinal::class,
         ], \App\Contracts\Motor\SinaisDoModulo::TAG);
 
         if ($this->app->runningInConsole()) {
@@ -80,6 +83,7 @@ class PontoServiceProvider extends ServiceProvider
                 \Modules\Ponto\Console\Commands\ImportAfdCommand::class,
                 \Modules\Ponto\Console\Commands\AfdInspecionarCommand::class,
                 \Modules\Ponto\Console\Commands\PontoHealthCommand::class,
+                \Modules\Ponto\Console\Commands\AnuladasImpactoCommand::class,
                 \Modules\Ponto\Console\Commands\LembretesPushCommand::class,
                 \Modules\Ponto\Console\Commands\DemoRevisorCommand::class,
                 \Modules\Ponto\Console\Commands\DemoDadosCommand::class,

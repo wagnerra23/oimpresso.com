@@ -1,0 +1,25 @@
+{
+  "_nota": "Contrato de tela de Plataforma › Manutenção › Conexões de IA (/superadmin/conexoes-ia). Textos literais da âncora.",
+  "tela": "Jana/ConexoesIa",
+  "fonte": "prototipo-ui/cowork/Wagner/conexoes-ia-page.jsx",
+  "alvo": [
+    "resources/js/Pages/Jana/ConexoesIa.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "conexoes-ia-lista",
+      "copy": [
+        "Conexões de IA",
+        "Cortar todas",
+        "Cortar",
+        "Nunca usado",
+        "em 30 dias",
+        "Ninguém conectou o Claude ainda"
+      ],
+      "estados": [
+        "vazio",
+        "com-conexoes"
+      ]
+    }
+  ]
+}

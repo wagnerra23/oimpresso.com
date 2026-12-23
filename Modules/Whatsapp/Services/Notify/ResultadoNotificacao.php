@@ -17,6 +17,8 @@ enum ResultadoNotificacao: string
     case ContatoNaoEncontrado = 'contato_nao_encontrado';
     case RecusouWhatsapp = 'recusou_whatsapp';
     case SemCelular = 'sem_celular';
+    /** Trava do envio automático a cliente ligada (config/envio_cliente.php) e número fora da lista. */
+    case BarradoPelaTrava = 'trava_de_envio';
 
     public function enviado(): bool
     {

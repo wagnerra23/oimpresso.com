@@ -120,6 +120,42 @@ class Titulo extends Model
         'conferido_at' => 'datetime',
     ];
 
+    /**
+     * Por que este título não pode ser pago agora, ou null. Só título a pagar: rejeitado e
+     * pendente esperam o sim (UC-FUNI-22); sem aprovação pedida (null) paga direto.
+     */
+    public function bloqueioDePagamento(): ?string
+    {
+        if ($this->tipo !== 'pagar') {
+            return null;
+        }
+
+        return match ($this->getAttribute('aprovacao_status')) {
+            'pendente' => 'Este pagamento ainda espera aprovação.',
+            'rejeitado' => 'Este pagamento foi rejeitado. Peça a aprovação de novo antes de pagar.',
+            default => null,
+        };
+    }
+
+    /**
+     * O valor do título mudou: a aprovação dada para o valor antigo cai e volta a pendente
+     * (UC-FUNI-26). Não grava — quem muda o valor salva junto. A baixa parcial não passa aqui:
+     * ela só separa o que já foi pago.
+     */
+    public function derrubarAprovacao(): void
+    {
+        if ($this->getAttribute('aprovacao_status') !== 'aprovado') {
+            return;
+        }
+        // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
+        $this->forceFill([
+            'aprovacao_status' => 'pendente',
+            'aprovado_by' => null,
+            'aprovado_at' => null,
+            'aprovacao_motivo' => null,
+        ]);
+    }
+
     public function conferidoPor(): BelongsTo
     {
         return $this->belongsTo(\App\User::class, 'conferido_by');

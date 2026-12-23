@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\VozDoCliente\Http\Controllers;
+
+use App\Contracts\Arquivos\AnexosDoApp;
+use App\User;
+use Closure;
+use DomainException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Collection;
+use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Entities\SinalMovimento;
+use Modules\VozDoCliente\Services\FotosDoChamado;
+use Modules\VozDoCliente\Services\TriarChamado;
+
+/**
+ * "Meus chamados": o lado de quem relatou (ADR 0495). Não pede permissão, mas só alcança o que a
+ * própria pessoa escreveu, na empresa da sessão. O andamento interno e o número do chamado igual
+ * nunca saem daqui: ele pode ser de outra empresa.
+ */
+class MeusChamadosController extends Controller
+{
+    private const QUANTOS = 30;
+
+    public function index(): JsonResponse
+    {
+        $chamados = $this->meus()->orderByDesc('tem_novidade')->orderByDesc('id')->limit(self::QUANTOS)->get();
+        $conversas = SinalMovimento::query()->where('business_id', $this->empresa())
+            ->whereIn('sinal_id', $chamados->pluck('id'))->orderBy('id')->get()->groupBy('sinal_id');
+
+        return response()->json([
+            'chamados' => $chamados->map(fn (Sinal $s) => $this->paraTela($s, $conversas->get($s->id, collect())))->values(),
+        ]);
+    }
+
+    /** A pessoa leu as respostas. A pergunta sem resposta continua avisando. */
+    public function lidos(): JsonResponse
+    {
+        $this->meus()->where('tem_novidade', true)->where('status', Sinal::STATUS_FECHADO)->update(['tem_novidade' => false]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function responder(Request $request, int $id, TriarChamado $triagem): JsonResponse
+    {
+        return $this->falar($request, $id, 'Escreva a resposta.', 1, function (string $texto, User $eu) use ($id, $triagem): string {
+            $triagem->responder($id, $texto, $eu);
+
+            return "Resposta enviada. O chamado {$id} continua com a equipe.";
+        });
+    }
+
+    public function voltou(Request $request, int $id, TriarChamado $triagem): JsonResponse
+    {
+        return $this->falar($request, $id, 'Conte o que ainda acontece.', 5, function (string $texto, User $eu) use ($id, $triagem): string {
+            $triagem->voltou($id, $texto, $eu);
+
+            return "O chamado {$id} voltou para a equipe.";
+        });
+    }
+
+    /** A foto só abre pelo chamado: para quem relatou ou para quem pode ler a caixa dele. */
+    public function foto(int $id, int $foto, AnexosDoApp $anexos): Response
+    {
+        $eu = auth()->user();
+        // SUPERADMIN: a caixa dele é de todas as empresas (decisão [W] 2026-12-11).
+        $chamado = $eu->can('superadmin')
+            ? Sinal::withoutGlobalScope('business_id')->findOrFail($id)
+            : Sinal::query()->where('business_id', $this->empresa())->findOrFail($id);
+        abort_unless($eu->can('superadmin') || $eu->can('vozdocliente.triar') || (int) $chamado->user_id === (int) $eu->id, 404);
+        abort_unless(in_array($foto, FotosDoChamado::ids($chamado), true), 404);
+
+        $arquivo = $anexos->conteudo((int) $chamado->business_id, $foto);
+        abort_if($arquivo === null || ! str_starts_with($arquivo['tipo'], 'image/'), 404);
+
+        return response($arquivo['corpo'], 200, [
+            'Content-Type'           => $arquivo['tipo'],
+            'Cache-Control'          => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function empresa(): int
+    {
+        return (int) (session('user.business_id') ?? session('business.id'));
+    }
+
+    private function meus()
+    {
+        return Sinal::query()->where('voz_sinais.business_id', $this->empresa())->where('user_id', (int) auth()->id());
+    }
+
+    /** @param  Closure(string, User): string  $acao */
+    private function falar(Request $request, int $id, string $falta, int $minimo, Closure $acao): JsonResponse
+    {
+        $this->meus()->findOrFail($id);
+        $texto = $request->validate(['texto' => ['required', 'string', "min:{$minimo}", 'max:500']], [
+            'texto.required' => $falta,
+            'texto.min'      => $falta,
+            'texto.max'      => 'Resuma em até 500 letras.',
+        ])['texto'];
+
+        /** @var User $eu */
+        $eu = auth()->user();
+
+        try {
+            return response()->json(['ok' => true, 'msg' => $acao($texto, $eu)]);
+        } catch (DomainException $e) {
+            return response()->json(['ok' => false, 'msg' => $e->getMessage()], 409);
+        }
+    }
+
+    /**
+     * @param  Collection<int, SinalMovimento>  $movimentos
+     * @return array<string, mixed>
+     */
+    private function paraTela(Sinal $s, Collection $movimentos): array
+    {
+        $fechado = $s->status === Sinal::STATUS_FECHADO;
+        $fim = $fechado
+            ? ($movimentos->whereIn('acao', [SinalMovimento::FECHADO, SinalMovimento::CONCLUIDO])->last()?->motivo ?? 'Resolvido')
+            : null;
+        $junto = $fim === TriarChamado::MOTIVOS['duplicado'];
+
+        return [
+            'id'       => $s->id,
+            'texto'    => $s->texto,
+            'tipo'     => $s->getAttribute('tipo') ?? 'problema',
+            'tela'     => $s->getAttribute('tela'),
+            'quando'   => $s->getAttribute('created_at')?->toIso8601String(),
+            'situacao' => match (true) {
+                $fechado => 'fim',
+                $s->getAttribute('vez') === TriarChamado::VEZ_DA_PESSOA => 'pergunta',
+                $s->status === Sinal::STATUS_TRIADO => 'resolvendo',
+                default => 'recebido',
+            },
+            'fim'      => $junto ? 'Já estamos cuidando' : ($fim === TriarChamado::MOTIVOS['duvida'] ? 'Respondido' : $fim),
+            'bom'      => $fechado && ! $junto && $fim !== TriarChamado::MOTIVOS['nao_vamos_fazer'],
+            'resposta' => $fechado ? $s->getAttribute('resposta') : null,
+            'nova'     => (bool) $s->getAttribute('tem_novidade'),
+            // Elogio não volta; o que espera o outro igual também não.
+            'pode_voltar' => $fechado && ! $junto && $s->getAttribute('tipo') !== 'elogio',
+            'conversa' => $movimentos->whereIn('acao', [SinalMovimento::PERGUNTOU, SinalMovimento::RESPONDEU, SinalMovimento::VOLTOU])
+                ->map(fn (SinalMovimento $m) => ['equipe' => $m->acao === SinalMovimento::PERGUNTOU, 'texto' => $m->motivo])->values(),
+            'fotos'    => FotosDoChamado::enderecos($s),
+        ];
+    }
+}

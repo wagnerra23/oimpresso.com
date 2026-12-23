@@ -1,12 +1,14 @@
 // DrawerCobranca.tsx — drawer detalhe condicional por tipo (boleto/pix/pix_recv/card) + Timeline
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
-  X, Copy, ShieldCheck, AlertCircle, FileDown, Mail, MessageCircle, Settings,
+  Copy, ShieldCheck, AlertCircle, FileDown, Mail, MessageCircle, Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import QRCode from 'react-qr-code';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
 import { Button } from '@/Components/ui/button';
+import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
+import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
 import { Inline } from '@/Components/layout';
 import {
   brl, cn, copiar, fmtDate, fmtDateRel, piiMask, DRIVERS, ORIGENS, TIPOS,
@@ -20,6 +22,7 @@ const MOTIVO_NAO_ENVIADO: Record<string, string> = {
   sem_email: 'o cliente não tem e-mail válido no cadastro',
   opt_out_email: 'o cliente pediu para não receber e-mail',
   sem_celular: 'o cliente não tem celular no cadastro',
+  trava_de_envio: 'o envio automático a clientes está pausado no sistema',
   sem_canal: 'a empresa não tem um WhatsApp para cobrança',
   sem_whatsapp: 'o módulo WhatsApp não está ativo nesta empresa',
   sem_consentimento: 'o cliente pediu para não receber WhatsApp',
@@ -38,7 +41,7 @@ interface Props {
 }
 
 export default function DrawerCobranca({ cob, accounts, today, onClose }: Props) {
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const devolverFoco = useDevolverFoco();
   const drv = DRIVERS[cob.gateway];
   const acct = accounts.find(a => a.id === cob.account_id);
   const [enviando, setEnviando] = useState<CanalEnvio | null>(null);
@@ -71,36 +74,12 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
     }
   }
 
-  // WCAG 2.1: ESC fecha. Fica num efeito à parte porque `onClose` chega novo a cada render do pai.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  // Só ao abrir e ao fechar: trava a rolagem, leva o foco para dentro e, ao fechar, devolve o foco
-  // para onde estava (a linha da lista que abriu o detalhe — WCAG 2.4.3).
-  useEffect(() => {
-    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const t = setTimeout(() => {
-      const focusable = drawerRef.current?.querySelector<HTMLElement>('button, input, select, [tabindex="0"]');
-      focusable?.focus();
-    }, 100);
-    return () => {
-      clearTimeout(t);
-      document.body.style.overflow = prev;
-      if (anterior?.isConnected) anterior.focus();
-    };
-  }, []);
-
   return (
-    <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Cobrança ${cob.id}`}>
-      <div className="absolute inset-0 bg-black/20" />
-      <div ref={drawerRef} className="relative w-full max-w-[520px] bg-card h-full shadow-xl border-l border-border flex flex-col" onClick={e => e.stopPropagation()}>
+    <Sheet open onOpenChange={(aberta) => { if (!aberta) onClose(); }}>
+      <SheetContent side="right" className="w-full sm:max-w-[520px] gap-0 p-0" aria-describedby={undefined} onCloseAutoFocus={devolverFoco}>
+        <SheetTitle className="sr-only">Cobrança {cob.id}</SheetTitle>
 
-        <div className="px-5 py-3 border-b border-border flex items-center gap-2">
+        <div className="pl-5 pr-14 py-3 border-b border-border flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
               <span>Cobrança #{cob.id}</span>
@@ -110,9 +89,6 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             {cob.contato_doc && <div className="text-[11px] text-muted-foreground font-mono mt-0.5">{piiMask(cob.contato_doc)}</div>}
           </div>
           <CobrancaStatusBadge status={cob.status} />
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-muted inline-grid place-items-center text-muted-foreground" aria-label="Fechar (Esc)">
-            <X className="h-3.5 w-3.5" />
-          </button>
         </div>
 
         <div className="flex-1 overflow-auto">
@@ -226,8 +202,8 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             </Button>
           </div>
         )}
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -241,9 +217,11 @@ function Cell({ label, children, colSpan }: { label: string; children: React.Rea
 }
 
 function SectionBoleto({ cob }: { cob: Cobranca }) {
+  const semDados = !cob.nosso_numero && !cob.linha_digitavel && !cob.codigo_barras;
   return (
     <div className="px-5 py-4 border-t border-border space-y-3 text-[12.5px]">
       <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Boleto</div>
+      {semDados && <div className="text-[11px] text-muted-foreground">Esta cobrança não tem linha digitável nem código de barras.</div>}
       {cob.nosso_numero && (
         <div>
           <div className="text-[11px] uppercase tracking-widest text-muted-foreground mb-1 font-medium">Nosso número</div>
@@ -273,7 +251,7 @@ function SectionPix({ cob }: { cob: Cobranca }) {
   return (
     <div className="px-5 py-4 border-t border-border space-y-3 text-[12.5px]">
       <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-        PIX {cob.tipo === 'pix_cob' ? 'cob (imediata)' : 'cobv (com vencimento)'}
+        Pix {cob.tipo === 'pix_cob' ? 'imediato' : 'com vencimento'}
       </div>
       {/* UC-COB-18: o QR é gerado do próprio Pix copia e cola (o mesmo texto), então pode ser
           lido pelo app do banco. Até 2026-12-11 era um desenho que não codificava nada. Sem o
@@ -349,9 +327,9 @@ function SectionCard({ cob }: { cob: Cobranca }) {
 
 function Timeline({ cob }: { cob: Cobranca }) {
   const evs: Array<{ ts: string | null; label: string; actor: string; meta?: string; severity?: 'rose' }> = [
-    cob.emitida_em ? { ts: cob.emitida_em, label: 'Cobrança emitida', actor: [DRIVERS[cob.gateway]?.nome, TIPOS[cob.tipo]?.label].filter(Boolean).join(' · ') || 'gateway' } : null,
+    cob.emitida_em ? { ts: cob.emitida_em, label: 'Cobrança emitida', actor: [DRIVERS[cob.gateway]?.nome, TIPOS[cob.tipo]?.label].filter(Boolean).join(' · ') || 'banco' } : null,
     cob.status === 'paga' && cob.paga_em
-      ? { ts: cob.paga_em, label: 'Pagamento confirmado', actor: 'webhook · liquidação automática' }
+      ? { ts: cob.paga_em, label: 'Pagamento confirmado', actor: 'confirmado pelo banco' }
       : null,
     cob.status === 'vencida'
       ? { ts: cob.vencimento, label: 'Venceu sem pagamento', actor: 'sistema' }
@@ -368,17 +346,14 @@ function Timeline({ cob }: { cob: Cobranca }) {
     <div className="space-y-2.5">
       {evs.map((e, i) => (
         <div key={i} className="flex gap-3 text-[12px]">
-          <div className="w-[64px] text-muted-foreground tabular-nums whitespace-nowrap pt-0.5 text-[11px]">
-            {fmtDate(e.ts?.slice(0, 10))} {e.ts?.slice(11, 16)}
-          </div>
-          <div className="w-2 mt-1.5 relative">
+          <div className="w-2 mt-1.5 relative shrink-0">
             <div className={cn('absolute inset-0 w-1.5 h-1.5 rounded-full top-0', e.severity === 'rose' ? 'bg-destructive' : 'bg-foreground')} />
-            {i < evs.length - 1 && <div className="absolute left-[3px] top-2 w-px h-7 bg-border" />}
+            {i < evs.length - 1 && <div className="absolute left-[3px] top-2 -bottom-4 w-px bg-border" />}
           </div>
           <div className="flex-1 min-w-0">
             <div className={cn('font-medium', e.severity === 'rose' ? 'text-destructive-fg' : 'text-foreground')}>{e.label}</div>
             <div className="text-muted-foreground text-[11px] mt-0.5">
-              {e.actor}{e.meta && <span className="ml-1 text-muted-foreground">· {e.meta}</span>}
+              <span className="tabular-nums">{[fmtDate(e.ts?.slice(0, 10)), e.ts?.slice(11, 16)].filter(Boolean).join(' ')}</span> · {e.actor}{e.meta && <span className="ml-1 text-muted-foreground">· {e.meta}</span>}
             </div>
           </div>
         </div>

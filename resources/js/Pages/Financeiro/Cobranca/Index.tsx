@@ -172,9 +172,9 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       const target = e.target as HTMLElement | null;
       const inField = !!target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       if (e.key === 'Escape') {
-        if (drawer) { setDrawer(null); e.preventDefault(); }
-        else if (novaOpen) { setNovaOpen(false); e.preventDefault(); }
-        else if (remessaOpen) { setRemessaOpen(false); e.preventDefault(); }
+        // O detalhe e a "Nova cobrança" são Sheet do DS: o Esc é da camada de cima (lista aberta, calendário, gaveta).
+        if (e.defaultPrevented || drawer || novaOpen) return;
+        if (remessaOpen) { setRemessaOpen(false); e.preventDefault(); }
         else if (cheatOpen) { setCheatOpen(false); e.preventDefault(); }
         else if (aiOpen) { setAiOpen(false); e.preventDefault(); }
         return;

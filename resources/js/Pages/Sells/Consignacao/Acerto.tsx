@@ -9,8 +9,9 @@
 // REGRA MESTRE: os números aqui são prévia; o servidor (ConsignacaoDaVenda) confere e grava.
 // Refs: Acerto.charter.md · Acerto.casos.md (UC-CONSAC-*) · ADR 0465 · ADR 0093
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
@@ -136,7 +137,7 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
   const [ef1, ef2] = efeito();
 
   return (
-    <AppShellV2 title={`Acerto ${remessa.numero}`} breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações', href: '/vendas/consignacoes' }, { label: 'Acerto' }]}>
+    <>
       <Head title={`Acerto ${remessa.numero}`} />
 
       <div data-contract="cabecalho">
@@ -398,6 +399,19 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
           </Card>
         </Stack>
       </Grid>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ConsignacaoAcerto.layout = (page: ReactNode) => {
+  const { remessa } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title={`Acerto ${remessa.numero}`}
+      breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações', href: '/vendas/consignacoes' }, { label: 'Acerto' }]}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

@@ -20,7 +20,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Wrench, Save, Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/Lib/utils';
 import { Button } from '@/Components/ui/button';
@@ -69,6 +69,7 @@ const ROTULOS_CAMPOS: Record<string, string> = {
   expected_completion: 'Previsão entrega',
   notes: 'Defeito / Observações',
   fuel_level_at_entry: 'Nível de combustível',
+  agendamento_id: 'Agenda',
 };
 
 interface Vehicle {
@@ -91,6 +92,8 @@ interface Props {
   contacts?: ContactOption[];
   /** Tipos de veículo — habilita o cadastro rápido de veículo dentro do drawer. */
   vehicleTypes?: Record<string, string>;
+  /** Entrada da Agenda que esta OS atende ("Chegou, abrir OS"); null = OS fora da agenda. */
+  agendamento?: { id: number; quando: string; vehicle_id: number; contact_id: number | null; motivo: string | null } | null;
 }
 
 function vehicleLabel(v: Vehicle): string {
@@ -98,7 +101,7 @@ function vehicleLabel(v: Vehicle): string {
   return `${v.plate}${secondary} (${v.vehicle_type})`;
 }
 
-export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, statuses, contacts, vehicleTypes }: Props) {
+export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, statuses, contacts, vehicleTypes, agendamento }: Props) {
   // Lista local: o veículo cadastrado no drawer rápido entra aqui sem recarregar a página
   // (a OS em preparo não se perde — antes o link levava a outra tela).
   const [vehicles, setVehicles] = useState<Vehicle[]>(veiculosIniciais);
@@ -122,8 +125,9 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
   })();
 
   const { data, setData, post, processing, errors, isDirty } = useForm({
-    vehicle_id: prefillVehicleId,
-    contact_id: '',
+    agendamento_id: agendamento?.id ?? '',
+    vehicle_id: agendamento ? String(agendamento.vehicle_id) : prefillVehicleId,
+    contact_id: agendamento?.contact_id ? String(agendamento.contact_id) : '',
     // Tipo de OS — 'mecanica' é o fluxo real de reparo de caminhão (ADR 0194),
     // default pra oficina do Martinho. Roda no pipeline FSM oficina_mecanica_os.
     order_type: 'mecanica',
@@ -134,7 +138,7 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
     status: 'aberta',
     entered_at: '',
     expected_completion: '',
-    notes: '',
+    notes: agendamento?.motivo ?? '',
   });
 
   const selectedVehicle = useMemo(
@@ -215,7 +219,7 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
   }
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Nova OS · Oficina Auto" />
       <Sheet open={open} onOpenChange={(o) => !o && pedirFechamento()}>
         <SheetContent
@@ -242,6 +246,12 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
             className="space-y-4 pt-4 px-1"
           >
             <ResumoDeErros erros={errors} rotulos={ROTULOS_CAMPOS} />
+
+            {agendamento ? (
+              <p id="agendamento_id" tabIndex={-1} className="text-sm text-muted-foreground">
+                Entrada marcada para {agendamento.quando}. Ao criar a OS, ela sai da agenda.
+              </p>
+            ) : null}
 
             {/* Veículo — combobox com busca (placa/tipo); lista até 500 (ADR 0137) */}
             <div data-field="vehicle_id">
@@ -533,6 +543,9 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
         onConfirmar={handleClose}
         onFechar={() => setConfirmarDescarte(false)}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ServiceOrdersCreate.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

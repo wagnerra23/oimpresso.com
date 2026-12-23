@@ -107,6 +107,8 @@ it('não roda rotina desligada nem com a recuperação desligada', function () {
 it('a recuperação roda quando o schedule:run termina, e só ele', function () {
     rotinaDiaria($this, '06:00');
     app()->instance(Schedule::class, $this->agenda);
+    $this->travelTo('2026-12-14 05:00:00');
+    $this->registro->anotarEstreias($this->agenda);
     $this->travelTo('2026-12-14 06:02:00');
 
     event(new CommandFinished('migrate', new ArrayInput([]), new NullOutput, 0));
@@ -153,6 +155,48 @@ it('o vigia acusa só a rotina que não começou', function () {
     expect($this->registro->vigiar($this->agenda)['nao_comecaram'])->toBe([
         ['comando' => 'sumiu', 'devido_em' => '2026-12-14 06:00', 'motivo' => 'não começou'],
     ]);
+});
+
+it('o vigia não cobra rotina nova pelo horário em que ela ainda não existia', function () {
+    // Incidente 2026-12-22: a rotina das 04:15 entrou no main às 08:15.
+    $this->travelTo('2026-12-14 08:15:00');
+    rotinaDiaria($this, '04:15', 'nova');
+    $this->registro->anotarEstreias($this->agenda);
+
+    $this->travelTo('2026-12-14 11:40:00');
+    expect($this->registro->vigiar($this->agenda)['nao_comecaram'])->toBe([]);
+
+    $this->travelTo('2026-12-15 11:40:00');
+    expect($this->registro->vigiar($this->agenda)['nao_comecaram'])->toBe([
+        ['comando' => 'nova', 'devido_em' => '2026-12-15 04:15', 'motivo' => 'não começou'],
+    ]);
+});
+
+it('rotina que já rodou estreia no marco zero e segue cobrada', function () {
+    $antiga = rotinaDiaria($this, '06:00', 'antiga');
+    $this->travelTo('2026-12-14 06:00:05');
+    event(new ScheduledTaskStarting($antiga));
+
+    $this->travelTo('2026-12-15 07:40:00');
+    $this->registro->anotarEstreias($this->agenda);
+
+    expect(DB::table('agenda_execucoes')->where('situacao', 'estreia')->value('devido_em'))->toBe('2026-12-14 00:30:00');
+    expect($this->registro->vigiar($this->agenda)['nao_comecaram'])->toBe([
+        ['comando' => 'antiga', 'devido_em' => '2026-12-15 06:00', 'motivo' => 'não começou'],
+    ]);
+});
+
+it('a recuperação não roda rotina nova pelo horário anterior ao deploy', function () {
+    rotinaDiaria($this, '06:00');
+    app()->instance(Schedule::class, $this->agenda);
+    $this->travelTo('2026-12-14 06:30:00');
+
+    event(new CommandFinished('schedule:run', new ArrayInput([]), new NullOutput, 0));
+    $this->travelTo('2026-12-14 06:31:00');
+    event(new CommandFinished('schedule:run', new ArrayInput([]), new NullOutput, 0));
+
+    expect($this->rodou)->toBe(0);
+    expect(DB::table('agenda_execucoes')->where('situacao', 'estreia')->count())->toBe(1);
 });
 
 it('o comando devolve o JSON que o cron-watchdog lê', function () {
