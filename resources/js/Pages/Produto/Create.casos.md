@@ -67,7 +67,7 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
 | UC-PCAD-36 | O que fica gravado é o que foi digitado: preço de compra ou de venda negativo (simples, grade e kit), nome ou SKU com mais de 191 letras, validade fora de 0 a 99,99, margem alvo fora de 0,01 a 99,99 e NCM 0000.00.00 são recusados com a mensagem e nada nasce; preço zero e lucro negativo seguem aceitos; o SKU "0" digitado fica "0". Vale no Novo e no cadastro rápido | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-01` · `CU-PROD-16` · `CU-PROD-21` (complementa os UC-PCAD-12, 13 e 23) | `ProdutoValoresELimitesTest` (Pest) + `produto-formulario.test.tsx` (Vitest, aviso do NCM) | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | ~~UC-PCAD-02~~ | ~~Campo obrigatório validado server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
 | ~~UC-PCAD-03~~ | ~~Defaults conservadores server~~ | — | — | — | ⬛ **retirado** — gap de paridade, não bug |
-| UC-PCAD-05 | Cadastro não aceita insumo de outro business | must `[T0]` | `CU-PROD-01.5` | — | 🔶 **backlog** — achado Tier 0 real, US própria |
+| UC-PCAD-05 | Cadastro não aceita insumo de outro business (categoria, subcategoria, marca, unidade e garantia; o imposto e os demais no UC-PCAD-35) | must `[T0]` | `CU-PROD-01.5` | `CadastroProdutoContratoTest` + `ProdutoVinculoDeOutraEmpresaTest` | 🧪 o guarda já existia no `store()`; status corrigido em 2026-12-22 |
 
 > ### ⚠️ Correção de rumo (2026-07-17, [F]) — eu tinha errado a âncora
 >
@@ -157,7 +157,8 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
 - **Teste:** `tests/Feature/Produto/CadastroProdutoContratoTest.php` — `UC-PCAD-05 · category_id de outro business não vincula`.
 - **Contrato:** `CU-PROD-01` item 5 `[T0]` — *"Dropdowns (categoria/marca/unidade/imposto) só do business atual"* + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Regressão que defende:** o CU fala dos **dropdowns** — que é a UI. O dropdown escopado impede o operador de *escolher*, não impede o *request* de mandar. É exatamente o buraco que o `UC-PTAB-04` achou vermelho na tabela de preço ([#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300)): o `price_group_id` vinha cru da chave do array, sem `exists:` escopado, e **gravou** row cross-tenant. O `CU-PROD-10` também dizia `✅ (reusa guard)` lá — e era falso. **Este UC existe pra descobrir se a mesma família de furo vive no `store()`.** Pode nascer vermelho; se nascer, a correção entra no mesmo PR (failing-first).
-- **Status: 🔶 backlog (achado Tier 0 REAL).** Rodou vermelho de verdade — o `store()` grava `category_id` alheio (`$request->only()` sem `exists:` escopado; família do `UC-PTAB-04`/#4300). **Não corrigido neste PR:** o fix mexe no `store()` legado (~6.4k chamadas) e exige Pest nos caminhos antigos no CT 100 (fora nesta sessão). → **US própria** (task MCP criada 2026-07-17). Teste removido daqui pra não bloquear o merge; o achado fica registrado.
+- **Status: 🧪** (atualização de 2026-12-22) — o guarda já estava no `store()` e o teste da categoria já tinha voltado ao `CadastroProdutoContratoTest`; este arquivo seguia dizendo backlog. O imposto, que não era conferido, entrou com o `UC-PCAD-35`, no mesmo método que o Editar usa (`UC-PEDIT-38`).
+- **Registro original (2026-07-17): 🔶 backlog (achado Tier 0 REAL).** Rodou vermelho de verdade — o `store()` grava `category_id` alheio (`$request->only()` sem `exists:` escopado; família do `UC-PTAB-04`/#4300). **Não corrigido neste PR:** o fix mexe no `store()` legado (~6.4k chamadas) e exige Pest nos caminhos antigos no CT 100 (fora nesta sessão). → **US própria** (task MCP criada 2026-07-17). Teste removido daqui pra não bloquear o merge; o achado fica registrado.
 
 ---
 
@@ -180,7 +181,7 @@ last_run_ci: "PR de 2026-12-22 (modelo de variação de outra empresa, UC-PCAD-3
 - **Persona:** quem cadastra produto pela lista `/products`. A lista navega com página inteira (`Index.tsx`, `window.location.assign`), então quem decide qual cadastro abre é o `ProductController@create`.
 - **Aceite:** Dado a chave `useV2ProdutoCadastro` **desligada** para a empresa (o default) · Quando abro `/products/create` com página inteira · Então abre o cadastro **Blade**, como antes · E, com a chave **ligada**, abre o cadastro **React** (`Produto/Create`) · E `?classico=1` devolve o Blade mesmo com a chave ligada · E uma visita Inertia abre o React com a chave desligada (a regra anterior).
 - **Teste:** [`CadastroProdutoChaveReactTest`](../../../../tests/Feature/Produto/CadastroProdutoChaveReactTest.php) — `UC-PCAD-08` (os quatro casos).
-- **Contrato:** decisão [F] 2026-10-16 — *"O Novo produto da /products deve abrir o cadastro novo (React), no lugar do Blade."* A chave existe porque o formulário React ainda não manda preço (§Pendência de CONTRATO abaixo): ligar para cliente vem depois do preço.
+- **Contrato:** decisão [F] 2026-10-16 — *"O Novo produto da /products deve abrir o cadastro novo (React), no lugar do Blade."* A chave existe porque o formulário React ainda não manda preço (§Pendência de CONTRATO abaixo): ligar para cliente vem depois do preço. _Atualização datada (2026-12-22): o preço entrou no Novo com o `UC-PCAD-09` (2026-10-16), então este motivo não vale mais. A chave continua, como liga-desliga por empresa._
 - **Status: 🧪** — escrito junto do código, ainda sem veredito da lane `PHP / Pest (Estoque · MySQL)` (G-7).
 
 ## UC-PCAD-09 · Novo produto simples nasce com o preço digitado, com a conta do Blade · `must` `[V0]`

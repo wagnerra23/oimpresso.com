@@ -14,6 +14,7 @@
 // (não toca queries Eloquent, só renderiza guia).
 
 import { useState, useEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/Components/ui/dialog';
 
 type TroubleHue = 25 | 60 | 145 | 240;
 
@@ -200,18 +201,25 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
     setResolution(null);
   }, []);
 
-  if (!open) return null;
-
   return (
-    <>
-      <div className="fin-trouble-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="fin-trouble-dialog" role="dialog" aria-labelledby="fin-trouble-title">
+    // Dialog do DS: aberto de dentro da gaveta do título, ele assume clique, foco e leitor de tela.
+    // Como <div> solta na página, ficava atrás do véu da gaveta e nenhum clique chegava nela.
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        className="fin-cowork fin-trouble-dialog"
+        // O Esc fecha só esta janela, e as teclas dela não acionam os atalhos da tela
+        // (Espaço e R abririam a baixa do título selecionado por baixo).
+        onEscapeKeyDown={(e) => e.stopImmediatePropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <div className="fin-curadoria">
         <header className="fin-trouble-h">
           <div>
-            <h2 id="fin-trouble-title">? Resolver problemas comuns</h2>
-            <small>4 guias passo a passo</small>
+            <DialogTitle asChild><h2>? Resolver problemas comuns</h2></DialogTitle>
+            <DialogDescription asChild><small>4 guias passo a passo</small></DialogDescription>
           </div>
-          <button type="button" className="fin-trouble-x" onClick={onClose} aria-label="Fechar">×</button>
+          <DialogClose className="fin-trouble-x" aria-label="Fechar">×</DialogClose>
         </header>
 
         {!active && (
@@ -268,8 +276,9 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
             </div>
           </div>
         )}
-      </div>
-    </>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

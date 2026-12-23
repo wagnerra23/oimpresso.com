@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
 last_run: "2026-12-22"
-last_run_ci: "PR de 2026-12-22 (recusas do lote, UC-PBULK-07 e UC-PBULK-08): no CT 100, os 14 testes do ProdutoBulkEditRecusaTest passaram, 12 deles vermelhos antes da correção; os 6 do ProdutoBulkEditContratoTest seguem verdes. O CI deste PR é a prova que vale."
+last_run_ci: "PR de 2026-12-22 (recusas do lote, UC-PBULK-07 e UC-PBULK-08): no CT 100, os 14 testes do ProdutoBulkEditRecusaTest passaram, 12 deles vermelhos antes da correção; os 6 do ProdutoBulkEditContratoTest seguem verdes. A bateria de tests/Feature/Produto passou inteira (660 testes, 3 pulados). O CI deste PR é a prova que vale."
 ---
 
 # Casos de Uso & Aceite — Edição em massa de produtos

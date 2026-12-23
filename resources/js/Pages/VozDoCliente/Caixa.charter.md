@@ -41,7 +41,8 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Non-Goals
 
-- ❌ NÃO é helpdesk: não abre chamado, não promete SLA, não responde quem relatou.
+- ❌ Cada relato é um chamado (ADR 0495), mas esta tela ainda não promete SLA nem responde quem relatou: a resposta
+  entra com a US-VOZDOCLIENTE-007.
 - ❌ NÃO notifica ninguém — nem ao triar, nem ao fechar.
 - ❌ NÃO edita nem apaga o texto do relato (é registro do que a pessoa disse).
 - ❌ NÃO cruza tenants para quem tem só `vozdocliente.triar` (`business_id` da sessão, Tier 0). **Exceção:** o
@@ -63,13 +64,16 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 
 ## Acesso
 
+O superadmin chega pelo item "Chamados" da PLATAFORMA, abaixo de Clientes; quem só tria, pelo item no grupo SISTEMA.
+Os dois mostram quantos esperam triagem (UC-VOZ-18, [W] 2026-12-22).
+
 `vozdocliente.triar` ou `superadmin` — decisão `PERM-VOZ` ([W] 07/10, D1 de telas-soltas). Sem isso, 403 do servidor,
 antes de a flag ser avaliada.
 
 ## UX targets
 
 - Cabe em 1280px; "O que disse" nunca esmagada (a tabela rola na horizontal).
-- Copy do vazio literal da Blade: "Nenhum relato ainda."
+- Copy do vazio: "Nenhum chamado ainda."
 - Estados: cheia · filtrada-vazia · vazia · carregando.
 
 ## Pendências antes de `status: live`

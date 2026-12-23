@@ -64,6 +64,12 @@ final class FichaDaOrdem
                 'venda' => $cab?->invoice_no, 'quantidade' => $cab?->quantidade,
                 'medidas' => $this->medidas($cab), 'acabamentos' => $cab?->acabamentos ?? null,
                 'tipo_impressao' => $cab?->tipo_impressao ?? null, 'local_aplicacao' => $cab?->local_aplicacao ?? null,
+                // Instruções de produção copiadas do item da venda (UC-PCROT-16); colunas ausentes leem nulo.
+                'equipamento' => $cab?->equipamento ?? null, 'prioridade' => $cab?->prioridade ?? null,
+                'requisitar_de' => $cab?->requisitar_de ?? null,
+                'prazo_equipe' => isset($cab->prazo_equipe) ? substr((string) $cab->prazo_equipe, 0, 10) : null,
+                'prazo_etapa' => isset($cab->prazo_etapa) ? substr((string) $cab->prazo_etapa, 0, 10) : null,
+                'obs_producao' => $cab?->obs_producao ?? null, 'arquivo_arte' => $cab?->arquivo_arte ?? null,
                 'prazo' => $cab?->prazo_prometido !== null ? substr((string) $cab->prazo_prometido, 0, 10) : null,
                 'situacao' => $ordem->currentStage?->key, 'situacao_nome' => $ordem->currentStage?->name,
             ],
