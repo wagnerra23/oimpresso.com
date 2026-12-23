@@ -681,8 +681,23 @@ class EssentialsLeaveController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Lote 2.3 (auditoria 2026-12-22, D11): o histórico segue a regra R3 do charter
+        // Licencas — `crud_all_leave` vê o de qualquer colaborador, `crud_own_leave` só o
+        // próprio, e sem nenhuma das duas não vê nada. Antes bastava o módulo, e qualquer
+        // usuário abria o histórico de qualquer licença da empresa. Id inexistente era
+        // `find()` nulo → `Activity::forSubject(null)`; agora é 404.
+        $can_crud_all_leave = auth()->user()->can('essentials.crud_all_leave');
+
+        if (! $can_crud_all_leave && ! auth()->user()->can('essentials.crud_own_leave')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $leave = EssentialsLeave::where('business_id', $business_id)
-                                ->find($id);
+                                ->findOrFail($id);
+
+        if (! $can_crud_all_leave && (int) $leave->user_id !== (int) auth()->user()->id) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $activities = Activity::forSubject($leave)
                            ->with(['causer', 'subject'])
