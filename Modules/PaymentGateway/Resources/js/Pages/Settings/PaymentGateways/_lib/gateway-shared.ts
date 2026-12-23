@@ -31,9 +31,9 @@ export interface SettingsKpis {
 }
 
 export const HEALTH_STYLES: Record<HealthStatus, { bg: string; fg: string; dot: string; label: string }> = {
-  ok:       { bg: 'bg-[var(--pos-soft)]', fg: 'text-[var(--pos)]', dot: 'bg-[var(--pos)]', label: 'OK' },
-  degraded: { bg: 'bg-[var(--warn-soft)]',   fg: 'text-[var(--warn)]',   dot: 'bg-[var(--warn)]',   label: 'Degradado' },
-  down:     { bg: 'bg-[var(--neg-soft)]',    fg: 'text-[var(--neg)]',    dot: 'bg-[var(--neg)]',    label: 'Fora do ar' },
+  ok:       { bg: 'bg-success-soft', fg: 'text-success-fg', dot: 'bg-success', label: 'OK' },
+  degraded: { bg: 'bg-warning-soft',   fg: 'text-warning-fg',   dot: 'bg-warning',   label: 'Degradado' },
+  down:     { bg: 'bg-destructive-soft',    fg: 'text-destructive-fg',    dot: 'bg-destructive',    label: 'Fora do ar' },
 };
 
 // LS namespace Settings

@@ -245,8 +245,8 @@ test('U1-08 · UC-INICIO-07 · todas as telas da associação cabem em 390 px, s
 });
 
 test('U1-09 · UC-INICIO-08 · acessibilidade: axe sem violação séria, nos dois temas', async ({ page }) => {
-  // 6 telas × 2 temas com axe em cada: passou dos 30 s padrão no job 158292232801, sem violação.
-  // Estourar aqui derruba também a nova tentativa, porque o U1-05 já cadastrou na empresa vazia.
+  // 6 telas × 2 temas com axe: medido no CI em 29,4 s, colado nos 30 s padrão. Estourava em PR sem relação
+  // com a associação (runs 51142822433 e 51169723427, 2026-12-22), sem violação nenhuma encontrada.
   test.setTimeout(120_000);
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
