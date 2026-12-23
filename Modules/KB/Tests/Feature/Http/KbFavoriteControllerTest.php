@@ -56,6 +56,7 @@ it('POST /kb/nodes/{slug}/favorite toggles OFF on second call', function () {
 });
 
 it('GET /kb?favorites=1 returns only favorited nodes of current user', function () {
+    kbActAsUser(bizId: 1, userId: 99); // o dono do outro favorito precisa existir (FK para users)
     kbActAsUser(bizId: 1, userId: 42, permissions: ['jana.mcp.memory.manage', 'kb.view', 'kb.favorite']);
 
     $favId = \DB::table('kb_nodes')->insertGetId([

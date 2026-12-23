@@ -15,6 +15,8 @@ export default function CustoPessoa({ c }: { c: Colaborador }) {
   const [erro, setErro] = useState<string | null>(null);
   const salvar = () => router.put(`/producao/colaboradores/${c.id}/custo-hora`, { custo_hora: valor.trim().replace(',', '.') }, {
     preserveScroll: true,
+    // 'errors': sem isso a página era refeita ao voltar o erro e a mensagem desta linha sumia antes de aparecer.
+    preserveState: 'errors',
     onStart: () => { setSalvando(true); setErro(null); },
     onError: (e) => setErro(e.custo_hora ?? e.user_id ?? 'Não foi possível salvar.'),
     onFinish: () => setSalvando(false),

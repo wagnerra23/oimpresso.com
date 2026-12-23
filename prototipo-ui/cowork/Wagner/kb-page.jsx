@@ -154,7 +154,7 @@ const INITIAL_ARTICLES = [
     id: "a6", cat: "producao", nivel: "intermediario", equip: "Plotter Graphtec",
     title: "Plotter Graphtec FC9000 — recorte de adesivo recortado",
     excerpt: "Pressão de lâmina, offset e ajuste de marca de registro para recorte preciso a 0,1mm.",
-    author: "Felipe Acab.", updated: "há 1 semana", reads: 134, helpful: 31, outdated: 0,
+    author: "Rafael Acab.", updated: "há 1 semana", reads: 134, helpful: 31, outdated: 0,
     osLinked: 5, readTime: 7, status: "ok", pinned: true,
     tags: ["plotter", "recorte", "marca de registro", "Graphtec"],
     body: [
@@ -178,7 +178,7 @@ const INITIAL_ARTICLES = [
     id: "a7", cat: "atendim", nivel: "iniciante", equip: "—",
     title: "Como abrir OS com brief incompleto",
     excerpt: "Cliente quer 'só fazer logo grande' sem mandar arquivo. Use este checklist mínimo.",
-    author: "Larissa B.", updated: "há 2 dias", reads: 203, helpful: 47, outdated: 0,
+    author: "Patrícia Atend.", updated: "há 2 dias", reads: 203, helpful: 47, outdated: 0,
     osLinked: 12, readTime: 3, status: "ok", pinned: true,
     tags: ["brief", "OS", "atendimento", "balcão"],
     body: [
@@ -217,7 +217,7 @@ const INITIAL_ARTICLES = [
     id: "a9", cat: "fiscal", nivel: "intermediario", equip: "—",
     title: "Erros frequentes SEFAZ na emissão de NF-e — códigos e correção",
     excerpt: "Rejeição 539, 778, 692 e 539 são 80% dos casos. Como interpretar e o que ajustar no cadastro.",
-    author: "Eliana Fin.", updated: "há 5 dias", reads: 91, helpful: 24, outdated: 0,
+    author: "Sônia Fin.", updated: "há 5 dias", reads: 91, helpful: 24, outdated: 0,
     osLinked: 0, readTime: 6, status: "ok",
     tags: ["NF-e", "SEFAZ", "rejeição", "fiscal"],
     body: [
@@ -236,7 +236,7 @@ const INITIAL_ARTICLES = [
     id: "a10", cat: "fiscal", nivel: "iniciante", equip: "—",
     title: "Boleto Inter — fluxo completo de emissão a baixa",
     excerpt: "Da geração via API até a conciliação automática. O ERP faz quase tudo — você só precisa entender por quê.",
-    author: "Eliana Fin.", updated: "há 1 semana", reads: 124, helpful: 33, outdated: 0,
+    author: "Sônia Fin.", updated: "há 1 semana", reads: 124, helpful: 33, outdated: 0,
     osLinked: 8, readTime: 5, status: "ok",
     tags: ["boleto", "Inter", "financeiro", "conciliação"],
     body: [
@@ -253,11 +253,11 @@ const INITIAL_ARTICLES = [
     id: "a11", cat: "sistema", nivel: "iniciante", equip: "—",
     title: "Atalhos de teclado essenciais do ERP",
     excerpt: "30 atalhos que economizam 40 min por dia de balcão. Imprimir e colar do lado do monitor.",
-    author: "Wagner R.", updated: "há 4 dias", reads: 287, helpful: 64, outdated: 0,
+    author: "Marcos R.", updated: "há 4 dias", reads: 287, helpful: 64, outdated: 0,
     osLinked: 0, readTime: 3, status: "ok", pinned: true,
     tags: ["atalhos", "teclado", "produtividade"],
     body: [
-      { kind: "para", t: "Larissa testou — sai do balcão 30min mais cedo decorando esses 30 atalhos." },
+      { kind: "para", t: "A equipe do balcão testou — sai 30min mais cedo decorando esses 30 atalhos." },
       { kind: "h2", t: "Globais" },
       { kind: "list", items: [
         "⌘K — Busca global em tudo (clientes, produtos, OS, KB).",
@@ -278,7 +278,7 @@ const INITIAL_ARTICLES = [
     id: "a12", cat: "producao", nivel: "intermediario", equip: "Laminadora Royal",
     title: "Laminação fosca vs brilho — quando usar cada uma",
     excerpt: "Cliente não sabe qual escolher. Você não pode chutar. Critério: ambiente, manuseio, fotorrealismo.",
-    author: "Felipe Acab.", updated: "há 3 semanas", reads: 52, helpful: 11, outdated: 0,
+    author: "Rafael Acab.", updated: "há 3 semanas", reads: 52, helpful: 11, outdated: 0,
     osLinked: 2, readTime: 4, status: "ok",
     tags: ["laminação", "acabamento", "fosca", "brilho"],
     body: [
@@ -311,7 +311,7 @@ const INITIAL_ARTICLES = [
     id: "a14", cat: "sistema", nivel: "intermediario", equip: "—",
     title: "Lançar custos diretos numa OS para fechar margem real",
     excerpt: "Sem custo lançado, margem é fantasia. Como anexar bobina consumida, tinta e hora-máquina.",
-    author: "Wagner R.", updated: "há 1 mês", reads: 73, helpful: 17, outdated: 1,
+    author: "Marcos R.", updated: "há 1 mês", reads: 73, helpful: 17, outdated: 1,
     osLinked: 0, readTime: 5, status: "ok",
     tags: ["custo", "margem", "OS"],
     body: [
@@ -343,11 +343,11 @@ const INITIAL_ARTICLES = [
     id: "a16", cat: "fiscal", nivel: "avancado", equip: "—",
     title: "NFS-e — diferença entre RPS lote e envio síncrono",
     excerpt: "Algumas prefeituras aceitam só lote (assíncrono). Como saber qual e configurar.",
-    author: "Eliana Fin.", updated: "há 2 meses", reads: 34, helpful: 8, outdated: 2,
+    author: "Sônia Fin.", updated: "há 2 meses", reads: 34, helpful: 8, outdated: 2,
     osLinked: 0, readTime: 7, status: "outdated",
     tags: ["NFS-e", "RPS", "prefeitura"],
     body: [
-      { kind: "callout", tone: "warn", t: "Conteúdo precisa de revisão — Eliana sinalizou que a integração de São Paulo mudou em abril." },
+      { kind: "callout", tone: "warn", t: "Conteúdo precisa de revisão — Sônia sinalizou que a integração de São Paulo mudou em abril." },
       { kind: "para", t: "RPS é Recibo Provisório de Serviço — gera enquanto não há resposta da prefeitura." },
     ],
   },
@@ -355,7 +355,7 @@ const INITIAL_ARTICLES = [
     id: "a17", cat: "producao", nivel: "iniciante", equip: "—",
     title: "Romaneio de motoboy — o que conferir antes de liberar",
     excerpt: "Endereço completo (não só CEP), peça contada, peso aproximado, hora máxima de entrega.",
-    author: "Felipe Acab.", updated: "há 1 semana", reads: 56, helpful: 14, outdated: 0,
+    author: "Rafael Acab.", updated: "há 1 semana", reads: 56, helpful: 14, outdated: 0,
     osLinked: 6, readTime: 2, status: "ok",
     tags: ["expedição", "motoboy", "romaneio"],
     body: [
@@ -371,7 +371,7 @@ const INITIAL_ARTICLES = [
     id: "a18", cat: "sistema", nivel: "avancado", equip: "—",
     title: "Trocar empresa ativa no ERP sem perder filtros",
     excerpt: "Você está em OI, troca pra WR e os filtros de tela ficam. Como deixar 'limpo' por padrão.",
-    author: "Wagner R.", updated: "há 6 meses", reads: 21, helpful: 4, outdated: 3,
+    author: "Marcos R.", updated: "há 6 meses", reads: 21, helpful: 4, outdated: 3,
     osLinked: 0, readTime: 4, status: "outdated",
     tags: ["multi-empresa", "filtros", "config"],
     body: [
@@ -412,10 +412,75 @@ const TROUBLE = {
 // HELPERS
 // ─────────────────────────────────────────────────────────────────
 
+// Diálogos do KB: foco entra no diálogo, Tab circula dentro, Esc fecha só o do topo da pilha
+// e, ao fechar, o foco volta para quem abriu. Usado por todos os diálogos dos kb-*.jsx.
+window.__kbDlgStack = window.__kbDlgStack || [];
+const KB_FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function useKBDialog(onClose) {
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const stack = window.__kbDlgStack, me = {}, opener = document.activeElement;
+    stack.push(me);
+    const el = ref.current;
+    if (el && !el.contains(document.activeElement)) {
+      const first = el.querySelector("[autofocus]") || el.querySelector(KB_FOCUSABLE);
+      (first || el).focus();
+    }
+    const onKey = (e) => {
+      if (stack[stack.length - 1] !== me || !ref.current) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeRef.current && closeRef.current(); return; }
+      if (e.key !== "Tab") return;
+      const fs = [...ref.current.querySelectorAll(KB_FOCUSABLE)].filter(n => n.offsetParent !== null);
+      if (!fs.length) { e.preventDefault(); return; }
+      const a = fs[0], z = fs[fs.length - 1];
+      if (e.shiftKey && (document.activeElement === a || document.activeElement === ref.current)) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      stack.splice(stack.indexOf(me), 1);
+      if (opener && opener.focus && document.contains(opener)) opener.focus();
+    };
+  }, []);
+  return ref;
+}
+window.useKBDialog = useKBDialog;
+
+// Cor por categoria/trilha/árvore = paleta categórica do DS (--av-c1..8), pelo matiz mais
+// próximo. Tons derivados por color-mix com --text/--surface: seguem o tema claro e o escuro.
+const KB_AV = [[255, 1], [145, 2], [60, 3], [25, 4], [280, 5], [165, 6], [320, 7], [200, 8]];
+function kbTone(hue) {
+  let best = 1, dist = 999;
+  for (const [h, n] of KB_AV) { const d = Math.min(Math.abs(h - hue), 360 - Math.abs(h - hue)); if (d < dist) { dist = d; best = n; } }
+  return "var(--av-c" + best + ")";
+}
+window.kbTone = kbTone;                                                                       // fio, borda, barra
+window.kbToneText = (h) => "color-mix(in oklch, " + kbTone(h) + " 62%, var(--text))";        // texto
+window.kbToneSoft = (h) => "color-mix(in oklch, " + kbTone(h) + " 14%, var(--surface))";     // fundo
+window.kbToneLine = (h) => "color-mix(in oklch, " + kbTone(h) + " 40%, var(--border))";      // contorno
+
 function articlesByCat(articles, catId) {
   if (catId === "all") return articles;
   return articles.filter(a => a.cat === catId);
 }
+
+// "há 3 dias" · "há 1 mês" · "há 2 meses" · "agora" → idade em dias (aceita mês com e sem acento).
+function kbAgeDays(updated) {
+  const s = String(updated || "").toLowerCase();
+  if (/agora|hoje/.test(s)) return 0;
+  if (/ontem/.test(s)) return 1;
+  const m = s.match(/(\d+)\s*(dia|semana|m[eê]s|meses|ano)/);
+  if (!m) return 9999;
+  const n = Number(m[1]), u = m[2];
+  if (u === "dia") return n;
+  if (u === "semana") return n * 7;
+  if (u === "ano") return n * 365;
+  return n * 30;
+}
+window.kbAgeDays = kbAgeDays;
 
 function fuzzyMatch(article, q) {
   if (!q) return true;
@@ -431,8 +496,33 @@ function categoryMeta(id) {
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────────
 
-function KBPage() {
+// Artigo de exemplo longo (estado "longo"): título comprido, 12 etapas e URL sem quebra natural.
+const LONG_ARTICLE = {
+  id: "a99", cat: "sistema", nivel: "avancado", equip: "—",
+  title: "Fechamento mensal completo: conferência de caixa, conciliação bancária, comissões e pacote para o contador, com as exceções que mais aparecem",
+  excerpt: "Roteiro de ponta a ponta do fechamento do mês. Longo de propósito: serve para conferir quebra de linha, sumário e rolagem.",
+  author: "Sônia Fin.", updated: "há 2 dias", reads: 12, helpful: 3, outdated: 0,
+  osLinked: 0, readTime: 18, status: "ok", tags: ["fechamento", "contador", "conciliação"],
+  body: Array.from({ length: 12 }, (_, i) => [
+    { kind: "h2", t: "Etapa " + (i + 1) + " — conferência " + ["do caixa", "dos bancos", "das comissões", "dos impostos"][i % 4] },
+    { kind: "para", t: "Abra o relatório da etapa, compare com o extrato e anote a diferença antes de seguir. Link de referência: https://portal.exemplo.gov.br/servicos/nfse/consulta-de-lote-de-rps/situacao-do-processamento/detalhe-completo-do-lote-numero-000000123456789" },
+  ]).flat(),
+};
+
+function KBPage({ estado = "dados", papel = "editor", salvar = "ok" } = {}) {
+  // Estados do protótipo (tweaks): dados · vazio (empresa nova) · carregando (Inertia::defer) ·
+  // erro (falha ao carregar) · conflito (outra pessoa salvou) · longo. Papel leitor = sem escrita.
+  const pode = papel === "editor";
+  window.kbPode = () => pode;
+  const [loadState, setLoadState] = useState(estado);
+  const [conflict, setConflict] = useState(null); // draft que esbarrou em versão mais nova
   const [articles, setArticles] = useState(INITIAL_ARTICLES);
+  useEffect(() => {
+    setLoadState(estado);
+    if (estado === "vazio") setArticles([]);
+    else if (estado === "longo") setArticles([LONG_ARTICLE, ...INITIAL_ARTICLES]);
+    else setArticles(INITIAL_ARTICLES);
+  }, [estado]);
   const [activeId, setActiveId] = useState(null);
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
@@ -451,6 +541,8 @@ function KBPage() {
   const [composer, setComposer] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiSeed, setAiSeed] = useState(""); // pergunta vinda da palette
+  const [attachFor, setAttachFor] = useState(null); // articleId com o seletor de OS aberto
   const [aiHistory, setAiHistory] = useState([]); // [{q, a, sources}]
   const [aiLoading, setAiLoading] = useState(false);
   const [summaryMap, setSummaryMap] = useState({}); // articleId -> string
@@ -459,6 +551,9 @@ function KBPage() {
   const [subFilter, setSubFilter] = useState(null);
   const [expandedCats, setExpandedCats] = useState({});
   const [presenting, setPresenting] = useState(false);
+  const [letterKeys, setLetterKeys] = useState(() => localStorage.getItem("oimpresso.kb.letterKeys") !== "0");
+  const letterKeysRef = useRef(letterKeys);
+  useEffect(() => { letterKeysRef.current = letterKeys; localStorage.setItem("oimpresso.kb.letterKeys", letterKeys ? "1" : "0"); }, [letterKeys]);
   const [mobileView, setMobileView] = useState("list"); // cats | list | reader
   const [troubleEditorOpen, setTroubleEditorOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -490,8 +585,9 @@ function KBPage() {
   // ⌘K para abrir palette + J/K + [/] navegação
   useEffect(() => {
     const onKey = (e) => {
-      const tag = (document.activeElement || {}).tagName;
-      const inField = tag === "INPUT" || tag === "TEXTAREA";
+      const el = document.activeElement || {};
+      const tag = el.tagName;
+      const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -507,6 +603,8 @@ function KBPage() {
         return;
       }
       if (inField) return;
+      if (window.__kbDlgStack && window.__kbDlgStack.length) return; // diálogo aberto: atalho da página dorme
+      if (/^[a-z]$/i.test(e.key) && !letterKeysRef.current) return; // atalhos de uma letra desligados
       if (e.key === "/" && !paletteOpen && !troubleOpen && !composer) {
         e.preventDefault();
         setPaletteOpen(true);
@@ -524,7 +622,7 @@ function KBPage() {
         const i = activeId ? ids.indexOf(activeId) : ids.length;
         const prev = ids[Math.max(0, i - 1)];
         if (prev) openArticleRef.current(prev);
-      } else if (e.key === "n" && !aiOpen) {
+      } else if (e.key === "n" && !aiOpen && window.kbPode()) {
         e.preventDefault();
         setComposer({mode:"new"});
       } else if (e.key === "a" && e.shiftKey === false) {
@@ -561,10 +659,10 @@ function KBPage() {
       if (sortBy === "popular") return b.reads - a.reads;
       if (sortBy === "helpful") return b.helpful - a.helpful;
       if (sortBy === "outdated") return b.outdated - a.outdated;
-      return 0; // recent é a ordem default
+      return kbAgeDays(a.updated) - kbAgeDays(b.updated); // recent: mais novo primeiro
     });
     return sorted;
-  }, [articles, cat, query, tagFilter, levelFilter, sortBy]);
+  }, [articles, cat, query, tagFilter, levelFilter, subFilter, sortBy]);
 
   useEffect(() => { filteredRef.current = filtered; }, [filtered]);
 
@@ -578,7 +676,9 @@ function KBPage() {
     const outdated = articles.filter(a => a.status === "outdated" || a.outdated >= 2).length;
     const totalReads = articles.reduce((s, a) => s + a.reads, 0);
     const linkedOS = articles.reduce((s, a) => s + (a.osLinked || 0), 0);
-    return { total, outdated, totalReads, linkedOS };
+    const topRead = articles.reduce((best, a) => (!best || a.reads > best.reads ? a : best), null);
+    const recentCount = articles.filter(a => kbAgeDays(a.updated) <= 14).length;
+    return { total, outdated, totalReads, linkedOS, topRead, recentCount };
   }, [articles]);
 
   const allTags = useMemo(() => {
@@ -607,9 +707,11 @@ function KBPage() {
     setToast("Marcado como possivelmente desatualizado");
   };
 
-  const attachToOS = (id) => {
-    setArticles(as => as.map(a => a.id === id ? { ...a, osLinked: (a.osLinked || 0) + 1 } : a));
-    setToast("Artigo anexado à OS ativa");
+  const attachToOS = (id, os) => {
+    setArticles(as => as.map(a => a.id === id
+      ? { ...a, osLinked: (a.osLinked || 0) + 1, osIds: [...(a.osIds || []), os.id] } : a));
+    setAttachFor(null);
+    setToast("Artigo anexado à OS #" + os.id + " · " + os.client);
   };
 
   // Re-verificação: dono confirma que o artigo continua válido
@@ -650,6 +752,11 @@ FORMATO:
 
   // Save final article from full composer (com snapshot da versão antiga)
   const saveArticle = (draft) => {
+    if (salvar === "falha") {
+      setToast({ t: "Não foi possível salvar. Sua edição continua aberta — tente de novo.", tone: "bad" });
+      return; // composer fica aberto, nada se perde
+    }
+    if (estado === "conflito" && draft.id && !draft.forcar) { setConflict(draft); return; }
     const id = draft.id || ("a" + Date.now());
     const tags = typeof draft.tags === "string"
       ? draft.tags.split(",").map(s => s.trim()).filter(Boolean)
@@ -715,13 +822,13 @@ FORMATO:
           <p>
             {stats.total} artigos · {stats.totalReads.toLocaleString("pt-BR")} leituras totais ·
             {" "}{stats.linkedOS} vínculos com OS
-            {stats.outdated > 0 && <> · <b style={{color: "oklch(0.50 0.16 25)"}}>{stats.outdated} desatualizados</b></>}
+            {stats.outdated > 0 && <> · <b style={{color: "var(--neg)"}}>{stats.outdated} desatualizados</b></>}
           </p>
         </div>
         <div className="os-page-h-r">
           <button className="os-btn ghost" onClick={() => setPathsOpen(true)}>Trilhas</button>
           <button className="os-btn ghost" onClick={() => setAiOpen(true)}>
-            <span style={{color:"oklch(0.55 0.13 240)", fontWeight: 700, marginRight: 4}}>✦</span>Perguntar ao KB
+            <span style={{color:"var(--accent)", fontWeight: 700, marginRight: 4}}>✦</span>Perguntar ao KB
           </button>
           <button className="os-btn ghost" onClick={() => setHealthOpen(true)}>Saúde do KB</button>
           <button className="os-btn ghost" onClick={() => { setTroubleOpen(true); setTroubleStep(0); setTroubleFix(null); }}>
@@ -730,15 +837,31 @@ FORMATO:
           <button className="os-btn ghost" onClick={() => setPaletteOpen(true)}>
             <span className="kb-kbd">⌘K</span> Buscar
           </button>
-          <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Novo artigo</button>
+          {pode
+            ? <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Novo artigo</button>
+            : <span className="kb-readonly">Modo leitura · para escrever, peça o papel de editor</span>}
         </div>
       </header>
 
+      {loadState === "carregando" && <KBLoading/>}
+      {loadState === "erro" && (
+        <KBState variant="offline" title="Não conseguimos carregar a base de conhecimento"
+          description="A conexão falhou antes de os artigos chegarem. Nada foi perdido."
+          action={<button className="os-btn primary" onClick={() => setLoadState("dados")}>Tentar de novo</button>}/>
+      )}
+      {loadState !== "carregando" && loadState !== "erro" && articles.length === 0 && (
+        <KBState variant={pode ? "first" : "no-perm"} title="A base de conhecimento ainda está vazia"
+          description={pode
+            ? "Escreva o primeiro procedimento da empresa — limpeza de máquina, como abrir OS, conferência de arquivo. Ele aparece aqui para toda a equipe."
+            : "Ainda não há artigos. Quem escreve é quem tem o papel de editor; peça a um editor para começar."}
+          action={pode ? <button className="os-btn primary" onClick={() => setComposer({mode:"new"})}>+ Escrever o primeiro artigo</button> : null}/>
+      )}
+      {!(loadState === "carregando" || loadState === "erro" || articles.length === 0) && <>
       <div className="os-stats kb-stats">
         <div className="os-stat">
-          <small>Mais lido este mês</small>
-          <b>Limpeza diária Roland VS-540</b>
-          <span className="fin-stat-hint">312 leituras · 71 úteis</span>
+          <small>Mais lido</small>
+          <b>{stats.topRead ? stats.topRead.title : "—"}</b>
+          <span className="fin-stat-hint">{stats.topRead ? stats.topRead.reads + " leituras · " + stats.topRead.helpful + " úteis" : "nenhuma leitura ainda"}</span>
         </div>
         <div className="os-stat">
           <small>Pinados no topo</small>
@@ -747,7 +870,7 @@ FORMATO:
         </div>
         <div className="os-stat">
           <small>Recentemente atualizados</small>
-          <b className="mono">{articles.filter(a => /dias|semana/.test(a.updated)).length}</b>
+          <b className="mono">{stats.recentCount}</b>
           <span className="fin-stat-hint">últimos 14 dias</span>
         </div>
         <div className={"os-stat" + (stats.outdated > 0 ? " warn" : "")}>
@@ -796,11 +919,11 @@ FORMATO:
                         setSubFilter(null);
                         setActiveId(null);
                       }}
-                      style={active ? { borderLeftColor: `oklch(0.55 0.13 ${c.hue})` } : null}>
+                      style={active ? { borderLeftColor: kbTone(c.hue) } : null}>
                       {hasSub && (
                         <span className={"kb-side-caret" + (expanded ? " open" : "")}>›</span>
                       )}
-                      <span className="kb-side-dot" style={{ background: `oklch(0.62 0.13 ${c.hue})` }}/>
+                      <span className="kb-side-dot" style={{ background: kbTone(c.hue) }}/>
                       <span className="kb-side-l">{c.label}</span>
                       <span className="kb-side-n">{count}</span>
                     </button>
@@ -897,8 +1020,15 @@ FORMATO:
             <dl>
               <dt><span className="kb-kbd">⌘K</span> ou <span className="kb-kbd">/</span></dt><dd>Buscar</dd>
               <dt><span className="kb-kbd">Esc</span></dt><dd>Fechar</dd>
+              <dt><span className="kb-kbd">J</span> <span className="kb-kbd">K</span> ou <span className="kb-kbd">↑</span> <span className="kb-kbd">↓</span></dt><dd>Artigo seguinte / anterior</dd>
               <dt><span className="kb-kbd">N</span></dt><dd>Novo artigo</dd>
+              <dt><span className="kb-kbd">A</span></dt><dd>Perguntar à IA</dd>
+              <dt><span className="kb-kbd">B</span></dt><dd>Favoritar o artigo aberto</dd>
             </dl>
+            <label className="kb-shortcuts-toggle">
+              <input type="checkbox" checked={letterKeys} onChange={(e) => setLetterKeys(e.target.checked)}/>
+              Atalhos de uma letra (J, K, N, A, B)
+            </label>
           </div>
         </aside>
 
@@ -929,7 +1059,7 @@ FORMATO:
           {tagFilter && (
             <div className="kb-filter-pill">
               filtrando: <b>{tagFilter}</b>
-              <button onClick={() => setTagFilter(null)}>×</button>
+              <button onClick={() => setTagFilter(null)} aria-label={"Tirar o filtro " + tagFilter}>×</button>
             </div>
           )}
 
@@ -937,7 +1067,7 @@ FORMATO:
             {filtered.length === 0 ? (
               <div className="kb-empty">
                 <p>Nenhum artigo nesta combinação de filtros.</p>
-                <button className="os-btn ghost" onClick={() => { setCat("all"); setTagFilter(null); setQuery(""); }}>Limpar filtros</button>
+                <button className="os-btn ghost" onClick={() => { setCat("all"); setTagFilter(null); setQuery(""); setLevelFilter("all"); setSubFilter(null); }}>Limpar filtros</button>
               </div>
             ) : (
               filtered.map(a => {
@@ -948,12 +1078,15 @@ FORMATO:
                   <article
                     key={a.id}
                     className={"kb-row" + (activeId === a.id ? " active" : "") + (a.pinned ? " pinned" : "") + (isOutdated ? " outdated" : "")}
+                    tabIndex={0} aria-current={activeId === a.id ? "true" : undefined}
+                    aria-label={a.title}
+                    onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openArticle(a.id); setMobileView("reader"); } }}
                     onClick={() => { openArticle(a.id); setMobileView("reader"); }}>
                     <div className="kb-row-top">
-                      <span className="kb-cat-pill" style={{ '--kb-hue': cm.hue }}>
+                      <span className="kb-cat-pill" style={{ '--kb-tone': kbTone(cm.hue) }}>
                         {cm.label}
                       </span>
-                      {nm && <span className="kb-level" style={{ color: `oklch(0.50 0.13 ${nm.hue})` }}>{nm.label}</span>}
+                      {nm && <span className="kb-level" style={{ color: window.kbToneText(nm.hue) }}>{nm.label}</span>}
                       {a.equip && a.equip !== "—" && <span className="kb-equip">{a.equip}</span>}
                       {a.pinned && <span className="kb-pin">fixo</span>}
                       {isOutdated && <span className="kb-warn-pill">revisar</span>}
@@ -1013,7 +1146,7 @@ FORMATO:
               onClose={closeArticle}
               onHelpful={() => voteHelpful(active.id)}
               onOutdated={() => voteOutdated(active.id)}
-              onAttach={() => attachToOS(active.id)}
+              onAttach={() => setAttachFor(active.id)}
               onTag={(t) => setTagFilter(t)}
               onPrev={() => prevArticle && openArticle(prevArticle.id)}
               onNext={() => nextArticle && openArticle(nextArticle.id)}
@@ -1030,6 +1163,7 @@ FORMATO:
           )}
         </section>
       </div>
+      </>}
 
       {/* Command palette ⌘K */}
       {paletteOpen && (
@@ -1037,7 +1171,7 @@ FORMATO:
           articles={articles}
           inputRef={paletteInputRef}
           onSelect={openArticle}
-          onAskAI={(q) => { setAiOpen(true); /* IA recebe foco e usuário continua digitando */ }}
+          onAskAI={(q) => { setAiSeed(q || ""); setAiOpen(true); }}
           onClose={() => setPaletteOpen(false)}/>
       )}
 
@@ -1045,7 +1179,7 @@ FORMATO:
       {troubleOpen && window.KBTroubleshooterDialog && (
         <window.KBTroubleshooterDialog
           customTroubles={customTroubles}
-          onCreateNew={() => setTroubleEditorOpen(true)}
+          onCreateNew={pode ? () => setTroubleEditorOpen(true) : undefined}
           onPickArticle={(id) => { setTroubleOpen(false); openArticle(id); }}
           onClose={() => setTroubleOpen(false)}/>
       )}
@@ -1112,7 +1246,7 @@ FORMATO:
           articleId={active.id}
           articles={articles}
           versions={versionsFor(active.id)}
-          onRestore={restoreVersion}
+          onRestore={pode ? restoreVersion : undefined}
           onClose={() => setVersionsOpen(false)}/>
       )}
 
@@ -1121,7 +1255,15 @@ FORMATO:
         <window.KBAIDialog
           mode="ask"
           articles={articles}
-          onClose={() => setAiOpen(false)}/>
+          initialQuery={aiSeed}
+          onClose={() => { setAiOpen(false); setAiSeed(""); }}/>
+      )}
+
+      {attachFor && (
+        <AttachOSDialog
+          article={articles.find(a => a.id === attachFor)}
+          onPick={(os) => attachToOS(attachFor, os)}
+          onClose={() => setAttachFor(null)}/>
       )}
 
       {/* Painel de saúde do KB */}
@@ -1132,9 +1274,60 @@ FORMATO:
           onClose={() => setHealthOpen(false)}/>
       )}
 
-      {toast && <div className="kb-toast">✓ {toast}</div>}
+      {conflict && <KBConflictDialog onClose={() => setConflict(null)}>
+          <div className="kb-modal-back" onClick={() => setConflict(null)}/>
+          <div className="kb-modal kb-composer" role="alertdialog" aria-modal="true" aria-label="Conflito de versão">
+            <header className="kb-modal-h">
+              <div>
+                <small>Conflito de versão</small>
+                <h3>Outra pessoa salvou este artigo enquanto você editava</h3>
+              </div>
+            </header>
+            <div className="kb-composer-body">
+              <p>Rafael Acab. salvou uma versão há 2 min. Se você salvar agora, a versão dele vira histórico e pode ser restaurada.</p>
+              <div className="kb-conflict-acts">
+                <button className="os-btn primary" onClick={() => { const d = conflict; setConflict(null); saveArticle({ ...d, forcar: true }); }}>Salvar a minha como nova versão</button>
+                <button className="os-btn ghost" onClick={() => { setConflict(null); setComposer(false); setToast("Edição descartada · a versão mais nova foi mantida"); }}>Descartar a minha</button>
+                <button className="os-btn ghost" onClick={() => setConflict(null)}>Voltar a editar</button>
+              </div>
+            </div>
+          </div>
+        </KBConflictDialog>
+      }
+
+      {toast && (
+        <div className={"kb-toast" + (toast.tone === "bad" ? " bad" : "")} role="status">
+          {toast.tone === "bad" ? "!" : "✓"} {typeof toast === "string" ? toast : toast.t}
+        </div>
+      )}
     </div>
   );
+}
+
+// Conflito de versão: só liga o hook de diálogo (foco, Tab, Esc) em volta do alertdialog.
+function KBConflictDialog({ onClose, children }) {
+  const ref = window.useKBDialog(onClose);
+  return <div ref={ref} style={{ display: "contents" }}>{children}</div>;
+}
+
+// Carregando: mesma silhueta da tela (KPIs + lista + leitor) com o Skeleton do DS.
+function KBLoading() {
+  const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const S = DS.Skeleton;
+  if (!S) return <p className="kb-readonly" role="status">Carregando artigos…</p>;
+  return (
+    <div className="mp-skel" role="status" aria-label="Carregando artigos">
+      <div className="os-stats kb-stats">{[0, 1, 2, 3].map(i => <S key={i} variant="card"/>)}</div>
+      <S variant="row" count={6}/>
+    </div>
+  );
+}
+
+// Vazio / erro / sem permissão com o EmptyState do DS (fallback em texto se o DS não carregou).
+function KBState({ variant, title, description, action }) {
+  const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  if (DS.EmptyState) return <DS.EmptyState variant={variant} title={title} description={description} action={action}/>;
+  return <div className="kb-empty"><p><b>{title}</b></p><p>{description}</p>{action}</div>;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1188,10 +1381,10 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
     <article className="kb-article" data-screen-label="02 Leitor de artigo">
       <header className="kb-art-h">
         <div className="kb-art-eyebrow">
-          <span className="kb-cat-pill" style={{ '--kb-hue': cm.hue }}>
+          <span className="kb-cat-pill" style={{ '--kb-tone': kbTone(cm.hue) }}>
             {cm.label}
           </span>
-          {nm && <span className="kb-level" style={{ color: `oklch(0.50 0.13 ${nm.hue})` }}>{nm.label}</span>}
+          {nm && <span className="kb-level" style={{ color: window.kbToneText(nm.hue) }}>{nm.label}</span>}
           {article.equip && article.equip !== "—" && <span className="kb-equip">{article.equip}</span>}
           {article.pinned && <span className="kb-pin">fixo</span>}
           {isOutdated && <span className="kb-warn-pill">precisa revisão</span>}
@@ -1202,10 +1395,10 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
             <window.KBFavStar active={isFav} onClick={onToggleFav} size={14}/>
           )}
           <span className="kb-nav-arrows">
-            <button className="kb-nav-arrow" onClick={onPrev} disabled={!prev} title={prev ? "Anterior: " + prev.title : "Sem anterior"}>‹</button>
-            <button className="kb-nav-arrow" onClick={onNext} disabled={!next} title={next ? "Próximo: " + next.title : "Sem próximo"}>›</button>
+            <button className="kb-nav-arrow" onClick={onPrev} disabled={!prev} title={prev ? "Anterior: " + prev.title : "Sem anterior"} aria-label="Artigo anterior">‹</button>
+            <button className="kb-nav-arrow" onClick={onNext} disabled={!next} title={next ? "Próximo: " + next.title : "Sem próximo"} aria-label="Próximo artigo">›</button>
           </span>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </div>
         <h2>{article.title}</h2>
         <div className="kb-art-meta">
@@ -1231,7 +1424,7 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
       {summary && (
         <div className="kb-art-summary">
           <div className="kb-art-summary-h">
-            <span style={{color:"oklch(0.55 0.13 240)", fontWeight: 700}}>✦</span>
+            <span style={{color:"var(--accent)", fontWeight: 700}}>✦</span>
             <small>Resumo gerado por IA</small>
           </div>
           <div className="kb-ai-a" dangerouslySetInnerHTML={{__html: window.kbRenderMD ? window.kbRenderMD(summary) : summary}}/>
@@ -1291,24 +1484,24 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
           </button>
           {totalComments > 0 && (
             <span className="kb-comments-count">
-              <span style={{color:"oklch(0.55 0.13 240)", fontWeight:700}}>✎</span>
+              <span style={{color:"var(--accent)", fontWeight:700}}>✎</span>
               {totalComments} comentário{totalComments > 1 ? "s" : ""}
             </span>
           )}
         </div>
         <div className="kb-art-actions">
           <button className="os-btn ghost" onClick={onSummarize} disabled={summarizing}>
-            <span style={{color: summarizing ? "var(--text-mute)" : "oklch(0.55 0.13 240)", fontWeight: 700, marginRight: 4}}>✦</span>
+            <span style={{color: summarizing ? "var(--text-mute)" : "var(--accent)", fontWeight: 700, marginRight: 4}}>✦</span>
             {summarizing ? "Resumindo..." : (summary ? "Resumo já gerado" : "Resumir com IA")}
           </button>
-          <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>
+          {window.kbPode() && <button className="os-btn ghost" onClick={onReverify} title="Confirmar que continua válido">Re-verificar</button>}
           <button className="os-btn ghost" onClick={onHistory} title="Histórico de versões">
-            Histórico{historyCount > 0 && <span className="mono" style={{marginLeft:4, fontSize:10.5, color:"var(--text-mute)"}}>{historyCount}</span>}
+            Histórico{historyCount > 0 && <span className="mono" style={{marginLeft:4, fontSize: "var(--fs-3)", color:"var(--text-mute)"}}>{historyCount}</span>}
           </button>
           <button className="os-btn ghost" onClick={onAttach}>Anexar a uma OS</button>
           <button className="os-btn ghost" onClick={onPresent} title="Modo apresentação (slides)">Apresentar</button>
           <button className="os-btn ghost" onClick={onPrint} title="Imprimir SOP com header Oimpresso">Imprimir SOP</button>
-          <button className="os-btn primary" onClick={onEdit}>Editar</button>
+          {window.kbPode() && <button className="os-btn primary" onClick={onEdit}>Editar</button>}
         </div>
       </footer>
 
@@ -1323,6 +1516,7 @@ function ArticleReader({ article, articles, prev, next, summary, summarizing,
 }
 
 function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
 
@@ -1342,7 +1536,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
   return (
     <>
       <div className="kb-palette-back" onClick={onClose}/>
-      <div className="kb-palette" role="dialog" aria-label="Busca rápida">
+      <div className="kb-palette" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Busca rápida">
         <div className="kb-palette-input">
           <span className="kb-palette-hint">Buscar</span>
           <input
@@ -1360,7 +1554,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
               <button className="kb-palette-ask-btn" onClick={() => { onClose(); onAskAI && onAskAI(q); }}>
                 <span style={{fontWeight:700}}>✦</span> Perguntar à IA: "{q}"
               </button>
-              <p style={{fontSize:11, color:"var(--text-mute)"}}>A IA busca em todo o KB, não só nos títulos.</p>
+              <p style={{fontSize: "var(--fs-3)", color:"var(--text-mute)"}}>A IA busca em todo o KB, não só nos títulos.</p>
             </div>
           ) : (
             results.map((a, i) => {
@@ -1371,7 +1565,7 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
                   className={"kb-palette-row" + (i === idx ? " active" : "")}
                   onMouseEnter={() => setIdx(i)}
                   onClick={() => onSelect(a.id)}>
-                  <span className="kb-palette-cat" style={{ background: `oklch(0.62 0.13 ${cm.hue})` }}/>
+                  <span className="kb-palette-cat" style={{ background: kbTone(cm.hue) }}/>
                   <div className="kb-palette-r">
                     <b>{a.title}</b>
                     <span>{cm.label} · {a.author} · {a.readTime} min</span>
@@ -1393,17 +1587,18 @@ function CommandPalette({ articles, inputRef, onSelect, onClose, onAskAI }) {
 }
 
 function TroubleDialog({ step, fix, onAnswer, onRestart, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const current = TROUBLE.steps[step];
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble" role="dialog">
+      <div className="kb-modal kb-trouble" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Diagnóstico">
         <header className="kb-modal-h">
           <div>
             <small>Troubleshooter · {TROUBLE.equip}</small>
             <h3>{TROUBLE.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-trouble-body">
           {!fix ? (
@@ -1441,17 +1636,18 @@ function TroubleDialog({ step, fix, onAnswer, onRestart, onClose }) {
 }
 
 function ComposerDialog({ onClose, onSave }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [draft, setDraft] = useState({ title: "", excerpt: "", cat: "producao", tags: "" });
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-composer" role="dialog">
+      <div className="kb-modal kb-composer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Novo artigo">
         <header className="kb-modal-h">
           <div>
             <small>Novo artigo · rascunho</small>
             <h3>Capturar conhecimento</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-composer-body">
           <label>
@@ -1486,8 +1682,9 @@ function ComposerDialog({ onClose, onSave }) {
 }
 
 function HealthPanel({ articles, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const outdated = articles.filter(a => a.status === "outdated" || a.outdated >= 2);
-  const stale = articles.filter(a => /mes|meses/.test(a.updated)).slice(0, 6);
+  const stale = articles.filter(a => kbAgeDays(a.updated) >= 30).slice(0, 6);
   const popular = [...articles].sort((a, b) => b.reads - a.reads).slice(0, 5);
   const lonely = articles.filter(a => a.reads < 50 && !a.pinned).slice(0, 5);
 
@@ -1514,19 +1711,62 @@ function HealthPanel({ articles, onPick, onClose }) {
   return (
     <>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-health" role="dialog">
+      <div className="kb-modal kb-health" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Saúde do KB">
         <header className="kb-modal-h">
           <div>
             <small>Diagnóstico</small>
             <h3>Saúde do KB</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
         <div className="kb-health-grid">
           <Bar title="Marcados como desatualizados" items={outdated} tone="bad"/>
-          <Bar title="Sem atualização há mais de 30 dias" items={stale} tone="warn"/>
-          <Bar title="Mais lidos do mês" items={popular} tone="ok"/>
+          <Bar title="Sem atualização há 30 dias ou mais" items={stale} tone="warn"/>
+          <Bar title="Mais lidos" items={popular} tone="ok"/>
           <Bar title="Solitários (pouco vistos)" items={lonely}/>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Seletor de OS: o usuário escolhe a OS (número ou cliente); entregues/canceladas ficam fora.
+function AttachOSDialog({ article, onPick, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
+  const [q, setQ] = useState("");
+  const all = ((window.OS_DATA && window.OS_DATA.OS_LIST) || []).filter(o => !/entregue|cancel/.test(o.stage || ""));
+  const linked = (article && article.osIds) || [];
+  const term = q.trim().toLowerCase();
+  const list = all.filter(o => !term || (o.id + " " + o.client + " " + o.product).toLowerCase().includes(term)).slice(0, 8);
+  return (
+    <>
+      <div className="kb-modal-back" onClick={onClose}/>
+      <div className="kb-modal kb-composer" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Escolha a OS">
+        <header className="kb-modal-h">
+          <div>
+            <small>Anexar artigo</small>
+            <h3>Escolha a OS</h3>
+          </div>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
+        </header>
+        <div className="kb-composer-body">
+          <label>
+            <small>Número da OS ou cliente</small>
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Ex.: 4821 ou Padaria"/>
+          </label>
+          <div className="kb-health-block">
+            <ul>
+              {list.length === 0 && <li className="muted">Nenhuma OS em aberto com esse termo.</li>}
+              {list.map(o => (
+                <li key={o.id}>
+                  <button onClick={() => onPick(o)} disabled={linked.includes(o.id)}>
+                    <span>#{o.id} · {o.client}</span>
+                    <span className="kb-health-m">{linked.includes(o.id) ? "já anexado" : o.product}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </>

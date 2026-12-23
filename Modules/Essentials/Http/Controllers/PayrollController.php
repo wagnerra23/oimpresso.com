@@ -2,6 +2,7 @@
 
 namespace Modules\Essentials\Http\Controllers;
 
+use App\Account;
 use App\AccountTransaction;
 use App\BusinessLocation;
 use App\Category;
@@ -44,6 +45,26 @@ class PayrollController extends Controller
     protected $businessUtil;
 
     protected $payrollCalculator;
+
+    /**
+     * Colunas de `transactions` que o contracheque grava a partir do formulário.
+     *
+     * `App\Transaction` só protege `id` (`$guarded = ['id']`), e o item `payrolls[]` vinha do
+     * request inteiro para o `create`/`update`: um POST com `payrolls[n][business_id]` levava a
+     * folha para outra empresa, e `payrolls[n][payment_status]=paid` a dava por paga sem
+     * pagamento. Daqui em diante só passam estas chaves; as de controle (empresa, tipo,
+     * situação, autor) são postas pelo servidor.
+     */
+    private const CAMPOS_CONTRACHEQUE = [
+        'essentials_duration',
+        'essentials_duration_unit',
+        'essentials_amount_per_unit_duration',
+        'final_total',
+        'total_before_tax',
+        'essentials_allowances',
+        'essentials_deductions',
+        'staff_note',
+    ];
 
     /**
      * Constructor
@@ -106,6 +127,30 @@ class PayrollController extends Controller
         $payroll['total_before_tax'] = $calculo['total'];
 
         return [$payroll, $calculo];
+    }
+
+    /**
+     * Porta única de permissão da folha: exige o pacote `essentials_module` (ou superadmin)
+     * **E** a permissão específica da ação.
+     *
+     * Antes, cada método escrevia `if (! (superadmin || assinante) && ! can(X)) abort(403)`.
+     * Numa empresa assinante o primeiro termo é falso e o `&&` nunca chega a olhar a
+     * permissão: qualquer usuário criava, editava, apagava e pagava folha. Em quatro métodos
+     * de grupo nem havia permissão de folha, só pacote ou `is_admin` dentro do mesmo OU.
+     *
+     * Permissão por ação (as mesmas que a tela já usa para mostrar cada botão):
+     * criar e pagar = `create_payroll` · editar = `update_payroll` · apagar = `delete_payroll`
+     * · ver grupos (que trazem o total de todos) = `view_all_payroll`.
+     */
+    private function exigirFolha($business_id, string $permissao): void
+    {
+        $user = auth()->user();
+        $temPacote = $user->can('superadmin')
+            || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module');
+
+        if (! $temPacote || ! $user->can($permissao)) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 
     /**
@@ -232,9 +277,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.create_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         // Sem mês/ano válido o explode abaixo estourava "Undefined array key 1" (500). Quem chega
         // aqui é o formulário da folha, que sempre manda os dois; sem eles, volta com o erro.
@@ -372,7 +415,15 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.create_payroll')) {
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
+
+        // O colaborador de cada contracheque tem de ser da empresa da sessão: antes,
+        // `expense_for` ia cru para o banco e a folha podia apontar (e notificar) usuário de
+        // outra empresa. Fica fora do try porque o catch genérico abaixo engoliria o 403.
+        $itens = (array) $request->input('payrolls', []);
+        $colaboradores = array_unique(array_filter(array_column($itens, 'expense_for')));
+        if (count($colaboradores) !== count($itens)
+            || User::where('business_id', $business_id)->whereIn('id', $colaboradores)->count() !== count($colaboradores)) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -426,7 +477,9 @@ class PayrollController extends Controller
                     $prefix = ! empty($settings['payroll_ref_no_prefix']) ? $settings['payroll_ref_no_prefix'] : '';
                     $payroll['ref_no'] = $this->moduleUtil->generateReferenceNumber('payroll', $ref_count, null, $prefix);
                 }
-                unset($payroll['allowance_names'], $payroll['allowance_types'], $payroll['allowance_percent'], $payroll['allowance_amounts'], $payroll['deduction_names'], $payroll['deduction_types'], $payroll['deduction_percent'], $payroll['deduction_amounts'], $payroll['total']);
+                $payroll = array_intersect_key($payroll, array_flip(array_merge(self::CAMPOS_CONTRACHEQUE, [
+                    'expense_for', 'transaction_date', 'business_id', 'created_by', 'type', 'payment_status', 'status', 'ref_no',
+                ])));
 
                 $transaction = Transaction::create($payroll);
                 $transaction_ids[] = $transaction->id;
@@ -576,9 +629,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ! $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.update_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         $payroll = Transaction::where('business_id', $business_id)
                                 ->with(['transaction_for'])
@@ -604,9 +655,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.update_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         try {
             $input = $request->only(['essentials_duration', 'essentials_amount_per_unit_duration', 'final_total', 'essentials_duration_unit']);
@@ -677,9 +726,7 @@ class PayrollController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) && ! auth()->user()->can('essentials.delete_payroll')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.delete_payroll');
 
         if (request()->ajax()) {
             try {
@@ -733,10 +780,7 @@ class PayrollController extends Controller
     public function payrollGroupDatatable(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         if ($request->ajax()) {
             $payroll_groups = PayrollGroup::where('essentials_payroll_groups.business_id', $business_id)
@@ -835,10 +879,7 @@ class PayrollController extends Controller
     public function viewPayrollGroup($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.view_all_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation', 'business'])
@@ -873,9 +914,7 @@ class PayrollController extends Controller
     public function getEditPayrollGroup($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('essentials.update_payroll') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation'])
@@ -946,9 +985,7 @@ class PayrollController extends Controller
     public function getUpdatePayrollGroup(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('essentials.update_payroll') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.update_payroll');
 
         try {
             $transaction_date = $request->input('transaction_date');
@@ -987,7 +1024,9 @@ class PayrollController extends Controller
                 $payroll['essentials_allowances'] = $allowances_and_deductions['essentials_allowances'];
                 $payroll['essentials_deductions'] = $allowances_and_deductions['essentials_deductions'];
 
-                unset($payroll['allowance_names'], $payroll['allowance_types'], $payroll['allowance_percent'], $payroll['allowance_amounts'], $payroll['deduction_names'], $payroll['deduction_types'], $payroll['deduction_percent'], $payroll['deduction_amounts'], $payroll['total'], $payroll['transaction_id']);
+                // Só as colunas do contracheque: `business_id`, `payment_status`, `expense_for`,
+                // `type` etc. que viessem no request ficam de fora (ver CAMPOS_CONTRACHEQUE).
+                $payroll = array_intersect_key($payroll, array_flip(self::CAMPOS_CONTRACHEQUE));
 
                 $payroll_trans = Transaction::where('business_id', $business_id)
                                         ->where('type', 'payroll')
@@ -1026,10 +1065,7 @@ class PayrollController extends Controller
     public function addPayment($id)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
 
         $payroll_group = PayrollGroup::where('business_id', $business_id)
                             ->with(['payrollGroupTransactions', 'payrollGroupTransactions.transaction_for', 'businessLocation', 'business'])
@@ -1069,8 +1105,13 @@ class PayrollController extends Controller
     public function postAddPayment(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
-        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
-        if (! (auth()->user()->can('superadmin') || $is_admin || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
+        $this->exigirFolha($business_id, 'essentials.create_payroll');
+
+        // A conta de cada pagamento tem de ser da empresa da sessão: o evento
+        // TransactionPaymentAdded lança o movimento nela, e o id vinha cru do request. Fora
+        // do try pelo mesmo motivo do store: o catch não pode engolir o 403.
+        $contas = array_unique(array_filter(array_column((array) $request->input('payments', []), 'account_id')));
+        if (! empty($contas) && Account::where('business_id', $business_id)->whereIn('id', $contas)->count() !== count($contas)) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -1083,13 +1124,13 @@ class PayrollController extends Controller
                 $transaction_before = $transaction->replicate();
                 if ($transaction->payment_status != 'paid' && ! empty($payment['final_total']) && ! empty($payment['method'])) {
                     $input['method'] = $payment['method'];
-                    $input['card_number'] = $payment['card_number'];
+                    // Número e código de segurança do cartão NÃO são guardados (PII de cartão);
+                    // o resto da identificação do pagamento segue como antes.
                     $input['card_holder_name'] = $payment['card_holder_name'];
                     $input['card_transaction_number'] = $payment['card_transaction_number'];
                     $input['card_type'] = $payment['card_type'];
                     $input['card_month'] = $payment['card_month'];
                     $input['card_year'] = $payment['card_year'];
-                    $input['card_security'] = $payment['card_security'];
                     $input['cheque_number'] = $payment['cheque_number'];
                     $input['bank_account_number'] = $payment['bank_account_number'];
                     $input['business_id'] = $business_id;

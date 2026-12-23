@@ -2054,6 +2054,10 @@ class ProductController extends Controller
             if ($daEmpresa !== count($itens)) {
                 $erros['composition_variation_id'] = 'Um dos itens do kit não é desta empresa.';
             }
+            $unidades = array_filter($this->idsNovos($request->input('unit'), array_column($variacaoDoKit->combo_variations ?? [], 'unit_id')));
+            if ($this->temIdDeOutraEmpresa('units', array_values($unidades), $business_id)) {
+                $erros['unit'] = 'A unidade de um dos itens do kit não é desta empresa.';
+            }
         }
 
         if ($erros !== []) {
@@ -2115,9 +2119,70 @@ class ProductController extends Controller
             if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $negativo($valor)) {
                 $erros['product_variation'] = 'Os preços das variações não podem ser negativos.';
             }
+            if (str_contains((string) $caminho, '.group_prices.') && $negativo($valor)) {
+                $erros['group_prices'] = 'O preço da tabela de preço não pode ser negativo.';
+            }
         }
         if ($erros !== []) {
             throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
+     * UC-PBULK-07 [T0] · UC-PBULK-08 [V0]: confere o lote inteiro antes de gravar, com as mesmas regras do
+     * Editar. Devolve a primeira recusa com o nome do produto, ou null. Produto de outra empresa ou excluído
+     * não é conferido aqui: o bulkUpdate já trata os dois.
+     */
+    private function recusaDoLote(mixed $lote, int $business_id): ?string
+    {
+        $lote = is_array($lote) ? $lote : [];
+        $produtos = Product::where('business_id', $business_id)->whereIn('id', array_keys($lote))->whereNull('deleted_at')->get();
+        foreach ($produtos as $produto) {
+            $dados = (array) $lote[$produto->id];
+            $linha = new Request(['variacoes_editadas' => $dados['variations'] ?? []] + $dados);
+            try {
+                $this->recusarVinculoDeOutraEmpresa($linha, $business_id, $produto);
+                $this->recusarPrecoNegativo($linha);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return $produto->name . ': ' . $e->validator->errors()->first();
+            }
+            // O imposto entra na conta do preço: aqui nem o antigo de outra empresa passa.
+            $imposto = (int) $linha->input('tax');
+            if ($imposto > 0 && $this->temIdDeOutraEmpresa('tax_rates', [$imposto], $business_id)) {
+                return $produto->name . ': ' . self::VINCULOS_DA_EMPRESA['tax'][1];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * UC-PBULK-09 [V0]: os preços da edição em massa React. Só vem no envio o que a pessoa mexeu (compra sem
+     * imposto, venda com imposto); o que não veio fica como está. Trocar só o imposto mantém os preços sem
+     * imposto e refaz os com imposto, como no Blade e no Editar.
+     */
+    private function aplicarPrecosMexidos(Variation $variation, array $mexidos, mixed $imposto, bool $imposto_mudou, int $business_id): void
+    {
+        $compra_mudou = isset($mexidos['default_purchase_price']);
+        $venda_mudou = isset($mexidos['sell_price_inc_tax']);
+        $aliquota = empty($imposto) ? 0 : (float) (TaxRate::where('business_id', $business_id)->find($imposto)->amount ?? 0);
+
+        if ($compra_mudou) {
+            $variation->default_purchase_price = $this->productUtil->num_uf($mexidos['default_purchase_price']);
+        }
+        if ($compra_mudou || $imposto_mudou) {
+            $compra = (float) $variation->default_purchase_price;
+            $variation->dpp_inc_tax = $this->productUtil->calc_percentage($compra, $aliquota, $compra);
+        }
+        if ($venda_mudou) {
+            $variation->sell_price_inc_tax = $this->productUtil->num_uf($mexidos['sell_price_inc_tax']);
+            $variation->default_sell_price = round($this->productUtil->calc_percentage_base($variation->sell_price_inc_tax, $aliquota), 4);
+        } elseif ($imposto_mudou) {
+            $venda = (float) $variation->default_sell_price;
+            $variation->sell_price_inc_tax = $this->productUtil->calc_percentage($venda, $aliquota, $venda);
+        }
+        if ($compra_mudou || $venda_mudou) {
+            $variation->profit_percent = $this->productUtil->get_percent((float) $variation->default_purchase_price, (float) $variation->default_sell_price);
         }
     }
 
@@ -5143,6 +5208,7 @@ class ProductController extends Controller
                             'subSku' => (string) ($v->sub_sku ?? ''),
                             'defaultPurchasePrice' => (float) ($v->default_purchase_price ?? 0),
                             'defaultSellPrice' => (float) ($v->sell_price_inc_tax ?? 0),
+                            'sellPriceExcTax' => (float) ($v->default_sell_price ?? 0),
                         ])->all(),
                     ])->all(),
                     'categories' => $categories,
@@ -5172,12 +5238,18 @@ class ProductController extends Controller
      * Updates multiple products at once.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function bulkUpdate(Request $request)
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A tela do lote só abre por POST, então a recusa volta para a lista, como os outros erros do lote.
+        $recusa = $this->recusaDoLote($request->input('products'), (int) $request->session()->get('user.business_id'));
+        if ($recusa !== null) {
+            return redirect('products')->with('status', ['success' => 0, 'msg' => $recusa . ' Nada foi gravado.']);
         }
 
         try {
@@ -5210,6 +5282,7 @@ class ProductController extends Controller
                     continue; // UC-PIDX-45: excluído fica fora do lote até ser restaurado
                 }
 
+                $imposto_mudou = (int) $product->tax !== (int) $product_data['tax'];
                 $product->update($update_data);
 
                 //Add product locations
@@ -5223,32 +5296,35 @@ class ProductController extends Controller
                 foreach ($product_data['variations'] as $key => $value) {
                     $variation = Variation::where('product_id', $product->id)->findOrFail($key);
 
-                    // UC-PBULK-05 — este writer serve DOIS callers com payloads diferentes:
-                    //   Blade legada -> manda os 5 campos (o JS do browser ja derivou);
-                    //   tela React   -> manda 2 (custo e venda); os 3 derivados vem AUSENTES.
-                    // Ausencia nao pode virar zero (REGRA MESTRE: valor mudando sem ninguem ver)
-                    // nem ErrorException engolida pelo catch generico. Quando a chave vem, ela
-                    // manda; quando falta, deriva pelos MESMOS helpers que o resto do sistema
-                    // usa (ProductUtil:911 para o imposto; Util::get_percent = AR-PROD-007).
-                    $purchase = $this->productUtil->num_uf($value['default_purchase_price']);
-                    $sell = $this->productUtil->num_uf($value['default_sell_price']);
-                    $tax_rate = 0;
-                    if (! empty($product_data['tax'])) {
-                        $tax_obj = TaxRate::find($product_data['tax']);
-                        $tax_rate = $tax_obj ? $tax_obj->amount : 0;
-                    }
+                    // UC-PBULK-09: a tela React manda só o preço mexido; a Blade manda sempre os cinco.
+                    if (! array_key_exists('default_sell_price', $value)) {
+                        $this->aplicarPrecosMexidos($variation, $value, $product_data['tax'], $imposto_mudou, (int) $business_id);
+                    } else {
+                        // UC-PBULK-05 — a Blade manda os 5 campos (o JS do browser ja derivou).
+                        // Ausencia nao pode virar zero (REGRA MESTRE: valor mudando sem ninguem ver)
+                        // nem ErrorException engolida pelo catch generico. Quando a chave vem, ela
+                        // manda; quando falta, deriva pelos MESMOS helpers que o resto do sistema
+                        // usa (ProductUtil:911 para o imposto; Util::get_percent = AR-PROD-007).
+                        $purchase = $this->productUtil->num_uf($value['default_purchase_price']);
+                        $sell = $this->productUtil->num_uf($value['default_sell_price']);
+                        $tax_rate = 0;
+                        if (! empty($product_data['tax'])) {
+                            $tax_obj = TaxRate::where('business_id', $business_id)->find($product_data['tax']);
+                            $tax_rate = $tax_obj ? $tax_obj->amount : 0;
+                        }
 
-                    $variation->default_purchase_price = $purchase;
-                    $variation->default_sell_price = $sell;
-                    $variation->dpp_inc_tax = isset($value['dpp_inc_tax'])
-                        ? $this->productUtil->num_uf($value['dpp_inc_tax'])
-                        : $this->productUtil->calc_percentage($purchase, $tax_rate, $purchase);
-                    $variation->sell_price_inc_tax = isset($value['sell_price_inc_tax'])
-                        ? $this->productUtil->num_uf($value['sell_price_inc_tax'])
-                        : $this->productUtil->calc_percentage($sell, $tax_rate, $sell);
-                    $variation->profit_percent = isset($value['profit_percent'])
-                        ? $this->productUtil->num_uf($value['profit_percent'])
-                        : $this->productUtil->get_percent($purchase, $sell);
+                        $variation->default_purchase_price = $purchase;
+                        $variation->default_sell_price = $sell;
+                        $variation->dpp_inc_tax = isset($value['dpp_inc_tax'])
+                            ? $this->productUtil->num_uf($value['dpp_inc_tax'])
+                            : $this->productUtil->calc_percentage($purchase, $tax_rate, $purchase);
+                        $variation->sell_price_inc_tax = isset($value['sell_price_inc_tax'])
+                            ? $this->productUtil->num_uf($value['sell_price_inc_tax'])
+                            : $this->productUtil->calc_percentage($sell, $tax_rate, $sell);
+                        $variation->profit_percent = isset($value['profit_percent'])
+                            ? $this->productUtil->num_uf($value['profit_percent'])
+                            : $this->productUtil->get_percent($purchase, $sell);
+                    }
                     $variations_data[] = $variation;
 
                     //Update price groups

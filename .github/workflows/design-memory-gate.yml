@@ -646,6 +646,8 @@ jobs:
   # O predicado, o FP medido antes de ligar e o que este gate NAO afirma (T7) estao no docblock de
   # scripts/qa/secao-check.mjs — dono do numero. Aqui nao se restateia (§5 2026-07-17).
   secao-check:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: secao-check — alvo x render do espelho (advisory)
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
@@ -732,6 +734,8 @@ jobs:
   # bloqueia merge, nunca "não pode ficar vermelho" (§5 2026-07-09); se bloqueia, quem diz é
   # governance/required-checks-baseline.json.
   tema-escuro:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: tema-escuro — superfície clara no escuro, todas as rotas do espelho (advisory)
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
