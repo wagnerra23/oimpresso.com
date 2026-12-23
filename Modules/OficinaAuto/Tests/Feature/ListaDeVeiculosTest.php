@@ -224,7 +224,7 @@ it('UC-OVS-01 · a ficha lista todas as OS, da mais nova para a mais antiga, com
 
     $ficha = app(ListaDeVeiculos::class)->ficha($v, BIZ_VEICULOS, true);
     expect(array_column($ficha['historico'], 'id'))->toBe([$nova->id, $velha->id]);
-    expect($ficha['historico'][0])->toMatchArray(['aberta' => true, 'etapa' => 'Em diagnóstico', 'km' => 9000]);
+    expect($ficha['historico'][0])->toMatchArray(['aberta' => true, 'etapa' => 'Diagnóstico', 'km' => 9000]);
     // 10,10 + 5,05, e o mesmo pelo outro caminho (accessor da OS).
     expect($ficha['historico'][1]['total'])->toEqual(15.15);
     expect($ficha['historico'][1]['total'])->toEqual(round((float) $velha->fresh()->total_items, 2));
