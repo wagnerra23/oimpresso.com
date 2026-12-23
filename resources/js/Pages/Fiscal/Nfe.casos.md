@@ -207,7 +207,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
-| UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (4) | 🧪 |
+| UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -1101,7 +1101,7 @@ recusou (LGPD); sem canal, a gaveta diz por quê. Nada é enviado pelo sistema.
 
 ## UC-FNFE-96 · A nota não repete o selo, não mostra botão morto e respeita o tema · `should`
 
-Status: 🧪 (`fiscal-nfe-drawer-status.test.tsx` — `UC-FNFE-96 · …`, 4 casos)
+Status: 🧪 (`fiscal-nfe-drawer-status.test.tsx` — `UC-FNFE-96 · …`, 5 casos)
 
 Medido em produção em 2026-12-22: "Baixar XML" e "Baixar DANFE" da gaveta ficavam sempre desligados com a dica
 "em breve", embora a linha da lista já baixasse os dois; o motivo repetia palavra por palavra o selo ao lado; e
@@ -1111,7 +1111,8 @@ nota (se o servidor recusar, a frase dele aparece ali) e "Baixar DANFE" abre o P
 autorização **Então** os dois botões não aparecem e está escrito "XML e DANFE: só em nota autorizada."
 **Dado** um motivo igual ao selo, sem contar acento e o "Rejeicao:" **Então** ele aparece uma vez só; com
 informação a mais (`[nItem:1]`), continua. As quatro janelas usam o fundo e o texto do tema. Abertas de dentro
-da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). Na lista,
+da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). **Dado** o tema escuro **Quando** o operador
+rola a gaveta **Então** o topo fica com o fundo do tema e o título da nota legível (era branco fixo). Na lista,
 Cliente e Status repartem a largura, no lugar de Status fixo em 168px.
 
 ## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
