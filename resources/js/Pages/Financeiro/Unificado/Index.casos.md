@@ -160,6 +160,33 @@ empresa não é tocada; sem `--business` ele recusa. A regra de quais pagamentos
 
 Status: 🧪
 
+## UC-FDC-01 · A sobra de centavos de venda paga vira desconto concedido `[V0]` `[must]`
+**Dado** uma venda de 230,71 paga com 230,70 (o desconto em % deu centavos quebrados), com 0,01 em aberto no
+título **Quando** roda `financeiro:abater-sobra-como-desconto --business=N --transacao=ID` **Então** sem
+`--apply` nada é gravado; com `--apply` nasce uma baixa `desconto` de 0,01 na data do último pagamento, sem
+conta bancária, o título fica **quitado** (bruto − Σ baixas = 0), a venda fica **paga**, e rodar de novo não
+duplica. Sobra acima de `--ate` (0,05) não é tocada.
+
+Status: 🧪
+
+## UC-FDC-02 · Desconto concedido não é dinheiro recebido `[V0]` `[must]`
+**Dado** um título de 100,00 quitado por pix 60,00 e desconto 40,00 **Quando** se lê o recebido da Visão
+Unificada, o Dashboard, o fluxo realizado e a receita do DAS **Então** todos andam 60,00, não 100,00.
+
+Status: 🧪
+
+## UC-FDC-03 · Desconto concedido aparece na DRE como dedução `[V0]` `[must]`
+**Dado** o mesmo título **Quando** se abre a DRE do mês da baixa **Então** a linha "Descontos concedidos" em
+(−) Deduções mostra −40,00 só com o desconto da própria empresa, e o cabeçalho (−) Deduções anda o mesmo
+tanto. A exportação contábil não lança o desconto nem pede conta bancária para ele.
+
+Status: 🧪
+
+## UC-FDC-04 · O comando de desconto recusa sem empresa ou sem vendas `[V0]` `[must]`
+**Dado** a chamada sem `--business` ou sem `--transacao` **Então** o comando recusa e não varre a empresa.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -214,6 +241,10 @@ Status: 🧪
 | UC-FJV-04 | Venda gravada já com uma parte paga: o pago da hora vira baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-05 | Pagamento que não cabe no aberto não é baixado por cima | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-06 | Comando regulariza as vendas antigas com pagamento sem baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FDC-01 | A sobra de centavos de venda paga vira desconto concedido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-02 | Desconto concedido não é dinheiro recebido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-03 | Desconto concedido aparece na DRE como dedução | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-04 | O comando de desconto recusa sem empresa ou sem vendas | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
 | UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
@@ -1596,6 +1627,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-23 · [M+C] Revalidado contra a tela de 2026-12-23 (#13245: o botão de baixa da conta a pagar fica desligado sem aprovação, e a rejeitada ganha "Pedir aprovação de novo"). Não toca o desconto concedido nem a baixa a receber dos UC-FDC/FJV; `last_run` passa a 2026-12-23.
+- 2026-12-22 · [M+C] UC-FDC-01..04: baixa por desconto concedido (decisão 2026-12-22). Quita o título e a venda, fica fora do caixa e do recebido, e entra na DRE como "Descontos concedidos" em Deduções. O comando `financeiro:abater-sobra-como-desconto` abate a sobra de centavos das vendas indicadas. Prova: `BaixaPorDescontoTest`.
 - 2026-12-21 · [M+C] Revalidado contra a tela de 2026-12-18 (#12700, UC-JUNICA-65): a mudança só abre a conta a pagar preenchida pela Jana e não toca os casos de baixa, caixa e jornada da venda.
 - 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. O replay só baixa pagamento que cabe no aberto (UC-FJV-05), para não contar em dobro o que já foi baixado por compensação de devolução. As vendas antigas se regularizam pelo comando `financeiro:baixar-pagamentos-sem-baixa` (UC-FJV-06, simula por padrão). Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
