@@ -27,6 +27,8 @@ beforeEach(function () {
         $this->markTestSkipped('Schema ausente — rode migrations primeiro.');
     }
     DB::beginTransaction();
+    // Um visitante por teste: o limite de envios é por IP e o cache pode persistir entre testes (CT 100).
+    $this->withServerVariables(['REMOTE_ADDR' => long2ip(random_int(ip2long('10.0.0.1'), ip2long('10.255.255.254')))]);
 
     // Produção tem a página de sistema layout=contact (criada pela migration de dados padrão
     // do Cms, id 4). O banco do CI vem do schema e não traz a linha.
@@ -42,6 +44,52 @@ beforeEach(function () {
 });
 
 afterEach(fn () => DB::rollBack());
+
+/** Sem `notifiable_email` nenhum e-mail sai; a resposta de sucesso é a mesma. */
+function contatoPublicoDados(array $troca = []): array
+{
+    CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => null]);
+
+    return array_merge([
+        'name' => 'Visitante Teste',
+        'email' => 'visitante@exemplo.test',
+        'mobile' => '',
+        'message' => 'Quero conhecer o sistema',
+    ], $troca);
+}
+
+it('o envio tem limite próprio: navegar no site não gasta, e o 6º envio no minuto dá 429', function () {
+    $dados = contatoPublicoDados();
+    foreach (range(1, 6) as $i) {
+        $this->get('/c/contact-us')->assertOk();
+    }
+    foreach (range(1, 5) as $i) {
+        $this->postJson('/c/submit-contact-form', $dados)->assertOk()->assertJson(['success' => true]);
+    }
+
+    $this->postJson('/c/submit-contact-form', $dados)->assertStatus(429);
+    $this->get('/c/contact-us')->assertOk(); // o site segue aberto para quem estourou o envio
+
+    // Outro visitante não é afetado.
+    $this->withServerVariables(['REMOTE_ADDR' => long2ip(random_int(ip2long('11.0.0.1'), ip2long('11.255.255.254')))])
+        ->postJson('/c/submit-contact-form', $dados)->assertOk();
+});
+
+it('sem AJAX, o envio volta para a página de contato com a mensagem', function () {
+    $this->post('/c/submit-contact-form', contatoPublicoDados())
+        ->assertRedirect(route('cms.contact.us'))
+        ->assertSessionHas('status', ['success' => true, 'msg' => __('cms::lang.we_will_contact_soon')]);
+});
+
+it('sem AJAX, dado inválido ou campo-isca preenchido volta com o erro', function (array $troca, string $campo) {
+    $this->post('/c/submit-contact-form', contatoPublicoDados($troca))
+        ->assertRedirect(route('cms.contact.us'))
+        ->assertSessionHasErrors($campo)
+        ->assertSessionMissing('status');
+})->with([
+    'e-mail inválido' => [['email' => 'nao-e-email'], 'email'],
+    'campo-isca' => [['_gotcha' => 'sou um robô'], '_gotcha'],
+]);
 
 it('os textos fixos da página de contato saem em português, sem login', function () {
     $html = $this->get('/c/contact-us')->assertOk()->getContent();

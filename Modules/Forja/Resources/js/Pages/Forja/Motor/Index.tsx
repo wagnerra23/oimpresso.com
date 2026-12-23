@@ -40,7 +40,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
@@ -433,7 +433,7 @@ export default function MotorIndex({
   };
 
   return (
-    <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia' }]}>
+    <>
       <PageHeader
         title="Decisões do dia"
         subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
@@ -534,6 +534,11 @@ export default function MotorIndex({
 
         <PergunteAoMotor conversa={conversaEstado} sugestoes={perguntasProntas} onAcao={aoAcao} />
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+MotorIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia' }]}>{page}</AppShellV2>
+);

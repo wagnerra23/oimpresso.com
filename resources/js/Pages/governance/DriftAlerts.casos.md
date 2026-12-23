@@ -56,7 +56,7 @@ Charter §Goals: KpiGrid com controllers em drift, módulos com drift, sem SCOPE
 Status: 🧪 (Pest — "UC-GDRF-07 — a tela é só leitura: uma rota GET, throttle 20/min e gate da sidebar")
 Non-Goals do charter: sem auto-fix, sem suprimir; UX Anti-patterns: sem botão "ignorar", sem edit inline de SCOPE.md. RUNBOOK §2: `throttle:20,1` porque o scan de filesystem é caro. Lido do registry de rotas, não do texto do `routes.php`.
 **Pronto quando:** `governance.drift.index` é só `GET|HEAD`, tem `throttle:20,1` e `can:governance.dashboard.view`, e não existe nenhuma outra rota sob `/governance/drift`.
-⚠️ **Ressalva D-GATE** (a mesma do UC-GPOL-06): o `Gate::before` devolve `true` para `Admin#{business_id}`, então `can:` barra o não-admin e não barra o admin de um business. Fechar é o passo 1 da ADR 0392, decisão [W].
+O dono de uma empresa (`Admin#{business_id}`) também recebe 403 desde 2026-12-22: `governance.*` é permissão de plataforma (ADR 0508). A recusa por HTTP está em `GovernanceTenantIsolationTest`.
 
 ## UC-GDRF-08 — Enquanto o cron não persiste, o histórico fica vazio e diz por quê
 Status: 🧪 (Pest — "UC-GDRF-08 — enquanto o cron não persiste, o histórico chega vazio" · vitest `governance-drift-alerts.test.tsx` — "UC-GDRF-08 — histórico vazio mostra o empty state explicativo")

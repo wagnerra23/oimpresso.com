@@ -72,14 +72,10 @@ Medido no `routes.php`: `GET /policies` → `can:governance.dashboard.view`; `PO
 listagem a `governance.policies.view`, permission que a rota **não** usa. Pela precedência (teste verde >
 casos > charter > SPEC) o teste e a rota ganham; alinhar o SPEC é decisão [W], porque trocar a permission
 da rota revogaria acesso em silêncio.
-⚠️ **Ressalva D-GATE, e ela é estrutural:** `AuthServiceProvider` registra um `Gate::before` que devolve
-`true` para a role `Admin#{business_id}` em qualquer ability fora de backup/superadmin/manage_modules —
-logo o `can:` barra o não-admin sem a permission, e **não** barra o admin de um business. _Correção
-2026-11-19:_ o passo 1 da ADR 0392 foi fechado pelo #6962 e a ADR 0415 tirou do bypass só as permissões de
-plataforma — `governance.*` segue liberada para `Admin#{empresa}`. Fechar isso é o passo 3 da 0392, decisão
-[W] em aberto.
+O dono de uma empresa (`Admin#{business_id}`) também recebe 403 desde 2026-12-22: `governance.*` é permissão de
+plataforma (ADR 0508). A recusa por HTTP está em `GovernanceTenantIsolationTest`.
 **Pronto quando:** o registry vivo (`gatherMiddleware()`) mostra `can:governance.dashboard.view` na rota de
-índice e `can:governance.policies.edit` na de toggle — e o caso negativo real só depois do D-GATE.
+índice e `can:governance.policies.edit` na de toggle.
 
 ## UC-GPOL-07 — O toggle é limitado a 10 por minuto
 Status: 🧪 (Pest `Modules/Governance/Tests/Feature/PoliciesRotasContratoTest.php` — "UC-GPOL-07 · …": `throttle:10,1` no toggle e `60,1` na leitura, do registry)
