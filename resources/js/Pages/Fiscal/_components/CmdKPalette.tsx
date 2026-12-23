@@ -230,7 +230,7 @@ export default function CmdKPalette() {
         aria-label="Busca global Fiscal (Cmd+K)"
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: 'white',
+          background: 'var(--surface)', color: 'var(--text)',
           borderRadius: 12,
           width: 640,
           maxWidth: '94vw',
