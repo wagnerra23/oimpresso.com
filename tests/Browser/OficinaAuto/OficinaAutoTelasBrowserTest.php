@@ -163,6 +163,21 @@ it('Ordens de serviço · não há rolagem horizontal da página a 1280px', func
     expect($largura)->toBe('cabe');
 });
 
+// ── Aprovações ───────────────────────────────────────────────────────────────
+
+it('UC-OAS-01 · Aprovações · mostra o orçamento enviado e a soma, cabe em 1280px e passa no axe', function () {
+    ServiceOrder::withoutGlobalScopes()->whereKey($this->os->id)->update(['approval_requested_at' => now()]); // SUPERADMIN: fixture no tenant de teste
+
+    $pagina = brwAbrir('/oficina-auto/aprovacoes')
+        ->assertSee(BRW_PLACA)
+        ->assertSee('Enviado hoje')
+        ->assertSee('100,00')
+        ->assertNoConsoleLogs()
+        ->assertNoAccessibilityIssues(level: 1);
+
+    expect((string) $pagina->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"'))->toBe('cabe');
+});
+
 // ── Detalhe da OS ────────────────────────────────────────────────────────────
 
 it('Detalhe da OS · mostra placa e o item lançado, e passa no axe', function () {

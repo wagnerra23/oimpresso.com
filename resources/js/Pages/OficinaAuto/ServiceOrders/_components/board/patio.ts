@@ -10,7 +10,7 @@ export type Tom = 'neutro' | 'neg' | 'warn' | 'pos';
 
 export const TOM_TEXTO: Record<Tom, string> = {
   neutro: 'text-muted-foreground',
-  neg: 'text-destructive',
+  neg: 'text-destructive-fg',
   warn: 'text-warning-fg',
   pos: 'text-success-fg',
 };
