@@ -26,25 +26,25 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1451,
-    "edges": 1964,
+    "nodes": 1464,
+    "edges": 1991,
     "by_node_type": {
       "module": 64,
-      "table": 183,
+      "table": 185,
       "adr": 184,
-      "component": 887,
+      "component": 898,
       "api": 133
     },
     "by_edge_type": {
-      "ownsTable": 154,
+      "ownsTable": 156,
       "ownsLegacyView": 13,
       "consumesTable": 30,
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 896,
-      "dependsOn": 248,
-      "delegatesTo": 198,
+      "hasComponent": 907,
+      "dependsOn": 257,
+      "delegatesTo": 203,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -3797,6 +3797,13 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/ConnectorHealthCommand",
+      "type": "component",
+      "module": "Connector",
+      "name": "ConnectorHealthCommand",
+      "desc": "connector:health, diário 06:15 BRT"
+    },
+    {
       "id": "component:Connector/DataController",
       "type": "component",
       "module": "Connector",
@@ -3804,11 +3811,39 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/DisparadorWebhookSaida",
+      "type": "component",
+      "module": "Connector",
+      "name": "DisparadorWebhookSaida",
+      "desc": "monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
+    },
+    {
+      "id": "component:Connector/EnviarWebhookSaidaJob",
+      "type": "component",
+      "module": "Connector",
+      "name": "EnviarWebhookSaidaJob",
+      "desc": "entrega assinada, com novas tentativas"
+    },
+    {
       "id": "component:Connector/InstallController",
       "type": "component",
       "module": "Connector",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Connector/Resources/js/Pages/Api/Index.tsx",
+      "type": "component",
+      "module": "Connector",
+      "name": "Resources/js/Pages/Api/Index.tsx",
+      "desc": "painel do superadmin em /connector/client"
+    },
+    {
+      "id": "component:Connector/VendaFinalizadaParaWebhookSaida",
+      "type": "component",
+      "module": "Connector",
+      "name": "VendaFinalizadaParaWebhookSaida",
+      "desc": "listener do evento de venda"
     },
     {
       "id": "component:Connector/Webhooks de saída assinados por empresa",
@@ -5680,6 +5715,20 @@
       "desc": "UI chat principal"
     },
     {
+      "id": "component:Jana/ConectarClaudeController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConectarClaudeController",
+      "desc": "o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
+    },
+    {
+      "id": "component:Jana/ConexoesIaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConexoesIaController",
+      "desc": "conexões de IA de todas as empresas, só para o superadmin (/superadmin/conexoes-ia)"
+    },
+    {
       "id": "component:Jana/Console/Commands/HealthCheckCommand",
       "type": "component",
       "module": "Jana",
@@ -7084,7 +7133,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Listeners/LancarPagamentoDaCobrancaNaVenda",
-      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, default false)"
+      "desc": "CobrancaPaga → pagamento na venda (flag PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA, ligada por padrão desde 2026-12-11)"
     },
     {
       "id": "component:PaymentGateway/Models/CnabRetornoUpload",
@@ -8330,14 +8379,14 @@
       "type": "component",
       "module": "VozDoCliente",
       "name": "Database/Migrations",
-      "desc": "tabela voz_sinais"
+      "desc": "tabelas voz_sinais (tipo e tela desde 2026_12_02) e voz_sinal_movimentos"
     },
     {
       "id": "component:VozDoCliente/DataController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "DataController",
-      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar)"
+      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
     },
     {
       "id": "component:VozDoCliente/Entities/Sinal",
@@ -8347,6 +8396,13 @@
       "desc": "global scope business_id Tier 0 + dedup por hash + limiar de triagem"
     },
     {
+      "id": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Entities/SinalMovimento",
+      "desc": "histórico do chamado (quem, quando, motivo), append-only"
+    },
+    {
       "id": "component:VozDoCliente/InstallController",
       "type": "component",
       "module": "VozDoCliente",
@@ -8354,11 +8410,32 @@
       "desc": "instalação 1-clique (ADR 0024)"
     },
     {
+      "id": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Listeners/AcompanharTarefaDoChamado",
+      "desc": "ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
+    },
+    {
+      "id": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/AbrirChamado",
+      "desc": "porta de entrada do chamado"
+    },
+    {
+      "id": "component:VozDoCliente/Services/TriarChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/TriarChamado",
+      "desc": "aceitar, fechar, reabrir e acompanhar o trabalho; cria a tarefa pelo TaskCrudService da Jana"
+    },
+    {
       "id": "component:VozDoCliente/SinalController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "SinalController",
-      "desc": "grava o sinal (store) e mostra a caixa de triagem (index)"
+      "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -8792,10 +8869,10 @@
       "id": "module:Connector",
       "type": "module",
       "module": "Connector",
-      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a consumidores de fora — app POS móvel e integrações — e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
+      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a integrações de fora, avisa sistemas externos da venda finalizada (webhook de saída) e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
       "trust": "L0",
       "owner": "wagner",
-      "permission_prefix": "connector.*",
+      "permission_prefix": "superadmin",
       "charter_adr": "0080",
       "path": "memory/requisitos/Connector/SCOPE.md",
       "catalog_kind": "scope",
@@ -9416,7 +9493,7 @@
       "id": "module:VozDoCliente",
       "type": "module",
       "module": "VozDoCliente",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. Hoje entrega só isso — a caixa é leitura sem ação de triagem, o roteamento por módulo não está ligado, e ainda não existe chamador do endpoint de gravação no frontend.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -9633,6 +9710,28 @@
       "name": "cobrancas",
       "owners": [
         "PaymentGateway"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:connector_webhook_destinos",
+      "type": "table",
+      "name": "connector_webhook_destinos",
+      "owners": [
+        "Connector"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:connector_webhook_entregas",
+      "type": "table",
+      "name": "connector_webhook_entregas",
+      "owners": [
+        "Connector"
       ],
       "consumers": [],
       "legacy_views": [],
@@ -14462,6 +14561,13 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regras de follow-up e lead"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14483,6 +14589,47 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pacotes e assinaturas"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regras de follow-up e lead"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -14501,6 +14648,46 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pacotes e assinaturas"
     },
     {
       "from": "module:Connector",
@@ -14678,7 +14865,25 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/ConnectorHealthCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/DisparadorWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/EnviarWebhookSaidaJob",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14690,9 +14895,33 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/Resources/js/Pages/Api/Index.tsx",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/VendaFinalizadaParaWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/Webhooks de saída assinados por empresa",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "table:connector_webhook_destinos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Connector",
+      "to": "table:connector_webhook_entregas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Connector",
@@ -18222,6 +18451,18 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/ChatController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConectarClaudeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConexoesIaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23214,6 +23455,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Database/Migrations",
       "type": "hasComponent",
       "source": "contains"
@@ -23232,7 +23479,31 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/TriarChamado",
       "type": "hasComponent",
       "source": "contains"
     },

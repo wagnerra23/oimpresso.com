@@ -8,7 +8,7 @@
 
 import { Head, router } from '@inertiajs/react';
 import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, PanelRightClose, Settings } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -20,6 +20,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { cn } from '@/Lib/utils';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
@@ -393,20 +394,7 @@ export default function TelaUnica(daTela: Props) {
   };
 
   return (
-    <AppShellV2
-      title="Jana"
-      business={{ nome: props.businessNome, opcoes: props.businesses }}
-      user={{
-        nome: props.usuarioNome,
-        nomeCurto: props.usuarioNomeCurto,
-        email: props.usuarioEmail,
-        cargo: props.usuarioCargo,
-        iniciais: props.usuarioIniciais,
-      }}
-      conversas={conversas}
-      activeConvId={String(conversa.id)}
-      onSelectConv={escolherConversa}
-    >
+    <>
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
@@ -719,6 +707,27 @@ export default function TelaUnica(daTela: Props) {
           )}
         </div>
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+TelaUnica.layout = (page: ReactNode) => {
+  const p = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title="Jana"
+      business={{ nome: p.businessNome, opcoes: p.businesses }}
+      user={{
+        nome: p.usuarioNome,
+        nomeCurto: p.usuarioNomeCurto,
+        email: p.usuarioEmail,
+        cargo: p.usuarioCargo,
+        iniciais: p.usuarioIniciais,
+      }}
+      activeConvId={String(p.conversa.id)}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

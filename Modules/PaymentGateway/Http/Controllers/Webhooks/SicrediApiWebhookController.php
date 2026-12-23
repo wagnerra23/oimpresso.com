@@ -41,7 +41,7 @@ class SicrediApiWebhookController extends Controller
         if ($credenciais->isEmpty()) {
             Log::warning('paymentgateway.sicredi.webhook.credential_not_found', ['business_id' => $businessId]);
 
-            return response()->json(['ok' => false, 'error' => 'credential_not_found'], 404);
+            return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
         $credential = $credenciais->first(
@@ -51,7 +51,7 @@ class SicrediApiWebhookController extends Controller
         if (! $credential) {
             Log::warning('paymentgateway.sicredi.webhook.signature_invalid', ['business_id' => $businessId]);
 
-            return response()->json(['ok' => false, 'error' => 'signature_invalid'], 401);
+            return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
         $request->query->remove('token');

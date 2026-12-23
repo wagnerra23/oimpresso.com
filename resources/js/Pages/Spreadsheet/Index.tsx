@@ -25,9 +25,9 @@ import {
  * `memory/requisitos/Spreadsheet/RUNBOOK-spreadsheet-index.md`. Forma:
  * `prototipo-ui/cowork/Wagner/planilhas-page.jsx`.
  *
- * Atrás da flag `useV2SpreadsheetIndex`. Nova pasta, mover, compartilhar e excluir acontecem aqui
- * (`_components/AcoesPlanilha`, mesmos endpoints da Blade). O editor (Luckysheet) segue na Blade
- * até o #10033 (thread 04b).
+ * Única tela da lista desde o F5 de 2026-12-17 (a Blade foi apagada; `?legacy=1` redireciona).
+ * Nova pasta, mover, compartilhar e excluir acontecem aqui (`_components/AcoesPlanilha`, mesmos
+ * endpoints de sempre). "Abrir" e "Criar planilha" levam a `Spreadsheet/Editor` (React, thread 04b).
  */
 
 type Planilha = {
@@ -66,7 +66,8 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
     plural(c.funcoes, 'função', 'funções'),
     plural(c.tarefas, 'tarefa', 'tarefas'),
   ].filter(Boolean).join(' · ')
-  const soCriador = s.minha ? undefined : 'Só quem criou a planilha'
+  // Como no protótipo: o rótulo diz por que a ação está desabilitada (o `title` não chega ao teclado nem ao leitor de tela).
+  const rotulo = (acao: string, curto: string) => (s.minha ? acao : `${curto} — só quem criou`)
 
   return (
     <Inline asChild gap={3}><li className="border-t px-3 py-2" data-testid="planilha">
@@ -94,15 +95,15 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild><a href={abrir(s.id)}>Abrir planilha</a></DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.compartilhar(s)}>
-            Compartilhar…
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.compartilhar(s)}>
+            {rotulo('Compartilhar…', 'Compartilhar')}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.mover(s)}>
-            Mover para outra pasta…
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.mover(s)}>
+            {rotulo('Mover para outra pasta…', 'Mover')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.excluir(s)}>
-            Excluir planilha
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.excluir(s)}>
+            {rotulo('Excluir planilha', 'Excluir')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -112,7 +113,8 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
 
 function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]; pastas: Pasta[]; podeCriar: boolean; acoes: Acoes }) {
   const [busca, setBusca] = useState('')
-  const [abertas, setAbertas] = useState<Set<number>>(() => new Set())
+  // Abre com todas as pastas abertas, como o protótipo (`planilhas-page.jsx`, `abertas` inicial).
+  const [abertas, setAbertas] = useState<Set<number>>(() => new Set([...pastas.map((p) => p.id), SEM_PASTA]))
   const q = busca.trim().toLowerCase()
 
   const grupos = useMemo(() => {
@@ -194,6 +196,26 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
   )
 }
 
+/** Esqueleto no formato da árvore (cabeçalho de pasta + linhas), enquanto `planilhas`/`pastas` chegam. */
+function CarregandoArvore() {
+  return (
+    <div className="rounded-md border" role="status" aria-label="Carregando planilhas" data-testid="arvore-carregando">
+      {[0, 1].map((g) => (
+        <section key={g} className="border-t first:border-t-0">
+          <Skeleton className="m-2 h-5 w-48" />
+          {[0, 1, 2].map((l) => (
+            <Inline key={l} gap={3} className="border-t px-3 py-2">
+              <Skeleton className="size-4" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-8 w-16" />
+            </Inline>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props) {
   const lista = planilhas ?? []
   const [novaPasta, setNovaPasta] = useState(false)
@@ -232,11 +254,11 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
 
       {!podeCriar && (
         <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-          Você só tem acesso de leitura: abre e edita o que foi compartilhado com você, mas não cria pasta nem planilha.
+          Você só tem acesso de leitura: abre o que foi compartilhado com você, mas não grava alterações nem cria pasta ou planilha.
         </p>
       )}
 
-      <Deferred data={['planilhas', 'pastas']} fallback={<Skeleton className="h-64 w-full" />}>
+      <Deferred data={['planilhas', 'pastas']} fallback={<CarregandoArvore />}>
         <Arvore planilhas={lista} pastas={pastas ?? []} podeCriar={podeCriar} acoes={acoes} />
       </Deferred>
 

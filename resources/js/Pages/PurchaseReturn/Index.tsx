@@ -28,7 +28,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -530,7 +530,7 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
   ];
 
   return (
-    <AppShellV2 title="Devoluções de compra" breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções' }]}>
+    <>
       <Head title="Devoluções de compra" />
 
       <div data-contract="page-header">
@@ -615,6 +615,11 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
       </div>
 
       <Gaveta detalhe={detalhe} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+DevolucoesCompraIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções de compra" breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções' }]}>{page}</AppShellV2>
+);
