@@ -41,19 +41,39 @@
 .cvi-fld small,.cqr-fld small,.cqr-lbl,.vst-copias small{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-mute)}
 
 /* ── Voz do Cliente ── */
-.vdc-lead{margin:-6px 0 0;font-size:12.5px;color:var(--text-mute)}
+.vdc-caixa{display:grid;grid-template-columns:minmax(320px,2fr) 3fr;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.vdc-fila{margin:0;padding:0;list-style:none;border-right:1px solid var(--border);min-width:0}
+.vdc-fila li+li{border-top:1px solid var(--border)}
+.vdc-item{display:block;width:100%;padding:12px 16px;text-align:left;font:inherit;color:var(--text);background:none;border:0;cursor:pointer}
+.vdc-item:hover,.vdc-item[aria-current]{background:var(--bg-2)}
+.vdc-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.vdc-item-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.43;font-weight:500}
+.vdc-item.fechado .vdc-item-t{font-weight:400;color:var(--text-dim)}
+.vdc-item-m{display:block;margin-top:4px;font-size:12px;color:var(--text-dim)}
+.vdc-item-s{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.vdc-item-s:empty{display:none}
+.vdc-det{display:flex;flex-direction:column;gap:24px;padding:24px;min-width:0}
+.vdc-det-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.vdc-det-h h2{margin:0 4px 0 0;font-size:14px;font-weight:600;color:var(--text)}
+.vdc-det code{font-size:12px;color:var(--text-dim);word-break:break-all}
+.vdc-det-t{margin:0;max-width:65ch;font-size:18px;line-height:1.625;color:var(--text);text-wrap:pretty}
+.vdc-dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:0;padding-top:20px;border-top:1px solid var(--border)}
+.vdc-dados dt{font-size:12px;color:var(--text-dim)}
+.vdc-dados dd{margin:2px 0 0;font-size:14px;color:var(--text)}
+.vdc-det-a{display:flex;gap:8px}
+.vdc-voltar{display:none}
+@media (max-width:1023px){
+.vdc-caixa{grid-template-columns:1fr}
+.vdc-fila{border-right:0}
+.vdc-caixa:not(.aberta) .vdc-det,.vdc-caixa.aberta .vdc-fila{display:none}
+.vdc-voltar{display:block;align-self:flex-start}
+}
 .vdc-filtros{display:flex;gap:6px;flex-wrap:wrap}
 .vdc-f{display:flex;align-items:center;gap:6px;padding:5px 10px;font:inherit;font-size:12px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:999px;cursor:pointer}
 .vdc-f:hover{border-color:color-mix(in oklch,var(--accent) 40%,var(--border))}
 .vdc-f.active{color:var(--accent);border-color:var(--accent);background:color-mix(in oklch,var(--accent) 8%,transparent)}
 .vdc-f span{font-size:11px;color:var(--text-mute)}
-.vdc-quando{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.vdc-quando b{font-size:12px}
-.vdc-texto{display:block;font-size:12.5px;line-height:1.45;color:var(--text);text-wrap:pretty}
-.vdc-vista,.cqr-link{font-size:11px;color:var(--text-mute)}
-.vdc-anon{color:var(--text-mute)}
-.vdc-triado{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.vdc-triado code{font-size:10.5px;color:var(--text-mute)}
+.cqr-link{font-size:11px;color:var(--text-mute)}
 
 /* ── Suporte ── */
 .sup-busca{min-width:220px}
@@ -143,7 +163,6 @@
 .vdc-lista,.sup-lista{overflow-x:auto}
 /* .os-page rola em Y e é flex coluna: sem isto a lista encolhe até sobrar só o cabeçalho */
 .vdc-page>*,.sup-page>*{flex-shrink:0}
-.vdc-lista table{min-width:1130px}
 .sup-lista table{min-width:820px}
 .sup-busca{max-width:250px}
 /* abaixo de 1100px a linha de grid empilha: cada célula carrega o próprio rótulo */
@@ -182,7 +201,6 @@
 /* triagem (Voz do Cliente) */
 .vdc-btn{padding:4px 10px;font:inherit;font-size:11.5px;color:var(--text-dim);background:var(--bg-2);border:1px solid var(--border);border-radius:6px;cursor:pointer}
 .vdc-btn:hover{color:var(--accent);border-color:var(--accent)}
-.vdc-triado em{font-size:10.5px;font-style:normal;color:var(--text-mute)}
 .vdc-modal-q{margin:0;font-size:13px;line-height:1.5;color:var(--text);text-wrap:pretty}
 .vdc-modal-m{margin:6px 0 12px;font-size:11.5px;color:var(--text-mute)}
 .vdc-modal-f{display:flex;flex-direction:column;gap:10px}
