@@ -92,7 +92,21 @@ afterEach(function () {
 
 function makeUser(array $attrs = []): \App\User
 {
-    $user = new \App\User();
+    // Sem papel nenhum: o schema desta lane não tem as tabelas de papéis e permissões.
+    $user = new class extends \App\User
+    {
+        protected $table = 'users';
+
+        public function hasRole($roles, ?string $guard = null): bool
+        {
+            return false;
+        }
+
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    };
     $user->id = $attrs['id'] ?? 1;
     $user->username = $attrs['username'] ?? 'wagner';
     $user->email = $attrs['email'] ?? 'wagner@oimpresso.com';

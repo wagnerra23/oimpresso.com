@@ -48,9 +48,18 @@ class UsuarioDaTravaMcp extends GenericUser
     }
 }
 
-function travaContexto(?UsuarioDaTravaMcp $user): ServerContext
+/** Põe o usuário como o McpAuthMiddleware põe: `Auth::user()` e `Request::user()` são o mesmo. */
+function travaEntrar(?UsuarioDaTravaMcp $user): void
 {
     app('auth')->resolveUsersUsing(fn ($guard = null) => $user);
+    if ($user !== null) {
+        app('auth')->setUser($user);
+    }
+}
+
+function travaContexto(?UsuarioDaTravaMcp $user): ServerContext
+{
+    travaEntrar($user);
 
     return (new OimpressoMcpServer(new FakeTransporter()))->createContext();
 }
@@ -106,7 +115,7 @@ it('cliente recebe só as tools de negócio, sem recursos nem prompts da equipe'
 });
 
 it('cliente não consegue chamar tarefa, decisão nem chave de liga e desliga da equipe', function (string $tool) {
-    app('auth')->resolveUsersUsing(fn ($guard = null) => UsuarioDaTravaMcp::find(991));
+    travaEntrar(UsuarioDaTravaMcp::find(991));
 
     OimpressoMcpServer::tool($tool)->assertHasErrors(['not found']);
 })->with([[TasksListTool::class], [DecisionsSearchTool::class], [FlagSetTool::class]]);
@@ -115,10 +124,10 @@ it('equipe continua com tudo, inclusive depois de um cliente na mesma instância
     $servidor = new OimpressoMcpServer(new FakeTransporter());
     $todas = (new ReflectionClass(OimpressoMcpServer::class))->getProperty('tools')->getDefaultValue();
 
-    app('auth')->resolveUsersUsing(fn ($guard = null) => UsuarioDaTravaMcp::find(991));
+    travaEntrar(UsuarioDaTravaMcp::find(991));
     expect(travaLista($servidor->createContext(), 'tools'))->toHaveCount(6);
 
-    app('auth')->resolveUsersUsing(fn ($guard = null) => UsuarioDaTravaMcp::find(981));
+    travaEntrar(UsuarioDaTravaMcp::find(981));
     $contexto = $servidor->createContext();
     expect(travaLista($contexto, 'tools'))->toBe($todas)
         ->and(travaLista($contexto, 'resources'))->not->toBe([])
