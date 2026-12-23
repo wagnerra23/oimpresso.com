@@ -30,3 +30,27 @@ related_adrs: ["0130-handoff-append-only-mcp-first", "0093-multi-tenant-isolatio
 - O merge pela conta SupportWR foi recusado pelo GitHub ("a política do branch proíbe") com os 47 checks obrigatórios verdes; o [W] mergeou pela conta dele. Não usar `--admin`.
 - Conflito do `_STATUS-GENERATED.md` do Produto: quando os dois lados têm o mesmo total, o git junta sem conflito e o total sai errado. Somar à mão os casos dos dois lados.
 - Comando de valor em produção: sempre simular, conferir por SQL (total da venda × pagamentos × baixas sem estorno) e mostrar antes→depois antes de qualquer `--apply`.
+
+## Estado MCP no momento do fechamento
+
+> As tools MCP do oimpresso **não responderam nesta sessão**: o servidor recusou a credencial desta máquina (HTTP 401, "Header Authorization ausente ou inválido"). Não há saída de `cycles-active`, `my-work` nem `decisions-search` para colar. O que segue é o que foi medido por outro caminho.
+
+### cycles-active
+```
+indisponível (MCP 401). Pelo brief diário (#963) carregado no início da sessão:
+CYCLE-2026-W52 "Fila limpa + receita (21–27/12)", 4 dias restantes.
+```
+
+### my-work
+```
+indisponível (MCP 401). Nenhuma task MCP foi criada nem atualizada nesta sessão.
+A pendência para o [W] foi registrada como issue no GitHub: #13315.
+```
+
+### Estado medido no git e no GitHub
+```
+#12904 MERGED 2026-12-21 · #13241 MERGED 2026-12-23 11:30 UTC · #13299 MERGED 2026-12-23 11:33 UTC
+Produção em b0dee0afe4 após o deploy; comando financeiro:abater-sobra-como-desconto listado;
+migração 2026_12_22_120000_add_desconto_to_fin_titulo_baixas_meio_pagamento: Ran.
+Issue #13315 aberto, atribuído a wagnerra23.
+```
