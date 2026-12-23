@@ -10,12 +10,10 @@ use Illuminate\Support\Facades\Log;
 /**
  * Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
  *
- * Só o WhatsApp automático por `NotificadorClienteWhatsapp` e os pontos que mandam direto perguntam aqui;
- * nunca lança, para não derrubar a venda, a OS ou a cobrança que gerou o aviso.
- *
  * Todo ponto do sistema que manda aviso a cliente SEM uma pessoa apertar enviar pergunta aqui antes.
  * Desligada: deixa passar, nada muda. Ligada: só passa destino da lista; lista vazia, destino vazio ou
- * destino que não se reconhece ficam barrados.
+ * destino que não se reconhece ficam barrados. Nunca lança: aviso barrado não derruba a venda, a OS ou a
+ * cobrança que o gerou.
  *
  * A lista de pontos que perguntam é fixada por tests/Unit/Envio/PontosDeEnvioTest.php.
  */
