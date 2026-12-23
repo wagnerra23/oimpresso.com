@@ -21,7 +21,7 @@ use Modules\KB\Services\Dtos\RagResult;
  * Tenant 98 (ADR 0358). Nunca biz=4.
  */
 
-const KB_PII_CPF   = '111.444.777-35';
+const KB_PII_CPF   = '111.444.777-35'; // pii-allowlist: CPF de teste, de domínio público
 const KB_PII_EMAIL = 'fulana.teste@exemplo.test';
 
 beforeEach(function () {
