@@ -88,3 +88,65 @@ test('o salvar grava no negócio da sessão, não toca o outro, e segredo vazio 
     expect($meu->woocommerce_wh_ou_secret)->toBe('wh_ou');
     expect(DB::table('business')->where('id', $outro->id)->value('woocommerce_api_settings'))->toBe($antesDoOutro);
 });
+
+function woocfgBaseLocal(int $businessId): int
+{
+    $esq = DB::table('invoice_schemes')->insertGetId(['business_id' => $businessId, 'name' => 'Esq '.uniqid(), 'scheme_type' => 'blank']);
+    $lay = DB::table('invoice_layouts')->insertGetId(['business_id' => $businessId, 'name' => 'Lay '.uniqid()]);
+
+    return DB::table('business_locations')->insertGetId([
+        'business_id' => $businessId, 'name' => 'WOOCFG '.uniqid(), 'country' => 'Brasil', 'state' => 'SC', 'city' => 'Teste',
+        'zip_code' => '00000000', 'invoice_scheme_id' => $esq, 'invoice_layout_id' => $lay, 'is_active' => 1,
+    ]);
+}
+
+// Lote 1.1 (auditoria Woocommerce 2026-12-22, S6) — o salvar passa pelo UpdateApiSettingsRequest.
+
+test('Tier 0 — local de outra empresa é recusado no salvar e nada é gravado', function () {
+    $outro = $this->seededSupportClientTenant();
+    $alheio = woocfgBaseLocal($outro->id);
+    $antes = DB::table('business')->where('id', $this->business->id)->value('woocommerce_api_settings');
+
+    $this->post('/woocommerce/update-api-settings', woocfgBasePayload(['location_id' => (string) $alheio]))
+        ->assertRedirect()->assertSessionHasErrors('location_id');
+
+    expect(DB::table('business')->where('id', $this->business->id)->value('woocommerce_api_settings'))->toBe($antes);
+});
+
+test('Tier 0 — grupo de preço de outra empresa é recusado no salvar', function () {
+    $outro = $this->seededSupportClientTenant();
+    $alheio = woocfgBaseGrupo($outro->id);
+
+    $this->post('/woocommerce/update-api-settings', woocfgBasePayload(['default_selling_price_group' => (string) $alheio]))
+        ->assertRedirect()->assertSessionHasErrors('default_selling_price_group');
+});
+
+test('local e grupo de preço da própria empresa são aceitos; chave desconhecida não entra no JSON', function () {
+    $local = woocfgBaseLocal($this->business->id);
+    $grupo = woocfgBaseGrupo($this->business->id);
+
+    $this->post('/woocommerce/update-api-settings', woocfgBasePayload([
+        'location_id' => (string) $local, 'default_selling_price_group' => (string) $grupo, 'chave_inventada' => 'x',
+    ]))->assertRedirect()->assertSessionHasNoErrors();
+
+    $meu = DB::table('business')->where('id', $this->business->id)->first();
+    $json = json_decode($meu->woocommerce_api_settings, true);
+    expect((int) $json['location_id'])->toBe($local);
+    expect((int) $json['default_selling_price_group'])->toBe($grupo);
+    expect(array_key_exists('chave_inventada', $json))->toBeFalse();
+    // Segredo de webhook fica só na coluna própria.
+    expect(array_key_exists('woocommerce_wh_oc_secret', $json))->toBeFalse();
+    expect($meu->woocommerce_wh_oc_secret)->toBe('wh_oc');
+});
+
+test('URL da loja inválida é recusada', function () {
+    $this->post('/woocommerce/update-api-settings', woocfgBasePayload(['woocommerce_app_url' => 'não é url']))
+        ->assertRedirect()->assertSessionHasErrors('woocommerce_app_url');
+});
+
+test('sem a permissão de configurar, o salvar responde 403 antes de validar', function () {
+    $semPermissao = $this->usuarioComPermissoes([], $this->business);
+    $this->actingAs($semPermissao);
+
+    $this->post('/woocommerce/update-api-settings', woocfgBasePayload(['location_id' => 'lixo']))->assertForbidden();
+});
