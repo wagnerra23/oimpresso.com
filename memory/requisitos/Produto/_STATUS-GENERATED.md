@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 270 |
-| UC com teste que os cita | 254 |
+| UC declarados | 274 |
+| UC com teste que os cita | 258 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -143,6 +143,7 @@ authority: generated
 | UC-PCAD-35 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-36 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-37 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-38 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |
@@ -278,6 +279,7 @@ authority: generated
 | UC-PIDX-57 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-58 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-59 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-60 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
@@ -302,11 +304,13 @@ authority: generated
 | UC-PSHOW-02 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-03 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-04 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-05 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-05 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-06 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-07 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-07 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-08 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-09 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-10 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-11 | Show | 🧪 aguarda veredito da lane |
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |

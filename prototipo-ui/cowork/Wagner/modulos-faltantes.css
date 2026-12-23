@@ -61,6 +61,9 @@
 .vdc-dados dt{font-size:12px;color:var(--text-dim)}
 .vdc-dados dd{margin:2px 0 0;font-size:14px;color:var(--text)}
 .vdc-det-a{display:flex;gap:8px}
+.vdc-hist{display:flex;flex-direction:column;gap:8px;margin:0;padding:20px 0 0;list-style:none;border-top:1px solid var(--border);font-size:14px;color:var(--text)}
+.vdc-hist small{display:block;font-size:12px;color:var(--text-dim)}
+.vdc-motivo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
 .vdc-voltar{display:none}
 @media (max-width:1023px){
 .vdc-caixa{grid-template-columns:1fr}
@@ -73,6 +76,9 @@
 .vdc-f:hover{border-color:color-mix(in oklch,var(--accent) 40%,var(--border))}
 .vdc-f.active{color:var(--accent);border-color:var(--accent);background:color-mix(in oklch,var(--accent) 8%,transparent)}
 .vdc-f span{font-size:11px;color:var(--text-mute)}
+/* as mesmas abas nas telas da equipe (forja-page.jsx) */
+.fj-abas{padding:10px 32px 0}
+.fj-abas .vdc-f .fj-tab-badge{margin-left:0;color:var(--surface)}
 .cqr-link{font-size:11px;color:var(--text-mute)}
 
 /* ── Suporte ── */

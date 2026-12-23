@@ -111,11 +111,40 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Fonte:** ADR 0495 (decisão [W] 2026-12-11, "não misture os módulos"), US-VOZDOCLIENTE-004.
 - **Status: 🧪**
 
+## UC-VOZ-21 · Aceitar põe o chamado para andar com o mesmo número
+- **Persona:** Wagner (superadmin) ou quem tria os chamados da empresa.
+- **Aceite:** Dado um chamado pendente · Quando aceito com um título · Então nasce o trabalho `CHAM-<número do chamado>`:
+  em Em andamento quando aceita o superadmin, em Aprovar quando aceita outra pessoa · O trabalho leva número, tela e
+  título, nunca o relato, o nome ou a empresa · A Entrada mostra onde ele está, com link para quem abre a aba · Dois
+  cliques não criam dois trabalhos.
+- **Teste:** `UC-VOZ-21` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** ADR 0507 ([W] 2026-12-22, "o Modulo Forja vai se tornar Chamados" · "Pode seguir").
+- **Status: 🧪**
+
+## UC-VOZ-22 · Recusado volta com o motivo
+- **Aceite:** Dado um chamado aceito · Quando o trabalho é recusado ou cancelado · Então o chamado volta a pendente, com
+  o motivo no histórico · Aceito de novo, ganha `CHAM-<número>-2`, e o trabalho antigo não mexe mais nele.
+- **Status: 🧪**
+
+## UC-VOZ-23 · Concluído fecha, retomado volta a andar
+- **Aceite:** Quando o trabalho é concluído · Então o chamado fecha · Quando é retomado · Então volta a andar · Tarefa
+  `CHAM` criada por fora não mexe em chamado que nunca foi aceito.
+- **Status: 🧪**
+
+## UC-VOZ-24 · Fechar com motivo e reabrir
+- **Aceite:** Dado um pendente · Quando fecho sem motivo da lista · Então é recusado · Com motivo, fecha e o motivo fica
+  no histórico · Fechado reabre como pendente · Chamado já aceito não se fecha à mão.
+- **Teste:** `UC-VOZ-24` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Status: 🧪**
+
+## UC-VOZ-25 · Ninguém age onde não pode · `[T0]`
+- **Aceite:** Aceitar, fechar ou reabrir chamado de outra empresa dá 404; sem `vozdocliente.triar`, 403 · Nada muda e
+  nenhum trabalho é criado.
+- **Status: 🧪**
+
 ## Sem teste ainda
 
 - [BACKLOG] Lista vazia mostra "Nenhum chamado ainda." sem filtro; filtro sem resultado mostra "Nada nesta situação." (E2E).
-- [BACKLOG] Triagem — "Virar US do backlog" com código (UC-VOZ-08), sem código vira US-NOVA-001 (UC-VOZ-09), "Fechar sem
-  ação" com motivo (UC-VOZ-10), papel que lê mas não tria (UC-VOZ-11): entram com a onda da triagem.
 
 ## Anti-regressão
 
