@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1304,6 +1304,13 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado a janela Resolver aberta, na lista ou dentro de um guia · Quando aperto Esc · Então ela fecha. Se foi aberta pela gaveta de um título, o primeiro Esc fecha só a janela e a gaveta continua; o segundo fecha a gaveta. Aberta pela gaveta, a janela recebe clique (guias, Sim/Não e ×), e as teclas apertadas nela não acionam os atalhos da tela.
 - **Teste:** `tests/js/financeiro-resolver-esc.test.tsx` — `UC-FUNI-21` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento `[must]`
+- **Persona:** quem confere as contas do dia e decide o que pagar e o que cobrar.
+- **Aceite:** Dado uma conta a pagar vencida há 20 dias · Quando abro a gaveta · Então o aviso diz "Vencida há 20 dias — pagar." (a receber: "— cobrar.") e o selo do valor diz "20d em atraso", o mesmo número · Dado uma conta que vence hoje · Então o selo diz "vence hoje", não "1d em atraso".
+- **Origem:** produção em 2026-12-22, conta de energia vencida em 02/12: o aviso mandava cobrar o fornecedor, e a mesma gaveta mostrava 20 e 21 dias. O selo lia a data pura como meia-noite UTC, que no Brasil é o dia anterior.
+- **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
+- **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

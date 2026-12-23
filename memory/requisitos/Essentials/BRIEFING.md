@@ -29,7 +29,7 @@ Origem: módulo opcional UltimatePOS v6 — preservado intencionalmente como **s
 | Capacidade | Status | Notas |
 |---|---|---|
 | Todo (gestão de tarefas) | ✅ em prod | Status + prioridade + atribuídos + comentários + anexos. Criação passa por `TodoService::criar` desde #9962 ([ADR 0440](../../decisions/0440-jana-propoe-acao-usuario-confirma.md)); a Jana propõe a tarefa na conversa e o usuário confirma antes de gravar (#12561) |
-| Licenças | ✅ em prod | Pendente → aprovada/rejeitada, saldo conferido no servidor (`LeaveBalanceService`, no pedido e na aprovação). O Ponto lê a licença aprovada de `essentials_leaves` na apuração |
+| Licenças | ✅ em prod | Pendente → aprovada/rejeitada, saldo conferido no servidor (`LeaveBalanceService`, no pedido e na aprovação). O Ponto lê a licença aprovada de `essentials_leaves` na apuração. Licença pendente vira cartão da Jana que só avisa, sem o motivo; a decisão continua em `/hrm/leave` (UC-MOTOR-522) |
 | Tipos de licença | ✅ em prod | Limite por tipo, marca "conta como férias (CLT)" (#9829, US-PONTO-018); criar/editar em painel lateral (#10032) |
 | Folha CLT — modelo de verba | 🟡 só backend | Rubrica, vigência, competência e item (US-ESS-015, #10031). A tela de folha segue em Blade e o cálculo está bloqueado até o motor CLT; não há ponte com o Financeiro |
 | Departamentos e Cargos | ✅ em prod | Abas no RH (#11637), servidas pela tela core de Taxonomias |
