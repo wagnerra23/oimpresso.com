@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\RunBackupJob;
 use App\Utils\Util;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Storage;
 
@@ -68,6 +69,7 @@ class BackUpController extends Controller
             ],
             'cron' => $podeEscrever ? $this->commonUtil->getCronJobCommand() : '',
             'agendado_ok' => $this->agendadoRodouNaJanela(),
+            'falhou_em' => Cache::get(RunBackupJob::CHAVE_FALHA),
             'pode' => [
                 'gerar' => $podeEscrever,
                 'baixar' => $podeEscrever,
@@ -136,25 +138,26 @@ class BackUpController extends Controller
 
     /**
      * O zip veio do agendamento? Vale a hora em que o backup COMEÇOU, que o spatie grava no nome
-     * (`2026-12-22-01-32-11.zip`). A data de modificação é a do FIM: em produção o de 01:30
-     * termina às 04:33, e por ela todo agendado virava "manual" e o painel, "parado"
-     * (medido 2026-12-22). Nome fora do padrão: resta a data de modificação.
+     * (`2026-12-22-01-32-11.zip`), até 15 minutos depois do horário agendado: o cron atrasa um
+     * ou dois minutos, e um pedido manual às 01:10 ou 01:50 não é do agendamento. Nome fora do
+     * padrão: resta a data de modificação.
      */
     private function ehAgendado(string $arquivo, int $modificadoEm): bool
     {
-        $hora = preg_match('/^\d{4}-\d{2}-\d{2}-(\d{2})-\d{2}-\d{2}\.zip$/', basename($arquivo), $m) === 1
-            ? (int) $m[1]
-            : (int) date('H', $modificadoEm);
+        $inicio = preg_match('/^\d{4}-\d{2}-\d{2}-(\d{2})-(\d{2})-\d{2}\.zip$/', basename($arquivo), $m) === 1
+            ? (int) $m[1] * 60 + (int) $m[2]
+            : (int) date('H', $modificadoEm) * 60 + (int) date('i', $modificadoEm);
 
-        return $hora === (int) substr((string) config('backup.agendado_as', '01:30'), 0, 2);
+        [$h, $min] = array_map('intval', explode(':', (string) config('backup.agendado_as', '01:30')));
+        $atraso = $inicio - ($h * 60 + $min);
+
+        return $atraso >= 0 && $atraso <= 15;
     }
 
     /**
-     * Create a resource.
-     *
-     * @return \Illuminate\Http\Response
+     * POST /backup — pede um backup. Só POST: um GET deixaria um link externo disparar o pedido.
      */
-    public function create()
+    public function store()
     {
         if (! auth()->user()->can('backup')) {
             abort(403, 'Unauthorized action.');
@@ -189,15 +192,6 @@ class BackUpController extends Controller
     }
 
     /**
-     * POST /backup — registrada por Route::resource(...)->only(..., 'store').
-     * O legado não implementava este método: a rota existia e estourava 500.
-     */
-    public function store()
-    {
-        return $this->create();
-    }
-
-    /**
      * Downloads a backup zip file.
      *
      * TODO: make it work no matter the flysystem driver (S3 Bucket, etc).
@@ -223,7 +217,7 @@ class BackUpController extends Controller
     }
 
     /**
-     * Deletes a backup file.
+     * DELETE /backup/{file_name}. Nunca por GET: um link externo apagaria backup.
      */
     public function delete($file_name)
     {
@@ -244,15 +238,28 @@ class BackUpController extends Controller
         // independente de quantos backups existam no disco.
         [$disk, $path] = $this->resolverArquivo($file_name);
 
-        // Nunca deixar o disco sem nenhum backup.
-        if (count($this->arquivosZip()) <= 1) {
+        // Contar e apagar num passo só: sem a trava, duas abas veem "restam 2" e apagam os 2.
+        $trava = Cache::lock('backup:excluir', 60);
+        if (! $trava->get()) {
             return back()->with('status', [
                 'success' => 0,
-                'msg' => __('lang_v1.backup_ultimo_nao_excluir'),
+                'msg' => __('lang_v1.backup_exclusao_em_andamento'),
             ]);
         }
 
-        $disk->delete($path);
+        try {
+            // Nunca deixar o disco sem nenhum backup.
+            if (count($this->arquivosZip()) <= 1) {
+                return back()->with('status', [
+                    'success' => 0,
+                    'msg' => __('lang_v1.backup_ultimo_nao_excluir'),
+                ]);
+            }
+
+            $disk->delete($path);
+        } finally {
+            $trava->release();
+        }
 
         return back()->with('status', [
             'success' => 1,

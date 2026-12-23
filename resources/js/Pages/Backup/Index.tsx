@@ -40,6 +40,7 @@ type Props = {
   retencao: { estrategia: string; manter: number }
   cron: string
   agendado_ok: boolean
+  falhou_em?: string | null
   pode: { gerar: boolean; baixar: boolean; excluir: boolean; motivo?: string }
 }
 
@@ -60,29 +61,39 @@ export default function BackupIndex({
   retencao,
   cron,
   agendado_ok,
+  falhou_em,
   pode,
 }: Props) {
   const [copiado, setCopiado] = useState(false)
+  const [pedindo, setPedindo] = useState(false)
 
   // memoizado: `backups ?? []` cru cria identidade nova a cada render e faz os useMemo
   // abaixo recalcularem sempre (react-hooks/exhaustive-deps).
   const lista = useMemo(() => backups?.data ?? [], [backups])
+  // `backups` chega depois do primeiro desenho: até lá a tela não afirma nada sobre eles.
+  const lendo = backups === undefined
   const ultimo = lista[0]
+  const falhou = !lendo && falhou_em && (!ultimo || new Date(ultimo.last_modified) < new Date(falhou_em)) ? falhou_em : null
   const total = useMemo(() => lista.reduce((a, b) => a + b.file_size, 0), [lista])
   const totalHumano = useMemo(
-    () => (total >= 1073741824 ? `${(total / 1073741824).toFixed(2).replace('.', ',')} GB` : `${Math.round(total / 1048576)} MB`),
+    () => {
+      if (total >= 1073741824) return `${(total / 1073741824).toFixed(2).replace('.', ',')} GB`
+      if (total > 0 && total < 1048576) return `${Math.max(1, Math.round(total / 1024))} KB`
+      return `${Math.round(total / 1048576)} MB`
+    },
     [total],
   )
 
   const gerar = () => {
     if (!window.confirm('Gerar backup agora?\n\nO dump segura conexões do banco enquanto roda. O agendado diário já cobre o dia.')) return
-    router.post('/backup', {}, { preserveScroll: true })
+    setPedindo(true)
+    router.post('/backup', {}, { preserveScroll: true, onFinish: () => setPedindo(false) })
   }
 
   const excluir = (b: Backup) => {
     if (lista.length <= 1) return
     if (!window.confirm(`Excluir este backup?\n\n${b.file_name} (${b.file_size_human}) sai do disco na hora. Não tem lixeira e não tem volta.`)) return
-    router.get(`/backup/${encodeURIComponent(b.file_name)}/delete`, {}, { preserveScroll: true })
+    router.delete(`/backup/${encodeURIComponent(b.file_name)}`, { preserveScroll: true })
   }
 
   const colunas: ColumnDef<Backup, unknown>[] = [
@@ -148,7 +159,9 @@ export default function BackupIndex({
     },
   ]
 
-  const sub = ultimo
+  const sub = lendo
+    ? 'Lendo os backups do disco…'
+    : ultimo
     ? `${lista.length} ${lista.length === 1 ? 'arquivo guardado' : 'arquivos guardados'} · último ${idade(ultimo.last_modified)} · ${totalHumano} no disco`
     : 'Nenhum backup no disco — nada para restaurar'
 
@@ -163,7 +176,7 @@ export default function BackupIndex({
           below={<SuperadminTabs />}
           actions={
             <Button
-              disabled={!pode.gerar}
+              disabled={!pode.gerar || pedindo}
               title={pode.gerar ? undefined : pode.motivo}
               onClick={gerar}
             >
@@ -173,23 +186,23 @@ export default function BackupIndex({
         />
       </div>
 
-      <Grid data-contract="kpis" min="sm" gap={4}>
+      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4">
         <KpiCard
           label="Último backup"
           value={ultimo ? fmtData(ultimo.last_modified).slice(-5) : '—'}
-          description={ultimo ? idade(ultimo.last_modified) : 'nunca — nada para restaurar'}
-          tone={ultimo ? 'default' : 'danger'}
+          description={lendo ? 'lendo…' : ultimo ? idade(ultimo.last_modified) : 'nunca — nada para restaurar'}
+          tone={lendo || ultimo ? 'default' : 'danger'}
         />
         <KpiCard
           label="Backups guardados"
-          value={lista.length}
+          value={lendo ? '—' : lista.length}
           description={`a limpeza diária mantém os ${retencao.manter} mais novos`}
         />
-        <KpiCard label="Espaço ocupado" value={totalHumano} description={destino.pasta} />
+        <KpiCard label="Espaço ocupado" value={lendo ? '—' : totalHumano} description={destino.pasta} />
         <KpiCard
           label="Agendamento diário"
           value={agendado_ok ? 'em dia' : 'parado'}
-          description={agendado_ok ? 'o agendado rodou na janela' : 'só há backup manual recente'}
+          description={agendado_ok ? 'o agendado rodou na janela' : 'nenhum automático nas últimas 27 h'}
           tone={agendado_ok ? 'success' : 'danger'}
         />
       </Grid>
@@ -197,7 +210,7 @@ export default function BackupIndex({
       <div data-contract="alerta-destino" className="mt-4 space-y-3">
         {/* UC-BKP-08 — a tela declara o escopo do arquivo, em vez de deixá-lo implícito. */}
         <Alert>
-          <AlertTitle>O arquivo contém os dados de todos os negócios</AlertTitle>
+          <AlertTitle className="line-clamp-none">O arquivo contém os dados de todos os negócios</AlertTitle>
           <AlertDescription>
             O backup é um dump do banco inteiro, não apenas do negócio atual. Quem baixa leva os dados
             de todos os clientes junto — trate o arquivo como tal.
@@ -207,20 +220,32 @@ export default function BackupIndex({
         {/* UC-BKP-02 */}
         {!destino.remoto && (
           <Alert variant="destructive">
-            <AlertTitle>Backup no mesmo servidor não é backup</AlertTitle>
+            <AlertTitle className="line-clamp-none">Backup no mesmo servidor não é backup</AlertTitle>
             <AlertDescription>
-              O destino é o disco <code>{destino.disk}</code> (<code>{destino.pasta}</code>). Se o
-              servidor cair, o backup cai junto — baixe o arquivo do dia ou aponte o destino para um
-              disco remoto.
+              <p>
+                O destino é o disco <code>{destino.disk}</code> (<code>{destino.pasta}</code>). Se o
+                servidor cair, o backup cai junto — baixe o arquivo do dia ou aponte o destino para um
+                disco remoto.
+              </p>
             </AlertDescription>
           </Alert>
         )}
 
-        {!agendado_ok && lista.length > 0 && (
+        {falhou && (
           <Alert variant="destructive">
-            <AlertTitle>O agendado não rodou na janela recente</AlertTitle>
+            <AlertTitle className="line-clamp-none">O último backup pedido falhou</AlertTitle>
             <AlertDescription>
-              Só existe backup manual recente. Confira se a linha de cron abaixo está no crontab e se a
+              Falhou em {fmtData(falhou)} e nenhum backup foi feito depois. O motivo está no registro
+              do servidor.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {!agendado_ok && (
+          <Alert variant="destructive">
+            <AlertTitle className="line-clamp-none">O agendado não rodou na janela recente</AlertTitle>
+            <AlertDescription>
+              Nenhum backup automático nas últimas 27 horas. Confira se a linha de cron abaixo está no crontab e se a
               fila está de pé — enquanto isso, o backup depende de alguém clicar.
             </AlertDescription>
           </Alert>
