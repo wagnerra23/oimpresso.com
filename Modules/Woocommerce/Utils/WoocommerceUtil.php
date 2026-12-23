@@ -970,6 +970,14 @@ class WoocommerceUtil extends Util
         //
         // A trava é a linha da empresa (`SELECT ... FOR UPDATE`): serializa as importações da
         // mesma empresa até o commit, então duas entregas simultâneas não passam juntas pela busca.
+        //
+        // Sem id do pedido não há o que procurar nem o que gravar: com null o where vira
+        // whereNull e acharia uma venda comum da empresa (as que não vieram da loja).
+        $order_id = $order->id ?? null;
+        if (filter_var($order_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new WooCommerceError('Pedido da loja sem id: nada foi gravado.');
+        }
+
         $nivel = DB::transactionLevel();
         DB::beginTransaction();
         try {
