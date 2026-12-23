@@ -16,10 +16,10 @@ from falsos import Banco, colunas_mysql, rodar  # noqa: E402
 from lib.codempresa import contato_da_empresa, documentos_da_empresa, mesma_empresa  # noqa: E402
 
 BIZ = 98
-DOC_A = "11111111000111"   # cadastrado na 1, usado pela 1
-DOC_B = "22222222000122"   # cadastrado na 2, usado pela 1 (entra por movimento)
-DOC_C = "33333333000133"   # cadastrado na 2, só a 2 usa (fica fora)
-DOC_D = "44444444000144"   # sem empresa no cadastro e sem movimento (fica fora)
+DOC_A = "11111111000111"   # cadastrado na 1, usado pela 1  # pii-allowlist (fictício)
+DOC_B = "22222222000122"   # cadastrado na 2, usado pela 1 (entra por movimento)  # pii-allowlist (fictício)
+DOC_C = "33333333000133"   # cadastrado na 2, só a 2 usa (fica fora)  # pii-allowlist (fictício)
+DOC_D = "44444444000144"   # sem empresa no cadastro e sem movimento (fica fora)  # pii-allowlist (fictício)
 
 
 class Regras(unittest.TestCase):
@@ -40,7 +40,7 @@ class Regras(unittest.TestCase):
 
     def test_documentos_da_empresa_le_venda_e_financeiro(self):
         fb = Banco(mysql=False)
-        fb.tabela("VENDA", ["CODEMPRESA", "RESPONSAVEL_CNPJCPF"], [(1, "11.111.111/0001-11"), (2, DOC_C)])
+        fb.tabela("VENDA", ["CODEMPRESA", "RESPONSAVEL_CNPJCPF"], [(1, "11.111.111/0001-11"), (2, DOC_C)])  # pii-allowlist (fictício)
         fb.tabela("FINANCEIRO", ["CODEMPRESA", "DOCUMENTO"], [("1", DOC_B), ("2", DOC_C), ("1", "123")])
         self.assertEqual(documentos_da_empresa(fb, 1), {DOC_A, DOC_B})
 
