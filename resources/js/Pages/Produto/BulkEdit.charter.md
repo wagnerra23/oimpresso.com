@@ -91,7 +91,7 @@ Detalhe + contrato executável: [`BulkEdit.casos.md`](BulkEdit.casos.md) §"Trê
 
 ## Refs
 
-- Casos (contrato): [`BulkEdit.casos.md`](BulkEdit.casos.md) — UC-PBULK-01..09
+- Casos (contrato): [`BulkEdit.casos.md`](BulkEdit.casos.md) — UC-PBULK-01..11
 - RUNBOOK: [`memory/requisitos/Produto/_telas/RUNBOOK-produto-bulk-edit.md`](../../../../memory/requisitos/Produto/_telas/RUNBOOK-produto-bulk-edit.md)
 - Visual comparison: [`memory/requisitos/Produto/_telas/produto-bulk-edit-visual-comparison.md`](../../../../memory/requisitos/Produto/_telas/produto-bulk-edit-visual-comparison.md)
 - SDD: [`SDD-tela-cadastro-produto-v1.0.md`](../../../../memory/requisitos/Produto/SDD-tela-cadastro-produto-v1.0.md) §5.3 **F5.1** + §6.1 `CU-PROD-06`

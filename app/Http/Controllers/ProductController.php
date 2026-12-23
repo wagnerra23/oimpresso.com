@@ -2160,6 +2160,18 @@ class ProductController extends Controller
     }
 
     /**
+     * UC-PBULK-10 [V0]: a edição em massa Blade mostra o preço arredondado e devolve todos os campos. O que
+     * volta igual ao que foi mostrado não foi mexido: fica o gravado, com as quatro casas.
+     */
+    private function precoDaTela(mixed $enviado, mixed $gravado): float
+    {
+        $preco = (float) $this->productUtil->num_uf($enviado);
+        $mostrado = round((float) $gravado, (int) session('business.currency_precision', 2));
+
+        return abs($preco - $mostrado) < 0.00001 ? (float) $gravado : $preco;
+    }
+
+    /**
      * UC-PBULK-09 [V0]: os preços da edição em massa React. Só vem no envio o que a pessoa mexeu (compra sem
      * imposto, venda com imposto); o que não veio fica como está. Trocar só o imposto mantém os preços sem
      * imposto e refaz os com imposto, como no Blade e no Editar.
@@ -5326,8 +5338,8 @@ class ProductController extends Controller
                         // nem ErrorException engolida pelo catch generico. Quando a chave vem, ela
                         // manda; quando falta, deriva pelos MESMOS helpers que o resto do sistema
                         // usa (ProductUtil:911 para o imposto; Util::get_percent = AR-PROD-007).
-                        $purchase = $this->productUtil->num_uf($value['default_purchase_price']);
-                        $sell = $this->productUtil->num_uf($value['default_sell_price']);
+                        $purchase = $this->precoDaTela($value['default_purchase_price'], $variation->default_purchase_price);
+                        $sell = $this->precoDaTela($value['default_sell_price'], $variation->default_sell_price);
                         $tax_rate = 0;
                         if (! empty($product_data['tax'])) {
                             $tax_obj = TaxRate::where('business_id', $business_id)->find($product_data['tax']);
@@ -5337,13 +5349,13 @@ class ProductController extends Controller
                         $variation->default_purchase_price = $purchase;
                         $variation->default_sell_price = $sell;
                         $variation->dpp_inc_tax = isset($value['dpp_inc_tax'])
-                            ? $this->productUtil->num_uf($value['dpp_inc_tax'])
+                            ? $this->precoDaTela($value['dpp_inc_tax'], $variation->dpp_inc_tax)
                             : $this->productUtil->calc_percentage($purchase, $tax_rate, $purchase);
                         $variation->sell_price_inc_tax = isset($value['sell_price_inc_tax'])
-                            ? $this->productUtil->num_uf($value['sell_price_inc_tax'])
+                            ? $this->precoDaTela($value['sell_price_inc_tax'], $variation->sell_price_inc_tax)
                             : $this->productUtil->calc_percentage($sell, $tax_rate, $sell);
                         $variation->profit_percent = isset($value['profit_percent'])
-                            ? $this->productUtil->num_uf($value['profit_percent'])
+                            ? $this->precoDaTela($value['profit_percent'], $variation->profit_percent)
                             : $this->productUtil->get_percent($purchase, $sell);
                     }
                     $variations_data[] = $variation;
@@ -5364,10 +5376,13 @@ class ProductController extends Controller
                                 continue;
                             }
 
-                            VariationGroupPrice::updateOrCreate(
-                                ['price_group_id' => $k, 'variation_id' => $variation->id],
-                                ['price_inc_tax' => $this->productUtil->num_uf($v)]
-                            );
+                            $na_tabela = VariationGroupPrice::firstOrNew(['price_group_id' => $k, 'variation_id' => $variation->id]);
+                            $preco = $this->precoDaTela($v, $na_tabela->price_inc_tax);
+                            if (! $na_tabela->exists && $preco === 0.0) {
+                                continue; // UC-PBULK-11: a tela mostra 0 em tabela sem preço; gravar faria a venda sair por zero
+                            }
+                            $na_tabela->price_inc_tax = $preco;
+                            $na_tabela->save();
                         }
                     }
                 }
