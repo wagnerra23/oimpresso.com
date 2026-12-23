@@ -154,6 +154,8 @@ it('UC-CONIA-02 · depois do corte o Claude é recusado, em até um minuto no ou
     config(['copiloto.mcp.token_cache_ttl' => 60, 'copiloto.mcp.auth_cache_ttl' => 0]);
     [$token, $chave] = McpToken::gerar($this->dono->id, 'Notebook');
     expect(coniaPerguntar($chave))->toBe(200);
+    // Cada uso grava "usado em" e apaga a cópia; a de uma pergunta em andamento nasce nesta busca.
+    McpToken::encontrarPorRaw($chave);
     $guardado = Cache::get(McpToken::chaveToken($token->sha256_token));
     expect($guardado)->toBeArray();
 
@@ -163,8 +165,9 @@ it('UC-CONIA-02 · depois do corte o Claude é recusado, em até um minuto no ou
 
     // O site e o servidor do Claude são máquinas diferentes, cada uma com o seu cache: o corte não
     // limpa o de lá. Repõe a cópia antiga para reproduzir isso; ela dura no máximo 60 segundos.
+    // Aqui a chave é só procurada: usá-la apagaria a cópia e o prazo não seria provado.
     Cache::put(McpToken::chaveToken($token->sha256_token), $guardado, 60);
-    expect(coniaPerguntar($chave))->toBe(200);
+    expect(McpToken::encontrarPorRaw($chave))->not->toBeNull();
     $this->travel(61)->seconds();
     expect(coniaPerguntar($chave))->toBe(401);
 });
