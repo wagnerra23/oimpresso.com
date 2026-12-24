@@ -1950,6 +1950,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
+        "baixas_de_outra_carga": 0, "baixas_de_outra_carga_diferentes": 0,
         "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "baixas_na_conta_padrao": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
@@ -2451,6 +2452,26 @@ def main() -> int:
                                     # separação estorna a baixa de linha cancelada). Não relança: avisa.
                                     stats["baixas_ja_estornadas"] += 1
                                 if not existente:
+                                    # Baixa viva do título com OUTRA chave (outra carga, ou lançada no app):
+                                    # gravar a do Delphi pagaria o título de novo. Medido na WR2 (biz 1,
+                                    # 23/12/2026): as 35.361 baixas da carga de 06/2026 têm chave UUID.
+                                    wcur.execute(
+                                        "SELECT b.valor_baixa, b.data_baixa FROM fin_titulo_baixas b "
+                                        "WHERE b.business_id=%s AND b.titulo_id=%s AND b.estorno_de_id IS NULL "
+                                        "AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE "
+                                        "e.business_id=b.business_id AND e.estorno_de_id=b.id)",
+                                        (args.target_business, titulo_id),
+                                    )
+                                    outras = wcur.fetchall()
+                                    if outras:
+                                        stats["baixas_de_outra_carga"] += 1
+                                        soma = sum(float(o["valor_baixa"] or 0) for o in outras)
+                                        datas = {str(o["data_baixa"])[:10] for o in outras}
+                                        if abs(soma - float(baixa["valor_baixa"] or 0)) >= 0.005 \
+                                                or datas != {str(baixa["data_baixa"])[:10]}:
+                                            stats["baixas_de_outra_carga_diferentes"] += 1
+                                        existente = True
+                                if not existente:
                                     cols_b = list(baixa.keys())
                                     placeholders_b = ", ".join(["%s"] * len(cols_b))
                                     wcur.execute(
@@ -2541,6 +2562,9 @@ def main() -> int:
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
     print(f"    sem conta do Delphi (foram para a conta padrão): {stats['baixas_na_conta_padrao']}")
+    if stats.get("baixas_de_outra_carga"):
+        print(f"    já tinham baixa de outra carga (não gravou outra): {stats['baixas_de_outra_carga']}")
+        print(f"      com valor ou data diferente do Delphi: {stats['baixas_de_outra_carga_diferentes']}")
     if stats["perda_cancelada"]:
         print(f"  [AVISO] {stats['perda_cancelada']} título(s) lançado(s) como perda estão CANCELADOS no Delphi: "
               "continuam quitados pela perda (a DRE mostra a perda). Estornar a perda é decisão à parte.")
