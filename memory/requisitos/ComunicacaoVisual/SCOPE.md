@@ -75,6 +75,7 @@ not_contains:
   - "FSM canon (sale_processes/stages/actions) → app/Domain/Fsm/ (shared infra ADR 0143)"
   - "Quadro do PCP, roteiros e apontamento por etapa → Modules/Producao (consumido via App\\Contracts\\Producao, ADR 0431/0436)"
   - "Aviso ao cliente por WhatsApp → Modules/Whatsapp (ouve o evento InstalacaoAgendada)"
+  - "Agente de leitura por IA (foto, legenda e edital) → Modules/Jana (Ai/Agents/LeitorDaRuaAgent, usado por Services/Ia/IaDaRua)"
 trust_required: L2
 owner: wagner
 permission_prefix: comvis.*

@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1514,
-    "edges": 2048,
+    "edges": 2050,
     "by_node_type": {
       "module": 64,
       "table": 185,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 105,
       "hasComponent": 953,
-      "dependsOn": 260,
-      "delegatesTo": 206,
+      "dependsOn": 261,
+      "delegatesTo": 207,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -14636,6 +14636,13 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14661,6 +14668,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Aviso ao cliente por WhatsApp"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
     },
     {
       "from": "module:ComunicacaoVisual",
