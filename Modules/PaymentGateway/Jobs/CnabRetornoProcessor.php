@@ -405,6 +405,8 @@ class CnabRetornoProcessor implements ShouldQueue
 
     /**
      * Se entrada confirmada mas vencimento já passou, dispatch CobrancaVencida.
+     *
+     * @param  array<string, int>  $contadores
      */
     private function maybeDispatchVencida(Cobranca $cobranca, array &$contadores): void
     {
