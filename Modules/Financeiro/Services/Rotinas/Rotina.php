@@ -46,6 +46,34 @@ abstract class Rotina
      */
     abstract public function fazer(int $biz, array $d, User $quem): string;
 
+    /** Só mostra: a tela não oferece confirmar, e gravar é recusado. */
+    public function soConsulta(): bool
+    {
+        return $this instanceof Consulta;
+    }
+
+    /** O mês escolhido (aaaa-mm), com o primeiro e o último dia. @return array{0: string, 1: string, 2: string} */
+    protected static function mesInteiro(array $d, string $campo = 'mes'): array
+    {
+        $mes = (string) ($d[$campo] ?? '');
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes)) {
+            throw new \DomainException('Escolha o mês.');
+        }
+        $inicio = \Carbon\CarbonImmutable::parse($mes.'-01');
+
+        return [$mes, $inicio->toDateString(), $inicio->endOfMonth()->toDateString()];
+    }
+
+    /** Baixas em que o dinheiro andou no período, com o título. O valor é principal + juros + multa − desconto; estorno abate. */
+    protected function dinheiro(int $biz, string $de, string $ate): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $biz)->where('t.business_id', $biz)
+            ->whereBetween('b.data_baixa', [$de, $ate])
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', [...\Modules\Financeiro\Models\TituloBaixa::MEIOS_FORA_DO_CAIXA, 'retencao']));
+    }
+
+    protected const DINHEIRO = 'SUM(b.valor_baixa + b.juros + b.multa - b.desconto)';
+
     /** @return list<string> basta uma */
     public function permissoes(): array
     {

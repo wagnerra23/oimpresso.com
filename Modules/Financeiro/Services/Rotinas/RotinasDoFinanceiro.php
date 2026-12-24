@@ -16,6 +16,11 @@ final class RotinasDoFinanceiro
         Renegociar::class, ImportarPlanilha::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class,
         ChequeRecebido::class, ChequeDestino::class, Promessa::class, Reajuste::class, ComissaoDoMes::class,
         Orcamento::class, FecharMes::class, ReabrirMes::class, Emprestimo::class, Aplicacao::class, Antecipacao::class,
+        DefinirCobrador::class, BloqueioPorAtraso::class, Alcada::class, DadosBancarios::class, ConfirmarDadosBancarios::class, LoteDePagamentos::class,
+        BoletosEmLote::class, TaxasDoCartao::class, ConferirCartao::class, RegraDoExtrato::class, ContaEmMoeda::class, AtualizarCambio::class,
+        NovoContrato::class, Medicao::class, Protesto::class, ConvidarEmpresa::class, AceitarConvite::class,
+        Devedores::class, SaldoPorDia::class, ResultadoRecebido::class, ResultadoPorCentro::class, ProvisaoParaPerda::class, CenarioDeCaixa::class,
+        GastoForaDoNormal::class, IndiciosDeFraude::class, DadosDaPessoa::class, TrilhaFinanceira::class, ResultadoDoGrupo::class,
     ];
 
     public function __construct(private readonly RecursosDoFinanceiro $recursos)

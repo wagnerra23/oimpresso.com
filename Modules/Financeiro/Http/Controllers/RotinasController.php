@@ -29,7 +29,7 @@ final class RotinasController extends Controller
 
         return Inertia::render('Financeiro/Rotinas/Index', [
             'rotinas' => collect($todas)->map(fn (Rotina $r, string $nome) => ['nome' => $nome, 'titulo' => $r->nome(), 'descricao' => $r->descricao()])->values(),
-            'aberta' => isset($todas[$aberta]) ? ['nome' => $aberta, 'titulo' => $todas[$aberta]->nome(), 'descricao' => $todas[$aberta]->descricao(),
+            'aberta' => isset($todas[$aberta]) ? ['nome' => $aberta, 'titulo' => $todas[$aberta]->nome(), 'descricao' => $todas[$aberta]->descricao(), 'consulta' => $todas[$aberta]->soConsulta(),
                 'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta)] : null,
         ]);
     }
@@ -50,6 +50,7 @@ final class RotinasController extends Controller
     {
         $biz = (int) session('user.business_id');
         $r = $this->achar($request, $rotina);
+        abort_if($r->soConsulta(), 404);
         $request->validate(['marca' => 'required|string|size:64', 'idempotency_key' => 'required|uuid']);
         try {
             $feito = $this->rotinas->fazer($biz, $rotina, $r, $this->dados($request), (string) $request->input('marca'), (string) $request->input('idempotency_key'), $request->user());
