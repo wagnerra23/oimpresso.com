@@ -1,5 +1,5 @@
 // IA-P03: foto da nota ou do pedido do fornecedor vira compra pendente, depois de conferida linha a linha.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -12,6 +12,7 @@ import { enviarJson } from '@/Lib/enviarJson';
 import { reduzirFoto } from '@/Lib/reduzirFoto';
 import AvisoDaIa from '../../_shared/AvisoDaIa';
 import BuscaDePeca from '../../_shared/BuscaDePeca';
+import NotaJaLancada from '../../_shared/NotaJaLancada';
 import { brl, primeiroErro } from '../../_shared/texto';
 import { corpoDaCompra, problemaDaCompra, totalDaCompra, type CompraLida, type ItemLido } from './compra';
 
@@ -25,6 +26,8 @@ export default function CompraPelaFoto({ lojas, fornecedores }: Props) {
   const [loja, setLoja] = useState<number | null>(unica);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
+  const [repetida, setRepetida] = useState('');
+  const chave = useRef('');
   const [gravada, setGravada] = useState<{ id: number; numero: string; total: number } | null>(null);
 
   async function ler() {
@@ -34,17 +37,19 @@ export default function CompraPelaFoto({ lojas, fornecedores }: Props) {
     corpo.append('foto', await reduzirFoto(foto));
     const r = await enviarJson<CompraLida>('/loja/ia/compra', corpo);
     setOcupado(false);
-    setGravada(null);
+    setGravada(null); setRepetida('');
+    chave.current = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     if (r.ok) { setLida(r.dados); setErro(''); } else setErro(primeiroErro(r.erros));
   }
-  async function gravar() {
+  async function gravar(mesmoAssim = false) {
     if (!lida) return;
     const problema = problemaDaCompra(lida.contact_id, loja, lida.itens);
     if (problema || !lida.contact_id || !loja) { setErro(problema ?? ''); return; }
     setOcupado(true);
-    const r = await enviarJson<{ id: number; numero: string; total: number }>('/loja/ia/compra/gravar', corpoDaCompra(lida.contact_id, loja, lida.numero ?? '', lida.itens));
+    const r = await enviarJson<{ id: number; numero: string; total: number }>('/loja/ia/compra/gravar', corpoDaCompra(lida.contact_id, loja, lida.numero ?? '', lida.itens, chave.current, mesmoAssim));
     setOcupado(false);
-    if (r.ok) { setGravada(r.dados); setLida(null); setFoto(null); setErro(''); } else setErro(primeiroErro(r.erros));
+    setRepetida(r.erros.repetida ?? '');
+    if (r.ok) { setGravada(r.dados); setLida(null); setFoto(null); setErro(''); } else setErro(r.erros.repetida ? '' : primeiroErro(r.erros));
   }
   const mudar = (i: number, m: Partial<ItemLido>) => setLida((l) => l && { ...l, itens: l.itens.map((x, j) => (j === i ? { ...x, ...m } : x)) });
   const total = lida ? totalDaCompra(lida.itens) : 0;
@@ -58,6 +63,7 @@ export default function CompraPelaFoto({ lojas, fornecedores }: Props) {
       <Inline gap={2} wrap><Button disabled={!foto || ocupado || parada} onClick={() => void ler()}>{ocupado && !lida ? 'Lendo a foto…' : 'Ler a foto'}</Button></Inline>
       <AvisoDaIa />
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+      {repetida && <NotaJaLancada motivo={repetida} ocupado={ocupado} onConfirmar={() => void gravar(true)} />}
       {gravada && <p role="status" className="text-sm">Compra {gravada.numero} gravada como pendente, {brl(gravada.total)}. Nada entrou no estoque. <a className="underline" href={`/purchases/${gravada.id}/edit`}>Abrir a compra para receber</a></p>}
       {lida && (
         <>

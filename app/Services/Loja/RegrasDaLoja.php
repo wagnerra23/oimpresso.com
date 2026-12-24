@@ -12,7 +12,8 @@ use InvalidArgumentException;
  * Chaves por empresa das regras de loja (pedido do [W] em 2026-12-24: função nova nasce desligada).
  *
  * Guardadas em `business.common_settings.regras_da_loja`. Regra ausente = desligada: a empresa que não
- * ligou nada segue exatamente como antes. Liga e desliga com `php artisan loja:regras`.
+ * ligou nada segue exatamente como antes. Liga e desliga com `php artisan loja:regras` ou na tela Regras da loja; com
+ * trabalho aberto na função, não desliga (`OQueSeguraAChave`).
  * Tier 0: a empresa é sempre explícita.
  */
 final class RegrasDaLoja
@@ -118,7 +119,11 @@ final class RegrasDaLoja
         return is_array($config[self::GRUPO] ?? null) ? $config[self::GRUPO] : [];
     }
 
-    /** Liga (true ou um número; percentual guarda 2 casas), ou desliga (false, zero ou nulo). */
+    /**
+     * Liga (true ou um número; percentual guarda 2 casas), ou desliga (false, zero ou nulo).
+     *
+     * @throws LojaException desligar com trabalho aberto na função
+     */
     public function definir(int $businessId, string $regra, bool|int|float|null $valor): void
     {
         $this->conhecida($regra);
@@ -132,6 +137,9 @@ final class RegrasDaLoja
             $regras = is_array($config[self::GRUPO] ?? null) ? $config[self::GRUPO] : [];
             $antes = $regras[$regra] ?? null;
             if ($valor === null || $valor === false || (is_numeric($valor) && (float) $valor <= 0.0)) {
+                if (! empty($antes) && ($recusa = app(OQueSeguraAChave::class)->recusa($businessId, $regra, $regras)) !== null) {
+                    throw new LojaException($recusa);
+                }
                 unset($regras[$regra]);
             } else {
                 $regras[$regra] = $valor;

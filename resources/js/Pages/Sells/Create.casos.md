@@ -1175,6 +1175,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Regressão que defende:** cobrar duas vezes
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-V2PIX-03 · Pix de outro dia
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix pago e sem venda de três dias atrás · Quando abre a janela · Então ele é oferecido com a data; o de hoje, só com a hora
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** Pix pago que some da lista em 24 horas
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## UC-GRADL-01 · A faixa acompanha a quantidade
 - **Persona:** vendedora de atacado
 - **Aceite:** Dado 12 peças do modelo a 10% (chave `pedido_por_grade`) · Quando tira uma · Então volta ao preço cheio; o preço que ela digitou fica e não declara faixa; promoção e faixa não se somam

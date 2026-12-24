@@ -181,3 +181,67 @@ it('UC-VLOJ-413 · [T0] chave desligada vende como sempre; loja, peça e separa�
     $this->getJson("/loja/separacao/lojas/{$this->var}")->assertOk()->assertJson(['lojas' => []]);
     $this->get('/loja/separacao')->assertInertia(fn ($p) => $p->where('fila', []));
 });
+
+it('UC-VLOJ-532 · a última peça guardada para uma cliente não sai no caixa da loja que guarda, nem com venda sem estoque', function (bool $semEstoque) {
+    $pos = (array) json_decode((string) DB::table('business')->where('id', $this->biz)->value('pos_settings'), true);
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['allow_overselling' => $semEstoque ? 1 : 0] + $pos)]);
+    Lojas::entrar($this, $this->daB);
+    // CONTA À MÃO: B tem 3, guarda 2. Livre 1: a primeira venda leva 1 (B 2); a segunda é recusada; a dona da reserva leva 2 (B 0).
+    $id = $this->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 2, 'loja_sai' => $this->b, 'loja' => $this->b, 'prazo' => now()->toDateString(),
+        'contact_id' => $this->cliente, 'modo' => 'retirada'])->assertOk()->json('id');
+    expect(($this->vender)($this->b, 1))->not->toBeNull((string) json_encode(session('status')));
+    ($this->conferir)([0, 2, 2], 'a livre saiu');
+    $vendas = DB::table('transactions')->where('business_id', $this->biz)->count();
+    expect(($this->vender)($this->b, 1))->toBeNull()->and((string) session('status.msg'))->toContain('guardada')->toContain('livre: 0');
+    ($this->conferir)([0, 2, 2], 'a guardada não saiu');
+    expect(DB::table('transactions')->where('business_id', $this->biz)->count())->toBe($vendas);
+
+    // O rascunho que vira venda também não leva a peça.
+    $rascunho = ($this->vender)($this->b, 1, null, ['status' => 'draft', 'payment' => []]);
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $rascunho)->value('id');
+    $corpo = Lojas::venda($this->peca, 0, $this->b, $this->cliente);
+    $corpo['products'][0]['transaction_sell_lines_id'] = $linha;
+    $this->put("/pos/{$rascunho}", $corpo);
+    expect(session('status.success'))->toBe(0)->and((string) session('status.msg'))->toContain('guardada')
+        ->and(DB::table('transactions')->where('id', $rascunho)->value('status'))->toBe('draft');
+    ($this->conferir)([0, 2, 2], 'o rascunho não levou');
+
+    expect(($this->vender)($this->b, 2, null, ['origem' => "loja_separacao:{$id}"]))->not->toBeNull((string) json_encode(session('status')));
+    ($this->conferir)([0, 0, 2], 'a dona da reserva levou');
+})->with(['não vende sem estoque' => [false], 'vende sem estoque' => [true]]);
+
+it('UC-VLOJ-533 · sem peça guardada, ou com a chave desligada, o caixa vende como antes', function () {
+    $pos = (array) json_decode((string) DB::table('business')->where('id', $this->biz)->value('pos_settings'), true);
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['allow_overselling' => 1] + $pos)]);
+    Lojas::entrar($this, $this->daB);
+    expect(($this->vender)($this->b, 4))->not->toBeNull(); // vende sem estoque e nada guardado: passa de 3
+    expect(EstoqueFixture::currentStock($this->peca, 0, $this->b))->toBe(-1.0);
+    Lojas::entrar($this, $this->daC);
+    DB::table('stock_reservations')->insert(['business_id' => $this->biz, 'transaction_id' => 0, 'product_id' => $this->peca->productId, 'variation_id' => $this->var, 'location_id' => $this->c,
+        'qty_reserved' => 2, 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+    expect(($this->vender)($this->c, 1))->toBeNull();
+    app(RegrasDaLoja::class)->definir($this->biz, 'peca_de_outra_loja', false);
+    expect(($this->vender)($this->c, 1))->not->toBeNull()->and(EstoqueFixture::currentStock($this->peca, 0, $this->c))->toBe(1.0);
+});
+
+it('UC-VLOJ-538 · devolvida antes da entrega: ao tirar da fila, o saldo volta para a loja onde a peça ficou', function (string $caso, array $final) {
+    // CONTA À MÃO: A 0, B 3, C 2. Vendida em A saindo de B: A 0, B 2. A devolução entra na A (A 1), mas a peça nunca saiu da B.
+    $dona = Lojas::daLoja($this->usuarioComPermissoes(['sell.create', 'sell.view', 'direct_sell.view', 'direct_sell.access', 'access_sell_return', 'sell.payments'], $this->empresa), [$this->a, $this->b, $this->c]);
+    Lojas::entrar($this, $dona);
+    $venda = ($this->vender)($this->a, 1, $this->b);
+    $id = (int) ($this->separacao)($venda)->id;
+    ($this->mover)($id, 'cancelar')->assertStatus(422);
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->value('id');
+    $onde = ['na A' => $this->a, 'na C' => $this->c, 'na A e vendida' => $this->a][$caso];
+    $this->postJson("/vendas/devolucoes/venda/{$venda}/concluir", ['itens' => [['sell_line_id' => $linha, 'quantidade' => 1, 'motivo' => 'desistencia', 'destino_tipo' => 'estoque', 'destino_location_id' => $onde]],
+        'financeiro' => ['opcao' => 'vale']])->assertOk();
+    expect((float) DB::table('transaction_sell_lines')->where('id', $linha)->value('quantity_returned'))->toBe(1.0);
+    ($this->conferir)($caso === 'na C' ? [0, 2, 3] : [1, 2, 2], 'devolvida');
+    if ($caso === 'na A e vendida') {
+        expect(($this->vender)($this->a, 1))->not->toBeNull((string) json_encode(session('status')));
+    }
+    ($this->mover)($id, 'cancelar')->assertOk();
+    ($this->conferir)($final, 'tirada da fila');
+    $s = DB::table('loja_separacoes')->where('id', $id)->first();
+    expect($s->situacao)->toBe('cancelada')->and((string) $s->problema)->toBe($caso === 'na A e vendida' ? 'Devolvida, mas o saldo ficou na loja que vendeu: transfira a peça de volta' : '');
+})->with(['volta para a B' => ['na A', [0, 3, 2]], 'entrou direto em outra loja' => ['na C', [0, 2, 3]], 'a A já vendeu o saldo' => ['na A e vendida', [0, 2, 2]]]);

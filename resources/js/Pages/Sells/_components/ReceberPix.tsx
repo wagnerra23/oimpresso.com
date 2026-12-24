@@ -8,6 +8,8 @@ import { enviarJson } from '@/Lib/enviarJson';
 
 interface Sobra { id: number; valor: number; quando: string }
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// A lista não tem prazo: o Pix de outro dia mostra a data.
+const quandoFoi = (q: string) => `${q.slice(0, 10) === new Date().toLocaleDateString('sv-SE') ? '' : `em ${q.slice(8, 10)}/${q.slice(5, 7)} `}às ${q.slice(11, 16)}`;
 const lerJson = <T,>(url: string) => fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
 
 export default function ReceberPix({ valor, loja, cliente, podeLiberar, onConfirmado, onSemConfirmacao, onFechar }: {
@@ -59,7 +61,7 @@ export default function ReceberPix({ valor, loja, cliente, podeLiberar, onConfir
         <Stack gap={3} align="center">
           {!pix && (sobras ?? []).map((s) => (
             <Stack key={s.id} gap={2} align="stretch" className="w-full rounded-md border border-border p-3">
-              <p className="text-sm">Um Pix de {brl(s.valor)} foi confirmado às {s.quando.slice(11, 16)} e ficou sem venda. É deste cliente?</p>
+              <p className="text-sm">Um Pix de {brl(s.valor)} foi confirmado {quandoFoi(s.quando)} e ficou sem venda. É deste cliente?</p>
               <Button type="button" onClick={() => onConfirmado(s.id)}>Sim, usar este Pix</Button>
             </Stack>
           ))}

@@ -33,3 +33,10 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Teste:** `tests/js/loja-entrada-xml.test.tsx`
 - **Regressão que defende:** erro só depois de preencher tudo
 - **Status: ⬜** (contrato nasce neste PR)
+
+## UC-ENTXML-04 · Nota já lançada por outro caminho
+- **Persona:** compradora
+- **Aceite:** Dado uma nota que já virou compra pela foto ou digitada · Quando gera pelo XML · Então a tela diz em qual compra ela está, nada é gravado, e só segue se a pessoa confirmar que é outra nota
+- **Teste:** `tests/js/loja-entrada-xml.test.tsx`
+- **Regressão que defende:** a mesma mercadoria entrar duas vezes
+- **Status: ⬜** (contrato nasce neste PR)

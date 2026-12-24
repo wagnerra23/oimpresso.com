@@ -104,7 +104,7 @@ final class PainelDasRegras
         'fidelidade_por_nivel' => ['loja_niveis', [], 'Cadastre os níveis.', '/loja/fidelidade'],
     ];
 
-    public function __construct(private readonly RegrasDaLoja $regras) {}
+    public function __construct(private readonly RegrasDaLoja $regras, private readonly OQueSeguraAChave $segura) {}
 
     /** @return list<array{nome: string, regras: list<array<string, mixed>>}> */
     public function grupos(int $businessId): array
@@ -127,12 +127,12 @@ final class PainelDasRegras
         return $saida;
     }
 
-    /** Confere o número antes de gravar. Desligar é sempre permitido. */
+    /** Confere o número antes de gravar. Desligar só é recusado com trabalho aberto na função (UC-VLOJ-545). */
     public function definir(int $businessId, string $regra, bool $ligar, ?float $numero): void
     {
         $campo = self::numero($regra);
         if (! $ligar) {
-            $this->regras->definir($businessId, $regra, null);
+            $this->gravar($businessId, $regra, null);
 
             return;
         }
@@ -166,7 +166,16 @@ final class PainelDasRegras
         if ($this->regras->valor($businessId, $regra) !== ($p['depois'] ?? null)) {
             throw ValidationException::withMessages(['id' => 'Esta regra já mudou depois. Use o botão dela na lista.']);
         }
-        $this->regras->definir($businessId, $regra, $p['antes'] ?? null);
+        $this->gravar($businessId, $regra, $p['antes'] ?? null);
+    }
+
+    private function gravar(int $businessId, string $regra, bool|int|float|null $valor): void
+    {
+        try {
+            $this->regras->definir($businessId, $regra, $valor);
+        } catch (LojaException $e) {
+            throw ValidationException::withMessages(['regra' => $e->getMessage()]);
+        }
     }
 
     /** @return list<array<string, mixed>> a mudança mais nova primeiro */
@@ -207,7 +216,7 @@ final class PainelDasRegras
         ];
     }
 
-    /** O que falta para a regra fazer efeito. @return list<array{texto: string, url: ?string}> */
+    /** O que falta para a regra fazer efeito, e o que saber antes de desligar. @return list<array{texto: string, url: ?string, rotulo?: string}> */
     private function avisos(int $businessId, string $chave, array $gravadas): array
     {
         $avisos = [];
@@ -220,6 +229,9 @@ final class PainelDasRegras
             if (! DB::table($tabela)->where('business_id', $businessId)->where($onde)->exists()) {
                 $avisos[] = ['texto' => $texto, 'url' => $url];
             }
+        }
+        if (! empty($gravadas[$chave]) && ($aviso = $this->segura->aviso($businessId, $chave)) !== null) {
+            $avisos[] = ['texto' => $aviso, 'url' => null, 'rotulo' => 'Antes de desligar:'];
         }
 
         return $avisos;

@@ -11,7 +11,7 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 
 # Casos de Uso & Aceite — Regras da loja
 
-> A conta, a gravação e a separação entre empresas ficam em UC-VLOJ-450 a 454. Aqui, o que é da tela.
+> A conta, a gravação e a separação entre empresas ficam em UC-VLOJ-450 a 454, 545 e 546. Aqui, o que é da tela.
 
 ## UC-REGRAL-01 · Ligar e ver o que falta
 - **Persona:** dona da loja
@@ -39,4 +39,11 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Aceite:** Dado o superadmin · Quando abre · Então vê a lista de empresas e o aviso de em qual está mexendo; a dona da loja não vê a lista
 - **Teste:** `tests/js/loja-regras.test.tsx`
 - **Regressão que defende:** mexer na empresa errada
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-REGRAL-05 · Desligar com trabalho aberto
+- **Persona:** dona da loja
+- **Aceite:** Dado uma função com contagem, separação, reserva ou outro trabalho aberto · Quando desliga · Então lê na própria regra quantos faltam terminar, e ela segue ligada
+- **Teste:** `tests/js/loja-regras.test.tsx`
+- **Regressão que defende:** peça ou dinheiro preso atrás de uma tela que sumiu
 - **Status: ⬜** (contrato nasce neste PR)

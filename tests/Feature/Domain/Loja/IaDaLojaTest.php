@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // Cobre UC-VLOJ-455 a UC-VLOJ-459 (IA paga da loja: texto da peça, peça e compra pela foto, resposta sugerida, limite).
 
+use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Loja\Ia\NotaDaCompraAgent;
 use App\Services\Loja\Ia\PecaPelaFotoAgent;
 use App\Services\Loja\Ia\RespostaParaClienteAgent;
@@ -12,6 +13,7 @@ use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana;
 use Tests\Support\CaixaDaLoja;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\IaFalsa;
@@ -149,4 +151,38 @@ it('UC-VLOJ-459 · sugere a resposta com o que tem e o que acabou, sem mandar da
     RespostaParaClienteAgent::fake(fn () => throw new RuntimeException('fora'));
     $this->postJson('/loja/ia/resposta', $corpo)->assertStatus(422)->assertJsonPath('message', 'A IA não respondeu agora. Tente de novo daqui a pouco; nada foi gravado.');
     expect($this->limite->usos)->toHaveCount(1);
+});
+
+it('UC-VLOJ-544 · o gasto de cada função de IA fica na conta da empresa, e não some', function () {
+    ($this->ligar)('texto_da_peca_com_ia', 'peca_pela_foto', 'compra_pela_foto', 'resposta_sugerida');
+    // O limite de verdade: é ele quem guarda o gasto de cada chamada e soma para o teto em reais.
+    config(['copiloto.limite_ia.respostas_sem_pro' => 100, 'copiloto.limite_ia.gasto_maximo_brl' => null]);
+    app()->instance(LimiteDeIa::class, app(LimiteDeIaDaJana::class));
+    TextoDaPecaAgent::fake([['descricao' => 'Vestido.', 'legenda' => 'Chegou!']]);
+    PecaPelaFotoAgent::fake([['nome' => 'Vestido', 'categoria' => null, 'cores' => [], 'descricao' => 'x']]);
+    NotaDaCompraAgent::fake([['fornecedor' => null, 'numero' => null, 'total' => null, 'itens' => [['descricao' => 'Vestido']]]]);
+    RespostaParaClienteAgent::fake([['resposta' => 'Oi!']]);
+    $gasto = fn (?int $biz) => DB::table('ai_usage_log')->where('operation', LimiteDeIaDaJana::CHAMADA_INTERNA)->when($biz, fn ($q) => $q->where('business_id', $biz))->pluck('feature')->sort()->values()->all();
+    DB::table('ai_usage_log')->delete();
+
+    $this->postJson('/loja/ia/texto', ['product_id' => $this->peca->productId])->assertOk();
+    $this->post('/loja/ia/peca', ['foto' => ($this->foto)()], ['Accept' => 'application/json'])->assertOk();
+    $this->post('/loja/ia/compra', ['foto' => ($this->foto)()], ['Accept' => 'application/json'])->assertOk();
+    $this->postJson('/loja/ia/resposta', ['pergunta' => 'Tem M?', 'product_id' => $this->peca->productId])->assertOk();
+    $todas = ['agente.NotaDaCompraAgent', 'agente.PecaPelaFotoAgent', 'agente.RespostaParaClienteAgent', 'agente.TextoDaPecaAgent'];
+    expect($gasto($this->biz))->toBe($todas)->and($gasto(null))->toBe($todas);
+    // 4 usos e 4 gastos; o gasto não conta como uso.
+    expect(app(LimiteDeIa::class)->estado($this->biz)['respostas'])->toBe(4)->and($gasto($this->viz))->toBe([]);
+});
+
+it('UC-VLOJ-535 · foto sem número: o clique repetido grava uma compra só; outra foto grava outra', function () {
+    ($this->ligar)('compra_pela_foto');
+    $corpo = ['contact_id' => $this->fornecedor, 'location_id' => $this->loja, 'numero' => '', 'chave' => 'foto-'.uniqid(),
+        'itens' => [['variation_id' => $this->peca->variations[1]['variation_id'], 'quantidade' => 2, 'custo' => 40.5]]];
+    $id = $this->postJson('/loja/ia/compra/gravar', $corpo)->assertOk()->json('id');
+    expect($this->postJson('/loja/ia/compra/gravar', $corpo)->assertOk()->json('id'))->toBe($id);
+    $compras = fn () => DB::table('transactions')->where('business_id', $this->biz)->where('contact_id', $this->fornecedor)->where('type', 'purchase')->pluck('final_total')->map(fn ($v) => (float) $v)->all();
+    expect($compras())->toBe([81.0]);
+    expect($this->postJson('/loja/ia/compra/gravar', ['chave' => 'foto-'.uniqid()] + $corpo)->assertOk()->json('id'))->not->toBe($id);
+    expect($compras())->toBe([81.0, 81.0]);
 });

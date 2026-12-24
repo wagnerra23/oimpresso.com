@@ -41,6 +41,7 @@ final class ReservaDaVendaObserver
         }
         if ((string) $tx->getAttribute('status') === 'cancelled') {
             app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
         }
     }
 
@@ -49,6 +50,7 @@ final class ReservaDaVendaObserver
         if ($tx->type === 'sell') {
             $this->encerrar($tx);
             app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
         }
     }
 

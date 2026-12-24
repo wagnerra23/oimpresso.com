@@ -16,6 +16,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack, Text } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import type { Pack } from '@/Pages/Purchase/_components/packs';
+import NotaJaLancada from '../_shared/NotaJaLancada';
 import { corpo, estadoInicial, falta, type Conferencia, type EstadoDaLinha } from './_components/conferencia';
 import { LinhaDaNota } from './_components/LinhaDaNota';
 
@@ -113,16 +114,21 @@ function Conferir({ c, avisar, ...p }: EntradaXmlProps & { c: Conferencia; avisa
   const [chegou, setChegou] = useState(true);
   const [parcelas, setParcelas] = useState(p.usaParcelas && c.conta.parcelas.length > 0);
   const [ocupado, setOcupado] = useState(false);
+  const [repetida, setRepetida] = useState('');
   const de = (id: number) => estados[id] ?? estadoInicial(c.linhas.find((l) => l.item_id === id)!);
   const pendentes = c.linhas.filter((l) => falta(l, de(l.item_id)) !== null).length;
   const semFornecedor = !c.fornecedor.cadastrado && !p.pode.criarFornecedor;
   const trava = c.conta.erro ?? (semFornecedor ? 'O fornecedor não está no cadastro, e seu usuário não cadastra fornecedor.' : null)
     ?? (pendentes > 0 ? `${pendentes === 1 ? 'Falta conferir 1 linha' : `Faltam conferir ${pendentes} linhas`}.` : null) ?? (loja ? null : 'Escolha a loja que recebe.');
 
-  async function gerar() {
+  async function gerar(mesmoAssim = false) {
     setOcupado(true); avisar(null);
-    const r = await enviarJson<{ compra_id: number; ref: string }>(`/loja/entrada-xml/${c.id}/compra`, corpo(c.linhas, estados, { location_id: Number(loja), chegou, parcelas }));
+    const r = await enviarJson<{ compra_id: number; ref: string }>(`/loja/entrada-xml/${c.id}/compra`, {
+      ...corpo(c.linhas, estados, { location_id: Number(loja), chegou, parcelas }), ...(mesmoAssim ? { confirmar_repetida: true } : {}),
+    });
     setOcupado(false);
+    setRepetida(r.erros.repetida ?? '');
+    if (r.erros.repetida) return;
     if (!r.ok) { avisar({ ok: false, texto: primeiro(r.erros) }); window.scrollTo({ top: 0 }); return; }
     avisar({ ok: true, texto: `Nota ${c.numero} lançada na compra ${r.dados.ref}.`, compra: r.dados.compra_id });
     router.get('/loja/entrada-xml', {}, { preserveState: true });
@@ -164,6 +170,7 @@ function Conferir({ c, avisar, ...p }: EntradaXmlProps & { c: Conferencia; avisa
         <Button disabled={ocupado || trava !== null} onClick={() => { void gerar(); }}>{ocupado ? 'Gerando…' : 'Gerar compra'}</Button>
         {trava && <Text size="sm" tone="muted" role="status">{trava}</Text>}
       </Inline>
+      {repetida && <NotaJaLancada motivo={repetida} ocupado={ocupado} onConfirmar={() => { void gerar(true); }} />}
     </Stack>
   );
 }

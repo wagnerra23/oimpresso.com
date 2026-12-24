@@ -62,6 +62,17 @@ final class TurnoDoCaixa
     }
 
     /**
+     * Dinheiro sem venda que entrou ou saiu agora (o sinal da reserva, UC-VLOJ-542): vai para o turno aberto de quem recebeu
+     * ou devolveu. Devolve a linha do turno; nulo = sem turno aberto.
+     */
+    public function semVenda(int $businessId, int $userId, string $forma, float $valor, bool $entra): ?int
+    {
+        $turno = $this->aberto($businessId, $userId);
+
+        return $turno === null ? null : $this->lancar($turno, null, $forma, $entra ? 'credit' : 'debit', $entra ? 'sell' : 'refund', $valor);
+    }
+
+    /**
      * Pagamentos da venda, por forma, já sem o troco. Serve de "antes" para o `acertar`.
      *
      * @return array<string, float>
@@ -219,10 +230,13 @@ final class TurnoDoCaixa
             ->pluck('liquido', 'pay_method')->map(fn ($v) => round((float) $v, 2))->all();
     }
 
-    private function lancar(CashRegister $turno, int $transactionId, string $forma, string $sentido, string $tipo, float $valor): void
+    private function lancar(CashRegister $turno, ?int $transactionId, string $forma, string $sentido, string $tipo, float $valor): int
     {
-        $turno->cash_register_transactions()->save(new CashRegisterTransaction([
+        $linha = new CashRegisterTransaction([
             'amount' => $valor, 'pay_method' => $forma, 'type' => $sentido, 'transaction_type' => $tipo, 'transaction_id' => $transactionId,
-        ]));
+        ]);
+        $turno->cash_register_transactions()->save($linha);
+
+        return (int) $linha->getKey();
     }
 }

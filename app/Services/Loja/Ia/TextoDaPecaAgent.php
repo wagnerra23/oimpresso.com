@@ -15,6 +15,9 @@ class TextoDaPecaAgent implements Agent, HasStructuredOutput
 {
     use Promptable;
 
+    /** De quem é o gasto desta chamada (GuardaDoLimiteDeIa). */
+    public function __construct(public readonly int $businessId) {}
+
     public function instructions(): Stringable|string
     {
         return <<<'PROMPT'

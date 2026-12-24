@@ -44,7 +44,7 @@ export default function Pedidos(p: PedidosProps) {
       />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         {p.sinaisDeHoje.length > 0 && (
-          <p className="text-sm text-muted-foreground">Sinais de hoje: {p.sinaisDeHoje.map((s) => `${s.forma} ${brl(s.valor)}`).join(' · ')}. Esse dinheiro não aparece no fechamento do caixa: some à parte ao contar a gaveta.</p>
+          <p className="text-sm text-muted-foreground">Sinais de hoje sem turno de caixa aberto: {p.sinaisDeHoje.map((s) => `${s.forma} ${brl(s.valor)}`).join(' · ')}. Esse dinheiro não aparece no fechamento do caixa: some à parte ao contar a gaveta.</p>
         )}
         <Inline gap={2} wrap justify="between">
           <Inline asChild gap={2} wrap>

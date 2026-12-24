@@ -6,6 +6,7 @@ use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\CaixaDaLoja;
 use Tests\Support\CenarioDeLojas as Lojas;
 use Tests\Support\EstoqueFixture;
 
@@ -103,7 +104,7 @@ it('UC-VLOJ-443 · [T0] compra de balcão, loja alheia, outra empresa e chave de
     ($this->mover)($id, 'cancelar')->assertNotFound();
     $this->get('/loja/devolucao-pelo-correio')->assertInertia(fn ($p) => $p->where('lista', []));
     Lojas::entrar($this, $this->pessoa);
-    app(RegrasDaLoja::class)->definir($this->biz, 'devolucao_pelo_correio', false);
+    CaixaDaLoja::desligar($this->biz, 'devolucao_pelo_correio');
     $this->get('/loja/devolucao-pelo-correio')->assertNotFound();
     expect(($this->saldos)())->toBe([7.0, 5.0]);
 });

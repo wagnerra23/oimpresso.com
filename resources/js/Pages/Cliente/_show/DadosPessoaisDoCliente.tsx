@@ -20,6 +20,7 @@ interface Dados {
   respondido_por: string | null;
   apagado_em: string | null;
   impedimentos: string[];
+  avisos?: string[];
   formas: Record<string, string>;
   resumo?: Record<string, number>;
 }
@@ -84,11 +85,15 @@ export default function DadosPessoaisDoCliente({ contactId }: { contactId: numbe
 
   const recado = aviso && <p role={aviso.erro ? 'alert' : 'status'} className={aviso.erro ? 'text-sm text-destructive' : 'text-sm text-foreground'}>{aviso.texto}</p>;
 
+  // O que o pedido não alcança (UC-VLOJ-531): antes, para dar tempo de completar o cadastro; depois, para ficar escrito.
+  const avisos = (dados.avisos ?? []).map((a) => <p key={a} className="text-sm text-warning-fg">{a}</p>);
+
   if (dados.apagado_em) {
     return (
       <Stack gap={2} className="border-b border-border p-4" data-testid="dados-pessoais">
         <h3 className="text-sm font-semibold text-foreground">Dados pessoais</h3>
         <p className="text-sm text-muted-foreground">Apagados a pedido em {dia(dados.apagado_em)}. As vendas continuam guardadas, sem o nome.</p>
+        {avisos}
         {recado}
       </Stack>
     );
@@ -133,6 +138,7 @@ export default function DadosPessoaisDoCliente({ contactId }: { contactId: numbe
       ) : (
         <Stack gap={2} className="rounded-md border border-border p-3">
           <p className="text-sm text-foreground">Somem nome, documento, telefone, e-mail, endereços, tamanhos, anotações, documentos, pessoas autorizadas e o texto das conversas. Ficam as vendas e os pagamentos, sem o nome. Nota fiscal já emitida não muda. Não dá para desfazer.</p>
+          {avisos}
           <Label htmlFor="dados-palavra">Escreva APAGAR para confirmar</Label>
           <Input id="dados-palavra" autoComplete="off" value={palavra} onChange={(e) => setPalavra(e.target.value.toUpperCase())} />
           <Inline gap={2}>

@@ -193,4 +193,16 @@ final class CaixaDaLoja
     {
         return DB::table('transaction_sell_lines')->where('transaction_id', $venda)->where('variation_id', $variacao)->first();
     }
+
+    /**
+     * Desliga a chave direto no cadastro, mesmo com trabalho aberto (`definir` recusa, UC-VLOJ-545): os testes de "desligada,
+     * a rota não existe" valem também para quem nunca passou pela tela.
+     */
+    public static function desligar(int $biz, string $regra): void
+    {
+        $empresa = \App\Business::query()->findOrFail($biz);
+        $config = (array) $empresa->common_settings;
+        unset($config[\App\Services\Loja\RegrasDaLoja::GRUPO][$regra]);
+        $empresa->forceFill(['common_settings' => $config])->save();
+    }
 }

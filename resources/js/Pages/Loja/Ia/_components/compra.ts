@@ -19,7 +19,8 @@ export function problemaDaCompra(contactId: number | null, lojaId: number | null
   return null;
 }
 
-export const corpoDaCompra = (contactId: number, lojaId: number, numero: string, itens: ItemLido[]) => ({
-  contact_id: contactId, location_id: lojaId, numero,
+/** `chave` é a da foto lida: clicar duas vezes grava uma compra só. `mesmoAssim` = a pessoa viu que o número já existe. */
+export const corpoDaCompra = (contactId: number, lojaId: number, numero: string, itens: ItemLido[], chave = '', mesmoAssim = false) => ({
+  contact_id: contactId, location_id: lojaId, numero, ...(chave ? { chave } : {}), ...(mesmoAssim ? { confirmar_repetida: true } : {}),
   itens: itens.map((i) => ({ variation_id: i.peca?.variation_id, quantidade: i.quantidade, custo: i.custo })),
 });

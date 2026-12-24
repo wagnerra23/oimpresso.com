@@ -43,4 +43,12 @@ describe('Receber Pix no caixa', () => {
     fireEvent.click(screen.getByText(/concluir sem esperar/));
     expect(props.onSemConfirmacao).toHaveBeenCalled();
   });
+  it('UC-V2PIX-03 · o Pix de outro dia aparece com a data; o de hoje, só com a hora', async () => {
+    vi.setSystemTime(new Date(2026, 11, 24, 15, 0));
+    sobras = [{ id: 4, valor: 80, quando: '2026-12-21 14:02:00' }, { id: 6, valor: 80, quando: '2026-12-24 09:30:00' }];
+    render(<ReceberPix {...props} />);
+    await andar(10);
+    expect(screen.getByText(/foi confirmado em 21\/12 às 14:02 e ficou sem venda/)).toBeTruthy();
+    expect(screen.getByText(/foi confirmado às 09:30 e ficou sem venda/)).toBeTruthy();
+  });
 });

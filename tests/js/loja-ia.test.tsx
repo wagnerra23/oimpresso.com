@@ -84,4 +84,27 @@ describe('Ajuda da IA', () => {
     expect(definir).toHaveBeenCalledWith('product_description', 'Vestido.');
     expect(screen.getByText(/Cores que ela viu: Azul/)).toBeTruthy();
   });
+
+  it('UC-IAL-06 · nota já lançada só grava se a pessoa confirmar, com a mesma chave de envio nos dois pedidos', async () => {
+    const pedidos: { url: string; corpo: Record<string, unknown> | null }[] = [];
+    vi.stubGlobal('fetch', vi.fn((url: string, o?: RequestInit) => {
+      const corpo = typeof o?.body === 'string' ? (JSON.parse(o.body) as Record<string, unknown>) : null;
+      pedidos.push({ url, corpo });
+      const r = url !== '/loja/ia/compra/gravar' ? { status: 200, json: { fornecedor: 'Confecção Fictícia', contact_id: 9, numero: 'NF-7', total: 81, itens: [item()] } }
+        : corpo?.confirmar_repetida ? { status: 200, json: { id: 3, numero: 'C-3', total: 81 } } : { status: 422, json: { errors: { repetida: ['A nota NF-7 já está na compra C-1.'] } } };
+      return Promise.resolve({ ok: r.status === 200, status: r.status, json: () => Promise.resolve(r.json) });
+    }));
+    render(<Ia {...PROPS} abas={['compra']} />);
+    fireEvent.change(screen.getByLabelText('Foto da nota ou do pedido do fornecedor'), { target: { files: [new File(['x'], 'nota.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ler a foto' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^(Criar|Gravar|Lançar).*compra/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('A nota NF-7 já está na compra C-1. Nada foi gravado.');
+    fireEvent.click(screen.getByRole('button', { name: 'É outra nota: lançar mesmo assim' }));
+    await waitFor(() => expect(pedidos).toHaveLength(3));
+    const [primeiro, segundo] = pedidos.slice(1).map((p) => p.corpo!);
+    expect(primeiro!.confirmar_repetida).toBeUndefined();
+    expect(segundo).toEqual({ ...primeiro, confirmar_repetida: true });
+    expect(String(primeiro!.chave).length).toBeGreaterThan(10);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
 });

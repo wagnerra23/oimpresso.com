@@ -317,7 +317,7 @@ class SellPosController extends Controller
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
-            'vendaSemInternet'     => VendaOffline::habilitado((int) $business_id),
+            'vendaSemInternet'     => VendaOffline::pelaLoja((int) $business_id),
             'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
             // Venda em parcelas com carnê (null com a chave `crediario` desligada).
             'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
@@ -641,7 +641,9 @@ class SellPosController extends Controller
                 $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $daLoja['paraAlcada'] ?? $input);
                 // UC-VLOJ-370: não recusa, mas o que passou do limite fica escrito na venda para a gerente ver.
                 if ($offlineUuid && $recusa !== null) {
-                    $input['staff_note'] = trim(($input['staff_note'] ?? '')."\nVendida sem internet. ".$recusa);
+                    if (VendaOffline::pelaLoja((int) $business_id)) {
+                        $input['staff_note'] = trim(($input['staff_note'] ?? '')."\nVendida sem internet. ".$recusa);
+                    }
                     $recusa = null;
                 }
                 // UC-VLOJ-235: recusada só pelo limite de desconto, a gerente pode liberar esta venda no próprio aviso.
@@ -655,9 +657,12 @@ class SellPosController extends Controller
                     return $is_direct_sale ? back()->withErrors($avisos)->with('status', $output) : $output;
                 }
 
-                // UC-VLOJ-372: Pix do caixa só conclui com a confirmação do banco. A venda sem internet já aconteceu.
+                // UC-VLOJ-372: Pix do caixa só conclui com a confirmação do banco.
                 $pixNoCaixa = app(\App\Services\Loja\PixNoCaixa::class);
                 $emNumero = fn ($v) => (float) $this->transactionUtil->num_uf($v ?? 0);
+                if ($offlineUuid && ($semBanco = $pixNoCaixa->recusaSemInternet((int) $business_id, $input, $emNumero)) !== null) {
+                    return response()->json(VendaOffline::resposta(false, null, $semBanco), 422); // UC-VLOJ-540
+                }
                 $recusaDoPix = $offlineUuid ? null : $pixNoCaixa->recusa(auth()->user(), (int) $business_id, $input, $emNumero);
                 if ($recusaDoPix !== null) {
                     $output = ['success' => 0, 'msg' => $recusaDoPix];
@@ -905,6 +910,8 @@ class SellPosController extends Controller
                         $request->input('saida_modo'), fn ($v) => (float) $this->productUtil->num_uf($v ?? 0), (int) $user_id);
                     //update product stock
                     $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
+                    $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
+                    $guardadas = $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id); // UC-VLOJ-532
                     foreach ($input['products'] as $product) {
                         $decrease_qty = $this->productUtil
                             ->num_uf($product['quantity']);
@@ -930,6 +937,8 @@ class SellPosController extends Controller
                                 );
                         }
                     }
+
+                    $separacao->conferirGuardadas($guardadas);
 
                     //Add payments to Cash Register
                     if (!$is_direct_sale && !$transaction->is_suspend && !empty($input['payment']) && !$is_credit_sale) {
@@ -1844,6 +1853,23 @@ class SellPosController extends Controller
                     }
                 }
 
+                // UC-VLOJ-539: rascunho que vira venda com Pix passa pela mesma conferência da venda nova.
+                $pixNoCaixa = app(\App\Services\Loja\PixNoCaixa::class);
+                $viraVenda = $transaction_before->type == 'sell' && $status_before != 'final' && $input['status'] == 'final';
+                if ($viraVenda) {
+                    $emNumero = fn ($v) => (float) $this->transactionUtil->num_uf($v ?? 0);
+                    $recusaDoPix = $pixNoCaixa->recusa(auth()->user(), $empresaDaVenda, $input, $emNumero, (int) $id);
+                    if ($recusaDoPix !== null) {
+                        $output = ['success' => 0, 'msg' => $recusaDoPix];
+
+                        return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
+                    }
+                    $avisoDoPix = $pixNoCaixa->aviso(auth()->user(), $empresaDaVenda, $input, $emNumero);
+                    if ($avisoDoPix !== null) {
+                        $input['staff_note'] = trim(($input['staff_note'] ?? '')."\n".$avisoDoPix);
+                    }
+                }
+
                 //Check if there is a open register, if no then redirect to Create Register screen.
                 if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
                     return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
@@ -1972,6 +1998,9 @@ class SellPosController extends Controller
                 DB::beginTransaction();
 
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
+                if ($viraVenda) {
+                    $pixNoCaixa->usar($transaction, $input);
+                }
 
                 //update service staff timer
                 if (!$is_direct_sale && $transaction->status == 'final') {
@@ -2016,6 +2045,11 @@ class SellPosController extends Controller
                         }
                     }
                 }
+
+                // UC-VLOJ-532: lido antes de as linhas mexerem no saldo.
+                $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
+                $guardadas = $transaction->type == 'sell' && $transaction->status == 'final'
+                    ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id) : [];
 
                 //Update Sell lines
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
@@ -2094,6 +2128,7 @@ class SellPosController extends Controller
                     //Update product stock
                     $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
                     $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
+                    $separacao->conferirGuardadas($guardadas);
 
                     //Allocate the quantity from purchase and add mapping of
                     //purchase & sell lines in
@@ -2191,7 +2226,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }

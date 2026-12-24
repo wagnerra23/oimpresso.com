@@ -84,11 +84,11 @@ final class PixNoCaixa
         }
     }
 
-    /** Pix que o banco confirmou nas últimas 24 h e nenhuma venda usou (a tela fechou, a venda foi recusada). @return list<array{id:int, valor:float, quando:string}> */
+    /** Pix que o banco confirmou e nenhuma venda usa (a tela fechou, a venda foi recusada ou desfeita). Sem prazo: o dinheiro está na conta (UC-VLOJ-541). @return list<array{id:int, valor:float, quando:string}> */
     public function sobras(int $biz, int $loja): array
     {
         return DB::table('loja_pix_no_caixa as p')->join('cobrancas as c', 'c.id', '=', 'p.cobranca_id')->where('p.business_id', $biz)->where('c.business_id', $biz)->where('p.location_id', $loja)
-            ->whereNull('p.transaction_id')->where('c.status', 'paga')->where('p.created_at', '>=', now()->subDay())->orderByDesc('p.id')->limit(20)->get(['p.id', 'p.valor_centavos', 'c.valor_pago_centavos', 'c.paga_em'])
+            ->whereNull('p.transaction_id')->where('c.status', 'paga')->orderByDesc('p.id')->limit(200)->get(['p.id', 'p.valor_centavos', 'c.valor_pago_centavos', 'c.paga_em'])
             ->map(fn (object $p) => ['id' => (int) $p->id, 'valor' => (int) ($p->valor_pago_centavos ?? $p->valor_centavos) / 100, 'quando' => (string) $p->paga_em])->all();
     }
 
@@ -97,15 +97,16 @@ final class PixNoCaixa
      *
      * @param  array<string, mixed>  $input
      * @param  callable(mixed): float  $numero
+     * @param  int|null  $rascunho  o rascunho que está virando venda: o Pix que já é dele vale
      */
-    public function recusa(User $user, int $biz, array $input, callable $numero): ?string
+    public function recusa(User $user, int $biz, array $input, callable $numero, ?int $rascunho = null): ?string
     {
         $pix = $this->pixDaVenda($input, $numero);
         if ($pix <= 0 || ! $this->ligado($biz)) {
             return null;
         }
         if (! empty($input['pix_confirmado'])) {
-            $p = $this->usavel($biz, (int) $input['pix_confirmado']);
+            $p = $this->usavel($biz, (int) $input['pix_confirmado'], $rascunho);
             if ($p === null) {
                 return 'Este Pix ainda não foi confirmado pelo banco, ou já foi usado em outra venda.';
             }
@@ -117,7 +118,30 @@ final class PixNoCaixa
             return $user->can('sell.delete') ? null : 'Só a gerente conclui a venda sem o banco confirmar o Pix.';
         }
 
+        if ($rascunho !== null) {
+            return $this->pixDoRascunho($biz, $rascunho) >= $pix ? null
+                : 'Falta o banco confirmar o Pix. Receba por Pix em Nova venda, ou tire o Pix deste rascunho para concluir.';
+        }
+
         return 'Falta o banco confirmar o Pix. Use o botão de receber por Pix no caixa.';
+    }
+
+    /** A venda guardada sem internet não tem como ter a confirmação do banco (UC-VLOJ-540). @param array<string, mixed> $input */
+    public function recusaSemInternet(int $biz, array $input, callable $numero): ?string
+    {
+        return $this->pixDaVenda($input, $numero) > 0 && $this->ligado($biz)
+            ? 'Venda sem internet não entra com Pix: o banco não confirmou. Lance em Nova venda, com internet.' : null;
+    }
+
+    /** O pagamento em Pix saiu da venda, ou a venda foi desfeita: o Pix volta para a lista dos sem venda (UC-VLOJ-541). */
+    public static function soltar(int $biz, int $vendaId, bool $desfeita = false): void
+    {
+        if (! Schema::hasTable('loja_pix_no_caixa')) {
+            return;
+        }
+        if ($desfeita || ! DB::table('transaction_payments')->where('business_id', $biz)->where('transaction_id', $vendaId)->where('method', self::PIX)->where('is_return', 0)->exists()) {
+            DB::table('loja_pix_no_caixa')->where('business_id', $biz)->where('transaction_id', $vendaId)->update(['transaction_id' => null, 'updated_at' => now()]);
+        }
     }
 
     /** Dentro da transação da venda: marca o Pix como usado. Outro caixa usou antes = a venda inteira volta. @param array<string, mixed> $input */
@@ -125,11 +149,12 @@ final class PixNoCaixa
     {
         $biz = (int) $venda->business_id;
         if (! empty($input['pix_confirmado']) && $this->ligado($biz)) {
-            $n = DB::table('loja_pix_no_caixa')->where('business_id', $biz)->where('id', (int) $input['pix_confirmado'])->whereNull('transaction_id')
-                ->update(['transaction_id' => $venda->id, 'updated_at' => now()]);
-            if ($n !== 1) {
+            $p = DB::table('loja_pix_no_caixa')->where('business_id', $biz)->where('id', (int) $input['pix_confirmado'])
+                ->where(fn ($q) => $q->whereNull('transaction_id')->orWhere('transaction_id', $venda->id));
+            if ((clone $p)->lockForUpdate()->doesntExist()) {
                 throw new LojaException('Este Pix já foi usado em outra venda.');
             }
+            $p->update(['transaction_id' => $venda->id, 'updated_at' => now()]);
         }
     }
 
@@ -156,9 +181,15 @@ final class PixNoCaixa
         return (int) round($soma * 100);
     }
 
-    private function usavel(int $biz, int $id): ?object
+    private function pixDoRascunho(int $biz, int $rascunho): int
     {
-        return $this->consulta($biz, $id)->whereNull('p.transaction_id')->where('c.status', 'paga')->first(['p.valor_centavos', 'c.valor_pago_centavos']);
+        return (int) DB::table('loja_pix_no_caixa as p')->join('cobrancas as c', fn ($j) => $j->on('c.id', '=', 'p.cobranca_id')->where('c.business_id', $biz))
+            ->where('p.business_id', $biz)->where('p.transaction_id', $rascunho)->where('c.status', 'paga')->sum(DB::raw('COALESCE(c.valor_pago_centavos, p.valor_centavos)'));
+    }
+
+    private function usavel(int $biz, int $id, ?int $rascunho): ?object
+    {
+        return $this->consulta($biz, $id)->where(fn ($q) => $q->whereNull('p.transaction_id')->when($rascunho, fn ($w) => $w->orWhere('p.transaction_id', $rascunho)))->where('c.status', 'paga')->first(['p.valor_centavos', 'c.valor_pago_centavos']);
     }
 
     private function linha(int $biz, int $id): object

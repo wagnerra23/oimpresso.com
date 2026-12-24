@@ -199,3 +199,28 @@ it('UC-VLOJ-439 · [T0] conta, produto e anúncio de outra empresa não entram; 
     Lojas::entrar($this, $this->dona);
     $this->get('/loja/canais')->assertNotFound();
 });
+
+it('UC-VLOJ-547 · peça simples que nunca passou pelo local do canal também soma todas as lojas', function () {
+    // CONTA À MÃO: canal sem linha de saldo; a outra loja tem 4. Guardar 1: 4 − 1 = 3. Desligada, 0 como antes.
+    $peca = EstoqueFixture::singleProduct($this->biz);
+    Lojas::abastecer($peca, 0, $this->loja, 4);
+    DB::table('products')->where('id', $peca->productId)->update(['woocommerce_product_id' => 910, 'woocommerce_disable_sync' => 0]);
+    $pos = (array) json_decode((string) DB::table('business')->where('id', $this->biz)->value('pos_settings'), true);
+    DB::table('business')->where('id', $this->biz)->update(['quantity_precision' => 2, 'pos_settings' => json_encode(['allow_overselling' => 1] + $pos),
+        'woocommerce_api_settings' => json_encode(['location_id' => $this->canal, 'woocommerce_app_url' => 'https://loja.example'])]);
+    expect(DB::table('variation_location_details')->where('product_id', $peca->productId)->where('location_id', $this->canal)->exists())->toBeFalse()
+        ->and(EnviarEstoqueWooJob::quantidadeParaWoo($this->biz, $peca->productId))->toBe('0.00');
+    ($this->ligar)('estoque_de_seguranca');
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->biz, $peca->productId))->toBe('0.00'); // só o local do canal
+    ($this->guardar)('woocommerce', 1, true)->assertOk();
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->biz, $peca->productId))->toBe('3.00');
+});
+
+it('UC-VLOJ-548 · com o saldo no Mercado Livre desligado, o pedido de anúncio com tamanhos é recusado como antes', function () {
+    $anuncio = ($this->ml)();
+    $pedido = ['order_items' => [['item' => ['id' => 'MLB1234567890', 'seller_sku' => ($this->sku)($this->m)], 'quantity' => 1, 'unit_price' => 20]]];
+    $ler = fn () => app(PedidoParaVenda::class)->linhas($this->biz, (int) $anuncio->marketplace_id, $pedido);
+    expect($ler()['linhas'][0]['variation_id'])->toBe($this->m);
+    ($this->ligar)('saldo_no_mercado_livre', false);
+    expect($ler())->toBe('anúncio MLB1234567890 está ligado a um produto com mais de uma variação: escolha a variação no anúncio');
+});

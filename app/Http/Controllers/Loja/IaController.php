@@ -101,6 +101,8 @@ class IaController extends Controller
             'contact_id' => ['required', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')],
             'location_id' => ['required', Rule::in($this->minhasLojas($biz))],
             'numero' => ['nullable', 'string', 'max:60'],
+            'chave' => ['nullable', 'string', 'max:64'],
+            'confirmar_repetida' => ['nullable', 'boolean'],
             'itens' => ['required', 'array', 'min:1', 'max:200'],
             'itens.*.variation_id' => ['required', 'integer'],
             'itens.*.quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
@@ -109,7 +111,8 @@ class IaController extends Controller
             'itens.*.quantidade.*' => 'Há linha sem quantidade.', 'itens.*.custo.*' => 'Há linha sem custo.']);
 
         return $this->responder(function () use ($request, $biz, $d) {
-            $c = $this->funcoes->gravarCompra($biz, (int) $request->user()->id, (int) $d['contact_id'], (int) $d['location_id'], $d['numero'] ?? null, array_values($d['itens']));
+            $c = $this->funcoes->gravarCompra($biz, (int) $request->user()->id, (int) $d['contact_id'], (int) $d['location_id'], $d['numero'] ?? null, array_values($d['itens']),
+                $d['chave'] ?? null, (bool) ($d['confirmar_repetida'] ?? false));
 
             return ['id' => (int) $c->id, 'numero' => (string) $c->ref_no, 'total' => (float) $c->final_total];
         });

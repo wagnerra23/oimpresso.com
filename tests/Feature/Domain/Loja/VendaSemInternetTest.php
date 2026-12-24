@@ -85,3 +85,22 @@ it('UC-VLOJ-371 · [T0] a chave de uma empresa não liga a outra nem acha a vend
     $this->getJson('/loja/venda-sem-internet')->assertNotFound();
     expect(App\Services\Sells\VendaOffline::jaRecebida($this->vizinha, $uuid))->toBeNull()->and(App\Services\Sells\VendaOffline::jaRecebida($this->biz, $uuid))->toBeInt();
 });
+
+it('UC-VLOJ-549 · empresa que só tem a venda sem internet do servidor segue como antes: sem tela nova e sem anotação', function () {
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $this->regras->definir($this->biz, 'desconto_do_item_no_limite', true);
+    config(['sells.offline.enabled' => true, 'sells.offline.business_ids' => []]);
+    DB::table('users')->where('id', $this->vendedora->id)->update(['max_sales_discount_percent' => 10]);
+    CaixaDaLoja::entrar($this, $this->vendedora->fresh());
+    $tela = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1']);
+    expect($tela->get('/sells/create')->json('props.vendaSemInternet'))->toBeFalse();
+    $this->flushHeaders();
+
+    // A venda da fila entra como sempre entrou, com o desconto que foi dado, e sem nada escrito nela.
+    $id = (int) $this->postJson('/pos', ($this->corpo)(1, 40, ['offline_uuid' => (string) Str::uuid(), 'offline_vendida_em' => now()->toIso8601String()]))->assertOk()->json('transaction_id');
+    expect($id)->toBeGreaterThan(0)->and((string) DB::table('transactions')->where('id', $id)->value('staff_note'))->toBe('');
+    // A chave do envio com internet é da tela nova: não fica anotada.
+    $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => (string) Str::uuid()]))->assertRedirect();
+    expect(($this->vendas)())->toBe(2)->and(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(1);
+});

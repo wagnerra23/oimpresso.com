@@ -278,14 +278,18 @@ class PedidosDaLojaController extends ConsignacaoController
                 array_map(fn (array $i) => $qtd($i['quantidade']).' x '.$i['nome'], $itens), $linha['total'], $linha['sinal'], $p->devolver_ate, $p->entrega === 'entrega')];
     }
 
-    /** Sinal de hoje por forma: não é venda, então não aparece no fechamento do caixa. @return list<array{forma: string, valor: float}> */
+    /** Sinal de hoje, por forma, recebido por quem não tinha turno aberto: esse não aparece no fechamento do caixa. @return list<array{forma: string, valor: float}> */
     private function sinaisDeHoje(int $biz): array
     {
         $formas = array_flip(PedidosDaLoja::FORMAS_DO_SINAL);
 
+        $noTurno = DB::table('loja_pedidos as p')->join('cash_register_transactions as m', fn ($j) => $j->on('m.id', '=', 'p.sinal_turno_id')->orOn('m.id', '=', 'p.sinal_volta_turno_id'))
+            ->where('p.business_id', $biz)->where('m.created_at', '>=', Carbon::today())->groupBy('m.pay_method')->selectRaw("m.pay_method, SUM(IF(m.type = 'credit', m.amount, -1 * m.amount)) as valor")->pluck('valor', 'pay_method');
+
         return DB::table('transaction_payments')->where('business_id', $biz)->whereNull('transaction_id')->where('paid_on', '>=', Carbon::today())
             ->where(fn (Builder $w) => $w->where('note', 'like', 'Sinal da reserva RS-%')->orWhere('note', 'like', 'Devolução do sinal da reserva RS-%'))
             ->groupBy('method')->selectRaw('method, SUM(IF(is_return = 1, -1 * amount, amount)) as valor')->get()
-            ->map(fn (object $r) => ['forma' => PedidosDaLoja::FORMAS[$formas[$r->method] ?? ''] ?? (string) $r->method, 'valor' => round((float) $r->valor, 2)])->values()->all();
+            ->map(fn (object $r) => ['forma' => PedidosDaLoja::FORMAS[$formas[$r->method] ?? ''] ?? (string) $r->method, 'valor' => round((float) $r->valor - (float) ($noTurno[$r->method] ?? 0), 2)])
+            ->filter(fn (array $s) => abs($s['valor']) > 0.004)->values()->all();
     }
 }

@@ -185,3 +185,41 @@ it('UC-VLOJ-306 · só com a chave, a permissão e na loja da pessoa; peça, not
     $this->get('/loja/entrada-xml')->assertNotFound();
     ($this->enviar)('<x/>')->assertNotFound();
 });
+
+it('UC-VLOJ-534 · a mesma nota pelo XML e pela foto, em qualquer ordem, só entra de novo se a pessoa confirmar', function () {
+    Colecao::ligar($this->biz, ['entrada_xml', 'compra_pela_foto']);
+    // CONTA À MÃO: 4 cintos a 25,00 = 100,00. O XML põe 4 no estoque; confirmar a segunda nota põe mais 4.
+    $cinto = $this->cinto->variationId();
+    $fornecedor = Lojas::contato($this->biz, (int) $this->compradora->id, 'supplier');
+    DB::table('contacts')->where('id', $fornecedor)->update(['tax_number' => Nota::CNPJ_FORNECEDOR]);
+    $foto = fn (?string $numero, array $mais = [], ?int $de = null) => $this->postJson('/loja/ia/compra/gravar', $mais + ['contact_id' => $de ?? $fornecedor, 'location_id' => $this->loja, 'numero' => $numero,
+        'itens' => [['variation_id' => $cinto, 'quantidade' => 4, 'custo' => 25]]]);
+    $compras = fn () => DB::table('transactions')->where('business_id', $this->biz)->where('type', 'purchase')->where('contact_id', $fornecedor)->count();
+    $xml = fn (int $n) => (int) ($this->enviar)(Nota::xml($n, [['CT-9', $this->ean, 'CINTO COURO', 4, 100.0]]))->assertOk()->json('id');
+    $linha = [($this->existe)($cinto, 4)];
+
+    // XML primeiro, foto depois.
+    ($this->gerar)($xml(511), $linha)->assertOk();
+    foreach (['511', 'NF 000.511', '511-1'] as $escrito) {
+        $foto($escrito)->assertStatus(422)->assertJsonValidationErrors('repetida');
+    }
+    expect($compras())->toBe(1);
+    $foto('5110')->assertOk(); // outra nota
+    $outro = Lojas::contato($this->biz, (int) $this->compradora->id, 'supplier');
+    $foto('511', [], $outro)->assertOk(); // mesmo número, outro fornecedor
+    $foto('511', ['confirmar_repetida' => true])->assertOk();
+    expect($compras())->toBe(3)->and(($this->saldo)($cinto))->toBe(4.0); // a da foto nasce pendente
+
+    // Foto (ou digitada) primeiro, XML depois.
+    $foto('NF-512')->assertOk();
+    $nota = $xml(512);
+    ($this->gerar)($nota, $linha)->assertStatus(422)->assertJsonValidationErrors('repetida')->assertJsonPath('message', 'A compra NF-512 deste fornecedor já foi lançada.');
+    expect(($this->saldo)($cinto))->toBe(4.0)->and(DB::table('nfe_dfe_recebidos')->where('id', $nota)->value('transaction_id'))->toBeNull();
+    ($this->gerar)($nota, $linha, ['confirmar_repetida' => true])->assertOk();
+    expect(($this->saldo)($cinto))->toBe(8.0)->and($compras())->toBe(5);
+    // [T0] a compra da vizinha com o mesmo número não conta.
+    $dela = Lojas::contato((int) $this->vizinha->id, EstoqueFixture::userId((int) $this->vizinha->id), 'supplier');
+    DB::table('transactions')->insert(['business_id' => $this->vizinha->id, 'type' => 'purchase', 'status' => 'received', 'contact_id' => $dela, 'ref_no' => '513', 'transaction_date' => now(),
+        'created_by' => EstoqueFixture::userId((int) $this->vizinha->id), 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $foto('513')->assertOk();
+});

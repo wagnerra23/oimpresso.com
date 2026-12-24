@@ -11,7 +11,7 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 
 # Casos de Uso & Aceite — Ajuda da IA
 
-> A conta, a gravação e a separação entre empresas ficam em UC-VLOJ-455 a 459. Aqui, o que é da tela.
+> A conta, a gravação e a separação entre empresas ficam em UC-VLOJ-455 a 459, 534 e 535. Aqui, o que é da tela.
 
 ## UC-IAL-01 · O limite acabou
 - **Persona:** gerente
@@ -46,4 +46,11 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Aceite:** Dado o nome já digitado no cadastro · Quando pede pela foto · Então o nome fica e só o vazio é preenchido
 - **Teste:** `tests/js/loja-ia.test.tsx`
 - **Regressão que defende:** IA apagando o que a pessoa digitou
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-IAL-06 · Nota que já foi lançada
+- **Persona:** compradora
+- **Aceite:** Dado a foto de uma nota que já virou compra (pelo XML, por foto ou digitada) · Quando grava · Então a tela diz em qual compra ela está e só grava se a pessoa confirmar que é outra nota
+- **Teste:** `tests/js/loja-ia.test.tsx`
+- **Regressão que defende:** a mesma mercadoria entrar duas vezes no estoque e nas contas a pagar
 - **Status: ⬜** (contrato nasce neste PR)

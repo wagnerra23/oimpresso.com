@@ -39,7 +39,7 @@ final class DadosDoCliente
     private const SOLTOS = [
         'transactions' => ['shipping_details', 'shipping_address', 'delivered_to', 'order_addresses', 'shipping_custom_field_1', 'shipping_custom_field_2', 'shipping_custom_field_3', 'shipping_custom_field_4', 'shipping_custom_field_5'],
         'loja_separacoes' => ['endereco', 'recebido_por'], 'repair_job_sheets' => ['pick_up_on_site_addr', 'security_pwd', 'security_pattern'], 'service_orders' => ['delivery_address'],
-        'bookings' => ['booking_note'], 'vales_presente' => ['para'],
+        'bookings' => ['booking_note'], 'vales_presente' => ['para'], 'rb_subscriptions' => ['contact_phone_cached'],
     ];
 
     /** Texto livre: só somem o nome, o documento, o telefone e o e-mail dela; o resto do recado é da venda. */
@@ -52,7 +52,7 @@ final class DadosDoCliente
     public function situacao(Contact $c): array
     {
         $biz = (int) $c->business_id;
-        $ultimo = fn (string $tipo) => $this->registros($biz, (int) $c->id)->where('tipo', $tipo)->orderByDesc('id')->first(['pedido_por', 'created_at']);
+        $ultimo = fn (string $tipo) => $this->registros($biz, (int) $c->id)->where('tipo', $tipo)->orderByDesc('id')->first(['pedido_por', 'resumo', 'created_at']);
         $consentiu = $ultimo('consentimento');
         $apagado = $ultimo('apagar');
 
@@ -63,6 +63,11 @@ final class DadosDoCliente
             'respondido_por' => $consentiu === null ? null : self::PEDIDO_POR[$consentiu->pedido_por] ?? null,
             'apagado_em' => $apagado?->created_at,
             'impedimentos' => $apagado === null ? $this->impedimentos($c) : [],
+            'avisos' => array_values(array_filter([
+                $apagado === null && ! self::temCpf($c) ? 'Sem CPF no cadastro, as conversas com a Jana não são verificadas. Se souber o CPF, preencha antes de apagar.' : null,
+                $apagado !== null && str_contains(implode(' ', array_keys((array) json_decode((string) $apagado->resumo, true))), ApagaDadosDaPessoa::SEM_CPF)
+                    ? 'As conversas com a Jana não foram verificadas, porque faltava o CPF.' : null,
+            ])),
             'formas' => self::PEDIDO_POR,
         ];
     }
@@ -90,7 +95,7 @@ final class DadosDoCliente
                 throw new LojaException('Ainda não dá para apagar: '.implode(' ', $porque));
             }
             $nome = "Cliente {$id} (dados apagados)";
-            $documento = preg_replace('/\D+/', '', (string) ($c->cpf_cnpj ?: $c->tax_number)) ?: null;
+            $documento = self::documento($c) ?: null;
             $pistas = $this->pistas($c);
 
             $resumo = [];
@@ -107,6 +112,7 @@ final class DadosDoCliente
             if (Schema::hasTable('loja_pedidos')) {
                 $this->limpar('loja_pedidos', ['endereco'], fn ($q) => $q->where('business_id', $biz)->whereIn('remessa_id', DB::table('consignacao_remessas')->where('business_id', $biz)->where('contact_id', $id)->pluck('id')));
             }
+            $resumo['Ligações do CRM'] = $this->ligacoes($c);
             $this->pessoasDela($biz, $id, $vendas->all(), $resumo);
             $arquivos = $this->anexos($biz, $id, $resumo);
             $this->financeiro($biz, $id, $nome);
@@ -151,8 +157,46 @@ final class DadosDoCliente
             round((float) $c->balance, 2) > 0 || $tem('vestuario_creditos_cliente', fn ($q) => $q->whereNull('deleted_at')->where('saldo_credito', '>', 0)) ? 'Tem crédito a favor: use ou devolva antes.' : null,
             $tem('consignacao_remessas', fn ($q) => $q->where('estado', ConsignacaoRemessa::ESTADO_ABERTA)) ? 'Tem peça reservada, em condicional ou consignada.' : null,
             $tem('repair_job_sheets', fn ($q) => $q->whereNotNull('loja_linha_id')->whereNull('loja_entregue_em')) ? 'Tem peça no ajuste.' : null,
+            // UC-VLOJ-530: sem nome e telefone ninguém entrega, avisa nem devolve o que ainda está em andamento.
+            $tem('loja_separacoes', fn ($q) => $q->whereIn('situacao', ['separar', 'pronta'])) ? 'Tem peça separada para retirar ou entregar.' : null,
+            Schema::hasTable('loja_pedidos') && DB::table('loja_pedidos as p')->join('consignacao_remessas as r', 'r.id', '=', 'p.remessa_id')->where('p.business_id', $biz)->where('r.business_id', $biz)
+                ->where('r.contact_id', $id)->where('p.etapa', 'saiu')->exists() ? 'Tem pedido que saiu para entrega.' : null,
+            $tem('repair_job_sheets', fn ($q) => $q->whereNull('loja_linha_id')->whereNotIn('status_id', DB::table('repair_statuses')->where('business_id', $biz)->where('is_completed_status', 1)->select('id')))
+                || $tem('service_orders', fn ($q) => $this->osAberta($q)) ? 'Tem ordem de serviço aberta.' : null,
+            Schema::hasTable('loja_devolucoes_correio') && DB::table('loja_devolucoes_correio as d')->join('transactions as t', 't.id', '=', 'd.transaction_id')->where('d.business_id', $biz)->where('t.business_id', $biz)
+                ->where('t.contact_id', $id)->where(fn ($q) => $q->whereIn('d.situacao', ['autorizada', 'postada'])->orWhere('d.reembolso_pendente', 1))->exists() ? 'Tem devolução pelo correio em aberto.' : null,
             $tem('rb_subscriptions', fn ($q) => $q->whereIn('status', ['trialing', 'active', 'paused', 'past_due'])) ? 'Tem mensalidade ativa.' : null,
         ]));
+    }
+
+    /** A mesma regra da lista da oficina: quem manda é a etapa; fora do fluxo, o status. */
+    private function osAberta(\Illuminate\Database\Query\Builder $q): \Illuminate\Database\Query\Builder
+    {
+        return $q->whereNull('deleted_at')->where(fn ($w) => $w->whereIn('current_stage_id', DB::table('sale_process_stages')->where('is_terminal', false)->select('id'))
+            ->orWhere(fn ($s) => $s->whereNull('current_stage_id')->whereNotIn('status', ['concluida', 'cancelada', 'entregue'])));
+    }
+
+    private static function documento(Contact $c): string
+    {
+        return (string) preg_replace('/\D+/', '', (string) ($c->cpf_cnpj ?: $c->tax_number));
+    }
+
+    private static function temCpf(Contact $c): bool
+    {
+        return in_array(strlen(self::documento($c)), [11, 14], true);
+    }
+
+    /** Registro de ligação do CRM ligado à ficha, ou solto com um telefone dela (`mobile_number` não aceita nulo). */
+    private function ligacoes(Contact $c): int
+    {
+        if (! Schema::hasTable('crm_call_logs')) {
+            return 0;
+        }
+        $fones = array_values(array_filter(array_map(fn ($n) => substr((string) preg_replace('/\D+/', '', (string) $n), -10), [$c->mobile, $c->landline, $c->alternate_number, $c->tel2]), fn (string $n) => strlen($n) === 10));
+
+        return DB::table('crm_call_logs')->where('business_id', $c->business_id)->where(fn ($q) => $q->where('contact_id', $c->id)
+            ->when($fones !== [], fn ($w) => $w->orWhere(fn ($s) => $s->whereNull('contact_id')->whereIn(DB::raw("RIGHT(REGEXP_REPLACE(mobile_number, '[^0-9]', ''), 10)"), $fones))))
+            ->update(['mobile_number' => '', 'mobile_name' => null, 'updated_at' => now()]);
     }
 
     /** Autorizados na ficha e quem retirou peça são outras pessoas, cadastradas por causa dela. @param array<string, int> $resumo */

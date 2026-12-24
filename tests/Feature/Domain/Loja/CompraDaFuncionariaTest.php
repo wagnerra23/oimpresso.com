@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // Cobre UC-VLOJ-363 a UC-VLOJ-367 (compra da funcionária: desconto, limite e desconto na folha).
 
+use App\Services\Loja\CompraDaFuncionaria;
 use App\Services\Loja\RegrasDaLoja;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -125,4 +126,54 @@ it('UC-VLOJ-367 · [T0] a empresa vizinha não compra, não define e não vê', 
     $props = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1'])->get('/loja/compra-da-funcionaria')->assertOk()->json('props');
     expect($props['funcionarias'])->toBe([]);
+});
+
+it('UC-VLOJ-536 · duas folhas em rascunho não descontam a mesma compra duas vezes', function () {
+    // CONTA À MÃO: deve 140,00. A primeira folha leva 100,00; a segunda só pode sugerir 40,00; com a primeira inteira, zero.
+    ($this->definir)()->assertOk();
+    ($this->comprar)(2)->assertOk();
+    $url = '/hrm/payroll/create?'.http_build_query(['month_year' => now()->startOfMonth()->addMonth()->format('m/Y'), 'employee_ids' => [$this->ana->id], 'primary_work_location' => $this->loja]);
+    $sugere = fn (): float => app(CompraDaFuncionaria::class)->naFolha($this->biz, (int) $this->ana->id, now()->endOfMonth()->toDateString());
+    expect($sugere())->toBe(140.0);
+    $lancar = fn (float $desconto) => $this->post('/hrm/payroll', ['transaction_date' => now()->startOfMonth()->toDateString(), 'payroll_group_name' => 'Folha '.uniqid(), 'payroll_group_status' => 'draft',
+        'payrolls' => [$this->ana->id => ($this->item)($desconto, ['expense_for' => $this->ana->id])]])->assertRedirect();
+    $lancar(100);
+    expect($sugere())->toBe(40.0);
+    $this->get($url)->assertOk()->assertSee('Compras na loja');
+    $lancar(40);
+    expect($sugere())->toBe(0.0);
+    $this->get($url)->assertOk()->assertDontSee('Compras na loja');
+    // Folha excluída solta o que tinha lançado.
+    $primeira = (int) DB::table('transactions')->where('type', 'payroll')->where('expense_for', $this->ana->id)->min('id');
+    DB::table('essentials_payroll_group_transactions')->where('transaction_id', $primeira)->delete();
+    DB::table('transactions')->where('id', $primeira)->delete();
+    expect($sugere())->toBe(100.0);
+});
+
+it('UC-VLOJ-537 · a folha não finaliza descontando mais do que ela ainda deve, e diz por quê', function () {
+    ($this->definir)()->assertOk();
+    $venda = (int) ($this->comprar)(2)->json('venda_id');
+    $folha = function (float $desconto) {
+        $this->post('/hrm/payroll', ['transaction_date' => now()->startOfMonth()->toDateString(), 'payroll_group_name' => 'Folha VLOJ', 'payroll_group_status' => 'draft',
+            'payrolls' => [$this->ana->id => ($this->item)($desconto, ['expense_for' => $this->ana->id])]])->assertRedirect();
+        $id = (int) DB::table('transactions')->where('type', 'payroll')->where('expense_for', $this->ana->id)->max('id');
+
+        return [$id, (int) DB::table('essentials_payroll_group_transactions')->where('transaction_id', $id)->value('payroll_group_id')];
+    };
+    $finalizar = function (array $f, float $desconto) {
+        $this->post('/hrm/update-payroll-group', ['transaction_date' => now()->startOfMonth()->toDateString(), 'payroll_group_id' => $f[1], 'payroll_group_name' => 'Folha VLOJ', 'payroll_group_status' => 'final',
+            'payrolls' => [$this->ana->id => ($this->item)($desconto, ['transaction_id' => $f[0]])]]);
+
+        return [session('status.success'), (string) session('status.msg'), DB::table('essentials_payroll_groups')->where('id', $f[1])->value('status')];
+    };
+    $pago = fn () => (float) DB::table('transaction_payments')->where('transaction_id', $venda)->sum('amount');
+    [$a, $b] = [$folha(140), $folha(140)]; // a pessoa digitou o desconto inteiro nas duas
+    expect($finalizar($a, 140)[0])->toBeTrue()->and($pago())->toBe(140.0);
+    [$deu, $motivo, $situacao] = $finalizar($b, 140);
+    expect($deu)->toBeFalse()->and($motivo)->toContain('desconta R$ 140,00')->toContain('deve R$ 0,00')->and($situacao)->toBe('draft')->and($pago())->toBe(140.0)
+        ->and((float) DB::table('transactions')->where('id', $b[0])->value('final_total'))->toBe(2860.0);
+    // Salvar de novo a que já quitou não é dívida menor: o que ela quitou é dela.
+    expect($finalizar($a, 140)[0])->toBeTrue()->and($finalizar($a, 100)[0])->toBeTrue()->and($pago())->toBe(100.0);
+    // Sobraram 40,00: a segunda folha acertada passa.
+    expect($finalizar($b, 40)[0])->toBeTrue()->and($pago())->toBe(140.0)->and(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('paid');
 });

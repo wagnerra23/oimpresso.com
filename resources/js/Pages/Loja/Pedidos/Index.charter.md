@@ -25,6 +25,7 @@ Guardar a peça para um cliente, com sinal e prazo, e levar o pedido da conversa
 - R1 A peça reservada sai do saldo de venda na hora; volta ao cancelar ou vencer.
 - R2 O sinal entra no saldo do cliente e a venda o consome: nunca vira venda antes da retirada.
 - R3 Ao cancelar, a loja escolhe: fica de crédito, devolve ou retém. Vencida sozinha, fica de crédito até alguém decidir.
+- R6 O sinal em dinheiro passa pelo turno aberto de quem recebeu ou devolveu; o retido vira receita do dia, uma vez só.
 - R4 O mesmo envio repetido não reserva nem cobra o sinal duas vezes.
 - R5 Mensagem ao cliente é texto para copiar ou abrir: nada é enviado.
 
@@ -36,7 +37,7 @@ Guardar a peça para um cliente, com sinal e prazo, e levar o pedido da conversa
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Concluir só parte da reserva.
-- ❌ Lançar o sinal no fechamento do caixa: a tela mostra o recebido hoje à parte.
+- ❌ Abrir turno de caixa: o sinal recebido sem turno aberto fica fora do fechamento, e a tela mostra quanto foi.
 - ❌ Enviar mensagem.
 
 ## UX Targets

@@ -24,7 +24,7 @@ A nota do fornecedor vira compra sem ninguém digitar item por item, e sem entra
 
 - R1 A soma das peças de cada linha é a quantidade da nota (vezes as peças da caixa, quando a nota conta caixas).
 - R2 O total da compra é o total da nota: produtos, desconto, frete e as outras partes. Se não fecha, não entra.
-- R3 Cada nota vira uma compra só; excluir a compra solta a nota.
+- R3 Cada nota vira uma compra só; excluir a compra solta a nota. Número que já está em outra compra do fornecedor pede confirmação.
 - R4 A peça sugerida vem com o motivo na tela (casada antes, mesmo código de barras, mesmo nome). Nada é casado escondido.
 - R5 O código do fornecedor fica lembrado para a próxima nota.
 

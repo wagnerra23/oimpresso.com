@@ -27,6 +27,7 @@ Deixar o dono ligar e desligar as funções da loja sem pedir a ninguém, sabend
 - R3 Regra que é número só liga com o número dentro do limite; o prazo da condicional é opcional.
 - R4 Chave que ninguém pôs num grupo aparece em "Outras".
 - R5 Desfazer volta só a última mudança de cada regra.
+- R6 Com trabalho aberto na função, desligar é recusado com a conta do que falta (`OQueSeguraAChave`); vale-presente com saldo é só aviso.
 
 ## Goals — Features (faz)
 
@@ -45,4 +46,4 @@ Deixar o dono ligar e desligar as funções da loja sem pedir a ninguém, sabend
 
 ## Refs
 
-- Casos: `Index.casos.md` ao lado; regras do servidor em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md` (UC-VLOJ-450 a 454).
+- Casos: `Index.casos.md` ao lado; regras do servidor em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md` (UC-VLOJ-450 a 454, 545 e 546).

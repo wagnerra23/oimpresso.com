@@ -87,6 +87,22 @@ describe('UC-ENTXML-03 · nota que não pode entrar', () => {
   })
 })
 
+describe('UC-ENTXML-04 · número que já está em outra compra', () => {
+  it('avisa, não grava, e só manda de novo com a confirmação da pessoa', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ errors: { repetida: ['A nota 501 já está na compra C-1.'] } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ compra_id: 88, ref: '2026/0009' }) })
+    render(<EntradaXml {...base} conferencia={{ ...conferencia, linhas: [cinto] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar compra' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('A nota 501 já está na compra C-1. Nada foi gravado.')
+    expect(get).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'É outra nota: lançar mesmo assim' }))
+    await waitFor(() => expect(get).toHaveBeenCalled())
+    const [antes, depois] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string))
+    expect(antes.confirmar_repetida).toBeUndefined()
+    expect(depois).toEqual({ ...antes, confirmar_repetida: true })
+  })
+})
+
 describe('UC-VLOJ-310 · preço sugerido termina em ,90', () => {
   it('a mesma conta do servidor', () => {
     expect([[50, 120], [54.5, 120], [49.95, 100], [10, 0], [0, 120]].map(([c, m]) => precoPeloMarkup(c!, m!))).toEqual([110.9, 119.9, 99.9, 10.9, 0])

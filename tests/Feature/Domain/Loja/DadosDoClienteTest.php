@@ -122,3 +122,63 @@ it('UC-VLOJ-382 · [T0] desligada nada aparece nem funciona, e a vizinha não al
     ($this->apagar)()->assertNotFound();
     expect(($this->ler)()->name)->toBe($this->nome);
 });
+
+it('UC-VLOJ-530 · com peça separada, pedido na rua, ordem de serviço ou devolução pelo correio em aberto, o pedido de apagar espera', function () {
+    $ver = fn () => $this->getJson("/cliente/{$this->cliente}/dados-pessoais")->assertOk()->json('impedimentos');
+    $agora = ['business_id' => $this->biz, 'created_at' => now(), 'updated_at' => now()];
+    expect($ver())->toBe([]);
+    $provar = function (string $motivo, string $tabela, int $id, array $aberto, array $fechado) use ($ver) {
+        DB::table($tabela)->where('id', $id)->update($aberto);
+        expect($ver())->toBe([$motivo]);
+        ($this->apagar)()->assertStatus(422)->assertJsonPath('message', 'Ainda não dá para apagar: '.$motivo);
+        expect(($this->ler)()->name)->toBe($this->nome);
+        DB::table($tabela)->where('id', $id)->update($fechado);
+        expect($ver())->toBe([], "{$tabela} encerrada");
+    };
+
+    $s = (int) DB::table('loja_separacoes')->insertGetId($agora + ['origem' => 'venda', 'loja_sai' => $this->loja, 'loja_vendeu' => $this->loja, 'contact_id' => $this->cliente, 'modo' => 'retirada', 'situacao' => 'separar', 'created_by' => $this->gerente->id]);
+    $provar('Tem peça separada para retirar ou entregar.', 'loja_separacoes', $s, ['situacao' => 'separar'], ['situacao' => 'entregue']);
+    $provar('Tem peça separada para retirar ou entregar.', 'loja_separacoes', $s, ['situacao' => 'pronta'], ['situacao' => 'cancelada']);
+
+    // Pedido que saiu para entrega: a remessa já fechou, mas o endereço ainda é preciso.
+    $this->regras->definir($this->biz, 'reserva_com_sinal', true);
+    $p = CaixaDaLoja::peca($this->biz, ['M'], 50.0, [$this->loja => 10.0]);
+    $remessa = (int) $this->postJson('/loja/pedidos', ['contact_id' => $this->cliente, 'location_id' => $this->loja, 'origem' => 'balcao', 'devolver_ate' => now()->addDays(3)->toDateString(), 'entrega' => 'entrega',
+        'endereco' => 'Rua Inventada, 10', 'itens' => [['variation_id' => $p->variations[0]['variation_id'], 'quantidade' => 1, 'preco_unitario' => 50]]])->assertOk()->json('id');
+    $this->postJson("/loja/pedidos/{$remessa}/concluir", ['forma' => 'dinheiro'])->assertOk();
+    $provar('Tem pedido que saiu para entrega.', 'loja_pedidos', (int) DB::table('loja_pedidos')->where('remessa_id', $remessa)->value('id'), ['etapa' => 'saiu'], ['etapa' => 'entregue']);
+
+    $status = fn (int $pronto) => (int) DB::table('repair_statuses')->insertGetId($agora + ['name' => 'VLOJ '.uniqid(), 'is_completed_status' => $pronto]);
+    $os = (int) DB::table('repair_job_sheets')->insertGetId($agora + ['contact_id' => $this->cliente, 'job_sheet_no' => 'VLOJ-1', 'service_type' => 'carry_in', 'serial_no' => 'S1', 'status_id' => $aberta = $status(0), 'created_by' => $this->gerente->id]);
+    $provar('Tem ordem de serviço aberta.', 'repair_job_sheets', $os, ['status_id' => $aberta], ['status_id' => $status(1)]);
+
+    $carro = (int) DB::table('vehicles')->insertGetId($agora + ['plate' => 'VLO'.random_int(1000, 9999), 'vehicle_type' => 'automovel', 'current_status' => 'disponivel']);
+    $daOficina = (int) DB::table('service_orders')->insertGetId($agora + ['vehicle_id' => $carro, 'contact_id' => $this->cliente, 'order_type' => 'mecanica', 'status' => 'aberta']);
+    $provar('Tem ordem de serviço aberta.', 'service_orders', $daOficina, ['status' => 'em_servico'], ['status' => 'entregue']);
+
+    $venda = ($this->comprar)(100.0);
+    $volta = (int) DB::table('loja_devolucoes_correio')->insertGetId($agora + ['codigo' => 'DC'.random_int(100000, 999999), 'transaction_id' => $venda, 'ocorrencia_id' => 1, 'loja_recebe' => $this->loja, 'postar_ate' => now()->addDays(5)->toDateString(),
+        'situacao' => 'autorizada', 'reembolso_pendente' => 0, 'created_by' => $this->gerente->id]);
+    $provar('Tem devolução pelo correio em aberto.', 'loja_devolucoes_correio', $volta, ['situacao' => 'postada'], ['situacao' => 'recebida', 'reembolso_pendente' => 0]);
+    $provar('Tem devolução pelo correio em aberto.', 'loja_devolucoes_correio', $volta, ['reembolso_pendente' => 1], ['reembolso_pendente' => 0]);
+    ($this->apagar)()->assertOk();
+});
+
+it('UC-VLOJ-531 · apagar limpa as ligações do CRM e o telefone da mensalidade; sem CPF, diz que a Jana não foi verificada', function () {
+    $agora = ['business_id' => $this->biz, 'created_at' => now(), 'updated_at' => now()];
+    $ligacao = fn (?int $contato, string $numero, int $biz) => (int) DB::table('crm_call_logs')->insertGetId(['business_id' => $biz] + $agora + ['contact_id' => $contato, 'mobile_number' => $numero, 'mobile_name' => $this->nome, 'created_by' => $this->gerente->id]);
+    $dela = $ligacao($this->cliente, '+55 48 98888-7777', $this->biz);
+    $solta = $ligacao(null, '48988887777', $this->biz);
+    $deOutro = $ligacao(null, '48911112222', $this->biz);
+    $daVizinha = $ligacao(null, '48988887777', $this->vizinha);
+    $mensalidade = (int) DB::table('rb_subscriptions')->insertGetId($agora + ['contact_id' => $this->cliente, 'status' => 'canceled', 'start_date' => now(), 'next_due_date' => now(), 'billing_anchor_date' => now(),
+        'contact_phone_cached' => '48988887777', 'total_paid_cached' => 0, 'failed_count_cached' => 0, 'total_revenue_cached' => 0]);
+    expect($this->getJson("/cliente/{$this->cliente}/dados-pessoais")->json('avisos'))->toBe([]);
+    DB::table('contacts')->where('id', $this->cliente)->update(['cpf_cnpj' => null, 'tax_number' => null]);
+    expect($this->getJson("/cliente/{$this->cliente}/dados-pessoais")->json('avisos'))->toBe(['Sem CPF no cadastro, as conversas com a Jana não são verificadas. Se souber o CPF, preencha antes de apagar.']);
+
+    ($this->apagar)()->assertOk()->assertJsonPath('resumo.Ligações do CRM', 2)->assertJsonPath('avisos', ['As conversas com a Jana não foram verificadas, porque faltava o CPF.']);
+    $ver = fn (int $id) => array_values((array) DB::table('crm_call_logs')->where('id', $id)->first(['mobile_number', 'mobile_name']));
+    expect([$ver($dela), $ver($solta)])->toBe([['', null], ['', null]])->and($ver($deOutro))->toBe(['48911112222', $this->nome])->and($ver($daVizinha))->toBe(['48988887777', $this->nome])
+        ->and(DB::table('rb_subscriptions')->where('id', $mensalidade)->value('contact_phone_cached'))->toBeNull();
+});

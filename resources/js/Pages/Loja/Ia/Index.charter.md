@@ -27,6 +27,7 @@ Adiantar o que a loja digita todo dia, com a pessoa conferindo antes de gravar o
 - R3 Vai para a IA o cadastro da peça, a foto e a pergunta; da cliente não vai nome nem ficha, e a pergunta sai sem CPF, telefone, e-mail e CEP.
 - R4 A compra nasce pendente: não mexe no estoque até alguém receber. A linha só vem casada quando sobra uma peça só.
 - R5 Empresa que guarda dado de saúde não usa.
+- R6 Nota com número que já está em outra compra do fornecedor só entra com a confirmação da pessoa; sem número, o clique repetido grava uma vez só.
 
 ## Goals — Features (faz)
 

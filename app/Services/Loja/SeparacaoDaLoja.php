@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Loja;
 
+use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Transaction;
 use App\VariationLocationDetails;
@@ -188,7 +189,9 @@ final class SeparacaoDaLoja
                 throw new LojaException('A peça já foi vendida. Para desfazer, cancele a venda; para sair de outro lugar, troque a loja.');
             }
             $this->soltar((int) $s->id);
-            $this->gravar($s, ['situacao' => 'cancelada']);
+            $volta = $s->origem === 'venda' ? $this->devolvidasNaLojaQueVendeu($s) : [];
+            $this->gravar($s, ['situacao' => 'cancelada'] + ($volta === [] || $this->levarDeVolta($s, $volta, 'Devolvida antes da entrega') ? []
+                : ['problema' => 'Devolvida, mas o saldo ficou na loja que vendeu: transfira a peça de volta']));
         }, self::ABERTAS, true);
     }
 
@@ -227,21 +230,49 @@ final class SeparacaoDaLoja
         }
         $biz = (int) $venda->business_id;
         foreach (DB::table('loja_separacoes')->where('business_id', $biz)->where('transaction_id', $venda->id)->whereIn('situacao', self::ABERTAS)->get() as $s) {
-            $problema = 'Venda cancelada';
-            try {
-                DB::transaction(function () use ($s, $biz) {
-                    $this->soltar((int) $s->id);
-                    if ($s->origem === 'venda') {
-                        $itens = array_map(fn (array $i) => ['variation_id' => $i['variation_id'], 'quantidade' => $i['quantidade']], $this->itens([(int) $s->id])[(int) $s->id] ?? []);
-                        $this->movimento->levar($biz, (int) $s->loja_vendeu, (int) $s->loja_sai, $itens, 'Venda cancelada antes da entrega', (int) (auth()->id() ?? $s->created_by));
-                    }
-                });
-            } catch (LojaException $e) {
-                report($e);
-                $problema = 'Venda cancelada, mas o saldo ficou na loja que vendeu: transfira a peça de volta';
-            }
-            $this->gravar($s, ['situacao' => 'cancelada', 'problema' => $problema]);
+            $this->soltar((int) $s->id);
+            $itens = array_map(fn (array $i) => ['variation_id' => $i['variation_id'], 'quantidade' => $i['quantidade']], $this->itens([(int) $s->id])[(int) $s->id] ?? []);
+            $voltou = $s->origem !== 'venda' || $this->levarDeVolta($s, $itens, 'Venda cancelada antes da entrega');
+            $this->gravar($s, ['situacao' => 'cancelada', 'problema' => $voltou ? 'Venda cancelada' : 'Venda cancelada, mas o saldo ficou na loja que vendeu: transfira a peça de volta']);
         }
+    }
+
+    /** A peça nunca saiu da loja que separa: o saldo volta para ela. Falso = quem vendeu não tem mais o saldo. @param list<array{variation_id: int, quantidade: float}> $itens */
+    private function levarDeVolta(object $s, array $itens, string $nota): bool
+    {
+        try {
+            DB::transaction(fn () => $this->movimento->levar((int) $s->business_id, (int) $s->loja_vendeu, (int) $s->loja_sai, $itens, $nota, (int) (auth()->id() ?? $s->created_by)));
+
+            return true;
+        } catch (LojaException $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /**
+     * O que a devolução pôs no saldo da loja que vendeu (UC-VLOJ-538). O que ela mandou para outra loja, ou deu como perda,
+     * já saiu dali.
+     *
+     * @return list<array{variation_id: int, quantidade: float}>
+     */
+    private function devolvidasNaLojaQueVendeu(object $s): array
+    {
+        $voltou = DB::table('devolucao_ocorrencia_itens as i')->join('devolucao_ocorrencias as o', 'o.id', '=', 'i.ocorrencia_id')->join('transaction_sell_lines as l', 'l.id', '=', 'i.transaction_sell_line_id')
+            ->where('i.business_id', $s->business_id)->where('o.business_id', $s->business_id)->where('l.transaction_id', $s->transaction_id)->whereNotNull('o.efetivada_em')->whereNull('o.cancelada_em')
+            ->where('i.resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER)->where(fn ($q) => $q->whereNull('i.destino_tipo')->orWhere('i.destino_tipo', DevolucaoOcorrenciaItem::DESTINO_ESTOQUE))
+            ->where(fn ($q) => $q->whereNull('i.destino_location_id')->orWhere('i.destino_location_id', $s->loja_vendeu))
+            ->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(i.quantidade) as q')->pluck('q', 'variation_id');
+        $itens = [];
+        foreach ($this->itens([(int) $s->id])[(int) $s->id] ?? [] as $i) {
+            $q = min($i['quantidade'], (float) ($voltou[$i['variation_id']] ?? 0));
+            if ($q > 0) {
+                $itens[] = ['variation_id' => $i['variation_id'], 'quantidade' => $q];
+            }
+        }
+
+        return $itens;
     }
 
     /** Venda com peça ainda não entregue por outra loja: mudar itens deixaria a separação mentindo. */
@@ -301,6 +332,57 @@ final class SeparacaoDaLoja
         }
 
         return $itens;
+    }
+
+    /**
+     * O caixa não vende a peça guardada para uma cliente, nem na empresa que vende sem estoque (UC-VLOJ-532). Trava e lê o
+     * saldo das peças que têm reserva nesta loja, antes de a venda baixar. Chaves desligadas, ou nada guardado: vazio.
+     *
+     * @param  list<int>  $variacoes
+     * @return array<int, array{loja: int, antes: float, guardado: float}> por variação
+     */
+    public function guardadas(int $biz, int $loja, array $variacoes, int $venda): array
+    {
+        if ($variacoes === [] || (! $this->ligada($biz) && ! $this->regras->ligada($biz, self::CHAVE_SITE))) {
+            return [];
+        }
+        $antes = $this->saldosTravados($loja, $variacoes);
+        // Leitura com trava: enxerga a reserva que outro caixa confirmou depois que esta venda começou.
+        $guardado = DB::table('stock_reservations')->where('business_id', $biz)->where('location_id', $loja)->whereIn('variation_id', $variacoes)->where('status', StockReservation::STATUS_ACTIVE)
+            ->where('transaction_id', '<>', $venda)->sharedLock()->get(['variation_id', 'qty_reserved']);
+        $saida = [];
+        foreach ($guardado as $r) {
+            $v = (int) $r->variation_id;
+            $saida[$v] ??= ['loja' => $loja, 'antes' => $antes[$v] ?? 0.0, 'guardado' => 0.0];
+            $saida[$v]['guardado'] = round($saida[$v]['guardado'] + (float) $r->qty_reserved, 4);
+        }
+
+        return $saida;
+    }
+
+    /** Depois da baixa: o que sobrou na loja tem de cobrir o que está guardado. @param array<int, array{loja: int, antes: float, guardado: float}> $guardadas */
+    public function conferirGuardadas(array $guardadas): void
+    {
+        foreach ($guardadas as $v => $g) {
+            $agora = $this->saldosTravados($g['loja'], [$v])[$v] ?? 0.0;
+            if ($agora < $g['antes'] && $agora + 0.00001 < $g['guardado']) {
+                $peca = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $v)->first(['p.name', 'p.type', 'v.name as grade']);
+                throw new LojaException(sprintf('%s: a loja tem %s e %s guardada para cliente (livre: %s). Veja em Separação.', trim(($peca->name ?? 'Peça').' '.(($peca->type ?? '') === 'variable' ? $peca->grade : '')),
+                    MovimentoEntreLojas::qtd($g['antes']), MovimentoEntreLojas::qtd($g['guardado']), MovimentoEntreLojas::qtd(max(0.0, $g['antes'] - $g['guardado']))));
+            }
+        }
+    }
+
+    /** @param  list<int>  $variacoes  @return array<int, float> */
+    private function saldosTravados(int $loja, array $variacoes): array
+    {
+        $ids = DB::table('variation_location_details')->where('location_id', $loja)->whereIn('variation_id', $variacoes)->orderBy('id')->pluck('id');
+        $saldos = [];
+        foreach (DB::table('variation_location_details')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get(['variation_id', 'qty_available']) as $s) {
+            $saldos[(int) $s->variation_id] = round(($saldos[(int) $s->variation_id] ?? 0.0) + (float) $s->qty_available, 4);
+        }
+
+        return $saldos;
     }
 
     /** @return array<int, string> */

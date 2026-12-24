@@ -9,6 +9,7 @@ use App\Util\OtelHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\CaixaMovimento;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
@@ -1400,7 +1401,8 @@ class TituloAutoService
      *
      * UC-FCX-08 (2026-12-24): a venda da tela passou a entrar no turno, então este total só leva o que o Financeiro
      * ainda não tem. Fica de fora a venda (ou despesa) com conta própria, que já tem a baixa dela, e a abertura do
-     * caixa, que é troco e não receita.
+     * caixa, que é troco e não receita. O sinal da reserva fica de fora no dia em que entra (UC-VLOJ-542) e conta no
+     * turno em que virou venda, se ela não tiver conta própria; o retido é lançado à parte.
      */
     private function computeCashRegisterTotals(CashRegister $cr): array
     {
@@ -1413,6 +1415,8 @@ class TituloAutoService
                     ->on('f.origem_id', '=', DB::raw('COALESCE(v.return_parent_id, v.id)')))
                 ->where('v.business_id', $cr->business_id)
                 ->whereColumn('v.id', 'cash_register_transactions.transaction_id'))
+            ->when(Schema::hasColumn('loja_pedidos', 'sinal_turno_id'), fn ($q) => $q->whereNotExists(fn ($e) => $e->selectRaw('1')->from('loja_pedidos as s')->where('s.business_id', $cr->business_id)
+                ->where(fn ($w) => $w->whereColumn('s.sinal_turno_id', 'cash_register_transactions.id')->orWhereColumn('s.sinal_volta_turno_id', 'cash_register_transactions.id'))))
             ->selectRaw('
                 SUM(CASE WHEN pay_method="cash"            AND type="credit" THEN amount ELSE 0 END) as cash_credit,
                 SUM(CASE WHEN pay_method="cash"            AND type="debit"  THEN amount ELSE 0 END) as cash_debit,
@@ -1425,10 +1429,11 @@ class TituloAutoService
             ')
             ->first();
 
-        $cash   = (float) ($rows->cash_credit   ?? 0) - (float) ($rows->cash_debit   ?? 0);
-        $card   = (float) ($rows->card_credit   ?? 0) - (float) ($rows->card_debit   ?? 0);
+        $sinais = $this->sinaisQueViraramVenda($cr);
+        $cash   = (float) ($rows->cash_credit   ?? 0) - (float) ($rows->cash_debit   ?? 0) + ($sinais['dinheiro'] ?? 0.0);
+        $card   = (float) ($rows->card_credit   ?? 0) - (float) ($rows->card_debit   ?? 0) + ($sinais['cartao'] ?? 0.0);
         $cheque = (float) ($rows->cheque_credit ?? 0) - (float) ($rows->cheque_debit ?? 0);
-        $other  = (float) ($rows->other_credit  ?? 0) - (float) ($rows->other_debit  ?? 0);
+        $other  = (float) ($rows->other_credit  ?? 0) - (float) ($rows->other_debit  ?? 0) + ($sinais['pix'] ?? 0.0);
 
         return [
             'cash'   => $cash,
@@ -1437,6 +1442,25 @@ class TituloAutoService
             'other'  => $other,
             'total'  => $cash + $card + $cheque + $other,
         ];
+    }
+
+    /**
+     * Sinal, por forma, das reservas que viraram venda neste turno e cuja venda não tem conta própria no Financeiro.
+     *
+     * @return array<string, float>
+     */
+    private function sinaisQueViraramVenda(CashRegister $cr): array
+    {
+        if (! Schema::hasColumn('loja_pedidos', 'sinal_turno_id')) {
+            return [];
+        }
+
+        return DB::table('loja_pedidos as p')->join('transactions as v', fn ($j) => $j->on('v.id', '=', 'p.venda_id')->on('v.business_id', '=', 'p.business_id'))
+            ->where('p.business_id', $cr->business_id)->whereNotNull('p.sinal_turno_id')->where('v.status', self::VENDA_FINAL)->whereNull('v.cancelled_at')
+            ->where('v.created_by', $cr->user_id)->whereBetween('v.created_at', [$cr->created_at, $cr->closed_at ?? now()])
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_titulos as f')->whereColumn('f.business_id', 'v.business_id')->whereColumn('f.origem_id', 'v.id')
+                ->where('f.origem', 'venda')->where('f.status', '<>', 'cancelado')->whereNull('f.deleted_at'))
+            ->groupBy('p.sinal_forma')->selectRaw('p.sinal_forma, SUM(p.sinal) as valor')->pluck('valor', 'sinal_forma')->map(fn ($v) => (float) $v)->all();
     }
 
     /**

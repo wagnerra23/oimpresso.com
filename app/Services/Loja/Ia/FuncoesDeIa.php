@@ -9,10 +9,12 @@ use App\Events\ProductsCreatedOrModified;
 use App\Product;
 use App\Services\Loja\GravarCompra;
 use App\Services\Loja\LojaException;
+use App\Services\Loja\NotaRepetida;
 use App\Services\Loja\TamanhoECor;
 use App\Support\Privacy\PiiRedactor;
 use App\Transaction;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Files\Image;
 
@@ -25,14 +27,14 @@ final class FuncoesDeIa
 {
     private const FOTO_MAXIMA = 5 * 1024 * 1024;
 
-    public function __construct(private readonly IaDaLoja $ia, private readonly GravarCompra $compras, private readonly PiiRedactor $semDadoPessoal) {}
+    public function __construct(private readonly IaDaLoja $ia, private readonly GravarCompra $compras, private readonly PiiRedactor $semDadoPessoal, private readonly NotaRepetida $repetida) {}
 
     /** @return array{descricao: string, legenda: string, com_foto: bool} */
     public function textoDaPeca(int $businessId, int $userId, int $produtoId): array
     {
         $p = $this->peca($businessId, $produtoId);
         $foto = $this->fotoDaPeca($p);
-        $r = $this->ia->pedir($businessId, $userId, 'texto_da_peca', new TextoDaPecaAgent, "Cadastro da peça:\n".$this->ficha($p), $foto === null ? [] : [$foto]);
+        $r = $this->ia->pedir($businessId, $userId, 'texto_da_peca', new TextoDaPecaAgent($businessId), "Cadastro da peça:\n".$this->ficha($p), $foto === null ? [] : [$foto]);
         $descricao = IaDaLoja::texto($r, 'descricao', 1500);
         $legenda = IaDaLoja::texto($r, 'legenda', 1000);
         if ($descricao === null || $legenda === null) {
@@ -56,7 +58,7 @@ final class FuncoesDeIa
     public function pecaPelaFoto(int $businessId, int $userId, UploadedFile $foto): array
     {
         $categorias = Category::query()->where('business_id', $businessId)->where('category_type', 'product')->where('parent_id', 0)->orderBy('name')->limit(200)->pluck('name', 'id');
-        $r = $this->ia->pedir($businessId, $userId, 'peca_pela_foto', new PecaPelaFotoAgent,
+        $r = $this->ia->pedir($businessId, $userId, 'peca_pela_foto', new PecaPelaFotoAgent($businessId),
             'Categorias da loja: '.($categorias->isEmpty() ? '(nenhuma)' : $categorias->implode('; ')), [self::imagem($foto)]);
         $nome = IaDaLoja::texto($r, 'nome', 120);
         if ($nome === null) {
@@ -75,7 +77,7 @@ final class FuncoesDeIa
     /** @return array<string, mixed> o que está no papel, com cada linha casada (ou não) com o cadastro */
     public function lerCompra(int $businessId, int $userId, UploadedFile $foto): array
     {
-        $r = $this->ia->pedir($businessId, $userId, 'compra_pela_foto', new NotaDaCompraAgent, 'Copie os itens do papel da foto anexa.', [self::imagem($foto)]);
+        $r = $this->ia->pedir($businessId, $userId, 'compra_pela_foto', new NotaDaCompraAgent($businessId), 'Copie os itens do papel da foto anexa.', [self::imagem($foto)]);
         $itens = [];
         foreach (array_slice(is_array($r['itens'] ?? null) ? $r['itens'] : [], 0, 200) as $i) {
             if (($descricao = IaDaLoja::texto($i, 'descricao', 200)) === null) {
@@ -99,16 +101,34 @@ final class FuncoesDeIa
      * Grava a compra conferida como PENDENTE: nada entra no estoque até alguém receber. O total é a soma das linhas.
      *
      * @param  list<array{variation_id: int, quantidade: float|string, custo: float|string}>  $itens
+     * @param  string|null  $chave  a da foto lida: o mesmo envio de novo devolve a compra que já gravou, com ou sem número
      */
-    public function gravarCompra(int $businessId, int $userId, int $fornecedorId, int $lojaId, ?string $numero, array $itens): Transaction
+    public function gravarCompra(int $businessId, int $userId, int $fornecedorId, int $lojaId, ?string $numero, array $itens, ?string $chave = null, bool $confirmouRepetida = false): Transaction
     {
-        return DB::transaction(function () use ($businessId, $userId, $fornecedorId, $lojaId, $numero, $itens) {
-            $numero = trim((string) $numero);
-            // Trava no fornecedor: dois cliques na mesma nota não viram duas compras.
-            DB::table('contacts')->where('id', $fornecedorId)->lockForUpdate()->value('id');
-            if ($numero !== '' && Transaction::query()->where('business_id', $businessId)->where('type', 'purchase')->where('contact_id', $fornecedorId)->where('ref_no', $numero)->exists()) {
-                throw new LojaException("A compra {$numero} deste fornecedor já foi lançada.");
+        $gravar = fn () => $this->novaCompra($businessId, $userId, $fornecedorId, $lojaId, trim((string) $numero), $itens, $confirmouRepetida);
+        if ($chave === null) {
+            return $gravar();
+        }
+        $envio = "loja:compra-pela-foto:{$businessId}:{$chave}";
+
+        return Cache::lock($envio.':trava', 30)->block(10, function () use ($envio, $businessId, $gravar) {
+            $ja = Cache::get($envio);
+            $feita = $ja === null ? null : Transaction::query()->where('business_id', $businessId)->where('type', 'purchase')->find($ja);
+            if ($feita !== null) {
+                return $feita;
             }
+            $compra = $gravar();
+            Cache::put($envio, (int) $compra->id, now()->addDays(2));
+
+            return $compra;
+        });
+    }
+
+    /** @param  list<array{variation_id: int, quantidade: float|string, custo: float|string}>  $itens */
+    private function novaCompra(int $businessId, int $userId, int $fornecedorId, int $lojaId, string $numero, array $itens, bool $confirmouRepetida): Transaction
+    {
+        return DB::transaction(function () use ($businessId, $userId, $fornecedorId, $lojaId, $numero, $itens, $confirmouRepetida) {
+            $this->repetida->conferir($businessId, $fornecedorId, $numero, $confirmouRepetida);
             $pecas = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
                 ->whereIn('v.id', array_column($itens, 'variation_id'))->whereNull('v.deleted_at')->whereNull('p.deleted_at')->pluck('v.product_id', 'v.id');
             $linhas = [];
@@ -143,7 +163,7 @@ final class FuncoesDeIa
         $pedido = "Peça:\n".$this->ficha($p, false)."\nTem agora: ".(implode(', ', $tem) ?: 'nada')."\nAcabou: ".(implode(', ', $acabou) ?: 'nada')
             ."\n\nPergunta da cliente:\n".$this->semDadoPessoal->redact(mb_substr(trim($pergunta), 0, 1000));
 
-        return IaDaLoja::texto($this->ia->pedir($businessId, $userId, 'resposta_sugerida', new RespostaParaClienteAgent, $pedido), 'resposta', 1000)
+        return IaDaLoja::texto($this->ia->pedir($businessId, $userId, 'resposta_sugerida', new RespostaParaClienteAgent($businessId), $pedido), 'resposta', 1000)
             ?? throw new LojaException('A IA devolveu uma resposta vazia. Tente de novo.');
     }
 

@@ -1159,7 +1159,7 @@ class SellController extends Controller
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
-            'vendaSemInternet'     => \App\Services\Sells\VendaOffline::habilitado((int) $business_id),
+            'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
             'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
             // Venda em parcelas com carnê (null com a chave `crediario` desligada).
             'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),

@@ -47,6 +47,15 @@ describe('Regras da loja', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('UC-REGRAL-05 · desligar com trabalho aberto mostra a recusa na regra, e ela segue ligada', async () => {
+    vi.stubGlobal('fetch', responde(422, { errors: { regra: ['Não dá para desligar: há 2 contagens abertas ou esperando aprovação. Termine ou cancele antes.'] } }));
+    render(<Regras {...PROPS} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Bloquear quem está em atraso' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('há 2 contagens abertas');
+    expect(screen.getByRole('switch', { name: 'Bloquear quem está em atraso' }).getAttribute('aria-checked')).toBe('true');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('UC-REGRAL-03 · só a última mudança de cada regra tem o botão de desfazer', async () => {
     const fetch = responde(200, { ok: true });
     vi.stubGlobal('fetch', fetch);

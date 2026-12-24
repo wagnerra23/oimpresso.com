@@ -16,7 +16,8 @@ final class CenarioDeColecao
     public static function ligar(int $biz, array $regras, bool $sim = true): void
     {
         foreach ($regras as $regra) {
-            app(RegrasDaLoja::class)->definir($biz, $regra, $sim);
+            // Desligar com trabalho aberto é recusado por `definir`; aqui vai direto no cadastro.
+            $sim ? app(RegrasDaLoja::class)->definir($biz, $regra, true) : CaixaDaLoja::desligar($biz, $regra);
         }
     }
 

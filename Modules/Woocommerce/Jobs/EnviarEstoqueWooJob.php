@@ -85,7 +85,9 @@ class EnviarEstoqueWooJob implements ShouldQueue, ShouldBeUnique
             ->where('location_id', (int) $config->location_id)
             ->first(['variation_id', 'qty_available']);
         // UC-VLOJ-435: peças guardadas e reservas (chave `estoque_de_seguranca`); desligada, o saldo cheio.
-        $qtd = $qtd === null ? 0.0 : app(SaldoDoCanal::class)->paraEnviar($businessId, 'woocommerce', (int) $config->location_id, (int) $qtd->variation_id, (float) $qtd->qty_available);
+        // UC-VLOJ-547: sem linha de saldo no local do canal, as outras lojas ainda podem ter a peça.
+        $variacao = (int) ($qtd->variation_id ?? DB::table('variations')->where('product_id', $produto->id)->whereNull('deleted_at')->value('id'));
+        $qtd = app(SaldoDoCanal::class)->paraEnviar($businessId, 'woocommerce', (int) $config->location_id, $variacao, (float) ($qtd->qty_available ?? 0));
 
         return self::formatar($businessId, $qtd);
     }

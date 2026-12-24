@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Contact;
+use App\Contracts\Financeiro\ReceitaAvulsa;
 use App\Domain\Devolucao\Exceptions\ConsignacaoRecusada;
 use App\Domain\Devolucao\Models\ConsignacaoRemessa;
 use App\Domain\Devolucao\Services\ConsignacaoDaVenda;
 use App\Events\TransactionPaymentAdded;
+use App\Services\Sells\TurnoDoCaixa;
 use App\TransactionPayment;
 use App\Utils\ContactUtil;
 use App\Utils\TransactionUtil;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\DB;
  *
  * SINAL. Entra no saldo do cliente (contacts.balance), como o adiantamento que já existia, e a venda o consome. No
  * cancelamento a loja escolhe: fica de crédito, devolve ou retém. Quem venceu sozinho fica de crédito: a loja decide depois.
+ * O dinheiro passa pelo turno aberto de quem recebeu ou devolveu; só o retido vira receita sem venda (UC-VLOJ-542 e 543).
  *
  * Nada é enviado: a mensagem ao cliente é texto para copiar. Tier 0: a empresa é sempre explícita.
  */
@@ -44,6 +47,8 @@ final class PedidosDaLoja
         private readonly ConsignacaoDaVenda $pecas,
         private readonly TransactionUtil $util,
         private readonly ContactUtil $contatos,
+        private readonly TurnoDoCaixa $turno,
+        private readonly ReceitaAvulsa $receitas,
     ) {}
 
     public function ligada(int $biz): bool
@@ -104,7 +109,8 @@ final class PedidosDaLoja
             DB::table('loja_pedidos')->insert([
                 'business_id' => $biz, 'remessa_id' => $remessa->id, 'origem' => $d['origem'], 'etapa' => 'reservado', 'entrega' => $entrega ? 'entrega' : 'retirada',
                 'endereco' => $entrega ? mb_substr(trim((string) $d['endereco']), 0, 300) : null, 'frete' => $frete, 'forma_combinada' => $d['forma_combinada'] ?? null,
-                'sinal' => $sinal, 'sinal_forma' => $sinal > 0 ? $d['sinal_forma'] : null, 'sinal_pagamento_id' => $pagamento?->id, 'created_at' => now(), 'updated_at' => now(),
+                'sinal' => $sinal, 'sinal_forma' => $sinal > 0 ? $d['sinal_forma'] : null, 'sinal_pagamento_id' => $pagamento?->id,
+                'sinal_turno_id' => $sinal > 0 ? $this->turno->semVenda($biz, $userId, self::FORMAS_DO_SINAL[$d['sinal_forma']], $sinal, true) : null, 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             return $remessa;
@@ -204,8 +210,10 @@ final class PedidosDaLoja
                     throw new ConsignacaoRecusada('Escolha como o sinal foi devolvido.');
                 }
                 $this->dinheiro($biz, $contato, $valor, self::FORMAS_DO_SINAL[$forma], 'debit', 'Devolução do sinal da reserva '.$remessa->numero, $userId);
+                $this->gravar($id, ['sinal_volta_turno_id' => $this->turno->semVenda($biz, $userId, self::FORMAS_DO_SINAL[$forma], $valor, false)]);
             } elseif ($destino === 'retido') {
                 $this->util->updateContactBalance(Contact::where('business_id', $biz)->findOrFail($contato), $valor, 'deduct'); // @phpstan-ignore argument.type
+                $this->receitas->lancar($biz, 'sinal_retido', $id, $contato, $valor, (string) $p->sinal_forma, 'Sinal retido da reserva '.$remessa->numero, $userId);
             } else {
                 throw new ConsignacaoRecusada('Escolha o destino do sinal.');
             }

@@ -4,9 +4,13 @@ declare(strict_types=1);
 // Cobre UC-VLOJ-372 a UC-VLOJ-375 (o caixa espera o banco confirmar o Pix).
 
 use App\Services\Loja\RegrasDaLoja;
+use App\Services\Sells\CancelamentoDaVenda;
+use App\TransactionPayment;
+use App\Utils\TransactionUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\BancoDePix;
 use Tests\Support\CaixaDaLoja;
 use Tests\Support\EstoqueFixture;
@@ -105,3 +109,63 @@ it('UC-VLOJ-375 · [T0] desligada ou sem conta de cobrança é como antes; a viz
     $this->getJson("/loja/pix-no-caixa/{$id}")->assertNotFound();
     $this->postJson("/loja/pix-no-caixa/{$id}/cancelar")->assertNotFound();
 });
+
+it('UC-VLOJ-539 · rascunho que vira venda com Pix também espera o banco', function () {
+    $rascunho = ($this->vender)(['status' => 'draft'], []);
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $rascunho)->value('id');
+    $virar = function (array $mais = [], array $pagos = ['custom_pay_1' => 80]) use ($rascunho, $linha) {
+        $l = CaixaDaLoja::linha($this->peca, 0, 1, 80) + ['transaction_sell_lines_id' => $linha];
+        $this->put("/pos/{$rascunho}", $mais + ['location_id' => $this->loja, 'contact_id' => $this->cliente, 'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final', 'products' => [$l],
+            'discount_type' => 'percentage', 'discount_amount' => 0, 'tax_rate_id' => null, 'final_total' => 80, 'rp_redeemed' => 0, 'rp_redeemed_amount' => 0, 'shipping_charges' => 0,
+            'payment' => array_map(fn ($f, $v) => ['method' => $f, 'amount' => $v, 'paid_on' => '', 'account_id' => null, 'note' => ''], array_keys($pagos), array_values($pagos))]);
+
+        return [DB::table('transactions')->where('id', $rascunho)->value('status'), ($this->saldo)()];
+    };
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'direct_sell.access', 'sell.update'], $this->seededTenant()));
+    expect($virar())->toBe(['draft', 5.0])->and(CaixaDaLoja::recusa())->toContain('Falta o banco confirmar o Pix');
+    $id = (int) ($this->cobrar)()->json('id');
+    expect($virar(['pix_confirmado' => $id]))->toBe(['draft', 5.0]); // cobrado e ainda não pago
+    BancoDePix::avisar($this->biz, ($this->cobranca)($id));
+    expect($virar(['pix_confirmado' => $id]))->toBe(['final', 4.0], CaixaDaLoja::recusa());
+    expect((int) DB::table('loja_pix_no_caixa')->where('id', $id)->value('transaction_id'))->toBe($rascunho)
+        ->and(DB::table('transactions')->where('id', $rascunho)->value('payment_status'))->toBe('paid');
+    // Já é venda: salvar de novo não pede outro Pix. E o mesmo Pix não serve para outra venda.
+    expect(($this->vender)(['pix_confirmado' => $id]))->toBe(0);
+});
+
+it('UC-VLOJ-540 · venda guardada sem internet não entra com Pix que o banco não confirmou', function () {
+    $this->regras->definir($this->biz, 'venda_sem_internet', true);
+    $enviar = fn (string $forma) => $this->postJson('/pos', ['location_id' => $this->loja, 'contact_id' => $this->cliente, 'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final',
+        'products' => [CaixaDaLoja::linha($this->peca, 0, 1, 80)], 'discount_type' => 'percentage', 'discount_amount' => 0, 'tax_rate_id' => null, 'is_direct_sale' => 1, 'is_save_and_print' => 0,
+        'payment' => [['method' => $forma, 'amount' => 80, 'paid_on' => '', 'account_id' => null, 'note' => '']], 'final_total' => 80, 'offline_uuid' => (string) Str::uuid(), 'offline_vendida_em' => now()->toIso8601String()]);
+    $r = $enviar('custom_pay_1')->assertStatus(422)->json();
+    expect($r['success'])->toBe(0)->and($r['msg'])->toContain('Pix')->and(($this->saldo)())->toBe(5.0);
+    expect($enviar('cash')->assertOk()->json('success'))->toBe(1)->and(($this->saldo)())->toBe(4.0);
+    // Sem a conferência do Pix, a fila aceita como antes.
+    $this->regras->definir($this->biz, 'pix_confirmado_no_caixa', false);
+    expect($enviar('custom_pay_1')->assertOk()->json('success'))->toBe(1)->and(($this->saldo)())->toBe(3.0);
+});
+
+it('UC-VLOJ-541 · pagamento removido ou venda desfeita solta o Pix, que segue na lista até alguém usar, sem prazo', function (string $como) {
+    $id = (int) ($this->cobrar)()->json('id');
+    BancoDePix::avisar($this->biz, ($this->cobranca)($id));
+    $sobras = fn () => array_column($this->getJson("/loja/pix-no-caixa/sobras?location_id={$this->loja}")->assertOk()->json('sobras'), 'valor', 'id');
+    $venda = ($this->vender)(['pix_confirmado' => $id]);
+    expect($sobras())->toBe([]);
+    $pagamento = TransactionPayment::where('transaction_id', $venda)->firstOrFail();
+    if ($como === 'excluída') {
+        // Com pagamento a tela recusa; o acerto, que desfaz a venda inteira, exclui com ele.
+        expect(app(TransactionUtil::class)->deleteSale($this->biz, $venda, true))->toMatchArray(['success' => true]);
+    } else {
+        TransactionPayment::deletePayment($pagamento);
+    }
+    expect($sobras())->toEqual([$id => 80.0]);
+    if ($como === 'cancelada') {
+        app(CancelamentoDaVenda::class)->aplicar($this->biz, $venda, 'desistiu');
+        expect($sobras())->toEqual([$id => 80.0]);
+    }
+    // Três dias depois o dinheiro continua lá, e paga outra venda.
+    $this->travel(3)->days();
+    expect($sobras())->toEqual([$id => 80.0]);
+    expect(($this->vender)(['pix_confirmado' => $id]))->toBeGreaterThan(0, CaixaDaLoja::recusa())->and($sobras())->toBe([]);
+})->with(['pagamento removido', 'cancelada', 'excluída']);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Compras\Services;
 
 use App\Services\Loja\GravarCompra;
+use App\Services\Loja\NotaRepetida;
 use App\Services\Loja\ParcelasDaCompra;
 use App\Services\Loja\PecaNova;
 use App\Transaction;
@@ -21,7 +22,8 @@ use Modules\NfeBrasil\Models\NfeDfeRecebido;
  *  - em cada linha, as peças abertas somam a quantidade da nota (× peças por unidade, quando a nota conta caixas);
  *  - o custo da peça é o valor da linha ÷ as peças dela, então a soma das linhas é o total de produtos da nota;
  *  - total da compra = total da nota: produtos − desconto + frete + outras (EntradaXml::conta);
- *  - uma vez só: a nota fica travada enquanto grava e guarda a compra que gerou. Excluir a compra solta a nota.
+ *  - uma vez só: a nota fica travada enquanto grava e guarda a compra que gerou. Excluir a compra solta a nota;
+ *  - a mesma nota lançada antes pela foto ou à mão, sem a chave de 44 dígitos: pede confirmação (NotaRepetida).
  * O que casou fica lembrado para a próxima nota do mesmo fornecedor.
  */
 final class CompraPelaNota
@@ -32,10 +34,11 @@ final class CompraPelaNota
         private readonly GravarCompra $compras,
         private readonly ParcelasDaCompra $parcelas,
         private readonly ContactUtil $contatos,
+        private readonly NotaRepetida $repetida,
     ) {}
 
     /**
-     * @param  array{location_id: int, chegou: bool, parcelas: bool, linhas: list<array<string, mixed>>}  $pedido
+     * @param  array{location_id: int, chegou: bool, parcelas: bool, confirmar_repetida?: ?bool, linhas: list<array<string, mixed>>}  $pedido
      * @param  list<int>  $lojas  onde a peça nova passa a existir
      */
     public function gerar(int $businessId, int $userId, int $notaId, array $pedido, array $lojas): Transaction
@@ -50,6 +53,10 @@ final class CompraPelaNota
             $conta = $this->entrada->conta($nota);
             if ($conta['erro'] !== null) {
                 $this->recusar($conta['erro']);
+            }
+            $fornecedor = $this->entrada->fornecedor($businessId, (string) $nota->cnpj_emitente)['id'] ?? null;
+            if ($fornecedor !== null) {
+                $this->repetida->conferir($businessId, $fornecedor, EntradaXml::numero((string) $nota->chave_44), (bool) ($pedido['confirmar_repetida'] ?? false));
             }
             $itens = collect($this->entrada->itens($businessId, $nota))->keyBy('id');
             $linhas = collect($pedido['linhas'])->keyBy('item_id');
@@ -74,7 +81,7 @@ final class CompraPelaNota
             }
 
             $compra = $this->compras->gravar($businessId, $userId, [
-                'contact_id' => $this->entrada->fornecedor($businessId, (string) $nota->cnpj_emitente)['id'] ?? $this->cadastrarFornecedor($businessId, $userId, $nota),
+                'contact_id' => $fornecedor ?? $this->cadastrarFornecedor($businessId, $userId, $nota),
                 'location_id' => $pedido['location_id'], 'status' => $pedido['chegou'] ? 'received' : 'pending',
                 'total_before_tax' => $conta['produtos'], 'discount_amount' => $conta['desconto'], 'shipping_charges' => $conta['frete'],
                 'additional_expense_key_1' => $conta['outras'] > 0 ? 'IPI, ST, seguro e outras da nota' : null, 'additional_expense_value_1' => $conta['outras'],

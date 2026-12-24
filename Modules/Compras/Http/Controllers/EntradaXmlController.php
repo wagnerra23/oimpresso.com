@@ -74,6 +74,7 @@ class EntradaXmlController extends Controller
             'location_id' => ['required', 'integer', Rule::in($minhas)],
             'chegou' => ['required', 'boolean'],
             'parcelas' => ['required', 'boolean'],
+            'confirmar_repetida' => ['nullable', 'boolean'],
             'linhas' => ['required', 'array', 'min:1', 'max:990'],
             'linhas.*.item_id' => ['required', 'integer', 'distinct'],
             'linhas.*.por_unidade' => ['nullable', 'numeric', 'between:0.0001,9999'],

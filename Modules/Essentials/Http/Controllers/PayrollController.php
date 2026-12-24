@@ -7,6 +7,7 @@ use App\AccountTransaction;
 use App\BusinessLocation;
 use App\Category;
 use App\Events\TransactionPaymentAdded;
+use App\Services\Loja\LojaException;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -529,6 +530,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -736,6 +741,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -1084,6 +1093,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

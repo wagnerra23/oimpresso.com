@@ -146,7 +146,7 @@ final class CompraDaFuncionaria
         }));
     }
 
-    /** Quanto descontar na folha do mês: o que ela deve e vence até o fim dele. Zero com a chave desligada. */
+    /** Quanto descontar na folha do mês: o que ela deve e vence até o fim dele, menos o que outra folha em rascunho já leva. Zero com a chave desligada. */
     public function naFolha(int $biz, int $userId, string $ate): float
     {
         $f = $this->ligada($biz) ? DB::table('loja_funcionarias')->where('business_id', $biz)->where('user_id', $userId)->first() : null;
@@ -154,7 +154,18 @@ final class CompraDaFuncionaria
             return 0.0;
         }
 
-        return round(array_sum(array_map(fn (array $p) => $p['vencimento'] <= substr($ate, 0, 10) ? $p['valor'] : 0, $this->divida->parcelas($biz, (int) $f->contact_id))) / 100, 2);
+        $deve = array_sum(array_map(fn (array $p) => $p['vencimento'] <= substr($ate, 0, 10) ? $p['valor'] : 0, $this->divida->parcelas($biz, (int) $f->contact_id))) / 100;
+
+        return round(max(0.0, $deve - $this->emRascunho($biz, $userId)), 2);
+    }
+
+    /** O que as folhas ainda não definitivas já descontam. A definitiva já quitou: não está mais na dívida (UC-VLOJ-536). */
+    private function emRascunho(int $biz, int $userId): float
+    {
+        return (float) DB::table('essentials_payroll_group_transactions as g')->join('transactions as t', 't.id', '=', 'g.transaction_id')
+            ->join('essentials_payroll_groups as f', fn ($j) => $j->on('f.id', '=', 'g.payroll_group_id')->where('f.business_id', $biz))
+            ->where('t.business_id', $biz)->where('t.type', 'payroll')->where('t.expense_for', $userId)->where('f.status', '<>', 'final')
+            ->pluck('t.essentials_deductions')->sum(fn ($json) => self::valorDaLinha((string) $json));
     }
 
     /**
@@ -197,6 +208,11 @@ final class CompraDaFuncionaria
             }
             $porVenda[(int) $p['venda']->id] = ($porVenda[(int) $p['venda']->id] ?? 0) + $valor;
             $resto -= $valor;
+        }
+        if ($resto > 0 && $this->ligada($biz)) {
+            // Outra folha, ou ela mesma no caixa, já pagou: descontar de novo tiraria do salário o que não é devido (UC-VLOJ-537).
+            throw new LojaException('A folha '.$folha->ref_no.' desconta '.self::brl($descontar).' de "'.self::LINHA_DA_FOLHA.'", mas esta funcionária só deve '
+                .self::brl(round($descontar - $resto / 100, 2)).'. Corrija o desconto e salve de novo.');
         }
         foreach ($porVenda as $venda => $centavos) {
             TransactionPayment::create(['business_id' => $biz, 'transaction_id' => $venda, 'amount' => $centavos / 100, 'method' => self::METODO, 'transaction_no' => $marca, 'is_return' => 0,

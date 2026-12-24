@@ -15,7 +15,7 @@ final class ApagaDadosNaJana implements ApagaDadosDaPessoa
     public function apagar(int $businessId, int $contactId, ?string $documento): array
     {
         if (! in_array(strlen((string) $documento), [11, 14], true)) {
-            return [];
+            return ['Conversas com a Jana ('.self::SEM_CPF.')' => 0]; // UC-VLOJ-531: não é o mesmo que não ter nada
         }
         $r = $this->dsr->esquecerTitular((string) $documento, $businessId);
         if ($r->status === 'failed') {

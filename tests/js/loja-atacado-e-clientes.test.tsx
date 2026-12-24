@@ -159,4 +159,17 @@ describe('Clientes da loja', () => {
     expect(await screen.findByText(/Apagados a pedido em 24\/12\/2026/)).toBeTruthy();
     expect(corpo(f, 1)).toEqual({ pedido_por: 'loja', confirmar: 'APAGAR' });
   });
+
+  it('UC-DPESL-02 · sem CPF, a ficha diz que as conversas da Jana não foram procuradas, antes e depois de apagar', async () => {
+    const aviso = 'Conversas com a Jana: não verificadas (sem CPF no cadastro).';
+    const dados = { ligado: true, pode_alterar: true, pode_apagar: true, whatsapp: null, email: null, respondido_em: null, respondido_por: null, apagado_em: null, impedimentos: [], avisos: [aviso], formas: { loja: 'Na loja' } };
+    rede({ 'GET /cliente/5/dados-pessoais': { corpo: dados } });
+    const { unmount } = render(<DadosPessoaisDoCliente contactId={5} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apagar dados a pedido' }));
+    expect(screen.getByText(aviso)).toBeTruthy();
+    unmount();
+    rede({ 'GET /cliente/5/dados-pessoais': { corpo: { ...dados, apagado_em: '2026-12-24 10:00:00' } } });
+    render(<DadosPessoaisDoCliente contactId={5} />);
+    expect(await screen.findByText(aviso)).toBeTruthy();
+  });
 });

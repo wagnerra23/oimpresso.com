@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands\Loja;
 
 use App\Business;
+use App\Services\Loja\LojaException;
+use App\Services\Loja\OQueSeguraAChave;
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -28,7 +30,7 @@ class RegrasDaLojaCommand extends Command
 
     protected $description = 'Mostra, liga e desliga as regras de loja de uma empresa. Sem opção, só mostra.';
 
-    public function handle(RegrasDaLoja $regras): int
+    public function handle(RegrasDaLoja $regras, OQueSeguraAChave $segura): int
     {
         $empresa = (int) $this->argument('empresa');
         if (! Business::query()->whereKey($empresa)->exists()) {
@@ -47,9 +49,13 @@ class RegrasDaLojaCommand extends Command
                 });
             }
             if ($desligar = $this->option('desligar')) {
+                $aviso = $regras->ligada($empresa, (string) $desligar) ? $segura->aviso($empresa, (string) $desligar) : null;
                 $regras->definir($empresa, (string) $desligar, null);
+                if ($aviso !== null) {
+                    $this->warn($aviso);
+                }
             }
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException|LojaException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;

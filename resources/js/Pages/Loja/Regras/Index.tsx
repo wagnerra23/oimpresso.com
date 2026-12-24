@@ -18,7 +18,7 @@ import { enviarJson } from '@/Lib/enviarJson';
 export interface Regra {
   chave: string; nome: string; texto: string; ligada: boolean; valor: number | null;
   numero: { rotulo: string; sufixo: string; casas: number; maximo: number; obrigatorio: boolean } | null;
-  avisos: { texto: string; url: string | null }[];
+  avisos: { texto: string; url: string | null; rotulo?: string }[];
 }
 export interface Mudanca { id: number; nome: string; quando: string; quem: string; antes: string; depois: string; desfaz: boolean }
 export interface RegrasProps {
@@ -56,7 +56,7 @@ function UmaRegra({ r, empresa }: { r: Regra; empresa: number }) {
           )}
           {r.avisos.map((a) => (
             <p key={a.texto} className="text-sm">
-              <strong>{r.ligada ? 'Falta:' : 'Antes de ligar:'}</strong> {a.texto} {a.url && <a className="underline" href={a.url}>Abrir</a>}
+              <strong>{a.rotulo ?? (r.ligada ? 'Falta:' : 'Antes de ligar:')}</strong> {a.texto} {a.url && <a className="underline" href={a.url}>Abrir</a>}
             </p>
           ))}
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}

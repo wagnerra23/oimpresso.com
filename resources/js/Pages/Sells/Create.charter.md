@@ -122,7 +122,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 ## Vender sem internet e Pix confirmado (2026-12-24, chaves da empresa)
 
 - `venda_sem_internet` (UC-VLOJ-368 a 371): antes de gravar, a tela pergunta se há internet de verdade. Sem ela, a venda **paga** fica guardada no navegador e vai sozinha quando voltar, com a mesma chave; o servidor grava uma vez só. A fila aparece no topo, com o que falhou e o motivo. Fiado, parcelas, vale, crédito, cupom, leve e pague, peça de outra loja e orçamento pedem internet. A tela precisa estar aberta antes da queda.
-- `pix_confirmado_no_caixa` (UC-VLOJ-372 a 375): com conta de cobrança ligada, o Pix abre uma janela com o QR e a venda só grava quando o banco confirma. Pix pago que ficou sem venda é oferecido antes de cobrar outro. Só quem pode excluir venda conclui sem esperar, e isso fica escrito na venda.
+- `pix_confirmado_no_caixa` (UC-VLOJ-372 a 375): com conta de cobrança ligada, o Pix abre uma janela com o QR e a venda só grava quando o banco confirma. Pix pago que ficou sem venda é oferecido antes de cobrar outro, sem prazo, inclusive o de venda desfeita. Só quem pode excluir venda conclui sem esperar, e isso fica escrito na venda.
 - Desligadas, a tela e o servidor são os de antes.
 
 ## Pedido pela grade e preço por quantidade (2026-12-24, chave `pedido_por_grade`)

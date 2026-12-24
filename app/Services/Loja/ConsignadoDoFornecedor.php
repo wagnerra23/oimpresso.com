@@ -165,6 +165,14 @@ final class ConsignadoDoFornecedor
         return $excluir && ! $mexida ? null : 'Esta mercadoria é consignada: acerte ou devolva em Consignado do fornecedor.';
     }
 
+    /** Entradas com peça na loja ou conta por acertar: são o que segura a chave (UC-VLOJ-545). */
+    public function abertos(int $businessId): int
+    {
+        $entradas = DB::table('transactions')->where('business_id', $businessId)->where('type', 'purchase')->where('sub_type', self::ENTRADA)->pluck('id')->all();
+
+        return collect($this->linhas($businessId, $entradas))->filter(fn (array $l) => $l['em_loja'] > 0 || $l['saiu'] > 0 || abs($l['a_acertar']) >= 0.0001)->unique('compra_id')->count();
+    }
+
     /**
      * recebeu = vendeu + saiu (outra loja, perda) + devolveu + em_loja; a_acertar = vendeu − acertado (o que saiu e já foi
      * pago pela mão da pessoa desconta de `saiu`).
