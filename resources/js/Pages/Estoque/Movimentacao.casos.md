@@ -190,6 +190,114 @@ last_run: "2026-07-02"
 
 ---
 
+## UC-EST-29 · A tela de compra só alcança compra
+- **Fluxo:** excluir e editar (`PurchaseController`) buscam pelo número, pela empresa e pelo tipo.
+- **Aceite:** Dado o número de uma venda da empresa · Quando chega em excluir ou editar compra · Então responde 404 e a venda fica como estava. Controle: excluir a própria compra apaga a compra e tira o saldo.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-30 · Filial, fornecedor e produto são da empresa
+- **Fluxo:** compra, pedido, ajuste e transferência conferem cada código antes de gravar (ADR 0093).
+- **Aceite:** Dado filial, fornecedor ou produto da empresa 99 · Quando a 98 envia o formulário · Então nada é gravado e nenhum saldo muda. Controle: o mesmo pedido, só com dados da 98, grava.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-31 · A quantidade entra e volta exata, com até quatro casas
+- **Fluxo:** compra, recebimento pela troca de situação e exclusão de ajuste movem a quantidade sem arredondar para duas casas.
+- **Aceite:** Dado compra de 2,125 · Então saldo=2,125 e lote=2,125. Dado saldo 10 e ajuste de 2,125 · Quando exclui o ajuste · Então saldo=10. Repetir "recebida" não soma de novo.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-32 · Quantidade maior que zero e custo não negativo
+- **Fluxo:** compra, pedido, requisição, ajuste e transferência.
+- **Aceite:** Dado saldo 10 · Quando envia -3, 0 ou custo -5 · Então nada é gravado e saldo=10.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-33 · O segundo clique não grava de novo
+- **Fluxo:** o envio repetido (mesma pessoa, mesma tela, mesmo conteúdo, até 20 segundos) não chega ao controller.
+- **Aceite:** Dado saldo 10 · Quando o mesmo formulário é enviado duas vezes · Então há um documento e o saldo muda uma vez, em compra, ajuste, transferência e ordem de fabricação. Controle: o envio recusado pode ser refeito na hora.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-34 · A compra não fica abaixo do que já foi devolvido
+- **Fluxo:** editar a compra compara a nova quantidade com a devolvida ao fornecedor.
+- **Aceite:** Dado compra de 5 com 4 devolvidos (saldo 1) · Quando edita para 2 · Então é recusada e saldo=1. Controle: para 4, saldo=0.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-35 · O insumo já usado na fabricação não volta ao fornecedor
+- **Fluxo:** o limite da devolução desconta também o que a fabricação consumiu do lote.
+- **Aceite:** Dado lote de 5 com 4 usados (saldo 1) · Quando devolve 5 · Então é recusada e saldo=1. Controle: devolver 1 deixa saldo=0.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-36 · Excluir a compra reabre o pedido que ela atendia
+- **Fluxo:** excluir a compra devolve a quantidade à linha do pedido e recalcula a situação dele.
+- **Aceite:** Dado pedido de 5 concluído por uma compra de 5 · Quando exclui a compra · Então saldo=0, recebido=0 e o pedido volta a "pedido".
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-37 · O total fecha com os itens
+- **Fluxo:** compra e pedido somam itens, desconto, imposto, frete e despesas no servidor; o ajuste calcula o próprio valor.
+- **Aceite:** Dado 3 x 10 com total 1 · Então compra e pedido são recusados. Dado ajuste de 3 x 10 com total 9999 vindo da tela · Então grava 30. Diferença de um centavo passa.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-38 · A filial é uma das que o usuário pode usar
+- **Fluxo:** a mesma lista de filiais que a tela oferece vale no servidor, na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada.
+- **Aceite:** Dado usuário só da filial A · Quando envia compra, ajuste ou transferência saindo da filial B · Então, com a chave ligada, nada é gravado; desligada, grava como antes e fica um aviso no registro. Controle: na filial A, a compra grava.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-39 · Situação e itens que a tela não oferece são recusados
+- **Fluxo:** situação fora da lista, formulário sem item e transferência para a própria filial.
+- **Aceite:** Quando chega situação inventada, ajuste ou requisição sem item, ou origem igual ao destino · Então nada é gravado e a compra existente mantém a situação.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-40 · A conferência de filiais só conta
+- **Fluxo:** `php artisan estoque:conferir-filiais` mostra código da empresa e quantidades, sem nome nem valor.
+- **Aceite:** Dado saldo, compra, fornecedor e produto trocados entre 98 e 99 · Quando roda · Então cada um é contado uma vez e nada é alterado.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/ConferirFiliaisCommandTest.php`.
+- **Status: 🧪**
+
+---
+
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta
 - **Contrato (§7 INV-2):** só status terminal (`final`/`received`) mexe saldo. Venda em RASCUNHO ou COTAÇÃO não toca `qty_available`.
 - **Aceite:** Dado `qty_available=10` · Quando `adjustProductStockForInvoice` draft→draft (ou quotation) · Então `qty_available=10` (intocado).
@@ -247,3 +355,4 @@ last_run: "2026-07-02"
 - 2026-07-02 · [CC] UC-EST-04 fix — `Vestuario\DevolucaoService::registrarDevolucao` passa a reintegrar estoque (ProductUtil auditável + guard Tier 0). Red-spec ❌ → contrato vivo 🧪. Scaffold não-wired = zero impacto retroativo.
 - 2026-09-04 · [CC] UC-EST-09 — idempotência da transferência (R-XFER-003). Defeito confirmado no CT 100 (origem 7→4 numa repetição; 7→−2 em três) e corrigido nos DOIS caminhos (`updateStatus` e `update`), com 2 controles positivos travando o verde contra vácuo. Produção media ZERO transferências no dia, então o fix é preventivo e não houve backfill.
 - 2026-12-24 · [CC] UC-EST-20 a UC-EST-28: casos da revisão de qualidade de estoque (importação com três casas, kit na devolução, caixa, ajuste e transferência de vários lotes, redução de venda, reserva consumida, histórico só de leitura, venda cancelada).
+- 2026-12-24 · [CC] UC-EST-29 a UC-EST-40: a conferência no servidor antes de mexer no estoque (US-ESTOQUE-006), com o controle positivo ao lado de cada recusa.

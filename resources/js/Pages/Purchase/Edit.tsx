@@ -28,6 +28,7 @@ import {
   somaDespesasAdicionais,
   type AdditionalExpense,
 } from './_components/despesasAdicionais';
+import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from './_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -228,13 +229,12 @@ function PurchaseEdit({
       // cria uma nova e apaga a antiga (perde o vínculo com as vendas). E lê `purchase_line_tax_id`
       // sem isset: a chave tem que existir em toda linha, senão o update() quebra (UC-PUREDT-08).
       purchases: linhas.map(({ id, ...l }) => ({
-        ...l,
+        ...linhaDaCompraParaServidor(l),
         ...(id ? { purchase_line_id: id } : {}),
         purchase_line_tax_id: l.tax_id ?? '',
       })),
       ...camposDespesasAdicionais(despesas),
-      total_before_tax: totais.subtotal,
-      final_total: totais.final,
+      ...valoresDaCompraParaServidor(dados, totais),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
@@ -393,7 +393,7 @@ function PurchaseEdit({
                     <td className="px-2 text-right">
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         className="h-8 text-[12.5px] text-right tabular-nums"
                         value={linha.quantity}
                         onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
