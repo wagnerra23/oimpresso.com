@@ -118,6 +118,19 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 - **Teste:** `e2e/oficina-os-funcional-fluxo.spec.ts` (Playwright, harness G-3).
 - **Status: ✅**
 
+## UC-OBD-13 · Da agenda ao recebimento, numa OS só
+- **Persona:** atendente, mecânico e caixa, cada um com as permissões do seu papel (nenhum é admin).
+- **Como usa:** cadastra cliente e veículo → marca a entrada → "Chegou" abre a OS com o check-in → vistoria com foto → orçamento com o item da vistoria, peça e mão de obra → pede aprovação → o cliente aprova pelo link com o PIN, sem login → o quadro anda até a entrega → o caixa recebe.
+- **Aceite:** Dado peça 2 × 150,00, mão de obra 1,5 × 120,00 e item da vistoria de 80,00 · Quando a vistoria, a foto ou o orçamento faltam · Então a etapa não anda · E sem a aprovação do cliente nenhuma das duas saídas de "Aguardando aprovação" anda · Quando conclui (mesmo com segundo clique) · Então nasce uma venda de 560,00 em nome do cliente e o saldo da peça vai de 10 para 8, uma vez só · E, com a assinatura ligada, a entrega pede a foto do serviço e a assinatura · E o mecânico não consegue dar baixa; o caixa recebe 560,00, o título fica quitado e a venda, paga · E o veículo aparece como revisão devida na simulação do lembrete · E nenhuma mensagem sai de verdade.
+- **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php`
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-OBD-14 · A empresa vizinha não vê a OS, e o link vale uma vez
+- **Persona:** usuário de outra empresa, com todas as permissões da Oficina na dele; e o cliente com o link.
+- **Aceite:** Quando o vizinho abre a OS ou o veículo, tenta cancelar, lançar item ou pedir aprovação · Então recebe 404 e nada muda · E Pátio, Ordens de serviço e Veículos dele não mostram a placa nem o cliente · Quando o cliente aprova · Então o mesmo link não abre de novo nem aceita recusa depois.
+- **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php`
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
