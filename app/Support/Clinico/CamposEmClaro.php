@@ -9,7 +9,7 @@ namespace App\Support\Clinico;
  *
  * Toda coluna text/json dos módulos clínicos, do Direitos e do Jurídico precisa estar em UM lugar:
  * no catálogo cifrado (CamposCifrados::MAPA), em CIFRADOS_NO_MODULO (cifrada por regra do próprio
- * módulo), em EM_CLARO (vai para o §5 do RIPD, "risco residual") ou em TECNICOS (não é dado de
+ * módulo), em CIFRADOS_PELO_SERVICO (cifrada por quem grava), em EM_CLARO (vai para o §5 do RIPD, "risco residual") ou em TECNICOS (não é dado de
  * saúde). O teste C1-09 compara com o schema do banco: coluna nova sem lugar reprova, e o RIPD
  * nunca fica incompleto — as listas viram texto pelo {@see \App\Services\VivaFibro\Documentos}.
  */
@@ -97,6 +97,11 @@ final class CamposEmClaro
             'fisio_pre_anamneses.red_flags' => self::PRE,
             'fisio_appointments.patient_note' => 'o recado ao marcar horário',
         ],
+        'Clínica' => [
+            'clinica_consulta_eventos.motivo' => 'o motivo de remarcar ou cancelar a consulta e o horário de antes',
+            'clinica_consulta_eventos.antes' => 'o motivo de remarcar ou cancelar a consulta e o horário de antes',
+            'clinica_guias.glosa_motivo' => 'o motivo da glosa do convênio',
+        ],
         'Medicina' => [
             'med_alergias.substancia' => self::ALERGIA,
             'med_alergias.reacao' => self::ALERGIA,
@@ -144,6 +149,22 @@ final class CamposEmClaro
             'jr_provas.titulo' => 'o título das provas',
             'jr_prazos.descricao' => 'a descrição dos prazos',
             'jr_autorizacoes.motivo_revogacao' => 'o motivo de revogação de uma autorização',
+            'jr_casos.titulo' => 'o título do caso, das peças e dos compromissos',
+            'jr_pecas.titulo' => 'o título do caso, das peças e dos compromissos',
+            'jr_compromissos.titulo' => 'o título do caso, das peças e dos compromissos',
+            'jr_andamentos.texto' => 'os andamentos do processo e o resumo escrito para o cliente',
+            'jr_andamentos.para_cliente' => 'os andamentos do processo e o resumo escrito para o cliente',
+            'jr_publicacoes.texto' => 'as publicações do Diário',
+            'jr_prazos.motivo_cancelamento' => 'o motivo de cancelamento de prazo',
+            'jr_peca_versoes.fontes' => 'as fontes e a observação de cada versão de peça',
+            'jr_peca_versoes.observacao' => 'as fontes e a observação de cada versão de peça',
+            'jr_diligencias.pedido' => 'o pedido e o relato da diligência do correspondente',
+            'jr_diligencias.relato' => 'o pedido e o relato da diligência do correspondente',
+            'jr_cadastros.arquivos' => 'a lista dos arquivos do pré-cadastro (nome e lugar)',
+            'jr_barreiras.motivo' => 'o motivo de uma pessoa da equipe não ver um cliente',
+            'jr_cobrancas.descricao' => 'a descrição de honorários, despesas e valores do cliente',
+            'jr_custodia.descricao' => 'a descrição de honorários, despesas e valores do cliente',
+            'jr_despesas.descricao' => 'a descrição de honorários, despesas e valores do cliente',
         ],
         'Dados de saúde estruturados' => [
             'med_registros.cids_secundarios' => self::ESTRUT,
@@ -186,6 +207,24 @@ final class CamposEmClaro
         'ss_encaminhamentos.retorno' => [\Modules\ServicoSocial\Entities\Encaminhamento::class, 'retorno', 'Serviço Social — o retorno dos encaminhamentos à rede'],
         'ss_fichas_socioeconomicas.codigo_familiar' => [\Modules\ServicoSocial\Entities\FichaSocioeconomica::class, 'codigo_familiar', 'Serviço Social — o código familiar do CadÚnico e a observação da ficha socioeconômica'],
         'ss_fichas_socioeconomicas.observacao' => [\Modules\ServicoSocial\Entities\FichaSocioeconomica::class, 'observacao', 'Serviço Social — o código familiar do CadÚnico e a observação da ficha socioeconômica'],
+    ];
+
+    /**
+     * Cifradas pelo serviço que grava (`Crypt::encryptString`), em tabela sem Model próprio.
+     * tabela.coluna => [classe que grava, rótulo]. O teste confere a cifra no ponto da gravação.
+     *
+     * @var array<string, array{0: class-string, 1: string}>
+     */
+    public const CIFRADOS_PELO_SERVICO = [
+        'clinica_guias.carteira' => [\Modules\Clinica\Services\ConveniosDaClinica::class, 'Clínica — a carteira do convênio, o recurso de glosa e o lote enviado à operadora'],
+        'clinica_guias.recurso' => [\Modules\Clinica\Services\ConveniosDaClinica::class, 'Clínica — a carteira do convênio, o recurso de glosa e o lote enviado à operadora'],
+        'clinica_lotes.xml' => [\Modules\Clinica\Services\ConveniosDaClinica::class, 'Clínica — a carteira do convênio, o recurso de glosa e o lote enviado à operadora'],
+        'clinica_pedidos_titular.pedido' => [\Modules\Clinica\Services\PedidosDoTitular::class, 'Clínica — o pedido do titular dos dados e a resposta'],
+        'clinica_pedidos_titular.resposta' => [\Modules\Clinica\Services\PedidosDoTitular::class, 'Clínica — o pedido do titular dos dados e a resposta'],
+        'clinica_satisfacao.comentario' => [\Modules\Clinica\Services\SatisfacaoDaClinica::class, 'Clínica — o comentário da pesquisa de satisfação'],
+        'jr_cadastros.dados' => [\Modules\Juridico\Services\Escritorio\LinksDoEscritorio::class, 'Jurídico — o que a pessoa escreve no pré-cadastro'],
+        'jr_partes.documento' => [\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::class, 'Jurídico — o CPF ou CNPJ das partes do processo'],
+        'jr_peca_versoes.texto' => [\Modules\Juridico\Services\Escritorio\PecasDoEscritorio::class, 'Jurídico — o texto das peças'],
     ];
 
     /**
@@ -233,6 +272,11 @@ final class CamposEmClaro
         'np_envios.tipos' => 'lista de tipos enviados',
         'np_recebimentos.tipos' => 'lista de tipos recebidos',
         'np_convites_profissional.permissoes' => 'lista de permissões do convite',
+        'clinica_bloqueios.motivo' => 'motivo do bloqueio da agenda da equipe (sem dado de paciente)',
+        'clinica_material_movimentos.motivo' => 'motivo do ajuste de estoque de material',
+        'clinica_modelos.titulo' => 'modelo de texto da clínica (sem dado de paciente)',
+        'clinica_modelos.corpo' => 'modelo de texto da clínica (sem dado de paciente)',
+        'jr_passos.titulo' => 'tarefa padrão de cada etapa (sem dado de cliente)',
         'jr_autorizacoes.escopo' => 'escopo da autorização',
         'jr_assinaturas.assinatura_cms' => 'assinatura criptográfica',
         'jr_acessos.detalhes' => 'registro de acesso',
@@ -302,7 +346,9 @@ final class CamposEmClaro
     /** @return list<string> uma linha por rótulo (sem repetir). */
     public static function linhasCifradasNoModulo(): array
     {
-        return array_values(array_unique(array_map(fn (array $c) => $c[2].'.', array_values(self::CIFRADOS_NO_MODULO))));
+        $rotulos = array_merge(array_column(self::CIFRADOS_NO_MODULO, 2), array_column(self::CIFRADOS_PELO_SERVICO, 1));
+
+        return array_values(array_unique(array_map(fn (string $r) => $r.'.', $rotulos)));
     }
 
     /** @param list<string> $itens */
