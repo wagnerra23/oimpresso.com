@@ -13,7 +13,7 @@ alcance:
   pacote: comunicacao_visual_module              # superadmin_package
 tier: B
 charter_version: 2
-related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020, US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-030]
+related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020, US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-030, US-COMVIS-034, US-COMVIS-035, US-COMVIS-036, US-COMVIS-037, US-COMVIS-038]
 ---
 
 # Page Charter — ComunicacaoVisual/Ordem (DRAFT · ficha da OS)
@@ -44,6 +44,7 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 - Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
 - Com a função ligada na empresa: remarcar, cancelar e "não deu" na instalação; terceiros; entrega em partes com etiqueta por volume; pendências antes de instalar; mudar o pedido (nova versão do orçamento) e cancelar a OS com o gasto à vista; e o histórico do que mudou (UC-CVMUD-01..15). Nasce tudo desligado
+- Com a função ligada: parar esperando o cliente e voltar com o prazo ajustado, alteração de arte contada, retalho que serve, peça do cliente com estado e devolução, garantia e o aviso da conferência da arte (UC-CVDIA-01..08)
 - Valor a cobrar aparece só para quem vê orçamento, e custo de terceiro só para quem cuida do custo
 
 ## Non-Goals — Features (NÃO faz)

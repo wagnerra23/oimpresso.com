@@ -33,7 +33,7 @@ andamento.
 
 - PageHeader "Fluxos e regras" + 4 abas na ordem do protótipo: Modelos · Processos · Fluxos da
   empresa · Casos de uso (`?aba=`).
-- Aba Modelos: perfil porte (Micro · Pequena · Média · Grande) × atividade principal; os 7 modelos
+- Aba Modelos: perfil porte (Micro · Pequena · Média · Grande) × atividade principal; os 8 modelos
   do catálogo ordenados pelo encaixe, com selo Recomendado (4) · Serve (3) · Parcial (1–2) ·
   Outro perfil (0), a frase do motivo, a cadeia do processo de destaque e as contagens.
 - Encaixe, selo e motivo vêm do servidor (`CatalogoModelos::encaixe()`); a tela não recalcula.

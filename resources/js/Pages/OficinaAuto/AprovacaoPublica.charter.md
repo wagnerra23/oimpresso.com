@@ -37,7 +37,7 @@ Cliente final (não-User) aprova ou rejeita um orçamento de OS da oficina autom
 ## Non-Goals
 
 - ❌ NÃO substitui assinatura eletrônica formal (ICP-Brasil) — quando exigido por lei (frota PJ acima de X), fluxo separado.
-- ❌ NÃO permite editar valor/itens do orçamento — cliente só aprova/rejeita o que tá.
+- ❌ NÃO permite editar valor/itens do orçamento — cliente só aprova/rejeita o que tá. Com a função `orcamento` ligada na empresa, pode deixar item de fora (UC-OAP-14), sem mudar preço nem quantidade.
 - ❌ NÃO suporta múltiplos aprovadores (gerente + dono) — V0 single approver.
 - ❌ NÃO mostra histórico de OS anteriores do cliente — apenas a OS deste token.
 

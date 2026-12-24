@@ -8,7 +8,7 @@ use App\Domain\Fsm\SideEffects\ConsumirEstoque;
 use Illuminate\Support\Str;
 
 /**
- * Catálogo dos 7 modelos de fluxo por porte × atividade (ADR 0435).
+ * Catálogo dos 8 modelos de fluxo por porte × atividade (ADR 0435).
  *
  * Fonte: `prototipo-ui/cowork/Wagner/fluxos-data.jsx` (MODELOS, CASOS, encaixe). Cada modelo
  * monta processos por domínio; cada processo tem etapas na ordem e regras "ao entrar em
@@ -31,7 +31,7 @@ final class CatalogoModelos
     public const ATIVIDADES = [
         'cv' => 'Comunicação visual', 'rapida' => 'Gráfica rápida e digital', 'offset' => 'Gráfica offset',
         'brindes' => 'Brindes e sublimação', 'textil' => 'Têxtil e DTF', 'instal' => 'Fachadas e instalação',
-        'oficina' => 'Oficina mecânica',
+        'oficina' => 'Oficina mecânica', 'roupa' => 'Loja de roupa',
     ];
 
     public const DOMINIOS = ['venda' => 'Venda', 'producao' => 'Produção', 'compra' => 'Compra', 'entrega' => 'Entrega', 'financeiro' => 'Financeiro'];
@@ -119,6 +119,11 @@ final class CatalogoModelos
      */
     public static function modelos(): array
     {
+        // Só dado, sempre igual: a tela pergunta o encaixe de cada modelo × porte × atividade.
+        static $montados = null;
+        if ($montados !== null) {
+            return $montados;
+        }
         $baixa = ConsumirEstoque::class;
 
         $modelos = [
@@ -247,6 +252,22 @@ final class CatalogoModelos
                 ],
                 'casos' => ['UC-FLX-17', 'UC-FLX-22', 'UC-FLX-24', 'UC-FLX-27'],
             ],
+            // Sem processo de produção: a venda da loja segue no caminho de sempre (IniciarPipelineVendaV3).
+            'loja-roupa' => [
+                'nome' => 'Loja de roupa', 'para' => 'Venda por tamanho e cor, com troca, vale e crediário.',
+                'portes' => ['micro', 'pequena', 'media', 'grande'], 'atividades' => ['roupa'],
+                'processos' => [
+                    'venda' => ['etapas' => ['Atendimento', 'Pago', 'Entregue'], 'regras' => [
+                        ['Pago', 'Baixa o tamanho e a cor vendidos', 'UC-FLX-103', null, null],
+                        ['Entregue', 'Troca mais barata vira vale', 'UC-FLX-105', null, null],
+                    ]],
+                    'compra' => ['etapas' => ['Pedido', 'Recebido', 'Conferido', 'Pago'], 'regras' => [
+                        ['Recebido', 'Entra por tamanho e cor', 'UC-FLX-102', null, null],
+                        ['Conferido', 'Custo médio; propõe preço, você aprova', 'UC-FLX-17', null, null],
+                    ]],
+                ],
+                'casos' => ['UC-FLX-17', 'UC-FLX-19', 'UC-FLX-29'],
+            ],
         ];
 
         // Inspirado em e regra de custo da compra (fluxos-data.jsx), exportados em CasosDoPrototipo.
@@ -254,7 +275,17 @@ final class CatalogoModelos
             $modelos[$id] += ['insp' => $insp, 'compra' => $compra];
         }
 
-        return $modelos;
+        // Os casos dos ramos entram no modelo pela atividade, até o maior porte dele.
+        foreach ($modelos as $id => $m) {
+            $maior = max(array_map(fn (string $p) => self::ORDEM_PORTE[$p], $m['portes']));
+            foreach (CasosDosRamos::CASOS as $uc => $c) {
+                if (self::ORDEM_PORTE[$c[4]] <= $maior && array_intersect($c[5], $m['atividades']) !== []) {
+                    $modelos[$id]['casos'][] = $uc;
+                }
+            }
+        }
+
+        return $montados = $modelos;
     }
 
     public static function modelo(string $id): ?array
@@ -315,17 +346,38 @@ final class CatalogoModelos
     }
 
     /**
-     * Casos de uso na ordem do protótipo, com tudo que a aba Casos de uso mostra.
+     * Casos de uso que a aba mostra: os do protótipo, na ordem dele, e os prontos de cada ramo.
+     * O caso do ramo está em produção porque tem teste (CasosDosRamos); `us` diz onde liga.
      *
      * @return list<array{id:string, titulo:string, processo:string, etapa:string, regra:string,
-     *     fontes:list<string>, porte:string, estado:string, us:string}>
+     *     fontes:list<string>, porte:string, estado:string, us:string, atividades:list<string>, provas:list<string>}>
      */
     public static function casos(): array
     {
-        return array_map(fn ($c) => [
+        $modelos = self::modelos();
+        $doPrototipo = array_map(fn ($c) => [
             'id' => $c[0], 'titulo' => $c[1], 'processo' => $c[2], 'etapa' => $c[3], 'regra' => $c[4],
             'fontes' => $c[5], 'porte' => $c[6], 'estado' => $c[7], 'us' => $c[8],
+            // Atividades de quem usa o caso: as dos modelos que o listam.
+            'atividades' => array_values(array_intersect(array_keys(self::ATIVIDADES), array_merge([], ...array_values(array_map(
+                fn (array $m) => in_array($c[0], $m['casos'], true) ? $m['atividades'] : [], $modelos))))),
+            'provas' => [],
         ], CasosDoPrototipo::CASOS);
+
+        $dosRamos = array_map(fn (string $id, array $c) => [
+            'id' => $id, 'titulo' => $c[0], 'processo' => $c[1], 'etapa' => $c[2], 'regra' => $c[3],
+            'fontes' => ['oimpresso'], 'porte' => $c[4], 'estado' => 'producao', 'us' => $c[6],
+            'atividades' => $c[5],
+            'provas' => array_map(fn (array $p) => $p[1], $c[7]),
+        ], array_keys(CasosDosRamos::CASOS), CasosDosRamos::CASOS);
+
+        return [...$doPrototipo, ...$dosRamos];
+    }
+
+    /** @return array<string, array{0:string, 1:string}> todo UC-FLX-* => [título, domínio] */
+    public static function titulos(): array
+    {
+        return self::CASOS + array_map(fn (array $c) => [$c[0], $c[1]], CasosDosRamos::CASOS);
     }
 
     /** @return array<string, array{nome:string, url:string}> sistema pesquisado => nome e endereço */

@@ -7,9 +7,8 @@ namespace Modules\Jana\Services\LimiteDeIa;
 use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
 use App\Support\Plataforma\PlanoDaJana;
+use App\Support\Plataforma\RegistroDeUsoDeIa;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
 
@@ -20,16 +19,13 @@ use Modules\Jana\Entities\Mensagem;
  * guardava a leitura de boleto. As chamadas que a Jana faz por dentro de uma resposta (busca, resumo) entram ali como
  * `operation = llm`: somam gasto, não uso.
  *
- * Tier 0 (ADR 0093): toda consulta filtra pela empresa recebida; `ai_usage_log` é lida por DB, sem escopo de sessão, porque
- * job e aplicativo também perguntam.
+ * Tier 0 (ADR 0093): toda consulta filtra pela empresa recebida.
  */
 class LimiteDeIaDaJana implements LimiteDeIa
 {
     public const CHAMADA_INTERNA = 'llm';
 
-    private static ?bool $temTabela = null;
-
-    public function __construct(private readonly PlanoDaJana $plano) {}
+    public function __construct(private readonly PlanoDaJana $plano, private readonly RegistroDeUsoDeIa $registro) {}
 
     public function estado(int $businessId): array
     {
@@ -63,15 +59,10 @@ class LimiteDeIaDaJana implements LimiteDeIa
     public function registrar(int $businessId, string $funcao, string $operacao, string $provedor = 'openai', string $modelo = '',
         int $entrada = 0, int $saida = 0, ?int $userId = null): void
     {
-        if (! self::temTabela()) {
-            return;
-        }
-        rescue(fn () => DB::table('ai_usage_log')->insert([
-            'business_id' => $businessId, 'feature' => mb_substr($funcao, 0, 64), 'provider' => mb_substr($provedor, 0, 32),
-            'model' => mb_substr($modelo, 0, 64), 'operation' => $operacao, 'input_tokens' => $entrada, 'output_tokens' => $saida,
-            'cost_usd' => self::custoUsd($modelo, $entrada, $saida), 'status' => 'ok', 'user_id' => $userId,
-            'created_at' => now(), 'updated_at' => now(),
-        ]));
+        $this->registro->gravar($businessId, [
+            'feature' => $funcao, 'provider' => $provedor, 'model' => $modelo, 'operation' => $operacao,
+            'input_tokens' => $entrada, 'output_tokens' => $saida, 'cost_usd' => self::custoUsd($modelo, $entrada, $saida), 'user_id' => $userId,
+        ]);
     }
 
     /** Desde o dia 1º: respostas da Jana mais os usos das outras funções. */
@@ -83,17 +74,13 @@ class LimiteDeIaDaJana implements LimiteDeIa
             ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
             ->count();
 
-        return $daJana + (self::temTabela()
-            ? $this->noMes($businessId)->where('status', 'ok')->where('operation', '<>', self::CHAMADA_INTERNA)->count()
-            : 0);
+        return $daJana + $this->registro->usosNoMes($businessId, self::CHAMADA_INTERNA);
     }
 
     /** Gasto do mês em reais, pelas chamadas gravadas. Só para a plataforma: a tela do cliente mostra respostas. */
     public function gastoNoMes(int $businessId): float
     {
-        return self::temTabela()
-            ? round((float) $this->noMes($businessId)->sum('cost_usd') * (float) config('copiloto.ai.cambio_brl_usd', 5.50), 2)
-            : 0.0;
+        return round($this->registro->custoUsdNoMes($businessId) * (float) config('copiloto.ai.cambio_brl_usd', 5.50), 2);
     }
 
     public static function chaveDoRodape(int $businessId): string
@@ -123,11 +110,6 @@ class LimiteDeIaDaJana implements LimiteDeIa
         return now()->toDateString() >= (string) config('copiloto.limite_ia.para_conversa_desde', '2027-01-01');
     }
 
-    private function noMes(int $businessId): \Illuminate\Database\Query\Builder
-    {
-        return DB::table('ai_usage_log')->where('business_id', $businessId)->where('created_at', '>=', now()->startOfMonth());
-    }
-
     private static function custoUsd(string $modelo, int $entrada, int $saida): float
     {
         // Modelo com data no nome (`gpt-4o-2024-08-06`) usa o preço da família; sem preço conhecido, o do modelo padrão.
@@ -137,10 +119,5 @@ class LimiteDeIaDaJana implements LimiteDeIa
         $preco = $precos[$familias[0] ?? (string) config('copiloto.ai.pricing_default_model', '')] ?? ['input' => 0.0, 'output' => 0.0];
 
         return round($entrada / 1000 * (float) $preco['input'] + $saida / 1000 * (float) $preco['output'], 6);
-    }
-
-    private static function temTabela(): bool
-    {
-        return self::$temTabela ??= Schema::hasTable('ai_usage_log');
     }
 }

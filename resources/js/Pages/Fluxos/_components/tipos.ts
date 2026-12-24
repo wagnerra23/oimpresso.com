@@ -92,6 +92,10 @@ export interface CasoCatalogo {
   porte: string;
   estado: string;
   us: string;
+  /** Atividades (ramos) a que o caso serve. */
+  atividades: string[];
+  /** Testes que provam o caso; vazio nos casos do protótipo. */
+  provas: string[];
   /** Ids dos modelos que usam o caso. */
   modelos: string[];
 }

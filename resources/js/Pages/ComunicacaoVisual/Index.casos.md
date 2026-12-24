@@ -1559,6 +1559,115 @@ Teste: `VersoesDoOrcamentoContratoTest`.
 
 Status: 🧪
 
+## Regras de preço da gráfica (US-COMVIS-032 e 033, 2026-12-24)
+
+> Origem: lista de casos da gráfica pequena pedida pelo [W]. Nasce desligado por empresa. Conta à mão × soma do banco em cada caso `[V0]`.
+
+### UC-CVREG-01 · Desligada, nada muda · `must` `[V0]`
+
+**Dado** a função desligada e regras já cadastradas **Quando** calculo um orçamento **Então** a conta e os campos são os de sempre, e o cadastro de regras responde 404.
+Teste: `RegrasDePrecoContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVREG-02 · Faixa de m² · `must` `[V0]`
+
+**Dado** faixas a partir de 20 e de 50 m² **Quando** a peça alcança mais de uma **Então** vale a maior; o preço digitado na mão ganha da faixa.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-03 · Contrato do cliente · `must` `[V0]`
+
+**Dado** preço combinado com um cliente, com validade **Quando** o orçamento é dele **Então** vale o contrato, na frente da faixa; vencido, volta a tabela.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-04 · Preço por quantidade de peças · `must` `[V0]`
+
+**Dado** etiqueta a 2,00 e, a partir de 100, a 1,20 **Quando** peço 99 e 100 **Então** saem 198,00 e 120,00.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-05 · Preparo, dificuldade, impressão, urgência e pedido mínimo · `must` `[V0]`
+
+**Dado** as regras cadastradas **Quando** escolho corte difícil e urgência numa peça pequena **Então** cada uma soma como linha da peça, o pedido mínimo completa, e a OS nasce com o mesmo total.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-06 · Margem mínima · `must` `[LGPD]`
+
+**Dado** margem mínima de 45% **Quando** quem não cuida do custo salva abaixo dela **Então** é recusado, sem mostrar custo nem margem; quem cuida do custo salva.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-07 · Cliente traz o material · `must` `[V0]`
+
+**Dado** o preço só de aplicação no cadastro **Quando** marco que o cliente traz o material **Então** cobra a área da peça por esse preço, com custo de material zero; sem o preço cadastrado, diz o que falta.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-08 · Chapa inteira e sobra · `must` `[V0]`
+
+**Dado** material vendido em chapa **Quando** as peças não fecham a chapa **Então** cobra as chapas inteiras, girando a peça se couber melhor, e mostra a sobra.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-09 · Instalação por componente · `must` `[V0]`
+
+**Dado** valor do km, da hora, da altura e do andaime **Quando** preencho a visita **Então** o servidor soma cada parte e o total vira a instalação do orçamento.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-10 · Medida que parece centímetro · `should`
+
+**Dado** uma peça de 120 × 80 m **Quando** calculo **Então** aparece o aviso, e o orçamento segue.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-11 · Modelo de produto · `must` `[V0]`
+
+**Dado** um modelo de fachada com lona, estrutura e elétrica **Quando** informo a medida do trabalho **Então** as peças entram prontas na calculadora, com o preço do dia.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-12 · Nada de outra empresa · `must` `[T0]`
+
+**Dado** regra, material, cliente e modelo da empresa 99 **Quando** a 98 tenta usar **Então** é 404 ou recusado, e a conta não muda.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-13 · Regra que não fecha é recusada · `should`
+
+**Dado** uma regra sem material, com forma de cobrar errada ou validade invertida **Quando** gravo **Então** a mensagem diz o campo.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-15 · Serviço próprio no orçamento · `should` `[V0]`
+
+**Dado** retirada de adesivo por m² e descarte fixo no cadastro de acabamentos **Quando** escolho os dois na peça **Então** entram no total e na OS, sem função nenhuma ligada.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-14 · A tela mostra a conta do servidor · `must` `[V0]`
+
+**Dado** a função ligada **Quando** mudo uma medida ou escolha **Então** a tela confere sozinha e o total é o do servidor; digitar o preço desliga a regra na peça.
+Teste: `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id (ainda não é UC)
 
 > Cada item aqui tem contrato em **uma fonte só**, ou não tem código. Vira UC quando ganhar

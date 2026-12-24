@@ -972,6 +972,12 @@
       "terminal": "automacao",
       "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
     },
+    "grafica-funcoes.yml": {
+      "nome": "Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só lê; o comando recusa função que manda mensagem ao cliente; publica id e contagem por empresa no resumo do job",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-24: ligar as funções novas primeiro na Gráfica Demonstração e depois nas gráficas dos clientes; a sessão não tem SSH (US-COMVIS-024, UC-CVMUD-16)"
+    },
     "jana-modelo-smoke.yml": {
       "nome": "Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica as variáveis do .env que fixam modelo, a config resolvida e uma chamada de chat e uma de sugestão pelo laravel/ai",
       "classe": "automacao",
@@ -1043,6 +1049,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15 'confere as telas do Ponto em produção' após #12460/#12462; a sessão não tem SSH nem login e a empresa 98 não tem usuário em produção"
+    },
+    "oficina-demonstracao.yml": {
+      "nome": "Oficina — testa as funções novas na empresa de demonstração (248) com dado fictício, tudo desfeito no fim, quando o arquivo chega ao main; à mão, vê, liga ou desliga cada função só nessa empresa",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-24 'Pode ligar tudo', primeiro na demonstração; a sessão não tem SSH nem login"
     }
   }
 }

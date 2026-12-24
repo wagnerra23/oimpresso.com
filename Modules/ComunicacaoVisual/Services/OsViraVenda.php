@@ -236,12 +236,12 @@ final class OsViraVenda
         ];
     }
 
-    /** @return list<array{valor:string,nota:string}> visitas perdidas que o cliente paga; vazio quando não houve */
+    /** @return list<array{valor:string,nota:string}> visitas perdidas e alterações de arte além do combinado, que o cliente paga; vazio quando não houve */
     private function visitasACobrar(int $businessId, int $osId): array
     {
         return DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)
-            ->whereIn('tipo', ['visita_improdutiva', 'instalacao_incompleta'])->where('valor_cobrar', '>', 0)->orderBy('id')->get(['valor_cobrar', 'created_at'])
-            ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => 'Visita de instalação sem conclusão em '.\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
+            ->whereIn('tipo', ['visita_improdutiva', 'instalacao_incompleta', 'alteracao_arte'])->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'created_at'])
+            ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => ($m->tipo === 'alteracao_arte' ? 'Alteração de arte em ' : 'Visita de instalação sem conclusão em ').\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
     }
 
     /** Valor decimal gravado (string "123.45") em centavos, sem passar por float. */

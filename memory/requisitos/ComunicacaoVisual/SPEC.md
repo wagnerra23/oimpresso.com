@@ -1458,7 +1458,112 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 8 de dezembro = 46 US)
+### US-COMVIS-032 · Regras de preço da gráfica — **P0**
+
+> owner: — · priority: p0 · estimate: 12h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RegrasDePreco.php` · `Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php` · `resources/js/Pages/ComunicacaoVisual/_components/RegrasNaCalculadora.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVREG-01..10, 12..14.
+
+**Aceite:** Faixa, contrato, dificuldade, impressão, urgência, preparo, pedido mínimo, margem mínima, chapa inteira, material do cliente e instalação por componente entram na conta do servidor só com a função ligada; desligada, o orçamento é idêntico ao de antes.
+
+---
+
+### US-COMVIS-033 · Modelo de produto composto — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MontagemPorModelo.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVREG-11.
+
+**Aceite:** A medida do trabalho vira as peças do modelo, com o preço da calculadora.
+
+---
+
+### US-COMVIS-034 · Garantia por material — **P2**
+
+> owner: — · priority: p2 · estimate: 2h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MudancasDaFicha.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVDIA-06.
+
+**Aceite:** A OS entregue mostra até quando vale a garantia de cada peça.
+
+---
+
+### US-COMVIS-035 · Esperar o cliente e contar alteração de arte — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/EsperaDoCliente.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVDIA-01..03.
+
+**Aceite:** A OS para e volta com o prazo ajustado; a alteração além do combinado entra na venda.
+
+---
+
+### US-COMVIS-036 · Retalho guardado — **P2**
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RetalhosDaGrafica.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVDIA-04.
+
+**Aceite:** A sobra guardada aparece na OS em que serve e sai uma vez só, sem mexer no estoque.
+
+---
+
+### US-COMVIS-037 · Peça do cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/PecasDoCliente.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVDIA-05.
+
+**Aceite:** Estado conferido na entrada, dano registrado, e a OS não conclui sem a devolução.
+
+---
+
+### US-COMVIS-038 · Conferir a arte antes de imprimir — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ConferenciaDoArquivo.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVDIA-07.
+
+**Aceite:** Resolução para o tamanho da peça, proporção e cor de tela, como aviso.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -1466,9 +1571,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 46) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 53) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 8 de dezembro (024 a 031) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 15 de dezembro (024 a 038) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

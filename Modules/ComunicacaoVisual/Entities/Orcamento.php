@@ -44,6 +44,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $observacoes
  * @property string $acabamentos
  * @property int $versao
+ * @property int|null $regra_urgencia_id
+ * @property array<string, mixed>|null $instalacao_json
  * @property int|null $origem_id
  * @property string|null $origem_tipo
  * @property int|null $os_alterada_id
@@ -108,6 +110,7 @@ class Orcamento extends Model
         'custo_instalacao' => 'decimal:2',
         'custo_entrega'    => 'decimal:2',
         'total'            => 'decimal:2',
+        'instalacao_json'  => 'array',
     ];
 
     // ------------------------------------------------------------------
