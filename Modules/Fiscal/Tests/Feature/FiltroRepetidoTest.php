@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\DB;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
-it('UC-FCKP-28 · filtro repetido na URL é ignorado, e a tela do Fiscal abre em vez de dar erro 500', function (string $tela) {
+it('UC-FCKP-31 · filtro repetido na URL é ignorado, e a tela do Fiscal abre em vez de dar erro 500', function (string $tela) {
     if (DB::connection()->getDriverName() === 'sqlite') {
         $this->markTestSkipped('MySQL-only: as telas leem o schema real.');
     }
     $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
     $biz = (int) $this->seededTenant()->id;
-    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfse.view', 'fiscal.dfe.view', 'fiscal.dfe.manage', 'fiscal.eventos.view', 'fiscal.config.manage', 'fiscal.sped.export',
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfse.view', 'fiscal.dfe.view', 'fiscal.dfe.manage', 'fiscal.eventos.view', 'fiscal.config.edit', 'fiscal.sped.export',
         'nfse.view', 'nfse.emit', 'nfe.view', 'nfe.manifestacao.view', 'nfe.tributacao.manage']))
         ->withSession(['business.id' => $biz, 'user.business_id' => $biz]);
     $filtros = array_fill_keys(['search', 'cliente', 'status', 'tab', 'focus', 'nota', 'por_pagina', 'mes', 'ordem', 'kind', 'dias', 'competencia', 'anexo', 'q', 'tipo'], ['x', 'y']);

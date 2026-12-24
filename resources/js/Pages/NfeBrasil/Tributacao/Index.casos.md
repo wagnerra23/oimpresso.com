@@ -111,6 +111,9 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-98 | O simulador diz o preço de 2027 para sobrar o mesmo e quanto sobra no mesmo preço | must `[fiscal]` | LC 214/2025, arts. 12 e 343 a 348 | `PrecoNaReformaTest` | 🧪 |
 | UC-NFTR-99 | PIS e Cofins saem na nota até 28/02/2027 e zeram em 01/03/2027 | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-100 | Até a SEFAZ exigir, a CBS e o IBS destacados não entram no total, no pagamento nem nas parcelas | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 · NT 2025.002 v1.61 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-101 | Simples em 01/03/2027: a nota mostra a parte do IBS e da CBS do DAS, e o total não muda | must `[fiscal]` | Ato Conjunto RFB/CGIBS 7/2026 · NT 2026.005 | `SimplesNaReformaTest` | 🧪 |
+| UC-NFTR-102 | Simples que optou por pagar por fora: a nota destaca o imposto cheio e diz o regime | must `[fiscal]` | LC 214/2025, art. 41 · NT 2026.005 | `SimplesNaReformaTest` | 🧪 |
+| UC-NFTR-103 | Cada mudança de regra aponta os produtos que ela pega, na data que a emissão obedece | must `[fiscal]` | `nfebrasil.pis_cofins_ate` · `nfebrasil.vnftot_desde` · tabela NCM do Siscomex | `MudancasDeRegraTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1099,6 +1102,30 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 - **Contrato:** charter §Constraints (*p95 first-paint < 1500ms*) + Wave 25 D3 (`Inertia::defer` em
   `regras`/`templates`, `<Deferred data="regras|templates">` na tela).
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-101 · Simples em 01/03/2027: a nota mostra a parte do IBS e da CBS do DAS, e o total não muda must `[fiscal]`
+
+**Dado** a função `simples_2027` ligada **Então** a nota leva os campos informativos, e o cliente paga o mesmo.
+
+- **Contrato:** Ato Conjunto RFB/CGIBS 7/2026 · NT 2026.005
+- **Teste:** `SimplesNaReformaTest` — `UC-NFTR-101 · …`.
+- **Status:** 🧪
+
+## UC-NFTR-102 · Simples que optou por pagar por fora: a nota destaca o imposto cheio e diz o regime must `[fiscal]`
+
+**Dado** a função `simples_por_fora` ligada **Então** a nota sai com IBS e CBS como a do regime normal, e o ICMS segue no Simples.
+
+- **Contrato:** LC 214/2025, art. 41 · NT 2026.005
+- **Teste:** `SimplesNaReformaTest` — `UC-NFTR-102 · …`.
+- **Status:** 🧪
+
+## UC-NFTR-103 · Cada mudança de regra aponta os produtos que ela pega, na data que a emissão obedece must `[fiscal]`
+
+**Dado** a data configurada **Então** o aviso muda junto com ela, só com 60 dias de antecedência.
+
+- **Contrato:** `nfebrasil.pis_cofins_ate` · `nfebrasil.vnftot_desde` · tabela NCM do Siscomex
+- **Teste:** `MudancasDeRegraTest` — `UC-NFTR-103 · …`.
+- **Status:** 🧪
 
 ## Backlog — sem UC até ganhar teste
 

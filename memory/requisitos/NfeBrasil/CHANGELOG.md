@@ -8,6 +8,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Fiscal: SPED das notas, operações de fora e outros sistemas — 2026-12-24
+
+Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED não mudou.
+
+- **SPED lido das notas** (`sped_das_notas`): cada valor sai do XML autorizado, com as compras recebidas, ST, DIFAL, IPI, a conversão de
+  unidade e o inventário de 31/12 em fevereiro. O que é do contador aparece como pendência. A chave `fiscal.sped_liberar_conferido`
+  (desligada) libera o mês em que todas as notas batem com o arquivo.
+- **SPED Contribuições do Lucro Presumido** (`sped_contribuicoes`): produto, balcão e serviço, com o PIS e a Cofins do mês. O Lucro Real
+  fica de fora, porque o crédito é decisão do contador.
+- **Simples em 2027** (`simples_2027` e `simples_por_fora`): os campos novos da nota, dentro do DAS ou por fora, a partir de 01/03/2027.
+- **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
+- **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
+  (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
+- **NFS-e de empresa sem regime** diz que falta o regime (dizia que o certificado era inválido), e **filtro repetido na URL** não derruba
+  mais as telas do Fiscal.
+
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 
 - **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo

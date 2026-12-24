@@ -92,6 +92,7 @@ related_us: [US-FISCAL-008, US-FISCAL-012]
 | UC-FDFE-19 | o cartão do gerente abre as notas pelo prazo mais curto; `?nota=` realça só nota da empresa; prazo no dia é "hoje" | `[must]` `[T0]` | onda E (destino do cartão "nota de fornecedor sem manifestação") | `OndaETelasFiscaisTest` (2) · `fiscal-dfe-prazo.test.tsx` | 🧪 |
 | UC-FDFE-20 | o cancelamento feito pelo fornecedor aparece na nota recebida | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
 | UC-FDFE-21 | a nota completa que chega depois do resumo grava os itens | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
+| UC-FDFE-22 | A nota do fornecedor é conferida com o pedido de compra | `[must]` `[T0]` | função `nota_com_pedido` | `GuiaEPedidoTest` | 🧪 |
 
 ---
 
@@ -349,6 +350,14 @@ A SEFAZ manda o evento 110111 pela distribuição e ele era ignorado. Agora fica
 O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma chave. Ela era descartada como repetida e a nota ficava sem itens. Agora completa a mesma linha, sem duplicar.
 
 - **Teste:** `NotaDoFornecedorTest` — `UC-FDFE-21 · …`.
+- **Status:** 🧪
+
+## UC-FDFE-22 — A nota do fornecedor é conferida com o pedido de compra `[must]` `[T0]`
+
+**Dado** um pedido de compra aberto do mesmo fornecedor **Então** a tela mostra a quantidade e o preço diferentes, o que ninguém pediu e o que não veio. Só lê.
+
+- **Contrato:** função `nota_com_pedido`
+- **Teste:** `GuiaEPedidoTest` — `UC-FDFE-22 · …`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)

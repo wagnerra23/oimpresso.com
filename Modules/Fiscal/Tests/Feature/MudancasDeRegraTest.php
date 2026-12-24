@@ -59,7 +59,7 @@ it('UC-NFTR-103 · cada mudança aponta os produtos que ela pega, na data que a 
     expect($veja('2027-05-10'))->toBe([['ncm_2027-06-01', '2027-06-01', [$this->c]]]);
 });
 
-it('UC-FCKP-27 · a mudança aparece nos avisos do Fiscal só com a função ligada', function () {
+it('UC-FCKP-30 · a mudança aparece nos avisos do Fiscal só com a função ligada', function () {
     ($this->regime)('simples');
     $this->travelTo('2027-02-20 09:00:00');
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);

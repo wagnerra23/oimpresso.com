@@ -90,7 +90,7 @@ function gepPedido(int $biz, int $fornecedor, string $ref, array $linhas, string
     }
 }
 
-it('UC-FDFE-20 · a nota do fornecedor é conferida com o pedido: quantidade, preço, o que ninguém pediu e o que não veio', function () {
+it('UC-FDFE-22 · a nota do fornecedor é conferida com o pedido: quantidade, preço, o que ninguém pediu e o que não veio', function () {
     $v = [];
     foreach (['VINIL', 'TINTA', 'LONA', 'EXTRA'] as $sku) {
         $p = EstoqueFixture::singleProduct($this->biz, false);
