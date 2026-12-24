@@ -1526,6 +1526,21 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 **Aceite:**
 - [x] Usa os destinos assinados do Connector (US-CONN-021): só a empresa dona, um aviso por fato, sem dado pessoal. Sem destino cadastrado, nada sai.
 
+### US-RB-077 · Quem sai, quanto vale um cliente e a ajuda da IA
+
+> owner: — · priority: p2 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Services/CrescimentoDaCarteira.php`, `NumerosDosContratos.php`, `IaDaCarteira.php` (UC-RBCTR-42 a 48)
+
+**Como** dono de empresa que vive de mensalidade
+**Quero** saber quem sai, por quê, quanto cada cliente vale e quanto custa trazer outro
+**Para** agir antes do cancelamento e saber se vale investir em venda
+
+**Aceite:**
+- [x] Conta por cliente; sem dado para a conta, não mostra número.
+- [x] A IA nasce desligada (`ia`), passa pelo limite da empresa e não recebe nome, documento nem telefone.
+- [x] Nenhuma mensagem é enviada.
+
 ### Demais casos de cobrança recorrente — onde já estão
 
 | Caso | Onde |

@@ -128,21 +128,39 @@ final class NumerosDosContratos
         if ($antes->isEmpty() || $depois->isEmpty()) {
             return null;
         }
-        $r = ['inicio' => (int) $antes->sum(), 'nova' => 0, 'ampliada' => 0, 'reduzida' => 0, 'perdida' => 0, 'fim' => (int) $depois->sum()];
+        // Voltou: não pagava no mês anterior, mas já tinha pago em algum mês mais antigo.
+        $jaPagou = DB::table('rb_carteira_mensal')->where('business_id', $businessId)->where('mes', '<', $anterior)->whereIn('situacao', ['active', 'past_due'])->where('mensal_centavos', '>', 0)->distinct()->pluck('contact_id')->flip();
+        $contato = DB::table('rb_carteira_mensal')->where('business_id', $businessId)->whereIn('mes', [$anterior, $mes])->pluck('contact_id', 'subscription_id');
+        $por = fn (Collection $f) => $f->groupBy(fn ($v, $id) => (int) $contato[$id], true)->map->sum()->filter();
+        [$clientesAntes, $clientesDepois] = [$por($antes), $por($depois)];
+        $r = ['inicio' => (int) $antes->sum(), 'nova' => 0, 'volta' => 0, 'ampliada' => 0, 'reduzida' => 0, 'perdida' => 0, 'fim' => (int) $depois->sum()];
         foreach ($antes->keys()->merge($depois->keys())->unique() as $id) {
             [$a, $d] = [$antes[$id] ?? 0, $depois[$id] ?? 0];
-            $r[match (true) { $a === 0 => 'nova', $d === 0 => 'perdida', $d > $a => 'ampliada', default => 'reduzida' }] += abs($d - $a);
+            $r[match (true) { $a === $d => 'nova', $a === 0 => isset($jaPagou[$contato[$id]]) && ! isset($clientesAntes[(int) $contato[$id]]) ? 'volta' : 'nova', $d === 0 => 'perdida', $d > $a => 'ampliada', default => 'reduzida' }] += abs($d - $a);
         }
+        $sairam = $clientesAntes->diffKeys($clientesDepois)->count();
+        $pct = fn (int $parte, int $todo) => $todo === 0 ? null : round($parte / $todo * 100, 1);
 
-        return $r;
+        return $r + ['clientes_inicio' => $clientesAntes->count(), 'clientes_sairam' => $sairam, 'perda_clientes' => $pct($sairam, $clientesAntes->count()), 'perda_receita' => $pct($r['perdida'], $r['inicio'])];
     }
 
     /** As faturas que os contratos de hoje geram nos próximos 12 meses, no mês do vencimento. @return array<string, int> */
     public function previsao(int $businessId, Carbon $hoje): array
     {
+        return array_map(fn (array $m) => $m['contratado'] + $m['suposto'], $this->previsaoSeparada($businessId, $hoje));
+    }
+
+    /**
+     * O que está assinado e o que só se supõe: contrato sem prazo, renovação automática depois do prazo e teste grátis
+     * que pode virar cliente.
+     *
+     * @return array<string, array{contratado: int, suposto: int}>
+     */
+    public function previsaoSeparada(int $businessId, Carbon $hoje): array
+    {
         $meses = [];
         for ($i = 0; $i < 12; $i++) {
-            $meses[$hoje->copy()->startOfMonth()->addMonths($i)->format('Y-m')] = 0;
+            $meses[$hoje->copy()->startOfMonth()->addMonths($i)->format('Y-m')] = ['contratado' => 0, 'suposto' => 0];
         }
         $limite = $hoje->copy()->startOfMonth()->addMonths(12);
         Subscription::query()->where('business_id', $businessId)->whereIn('status', ['active', 'trialing', 'past_due'])->whereNotNull('next_due_date')->with('plan')
@@ -157,7 +175,7 @@ final class NumerosDosContratos
                     $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
                     for ($n = 0, $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
                         if (isset($meses[$v->format('Y-m')])) {
-                            $meses[$v->format('Y-m')] += $valor;
+                            $meses[$v->format('Y-m')][$s->status !== 'trialing' && $s->vigencia_fim !== null && $v->lt($s->vigencia_fim) ? 'contratado' : 'suposto'] += $valor;
                         }
                         $v = $emDias !== null ? $v->copy()->addDays($emDias) : CicloDaAssinatura::avancar($s->next_due_date, $passo * ($n + 1), $dia);
                     }
@@ -311,8 +329,11 @@ final class NumerosDosContratos
         $desde = $hoje->copy()->subMonths(6)->toDateString();
         $faturas = DB::table('rb_invoices')->where('business_id', $businessId)->whereIn('subscription_id', $ids)->whereNull('deleted_at')->whereDate('vencimento', '>=', $desde)
             ->get(['subscription_id', 'status', 'vencimento', 'pago_em'])->groupBy('subscription_id');
+        [$semUso, $semResposta] = [$this->semUso($businessId, $hoje), $this->semResposta($businessId, $subs->pluck('contact_id')->filter()->all(), $hoje)];
         $saida = [];
         foreach ($subs as $s) {
+            $parado = $semUso[(int) $s->contact_id] ?? 0;
+            $espera = $semResposta[(int) $s->contact_id] ?? 0;
             $fs = $faturas[$s->id] ?? collect();
             $tarde = $fs->filter(fn ($f) => $f->status === 'paid' && $f->pago_em !== null && substr((string) $f->pago_em, 0, 10) > substr((string) $f->vencimento, 0, 10))->count();
             $vencidas = $fs->filter(fn ($f) => in_array($f->status, ['open', 'overdue'], true) && substr((string) $f->vencimento, 0, 10) < $hoje->toDateString())->count();
@@ -320,12 +341,14 @@ final class NumerosDosContratos
             $motivos = array_values(array_filter([
                 $vencidas >= 2 ? "{$vencidas} faturas vencidas" : ($vencidas === 1 ? 'uma fatura vencida' : null),
                 $tarde >= 3 ? "pagou atrasado {$tarde} vezes em seis meses" : null,
+                $parado > 0 ? "não abre o sistema há {$parado} dias" : null,
+                $espera > 0 ? "atendimento aberto sem resposta há {$espera} ".($espera === 1 ? 'dia' : 'dias') : null,
                 $s->status === 'paused' ? 'contrato pausado' : null,
                 $s->cancelar_em !== null ? 'cancelamento marcado para '.$s->cancelar_em->format('d/m/Y') : null,
                 $recusou ? 'recusou uma oferta para ficar' : null,
                 $s->vigencia_fim !== null && $s->renovacao !== 'automatica' && $s->vigencia_fim->lte($hoje->copy()->addDays(60)) ? 'contrato termina em '.$s->vigencia_fim->format('d/m/Y').' sem renovação automática' : null,
             ]));
-            $peso = $vencidas * 2 + ($tarde >= 3 ? 2 : 0) + ($s->status === 'paused' ? 2 : 0) + ($s->cancelar_em !== null ? 5 : 0) + ($recusou ? 3 : 0) + count($motivos);
+            $peso = $vencidas * 2 + ($tarde >= 3 ? 2 : 0) + ($s->status === 'paused' ? 2 : 0) + ($s->cancelar_em !== null ? 5 : 0) + ($recusou ? 3 : 0) + ($parado > 0 ? 2 : 0) + ($espera > 0 ? 2 : 0) + count($motivos);
             if ($motivos !== [] && $peso >= 3) {
                 $saida[] = ['id' => (int) $s->id, 'contato' => (int) $s->contact_id, 'peso' => $peso, 'motivos' => $motivos, 'centavos' => $this->porMes($s)];
             }
@@ -336,7 +359,39 @@ final class NumerosDosContratos
         return array_map(fn ($l) => ['cliente' => $nomes[$l['contato']] ?? 'cliente sem cadastro'] + $l, $saida);
     }
 
-    private function porMes(Subscription $s): int
+    /** Dias sem abrir o Office Impresso, por cliente, a partir de 15. Só para a empresa que cobra as licenças do sistema. @return array<int, int> */
+    private function semUso(int $businessId, Carbon $hoje): array
+    {
+        if ($businessId !== (int) config('officeimpresso.mensalidade_business_id', 0) || ! Schema::hasTable('licenca_computador')) {
+            return [];
+        }
+        $soDigitos = fn (string $c) => "REPLACE(REPLACE(REPLACE(REPLACE({$c}, '.', ''), '/', ''), '-', ''), ' ', '')";
+        $ultimo = DB::table('licenca_computador as l')->join('business as b', 'b.id', '=', 'l.business_id')->whereNotNull('b.cnpj')->whereNotNull('l.dt_ultimo_acesso')
+            ->selectRaw($soDigitos('b.cnpj').' as cnpj, MAX(l.dt_ultimo_acesso) as ultimo')->groupBy('cnpj')->pluck('ultimo', 'cnpj');
+        $saida = [];
+        foreach (DB::table('contacts')->where('business_id', $businessId)->whereNotNull('tax_number')->selectRaw('id, '.$soDigitos('tax_number').' as cnpj')->get() as $c) {
+            $dias = $c->cnpj !== '' && isset($ultimo[$c->cnpj]) ? (int) Carbon::parse($ultimo[$c->cnpj])->startOfDay()->diffInDays($hoje) : 0;
+            if ($dias >= 15) {
+                $saida[(int) $c->id] = $dias;
+            }
+        }
+
+        return $saida;
+    }
+
+    /** Dias que a última mensagem do cliente espera resposta no atendimento, a partir de um dia. @return array<int, int> */
+    private function semResposta(int $businessId, array $contatos, Carbon $hoje): array
+    {
+        if ($contatos === [] || ! Schema::hasTable('conversations') || ! Schema::hasColumn('conversations', 'last_inbound_at')) {
+            return [];
+        }
+
+        return DB::table('conversations')->where('business_id', $businessId)->whereIn('contact_id', $contatos)->whereIn('status', ['open', 'awaiting_human'])->whereNotNull('last_inbound_at')
+            ->where(fn ($q) => $q->whereNull('last_outbound_at')->orWhereColumn('last_outbound_at', '<', 'last_inbound_at'))->selectRaw('contact_id, MIN(last_inbound_at) as desde')->groupBy('contact_id')
+            ->pluck('desde', 'contact_id')->map(fn ($d) => (int) Carbon::parse($d)->startOfDay()->diffInDays($hoje))->filter(fn (int $d) => $d >= 1)->all();
+    }
+
+    public function porMes(Subscription $s): int
     {
         return (int) round(CicloDaAssinatura::porMes($s, $this->contratos->mensalidade($s)));
     }

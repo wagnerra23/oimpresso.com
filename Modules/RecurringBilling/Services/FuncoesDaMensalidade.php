@@ -34,6 +34,7 @@ final class FuncoesDaMensalidade
         'adiar_fatura' => 'Mudar o vencimento de uma fatura em aberto, sem mudar o dia do contrato.',
         'fatura_unica' => 'Contratos do mesmo cliente com o mesmo vencimento saem numa fatura só.',
         'cupom' => 'Cupom de desconto com prazo e limite de uso.',
+        'ia' => 'A IA explica quem pode sair e reescreve a mensagem pronta, dentro do limite de IA da empresa. Nada é enviado.',
         'foto_do_mes' => 'No primeiro dia do mês, guarda como a carteira fechou, para comparar os meses.',
         'segunda_aprovacao' => 'Desconto acima do limite espera a aprovação de outra pessoa.',
     ];

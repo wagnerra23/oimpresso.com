@@ -10,6 +10,8 @@ import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Segmented } from '@/Components/ui/segmented';
 import { Switch } from '@/Components/ui/switch';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
@@ -40,9 +42,12 @@ interface Atrasados {
   protesto: Array<{ contato: number; falta: string[] }>;
 }
 interface Numeros {
-  previsao: Record<string, number>;
+  previsao: Record<string, { contratado: number; suposto: number }>;
+  medias: { clientes: number; por_cliente: number | null; meses_de_quem_esta: number | null; meses_de_quem_saiu: number | null };
+  permanencia: Array<{ mes: string; entraram: number; ficaram: number[] }>;
+  contas: Array<{ id: number; nome: string }>;
   motivos: Array<{ motivo: string; quantidade: number; centavos: number }>;
-  movimento: { inicio: number; nova: number; ampliada: number; reduzida: number; perdida: number; fim: number } | null;
+  movimento: { clientes_inicio: number; clientes_sairam: number; perda_clientes: number | null; perda_receita: number | null; inicio: number; nova: number; volta: number; ampliada: number; reduzida: number; perdida: number; fim: number } | null;
   entrada: Array<{ mes: string; entraram: number; seguem: number; recebido: number; por_cliente: number }>;
   competencia: Record<string, number>;
   comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number; contratos?: number; por_mes?: number }>>;
@@ -190,7 +195,7 @@ function Reajustes({ linhas, lotes, ligado, eu }: { linhas: Agenda['reajustes'];
   );
 }
 
-function AbaAgenda({ a, reajustar, eu }: { a: Agenda; reajustar: boolean; eu: number }) {
+function AbaAgenda({ a, reajustar, eu, ia }: { a: Agenda; reajustar: boolean; eu: number; ia: boolean }) {
   const nada = Object.values(a).every((l) => l.length === 0);
   if (nada) return <EmptyState title="Nada vencendo por agora" description="Reajuste, fim de contrato, teste grátis e cancelamento marcado aparecem aqui antes da data." />;
   return (
@@ -212,11 +217,7 @@ function AbaAgenda({ a, reajustar, eu }: { a: Agenda; reajustar: boolean; eu: nu
           <Tabela colunas={['Cliente', 'Sai em', 'Mensalidade', 'Motivo']} linhas={a.cancelamentos.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>, r.motivo ?? ''] }))} />
         </Bloco>
       )}
-      {a.risco.length > 0 && (
-        <Bloco titulo="Quem pode sair">
-          <Tabela colunas={['Cliente', 'Por mês', 'Por quê']} linhas={a.risco.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, <Num key="m">{reais(r.centavos)}</Num>, r.motivos.join('; ')] }))} />
-        </Bloco>
-      )}
+      {a.risco.length > 0 && <Risco linhas={a.risco} ia={ia} />}
       {a.licencas.length > 0 && (
         <Bloco titulo="Usam mais licenças do que contrataram">
           <Tabela colunas={['Cliente', 'Contratou', 'Usa']} linhas={a.licencas.map((r) => ({ chave: r.contato, celulas: [r.cliente, r.contratadas, r.em_uso] }))} />
@@ -358,16 +359,117 @@ function Barras({ dados }: { dados: Record<string, number> }) {
   );
 }
 
+const meses = (n: number | null) => (n === null ? 'sem dado' : `${n.toLocaleString('pt-BR')} ${n === 1 ? 'mês' : 'meses'}`);
+
+/** Assinado com prazo em cor cheia; o que só se supõe, em cor clara. */
+function Previsao({ dados }: { dados: Numeros['previsao'] }) {
+  const max = Math.max(1, ...Object.values(dados).map((v) => v.contratado + v.suposto));
+  return (
+    <>
+      <ul className="space-y-1.5 text-xs">
+        {Object.entries(dados).map(([m, v]) => (
+          <li key={m} className="flex items-center gap-2">
+            <span className="w-14 text-muted-foreground">{mesAno(m)}</span>
+            <span className="flex h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true">
+              <span className="block h-full bg-primary" style={{ width: `${(v.contratado / max) * 100}%` }} />
+              <span className="block h-full bg-primary/40" style={{ width: `${(v.suposto / max) * 100}%` }} />
+            </span>
+            <span className="w-52 text-right font-mono tabular-nums text-foreground">{reais(v.contratado)} + {reais(v.suposto)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">Primeiro o que está assinado com prazo; depois o que se supõe: contrato sem prazo, renovação e teste grátis.</p>
+    </>
+  );
+}
+
+function CustoPorCliente({ contas }: { contas: Numeros['contas'] }) {
+  const [v, setV] = useState({ de: '', ate: '', gasto: 0, conta: '' });
+  const [r, setR] = useState<{ novos: number; gasto: number | null; custo: number | null; por_mes: number; meses_para_pagar: number | null } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const mudar = (x: Partial<typeof v>) => { setV({ ...v, ...x }); setR(null); };
+
+  async function calcular() {
+    const x = await chamar<{ custo: NonNullable<typeof r> }>('contratos/custo', { de: v.de, ate: v.ate, ...(v.gasto > 0 ? { gasto_centavos: Math.round(v.gasto * 100) } : { conta: Number(v.conta) || null }) });
+    setErro(x.ok ? null : x.msg);
+    setR(x.ok ? (x.dados?.custo ?? null) : null);
+  }
+
+  return (
+    <Bloco titulo="Quanto custa trazer um cliente">
+      <form onSubmit={(e) => { e.preventDefault(); void calcular(); }}>
+        <Grid cols={2} gap={3}>
+          <div><Label htmlFor="cc-de" className="text-xs">De</Label><Input id="cc-de" type="month" value={v.de} onChange={(e) => mudar({ de: e.target.value })} /></div>
+          <div><Label htmlFor="cc-ate" className="text-xs">Até</Label><Input id="cc-ate" type="month" value={v.ate} onChange={(e) => mudar({ ate: e.target.value })} /></div>
+          <div><Label htmlFor="cc-g" className="text-xs">Gasto com vendas e anúncio</Label><NumericInputPtBR id="cc-g" value={v.gasto} onChange={(n) => mudar({ gasto: n })} /></div>
+          {contas.length > 0 && (
+            <div>
+              <Label htmlFor="cc-c" className="text-xs">Ou somar da conta</Label>
+              <Select value={v.conta} onValueChange={(conta) => mudar({ conta })} disabled={v.gasto > 0}>
+                <SelectTrigger variant="shadcn" id="cc-c" className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>{contas.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+        </Grid>
+        <Button type="submit" size="sm" className="mt-3" disabled={!v.de || !v.ate || (v.gasto <= 0 && !v.conta)}>Calcular</Button>
+      </form>
+      {erro && <p role="alert" className="mt-2 text-sm text-destructive-fg">{erro}</p>}
+      {r && (
+        <p role="status" className="mt-2 text-sm text-foreground">
+          {r.novos === 0 ? 'Nenhum cliente novo nesse período.' : r.custo === null ? 'Sem gasto lançado nesse período, não há o que dividir.'
+            : `${r.novos} ${r.novos === 1 ? 'cliente novo' : 'clientes novos'}, ${reais(r.custo)} cada um.${r.meses_para_pagar === null ? '' : ` Com ${reais(r.por_mes)} por mês, cada um se paga em ${meses(r.meses_para_pagar)}.`}`}
+        </p>
+      )}
+    </Bloco>
+  );
+}
+
+/** Quem pode sair: os sinais são do sistema; a IA, se ligada, só explica e sugere o primeiro passo. */
+function Risco({ linhas, ia }: { linhas: Agenda['risco']; ia: boolean }) {
+  const [r, setR] = useState<Record<number, { por_que: string; fazer: string }> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function explicar() {
+    setBusy(true);
+    const x = await chamar<{ clientes: Array<{ id: number; por_que: string; fazer: string }> }>('contratos/risco/ia', {});
+    setBusy(false);
+    if (x.ok) setR(Object.fromEntries((x.dados?.clientes ?? []).map((c) => [c.id, c]))); else toast.error(x.msg);
+  }
+
+  return (
+    <Bloco titulo="Quem pode sair">
+      <Tabela colunas={['Cliente', 'Por mês', 'Sinais', ...(r ? ['O que a IA diz'] : [])]} linhas={linhas.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, <Num key="m">{reais(l.centavos)}</Num>, l.motivos.join('; '),
+        ...(r ? [r[l.id] ? `${r[l.id]!.por_que} ${r[l.id]!.fazer}` : ''] : [])] }))} />
+      {ia && <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={() => void explicar()}>{busy ? 'Pensando…' : 'Pedir à IA por onde começar'}</Button>}
+    </Bloco>
+  );
+}
+
 function AbaNumeros({ n }: { n: Numeros }) {
   const comissoes = [...n.comissoes.vendedores.map((c) => ({ ...c, papel: 'vendedor' })), ...n.comissoes.revendas.map((c) => ({ ...c, papel: 'revenda' }))];
   return (
     <Grid cols={2} gap={4}>
-      <Bloco titulo="O que deve faturar nos próximos 12 meses"><Barras dados={n.previsao} /></Bloco>
+      <Bloco titulo="O que deve faturar nos próximos 12 meses"><Previsao dados={n.previsao} /></Bloco>
+      <Bloco titulo="Quanto vale um cliente" vazio={n.medias.clientes === 0 && 'Nenhum cliente pagando ainda.'}>
+        <Tabela colunas={['', '']} linhas={[
+          ['Clientes que pagam', n.medias.clientes], ['Paga por mês, em média', n.medias.por_cliente === null ? 'sem dado' : <Num key="v">{reais(n.medias.por_cliente)}</Num>],
+          ['Quem está, está há', meses(n.medias.meses_de_quem_esta)], ['Quem saiu, ficou', meses(n.medias.meses_de_quem_saiu)],
+        ].map(([r, v]) => ({ chave: String(r), celulas: [r, v] }))} />
+      </Bloco>
+      <CustoPorCliente contas={n.contas} />
+      <Bloco titulo="Quantos ficaram, mês a mês" vazio={n.permanencia.length === 0 && 'Nenhum contrato ainda.'}>
+        <Tabela colunas={['Entrou em', 'Clientes', ...Array.from({ length: Math.max(0, ...n.permanencia.map((p) => p.ficaram.length)) }, (_, k) => (k === 0 ? 'No mês' : `+${k}`))]}
+          linhas={n.permanencia.map((p) => ({ chave: p.mes, celulas: [mesAno(p.mes), p.entraram, ...p.ficaram.map((f, k) => <Num key={k}>{Math.round((f / p.entraram) * 100)}%</Num>)] }))} />
+      </Bloco>
       <Bloco titulo="Recebido separado pelo mês a que pertence"><Barras dados={n.competencia} /></Bloco>
       <Bloco titulo="Movimento do mês passado" vazio={n.movimento === null && 'Precisa de duas fotos do mês. Ligue "foto do mês" em Funções.'}>
         {n.movimento && (
-          <Tabela colunas={['', 'Por mês']} linhas={([['Começou com', n.movimento.inicio], ['Clientes novos', n.movimento.nova], ['Aumentou', n.movimento.ampliada], ['Diminuiu', -n.movimento.reduzida], ['Saiu', -n.movimento.perdida], ['Terminou com', n.movimento.fim]] as const)
+          <Tabela colunas={['', 'Por mês']} linhas={([['Começou com', n.movimento.inicio], ['Entrou', n.movimento.nova], ['Voltou', n.movimento.volta], ['Aumentou', n.movimento.ampliada], ['Diminuiu', -n.movimento.reduzida], ['Saiu', -n.movimento.perdida], ['Terminou com', n.movimento.fim]] as const)
             .map(([r, v]) => ({ chave: r, celulas: [r, <Num key="v">{reais(v)}</Num>] }))} />
+        )}
+        {n.movimento?.perda_clientes != null && (
+          <p className="mt-2 text-sm text-muted-foreground">Saíram {n.movimento.clientes_sairam} de {n.movimento.clientes_inicio} clientes, {pct(n.movimento.perda_clientes)}, e {pct(n.movimento.perda_receita ?? 0)} da receita.</p>
         )}
       </Bloco>
       <Bloco titulo="Por que saíram, em 12 meses" vazio={n.motivos.length === 0 && 'Nenhum cancelamento.'}>
@@ -405,7 +507,7 @@ function AbaConferencia({ c }: { c: Conferencia }) {
 const NOME: Record<string, string> = {
   valor_do_contrato: 'Valor do contrato', teste_gratis: 'Teste grátis', itens: 'Itens, descontos e créditos', proporcional: 'Troca no meio do mês', licencas: 'Preço por licença',
   vigencia: 'Fim, renovação e reabertura', bloqueio: 'Bloqueio por atraso', acordo: 'Acordo de dívida', encargos: 'Multa e juros', portal: 'Página do cliente', adiar_fatura: 'Adiar uma fatura',
-  fatura_unica: 'Fatura única', cupom: 'Cupom', reajuste: 'Reajuste pelo índice', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
+  fatura_unica: 'Fatura única', cupom: 'Cupom', reajuste: 'Reajuste pelo índice', ia: 'Ajuda da IA', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
 };
 
 function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
@@ -543,7 +645,7 @@ export default function ContratosIndex(props: Props) {
           <Segmented value={aba} onValueChange={trocar} options={[{ value: 'agenda', label: 'O que vem aí' }, { value: 'atrasados', label: 'Atrasados' }, { value: 'numeros', label: 'Números' },
             { value: 'conferencia', label: 'Conferência' }, { value: 'funcoes', label: 'Funções' }]} />
         </div>
-        {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} reajustar={props.podeReajustar && !!ligadas.reajuste} eu={props.eu} />}</DeferredComErro>}
+        {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} reajustar={props.podeReajustar && !!ligadas.reajuste} eu={props.eu} ia={props.podeMexer && !!ligadas.ia} />}</DeferredComErro>}
         {aba === 'atrasados' && <DeferredComErro data="atrasados" fallback={<Carregando />}>{props.atrasados && <AbaAtrasados a={props.atrasados} ligadas={ligadas} podeMexer={props.podeMexer} />}</DeferredComErro>}
         {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} />}</DeferredComErro>}
         {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} />}</DeferredComErro>}

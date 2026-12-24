@@ -132,7 +132,8 @@ it('UC-RBCTR-24 · a foto do mês não muda depois, e o movimento diz o que entr
     $this->contrato(['start_date' => '2031-02-01']);
     expect($rotina->rodar($this->biz, Carbon::parse('2031-02-01'))['foto'])->toBe(7)
         // Dezembro: 4 × 100 + 100 do anual = 500. Teste não conta.
-        ->and($this->numeros->movimento($this->biz, '2031-01'))->toBe(['inicio' => 50000, 'nova' => 5500, 'ampliada' => 3000, 'reduzida' => 2000, 'perdida' => 10000, 'fim' => 46500])
+        ->and($this->numeros->movimento($this->biz, '2031-01'))->toBe(['inicio' => 50000, 'nova' => 5500, 'volta' => 0, 'ampliada' => 3000, 'reduzida' => 2000, 'perdida' => 10000, 'fim' => 46500,
+            'clientes_inicio' => 5, 'clientes_sairam' => 1, 'perda_clientes' => 20.0, 'perda_receita' => 20.0])
         ->and($this->numeros->movimento($this->biz, '2031-03'))->toBeNull();
 });
 

@@ -105,6 +105,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
             Route::post('/acordo', [ContratosController::class, 'acordo'])->name('recurring-billing.contratos.acordo');
             Route::post('/confiar/{contato}', [ContratosController::class, 'confiar'])->whereNumber('contato')->name('recurring-billing.contratos.confiar');
             Route::post('/faturas/{fatura}/vencimento', [ContratosController::class, 'vencimento'])->whereNumber('fatura')->name('recurring-billing.contratos.vencimento');
+            Route::post('/custo', [ContratosController::class, 'custo'])->name('recurring-billing.contratos.custo');
+            Route::post('/risco/ia', [ContratosController::class, 'explicarRisco'])->middleware('throttle:10,1')->name('recurring-billing.contratos.risco.ia');
             Route::post('/reajuste', [ContratosController::class, 'reajuste'])->name('recurring-billing.contratos.reajuste');
             Route::post('/reajuste/{lote}/{acao}', [ContratosController::class, 'loteDoReajuste'])->whereUuid('lote')->whereIn('acao', ['aprovar', 'recusar', 'desfazer'])
                 ->name('recurring-billing.contratos.reajuste.lote');
@@ -115,6 +117,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::get('/{id}/contrato/arquivo', [ContratosController::class, 'arquivo'])->whereNumber('id')->name('recurring-billing.contrato.arquivo');
         Route::get('/{id}/contrato/mensagem/{tipo}', [ContratosController::class, 'mensagem'])->whereNumber('id')
             ->whereIn('tipo', ['cobranca', 'renovacao', 'reajuste', 'teste', 'ficar'])->name('recurring-billing.contrato.mensagem');
+        Route::post('/{id}/contrato/mensagem/{tipo}/ia', [ContratosController::class, 'reescrever'])->whereNumber('id')->middleware('throttle:10,1')
+            ->whereIn('tipo', ['cobranca', 'renovacao', 'reajuste', 'teste', 'ficar'])->name('recurring-billing.contrato.mensagem.ia');
         Route::post('/{id}/contrato/{acao}', [ContratosController::class, 'agir'])->whereNumber('id')->where('acao', '[a-z_]+')->name('recurring-billing.contrato.agir');
 
         Route::get('/configuracoes', [ConfiguracoesController::class, 'index'])

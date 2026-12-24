@@ -24,8 +24,10 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AcordoDeDivida;
 use Modules\RecurringBilling\Services\BloqueioPorAtraso;
 use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
 use Modules\RecurringBilling\Services\FaturaEmAberto;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
+use Modules\RecurringBilling\Services\IaDaCarteira;
 use Modules\RecurringBilling\Services\MensagensDoContrato;
 use Modules\RecurringBilling\Services\NumerosDosContratos;
 use Modules\RecurringBilling\Services\PlanilhaDeContratos;
@@ -67,7 +69,8 @@ class ContratosController extends Controller
                 'bloqueio' => $this->funcoes->ligada($biz, 'bloqueio') ? app(BloqueioPorAtraso::class)->lista($biz, $hoje) : [],
                 'protesto' => $this->numeros->paraProtesto($biz, $hoje),
             ], 'atraso'),
-            'numeros' => Inertia::defer(fn () => ['previsao' => $this->numeros->previsao($biz, $hoje), 'motivos' => $this->numeros->motivos($biz, $hoje->copy()->subMonthsNoOverflow(12), $hoje),
+            'numeros' => Inertia::defer(fn () => ['previsao' => $this->numeros->previsaoSeparada($biz, $hoje), 'medias' => app(CrescimentoDaCarteira::class)->medias($biz, $hoje),
+                'permanencia' => app(CrescimentoDaCarteira::class)->permanencia($biz, $hoje), 'contas' => app(CrescimentoDaCarteira::class)->contasDeGasto($biz), 'motivos' => $this->numeros->motivos($biz, $hoje->copy()->subMonthsNoOverflow(12), $hoje),
                 'movimento' => $this->numeros->movimento($biz, $hoje->copy()->subMonthNoOverflow()->format('Y-m')), 'entrada' => $this->numeros->porEntrada($biz),
                 'competencia' => $this->numeros->porCompetencia($biz, $hoje->copy()->startOfMonth()->subMonths(5)->format('Y-m'), $mes), 'comissoes' => $this->numeros->comissoes($biz, $mes)], 'numeros'),
             'conferencia' => Inertia::defer(fn () => $this->numeros->conferencia($biz, $hoje), 'conferencia'),
@@ -196,6 +199,32 @@ class ContratosController extends Controller
         $s = $this->contrato($id);
 
         return $this->responder(fn () => ['msg' => 'Mensagem pronta para copiar. Nada foi enviado.', 'texto' => $mensagens->preparar((int) $s->business_id, $s, $tipo)]);
+    }
+
+    /** A mesma mensagem, reescrita pela IA com os mesmos valores e datas. Só copia. */
+    public function reescrever(Request $request, int $id, string $tipo, IaDaCarteira $ia): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.subscriptions.manage', $request);
+        $s = $this->contrato($id);
+
+        return $this->responder(fn () => ['msg' => 'Mensagem reescrita. Confira antes de mandar. Nada foi enviado.', 'texto' => $ia->reescrever((int) $s->business_id, $s, $tipo, (int) $request->user()?->getAuthIdentifier())]);
+    }
+
+    public function explicarRisco(Request $request, IaDaCarteira $ia): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.subscriptions.manage', $request);
+
+        return $this->responder(fn () => ['clientes' => $ia->risco($this->empresa(), Carbon::today(), (int) $request->user()?->getAuthIdentifier())]);
+    }
+
+    /** Quanto custou trazer cada cliente novo no período, pelo gasto informado ou por uma conta de despesa. */
+    public function custo(Request $request, CrescimentoDaCarteira $crescimento): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.access', $request);
+        $d = $request->validate(['de' => 'required|date_format:Y-m', 'ate' => 'required|date_format:Y-m|after_or_equal:de', 'gasto_centavos' => 'nullable|integer|min:1|required_without:conta', 'conta' => 'nullable|integer']);
+
+        return $this->responder(fn () => ['custo' => $crescimento->custoPorCliente($this->empresa(), Carbon::createFromFormat('!Y-m', $d['de']), Carbon::createFromFormat('!Y-m', $d['ate'])->endOfMonth(),
+            $d['gasto_centavos'] ?? null, $d['conta'] ?? null)]);
     }
 
     public function acordo(Request $request, AcordoDeDivida $acordos): JsonResponse

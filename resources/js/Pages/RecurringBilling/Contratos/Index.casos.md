@@ -260,6 +260,48 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Regressão que defende:** mudança de valor sem dono.
 - **Status: 🧪**
 
+## UC-RBCTR-42 · Mensalidade total sem teste, cortesia nem pausado · `must` `[V0]`
+- **Aceite:** Então o painel da plataforma e a tela dão o mesmo número, com o anual e o semestral divididos por mês.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-42`.
+- **Regressão que defende:** plano anual somado inteiro em um mês.
+- **Status: 🧪**
+
+## UC-RBCTR-43 · O movimento do mês fecha a conta · `must` `[V0]`
+- **Aceite:** Então começo mais entrada, volta e aumento, menos redução e saída, dá o fim; e a perda sai em clientes e em receita, sobre quem pagava no começo.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-43`.
+- **Regressão que defende:** cliente que voltou contado como novo.
+- **Status: 🧪**
+
+## UC-RBCTR-44 · Valor médio, tempo médio e quem ficou · `must` `[T0]`
+- **Aceite:** Então a conta é por cliente, não por contrato; quem entrou em cada mês mostra quantos estavam no fim de cada mês seguinte, só meses fechados; outra empresa não entra.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-44`.
+- **Regressão que defende:** média inflada por cliente com dois contratos.
+- **Status: 🧪**
+
+## UC-RBCTR-45 · Quanto custa trazer um cliente · `must` `[V0]` `[T0]`
+- **Aceite:** Dado o gasto digitado ou uma conta de despesa da empresa, Então sai o custo por cliente novo e em quantos meses ele se paga; sem gasto ou sem cliente novo, não há número; quem está em teste não conta.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-45`.
+- **Regressão que defende:** número inventado sem gasto lançado.
+- **Status: 🧪**
+
+## UC-RBCTR-46 · Previsão: assinado e suposto · `must` `[V0]`
+- **Aceite:** Então contrato com prazo entra como assinado até o fim dele; contrato sem prazo, renovação e teste entram como suposto; a soma é a da previsão.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-46`.
+- **Regressão que defende:** contar como certo o que depende de renovação.
+- **Status: 🧪**
+
+## UC-RBCTR-47 · Sinais de quem pode sair · `must` `[T0]`
+- **Aceite:** Então atraso, licença sem abrir há 15 dias ou mais e atendimento sem resposta aparecem com os dias; respondido, o sinal some.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-47`.
+- **Regressão que defende:** cliente que some sem ninguém notar.
+- **Status: 🧪**
+
+## UC-RBCTR-48 · A IA explica e reescreve, sem enviar · `must` `[T0]`
+- **Aceite:** Dado a função Ajuda da IA ligada, Então ela fala só de quem os sinais apontam, nome não sai do sistema, número que não estava nos dados é descartado, a chamada conta no limite da empresa e, no limite, não roda. Nada é enviado ao cliente.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-48`.
+- **Regressão que defende:** mensagem com valor errado e IA sem teto de gasto.
+- **Status: 🧪**
+
 ---
 
 ## Refs

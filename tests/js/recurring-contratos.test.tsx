@@ -143,6 +143,40 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
     expect(screen.getByRole('button', { name: 'Aprovar' })).toBeTruthy();
   });
 
+  it('UC-RBCTR-45 números: previsão separa o assinado do suposto, e o custo por cliente só sai com gasto', async () => {
+    const f = servidor({ 'contratos/custo': [200, { custo: { novos: 2, gasto: 60000, custo: 30000, por_mes: 10000, meses_para_pagar: 3 } }] });
+    const numeros = { previsao: { '2031-01': { contratado: 20000, suposto: 10000 } }, medias: { clientes: 2, por_cliente: 12500, meses_de_quem_esta: 3, meses_de_quem_saiu: null }, contas: [], motivos: [], entrada: [], competencia: {},
+      permanencia: [{ mes: '2030-11', entraram: 4, ficaram: [4, 3] }], comissoes: { vendedores: [], revendas: [] },
+      movimento: { inicio: 40000, nova: 6000, volta: 9000, ampliada: 5000, reduzida: 0, perdida: 20000, fim: 40000, clientes_inicio: 3, clientes_sairam: 1, perda_clientes: 33.3, perda_receita: 50 } };
+    render(<Contratos aba="numeros" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} numeros={numeros} />);
+    expect(screen.getByText(/Saíram 1 de 3 clientes, 33,30%, e 50,00% da receita/)).toBeTruthy();
+    expect(screen.getByText('75%')).toBeTruthy();
+    expect(screen.getByText('sem dado')).toBeTruthy();
+    const calcular = screen.getByRole('button', { name: 'Calcular' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2030-12' } });
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2030-12' } });
+    expect(calcular.disabled).toBe(true);
+    const gasto = screen.getByLabelText('Gasto com vendas e anúncio');
+    fireEvent.focus(gasto);
+    fireEvent.change(gasto, { target: { value: '600,00' } });
+    fireEvent.blur(gasto);
+    fireEvent.click(calcular);
+    expect(await screen.findByText(/se paga em 3 meses/)).toBeTruthy();
+    expect(corpo(f, 0)).toEqual({ de: '2030-12', ate: '2030-12', gasto_centavos: 60000 });
+  });
+
+  it('UC-RBCTR-48 a IA só entra no clique, com a função ligada, e a lista de sinais continua ali', async () => {
+    const f = servidor({ 'contratos/risco/ia': [200, { clientes: [{ id: 7, por_que: 'Tem 2 faturas vencidas.', fazer: 'Ligue hoje.' }] }] });
+    const comRisco = { ...agenda, reajustes: [], lotes: [], risco: [{ id: 7, cliente: 'Cliente Ficticio', motivos: ['2 faturas vencidas'], centavos: 10000 }] };
+    const { rerender } = render(<Contratos aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} agenda={comRisco} />);
+    expect(screen.queryByRole('button', { name: /Pedir à IA/ })).toBeNull();
+    rerender(<Contratos key="ia" aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={{ ...funcoes, lista: [{ nome: 'ia', texto: 'x', ligada: true }] }} agenda={comRisco} />);
+    expect(f).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Pedir à IA/ }));
+    expect(await screen.findByText('Tem 2 faturas vencidas. Ligue hoje.')).toBeTruthy();
+    expect(screen.getByText('2 faturas vencidas')).toBeTruthy();
+  });
+
   it('quem só consulta não vê acordo nem consegue ligar função', () => {
     const { rerender } = render(<Contratos aba="atrasados" podeLigar={false} podeMexer={false} podeReajustar={false} eu={1} funcoes={funcoes} atrasados={atrasados} />);
     expect(screen.queryByRole('button', { name: 'Fazer acordo' })).toBeNull();

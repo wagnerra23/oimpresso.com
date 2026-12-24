@@ -25,7 +25,8 @@ Dizer a quem cuida das mensalidades o que vence, quem deve, como a carteira anda
 - Agenda: reajuste, fim de contrato, teste, cancelamento marcado, licença usada além do contratado e risco de sair
 - Reajuste pelo índice de cada contrato, com teto, prévia, segunda aprovação e desfazer
 - Atrasados: quem deve, por faixa de dias, com acordo parcelado (prévia antes de fechar) e o que falta no cadastro para protesto
-- Números: movimento do mês, motivos, previsão, comissão e repasse
+- Números: movimento do mês, motivos, previsão com o assinado e o suposto, valor e tempo médio por cliente, quem ficou, custo de trazer um cliente, comissão e repasse
+- Ajuda da IA, só no clique: explica quem pode sair e reescreve a mensagem pronta
 - Conferência: contrato sem fatura, fatura sem conta a receber, paga sem nota
 - Funções: liga e desliga por empresa; tudo nasce desligado
 - Planilha: importa com conferência antes de gravar e exporta a carteira

@@ -39,6 +39,8 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
   const [erro, setErro] = useState<string | null>(null);
   const [acao, setAcao] = useState<{ acao: Acao; iniciais?: Valores } | null>(null);
   const [texto, setTexto] = useState<string | null>(null);
+  const [tipoDoTexto, setTipoDoTexto] = useState<string | null>(null);
+  const [pensando, setPensando] = useState(false);
 
   const carregar = useCallback(async () => {
     const r = await chamar<Contrato>(`${subId}/contrato`);
@@ -75,9 +77,11 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
     if (r.ok) { toast.success(r.dados?.msg ?? 'Guardado.'); feito(); } else toast.error(r.msg);
   }
 
-  async function mensagem(tipo: string) {
-    const r = await chamar<{ texto: string }>(`${subId}/contrato/mensagem/${tipo}`);
-    if (r.ok) setTexto(r.dados?.texto ?? null); else toast.error(r.msg);
+  async function mensagem(tipo: string, comIa = false) {
+    setPensando(comIa);
+    const r = await (comIa ? chamar<{ texto: string }>(`${subId}/contrato/mensagem/${tipo}/ia`, {}) : chamar<{ texto: string }>(`${subId}/contrato/mensagem/${tipo}`));
+    setPensando(false);
+    if (r.ok) { setTexto(r.dados?.texto ?? null); setTipoDoTexto(tipo); } else toast.error(r.msg);
   }
 
   const linhas: Array<[string, string | null]> = [
@@ -168,6 +172,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
             <p className="whitespace-pre-line">{texto}</p>
             <Inline gap={2} className="mt-2">
               <Button size="sm" className="h-7 px-2 text-xs" onClick={() => void copiar(texto, 'Mensagem copiada. Nada foi enviado.')}>Copiar</Button>
+              {c.funcoes.ia && tipoDoTexto && <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={pensando} onClick={() => void mensagem(tipoDoTexto, true)}>{pensando ? 'Escrevendo…' : 'Reescrever com IA'}</Button>}
               <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setTexto(null)}>Fechar</Button>
             </Inline>
           </div>
