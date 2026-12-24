@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-23**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-24**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -38,7 +38,7 @@ lente: [construir]
 | Direitos | [BRIEFING](../requisitos/Direitos/BRIEFING.md) | 2026-12-01 |
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-03 |
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-23 |
-| Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-23 |
+| Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-23 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-03 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-23 |
@@ -55,7 +55,7 @@ lente: [construir]
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-08 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
-| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-22 |
+| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-23 |
 | PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-23 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
@@ -150,7 +150,7 @@ lente: [construir]
 - Contratos de tela (fidelidade + intenção)
 - Governance Gate (índice + memory-health + meta-teste)
 
-### Censo — 179 workflows por classe
+### Censo — 180 workflows por classe
 
 > Lista completa + propósito de cada um: [`gates-registry.json`](../../scripts/governance/gates-registry.json) (o dono). Aqui: contagem + exemplos.
 
@@ -158,7 +158,7 @@ lente: [construir]
 |---|---|---|
 | gate (bloqueia/valida PR) | 125 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
 | meta (testa os gates) | 7 | block-brl-values-selftest, devcontainer-firewall, gate-selftest, guards-meta-gate, … |
-| automacao (cron/dispatch) | 43 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
+| automacao (cron/dispatch) | 44 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
 | deploy (entrega) | 2 | deploy, quick-sync |
 | governanca | 1 | required-always-run |
 | qualidade | 1 | brl-scan |
@@ -457,4 +457,4 @@ lente: [construir]
   - `2026-12-17-telas-duplicadas`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-23 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-24 · deriva das fontes canônicas, não as substitui._

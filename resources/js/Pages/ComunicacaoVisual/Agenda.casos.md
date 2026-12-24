@@ -5,8 +5,8 @@ irmaos: Agenda.charter.md (lei) · Agenda.tsx (código)
 tecnica: Caso de uso = narrativa do coordenador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda só serve se mostrar a semana da empresa certa e se a recusa por falta de janela aparecer para quem agenda; dado de outra empresa na grade ou no formulário é vazamento.
 owner: wagner
-last_run: "2026-12-14"
-last_run_ci: "2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24 — o dia sugerido deixa de ser a segunda-feira que já passou (UC-CVAG-06, cv-agenda.test.tsx); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Agenda de instalação (`/comunicacao-visual/agenda`)
@@ -62,6 +62,14 @@ Status: 🧪
 
 **Quando** o coordenador ou o instalador toca uma instalação na grade **Então** abre
 `/comunicacao-visual/instalacoes/{id}`, onde ficam as fotos, a assinatura e o concluir.
+
+Status: 🧪
+
+## UC-CVAG-06 · O formulário sugere hoje, nunca um dia que já passou · `must`
+
+**Dado** a semana de 21/12 aberta numa quinta, 24/12 **Quando** o coordenador abre o formulário **Então** o dia vem
+24/12 e o calendário não oferece dia anterior; numa semana à frente, vem a segunda-feira dela. Sem isso o padrão era a
+segunda-feira da semana, que o servidor recusa (Ordens.casos.md UC-CVJOR-06).
 
 Status: 🧪
 

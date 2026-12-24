@@ -184,6 +184,13 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 - **Teste:** `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` — `UC-CVJOR-06`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+### UC-CVMUD-14 · A peça pronta que ninguém busca aparece com os dias de espera · `should`
+
+**Dado** duas OS na etapa Entrega e a função "entregas" ligada **Quando** abro o filtro Pronta para entrega **Então** a que espera há mais tempo vem primeiro, com "Esperando há N dias" e a prateleira. Desligada, a lista é a de antes.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.

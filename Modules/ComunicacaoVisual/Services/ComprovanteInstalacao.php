@@ -155,6 +155,9 @@ class ComprovanteInstalacao
         DB::transaction(function () use ($businessId, $instalacaoId) {
             $instalacao = $this->instalacao($businessId, $instalacaoId, true);
             $this->exigirAberta($instalacao);
+            if ($instalacao->os_id !== null) {
+                app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
+            }
             $falta = array_diff(InstalacaoComprovante::TIPOS, array_keys($this->presentes($businessId, $instalacao->id)));
             if ($falta !== []) {
                 $nomes = ['foto_antes' => 'foto antes', 'foto_depois' => 'foto depois', 'assinatura' => 'assinatura do cliente'];

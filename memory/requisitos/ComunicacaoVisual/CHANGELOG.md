@@ -6,6 +6,19 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — quando o combinado muda (tudo desligado por empresa)
+
+### Added
+
+- **Funções ligadas por empresa** (`comvis_recursos`, cartão em Materiais). US-COMVIS-024 · UC-CVMUD-01.
+- **Instalação**: remarcar, cancelar e "não deu", com motivo e causa; a visita por culpa do cliente soma à venda. US-COMVIS-025.
+- **OS**: cancelar com o gasto à vista, terceiros, entrega em partes com etiqueta, pendências e aviso de pronto. US-COMVIS-026..029, 031.
+- **Orçamento**: repetir com o preço de hoje, nova versão de pedido aceito, aceite de parte e perda com motivo. US-COMVIS-030.
+
+### Fixed
+
+- Repetir uma venda leva a medida, o acabamento e a arte de cada item (UC-SDUP-13, módulo Sells).
+
 ## [Unreleased] - 2026-12-21 — o cadastro de materiais dá o preço na Venda V3
 
 ### Added

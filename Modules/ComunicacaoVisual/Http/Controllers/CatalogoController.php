@@ -64,6 +64,7 @@ class CatalogoController extends Controller
                 ->where('cv_acabamentos.business_id', $biz)
                 ->orderByDesc('ativo')->orderBy('nome')
                 ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
+            'funcoes' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->paraTela($biz),
             'sugestao' => Inertia::defer(fn () => $this->catalogoPronto->sugestao($biz) + ['podeCriarProduto' => $this->podeCriarProduto()]),
         ]);
     }
