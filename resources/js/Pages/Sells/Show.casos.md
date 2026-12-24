@@ -143,6 +143,13 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VSHOW-41 · Antes de emitir a NF-e, a prévia é o XML de verdade e avisa o que conferir · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava um XML inventado na tela.
+**Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
+nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
+
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
 - **Aceite:** Dado um orçamento (venda em rascunho) cuja linha guardou custo 20,00 no dia, e uma compra recebida hoje a 30,00 · Quando abro `/sells/{id}` com `view_purchase_price` · Então `detail.custo` traz, para a linha, guardado 20,00 e hoje 30,00 marcada como mudou, totais 40,00 → 60,00 e margem 60,0% → 40,0%. Sem a permissão, `detail.custo` é nulo e nenhum custo vai no JSON. Venda finalizada não traz o bloco.

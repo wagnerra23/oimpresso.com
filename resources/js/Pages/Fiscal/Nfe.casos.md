@@ -240,6 +240,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-118 | O estorno só sai depois do prazo de cancelar | `[must]` `[fiscal]` | leiaute 4.00 finNFe 3 | `NotaDeOperacaoTest` | 🧪 |
 | UC-FNFE-119 | Clicar duas vezes não faz duas notas | `[must]` `[fiscal]` | idempotência | `NotaDeOperacaoTest` | 🧪 |
 | UC-FNFE-120 | A tela confere antes de emitir | `[must]` `[fiscal]` | LGPD e Tier 0 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-121 | O sistema acha sozinho os números que pularam | `[must]` `[fiscal]` | Ajuste SINIEF 7/2005, cláusula 14 | `ConferenciaDasNotasTest` | 🧪 |
+| UC-FNFE-122 | O relatório do mês traz o imposto de cada nota | `[must]` `[fiscal]` | fechamento do contador | `ConferenciaDasNotasTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1386,6 +1388,18 @@ Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes
 Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
 
 **Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; com a função desligada nada disso existe.
+
+## UC-FNFE-121 · O sistema acha sozinho os números que pularam · `must`
+
+Status: 🧪 (`ConferenciaDasNotasTest` — `UC-FNFE-121 · …`)
+
+**Quando** abro o pacote da contabilidade, **então** vejo cada faixa sem nota e sem inutilização, por série, e o atalho abre a janela de inutilizar já preenchida.
+
+## UC-FNFE-122 · O relatório do mês traz o imposto de cada nota · `must`
+
+Status: 🧪 (`ConferenciaDasNotasTest` — `UC-FNFE-122 · …`)
+
+**Quando** baixo o relatório do mês, **então** o CSV traz valor, bases e impostos lidos do XML, a cancelada aparece sem somar, e nome de cliente nunca vira fórmula.
 
 ## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
 

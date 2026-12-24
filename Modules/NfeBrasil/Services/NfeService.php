@@ -307,8 +307,34 @@ class NfeService
         ?array $destinatarioExterno = null,
         ?string $cfop = null,
         ?int $operacaoId = null,
-    ): NfeEmissao
+    ): NfeEmissao {
+        return $this->emitir((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId));
+    }
+
+    /**
+     * O XML que a venda geraria agora, sem reservar número, assinar nem enviar (UC-VSHOW-41).
+     *
+     * @throws RuntimeException pelos mesmos motivos da emissão
+     */
+    public function previaDaTransaction(Transaction $tx, string $modelo = '55', ?int $operacaoId = null): string
     {
+        return $this->previaXml((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, operacaoId: $operacaoId));
+    }
+
+    /**
+     * Os dados da nota da venda, na forma que `emitir()` recebe. Parâmetros de {@see self::emitirParaTransaction()}.
+     *
+     * @param array<string,mixed>|null $destinatarioExterno
+     * @return array<string,mixed>
+     */
+    private function dadosDaTransaction(
+        Transaction $tx,
+        string $modelo = '65',
+        bool $separada = false,
+        ?array $destinatarioExterno = null,
+        ?string $cfop = null,
+        ?int $operacaoId = null,
+    ): array {
         $businessId = (int) $tx->business_id;
 
         VendaNaoFechadaException::exigirFechada($tx);
@@ -494,7 +520,7 @@ class NfeService
         // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
         $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
 
-        return $this->emitir($businessId, $dadosNfe);
+        return $dadosNfe;
     }
 
     /**

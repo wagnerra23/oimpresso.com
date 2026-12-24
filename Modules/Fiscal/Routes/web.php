@@ -74,6 +74,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->name('contabilidade.resumo');
         Route::get('/contabilidade/pacote', [ContabilidadeController::class, 'pacote'])
             ->middleware('throttle:6,1')->name('contabilidade.pacote');
+        Route::get('/contabilidade/relatorio', [ContabilidadeController::class, 'relatorio'])
+            ->middleware('throttle:6,1')->name('contabilidade.relatorio');
         Route::post('/contabilidade/enviar', [ContabilidadeController::class, 'enviar'])
             ->middleware('throttle:3,1')->name('contabilidade.enviar');
 

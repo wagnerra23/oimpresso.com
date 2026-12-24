@@ -14,7 +14,7 @@ module: Fiscal
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fiscal/**` + `resources/js/Pages/Fiscal/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 157 arquivos em 13 papéis.
+**Total mapeado:** 158 arquivos em 13 papéis.
 
 ## Controllers — 15
 
@@ -38,8 +38,9 @@ module: Fiscal
 
 - [FiscalLiberado.php](../../../Modules/Fiscal/Http/Middleware/FiscalLiberado.php)
 
-## Services — 7
+## Services — 8
 
+- [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)

@@ -389,6 +389,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \
             Modules/NfeBrasil/Tests/Feature/CoerenciaFiscalAvisoTest.php \
+            Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php \
             Modules/NfeBrasil/Tests/Feature/ConferenciaNaturezaServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/ConfigDefaultContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContadorDfeIsolamentoTenantTest.php \

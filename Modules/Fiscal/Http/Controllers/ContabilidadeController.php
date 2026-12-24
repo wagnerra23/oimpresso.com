@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Fiscal\Services\ConferenciaDoMesService;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\PacoteXmlContadorService;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +37,7 @@ class ContabilidadeController extends Controller
     /** Mesmo conjunto de `PermissaoNfe::REENVIAR`, mais o superadmin. */
     public const PODE_ENVIAR = ['superadmin', 'nfebrasil.emit.manage', 'fiscal.nfe.acoes'];
 
-    public function __construct(private readonly PacoteXmlContadorService $pacote) {}
+    public function __construct(private readonly PacoteXmlContadorService $pacote, private readonly ConferenciaDoMesService $conferencia) {}
 
     /** GET /fiscal/contabilidade/resumo?competencia=AAAA-MM */
     public function resumo(Request $request): JsonResponse
@@ -58,7 +59,7 @@ class ContabilidadeController extends Controller
             'competencia'  => $competencia,
             'competencias' => $this->competencias(),
             'contador'     => $contador ? ['nome' => (string) $contador->nome, 'email' => (string) $contador->email] : null,
-            'validacoes'   => $this->validacoes($businessId, $conteudo, $contador !== null),
+            'validacoes'   => $this->validacoes($businessId, $conteudo, $contador !== null, $this->conferencia->numerosPulados($businessId, $competencia)),
             'conteudo'     => $conteudo,
             'historico'    => $envios->map(fn ($e) => [
                 'competencia' => (string) $e->competencia,
@@ -92,6 +93,18 @@ class ContabilidadeController extends Controller
             ->deleteFileAfterSend();
     }
 
+    /** GET /fiscal/contabilidade/relatorio?competencia=AAAA-MM — as notas do mês com o imposto de cada uma, em CSV. */
+    public function relatorio(Request $request): Response
+    {
+        $this->exigir(self::PODE_ENVIAR);
+        $competencia = $this->competencia($request);
+
+        return response($this->conferencia->csv($this->empresa(), $competencia), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="notas-' . $competencia . '.csv"',
+        ]);
+    }
+
     /** POST /fiscal/contabilidade/enviar {competencia, reenviar?} — e-mail ao contador cadastrado. */
     public function enviar(Request $request): JsonResponse
     {
@@ -115,9 +128,10 @@ class ContabilidadeController extends Controller
      * certificado e contador. Só o "nada a enviar" bloqueia; o resto avisa.
      *
      * @param  array{nfe: int, nfce: int, canceladas: int, fora: int}  $c
+     * @param  list<array{modelo:string,serie:string,de:int,ate:int}>  $pulados
      * @return list<array{ok: bool|string, label: string, action?: string, goto?: string}>
      */
-    protected function validacoes(int $businessId, array $c, bool $temContador): array
+    protected function validacoes(int $businessId, array $c, bool $temContador, array $pulados = []): array
     {
         $autorizadas = $c['nfe'] + $c['nfce'];
         $v = [];
@@ -130,6 +144,12 @@ class ContabilidadeController extends Controller
         if ($c['fora'] > 0) {
             $v[] = ['ok' => 'warn', 'label' => $this->plural($c['fora'], 'nota rejeitada ou sem resposta', 'notas rejeitadas ou sem resposta') . ' — não entram no pacote',
                 'action' => 'Ver rejeitadas', 'goto' => '/fiscal/nfe?status=rejeitadas'];
+        }
+
+        foreach (array_slice($pulados, 0, 5) as $p) {
+            $v[] = ['ok' => 'warn', 'label' => ($p['de'] === $p['ate'] ? "Número {$p['de']} pulado" : "Números {$p['de']} a {$p['ate']} pulados")
+                . ' na série ' . $p['serie'] . ' de ' . ($p['modelo'] === '65' ? 'NFC-e' : 'NF-e') . '. Inutilize se não houver nota com ele',
+                'action' => 'Inutilizar', 'goto' => '/fiscal/nfe?inutilizar=' . $p['modelo'] . '-' . $p['serie'] . '-' . $p['de'] . '-' . $p['ate']];
         }
 
         $cert = NfeCertificado::query()

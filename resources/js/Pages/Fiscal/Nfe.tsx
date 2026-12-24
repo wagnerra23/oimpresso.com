@@ -105,7 +105,9 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
   // A gaveta já abre na nota pedida pelo link; fechar segue normal.
   const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
-  const [inutOpen, setInutOpen] = useState(false);
+  // `?inutilizar=55-1-10-12` (conferência do mês, UC-FNFE-121): abre a janela com a faixa preenchida.
+  const [faixa] = useState(() => /^(55|65)-(\d{1,3})-(\d+)-(\d+)$/.exec(new URLSearchParams(window.location.search).get('inutilizar') ?? ''));
+  const [inutOpen, setInutOpen] = useState(faixa !== null);
   const [contabilOpen, setContabilOpen] = useState(false);
   const [operacaoOpen, setOperacaoOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
@@ -569,7 +571,10 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       <InutilizacaoModal
         open={inutOpen}
         onClose={() => setInutOpen(false)}
-        defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultModelo={faixa ? (faixa[1] as '55' | '65') : filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultSerie={faixa?.[2]}
+        defaultDe={faixa?.[3]}
+        defaultAte={faixa?.[4]}
       />
       <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
     </>
