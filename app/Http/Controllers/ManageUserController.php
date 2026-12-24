@@ -131,6 +131,7 @@ class ManageUserController extends Controller
         }
         $this->recusarFuncaoDeFora($business_id, $request->input('role'));
         $this->filtrarContatosDoNegocio($business_id, $request);
+        $this->moduleUtil->recusarIdDeFora($business_id, 'business_locations', $request->input('location_permissions'));
 
         if ($json) {
             if (! $this->moduleUtil->isSubscribed($business_id) || ! $this->moduleUtil->isQuotaAvailable('users', $business_id)) {
@@ -285,6 +286,7 @@ class ManageUserController extends Controller
             $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
         }
         $this->filtrarContatosDoNegocio($negocio, $request);
+        $this->moduleUtil->recusarIdDeFora($negocio, 'business_locations', $request->input('location_permissions'));
 
         try {
             $user_data = [];
