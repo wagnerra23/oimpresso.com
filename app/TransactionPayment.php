@@ -110,6 +110,9 @@ class TransactionPayment extends Model
 
         $payment->delete();
 
+        // UC-SCAIXA-20: pagamento removido sai do turno do caixa em que entrou.
+        app(\App\Services\Sells\TurnoDoCaixa::class)->pagamentoRemovido($payment, (int) auth()->id());
+
         $transactionUtil = new \App\Utils\TransactionUtil();
 
         if (! empty($payment->transaction_id)) {

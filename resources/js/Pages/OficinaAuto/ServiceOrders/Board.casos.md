@@ -145,6 +145,13 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 - **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php` — `UC-OBD-16`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-OBD-17 · Item incluído depois da aprovação pede outro sim `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma OS que o cliente aprovou por 560,00 · Quando alguém inclui um item, troca a peça ou sobe um preço · Então a aprovação cai, a OS não conclui (o gerente pode liberar, como nas outras travas) e nenhuma mensagem sai sozinha: quem envia o orçamento de novo é a pessoa, pelo botão. Baixar preço ou tirar item não pede nada, e tirar o que entrou a mais devolve a aprovação.
+- **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php` e `tests/js/oficina-novo-sim.test.tsx` (o aviso na tela) — `UC-OBD-17`.
+- **Regressão que defende:** cobrar do cliente o que ele não autorizou.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Estes dois ficam SEM token de UC

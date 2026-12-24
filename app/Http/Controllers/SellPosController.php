@@ -787,6 +787,11 @@ class SellPosController extends Controller
 
                 $input['payment'][] = $change_return;
 
+                // UC-SCAIXA-18: o que a tela mostra como "Troco" sai do dinheiro recebido.
+                if ($input['status'] == 'final') {
+                    $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
+                }
+
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
 
                 if (!$transaction->is_suspend && !empty($input['payment']) && !$is_credit_sale) {
@@ -850,6 +855,9 @@ class SellPosController extends Controller
                     //Add payments to Cash Register
                     if (!$is_direct_sale && !$transaction->is_suspend && !empty($input['payment']) && !$is_credit_sale) {
                         $this->cashRegisterUtil->addSellPayments($transaction, $input['payment']);
+                    } elseif ($is_direct_sale && !$is_credit_sale) {
+                        // UC-SCAIXA-16: a venda da tela entra no turno aberto de quem vendeu.
+                        app(\App\Services\Sells\TurnoDoCaixa::class)->registrarVenda($transaction, (int) $user_id);
                     }
 
                     //Update payment status
@@ -1959,11 +1967,23 @@ class SellPosController extends Controller
                     $input['payment'][] = $change_return;
 
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
+                        $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
+                        $pago_antes = $turno->pagoPorForma($transaction);
+                        if ($status_before != 'final' && $transaction->status == 'final') {
+                            $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
+                        }
                         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
 
                         //Update cash register
                         if (!$is_direct_sale) {
                             $this->cashRegisterUtil->updateSellPayments($status_before, $transaction, $input['payment']);
+                        } elseif ($status_before == 'final' && $transaction->status == 'draft') {
+                            $turno->retirarVenda($transaction, (int) $user_id);
+                        } elseif ($status_before != 'final' && $transaction->status == 'final') {
+                            $turno->registrarVenda($transaction, (int) $user_id);
+                        } elseif ($transaction->status == 'final') {
+                            // UC-SCAIXA-20: a venda que está no turno e mudou de pagamento acerta o turno.
+                            $turno->acertar($transaction, $pago_antes, (int) $user_id);
                         }
                     }
                 }

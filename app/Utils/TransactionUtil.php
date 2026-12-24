@@ -5192,7 +5192,10 @@ class TransactionUtil extends Util
                 }
 
                 //Delete Cash register transactions
-                $transaction->cash_register_payments()->delete();
+                // UC-SCAIXA-20: turno fechado não se altera; ali a entrada e a saída do dinheiro ficam como foram.
+                if (! app(\App\Services\Sells\TurnoDoCaixa::class)->emTurnoFechado((int) $transaction->id)) {
+                    $transaction->cash_register_payments()->delete();
+                }
 
                 $transaction->delete();
 
