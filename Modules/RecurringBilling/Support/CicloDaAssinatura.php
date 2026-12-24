@@ -45,7 +45,7 @@ final class CicloDaAssinatura
         $meta = (array) ($sub->getAttribute('metadata') ?? []);
 
         return self::daTela(is_string($meta['ciclo'] ?? null) ? $meta['ciclo'] : null)
-            ?? self::daTela($sub->plan?->ciclo);
+            ?? self::daTela($sub->plan?->getAttribute('ciclo'));
     }
 
     public static function meses(?string $ciclo): int

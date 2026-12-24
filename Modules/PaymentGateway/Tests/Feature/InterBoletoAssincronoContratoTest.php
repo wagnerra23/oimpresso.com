@@ -223,8 +223,8 @@ it('UC-RBFAT-31 sem chave, a conferência automática não roda; com a de todas,
     ($this->boleto)($cred, 'zz-aberto-todas', ['origem_type' => 'sale']);
     $empresas = fn () => \Modules\PaymentGateway\Console\Commands\InterConferirBoletosCommand::empresas();
 
-    expect(config('paymentgateway.inter_conferir_todas'))->toBeFalse()
+    expect(config('fiscal.inter_conferir_todas'))->toBeFalse()
         ->and($empresas())->toBe([]);
-    config(['paymentgateway.inter_conferir_todas' => true]);
+    config(['fiscal.inter_conferir_todas' => true]);
     expect($empresas())->toContain($this->b98)->not->toContain($this->b99);
 });

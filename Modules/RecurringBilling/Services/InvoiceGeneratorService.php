@@ -123,7 +123,7 @@ class InvoiceGeneratorService
             $planCiclo = (string) $plan->getAttribute('ciclo');
             // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
             // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
-            if ((bool) config('recurringbilling.fatura_usa_valor_da_assinatura', false)) {
+            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
                 [$planValor, $planCiclo] = self::efetivo($sub);
             }
         } else {

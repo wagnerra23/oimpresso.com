@@ -261,7 +261,7 @@ class AssinaturaService
 
             return [
                 'ok' => true, 'subscription' => $sub->refresh(),
-                'nao_cobrado_desde' => $anterior !== null && $novoVencimento !== $anterior ? $anterior : null,
+                'nao_cobrado_desde' => $novoVencimento === $anterior ? null : $anterior,
             ];
         }, [
             'module'         => 'RecurringBilling',

@@ -156,7 +156,7 @@ it('UC-RBSUB-23 [V0] · valor da assinatura diferente do plano: a fatura só mud
     app(InvoiceGeneratorService::class)->run($this->biz->id, '2031-04-10');
     expect((string) $faturaDe($a))->toBe('100.00')->and($faturaDe($b))->toBeNull();
 
-    config(['recurringbilling.fatura_usa_valor_da_assinatura' => true]);
+    config(['fiscal.fatura_usa_valor_da_assinatura' => true]);
     app(InvoiceGeneratorService::class)->run($this->biz->id, '2031-05-10');
     expect((string) $faturaDe($b))->toBe('130.55');
 });

@@ -122,7 +122,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('paymentgateway:inter-conferir-boletos')
             ->hourlyAt(40)
             ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== []
-                || (bool) config('paymentgateway.inter_conferir_todas', false))
+                || (bool) config('fiscal.inter_conferir_todas', false))
             ->withoutOverlapping()
             ->environments(['live'])
             ->onFailure(function () {
