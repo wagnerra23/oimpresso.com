@@ -75,6 +75,13 @@ class ApontamentoTracker
             );
         }
 
+        // US-COMVIS-082: sem arte aprovada e sinal pago a máquina não começa, como a etapa não anda.
+        $liberacao = app(LiberacaoDaOs::class);
+        $os = $liberacao->acompanhar((int) $os->business_id, $osId, $operadorId);
+        if (($segura = $liberacao->seguraImpressao((int) $os->business_id, $os)) !== null) {
+            throw new RuntimeException($segura);
+        }
+
         // Garante 1 spool ativo por operador (global scope do Apontamento filtra business)
         $emAndamento = $this->emAndamento($operadorId);
         if ($emAndamento !== null) {

@@ -595,6 +595,13 @@ Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
+### UC-CVLIB-05 · A máquina espera junto · `must` `[V0]`
+
+**Dado** a OS sem arte ou sem sinal, ou parada por um dos dois **Quando** tento iniciar a impressão **Então** o cronômetro recusa e a ficha diz por quê, sem o botão. A OS que já produzia segue, e desligada a máquina começa como sempre.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
 ## Material que sai do estoque (US-COMVIS-083, desligada)
 
 ### UC-CVBXA-01 · Sai o impresso e o perdido · `must` `[V0]`

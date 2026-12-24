@@ -2217,7 +2217,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVLIB-01..04.
+> Contrato: UC-CVLIB-01..05.
 
 **Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto.
 

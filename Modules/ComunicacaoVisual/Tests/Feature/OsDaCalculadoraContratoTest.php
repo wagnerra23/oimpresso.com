@@ -28,7 +28,7 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
- * Contratos: `Ordem.casos.md` UC-CVLIB-01..04, UC-CVBXA-01..03, UC-CVFEC-01..05; `Index.casos.md` UC-CVPRC-05;
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..05; `Index.casos.md` UC-CVPRC-05;
  * `Painel.casos.md` UC-CVPNL-17 e 18. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
  * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
@@ -138,6 +138,36 @@ it('UC-CVLIB-03 mudou a arte, precisa aprovar de novo; a Jana ao lado também n�
     expect(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->whereIn('tipo', ['arte_aprovada', 'arte_reaberta'])->count())->toBe(3);
 });
 
+it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS parada por eles; quem já produzia segue', function () {
+    $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    $iniciar = fn (int $os) => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os, 'maquina' => 'Plotter T']);
+    $abertos = fn (int $os) => DB::table('comvis_apontamentos')->where('business_id', $this->biz->id)->where('os_id', $os)->count();
+    $segura = fn (int $os) => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz->id, $os, true, true)['segura_impressao'];
+    $fim = fn ($r) => $this->api('POST', 'apontamentos/'.$r->assertCreated()->json('id').'/finalizar', ['m2_produzido' => 1])->assertOk();
+
+    $os = ($this->os)();
+    $iniciar($os->id)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'aprovar a arte') && str_contains($m, 'sinal'));
+    expect($abertos($os->id))->toBe(0)->and($segura($os->id))->toContain('aprovar a arte');
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk();
+    $iniciar($os->id)->assertStatus(422)->assertJsonPath('message', fn ($m) => ! str_contains($m, 'arte') && str_contains($m, 'sinal'));
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 360, 'forma' => 'cash'])->assertCreated(); // 40% de 900
+    expect($segura($os->id))->toBeNull();
+    $fim($iniciar($os->id));
+
+    // Já produzia quando a função foi ligada: segue. Parou no meio por causa da arte: a máquina espera voltar.
+    $produzindo = $this->novaOs('producao');
+    $fim($iniciar($produzindo));
+    $this->api('POST', "os/{$produzindo}/parar", ['motivo' => 'arte'])->assertSuccessful();
+    $iniciar($produzindo)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Voltar a produzir'));
+    $this->api('POST', "os/{$produzindo}/retomar")->assertSuccessful();
+    $fim($iniciar($produzindo));
+
+    // Desligada, a máquina começa como sempre.
+    $this->desligar('liberar_producao');
+    $this->desligar('espera_cliente');
+    $fim($iniciar($this->novaOs('arte')));
+});
 it('UC-CVLIB-04 Tier 0, quem não mexe na OS, função desligada e o que ficou parado quando desliga', function () {
     $antes = ($this->os)(); // nasceu com a função desligada: não para
     expect($antes->parada_desde)->toBeNull();

@@ -60,6 +60,23 @@ final class LiberacaoDaOs
         return $falta === [] ? null : "A OS {$os->numero} ainda não pode ir para a produção: ".implode(' e ', $falta).'.';
     }
 
+    /**
+     * Por que a máquina não pode começar esta OS agora; null = pode. Na etapa Arte vale o que falta para produzir; em
+     * qualquer etapa, a OS que alguém parou por arte ou sinal espera voltar. A que já produzia antes de ligar segue.
+     */
+    public function seguraImpressao(int $businessId, Os $os): ?string
+    {
+        $naArte = $os->status_etapa === 'arte' && $this->recursos->ligado($businessId, self::RECURSO);
+        if ($naArte) {
+            return $this->oQueSegura($businessId, $os);
+        }
+        if ($os->parada_desde === null || ! in_array($os->parada_motivo, ['arte', 'sinal'], true) || ! $this->recursos->ligado($businessId, 'espera_cliente')) {
+            return null;
+        }
+
+        return "A OS {$os->numero} está parada: ".mb_strtolower(EsperaDoCliente::MOTIVOS[$os->parada_motivo]).'. Toque em "Voltar a produzir" antes de imprimir.';
+    }
+
     public function aprovarArte(int $businessId, int $osId, string $quem, ?int $userId): Os
     {
         $quem = trim($quem);

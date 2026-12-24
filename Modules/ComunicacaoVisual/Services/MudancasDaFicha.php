@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
+use Modules\ComunicacaoVisual\Entities\Os;
 
 /**
  * O bloco "quando o combinado muda" da ficha da OS (US-COMVIS-024..030). Só lê. Traz apenas o que a empresa ligou,
@@ -61,6 +62,7 @@ final class MudancasDaFicha
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
             // US-COMVIS-082 e 083: o que falta para produzir e o que saiu do estoque; nulo com a função desligada.
             'liberacao' => ($l = app(LiberacaoDaOs::class)->daOs($businessId, $osId)) === null || $veValor ? $l : ['sinal' => $l['sinal'] === null ? null : ['pct' => $l['sinal']['pct'], 'exigido' => null, 'pago' => null]] + $l,
+            'segura_impressao' => ($naOs = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first()) === null ? null : app(LiberacaoDaOs::class)->seguraImpressao($businessId, $naOs),
             'consumo' => ! $ligado['baixa_estoque'] ? null : app(BaixaDeMaterial::class)->daOs($businessId, $osId, $veCusto),
             // Dia a dia (US-COMVIS-035..038)
             'parada' => $this->parada($businessId, $osId),

@@ -411,6 +411,7 @@ export default function Ordem({
           meu={meuApontamento}
           podeApontar={podeApontar && !encerrada}
           motivosDeRefugo={mudancas?.motivos_de_refugo ?? []}
+          segura={mudancas?.segura_impressao ?? null}
           ocupado={ocupado}
           agir={agir}
         />
@@ -579,6 +580,7 @@ export function Producao({
   meu,
   podeApontar,
   motivosDeRefugo = [],
+  segura = null,
   ocupado,
   agir,
 }: {
@@ -589,6 +591,8 @@ export function Producao({
   podeApontar: boolean;
   /** US-COMVIS-040: vazio = função desligada, e a tela não pergunta perda nem lote. */
   motivosDeRefugo?: string[];
+  /** US-COMVIS-082: por que a máquina não pode começar agora; nulo = pode. */
+  segura?: string | null;
   ocupado: boolean;
   agir: (fn: () => Promise<unknown>) => void;
 }) {
@@ -723,7 +727,8 @@ export function Producao({
             </Stack>
           )}
 
-          {podeApontar && meu === null && (
+          {podeApontar && meu === null && segura && <p className="text-sm text-muted-foreground" data-contract="impressao-segura">{segura}</p>}
+          {podeApontar && meu === null && !segura && (
             <Stack asChild gap={2}>
               <form onSubmit={iniciar} data-contract="iniciar">
                 <Grid fit="sm" gap={2}>

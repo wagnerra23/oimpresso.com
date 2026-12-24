@@ -69,6 +69,14 @@ describe('ficha da OS', () => {
     const agir = vi.fn((fn: () => Promise<unknown>) => { void fn(); });
     render(<Producao os={os} itens={[]} apontamentos={[]} meu={{ id: 9, os_id: 5, os_numero: 'OS-5', maquina: null, iniciado_em: null }} podeApontar motivosDeRefugo={motivos} ocupado={false} agir={agir} />);
   };
+  it('UC-CVLIB-05 · com a impressão segura, a ficha diz por quê e não oferece iniciar', () => {
+    const base = { os: { ...os, etapa: 'arte' }, itens: [], apontamentos: [], meu: null, podeApontar: true, ocupado: false, agir: vi.fn() };
+    const { rerender } = render(<Producao {...base} segura="A OS OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
+    expect(screen.getByText(/falta aprovar a arte/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Iniciar produção/ })).toBeNull();
+    rerender(<Producao {...base} segura={null} />);
+    expect(screen.getByRole('button', { name: /Iniciar produção/ })).toBeTruthy();
+  });
   it('UC-CVPNL-05 · desligada, o pedido é o de sempre', () => {
     const f = responde({});
     abrir([]);
