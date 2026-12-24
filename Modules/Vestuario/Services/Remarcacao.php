@@ -25,6 +25,9 @@ class Remarcacao
 {
     public const LIMITE = 2000;
 
+    /** Um preço por variação, em `filtro.precos`. Só a remarcação programada usa: a rota da tela aceita percentual e valor. */
+    public const LISTA = 'lista';
+
     public function __construct(private Util $util)
     {
     }
@@ -36,7 +39,11 @@ class Remarcacao
         $ignoradas = 0;
         foreach ($this->variacoes($biz, $filtro, $travar) as $v) {
             $antes = round((float) $v->sell_price_inc_tax, 2);
-            $depois = $modo === 'percentual' ? round($antes * (1 + $valor / 100), 2) : round($valor, 2);
+            $depois = match ($modo) {
+                'percentual' => round($antes * (1 + $valor / 100), 2),
+                self::LISTA => round((float) ($filtro['precos'][(int) $v->id] ?? $antes), 2),
+                default => round($valor, 2),
+            };
             if ($depois <= 0 || $depois === $antes) {
                 $ignoradas++;
                 continue;

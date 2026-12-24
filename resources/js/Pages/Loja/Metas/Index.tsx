@@ -47,7 +47,7 @@ function Barra({ r, nome }: { r: Resultado; nome: string }) {
 function Numeros({ r }: { r: Resultado }) {
   return (
     <p className="text-xs text-muted-foreground">
-      {r.vendas} {r.vendas === 1 ? 'venda' : 'vendas'}
+      {r.vendas.toLocaleString('pt-BR')} {r.vendas === 1 ? 'venda' : 'vendas'}
       {r.ticket !== null && ` · ticket médio ${brl(r.ticket)}`}
       {r.pecas_por_venda !== null && ` · ${num(r.pecas_por_venda, 2)} peças por venda`}
       {r.devolvido > 0 && ` · ${brl(r.devolvido)} devolvidos`}

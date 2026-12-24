@@ -1125,3 +1125,52 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/loja-vale-presente.test.tsx`
 - **Regressão que defende:** o mesmo vale lançado duas vezes
 - **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-01 · A fila reenvia com a mesma chave
+- **Persona:** vendedora
+- **Aceite:** Dado duas vendas guardadas · Quando a rede volta · Então só sai da fila a que o servidor confirmou, e a recusada fica com o motivo
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** venda perdida ou em dobro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-02 · Queda no meio e wi-fi sem internet
+- **Persona:** vendedora
+- **Aceite:** Dado a rede caindo durante o envio · Quando tenta · Então nada sai da fila; sessão terminada avisa para entrar de novo
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** fila apagada sem gravar
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-03 · O que precisa de internet
+- **Persona:** vendedora
+- **Aceite:** Dado fiado, vale, crédito, cupom ou parcelas · Quando tenta guardar · Então lê o que tirar
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** limite de crédito furado sem rede
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-04 · Achar a peça sem internet
+- **Persona:** vendedora
+- **Aceite:** Dado a lista guardada · Quando busca por nome, tamanho ou código · Então acha a peça da loja certa
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** caixa aberto sem ter o que vender
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-05 · Aviso e fila na tela
+- **Persona:** vendedora
+- **Aceite:** Dado a queda · Quando volta · Então envia sozinho, mostra o que falhou e só tira da fila com confirmação
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** ninguém saber que há venda parada
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2PIX-01 · Esperar o banco
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix de 80,00 · Quando o banco confirma · Então a venda conclui uma vez só
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** peça entregue sem o dinheiro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2PIX-02 · Pix sem venda
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix igual já pago e sem venda · Quando abre a janela · Então pergunta se é deste cliente antes de cobrar outro
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** cobrar duas vezes
+- **Status: ⬜** (contrato nasce neste PR)

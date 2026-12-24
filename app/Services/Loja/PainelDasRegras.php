@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Loja;
+
+use App\Business;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * O que a tela "Regras da loja" mostra: as chaves de `RegrasDaLoja` em grupos, com nome curto, o número que algumas
+ * pedem, do que cada uma depende e quem mexeu. Quem grava é sempre `RegrasDaLoja::definir`, o mesmo do comando.
+ *
+ * Chave nova que ninguém pôs num grupo aparece em "Outras", com o texto dela: nada fica escondido.
+ */
+final class PainelDasRegras
+{
+    /** grupo => chave => nome curto */
+    private const GRUPOS = [
+        'Venda e caixa' => [
+            'condicional' => 'Condicional (provar em casa)', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
+            'conferir_loja_ao_gravar' => 'Gravar só na loja da pessoa', 'desconto_do_item_no_limite' => 'Desconto do item no limite da vendedora',
+        ],
+        'Promoção e vales' => [
+            'promocao_no_caixa' => 'Promoção no caixa', 'leve_pague' => 'Leve e pague', 'cupom' => 'Cupom de desconto',
+            'vale_presente' => 'Vale-presente',
+        ],
+        'Troca e devolução' => [
+            'troca_pelo_valor_pago' => 'Troca pelo valor pago', 'cupom_de_presente' => 'Cupom de presente',
+        ],
+        'Crediário' => [
+            'crediario' => 'Crediário e carnê', 'juros_no_crediario' => 'Multa e juros no atraso', 'crediario_multa_pct' => 'Multa do atraso',
+            'crediario_juros_mes_pct' => 'Juros do atraso', 'bloqueio_por_atraso' => 'Bloquear quem está em atraso',
+        ],
+        'Estoque' => [
+            'contagem_de_estoque' => 'Contagem de estoque', 'alerta_por_tamanho' => 'Aviso de estoque por tamanho', 'minimo_maximo' => 'Mínimo e máximo',
+            'remanejamento' => 'Remanejar entre lojas', 'transito_fora_do_saldo' => 'Peça em trânsito fora do saldo',
+        ],
+        'Compra e cadastro' => [
+            'grade_cruzada' => 'Grade pronta de cor e tamanho', 'colecao' => 'Coleção e estação', 'parcelas_na_compra' => 'Compra em parcelas',
+        ],
+        'Equipe e clientes' => [
+            'metas_da_loja' => 'Metas do mês', 'comissao_desconta_devolucao' => 'Comissão sem o que voltou',
+            'aniversario_da_ficha_na_regua' => 'Aniversário da ficha nas mensagens',
+        ],
+    ];
+
+    /** Regras que são um número. `obrigatorio` = sem número não liga. */
+    private const NUMEROS = [
+        'bloqueio_por_atraso' => ['rotulo' => 'Dias de atraso permitidos', 'sufixo' => 'dias', 'casas' => 0, 'maximo' => 365, 'obrigatorio' => true],
+        'condicional' => ['rotulo' => 'Prazo sugerido', 'sufixo' => 'dias', 'casas' => 0, 'maximo' => 90, 'obrigatorio' => false],
+        'crediario_multa_pct' => ['rotulo' => 'Multa', 'sufixo' => '%', 'casas' => 2, 'maximo' => 100, 'obrigatorio' => true],
+        'crediario_juros_mes_pct' => ['rotulo' => 'Juros ao mês', 'sufixo' => '%', 'casas' => 2, 'maximo' => 100, 'obrigatorio' => true],
+    ];
+
+    /** Só faz efeito com uma destas chaves ligada. */
+    private const PRECISA_DE = [
+        'juros_no_crediario' => ['crediario_multa_pct', 'crediario_juros_mes_pct'],
+        'crediario_multa_pct' => ['juros_no_crediario'],
+        'crediario_juros_mes_pct' => ['juros_no_crediario'],
+    ];
+
+    /** Só faz efeito com este cadastro: tabela, condição, o que falta e onde fazer. */
+    private const CADASTRO = [
+        'promocao_no_caixa' => ['discounts', ['is_active' => 1], 'Cadastre a promoção em Descontos.', '/discount'],
+        'leve_pague' => ['leve_pague_campanhas', ['ativa' => 1], 'Cadastre a campanha em Leve e pague e cupons.', '/descontos/loja'],
+        'tabela_por_loja' => ['business_locations', [['selling_price_group_id', '>', 0]], 'Escolha a tabela de preço no cadastro de cada loja.', '/business-location'],
+        'desconto_do_item_no_limite' => ['users', [['max_sales_discount_percent', '>', 0]], 'Defina o limite de desconto no cadastro das vendedoras.', '/users'],
+        'alerta_por_tamanho' => ['products', [['alert_quantity', '>', 0]], 'Preencha a quantidade de alerta no cadastro das peças.', '/products'],
+        'colecao' => ['products', [['colecao', '>', '']], 'Preencha a coleção no cadastro das peças.', '/products'],
+        'minimo_maximo' => ['loja_minimo_maximo', [], 'Defina o mínimo e o máximo das peças.', '/loja/minimo-maximo'],
+        'metas_da_loja' => ['loja_metas', [], 'Grave a meta de cada loja em Metas do mês.', '/loja/metas'],
+    ];
+
+    public function __construct(private readonly RegrasDaLoja $regras) {}
+
+    /** @return list<array{nome: string, regras: list<array<string, mixed>>}> */
+    public function grupos(int $businessId): array
+    {
+        $gravadas = $this->regras->todas($businessId);
+        $faltam = array_flip(array_keys(RegrasDaLoja::REGRAS));
+        $saida = [];
+        foreach (self::GRUPOS as $grupo => $regras) {
+            $lista = [];
+            foreach (array_intersect_key($regras, RegrasDaLoja::REGRAS) as $chave => $nome) {
+                $lista[] = $this->regra($businessId, $chave, $nome, $gravadas);
+                unset($faltam[$chave]);
+            }
+            $saida[] = ['nome' => $grupo, 'regras' => $lista];
+        }
+        if ($faltam !== []) {
+            $saida[] = ['nome' => 'Outras', 'regras' => array_map(fn ($c) => $this->regra($businessId, $c, $this->nome($c), $gravadas), array_keys($faltam))];
+        }
+
+        return $saida;
+    }
+
+    /** Confere o número antes de gravar. Desligar é sempre permitido. */
+    public function definir(int $businessId, string $regra, bool $ligar, ?float $numero): void
+    {
+        $campo = self::numero($regra);
+        if (! $ligar) {
+            $this->regras->definir($businessId, $regra, null);
+
+            return;
+        }
+        if ($campo === null) {
+            $this->regras->definir($businessId, $regra, true);
+
+            return;
+        }
+        if ($numero === null && $campo['obrigatorio']) {
+            throw ValidationException::withMessages(['numero' => "Preencha \"{$campo['rotulo']}\" para ligar."]);
+        }
+        if ($numero !== null && ($numero <= 0 || $numero > $campo['maximo'] || round($numero, $campo['casas']) !== $numero)) {
+            throw ValidationException::withMessages(['numero' => "{$campo['rotulo']}: use de ".($campo['casas'] > 0 ? '0,01' : '1')." a {$campo['maximo']}".($campo['casas'] > 0 ? ', com até 2 casas.' : ', sem casas.')]);
+        }
+        // Inteiro fica inteiro, como no comando.
+        $this->regras->definir($businessId, $regra, match (true) {
+            $numero === null => true,
+            $numero === floor($numero) => (int) $numero,
+            default => $numero,
+        });
+    }
+
+    /** Volta a regra ao que era antes daquela mudança, se ninguém mexeu nela depois. */
+    public function desfazer(int $businessId, int $mudancaId): void
+    {
+        $m = $this->mudancas($businessId)->where('id', $mudancaId)->first(['id', 'properties']);
+        abort_if($m === null, 404);
+        $p = (array) json_decode((string) $m->properties, true);
+        $regra = (string) ($p['regra'] ?? '');
+        abort_unless(array_key_exists($regra, RegrasDaLoja::REGRAS), 404);
+        if ($this->regras->valor($businessId, $regra) !== ($p['depois'] ?? null)) {
+            throw ValidationException::withMessages(['id' => 'Esta regra já mudou depois. Use o botão dela na lista.']);
+        }
+        $this->regras->definir($businessId, $regra, $p['antes'] ?? null);
+    }
+
+    /** @return list<array<string, mixed>> a mudança mais nova primeiro */
+    public function historico(int $businessId, int $limite = 30): array
+    {
+        $atuais = $this->regras->todas($businessId);
+        $linhas = $this->mudancas($businessId)->orderByDesc('id')->limit($limite)->get(['id', 'causer_id', 'properties', 'created_at']);
+        // Quem mexeu pode ser o superadmin, que é de outra empresa: aqui sai só o nome.
+        $pessoas = DB::table('users')->whereIn('id', $linhas->pluck('causer_id')->filter()->unique())
+            ->get(['id', 'first_name', 'last_name'])->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
+        $vista = [];
+        $saida = [];
+        foreach ($linhas as $l) {
+            $p = (array) json_decode((string) $l->properties, true);
+            $regra = (string) ($p['regra'] ?? '');
+            $ultima = ! isset($vista[$regra]);
+            $vista[$regra] = true;
+            $saida[] = [
+                'id' => (int) $l->id, 'nome' => $this->nome($regra), 'quando' => Carbon::parse($l->created_at)->format('Y-m-d H:i'),
+                'quem' => $l->causer_id === null ? 'Pelo computador' : (string) ($pessoas[(int) $l->causer_id] ?? 'Pessoa removida'),
+                'antes' => $this->escrito($regra, $p['antes'] ?? null), 'depois' => $this->escrito($regra, $p['depois'] ?? null),
+                'desfaz' => $ultima && array_key_exists($regra, RegrasDaLoja::REGRAS) && ($atuais[$regra] ?? null) === ($p['depois'] ?? null),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** @param  array<string, mixed>  $gravadas */
+    private function regra(int $businessId, string $chave, string $nome, array $gravadas): array
+    {
+        $valor = $gravadas[$chave] ?? null;
+
+        return [
+            'chave' => $chave, 'nome' => $nome, 'texto' => RegrasDaLoja::REGRAS[$chave], 'ligada' => (bool) $valor,
+            'valor' => is_int($valor) || is_float($valor) ? $valor : null, 'numero' => self::numero($chave),
+            'avisos' => $this->avisos($businessId, $chave, $gravadas),
+        ];
+    }
+
+    /** O que falta para a regra fazer efeito. @return list<array{texto: string, url: ?string}> */
+    private function avisos(int $businessId, string $chave, array $gravadas): array
+    {
+        $avisos = [];
+        $precisa = array_values(array_intersect(self::PRECISA_DE[$chave] ?? [], array_keys(RegrasDaLoja::REGRAS)));
+        if ($precisa !== [] && array_filter(array_intersect_key($gravadas, array_flip($precisa))) === []) {
+            $avisos[] = ['texto' => 'Só vale com '.implode(' ou ', array_map(fn ($c) => '"'.$this->nome($c).'"', $precisa)).' ligada.', 'url' => null];
+        }
+        if (($c = self::CADASTRO[$chave] ?? null) !== null) {
+            [$tabela, $onde, $texto, $url] = $c;
+            if (! DB::table($tabela)->where('business_id', $businessId)->where($onde)->exists()) {
+                $avisos[] = ['texto' => $texto, 'url' => $url];
+            }
+        }
+
+        return $avisos;
+    }
+
+    private function nome(string $chave): string
+    {
+        foreach (self::GRUPOS as $regras) {
+            if (isset($regras[$chave])) {
+                return $regras[$chave];
+            }
+        }
+
+        return Str::ucfirst(str_replace('_', ' ', $chave));
+    }
+
+    /** @return array{rotulo: string, sufixo: string, casas: int, maximo: int, obrigatorio: bool}|null */
+    private static function numero(string $chave): ?array
+    {
+        return self::NUMEROS[$chave] ?? null;
+    }
+
+    private function escrito(string $chave, mixed $valor): string
+    {
+        if (! $valor) {
+            return 'desligada';
+        }
+        if (is_int($valor) || is_float($valor)) {
+            return rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',').(($n = self::numero($chave)) === null ? '' : ($n['sufixo'] === '%' ? '%' : ' '.$n['sufixo']));
+        }
+
+        return 'ligada';
+    }
+
+    private function mudancas(int $businessId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('activity_log')->where('log_name', RegrasDaLoja::GRUPO)->where('subject_type', (new Business)->getMorphClass())
+            ->where('subject_id', $businessId);
+    }
+}

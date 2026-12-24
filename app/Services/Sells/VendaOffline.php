@@ -26,6 +26,10 @@ final class VendaOffline
 {
     public static function habilitado(int $businessId): bool
     {
+        // UC-VLOJ-368: a empresa liga sozinha pela chave da loja; a configuração do servidor segue valendo.
+        if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'venda_sem_internet')) {
+            return true;
+        }
         if (! config('sells.offline.enabled')) {
             return false;
         }
@@ -41,6 +45,17 @@ final class VendaOffline
         $uuid = (string) $request->input('offline_uuid', '');
 
         return $uuid !== '' && Str::isUuid($uuid) && self::habilitado($businessId) ? $uuid : null;
+    }
+
+    /**
+     * Chave do envio COM internet (`envio_uuid`). A venda segue o caminho normal, com todas as conferências; a chave só
+     * fica anotada. Se a rede caiu no meio e o caixa reenviar pela fila, `jaRecebida` acha esta venda e nada se repete.
+     */
+    public static function chaveDoEnvio(Request $request, int $businessId): ?string
+    {
+        $uuid = (string) $request->input('envio_uuid', '');
+
+        return $uuid !== '' && ! $request->filled('offline_uuid') && Str::isUuid($uuid) && self::habilitado($businessId) ? $uuid : null;
     }
 
     public static function jaRecebida(int $businessId, string $uuid): ?int

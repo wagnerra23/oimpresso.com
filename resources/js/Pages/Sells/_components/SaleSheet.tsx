@@ -49,6 +49,7 @@ import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
 import CriarOsButton from './CriarOsButton';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import MandarAjustar from './MandarAjustar';
 import ImprimirCupomDePresente from './ImprimirCupomDePresente';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './VendaNoCrediario';
 // US-SELL-COWORK-R2-IA — painel ✦ IA do drawer (Cowork KB-9.75 Onda 2).
@@ -131,6 +132,8 @@ interface SaleDetail {
   crediario?: VendaNoCrediario | null;
   /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
   cupom_de_presente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
+  ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
   fiscal_liberado?: boolean;
   /** P-031 — venda de onde esta foi duplicada (null = não duplicada). */
@@ -975,6 +978,7 @@ export default function SaleSheet({
                   <ImprimirCupomDePresente url={data.cupom_de_presente} />
                 </DropdownMenuContent>
               </DropdownMenu>
+              <MandarAjustar url={data.ajuste_da_peca} />
               <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">
                 <Link href={`/sells/${data.id}`}>
                   Ver tela →

@@ -115,40 +115,46 @@ final class MetasDaLoja
      * Uma linha por vendedora e loja: vendas e, à parte, devoluções.
      *
      * @param  list<int>|null  $lojas  nulo = todas
-     * @return Collection<int, array{vendedora: int, loja: int, vendas: int, bruto: float, devolvido: float, pecas: float}>
+     * @return Collection<int, array{vendedora: int, loja: int, vendas: float, bruto: float, devolvido: float, pecas: float}>
      */
     private function vendido(int $businessId, Carbon $de, Carbon $ate, ?array $lojas, ?int $soDe, bool $semImposto): Collection
     {
         $periodo = [$de->toDateTimeString(), $ate->toDateTimeString()];
-        $filtrar = fn ($q) => $q->when($lojas !== null, fn ($w) => $w->whereIn('t.location_id', $lojas))->when($soDe !== null, fn ($w) => $w->where('t.commission_agent', $soDe));
+        $filtrar = fn ($q) => $q->when($lojas !== null, fn ($w) => $w->whereIn('t.location_id', $lojas));
         $valor = $semImposto
             ? 't.total_before_tax - t.shipping_charges - (SELECT COALESCE(SUM(i.item_tax * i.quantity), 0) FROM transaction_sell_lines i WHERE i.transaction_id = t.id)'
             : 't.final_total';
         // A peça do kit e o adicional vêm dentro da linha de cima: contar os dois inflaria as peças por atendimento.
         $pecas = '(SELECT COALESCE(SUM(l.quantity), 0) FROM transaction_sell_lines l WHERE l.transaction_id = t.id AND l.parent_sell_line_id IS NULL)';
         $vendas = $filtrar(DB::table('transactions as t')->where('t.business_id', $businessId)->where('t.type', 'sell')->where('t.status', 'final')
-            ->whereBetween('t.transaction_date', $periodo))
-            ->groupByRaw('COALESCE(t.commission_agent, 0), t.location_id')
-            ->selectRaw("COALESCE(t.commission_agent, 0) as vendedora, t.location_id as loja, COUNT(*) as vendas, SUM({$valor}) as bruto, SUM({$pecas}) as pecas")->get();
+            ->whereBetween('t.transaction_date', $periodo));
+        // UC-VLOJ-425: na venda dividida, cada vendedora leva a sua parte (do valor, das peças e da própria venda).
+        $d = VendaDividida::juntar($vendas, $businessId);
+        $quem = "COALESCE({$d['vendedora']}, 0)";
+        $vendas = $vendas->when($soDe !== null, fn ($w) => $w->whereRaw("{$quem} = ?", [$soDe]))->groupByRaw("{$quem}, t.location_id")
+            ->selectRaw("{$quem} as vendedora, t.location_id as loja, SUM({$d['peso']}) as vendas, SUM(({$valor}) * {$d['peso']}) as bruto, SUM({$pecas} * {$d['peso']}) as pecas")->get();
         $devolvido = $filtrar(DB::table('transactions as d')->join('transactions as t', 't.id', '=', 'd.return_parent_id')
             ->where('d.business_id', $businessId)->where('t.business_id', $businessId)->where('d.type', 'sell_return')->where('d.status', 'final')
-            ->whereBetween('d.transaction_date', $periodo))
-            ->groupByRaw('COALESCE(t.commission_agent, 0), t.location_id')
-            ->selectRaw('COALESCE(t.commission_agent, 0) as vendedora, t.location_id as loja, SUM('.($semImposto ? 'd.total_before_tax' : 'd.final_total').') as devolvido')->get();
+            ->whereBetween('d.transaction_date', $periodo));
+        VendaDividida::juntar($devolvido, $businessId);
+        $devolvido = $devolvido->when($soDe !== null, fn ($w) => $w->whereRaw("{$quem} = ?", [$soDe]))->groupByRaw("{$quem}, t.location_id")
+            ->selectRaw("{$quem} as vendedora, t.location_id as loja, SUM(".($semImposto ? 'd.total_before_tax' : 'd.final_total')." * {$d['peso']}) as devolvido")->get();
 
-        return collect($vendas->map(fn (object $v) => ['vendedora' => (int) $v->vendedora, 'loja' => (int) $v->loja, 'vendas' => (int) $v->vendas,
+        return collect($vendas->map(fn (object $v) => ['vendedora' => (int) $v->vendedora, 'loja' => (int) $v->loja, 'vendas' => (float) $v->vendas,
             'bruto' => (float) $v->bruto, 'devolvido' => 0.0, 'pecas' => (float) $v->pecas])->all())
-            ->concat($devolvido->map(fn (object $d) => ['vendedora' => (int) $d->vendedora, 'loja' => (int) $d->loja, 'vendas' => 0, 'bruto' => 0.0,
+            ->concat($devolvido->map(fn (object $d) => ['vendedora' => (int) $d->vendedora, 'loja' => (int) $d->loja, 'vendas' => 0.0, 'bruto' => 0.0,
                 'devolvido' => (float) $d->devolvido, 'pecas' => 0.0])->all());
     }
 
     /**
-     * @param  Collection<int, array{vendedora: int, loja: int, vendas: int, bruto: float, devolvido: float, pecas: float}>  $linhas
-     * @return array{vendas: int, bruto: float, devolvido: float, vendido: float, ticket: ?float, pecas_por_venda: ?float}
+     * @param  Collection<int, array{vendedora: int, loja: int, vendas: float, bruto: float, devolvido: float, pecas: float}>  $linhas
+     * @return array{vendas: int|float, bruto: float, devolvido: float, vendido: float, ticket: ?float, pecas_por_venda: ?float}
      */
     private function somar(Collection $linhas): array
     {
-        $vendas = (int) $linhas->sum('vendas');
+        $vendas = round((float) $linhas->sum('vendas'), 2);
+        // Meia venda só existe em venda dividida; sem divisão segue um número inteiro.
+        $vendas = $vendas === floor($vendas) ? (int) $vendas : $vendas;
         $bruto = round((float) $linhas->sum('bruto'), 2);
         $devolvido = round((float) $linhas->sum('devolvido'), 2);
 

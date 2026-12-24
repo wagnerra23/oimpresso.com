@@ -36,6 +36,7 @@ import {
   PopoverContent,
 } from '@/Components/ui/popover';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { buscarNoNavegador } from './semInternet';
 
 // Backend devolve estes campos por row (ProductUtil@filterProduct:1715-1734).
 // AP-12 F3 audit (memory/sessions/2026-05-27-audit-sells-create-vs-blade-larissa.md):
@@ -231,11 +232,19 @@ export default function ProductSearchAutocomplete({
     if (contactId) params.set('contact_id', String(contactId));
     // R10 — searchFields configurável via popover, persistido em localStorage
     searchFields.forEach((f) => params.append('search_fields[]', f));
-    const res = await fetch(`/products/list?${params.toString()}`, {
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      credentials: 'same-origin',
-      signal,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`/products/list?${params.toString()}`, {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+        signal,
+      });
+    } catch (e) {
+      // UC-VLOJ-369 — sem internet, procura nas peças guardadas (null com a chave da empresa desligada).
+      const guardadas = signal?.aborted ? null : buscarNoNavegador<ProductSearchResult>(locationId, priceGroupId, term);
+      if (guardadas) return guardadas;
+      throw e;
+    }
     if (!res.ok) return [];
     const data = (await res.json()) as ProductSearchResult[];
     return Array.isArray(data) ? data : [];

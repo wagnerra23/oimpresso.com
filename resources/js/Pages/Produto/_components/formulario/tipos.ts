@@ -198,6 +198,8 @@ export interface OpcoesProduto {
   colecaoDaPeca?: ColecaoDaPeca;
   /** UC-VLOJ-170: gerador de grade cor × tamanho; ausente quando a empresa não usa. */
   gradeCruzada?: GradeCruzada;
+  /** UC-VLOJ-457: a IA sugere nome, categoria e descrição pela foto; ausente quando a empresa não usa. */
+  pecaPelaFoto?: boolean;
 }
 
 /** Uma unidade da lista de sub-unidades: `multiplicador` em unidades da principal (a principal tem 1). */

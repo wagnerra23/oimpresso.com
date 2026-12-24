@@ -50,10 +50,10 @@ final class Condicional
     }
 
     /** O prazo combinado, conferido. */
-    public function prazo(?string $devolverAte): Carbon
+    public function prazo(?string $devolverAte, string $documento = 'condicional'): Carbon
     {
         if ($devolverAte === null || $devolverAte === '') {
-            throw new ConsignacaoRecusada('Informe até quando o cliente devolve as peças.');
+            throw new ConsignacaoRecusada($documento === 'reserva' ? 'Informe até quando a peça fica guardada.' : 'Informe até quando o cliente devolve as peças.');
         }
         try {
             $data = Carbon::createFromFormat('!Y-m-d', $devolverAte);
@@ -61,7 +61,7 @@ final class Condicional
             $data = null;
         }
         if (! $data instanceof Carbon || $data->lt(Carbon::today())) {
-            throw new ConsignacaoRecusada('O prazo da condicional não pode ser antes de hoje.');
+            throw new ConsignacaoRecusada("O prazo da {$documento} não pode ser antes de hoje.");
         }
 
         return $data;
@@ -99,11 +99,12 @@ final class Condicional
     }
 
     /**
-     * Recusa a saída pelo preço (alçada da vendedora), pelo limite de crédito ou por atraso.
+     * Recusa a saída pelo preço (alçada da vendedora), pelo limite de crédito ou por atraso. Na reserva a peça não sai da
+     * loja: só o preço é conferido.
      *
      * @param  list<array{variation_id:int, quantidade:float, preco_unitario:float}>  $itens
      */
-    public function conferirSaida(int $businessId, int $contactId, int $locationId, array $itens): void
+    public function conferirSaida(int $businessId, int $contactId, int $locationId, array $itens, bool $comCredito = true): void
     {
         $cheios = $this->precos($businessId, $locationId, array_column($itens, 'variation_id'), $contactId);
         $total = 0.0;
@@ -121,6 +122,9 @@ final class Condicional
             'location_id' => $locationId, 'contact_id' => $contactId, 'final_total' => $total, 'origem_tela' => 'condicional']) : null;
         if ($recusa !== null) {
             throw new ConsignacaoRecusada($recusa);
+        }
+        if (! $comCredito) {
+            return;
         }
         $this->conferirCredito($businessId, $contactId, $total, $this->comOCliente($businessId, $contactId), 'Condicional recusada');
     }

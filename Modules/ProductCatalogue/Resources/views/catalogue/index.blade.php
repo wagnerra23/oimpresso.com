@@ -100,6 +100,9 @@
                                 @endforeach
                             @endif
                             </table>
+                            @if(! empty($pedido_whatsapp) && in_array($product->type, ['single', 'variable'], true))
+                                <button type="button" class="btn btn-default btn-block no-print js-pedir" data-nome="{{$product->name}}" data-codigo="{{$product->variations->first()->sub_sku ?? $product->sku}}">Quero esta peça</button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -115,6 +118,14 @@
     </div>
 </section>
 <!-- /.content -->
+@if(! empty($pedido_whatsapp))
+{{-- UC-VLOJ-355: o pedido é montado aqui e quem envia é o cliente, no WhatsApp dele. --}}
+<div id="barra-do-pedido" class="no-print" data-numero="{{$pedido_whatsapp}}" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:1030; padding:12px; background:#fff; border-top:1px solid #ccc; text-align:center">
+    <span id="resumo-do-pedido" role="status"></span>
+    <button type="button" class="btn btn-default" id="limpar-pedido">Limpar</button>
+    <a class="btn btn-primary" id="enviar-pedido" target="_blank" rel="noopener noreferrer" href="#">Enviar pedido pelo WhatsApp</a>
+</div>
+@endif
 <!-- Add currency related field-->
 <input type="hidden" id="__code" value="{{$business->currency->code}}">
 <input type="hidden" id="__symbol" value="{{$business->currency->symbol}}">
@@ -172,6 +183,25 @@
             },
         });
     });
+
+    // Pedido do catálogo: cada linha leva o código da peça, que a loja cola em "Reservas e pedidos".
+    var pedido = {};
+    function mostrarPedido() {
+        var codigos = Object.keys(pedido), pecas = 0;
+        var linhas = codigos.map(function(c) { pecas += pedido[c].qtd; return '- ' + pedido[c].qtd + ' x ' + pedido[c].nome + ' (cód. ' + c + ')'; });
+        $('#barra-do-pedido').toggle(codigos.length > 0);
+        $('#resumo-do-pedido').text(pecas + (pecas === 1 ? ' peça no pedido' : ' peças no pedido'));
+        $('#enviar-pedido').attr('href', 'https://wa.me/' + $('#barra-do-pedido').data('numero') + '?text=' + encodeURIComponent('Oi! Quero fazer este pedido do catálogo:\n' + linhas.join('\n')));
+    }
+    $(document).on('click', '.js-pedir', function() {
+        var tamanho = $(this).closest('.product-box').find('select option:selected');
+        var texto = tamanho.text(), codigo = $(this).data('codigo'), nome = $(this).data('nome');
+        var achado = texto.match(/^(.*) \((.+)\) - /);
+        if (achado) { nome += ' ' + achado[1]; codigo = achado[2]; }
+        pedido[codigo] = {nome: nome, qtd: (pedido[codigo] ? pedido[codigo].qtd : 0) + 1};
+        mostrarPedido();
+    });
+    $(document).on('click', '#limpar-pedido', function() { pedido = {}; mostrarPedido(); });
 
     $(document).on('click', '.menu', function(e){
         e.preventDefault();

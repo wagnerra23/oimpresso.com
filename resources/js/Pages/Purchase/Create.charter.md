@@ -36,6 +36,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 - **Compra da Jana (UC-PURCRE-22 · UC-JUNICA-36):** `?rascunho={id}` (prop `rascunho_jana`) entra com o fornecedor e os itens que a Jana guardou, pelo caminho da busca e com o custo do cadastro; o rascunho não traz valor. O Salvar manda `rascunho` e o fecha.
 - **Sugerir pela curva (US-VEST-031):** com o Vestuário no pacote, o total digitado vira quantidades por variação na grade, editáveis (UC-PURCRE-16..19).
 - **Compra em parcelas (chave `parcelas_na_compra`):** 30/60/90 ou datas e valores; uma conta a pagar por parcela, e a soma tem de dar o total (UC-VLOJ-145/146).
+- **Pack de fábrica (chave `pack_na_compra`):** na grade, caixas × composição do pack preenchem as quantidades da cor escolhida; tamanho que a peça não tem recusa a caixa (UC-VLOJ-316 e 318).
 
 ## Non-Goals / Anti-hooks
 - NÃO grava sugestão: a curva só preenche a grade; item e estoque só mudam com "Adicionar à compra" e "Salvar compra" (decisão [W] 2026-10-26).

@@ -446,6 +446,8 @@ class PurchaseController extends Controller
         return Inertia::render('Purchase/Create', [
             // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
             'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id),
+            // Packs de fábrica para abrir na grade (vazio com a chave `pack_na_compra` desligada).
+            'packs' => app(\App\Services\Loja\PacksDaLoja::class)->paraEscolher((int) $business_id),
             'business_locations' => $business_locations,
             'taxes' => $taxes->map(fn ($t) => [
                 'id' => $t->id,
@@ -958,6 +960,8 @@ class PurchaseController extends Controller
             'precos_propostos' => Inertia::defer(fn () => app()->bound(\App\Contracts\Compras\PropostasDePreco::class)
                 ? app(\App\Contracts\Compras\PropostasDePreco::class)->daCompra((int) $purchase->business_id, (int) $purchase->id)
                 : null),
+            // Markup da loja, em %, para sugerir o preço de venda (null = chave `markup_na_compra` desligada ou compra por receber).
+            'markup_na_compra' => $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
             'permissions' => [
                 'update' => $user->can('purchase.update'),
                 'delete' => $user->can('purchase.delete'),
@@ -1053,6 +1057,12 @@ class PurchaseController extends Controller
         //Check if subscribed or not
         if (! $this->moduleUtil->isSubscribed($business_id)) {
             return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\PurchaseController::class, 'index']));
+        }
+
+        // Consignado do fornecedor: editar aqui recalcularia o total e criaria a dívida que ele não tem.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $business_id)->find($id));
+        if ($trava !== null) {
+            return back()->with('status', ['success' => 0, 'msg' => $trava]);
         }
 
         //Check if the transaction can be edited or not.
@@ -1278,6 +1288,8 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
         // UC-VLOJ-22: a edição não troca a loja da compra; o que vale é a loja dela.
         $empresa = (int) $request->session()->get('user.business_id');
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $empresa)->find($id));
+        abort_if($trava !== null, 422, (string) $trava);
         app(\App\Services\Loja\LojaDoUsuario::class)->exigir($empresa, 'editar compra',
             Transaction::where('business_id', $empresa)->whereKey($id)->value('location_id'));
 
@@ -1450,6 +1462,12 @@ class PurchaseController extends Controller
                                 ->where('business_id', $business_id)
                                 ->with(['purchase_lines'])
                                 ->first();
+
+                // Consignado que já vendeu, devolveu ou foi acertado não some por aqui.
+                $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($transaction, true);
+                if ($trava !== null) {
+                    return ['success' => false, 'msg' => $trava];
+                }
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {

@@ -51,6 +51,9 @@ class ContagemDeEstoqueController extends Controller
             'marcas' => fn () => DB::table('brands')->where('business_id', $businessId)->whereNull('deleted_at')->orderBy('name')
                 ->get(['id', 'name'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->name])->all(),
             'colecoes' => fn () => $this->loja->colecoes($businessId),
+            // UC-VLOJ-468: quanto falta contar por loja e classe (chave `contagem_rotativa`; desligada, a prop não vai).
+            ...(($rotativa = app(\App\Services\Loja\ContagemRotativa::class))->ligada($businessId)
+                ? ['rotativa' => fn () => array_map(fn ($l) => ['loja' => $l] + $rotativa->doDia($businessId, (int) $l['id']), $this->lojas($businessId))] : []),
             'permissions' => $this->permissoes(),
         ]);
     }

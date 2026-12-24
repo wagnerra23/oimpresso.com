@@ -1,0 +1,48 @@
+---
+page: /loja/pedidos
+component: resources/js/Pages/Loja/Pedidos/Index.tsx
+owner: wagner
+status: draft
+last_validated: "2026-12-24"
+parent_module: Sells
+related_prototype: n/a — segue Loja/ValePresente (lista + gaveta)
+tier: B
+related_us: []
+charter_version: 1
+---
+
+# Page Charter — Reservas e pedidos (`/loja/pedidos`)
+
+> **Chave por empresa:** `reserva_com_sinal` (balcão) e `pedido_online` (WhatsApp, Instagram, catálogo) (nasce desligada; desligada, a rota dá 404 e o item do menu some).
+> **Permissões:** quem vende reserva, separa, conclui e cancela deixando o sinal de crédito · quem pode excluir venda devolve ou retém o sinal e desfaz a venda.
+
+## Mission
+
+Guardar a peça para um cliente, com sinal e prazo, e levar o pedido da conversa até a entrega.
+
+## Regras
+
+- R1 A peça reservada sai do saldo de venda na hora; volta ao cancelar ou vencer.
+- R2 O sinal entra no saldo do cliente e a venda o consome: nunca vira venda antes da retirada.
+- R3 Ao cancelar, a loja escolhe: fica de crédito, devolve ou retém. Vencida sozinha, fica de crédito até alguém decidir.
+- R4 O mesmo envio repetido não reserva nem cobra o sinal duas vezes.
+- R5 Mensagem ao cliente é texto para copiar ou abrir: nada é enviado.
+
+## Goals — Features (faz)
+
+- Reservar com sinal, separar, concluir, entregar, cancelar, desfazer e imprimir o comprovante (80 mm e A4).
+- Achar as peças pelos códigos da mensagem colada e cadastrar o cliente só com nome e celular.
+
+## Non-Goals — Features (NÃO faz)
+
+- ❌ Concluir só parte da reserva.
+- ❌ Lançar o sinal no fechamento do caixa: a tela mostra o recebido hoje à parte.
+- ❌ Enviar mensagem.
+
+## UX Targets
+
+- Cabe em 1280px e no celular sem rolagem para o lado.
+
+## Refs
+
+- Casos: `Index.casos.md` ao lado; regras do servidor em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md` (UC-VLOJ-350 a 357).

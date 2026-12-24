@@ -308,6 +308,8 @@ class AppServiceProvider extends ServiceProvider
         // Decisão [W] 2026-11-26: a saída efetivada (ou o cancelamento) tira a quantidade do saldo
         // reservado da venda, sem baixar de novo. Ver ReservaDaVendaObserver.
         \App\Transaction::observe(\App\Observers\ReservaDaVendaObserver::class);
+        // UC-VLOJ-427: trocar a vendedora na edição da venda desfaz a divisão entre vendedoras.
+        \App\Transaction::updated(static fn (\App\Transaction $t) => \App\Services\Loja\VendaDividida::aoTrocarVendedora($t));
 
         // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
         \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);

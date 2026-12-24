@@ -255,3 +255,7 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
 
 - **`related_adrs` (frontmatter):** `0093` (multi-tenant Tier 0) · `0094` (Constituição V2).
 - **ADRs namespaced** (fora do `related_adrs` — o schema canônico `scripts/memory-schemas/charter.schema.json` só aceita ADR top-level integer/slug): [arq/0005 — Financeiro vs Accounting paralelo](../../../../../memory/requisitos/Financeiro/adr/arq/0005-financeiro-vs-accounting-paralelo.md) · [ui/0002 — dashboard unificado 4 estados](../../../../../memory/requisitos/Financeiro/adr/ui/0002-dashboard-unificado-4-estados.md) · ui/0114 — gate visual F1.5 / mwart-comparative.
+
+## Link para o cliente pagar (2026-12-24, chave `link_de_pagamento`)
+
+- Na gaveta do título a receber em aberto, **"Link para pagar"** gera o endereço público (US-FIN-081) e mostra a mensagem pronta para copiar ou abrir no WhatsApp. Nada é enviado. O banco avisa e a baixa entra sozinha no título e na venda (UC-VLOJ-376 a 378). Desligada, o botão não aparece e o link responde 404.

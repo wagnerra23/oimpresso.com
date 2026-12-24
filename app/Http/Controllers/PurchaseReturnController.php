@@ -438,6 +438,11 @@ class PurchaseReturnController extends Controller
         if ($purchase->status !== 'received') {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
         }
+        // Consignado do fornecedor: a devolução daqui geraria crédito do que não foi pago.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+        if ($trava !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $trava]);
+        }
 
         // Onda 5: com a tela nova ligada, a devolução nasce nela (várias parciais por compra, até o
         // saldo). `?legacy=1` mantém o formulário antigo alcançável, como na lista.
@@ -494,6 +499,10 @@ class PurchaseReturnController extends Controller
             // (comprado − vendido − ajustado, a mesma conta da tela `add`), nunca negativa.
             if ($purchase->status !== 'received') {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+            }
+            $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+            if ($trava !== null) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $trava]);
             }
             // Onda 5: a compra que já tem devolução pela tela nova (DC-xxxx) não pode ser regravada
             // aqui — esta tela REESCREVE a quantidade devolvida e apagaria as ocorrências.

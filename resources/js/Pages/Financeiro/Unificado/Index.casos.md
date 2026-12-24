@@ -1695,3 +1695,10 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.
 - 2026-12-24 · [W+C] UC-FBT-18..20: cobrança com valor antigo. O boleto cheio pago depois de uma parte recebida baixa só o que falta, a mesma dívida não ganha duas cobranças e o Pix ou boleto com outro valor não vai ao cliente. Prova: `CobrancaComValorAntigoContratoTest`.
+
+## UC-FBT-LINK-01 · Link para o cliente pagar a parcela
+- **Persona:** financeiro da loja
+- **Aceite:** Dado um título a receber em aberto e a chave ligada · Quando clica em "Link para pagar" · Então vê a mensagem com valor, vencimento e endereço, até quando vale, e copia ou abre no WhatsApp; recusado, lê o motivo
+- **Teste:** `tests/js/fin-link-de-pagamento.test.tsx`
+- **Regressão que defende:** link que existia no servidor sem ninguém conseguir gerar pela tela
+- **Status: ⬜** (contrato nasce neste PR)

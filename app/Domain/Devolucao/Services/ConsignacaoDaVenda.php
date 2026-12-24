@@ -40,6 +40,10 @@ use Illuminate\Support\Facades\DB;
  * A CONDICIONAL da loja (UC-VLOJ-100 a 115) é o `tipo` condicional da mesma remessa: mesma baixa, mesmo acerto e mesma
  * venda. O que muda (prazo, crédito, preço, vendedora) está em `App\Services\Loja\Condicional`; as mensagens leem o tipo.
  *
+ * A RESERVA (UC-VLOJ-350 a 357) é outro `tipo`: a peça fica guardada na loja, fora do saldo de venda. Tem o prazo e a
+ * alçada de preço da condicional, sem a porta de crédito (nada saiu com o cliente). Sinal, entrega e etapas estão em
+ * `App\Services\Loja\PedidosDaLoja`.
+ *
  * REGRA MESTRE: só este serviço escreve nas quantidades da remessa. Tier 0 (ADR 0093): `business_id`
  * explícito em toda consulta; contato, local e produto conferidos contra a empresa.
  */
@@ -76,13 +80,13 @@ final class ConsignacaoDaVenda
     public function criarRemessa(int $businessId, array $dados, int $userId): ConsignacaoRemessa
     {
         $tipo = (string) ($dados['tipo'] ?? ConsignacaoRemessa::TIPO_CONSIGNACAO);
-        $condicional = $tipo === ConsignacaoRemessa::TIPO_CONDICIONAL;
+        $condicional = in_array($tipo, [ConsignacaoRemessa::TIPO_CONDICIONAL, ConsignacaoRemessa::TIPO_RESERVA], true);
         $p = ConsignacaoRemessa::palavras($tipo);
         $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo);
         $this->conferirLocal($businessId, (int) $dados['location_id']);
         $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens'], $p['documento']);
         $chave = self::texto($dados['chave'] ?? null, 64);
-        $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null) : null;
+        $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null, $p['documento']) : null;
         $vendedora = $condicional ? $this->condicional->conferirVendedora($businessId, $dados['vendedora_id'] ?? null) : null;
 
         return DB::transaction(function () use ($businessId, $dados, $itens, $userId, $tipo, $condicional, $p, $chave, $prazo, $vendedora) {
@@ -97,7 +101,8 @@ final class ConsignacaoDaVenda
                 return $this->saidaRepetida($repetida, (int) $dados['contact_id'], $itens);
             }
             if ($condicional) {
-                $this->condicional->conferirSaida($businessId, (int) $dados['contact_id'], (int) $dados['location_id'], $itens);
+                $this->condicional->conferirSaida($businessId, (int) $dados['contact_id'], (int) $dados['location_id'], $itens,
+                    $tipo === ConsignacaoRemessa::TIPO_CONDICIONAL);
             }
             $numero = ConsignacaoRemessa::formatarNumero($sequencial, $tipo);
             $revendedor = (string) DB::table('contacts')->where('business_id', $businessId)->where('id', $dados['contact_id'])->value('name');
@@ -198,7 +203,8 @@ final class ConsignacaoDaVenda
      * Fecha o acerto da remessa.
      *
      * @param  array{itens: list<array{item_id:int, vendeu:float, volta:float}>, deposito_location_id?:?int,
-     *               observacao?:?string, forma?:?string, vencimento?:?string, emitir_nfe?:bool, chave?:?string}  $dados
+     *               observacao?:?string, forma?:?string, vencimento?:?string, emitir_nfe?:bool, chave?:?string,
+     *               venda?:array{abater?:float, frete?:float, endereco?:?string, envio?:?string}}  $dados
      */
     public function fecharAcerto(int $businessId, int $remessaId, array $dados, int $userId): DevolucaoOcorrencia
     {
@@ -243,8 +249,9 @@ final class ConsignacaoDaVenda
                 throw new ConsignacaoRecusada('Nada informado. Informe quanto foi vendido e quanto volta.');
             }
 
-            if ($remessa->tipo === ConsignacaoRemessa::TIPO_CONDICIONAL) {
-                $this->conferirCreditoDoAcerto($businessId, $remessa, $acerto, (string) ($dados['forma'] ?? ''));
+            if (in_array($remessa->tipo, [ConsignacaoRemessa::TIPO_CONDICIONAL, ConsignacaoRemessa::TIPO_RESERVA], true)) {
+                $this->conferirCreditoDoAcerto($businessId, $remessa, $acerto, (string) ($dados['forma'] ?? ''),
+                    (float) ($dados['venda']['frete'] ?? 0) - (float) ($dados['venda']['abater'] ?? 0));
             }
 
             // 1. O vendido e o que volta saem do ajuste da remessa: voltam ao local da remessa.
@@ -280,7 +287,8 @@ final class ConsignacaoDaVenda
                     $nota,
                     $userId,
                     $p['quem'],
-                    $remessa->vendedora_id
+                    $remessa->vendedora_id,
+                    $dados['venda'] ?? []
                 );
             }
 
@@ -512,9 +520,9 @@ final class ConsignacaoDaVenda
      *
      * @param  list<array{item: ConsignacaoRemessaItem, vendeu: float, volta: float}>  $acerto
      */
-    private function conferirCreditoDoAcerto(int $businessId, ConsignacaoRemessa $remessa, array $acerto, string $forma): void
+    private function conferirCreditoDoAcerto(int $businessId, ConsignacaoRemessa $remessa, array $acerto, string $forma, float $ajuste = 0.0): void
     {
-        $vendido = 0.0;
+        $vendido = $ajuste; // frete da entrega menos o sinal já pago
         $acertado = 0.0;
         foreach ($acerto as $a) {
             $vendido += $a['vendeu'] * (float) $a['item']->preco_unitario;
@@ -525,7 +533,9 @@ final class ConsignacaoDaVenda
             'credito' => round($vendido - $this->venda->creditoDisponivel($businessId, (int) $remessa->contact_id), 2),
             default => 0.0,
         };
-        $this->condicional->conferirAcerto($businessId, (int) $remessa->contact_id, $aReceber, round($acertado, 2));
+        // A peça reservada está na loja, não com o cliente: não abate do que ele tem em condicional.
+        $this->condicional->conferirAcerto($businessId, (int) $remessa->contact_id, $aReceber,
+            $remessa->tipo === ConsignacaoRemessa::TIPO_CONDICIONAL ? round($acertado, 2) : 0.0);
     }
 
     // ── Conferências ─────────────────────────────────────────────────────────────────────────
@@ -538,9 +548,11 @@ final class ConsignacaoDaVenda
             throw new ConsignacaoRecusada(ucfirst(ConsignacaoRemessa::palavras($tipo)['quem']).' não encontrado.');
         }
         if ((int) $c->is_default === 1) {
-            throw new ConsignacaoRecusada($tipo === ConsignacaoRemessa::TIPO_CONDICIONAL
-                ? 'Consumidor final não leva condicional. Escolha o cliente cadastrado.'
-                : 'Consumidor final não recebe remessa em consignação. Escolha o revendedor.');
+            throw new ConsignacaoRecusada(match ($tipo) {
+                ConsignacaoRemessa::TIPO_CONDICIONAL => 'Consumidor final não leva condicional. Escolha o cliente cadastrado.',
+                ConsignacaoRemessa::TIPO_RESERVA => 'Consumidor final não reserva peça. Escolha ou cadastre o cliente.',
+                default => 'Consumidor final não recebe remessa em consignação. Escolha o revendedor.',
+            });
         }
     }
 

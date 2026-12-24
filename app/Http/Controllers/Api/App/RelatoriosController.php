@@ -370,41 +370,41 @@ class RelatoriosController extends Controller
         $locais = $user->permitted_locations($bizId);
         $periodo = [$de->toDateString(), $ate->toDateString()];
 
-        $vendas = function () use ($bizId, $locais, $escopo, $user) {
+        // UC-VLOJ-425: venda dividida entre vendedoras (chave `venda_dividida`); desligada, fica como era.
+        $divisao = ['vendedora' => 't.commission_agent', 'peso' => '1'];
+        $vendas = function () use ($bizId, $locais, $escopo, $user, &$divisao) {
             $q = DB::table('transactions as t')
                 ->where('t.business_id', $bizId)
                 ->where('t.type', 'sell')
                 ->where('t.status', 'final')
                 ->whereNotNull('t.commission_agent');
+            $divisao = \App\Services\Loja\VendaDividida::juntar($q, $bizId);
             if ($locais !== 'all') {
                 $q->whereIn('t.location_id', $locais ?: [0]);
             }
             if ($escopo === 'propria') {
-                $q->where('t.commission_agent', (int) $user->id);
+                $q->whereRaw($divisao['vendedora'].' = ?', [(int) $user->id]);
             }
 
-            return $q;
+            return $q->groupByRaw($divisao['vendedora'])->selectRaw($divisao['vendedora'].' as agente');
         };
 
         $vendido = $vendas()
             ->join('transaction_sell_lines as tsl', 'tsl.transaction_id', '=', 't.id')
             ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
-            ->groupBy('t.commission_agent')
             // Devolução onda 4 (2026-12-09): o abatimento sai da base, como em TransactionUtil::getTotalSellCommission.
-            ->selectRaw('t.commission_agent as agente, SUM((tsl.quantity - tsl.quantity_returned) * tsl.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('tsl', 't').') as total')
+            ->selectRaw('SUM('.$divisao['peso'].' * ((tsl.quantity - tsl.quantity_returned) * tsl.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('tsl', 't').')) as total')
             ->pluck('total', 'agente');
         $recebido = $vendas()
             ->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
             ->whereBetween(DB::raw('date(tp.paid_on)'), $periodo)
-            ->groupBy('t.commission_agent')
-            ->selectRaw('t.commission_agent as agente, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
+            ->selectRaw('SUM('.$divisao['peso'].' * IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
             ->pluck('total', 'agente');
         // UC-VLOJ-13: a mesma chave e a mesma conta do relatório da tela (getTotalPaymentWithCommission).
         if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada($bizId, 'comissao_desconta_devolucao')) {
             $devolvido = app(\App\Services\Loja\ReembolsoNaComissao::class)->porVendedora($bizId, $periodo[0], $periodo[1], fn ($q) => $q
                 ->whereNotNull('t.commission_agent')
-                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0]))
-                ->when($escopo === 'propria', fn ($w) => $w->where('t.commission_agent', (int) $user->id)));
+                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0])), $escopo === 'propria' ? (int) $user->id : null);
             foreach ($devolvido as $agente => $valor) {
                 $recebido[$agente] = (float) ($recebido[$agente] ?? 0) - $valor;
             }
@@ -412,8 +412,7 @@ class RelatoriosController extends Controller
         $aberto = $base === 'payment_received'
             ? $vendas()
                 ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
-                ->groupBy('t.commission_agent')
-                ->selectRaw('t.commission_agent as agente, SUM(GREATEST(t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
+                ->selectRaw('SUM('.$divisao['peso'].' * GREATEST(t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
                     . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0), 0)) as total')
                 ->pluck('total', 'agente')
             : collect();

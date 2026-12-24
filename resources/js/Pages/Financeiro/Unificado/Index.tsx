@@ -90,6 +90,7 @@ import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
+import FinLinkDePagamento from './_components/FinLinkDePagamento';
 
 // ---------- Tipos ----------
 
@@ -266,6 +267,8 @@ interface Props {
   acrescimoPorAtraso?: RegraDeAcrescimo | null;
   /** Quem pode desfazer recebimento e pagamento (a mesma permissão de dar a baixa). */
   podeEstornar?: { receber: boolean; pagar: boolean } | null;
+  /** Chave `link_de_pagamento` (UC-VLOJ-376): botão "Link para pagar" na gaveta do título a receber. */
+  linkDePagamento?: boolean;
   /** Renegociar parcelas (chave `crediario`); null = desligada ou sem permissão. */
   renegociar?: { pode_dar_desconto: boolean } | null;
   /** UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`). */
@@ -1309,7 +1312,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, acrescimoPorAtraso = null, podeEstornar = null, renegociar = null }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, acrescimoPorAtraso = null, podeEstornar = null, linkDePagamento = false, renegociar = null }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -2750,6 +2753,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </Button>
                     )
                   )}
+                  {linkDePagamento && selected.kind === 'receivable' && selected.status !== 'recebido' && <FinLinkDePagamento key={`link-${selected.id}`} titulo={selected} />}
                   <FinEstornarBaixa key={selected.id} lancamento={selected} pode={podeEstornar} />
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
                     <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>

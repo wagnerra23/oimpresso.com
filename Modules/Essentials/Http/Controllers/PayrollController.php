@@ -404,6 +404,15 @@ class PayrollController extends Controller
                         $payrolls[$employee->id]['deductions']['deduction_percents'][] = $ad->amount_type == 'percent' ? $ad->amount : 0;
                     }
                 }
+
+                // UC-VLOJ-365: compras da funcionária na loja, a descontar nesta folha (chave `compra_da_funcionaria`).
+                $compras = app(\App\Services\Loja\CompraDaFuncionaria::class)->naFolha((int) $business_id, (int) $employee->id, $end_date->toDateString());
+                if ($compras > 0) {
+                    $payrolls[$employee->id]['deductions']['deduction_names'][] = \App\Services\Loja\CompraDaFuncionaria::LINHA_DA_FOLHA;
+                    $payrolls[$employee->id]['deductions']['deduction_amounts'][] = $compras;
+                    $payrolls[$employee->id]['deductions']['deduction_types'][] = 'fixed';
+                    $payrolls[$employee->id]['deductions']['deduction_percents'][] = 0;
+                }
             }
 
             $action = 'create';
@@ -507,6 +516,8 @@ class PayrollController extends Controller
             }
 
             $payroll_group->payrollGroupTransactions()->sync($transaction_ids);
+            // UC-VLOJ-366: a linha "Compras na loja" quita as vendas quando a folha é definitiva.
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
 
             DB::commit();
 
@@ -708,6 +719,10 @@ class PayrollController extends Controller
                                 ->findOrFail($id);
 
             $payroll->update($input);
+            $grupoDaFolha = DB::table('essentials_payroll_group_transactions')->where('transaction_id', $payroll->id)->value('payroll_group_id');
+            if ($grupoDaFolha !== null) {
+                app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $grupoDaFolha);
+            }
 
             $payroll->action = 'updated';
             $payroll->transaction_for->notify(new PayrollNotification($payroll));
@@ -1059,6 +1074,7 @@ class PayrollController extends Controller
                     }
                 }
             }
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
             DB::commit();
             $output = ['success' => true,
                 'msg' => __('lang_v1.updated_success'),

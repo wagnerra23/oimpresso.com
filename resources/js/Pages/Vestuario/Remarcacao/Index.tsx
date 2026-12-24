@@ -294,7 +294,7 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes, colecao }: 
                       <tr key={l.id} className="border-b">
                         <td className="p-2">{new Date(l.created_at.replace(' ', 'T')).toLocaleString('pt-BR')}</td>
                         <td className="p-2">{l.nome}</td>
-                        <td className="p-2">{l.modo === 'percentual' ? `${Number(l.valor).toLocaleString('pt-BR')}%` : brl(Number(l.valor))}</td>
+                        <td className="p-2">{l.modo === 'lista' ? 'Por peça' : l.modo === 'percentual' ? `${Number(l.valor).toLocaleString('pt-BR')}%` : brl(Number(l.valor))}</td>
                         <td className="p-2 text-right">{l.qtd_itens}</td>
                         <td className="p-2"><Badge variant={l.status === 'aplicada' ? 'default' : 'outline'}>{situacao(l)}</Badge></td>
                         <td className="p-2 text-right">

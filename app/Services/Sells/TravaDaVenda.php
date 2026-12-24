@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Schema;
  *    descontos, imposto, frete e despesas. Cliente e texto seguem editáveis.
  *  - Venda de acerto de consignação (onda 8): trava como a nota; corrige-se cancelando o acerto.
  *  - Venda com cupom ou leve e pague (UC-VLOJ-240): os valores travam, porque o desconto foi calculado sobre aquelas peças.
+ *  - Venda com peça que outra loja ainda vai entregar (UC-VLOJ-411): os valores travam, porque o saldo já saiu de lá.
  *  - Venda sem nada disso: nada muda.
  *
  * Só RECUSA: não calcula nem grava valor. Para decidir se o pedido muda um valor, lê os números
@@ -35,6 +36,8 @@ final class TravaDaVenda
     public const MSG_PAGAMENTO = 'Venda com pagamento: valores não podem ser alterados; estorne o pagamento antes.';
 
     public const MSG_BENEFICIO = 'Venda com cupom ou leve e pague: o desconto foi calculado sobre estas peças. Para mudar, cancele e faça outra.';
+
+    public const MSG_OUTRA_LOJA = 'Venda com peça a entregar por outra loja: para mudar as peças, troque a loja em Separação ou cancele a venda.';
 
     public const MSG_CANCELADA = 'Venda cancelada não pode ser alterada. Para vender de novo, duplique a venda.';
 
@@ -60,14 +63,15 @@ final class TravaDaVenda
         $acerto = app(TravaDaConsignacao::class)->daVenda($biz, $id);
         $pagamento = $this->temPagamento($biz, $id);
         $beneficio = (string) $venda->status === 'final' && $this->temBeneficio($biz, $id);
+        $outraLoja = \App\Services\Loja\SeparacaoDaLoja::temAberta($biz, $id);
 
         return [
             'nota' => $nota,
             'acerto' => $acerto !== null,
             'pagamento' => $pagamento,
-            'itens_valores' => $nota || $acerto !== null || $pagamento || $beneficio,
+            'itens_valores' => $nota || $acerto !== null || $pagamento || $beneficio || $outraLoja,
             'cliente' => $nota || $acerto !== null,
-            'motivo' => $nota ? self::MSG_NOTA : ($acerto ?? ($beneficio ? self::MSG_BENEFICIO : ($pagamento ? self::MSG_PAGAMENTO : null))),
+            'motivo' => $nota ? self::MSG_NOTA : ($acerto ?? ($outraLoja ? self::MSG_OUTRA_LOJA : ($beneficio ? self::MSG_BENEFICIO : ($pagamento ? self::MSG_PAGAMENTO : null)))),
             'campos_livres' => self::CAMPOS_LIVRES,
         ];
     }

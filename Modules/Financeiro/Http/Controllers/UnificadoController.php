@@ -394,6 +394,8 @@ class UnificadoController extends Controller
             // Multa e juros no recebimento (chave `juros_no_crediario`); null = desligada, gaveta de sempre.
             'acrescimoPorAtraso' => ($taxas = app(\App\Services\Loja\AcrescimoPorAtraso::class)->taxas((int) $businessId)) === null ? null
                 : $taxas + ['pode_dispensar' => (bool) $request->user()?->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)],
+            // Link para o cliente pagar por Pix ou boleto (chave `link_de_pagamento`, UC-VLOJ-376); falso = sem o botão.
+            'linkDePagamento' => in_array('receber', $tipos, true) && LinkDePagamentoDoTitulo::ligado((int) $businessId),
             // Renegociar parcelas (chave `crediario`); null = desligada ou sem permissão, sem o botão.
             'renegociar' => $this->podeAgrupar($request) && app(RegrasDaLoja::class)->ligada((int) $businessId, Crediario::REGRA)
                 ? ['pode_dar_desconto' => (bool) $request->user()?->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)] : null,
@@ -1321,7 +1323,7 @@ class UnificadoController extends Controller
      */
     public function gerarLinkPagamento(Request $request, int $tituloId, LinkDePagamentoDoTitulo $links): JsonResponse
     {
-        abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
+        abort_unless(LinkDePagamentoDoTitulo::ligado((int) session('user.business_id')), 404);
         $businessId = (int) session('user.business_id');
         $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($tituloId));
 
@@ -1331,10 +1333,12 @@ class UnificadoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        $url = url('/pagar/'.$link['token']);
+
         return response()->json([
-            'url'       => url('/pagar/'.$link['token']),
+            'url'       => $url,
             'expira_em' => $link['expira_em']->toIso8601String(),
-        ]);
+        ] + $links->mensagem($businessId, $tituloId, $url));
     }
 
     // ─────────── Comments + Audit (Onda DB 2026-05-18) ───────────

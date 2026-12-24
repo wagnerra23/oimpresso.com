@@ -30,13 +30,15 @@ interface Props {
   marcas: Opcao[];
   colecoes: string[];
   permissions: Permissoes;
+  /** UC-VLOJ-468: contagem rotativa pela curva ABC; ausente com a chave desligada. */
+  rotativa?: { loja: Opcao; itens: number[]; classes: { classe: string; prazo: number; total: number; em_dia: number; para_contar: number }[] }[];
 }
 
 type OQue = 'tudo' | 'setor' | 'sugestao';
 
 const TODAS = '__todas__';
 
-function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, onFechar }: Omit<Props, 'contagens' | 'permissions'> & { aberta: boolean; inicial: OQue; onFechar: () => void }) {
+function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, rotativa, onFechar }: Omit<Props, 'contagens' | 'permissions'> & { aberta: boolean; inicial: OQue; onFechar: () => void }) {
   const [loja, setLoja] = useState(lojas[0] ? String(lojas[0].id) : '');
   const [oQue, setOQue] = useState<OQue>(inicial);
   const [categoria, setCategoria] = useState(TODAS);
@@ -115,7 +117,7 @@ function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, on
               onValueChange={(v) => setOQue(v as OQue)}
               options={[
                 { value: 'setor', label: 'Um setor' },
-                { value: 'sugestao', label: 'Mais vendidos' },
+                { value: 'sugestao', label: rotativa ? 'Lista do dia' : 'Mais vendidos' },
                 { value: 'tudo', label: 'Loja inteira' },
               ]}
             />
@@ -130,7 +132,9 @@ function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, on
           )}
           {oQue === 'sugestao' && (
             <p className="text-sm text-muted-foreground">
-              Os itens que mais venderam nesta loja nos últimos 90 dias (até 50 por vez), sem os que já foram contados nos últimos 7 dias.
+              {rotativa
+                ? `${rotativa.find((r) => String(r.loja.id) === loja)?.itens.length ?? 0} itens com a contagem vencida nesta loja, os mais atrasados primeiro (até 50 por vez).`
+                : 'Os itens que mais venderam nesta loja nos últimos 90 dias (até 50 por vez), sem os que já foram contados nos últimos 7 dias.'}
             </p>
           )}
           <Stack gap={1}>
@@ -148,7 +152,7 @@ function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, on
   );
 }
 
-export default function ContagemIndex({ contagens, lojas, categorias, marcas, colecoes, permissions }: Props) {
+export default function ContagemIndex({ contagens, lojas, categorias, marcas, colecoes, permissions, rotativa }: Props) {
   const [nova, setNova] = useState<OQue | null>(null);
 
   return (
@@ -162,7 +166,7 @@ export default function ContagemIndex({ contagens, lojas, categorias, marcas, co
             permissions.contar ? (
               <Inline gap={2} wrap>
                 <Button type="button" variant="outline" onClick={() => setNova('sugestao')}>
-                  Sugestão do dia
+                  {rotativa ? 'Contar a lista do dia' : 'Sugestão do dia'}
                 </Button>
                 <Button type="button" onClick={() => setNova('setor')}>
                   Nova contagem
@@ -172,6 +176,34 @@ export default function ContagemIndex({ contagens, lojas, categorias, marcas, co
           }
         />
       </div>
+
+      {rotativa && rotativa.length > 0 && (
+        <div data-contract="rotativa" className="mt-4 px-6">
+          <Card>
+            <CardContent className="overflow-x-auto p-0">
+              <table className="w-full text-sm">
+                <caption className="p-3 text-left text-sm text-muted-foreground">Contagem rotativa: o que mais vende é contado a cada 30 dias, o meio a cada 90 e o resto a cada 180.</caption>
+                <thead>
+                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                    <th scope="col" className="p-3 font-medium">Loja</th>
+                    {rotativa[0]!.classes.map((c) => <th key={c.classe} scope="col" className="p-3 text-right font-medium">{`Classe ${c.classe} em dia`}</th>)}
+                    <th scope="col" className="p-3 text-right font-medium">Para contar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rotativa.map((r) => (
+                    <tr key={r.loja.id} className="border-b border-border last:border-0">
+                      <td className="p-3">{r.loja.nome}</td>
+                      {r.classes.map((c) => <td key={c.classe} className="p-3 text-right font-mono">{c.em_dia} de {c.total}</td>)}
+                      <td className="p-3 text-right font-mono font-semibold">{r.classes.reduce((s, c) => s + c.para_contar, 0)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div data-contract="lista" className="mt-4 px-6 pb-6">
         {contagens.length === 0 ? (
@@ -220,7 +252,7 @@ export default function ContagemIndex({ contagens, lojas, categorias, marcas, co
       </div>
 
       {nova !== null && (
-        <NovaContagem aberta inicial={nova} lojas={lojas} categorias={categorias} marcas={marcas} colecoes={colecoes} onFechar={() => setNova(null)} />
+        <NovaContagem aberta inicial={nova} lojas={lojas} categorias={categorias} marcas={marcas} colecoes={colecoes} rotativa={rotativa} onFechar={() => setNova(null)} />
       )}
     </>
   );

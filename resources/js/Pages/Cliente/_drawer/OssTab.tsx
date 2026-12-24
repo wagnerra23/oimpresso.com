@@ -29,6 +29,7 @@ import PaymentsTab from '../_show/PaymentsTab';
 import DocumentsTab from '../_show/DocumentsTab';
 import PessoasContatoTab from '../_show/PessoasContatoTab';
 import AutorizadosCrediario from '../_show/AutorizadosCrediario';
+import DadosPessoaisDoCliente from '../_show/DadosPessoaisDoCliente';
 import SubscriptionsTab from '../_show/SubscriptionsTab';
 import RewardPointsTab from '../_show/RewardPointsTab';
 import AuditoriaTab from './AuditoriaTab';
@@ -211,7 +212,13 @@ export default function OssTab({
         {active === 'subscriptions' && <SubscriptionsTab contactId={contact.id} />}
         {active === 'rewards' && <RewardPointsTab contactId={contact.id} />}
         {/* Wagner 2026-06-13: Auditoria integrada ao rail de Operações (saiu do chip). */}
-        {active === 'auditoria' && <AuditoriaTab contact={{ id: contact.id }} />}
+        {active === 'auditoria' && (
+          <>
+            {/* Consentimento e pedido de apagar: some sozinho com a chave `dados_do_cliente` desligada. */}
+            <DadosPessoaisDoCliente contactId={contact.id} />
+            <AuditoriaTab contact={{ id: contact.id }} />
+          </>
+        )}
       </div>
     </Stack>
   );

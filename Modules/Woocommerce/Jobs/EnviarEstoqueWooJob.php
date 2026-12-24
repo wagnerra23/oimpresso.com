@@ -6,6 +6,7 @@ namespace Modules\Woocommerce\Jobs;
 
 use App\Business;
 use App\Product;
+use App\Services\Loja\SaldoDoCanal;
 use App\Utils\ModuleUtil;
 use App\VariationLocationDetails;
 use Automattic\WooCommerce\Client;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\DB;
 use Modules\Woocommerce\Utils\WoocommerceUtil;
 
 /**
@@ -81,17 +83,52 @@ class EnviarEstoqueWooJob implements ShouldQueue, ShouldBeUnique
         $qtd = VariationLocationDetails::query()
             ->where('product_id', $produto->id)
             ->where('location_id', (int) $config->location_id)
-            ->value('qty_available');
+            ->first(['variation_id', 'qty_available']);
+        // UC-VLOJ-435: peças guardadas e reservas (chave `estoque_de_seguranca`); desligada, o saldo cheio.
+        $qtd = $qtd === null ? 0.0 : app(SaldoDoCanal::class)->paraEnviar($businessId, 'woocommerce', (int) $config->location_id, (int) $qtd->variation_id, (float) $qtd->qty_available);
 
+        return self::formatar($businessId, $qtd);
+    }
+
+    /**
+     * Produto com tamanho e cor (UC-VLOJ-436): cada variação já ligada à Woo e quanto vai para ela. Só com a chave
+     * `estoque_de_seguranca`; sem ela a variação segue indo pelo botão de sincronizar, como antes.
+     *
+     * @return array<int, string> id da variação na Woo => quantidade
+     */
+    public static function variacoesParaWoo(int $businessId, int $productId): array
+    {
+        $canal = app(SaldoDoCanal::class);
+        if (! $canal->ligada($businessId) || ! app(ModuleUtil::class)->hasThePermissionInSubscription($businessId, 'woocommerce_module', 'superadmin_package')) {
+            return [];
+        }
+        $config = app(WoocommerceUtil::class)->get_api_settings($businessId);
+        if (empty($config) || empty($config->location_id) || (($config->manage_stock_for_update ?? null) === 'false')) {
+            return [];
+        }
+        $local = (int) $config->location_id;
+
+        return DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->leftJoin('variation_location_details as d', fn ($j) => $j->on('d.variation_id', '=', 'v.id')->where('d.location_id', $local))
+            ->where('p.business_id', $businessId)->where('p.id', $productId)->where('p.type', 'variable')->where('p.enable_stock', 1)->where('p.woocommerce_disable_sync', 0)
+            ->whereNotNull('p.woocommerce_product_id')->whereNotNull('v.woocommerce_variation_id')->whereNull('v.deleted_at')->orderBy('v.id')
+            ->get(['v.id', 'v.woocommerce_variation_id', 'd.qty_available'])
+            ->mapWithKeys(fn (object $v) => [(int) $v->woocommerce_variation_id => self::formatar($businessId,
+                $canal->paraEnviar($businessId, 'woocommerce', $local, (int) $v->id, (float) $v->qty_available))])->all();
+    }
+
+    private static function formatar(int $businessId, float $qtd): string
+    {
         $casas = (int) (Business::query()->where('id', $businessId)->value('quantity_precision') ?: 2);
 
-        return number_format((float) ($qtd ?? 0), $casas, '.', '');
+        return number_format($qtd, $casas, '.', '');
     }
 
     public function handle(WoocommerceUtil $util): void
     {
         $qtd = self::quantidadeParaWoo($this->businessId, $this->productId);
-        if ($qtd === null) {
+        $variacoes = $qtd === null ? self::variacoesParaWoo($this->businessId, $this->productId) : [];
+        if ($qtd === null && $variacoes === []) {
             return;
         }
 
@@ -101,6 +138,14 @@ class EnviarEstoqueWooJob implements ShouldQueue, ShouldBeUnique
         // real é o Client da Automattic, e é ele que o PHPStan precisa ver aqui.
         /** @var Client $cliente */
         $cliente = $util->woo_client($this->businessId);
+        // A Woo aceita até 100 variações por lote.
+        foreach (array_chunk($variacoes, 100, true) as $lote) {
+            $cliente->post('products/'.$wooId.'/variations/batch', ['update' => array_map(
+                fn (int $id, string $q) => ['id' => $id, 'manage_stock' => true, 'stock_quantity' => $q], array_keys($lote), $lote)]);
+        }
+        if ($qtd === null) {
+            return;
+        }
         $cliente->put('products/'.$wooId, [
             'manage_stock' => true,
             'stock_quantity' => $qtd,

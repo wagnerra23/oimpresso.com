@@ -20,4 +20,5 @@ last_run_ci: "nasce neste PR; veredito pendente da lane Domain · Pest (MySQL)"
 | UC-VLOJ-118 | contagem por categoria, marca ou coleção |
 | UC-VLOJ-125 | uma contagem aberta por loja |
 | UC-VLOJ-126 | sugestão do dia: só os itens que mais venderam na loja |
+| UC-VLOJ-468 | contagem rotativa: a lista do dia pela curva ABC, a mais atrasada primeiro |
 | UC-VLOJ-127 | [T0] empresa vizinha e loja que não é do usuário |

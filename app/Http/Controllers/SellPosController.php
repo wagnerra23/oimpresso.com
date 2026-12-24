@@ -315,6 +315,9 @@ class SellPosController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
+            'vendaSemInternet'     => VendaOffline::habilitado((int) $business_id),
+            'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
             // Venda em parcelas com carnê (null com a chave `crediario` desligada).
             'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
             'shippingStatuses'     => $shipping_statuses,
@@ -515,7 +518,7 @@ class SellPosController extends Controller
                 return response()->json(VendaOffline::resposta(true, $jaGravada, trans('sale.pos_sale_added'), true));
             }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'envio_uuid');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -626,7 +629,12 @@ class SellPosController extends Controller
 
                 // UC-VALC-01..04 — total, teto de desconto e preço conferidos no servidor. A venda feita sem internet
                 // já aconteceu no balcão: entra como foi.
-                $recusa = $offlineUuid ? null : app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $daLoja['paraAlcada'] ?? $input);
+                $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $daLoja['paraAlcada'] ?? $input);
+                // UC-VLOJ-370: não recusa, mas o que passou do limite fica escrito na venda para a gerente ver.
+                if ($offlineUuid && $recusa !== null) {
+                    $input['staff_note'] = trim(($input['staff_note'] ?? '')."\nVendida sem internet. ".$recusa);
+                    $recusa = null;
+                }
                 // UC-VLOJ-235: recusada só pelo limite de desconto, a gerente pode liberar esta venda no próprio aviso.
                 $liberacao = $recusa === null ? null : app(\App\Services\Loja\LiberacaoDaGerente::class)
                     ->conferir(auth()->user(), (int) $business_id, $daLoja['paraAlcada'] ?? $input, $recusa, $request->session());
@@ -636,6 +644,20 @@ class SellPosController extends Controller
                     $avisos = array_filter(['venda' => $recusa, 'precisa_da_gerente' => $liberacao['pedido'] ?? null]);
 
                     return $is_direct_sale ? back()->withErrors($avisos)->with('status', $output) : $output;
+                }
+
+                // UC-VLOJ-372: Pix do caixa só conclui com a confirmação do banco. A venda sem internet já aconteceu.
+                $pixNoCaixa = app(\App\Services\Loja\PixNoCaixa::class);
+                $emNumero = fn ($v) => (float) $this->transactionUtil->num_uf($v ?? 0);
+                $recusaDoPix = $offlineUuid ? null : $pixNoCaixa->recusa(auth()->user(), (int) $business_id, $input, $emNumero);
+                if ($recusaDoPix !== null) {
+                    $output = ['success' => 0, 'msg' => $recusaDoPix];
+
+                    return $is_direct_sale ? back()->withErrors(['venda' => $recusaDoPix])->with('status', $output) : $output;
+                }
+                $avisoDoPix = $offlineUuid ? null : $pixNoCaixa->aviso(auth()->user(), (int) $business_id, $input, $emNumero);
+                if ($avisoDoPix !== null) {
+                    $input['staff_note'] = trim(($input['staff_note'] ?? '')."\n".$avisoDoPix);
                 }
 
                 DB::beginTransaction();
@@ -802,8 +824,11 @@ class SellPosController extends Controller
                 // não entra em valor nem estoque.
                 \App\Services\Sells\VendaPreenchida::gravarOrigem((int) $business_id, (int) $transaction->id, $request->input('origem'));
 
+                $pixNoCaixa->usar($transaction, $offlineUuid ? [] : $input);
                 if ($offlineUuid) {
                     VendaOffline::registrar($business_id, $offlineUuid, (int) $transaction->id, $request->input('offline_vendida_em'));
+                } elseif ($envioUuid = VendaOffline::chaveDoEnvio($request, (int) $business_id)) {
+                    VendaOffline::registrar((int) $business_id, $envioUuid, (int) $transaction->id, null);
                 }
 
                 //Upload Shipping documents
@@ -866,6 +891,9 @@ class SellPosController extends Controller
                             }
                         }
                     }
+                    // UC-VLOJ-408: peça que sai de outra loja da rede (chave `peca_de_outra_loja`). Desligada, não faz nada.
+                    app(\App\Services\Loja\SeparacaoDaLoja::class)->naVenda($transaction, $input['products'], \App\Services\Sells\VendaPreenchida::origem($request->input('origem')),
+                        $request->input('saida_modo'), fn ($v) => (float) $this->productUtil->num_uf($v ?? 0), (int) $user_id);
                     //update product stock
                     $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
                     foreach ($input['products'] as $product) {
@@ -1013,7 +1041,7 @@ class SellPosController extends Controller
                 // Variação do produto que falhou → o frontend contorna a linha.
                 $itemVariationId = $e->variationId;
             }
-            if ($e instanceof \App\Services\Sells\ResgatePontosException) {
+            if ($e instanceof \App\Services\Sells\ResgatePontosException || $e instanceof \App\Services\Loja\LojaException) {
                 $msg = $e->getMessage();
             }
             if ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable) {
@@ -1023,7 +1051,8 @@ class SellPosController extends Controller
                 $msg = $e->getMessage();
             }
             if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\CupomEsgotadoException
-                || $e instanceof \App\Services\Loja\ValePresenteException || $e instanceof \App\Services\Loja\LiberacaoUsadaException) {
+                || $e instanceof \App\Services\Loja\ValePresenteException || $e instanceof \App\Services\Loja\LiberacaoUsadaException
+                || $e instanceof \App\Services\Loja\LojaException) {
                 $msg = $e->getMessage();
             }
 

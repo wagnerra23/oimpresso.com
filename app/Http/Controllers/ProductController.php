@@ -2632,6 +2632,8 @@ class ProductController extends Controller
                 ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $duplicate_product),
                 // UC-VLOJ-170: gerador de grade cor × tamanho (chave `grade_cruzada`; desligada, a prop não vai).
                 ...app(\App\Services\Loja\GradeCruzada::class)->paraOCadastro((int) $business_id),
+                // UC-VLOJ-457: a IA sugere pela foto (chave `peca_pela_foto`; desligada, a prop não vai).
+                ...(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'peca_pela_foto') ? ['pecaPelaFoto' => true] : []),
             ]);
         }
 

@@ -898,7 +898,8 @@ class TituloAutoService
             $this->reaplicarPlanoDepoisDaBaixa($titulo); // UC-V436
 
             // US-FIN-072 — retenção da NFS-e quita parte do título, mas não é dinheiro em caixa.
-            if ($tp->method === RetencaoNfseTituloService::METODO) {
+            // UC-VLOJ-366: compra da funcionária descontada na folha também não: o salário já saiu menor.
+            if (in_array($tp->method, [RetencaoNfseTituloService::METODO, \App\Services\Loja\CompraDaFuncionaria::METODO], true)) {
                 return $baixa;
             }
 

@@ -104,6 +104,8 @@ export interface ProdutoCreatePageProps {
   colecaoDaPeca?: ColecaoDaPeca;
   /** UC-VLOJ-170: gerador de grade cor × tamanho; ausente quando a empresa não usa. */
   gradeCruzada?: GradeCruzada;
+  /** UC-VLOJ-457: a IA sugere nome, categoria e descrição pela foto; ausente quando a empresa não usa. */
+  pecaPelaFoto?: boolean;
   /** UC-PCAD-30: a chave do rascunho no navegador, por empresa e usuário (o servidor manda). */
   rascunho?: string;
 }

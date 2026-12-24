@@ -41,12 +41,15 @@ final class ContagemDaLoja
     {
         $grava = [];
         if (! empty($setor['sugestao'])) {
-            $itens = $this->sugestaoDoDia($businessId, $locationId);
+            // UC-VLOJ-468: com a contagem rotativa ligada, a sugestão é a lista do dia pela curva ABC.
+            $rotativa = app(\App\Services\Loja\ContagemRotativa::class);
+            $rotativa = $rotativa->ligada($businessId) ? $rotativa : null;
+            $itens = $rotativa ? $rotativa->doDia($businessId, $locationId)['itens'] : $this->sugestaoDoDia($businessId, $locationId);
             if ($itens === []) {
-                throw new ContagemInventarioException('sem_sugestao', 'Nada a sugerir hoje: os itens que mais venderam já foram contados nos últimos '.self::SUGESTAO_DESCANSO.' dias, ou a loja não vendeu nos últimos '.self::SUGESTAO_DIAS.'.');
+                throw new ContagemInventarioException('sem_sugestao', $rotativa ? 'Nada para contar hoje: todas as peças desta loja estão com a contagem em dia.' : 'Nada a sugerir hoje: os itens que mais venderam já foram contados nos últimos '.self::SUGESTAO_DESCANSO.' dias, ou a loja não vendeu nos últimos '.self::SUGESTAO_DIAS.'.');
             }
             $grava['variacoes_alvo'] = (string) json_encode($itens);
-            $descricao = $descricao ?: 'Sugestão do dia '.now()->format('d/m/Y');
+            $descricao = $rotativa ? mb_substr('Contagem rotativa '.now()->format('d/m/Y').($descricao ? ' · '.$descricao : ''), 0, 191) : ($descricao ?: 'Sugestão do dia '.now()->format('d/m/Y'));
         } else {
             if (! empty($setor['category_id'])) {
                 $this->daEmpresa($businessId, 'categories', (int) $setor['category_id'], 'Categoria não encontrada.');
@@ -242,7 +245,7 @@ final class ContagemDaLoja
         if ($contagem->variacoes_alvo !== null) {
             $n = count((array) json_decode((string) $contagem->variacoes_alvo, true));
 
-            return "Mais vendidos ({$n} ".($n === 1 ? 'item' : 'itens').')';
+            return (str_starts_with((string) $contagem->descricao, 'Contagem rotativa') ? 'Contagem rotativa' : 'Mais vendidos')." ({$n} ".($n === 1 ? 'item' : 'itens').')';
         }
         $partes = array_filter([
             $contagem->category_id ? DB::table('categories')->where('business_id', $businessId)->where('id', $contagem->category_id)->value('name') : null,

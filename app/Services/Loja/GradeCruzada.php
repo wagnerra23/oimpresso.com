@@ -28,6 +28,13 @@ final class GradeCruzada
         if (! $this->regras->ligada($businessId, 'grade_cruzada')) {
             return [];
         }
+
+        return ['gradeCruzada' => ['modelo' => self::MODELO, 'grades' => $this->grades($businessId), 'cores' => $this->coresUsadas($businessId)]];
+    }
+
+    /** @return list<array{id: string, nome: string, tamanhos: list<string>}> as grades prontas e as da empresa */
+    public function grades(int $businessId): array
+    {
         $curvas = $this->curvas->listarCurvas($businessId);
         $daEmpresa = array_diff(array_keys($curvas), [...self::PRONTAS, 'infantil_idade']);
         $grades = [];
@@ -38,7 +45,7 @@ final class GradeCruzada
             }
         }
 
-        return ['gradeCruzada' => ['modelo' => self::MODELO, 'grades' => $grades, 'cores' => $this->coresUsadas($businessId)]];
+        return $grades;
     }
 
     /** O modelo "Tamanho e cor" pode vir só pelo nome: o cadastro acha ou cria (`createVariableProductVariations`). */

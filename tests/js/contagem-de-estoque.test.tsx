@@ -117,3 +117,17 @@ describe('UC-VLOJ-129 · a contagem na tela', () => {
     expect(enviar.mock.calls[0]![2]).toMatchObject({ location_id: 1, sugestao: true, category_id: null });
   });
 });
+
+describe('Contagem rotativa (UC-VLOJ-468)', () => {
+  it('mostra quanto de cada classe está em dia e quantas faltam; sem a chave, a tela é a de antes', () => {
+    const base = { contagens: [], lojas: [{ id: 1, nome: 'Centro' }], categorias: [], marcas: [], colecoes: [], permissions: { contar: true, aprovar: false } };
+    const classe = (c: string, em_dia: number, para_contar: number) => ({ classe: c, prazo: 30, total: em_dia + para_contar, em_dia, para_contar });
+    const { unmount } = render(<ContagemIndex {...base} rotativa={[{ loja: { id: 1, nome: 'Centro' }, itens: [5, 6], classes: [classe('A', 3, 2), classe('B', 4, 0), classe('C', 9, 1)] }]} />);
+    expect(screen.getByText('3 de 5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Contar a lista do dia' })).toBeTruthy();
+    unmount();
+    render(<ContagemIndex {...base} />);
+    expect(screen.queryByText(/Contagem rotativa/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sugestão do dia' })).toBeTruthy();
+  });
+});

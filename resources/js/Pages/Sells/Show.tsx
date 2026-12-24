@@ -52,6 +52,7 @@ import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
 import VdNfseEmitModal, { type NfseEmitVenda } from './_components/VdNfseEmitModal';
+import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
@@ -217,6 +218,8 @@ export interface SellsShowPageProps {
   crediario?: VendaNoCrediario | null;
   /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
   cupomDePresente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). null = desligada ou venda não finalizada. */
+  ajusteDaPeca?: string | null;
 }
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
@@ -472,6 +475,7 @@ export default function SellsShow(props: SellsShowPageProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <MandarAjustar url={props.ajusteDaPeca} />
             {permissions.edit && (
               <Button variant="default" size="sm" asChild>
                 <Link href={urls.edit}>

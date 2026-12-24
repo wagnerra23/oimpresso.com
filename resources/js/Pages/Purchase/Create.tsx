@@ -29,6 +29,8 @@ import GradeProductCombobox, { type PickedProduct } from '@/Pages/Purchase/_comp
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
 import SugerirPelaCurva from '@/Pages/Purchase/_components/SugerirPelaCurva';
 import type { SugestaoNaGrade } from '@/Pages/Purchase/_components/curvaDeCompra';
+import PreencherPorPack from '@/Pages/Purchase/_components/PreencherPorPack';
+import type { Pack } from '@/Pages/Purchase/_components/packs';
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
@@ -113,6 +115,8 @@ export interface PurchaseCreatePageProps {
   rascunho_jana?: RascunhoCompraJana | null;
   /** Compra em parcelas (chave `parcelas_na_compra`); null = desligada. */
   parcelas_compra?: ParcelasDaCompraProps | null;
+  /** Packs de fábrica (chave `pack_na_compra`); vazio = desligada ou nenhum cadastrado. */
+  packs?: Pack[];
 }
 
 export interface RascunhoCompraJana {
@@ -155,6 +159,7 @@ function PurchaseCreate({
   pedido_inicial = null,
   rascunho_jana = null,
   parcelas_compra = null,
+  packs = [],
 }: PurchaseCreatePageProps) {
   // UC-PURCRE-22: só sem pedido a receber; o fornecedor da Jana entra como se a pessoa o tivesse escolhido.
   const jana = pedido_inicial ? null : rascunho_jana;
@@ -657,6 +662,16 @@ function PurchaseCreate({
                     onSugerir={aplicarSugestao}
                   />
                 )}
+                <PreencherPorPack
+                  key={`pack-${grade.product_id}`}
+                  packs={packs}
+                  rows={grade.rows}
+                  cols={grade.cols}
+                  cellVariationMap={grade.cellVariationMap}
+                  atuais={gradeCells}
+                  onPreencher={aplicarSugestao}
+                  onCusto={setGradeUnitCost}
+                />
                 <GradeMatrixInput
                   key={gradeVersao}
                   initialQty={gradeInicial}

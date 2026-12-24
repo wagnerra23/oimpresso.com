@@ -4122,12 +4122,14 @@ class TransactionUtil extends Util
         $query = TransactionSellLine::leftjoin('transactions as t', 'transaction_sell_lines.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
-                            ->where('t.status', 'final')
-                            // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
-                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' ) as final_total'));
+                            ->where('t.status', 'final');
+        // UC-VLOJ-425: venda dividida entre vendedoras (chave `venda_dividida`); desligada, o peso é 1.
+        $divisao = \App\Services\Loja\VendaDividida::juntar($query, (int) $business_id);
+        // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
+        $query->select(DB::raw('SUM( '.$divisao['peso'].' * ((transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').') ) as final_total'));
 
         //Check for permitted locations of a user
-        $permitted_locations = auth()->user()->permitted_locations();
+        $permitted_locations = \App\Services\Loja\VendaDividida::emTodasAsLojas((int) $business_id, $commission_agent, $location_id) ? 'all' : auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
             $query->whereIn('t.location_id', $permitted_locations);
         }
@@ -4142,7 +4144,7 @@ class TransactionUtil extends Util
         }
 
         if (! empty($commission_agent)) {
-            $query->where('t.commission_agent', $commission_agent);
+            $query->whereRaw($divisao['vendedora'].' = ?', [$commission_agent]);
         }
 
         $sell_details = $query->get();
@@ -4158,11 +4160,12 @@ class TransactionUtil extends Util
             'transaction_payments.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
-                            ->where('t.status', 'final')
-                            ->select(DB::raw('SUM(IF( is_return = 0, amount, amount*-1)) as total_paid'));
+                            ->where('t.status', 'final');
+        $divisao = \App\Services\Loja\VendaDividida::juntar($query, (int) $business_id); // UC-VLOJ-425
+        $query->select(DB::raw('SUM('.$divisao['peso'].' * IF( is_return = 0, amount, amount*-1)) as total_paid'));
 
         //Check for permitted locations of a user
-        $permitted_locations = auth()->user()->permitted_locations();
+        $permitted_locations = \App\Services\Loja\VendaDividida::emTodasAsLojas((int) $business_id, $commission_agent, $location_id) ? 'all' : auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
             $query->whereIn('t.location_id', $permitted_locations);
         }
@@ -4177,7 +4180,7 @@ class TransactionUtil extends Util
         }
 
         if (! empty($commission_agent)) {
-            $query->where('t.commission_agent', $commission_agent);
+            $query->whereRaw($divisao['vendedora'].' = ?', [$commission_agent]);
         }
 
         $payment_details = $query->first();
@@ -4189,8 +4192,7 @@ class TransactionUtil extends Util
             $output['total_payment_with_commission'] = (float) $output['total_payment_with_commission'] - (float) app(\App\Services\Loja\ReembolsoNaComissao::class)
                 ->porVendedora((int) $business_id, $start_date, $end_date, fn ($q) => $q
                     ->when($permitted_locations != 'all', fn ($w) => $w->whereIn('t.location_id', $permitted_locations))
-                    ->when(! empty($location_id), fn ($w) => $w->where('t.location_id', $location_id))
-                    ->when(! empty($commission_agent), fn ($w) => $w->where('t.commission_agent', $commission_agent)))->sum();
+                    ->when(! empty($location_id), fn ($w) => $w->where('t.location_id', $location_id)), empty($commission_agent) ? null : (int) $commission_agent)->sum();
         }
 
         return $output;
@@ -6777,14 +6779,15 @@ class TransactionUtil extends Util
 
     public function getUserTotalSales($business_id, $user_id, $start_date, $end_date)
     {
-        $totals = Transaction::where('business_id', $business_id)
-                                ->where('commission_agent', $user_id)
+        $totals = Transaction::where('transactions.business_id', $business_id)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
-                                ->whereBetween(DB::raw('transaction_date'), [$start_date, $end_date])
+                                ->whereBetween(DB::raw('transaction_date'), [$start_date, $end_date]);
+        $divisao = \App\Services\Loja\VendaDividida::juntar($totals, (int) $business_id, 'transactions'); // UC-VLOJ-425
+        $totals = $totals->whereRaw($divisao['vendedora'].' = ?', [$user_id])
                                 ->select(
-                                    DB::raw('SUM(final_total) as total_sales'),
-                                    DB::raw('SUM(total_before_tax - shipping_charges - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) ) as total_sales_without_tax')
+                                    DB::raw('SUM('.$divisao['peso'].' * final_total) as total_sales'),
+                                    DB::raw('SUM('.$divisao['peso'].' * (total_before_tax - shipping_charges - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) )) as total_sales_without_tax')
                                 )
                                 ->first();
 

@@ -56,12 +56,17 @@ class ConsignacaoRemessa extends Model
 
     public const TIPO_CONDICIONAL = 'condicional';
 
+    /** Peça guardada na loja para o cliente (reserva com sinal e pedido de WhatsApp/Instagram, UC-VLOJ-350 a 357). */
+    public const TIPO_RESERVA = 'reserva';
+
     /** Como cada tipo se chama nas mensagens: o documento, com quem ficam as peças e onde se desfaz. */
     public const PALAVRAS = [
         self::TIPO_CONSIGNACAO => ['prefixo' => 'CS', 'documento' => 'remessa', 'quem' => 'revendedor', 'saida' => 'Remessa em consignação',
             'nome' => 'consignação', 'ajuste' => 'da remessa em consignação', 'tela' => 'Vendas › Consignações'],
         self::TIPO_CONDICIONAL => ['prefixo' => 'CD', 'documento' => 'condicional', 'quem' => 'cliente', 'saida' => 'Condicional',
             'nome' => 'condicional', 'ajuste' => 'da condicional', 'tela' => 'Vendas › Condicionais'],
+        self::TIPO_RESERVA => ['prefixo' => 'RS', 'documento' => 'reserva', 'quem' => 'cliente', 'saida' => 'Reserva',
+            'nome' => 'reserva', 'ajuste' => 'da reserva', 'tela' => 'Vendas › Reservas e pedidos'],
     ];
 
     protected $table = 'consignacao_remessas';

@@ -177,7 +177,7 @@ final class MinimoEMaximo
     }
 
     /** Compra que ainda não chegou, pedido e requisição em aberto: clicar duas vezes não pede duas vezes. @return array<string, float> "loja:variação" */
-    private function comprando(int $biz, array $lojas, array $variacoes): array
+    public function comprando(int $biz, array $lojas, array $variacoes): array
     {
         $saida = [];
         $emAberto = [

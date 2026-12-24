@@ -1157,6 +1157,9 @@ class SellController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
+            'vendaSemInternet'     => \App\Services\Sells\VendaOffline::habilitado((int) $business_id),
+            'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
             // Venda em parcelas com carnê (null com a chave `crediario` desligada).
             'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
             'shippingStatuses'     => $shipping_statuses,
@@ -2081,6 +2084,8 @@ class SellController extends Controller
             'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $sale->id),
             // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
             'cupom_de_presente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $sale->id, (string) $sale->status),
+            // Mandar a peça para a costureira (null com a chave `ajuste_de_peca` desligada ou venda não finalizada).
+            'ajuste_da_peca' => app(\App\Services\Loja\AjustesDaLoja::class)->endereco((int) $business_id, (int) $sale->id, (string) $sale->status),
             // F3 PaymentGateway UI Tela 3 — cobrança vinculada à venda (ADR 0144 + 0170).
             // null = não emitida ainda; UI mostra chip "Emitir cobrança" no footer drawer.
             'cobranca' => $this->buildCobrancaState($sale),
@@ -2998,6 +3003,8 @@ class SellController extends Controller
                 'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $id),
                 // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
                 'cupomDePresente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $id),
+                // Mandar a peça para a costureira (null com a chave `ajuste_de_peca` desligada ou venda não finalizada).
+                'ajusteDaPeca' => app(\App\Services\Loja\AjustesDaLoja::class)->endereco((int) $business_id, (int) $id, (string) \Illuminate\Support\Facades\DB::table('transactions')->where('business_id', $business_id)->where('id', $id)->value('status')),
             ]);
         }
 

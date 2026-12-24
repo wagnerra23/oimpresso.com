@@ -831,7 +831,8 @@ class StockTransferController extends Controller
         app(LojaDoUsuario::class)->exigir((int) $business_id, 'excluir transferência', Transaction::where('business_id', $business_id)->whereKey($id)->value('location_id'));
 
         // Consignação (onda 8): a transferência do acerto só sai cancelando o acerto.
-        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id);
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id)
+            ?? \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
         if ($trava !== null) {
             return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
@@ -1171,6 +1172,11 @@ class StockTransferController extends Controller
                 ]);
             }
 
+            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
+            if ($trava !== null) {
+                return redirect('stock-transfers')->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type (como as outras recusas)
+            }
+
             // UC-VLOJ-23: a edição não troca as lojas; quem manda é a origem (chave `conferir_loja_ao_gravar`).
             $lojaAlheia = app(LojaDoUsuario::class)->recusa((int) $business_id, 'editar transferência', $sell_transfer->location_id);
             if ($lojaAlheia !== null) {
@@ -1423,6 +1429,11 @@ class StockTransferController extends Controller
                     'success' => 0,
                     'msg' => __('lang_v1.stock_transfer_already_completed'),
                 ];
+            }
+
+            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
+            if ($trava !== null) {
+                return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
             }
 
             // UC-VLOJ-23: manda quem tem a loja de origem. Receber o que já está no caminho, também quem tem a de destino.

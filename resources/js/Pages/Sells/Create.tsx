@@ -17,6 +17,9 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import ReceberPix from './_components/ReceberPix';
+import FilaSemInternet from './_components/FilaSemInternet';
+import { chaveDaFila, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet } from './_components/semInternet';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
 import { AlertTriangle, CreditCard, FileText, Loader2, Package, Plus, Printer, Receipt, Search, Settings2, Trash2, Truck, Wrench } from 'lucide-react';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -80,6 +83,7 @@ import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosD
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
+import SaidaDeOutraLoja, { type ModoDaSaida } from './_components/SaidaDeOutraLoja';
 import { camposDosVales, pagoComVales, type ValeNaVenda } from './_components/valesPresente';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
 import { adiantamentoSugerido, creditoAbatido, creditoDoCliente, linhaDoCredito } from './_components/adiantamentoSugerido';
@@ -132,6 +136,12 @@ export interface SellsCreatePageProps {
   descontosDaLoja?: DescontosDaLojaProps | null;
   /** Chave `vale_presente` (UC-VLOJ-221): o pagamento aceita vale-presente. */
   valePresente?: boolean;
+  /** Chave `pix_confirmado_no_caixa` (UC-VLOJ-372) com conta de cobrança ligada; null = Pix como sempre. */
+  pixNoCaixa?: { podeLiberar: boolean } | null;
+  /** Chave `venda_sem_internet` (UC-VLOJ-368): sem rede, a venda paga fica guardada no navegador e é enviada depois. */
+  vendaSemInternet?: boolean;
+  /** Chave `peca_de_outra_loja` (UC-VLOJ-408): a linha pode sair de outra loja da rede. */
+  pecaDeOutraLoja?: boolean;
   shippingStatuses: Record<string, string>;
   defaultDatetime: string;
   commissionAgents: OptionMap;
@@ -234,11 +244,19 @@ function defaultTransactionDate(backendDefault: string): string {
   return toDatetimeLocal(backendDefault) ? backendDefault : fromDatetimeLocal(nowLocalIso());
 }
 
+/** Venda guardada sem internet: a tela recomeça limpa sem depender do servidor (que não responde). */
 export default function SellsCreate(props: SellsCreatePageProps) {
+  const [versao, setVersao] = useState(0);
+  return <TelaDaVenda key={versao} {...props} prefill={versao > 0 ? null : props.prefill} versao={versao} onGuardada={() => setVersao((n) => n + 1)} />;
+}
+
+function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada: () => void }) {
   // UC-S07 — venda aberta a partir de uma OS (/pos/create?sub_type=repair&job_sheet_id=N).
   const osOrigem = props.repairPos?.osOrigem ?? null;
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
+  const auth = useAuth();
+  const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
   const { data, setData, post, processing, errors, transform } = useForm({
     location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
@@ -280,6 +298,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       discount_type: 'fixed' | 'percentage';
       // Paridade Edit — IMEI/serial opcional por linha (Blade legacy).
       imei_number?: string;
+      loja_saida_id?: number | null; // a peça sai desta outra loja (chave `peca_de_outra_loja`)
       /** Preço com que a linha veio da tabela; diferente do unit_price = a vendedora digitou (tabelaPorLoja.ts). */
       preco_tabela?: number;
     }>,
@@ -799,10 +818,24 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
     (!isReparo || reparoValido(data.reparo));
 
+  const [saidaModo, setSaidaModo] = useState<ModoDaSaida>('retirada'); // peça que sai de outra loja
   const comImpressao = useRef(false); // liberada pela gerente, salva do mesmo jeito que foi pedida
+  const conferindoRede = useRef(false);
+  useEffect(() => {
+    if (props.vendaSemInternet && business?.id && data.location_id) void guardarPecas(business.id, data.location_id, data.price_group_id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.vendaSemInternet, data.location_id, data.price_group_id]);
+  // UC-VLOJ-372 — Pix que o banco confirmou para esta venda, e a janela que espera por ele.
+  const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
+  const [recebendoPix, setRecebendoPix] = useState(false);
+  const pixCentavos = data.payments.reduce((n, p) => n + (p.method === 'custom_pay_1' ? Math.round(Number(p.amount || 0) * 100) : 0), 0);
   const handleSubmit = (withPrint = false) => {
     if (!canSubmit) return;
     comImpressao.current = withPrint;
+    if (props.pixNoCaixa && data.status === 'final' && pixCentavos > 0 && navigator.onLine !== false && pixConfirmado.current?.centavos !== pixCentavos) {
+      setRecebendoPix(true);
+      return;
+    }
 
     // R9 (2026-05-28) — guard transaction_date drift +2h47.
     //
@@ -830,7 +863,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     // Transform: mapeia state UX-friendly do React pra payload que SellPosController@store
     // espera (Blade legacy field names + flat shipping + is_direct_sale flag obrigatório).
     // Refs: SellPosController@store linhas 352-680 + sell/create.blade.php Form::* fields.
-    transform((d) => ({
+    const montar = (d: typeof data) => ({
       ...d,
       // R9 anti-drift — fallback em camada de transform (defesa em profundidade).
       // Se setData acima não flushou ainda (race com Inertia post), garante valor.
@@ -858,8 +891,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
       cupom_codigo: undefined,
+      ...(props.pecaDeOutraLoja && d.products.some((p) => p.loja_saida_id) ? { saida_modo: saidaModo } : {}),
       ...camposDosDescontosDaLoja(descontosDaLoja, daLoja.conta),
       ...camposDosVales(vales, pagosComVale),
+      ...(props.pixNoCaixa && pixConfirmado.current ? (pixConfirmado.current.id ? { pix_confirmado: pixConfirmado.current.id } : { pix_sem_confirmacao: 1 }) : {}),
       is_save_and_print: withPrint ? 1 : 0,
       // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
       // "Adiantamento" na frente; o servidor baixa o saldo do cliente e recusa se passar dele.
@@ -929,12 +964,31 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         enable_stock: 1,
         product_type: 'single',
       })),
-    }));
+    });
+    transform(montar);
+    // UC-VLOJ-368 — com a chave ligada, cada venda leva uma chave própria: se a rede cair no meio, a fila reenvia a
+    // mesma e o servidor não grava duas. Desligada, o caminho é o de sempre.
+    const uuid = props.vendaSemInternet ? novoUuid() : null;
+    const guardar = () => {
+      const agora = fromDatetimeLocal(nowLocalIso());
+      const payload = JSON.parse(JSON.stringify({ ...montar(data), transaction_date: data.transaction_date === props.defaultDatetime ? agora : data.transaction_date })) as Record<string, unknown>;
+      const nao = impedimento(payload) ?? (props.pixNoCaixa && pixCentavos > 0 ? 'Sem internet o banco não confirma o Pix. Receba em dinheiro ou cartão.' : null);
+      if (nao) { toast.error(nao, { duration: 8000 }); return; }
+      const guardou = guardarVenda(chaveDaFila(business?.id ?? 0, auth?.user?.id ?? 0), {
+        uuid: uuid ?? novoUuid(), vendidaEm: new Date().toISOString(), payload, cliente: data.contact_id === props.walkInCustomer.id ? props.walkInCustomer.name : 'Cliente cadastrado',
+        total: Math.round(totalGeral * 100) / 100, pecas: data.products.reduce((n, x) => n + x.quantity, 0),
+      });
+      if (!guardou) { toast.error('Este navegador está sem espaço para guardar a venda. Anote e lance quando a internet voltar.', { duration: 10000 }); return; }
+      if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } }
+      toast.success('Venda guardada neste computador. Ela é enviada quando a internet voltar.', { duration: 8000 });
+      props.onGuardada();
+    };
     // POST /pos -> SellPosController@store (mesma rota do Blade legacy form em
     // sell/create.blade.php:58). SellController@store é stub vazio — toda a
     // lógica de criar Transaction + payments + estoque vive em SellPosController.
-    post('/pos', {
+    const enviar = () => post('/pos', {
       preserveScroll: true,
+      ...(uuid ? { onNetworkError: () => { guardar(); return false; } } : {}),
       onSuccess: () => {
         // US-SELL-007 — limpar draft após salvar com sucesso (senão fica entre vendas).
         if (draftKey) {
@@ -976,6 +1030,11 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         }
       },
     });
+    if (!uuid) { enviar(); return; }
+    if (conferindoRede.current) return;
+    conferindoRede.current = true;
+    transform((d) => ({ ...montar(d), envio_uuid: uuid }));
+    void temInternet().then(({ ok }) => { conferindoRede.current = false; if (ok) enviar(); else guardar(); });
   };
 
   // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit).
@@ -1053,8 +1112,6 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // US-SELL-007 — Auto-save draft localStorage debounced 500ms.
   // STORAGE_KEY com business_id + user_id (Tier 0 multi-tenant ADR 0093).
   // Larissa atende telefone no meio — não pode perder rascunho ao F5.
-  const auth = useAuth();
-  const business = useBusiness();
   const draftKey = useMemo(() => {
     const bizId = business?.id;
     const userId = auth?.user?.id;
@@ -1212,6 +1269,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
 
   return (
     <div className="flex-1 bg-muted/30 flex flex-col">
+      {props.vendaSemInternet && <FilaSemInternet empresa={business?.id ?? 0} pessoa={auth?.user?.id ?? 0} versao={props.versao} />}
       {/* Header sticky no topo + abas seção (pattern Office/OS canon) */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
         <div className="container mx-auto px-8 pt-6 pb-3 max-w-7xl">
@@ -1580,6 +1638,19 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                             className="mt-1 h-7 text-xs"
                             aria-label={`IMEI ou número de série de ${p.name}`}
                           />
+                          {props.pecaDeOutraLoja && data.status === 'final' && (
+                            <SaidaDeOutraLoja
+                              key={`${p.variation_id}-${data.location_id}`}
+                              peca={p.variation ? `${p.name} ${p.variation}` : p.name}
+                              variacao={p.variation_id ?? null}
+                              loja={data.location_id}
+                              quantidade={Number(p.quantity) || 0}
+                              escolhida={p.loja_saida_id ?? null}
+                              modo={saidaModo}
+                              onEscolher={(id) => setData('products', data.products.map((row, i) => (i === idx ? { ...row, loja_saida_id: id } : row)))}
+                              onModo={setSaidaModo}
+                            />
+                          )}
                           {itemError && (
                             <div className="mt-1 flex items-start gap-1 text-xs font-medium text-destructive">
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
@@ -2359,6 +2430,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         </AlertDialogContent>
       </AlertDialog>
 
+      {recebendoPix && data.location_id !== null && (
+        <ReceberPix valor={pixCentavos / 100} loja={data.location_id} cliente={data.contact_id} podeLiberar={props.pixNoCaixa?.podeLiberar ?? false}
+          onConfirmado={(id) => { pixConfirmado.current = { id, centavos: pixCentavos }; setRecebendoPix(false); handleSubmit(comImpressao.current); }}
+          onSemConfirmacao={() => { pixConfirmado.current = { id: null, centavos: pixCentavos }; setRecebendoPix(false); handleSubmit(comImpressao.current); }}
+          onFechar={() => setRecebendoPix(false)} />
+      )}
       <LiberarDesconto
         pedido={(errors as Record<string, string | undefined>).precisa_da_gerente}
         motivo={(errors as Record<string, string | undefined>).venda}

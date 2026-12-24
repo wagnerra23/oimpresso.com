@@ -31,7 +31,7 @@ Contar o estoque aos poucos, por setor, sem fechar a loja.
 
 - G1 Lista das contagens das lojas do usuário, com setor, itens e situação (contando, espera aprovação, estoque ajustado, cancelada); as abertas primeiro.
 - G2 Nova contagem: loja e o que contar (um setor por categoria, marca ou coleção; os mais vendidos; a loja inteira).
-- G3 Sugestão do dia: os itens que somam 80% do faturamento da loja em 90 dias, até 50 por vez, sem os contados nos últimos 7 dias.
+- G3 Sugestão do dia: os itens que somam 80% do faturamento da loja em 90 dias, até 50 por vez, sem os contados nos últimos 7 dias. Com a chave `contagem_rotativa`, a lista do dia é a da curva ABC (A a cada 30 dias, B 90, C 180), a mais atrasada primeiro, e a tela mostra quanto de cada classe está em dia.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
