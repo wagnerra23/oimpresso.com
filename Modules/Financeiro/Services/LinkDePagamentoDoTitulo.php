@@ -128,6 +128,9 @@ final class LinkDePagamentoDoTitulo
         if ($existente !== null) {
             return $existente;
         }
+        if (app(CobrancaAbertaDoTitulo::class)->comValorAntigo($biz, (int) $titulo->id) !== null) {
+            throw new \DomainException('A cobrança deste título está com o valor antigo. Peça à empresa uma nova.');
+        }
 
         $valorCentavos = (int) round(((float) $titulo->valor_aberto) * 100);
         if ($valorCentavos < self::VALOR_MINIMO_CENTAVOS) {

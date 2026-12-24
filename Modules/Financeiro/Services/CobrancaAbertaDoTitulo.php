@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Financeiro\Services;
+
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
+use Modules\Financeiro\Models\Titulo;
+use Modules\PaymentGateway\Models\Cobranca;
+
+/**
+ * A cobrança que o cliente ainda pode pagar por um título, e se ela cobra o valor certo.
+ *
+ * O título muda de valor (alteração, devolução) e se divide na baixa em partes: no celular o restante nasce num
+ * título novo (`titulo_pai_id`), no computador o próprio título cai para o restante. O boleto ou o Pix já emitido
+ * continua com o valor de antes. Por isso:
+ *  - `abertas()` acha a cobrança pagável da mesma dívida: a do título, a dos títulos de onde ele saiu ou que
+ *    saíram dele, e a da venda ou da fatura que o gerou. Parcelas da mesma venda não são a mesma dívida entre si;
+ *  - `cobraOValorDe()` diz se ela ainda cobra o que falta. A que não cobra não vai ao cliente e impede outra até
+ *    ser cancelada, para não ficarem duas no banco.
+ *
+ * Só lê: não emite, não cancela e não muda valor. Tier 0 (ADR 0093): `business_id` explícito em toda consulta.
+ */
+final class CobrancaAbertaDoTitulo
+{
+    /** `cobrancas.status` ainda pagável (vocabulário do PaymentGateway). */
+    private const PAGAVEL = ['emitida', 'vencida'];
+
+    /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
+    private const NIVEIS = 12;
+
+    /** `fin_titulos.origem` => `cobrancas.origem_type` da dívida que gerou o título. */
+    private const DA_ORIGEM = ['venda' => 'sale', 'recurring' => 'invoice'];
+
+    /** @return Collection<int, Cobranca> da mais nova para a mais antiga */
+    public function abertas(int $businessId, int $tituloId): Collection
+    {
+        if (! Schema::hasTable('cobrancas')) {
+            return new Collection;
+        }
+        $familia = $this->familia($businessId, $tituloId);
+        if ($familia->isEmpty()) {
+            return new Collection;
+        }
+
+        // SUPERADMIN: também roda na régua e no link público, sem sessão; o business_id de quem chama filtra.
+        return Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', self::PAGAVEL)
+            ->where(function ($q) use ($familia) {
+                $q->where(fn ($q) => $q->where('origem_type', 'fin_titulo')->whereIn('origem_id', $familia->pluck('id')->all()));
+                foreach (self::DA_ORIGEM as $origem => $tipo) {
+                    $ids = $familia->where('origem', $origem)->pluck('origem_id')->filter()->all();
+                    if ($ids !== []) {
+                        $q->orWhere(fn ($q) => $q->where('origem_type', $tipo)->whereIn('origem_id', $ids));
+                    }
+                }
+            })
+            ->orderByDesc('id')->get();
+    }
+
+    /**
+     * A cobrança do título (ou do restante dele) vale o que está em aberto nele; a da venda, o que falta da venda
+     * inteira. A da mensalidade sai pelo líquido de quem retém imposto e só aceita o valor inteiro: não se compara.
+     */
+    public function cobraOValorDe(Cobranca $cobranca, int $businessId, int $tituloId): bool
+    {
+        $aberto = match ((string) $cobranca->getAttribute('origem_type')) {
+            'invoice' => null,
+            'sale' => app(PagamentoDaVendaPeloFinanceiro::class)->emAberto($businessId, (int) $cobranca->getAttribute('origem_id')),
+            default => $this->emAberto($businessId, $tituloId),
+        };
+
+        return $aberto === null || $aberto === (int) $cobranca->getAttribute('valor_centavos');
+    }
+
+    /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */
+    public function comValorAntigo(int $businessId, int $tituloId): ?Cobranca
+    {
+        return $this->abertas($businessId, $tituloId)
+            ->first(fn (Cobranca $c) => ! $this->cobraOValorDe($c, $businessId, $tituloId));
+    }
+
+    /**
+     * O título aberto que ficou com o que faltava deste, já quitado em parte. null se não há, ou se há mais de um
+     * (quem decide é a pessoa, em "Pagamentos sem destino").
+     */
+    public function restanteAberto(int $businessId, int $tituloId): ?int
+    {
+        $abertos = $this->familia($businessId, $tituloId)->where('id', '!=', $tituloId)
+            ->filter(fn (Titulo $t) => in_array($t->getAttribute('status'), ['aberto', 'parcial'], true));
+
+        return $abertos->count() === 1 ? (int) $abertos->first()?->getKey() : null;
+    }
+
+    public static function aviso(Cobranca $cobranca): string
+    {
+        $valor = number_format(((int) $cobranca->getAttribute('valor_centavos')) / 100, 2, ',', '.');
+
+        return "A cobrança de R$ {$valor} já emitida continua aberta no banco, com o valor antigo. Cancele em Cobrança antes de gerar outra.";
+    }
+
+    private function emAberto(int $businessId, int $tituloId): int
+    {
+        // SUPERADMIN: idem; o business_id de quem chama filtra.
+        $valor = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+            ->whereKey($tituloId)->value('valor_aberto');
+
+        return (int) round(((float) $valor) * 100);
+    }
+
+    /**
+     * O título, os de onde ele saiu e os restantes que saíram dele. Só os `manual` descem e sobem: as parcelas da
+     * venda também têm `titulo_pai_id`, mas são dívidas próprias.
+     *
+     * @return Collection<int, Titulo>
+     */
+    private function familia(int $businessId, int $tituloId): Collection
+    {
+        // SUPERADMIN: idem; o business_id de quem chama filtra as três consultas.
+        $base = fn () => Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+            ->select(['id', 'status', 'origem', 'origem_id', 'titulo_pai_id']);
+        $topo = $base()->find($tituloId);
+        $familia = new Collection;
+        for ($n = 0; $topo !== null && $n <= self::NIVEIS && ! $familia->contains('id', $topo->getKey()); $n++) {
+            $familia->push($topo);
+            $pai = $topo->getAttribute('origem') === 'manual' ? $topo->getAttribute('titulo_pai_id') : null;
+            $topo = $pai ? $base()->find((int) $pai) : null;
+        }
+        $fronteira = $familia->pluck('id')->all();
+        for ($n = 0; $n < self::NIVEIS && $fronteira !== []; $n++) {
+            $novos = $base()->whereIn('titulo_pai_id', $fronteira)->where('origem', 'manual')
+                ->whereNotIn('id', $familia->pluck('id')->all())->get();
+            $familia = $familia->concat($novos);
+            $fronteira = $novos->pluck('id')->all();
+        }
+
+        return $familia;
+    }
+}

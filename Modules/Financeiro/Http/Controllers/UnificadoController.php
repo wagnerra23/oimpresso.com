@@ -310,10 +310,11 @@ class UnificadoController extends Controller
             ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
         // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
         $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
+        $boletosForaDeUso = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, $rows->all());
         // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
         $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
             ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
-        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
+        $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -1037,6 +1038,9 @@ class UnificadoController extends Controller
         $msg = $parcial
             ? "{$base} parcial de R$ ".number_format($valor, 2, ',', '.')." — {$paiNum} segue com R$ ".number_format($restante, 2, ',', '.')
             : "{$base} confirmado";
+        if ($parcial && ($antiga = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class)->comValorAntigo($businessId, (int) $titulo->id)) !== null) {
+            $msg .= '. '.\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga);
+        }
 
         return back()->with('success', $msg);
     }
@@ -1110,6 +1114,17 @@ class UnificadoController extends Controller
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
             return back()->with('error', 'Título já '.$titulo->status.' — não gera boleto.');
         }
+        // UC-FBT-19: a cobrança que ficou com o valor antigo segue aberta no banco. Outra só depois de cancelar.
+        $antiga = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class)->comValorAntigo($businessId, (int) $titulo->id);
+        if ($antiga !== null) {
+            return back()->with('error', \Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga));
+        }
+        // O boleto guardado que foi cancelado não é "já emitido": sai do título, e a chave do novo é outra.
+        if (app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, [$titulo]) !== []) {
+            $titulo->metadata = \Illuminate\Support\Arr::except((array) $titulo->metadata, ['boleto']);
+        }
+        $canceladas = \Modules\PaymentGateway\Models\Cobranca::query()->where('business_id', $businessId)
+            ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->where('status', 'cancelada')->count();
 
         // Idempotência leve: se já tem boleto emitido, devolve a linha digitável
         // (a idempotencyKey determinística abaixo também protege no gateway).
@@ -1151,7 +1166,7 @@ class UnificadoController extends Controller
             valorCentavos: $valorCentavos,
             vencimento: $vencimento,
             descricao: $descricao,
-            idempotencyKey: 'fintitulo-'.$titulo->id,
+            idempotencyKey: 'fintitulo-'.$titulo->id.($canceladas > 0 ? "-c{$canceladas}" : ''),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [

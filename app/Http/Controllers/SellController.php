@@ -2180,7 +2180,9 @@ class SellController extends Controller
             return response()->json(['error' => 'Venda sem saldo em aberto — não há o que cobrar.'], 422);
         }
 
-        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId);
+        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId)
+            ?? Cobranca::query()->where('business_id', $businessId)
+                ->find(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->cobrancaPeloTitulo($businessId, $sale->id), ['id', 'status']);
         if ($existente !== null) {
             return response()->json([
                 'error' => $existente->status === 'paga'

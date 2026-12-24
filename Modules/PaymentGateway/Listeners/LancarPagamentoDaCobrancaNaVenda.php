@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\PaymentGateway\Listeners;
 
 use App\Events\TransactionPaymentAdded;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\TransactionPayment;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
 
@@ -129,7 +131,7 @@ final class LancarPagamentoDaCobrancaNaVenda
         }
         $valor = sprintf('%d.%02d', intdiv($centavos, 100), $centavos % 100);
 
-        $resultado = DB::transaction(function () use ($biz, $cob, $valor, $marca, $event, $vendaId) {
+        $resultado = DB::transaction(function () use ($biz, $cob, $centavos, $valor, $marca, $event, $vendaId) {
             $venda = DB::table('transactions')->where('id', $vendaId)->where('business_id', $biz)
                 ->where('type', 'sell')->lockForUpdate()->first(['id', 'final_total', 'contact_id', 'created_by']);
             if ($venda === null) {
@@ -139,6 +141,24 @@ final class LancarPagamentoDaCobrancaNaVenda
                 ->where('transaction_id', $venda->id)->where('transaction_no', $marca)->exists();
             if ($jaLancado) {
                 return ['ja_lancado', null];
+            }
+            // UC-FBT-18: o Financeiro já recebeu uma parte que a venda não mostra. Entra só o que falta; a sobra é do
+            // cliente e vai para "Pagamentos sem destino".
+            $falta = $cob->origem_type === 'sale'
+                ? app(PagamentoDaVendaPeloFinanceiro::class)->faltaPeloFinanceiro($biz, (int) $venda->id, $venda->final_total) : null;
+            if ($falta !== null && $centavos > $falta) {
+                // SUPERADMIN: webhook sem sessão; o business_id vem explícito do evento.
+                PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(['business_id' => $biz, 'cobranca_id' => $cob->id], [
+                    'motivo' => PagamentoSemDestino::MOTIVO_PAGO_A_MAIS,
+                    'valor_pago' => $centavos / 100,
+                    'valor_restante' => ($centavos - $falta) / 100,
+                    'paga_em' => $event->pagaEm->format('Y-m-d'),
+                    'status' => PagamentoSemDestino::STATUS_PENDENTE,
+                ]);
+                if ($falta === 0) {
+                    return ['sem_saldo', $venda];
+                }
+                $valor = sprintf('%d.%02d', intdiv($falta, 100), $falta % 100);
             }
             $cabe = (bool) DB::selectOne(
                 'SELECT (t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount)) FROM transaction_payments tp

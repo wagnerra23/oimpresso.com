@@ -176,6 +176,75 @@ final class PagamentoDaVendaPeloFinanceiro
         if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
             return [];
         }
+        $vendaDe = $this->titulosDaVenda($businessId, $transactionIds);
+        if ($vendaDe === []) {
+            return [];
+        }
+
+        $porTitulo = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', $semDinheiro))
+            ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
+            // Editar a venda apaga pagamentos em massa, sem evento: a baixa daquele pagamento fica, mas o dinheiro não.
+            ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
+            ->groupBy('b.titulo_id')->selectRaw('b.titulo_id, SUM(IF(tp.is_return = 1, -b.valor_baixa, b.valor_baixa)) AS soma')->pluck('soma', 'titulo_id');
+        $recebido = array_fill_keys(array_values($vendaDe), 0);
+        foreach ($porTitulo as $titulo => $soma) {
+            $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);
+        }
+
+        return $recebido;
+    }
+
+    /**
+     * Quanto falta receber da venda, em centavos, quando o Financeiro já recebeu mais do que ela mostra. null quando a
+     * venda sabe de tudo: vale a conta dela.
+     */
+    public function faltaPeloFinanceiro(int $businessId, int $transactionId, mixed $finalTotal): ?int
+    {
+        $recebido = $this->recebidoPorVenda($businessId, [$transactionId])[$transactionId] ?? 0;
+
+        return $recebido > $this->pagoNoNucleo($businessId, $transactionId) ? max(0, self::centavos($finalTotal) - $recebido) : null;
+    }
+
+    /**
+     * O que falta receber da venda pelos títulos abertos dela, em centavos. null = venda sem título no Financeiro.
+     */
+    public function emAberto(int $businessId, int $transactionId): ?int
+    {
+        $ids = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
+        if ($ids === []) {
+            return null;
+        }
+
+        return self::centavos(DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $ids)
+            ->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'));
+    }
+
+    /**
+     * Cobrança ainda pagável (`emitida`/`vencida`) emitida por um título da venda, ou pelo restante dele. A venda que
+     * tem uma não ganha outra: o cliente receberia duas para a mesma dívida.
+     */
+    public function cobrancaPeloTitulo(int $businessId, int $transactionId): ?int
+    {
+        $ids = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
+        $cobranca = $ids === [] || ! Schema::hasTable('cobrancas') ? null
+            : DB::table('cobrancas')->where('business_id', $businessId)->where('origem_type', 'fin_titulo')
+                ->whereIn('origem_id', $ids)->whereIn('status', ['emitida', 'vencida'])->max('id');
+
+        return $cobranca === null ? null : (int) $cobranca;
+    }
+
+    /**
+     * Os títulos a receber das vendas e os que saíram deles na baixa em partes.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, int> título => venda
+     */
+    private function titulosDaVenda(int $businessId, array $transactionIds): array
+    {
+        if ($transactionIds === [] || ! Schema::hasTable('fin_titulos')) {
+            return [];
+        }
         /** @var array<int, int> $vendaDe título => venda */
         $vendaDe = DB::table('fin_titulos')->where('business_id', $businessId)
             ->where('origem', 'venda')->whereIn('origem_id', $transactionIds)->where('tipo', 'receber')
@@ -194,18 +263,7 @@ final class PagamentoDaVendaPeloFinanceiro
             $fronteira = array_keys($novos);
         }
 
-        $porTitulo = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
-            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', $semDinheiro))
-            ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
-            // Editar a venda apaga pagamentos em massa, sem evento: a baixa daquele pagamento fica, mas o dinheiro não.
-            ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
-            ->groupBy('b.titulo_id')->selectRaw('b.titulo_id, SUM(IF(tp.is_return = 1, -b.valor_baixa, b.valor_baixa)) AS soma')->pluck('soma', 'titulo_id');
-        $recebido = array_fill_keys(array_values($vendaDe), 0);
-        foreach ($porTitulo as $titulo => $soma) {
-            $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);
-        }
-
-        return $recebido;
+        return $vendaDe;
     }
 
     private function pagoNoNucleo(int $businessId, int $transactionId): int

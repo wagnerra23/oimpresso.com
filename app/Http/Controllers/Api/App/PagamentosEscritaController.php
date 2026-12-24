@@ -166,6 +166,11 @@ class PagamentosEscritaController extends Controller
                 ->whereDate('vencimento', '>=', CarbonImmutable::today()->toDateString())))
             ->orderByDesc('id')
             ->first(['id', 'status']);
+        // A mesma dívida cobrada pelo título da venda no Financeiro também conta.
+        $peloTitulo = $existente ? null : app(PagamentoDaVendaPeloFinanceiro::class)->cobrancaPeloTitulo($bizId, (int) $doc->id);
+        if ($peloTitulo !== null) {
+            $existente = (object) ['id' => $peloTitulo, 'status' => 'emitida'];
+        }
         if ($existente) {
             $paga = $existente->status === 'paga';
 
