@@ -42,12 +42,14 @@ final class CarneImpresso
         return $this->montar($empresa, (int) $venda->contact_id, 'Venda '.$venda->invoice_no, substr((string) $venda->transaction_date, 0, 10),
             array_map(fn (array $p) => [
                 'numero' => $p['numero'], 'de' => $n, 'centavos' => $p['centavos'], 'vencimento' => $p['vencimento'],
-                'situacao' => $situacoes[$p['numero']] ?? 'aberta',
+                'situacao' => $situacoes[$p['numero']]['situacao'] ?? 'aberta',
+                // Paga em parte (UC-VLOJ-242): o papel cobra só o que falta.
+                'falta' => min($p['centavos'], $situacoes[$p['numero']]['falta'] ?? $p['centavos']),
             ], $plano), $quem === null ? null : Crediario::rotulo($quem), (int) $venda->location_id);
     }
 
     /**
-     * @param  list<array{numero: int, de: int, centavos: int, vencimento: string, situacao: string}>  $parcelas
+     * @param  list<array{numero: int, de: int, centavos: int, vencimento: string, situacao: string, falta?: int}>  $parcelas
      * @return array<string, mixed>
      */
     public function montar(int $businessId, int $contactId, string $referencia, string $emissao, array $parcelas, ?string $retirou = null, ?int $lojaId = null): array
@@ -77,7 +79,12 @@ final class CarneImpresso
         ];
     }
 
-    /** Situação de cada parcela da venda pelo título dela: aberta, paga ou substituida (renegociada). @return array<int, string> */
+    /**
+     * Situação de cada parcela da venda pelo título dela: aberta, paga ou substituida (renegociada), e quanto falta em
+     * centavos. A parte recebida que o Financeiro separou só conta se o recebimento dela foi desfeito.
+     *
+     * @return array<int, array{situacao: string, falta: int}>
+     */
     private function situacoes(int $businessId, int $transactionId): array
     {
         if (! Schema::hasTable('fin_titulos')) {
@@ -85,15 +92,21 @@ final class CarneImpresso
         }
         $saida = [];
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->where('origem', 'venda')->where('origem_id', $transactionId)
-            ->where('tipo', 'receber')->whereNull('deleted_at')->get(['id', 'parcela_numero', 'status']);
+            ->where('tipo', 'receber')->whereNull('deleted_at')->get(['id', 'parcela_numero', 'status', 'valor_aberto']);
         foreach ($titulos as $t) {
-            if (! in_array($t->status, ['quitado', 'cancelado'], true)) {
+            $reaberto = (float) DB::table('fin_titulos')->where('business_id', $businessId)->where('titulo_pai_id', $t->id)->where('origem', 'manual')
+                ->where('tipo', 'receber')->whereNull('deleted_at')->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto');
+            $fechado = in_array($t->status, ['quitado', 'cancelado'], true);
+            $falta = PlanoDeParcelasDaVenda::centavos(($fechado ? 0.0 : (float) $t->valor_aberto) + $reaberto);
+            if (! $fechado || $falta > 0) {
+                $saida[(int) ($t->parcela_numero ?? 1)] = ['situacao' => 'aberta', 'falta' => $falta];
+
                 continue;
             }
             // Cancelada com o plano valendo = o pagamento feito na venda já cobriu a parcela.
             $emDinheiro = $t->status === 'cancelado' || (float) DB::table('fin_titulo_baixas')->where('business_id', $businessId)
                 ->where('titulo_id', $t->id)->where('meio_pagamento', '!=', 'compensacao')->sum('valor_baixa') > 0.005;
-            $saida[(int) ($t->parcela_numero ?? 1)] = $emDinheiro ? 'paga' : 'substituida';
+            $saida[(int) ($t->parcela_numero ?? 1)] = ['situacao' => $emDinheiro ? 'paga' : 'substituida', 'falta' => 0];
         }
 
         return $saida;

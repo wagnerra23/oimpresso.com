@@ -51,11 +51,11 @@ final class TravaDaConsignacao
             ->where('business_id', $businessId)
             ->where('stock_adjustment_id', $ajusteId)
             ->where('estado', '<>', ConsignacaoRemessa::ESTADO_CANCELADA)
-            ->first(['numero', 'tipo']);
+            ->first();
         if ($remessa === null) {
             return null;
         }
-        $p = ConsignacaoRemessa::palavras($remessa->tipo);
+        $p = ConsignacaoRemessa::palavras($remessa->tipo ?? null);
 
         return "Este ajuste é {$p['ajuste']} {$remessa->numero}. Para devolver a mercadoria à loja, cancele a {$p['documento']} em {$p['tela']}.";
     }
@@ -72,7 +72,7 @@ final class TravaDaConsignacao
             ->where('o.area', DevolucaoOcorrencia::AREA_CONSIGNACAO)
             ->where('o.'.$coluna, $id)
             ->where('o.estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
-            ->first(['o.numero', 'r.tipo']);
+            ->first(array_merge(['o.numero'], Schema::hasColumn('consignacao_remessas', 'tipo') ? ['r.tipo'] : []));
 
         return [$acerto === null ? null : (string) $acerto->numero, ConsignacaoRemessa::palavras($acerto->tipo ?? null)];
     }

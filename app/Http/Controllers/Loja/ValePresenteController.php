@@ -171,7 +171,7 @@ class ValePresenteController extends Controller
 
     private function exigir(Request $request): int
     {
-        abort_unless((bool) $request->user()?->can('sell.create'), 403);
+        abort_unless((bool) $request->user()?->canAny(['sell.create', 'direct_sell.access']), 403);
         $biz = (int) $request->session()->get('user.business_id');
         abort_unless($this->vales->ligada($biz), 404);
 

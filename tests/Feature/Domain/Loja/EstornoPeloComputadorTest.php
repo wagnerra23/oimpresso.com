@@ -113,3 +113,34 @@ it('UC-VLOJ-153 · [T0] sem permissão, de outra empresa, paga na venda ou agrup
     ($this->estornar)($a)->assertSessionHasErrors('motivo');
     expect((float) DB::table('fin_titulos')->where('cliente_id', $this->cliente)->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'))->toBe(70.0);
 });
+
+it('UC-VLOJ-241 · desfaz só o dinheiro: o que foi abatido por devolução ou desconto continua abatido', function (string $meio) {
+    $venda = $this->loja->vender($this->cliente, 100);
+    $t = $this->loja->titulo($venda);
+    // 30,00 abatidos sem dinheiro, como a devolução e o desconto concedido gravam.
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->loja->biz, 'titulo_id' => $t->id, 'conta_bancaria_id' => $this->loja->contaBancaria(), 'valor_baixa' => 30,
+        'juros' => 0, 'multa' => 0, 'desconto' => 0, 'data_baixa' => now()->toDateString(), 'meio_pagamento' => $meio, 'idempotency_key' => 'vloj241_'.uniqid(),
+        'created_by' => $this->loja->gerente->id, 'created_at' => now()]);
+    DB::table('fin_titulos')->where('id', $t->id)->update(['valor_aberto' => 70, 'status' => 'parcial']);
+    $this->loja->receberNoFinanceiro($venda, 70);
+    expect($this->loja->titulo($venda)->status)->toBe('quitado');
+
+    ($this->estornar)($t->id)->assertSessionHasNoErrors();
+    $depois = $this->loja->titulo($venda);
+    // 100 − 30 = 70 a receber de novo; antes voltavam os 100 e a cliente devia o que já tinha devolvido.
+    expect([(float) $depois->valor_total, (float) $depois->valor_aberto, $depois->status])->toBe([100.0, 70.0, 'parcial'])
+        ->and(($this->liquido)()['principal'])->toBe(30.0);
+    $this->loja->receberNoFinanceiro($venda, 70);
+    expect($this->loja->titulo($venda)->status)->toBe('quitado')->and(($this->liquido)()['principal'])->toBe(100.0);
+})->with(['compensacao', 'desconto']);
+
+it('UC-VLOJ-241 · quitado só por abatimento não tem dinheiro para desfazer', function () {
+    $venda = $this->loja->vender($this->cliente, 100);
+    $t = $this->loja->titulo($venda);
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->loja->biz, 'titulo_id' => $t->id, 'conta_bancaria_id' => $this->loja->contaBancaria(), 'valor_baixa' => 100,
+        'juros' => 0, 'multa' => 0, 'desconto' => 0, 'data_baixa' => now()->toDateString(), 'meio_pagamento' => 'compensacao', 'idempotency_key' => 'vloj241_'.uniqid(),
+        'created_by' => $this->loja->gerente->id, 'created_at' => now()]);
+    DB::table('fin_titulos')->where('id', $t->id)->update(['valor_aberto' => 0, 'status' => 'quitado']);
+    ($this->estornar)($t->id)->assertSessionHasErrors('motivo');
+    expect((float) $this->loja->titulo($venda)->valor_aberto)->toBe(0.0);
+});

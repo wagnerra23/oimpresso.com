@@ -25,15 +25,40 @@ final class PrecoPagoDaLinha
     /** Folga por venda, em reais (preço unitário arredondado na tela). */
     private const FOLGA = 0.02;
 
+    /** Quantos fluxos em curso exigem o valor pago mesmo com a chave desligada. */
+    private static int $exigido = 0;
+
     /** @var array<int, array<int, float>> fatores por venda, no pedido */
     private array $memo = [];
 
     public function __construct(private readonly RegrasDaLoja $regras) {}
 
+    /**
+     * Na troca de presente quem recebe o crédito não é quem comprou: vale sempre o que foi pago pela peça,
+     * com ou sem a chave `troca_pelo_valor_pago` (UC-VLOJ-239).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $acao
+     * @return T
+     */
+    public static function peloValorPago(callable $acao): mixed
+    {
+        self::$exigido++;
+        try {
+            return $acao();
+        } finally {
+            self::$exigido--;
+        }
+    }
+
     /** Por quanto multiplicar o preço gravado na linha para chegar ao que foi pago. 1 = o gravado já é o pago. */
     public function fator(int $businessId, TransactionSellLine $linha): float
     {
-        if ((float) $linha->line_discount_amount <= 0 || ! $this->regras->ligada($businessId, 'troca_pelo_valor_pago')) {
+        if ((float) $linha->line_discount_amount <= 0) {
+            return 1.0;
+        }
+        if (self::$exigido === 0 && ! $this->regras->ligada($businessId, 'troca_pelo_valor_pago')) {
             return 1.0;
         }
         $vendaId = (int) $linha->transaction_id;

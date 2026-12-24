@@ -21,6 +21,9 @@ use Modules\Financeiro\Models\TituloBaixa;
  * aberto, volta para este lançamento; a soma de valor_total não muda. Na baixa em partes da Visão Unificada o
  * pedaço recebido é um lançamento próprio: ele reabre com o valor dele, ao lado do que já estava em aberto.
  *
+ * Só o dinheiro volta: o que foi abatido por devolução, encontro de contas, perda ou desconto (MEIOS_FORA_DO_CAIXA)
+ * continua abatido, e o lançamento reabre pelo que resta (UC-VLOJ-241).
+ *
  * Quem chama trava o título (lockForUpdate) e abre a transação. Tier 0: o título já vem da empresa conferida.
  */
 final class EstornoDeBaixa
@@ -48,6 +51,9 @@ final class EstornoDeBaixa
         // O boleto do título também pagou a venda: retornar só aqui reabriria o que o banco já recebeu.
         if ($t->origem === 'venda' && $ativas->contains(fn ($b) => $b->cobranca_id !== null)) {
             return 'O banco já recebeu esta venda: cancele o recebimento na venda, no computador.';
+        }
+        if ($ativas->isNotEmpty() && $ativas->every(fn ($b) => self::semDinheiro($b))) {
+            return 'Este lançamento foi baixado por devolução, acerto ou desconto, sem dinheiro: desfaça por lá.';
         }
         // Quitada por acordo, não por dinheiro: reabrir só ela cobraria duas vezes, aqui e na parcela nova.
         $grupo = app(AgrupamentoDeTitulos::class)->doTitulo((int) $t->business_id, (int) $t->id);
@@ -100,7 +106,13 @@ final class EstornoDeBaixa
         }
 
         $datas = [];
+        $abatido = 0;
         foreach (self::baixasAtivas((int) $t->id) as $b) {
+            if (self::semDinheiro($b)) {
+                $abatido += (int) round(((float) $b->valor_baixa) * 100);
+
+                continue;
+            }
             TituloBaixa::create([
                 'business_id' => $bizId,
                 'titulo_id' => $t->id,
@@ -118,10 +130,16 @@ final class EstornoDeBaixa
             ]);
             $datas[] = implode('/', array_reverse(explode('-', substr((string) $b->data_baixa, 0, 10))));
         }
-        $valor = sprintf('%d.%02d', intdiv($total, 100), $total % 100);
-        $t->fill(['metadata' => $meta, 'valor_total' => $valor, 'valor_aberto' => $valor, 'status' => 'aberto', 'updated_by' => $user->id])->save();
+        $reais = fn (int $c) => sprintf('%d.%02d', intdiv($c, 100), $c % 100);
+        $t->fill(['metadata' => $meta, 'valor_total' => $reais($total), 'valor_aberto' => $reais(max(0, $total - $abatido)),
+            'status' => $abatido > 0 ? 'parcial' : 'aberto', 'updated_by' => $user->id])->save();
         self::historico($t, $user, ($recebe ? 'Retornado a receber' : 'Retornado a pagar')
             . ' (baixa de ' . (implode(', ', array_unique($datas)) ?: '—') . " desfeita{$junta})" . ($motivo !== null ? ". Motivo: {$motivo}" : ''));
+    }
+
+    private static function semDinheiro(object $baixa): bool
+    {
+        return in_array($baixa->meio_pagamento, TituloBaixa::MEIOS_FORA_DO_CAIXA, true);
     }
 
     public static function excluido(Titulo $t): bool

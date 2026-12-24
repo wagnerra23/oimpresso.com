@@ -153,3 +153,19 @@ it('UC-VLOJ-225 · empresa vizinha e chave desligada: o código não existe e a 
     $this->get('/loja/vales-presente')->assertNotFound();
     expect(($this->saldo)($v['id']))->toBe(40.0);
 });
+
+it('UC-VLOJ-243 · pagamento desfeito depois de cancelar o vale: o saldo volta e a loja consegue devolver o resto', function () {
+    $v = ($this->vale)();
+    $venda = ($this->comprar)(80, [['codigo' => $v['codigo'], 'valor' => 80]]);
+    CaixaDaLoja::entrar($this, $this->gerente);
+    $this->flushHeaders();
+    $this->postJson("/loja/vales-presente/{$v['id']}/cancelar", ['metodo' => 'cash'])->assertOk()->assertJsonPath('devolver', 20.0);
+    $pag = App\TransactionPayment::where('transaction_id', $venda)->firstOrFail();
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->delete("/payments/{$pag->id}")->assertOk();
+    $this->flushHeaders();
+    expect(($this->saldo)($v['id']))->toBe(80.0)->and(($this->extrato)($v['id']))->toBe(80.0);
+    $this->postJson("/loja/vales-presente/{$v['id']}/cancelar", ['metodo' => 'cash'])->assertOk()->assertJsonPath('devolver', 80.0);
+    // Entraram 100, saíram 20 + 80.
+    expect(($this->saldo)($v['id']))->toBe(0.0)
+        ->and((float) DB::table('transaction_payments')->where('transaction_no', 'VPV-'.$v['id'])->sum(DB::raw('IF(is_return = 1, -amount, amount)')))->toBe(0.0);
+});

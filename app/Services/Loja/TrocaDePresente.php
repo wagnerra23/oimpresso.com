@@ -112,7 +112,7 @@ final class TrocaDePresente
      */
     public function credito(int $businessId, Transaction $venda, array $pecas): float
     {
-        return round($this->ocorrencias->simular($businessId, (int) $venda->id, $this->itens($pecas), $this->opcoes($venda))['total'], 2);
+        return PrecoPagoDaLinha::peloValorPago(fn () => round($this->ocorrencias->simular($businessId, (int) $venda->id, $this->itens($pecas), $this->opcoes($venda))['total'], 2));
     }
 
     /**
@@ -125,7 +125,7 @@ final class TrocaDePresente
         $itens = $this->itens($pecas);
         $this->prazo->conferir($businessId, $venda, $itens);
 
-        return DB::transaction(function () use ($businessId, $venda, $itens, $contatoId, $userId) {
+        return PrecoPagoDaLinha::peloValorPago(fn () => DB::transaction(function () use ($businessId, $venda, $itens, $contatoId, $userId) {
             $opcoes = $this->opcoes($venda);
             $o = $this->ocorrencias->criarRascunho($businessId, (int) $venda->id, $itens, $opcoes
                 + ['motivo_geral' => 'Troca de presente', 'canal' => DevolucaoOcorrencia::CANAL_TELA, 'created_by' => $userId]);
@@ -136,7 +136,7 @@ final class TrocaDePresente
             app(InspecaoDaDevolucao::class)->conferirCompleta($businessId, $o);
 
             return $this->ocorrencias->receber($businessId, (int) $o->id);
-        });
+        }));
     }
 
     /** @return array{desconto_tipo: string, desconto_valor: float} o desconto geral da venda, para o crédito ser o que foi pago */

@@ -5,6 +5,7 @@
 @php
     $brl = fn (int $c) => 'R$ '.number_format($c / 100, 2, ',', '.');
     $dia = fn (string $d) => \Illuminate\Support\Carbon::parse($d)->format('d/m/Y');
+    $emParte = fn (array $p) => $p['situacao'] === 'aberta' && ($p['falta'] ?? $p['centavos']) < $p['centavos'];
     $rotulo = ['paga' => 'PAGA', 'substituida' => 'RENEGOCIADA, NÃO RECEBER'];
 @endphp
 <!doctype html>
@@ -51,7 +52,12 @@
         <dl>
             <dt>Parcela</dt><dd>{{ $p['numero'] }} de {{ $p['de'] }}</dd>
             <dt>Vencimento</dt><dd>{{ $dia($p['vencimento']) }}</dd>
-            <dt>Valor</dt><dd>{{ $brl($p['centavos']) }}</dd>
+            @if ($emParte($p))
+                <dt>Já recebido</dt><dd>{{ $brl($p['centavos'] - $p['falta']) }} de {{ $brl($p['centavos']) }}</dd>
+                <dt>Falta pagar</dt><dd>{{ $brl($p['falta']) }}</dd>
+            @else
+                <dt>Valor</dt><dd>{{ $brl($p['centavos']) }}</dd>
+            @endif
             <dt>Cliente</dt><dd>{{ $cliente }}</dd>
             <dt>Referência</dt><dd>{{ $referencia }}</dd>
         </dl>
@@ -69,7 +75,12 @@
             <dl class="grande">
                 <dt>Parcela</dt><dd>{{ $p['numero'] }} de {{ $p['de'] }}</dd>
                 <dt>Vencimento</dt><dd>{{ $dia($p['vencimento']) }}</dd>
+                @if ($emParte($p))
+                <dt>Já recebido</dt><dd>{{ $brl($p['centavos'] - $p['falta']) }} de {{ $brl($p['centavos']) }}</dd>
+                <dt>Falta pagar</dt><dd>{{ $brl($p['falta']) }}</dd>
+            @else
                 <dt>Valor</dt><dd>{{ $brl($p['centavos']) }}</dd>
+            @endif
             </dl>
             <dl>
                 <dt>Cliente</dt><dd>{{ $cliente }}</dd>

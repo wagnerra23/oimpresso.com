@@ -34,7 +34,7 @@ class DescontosDaLojaController extends Controller
     /** A conta do carrinho aberto. Não grava nada. */
     public function calcular(Request $request, DescontosDaLoja $descontos, ProductUtil $util): JsonResponse
     {
-        abort_unless((bool) $request->user()?->can('sell.create'), 403);
+        abort_unless((bool) $request->user()?->canAny(['sell.create', 'direct_sell.access']), 403);
         $biz = $this->empresa($request);
         abort_if($descontos->props($biz) === null, 404);
         $input = $request->validate([

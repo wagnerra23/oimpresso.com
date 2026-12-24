@@ -124,3 +124,23 @@ it('UC-VLOJ-135 · parte da 1ª parcela no Financeiro e o resto dela na venda: a
     $this->loja->receberDivida($this->cliente, '30,00');
     expect(array_column(($this->titulos)($venda), 0))->toBe([0.0, 40.0, 40.0])->and($this->loja->aberto($venda))->toBe(80.0);
 });
+
+it('UC-VLOJ-242 · carnê reimpresso com parcela paga em parte cobra só o que falta', function () {
+    ($this->ligar)('crediario');
+    $venda = $this->loja->vender($this->cliente, 120, [], ['parcelas_plano' => ($this->plano)(40, 40, 40)]);
+    $this->get("/sells/{$venda}/carne")->assertOk()->assertDontSee('Falta pagar');
+    $segunda = (int) DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $venda)->where('parcela_numero', 2)->value('id');
+    $this->loja->como($this->loja->gerente);
+    $this->post("/financeiro/unificado/{$segunda}/baixar", ['valor_baixa' => 10, 'meio_pagamento' => 'pix', 'conta_bancaria_id' => $this->loja->contaBancaria()])->assertRedirect();
+    $this->loja->como($this->loja->vendedora);
+    // Duas vias da 2ª parcela: recebeu 10,00 de 40,00, faltam 30,00.
+    $html = (string) $this->get("/sells/{$venda}/carne")->assertOk()->assertSee('R$ 10,00 de R$ 40,00')->getContent();
+    expect(substr_count($html, 'Falta pagar'))->toBe(2)->and(substr_count($html, 'R$ 30,00'))->toBe(2)->and($html)->not->toContain('PAGA');
+
+    // Desfeito o recebimento, a parcela volta a dever os 40,00 inteiros.
+    $pedaco = (int) DB::table('fin_titulos')->where('titulo_pai_id', $segunda)->value('id');
+    $this->loja->como($this->loja->gerente);
+    $this->post("/financeiro/unificado/{$pedaco}/estornar", ['motivo' => 'recebido na conta errada'])->assertSessionHasNoErrors();
+    $this->loja->como($this->loja->vendedora);
+    $this->get("/sells/{$venda}/carne")->assertOk()->assertDontSee('Falta pagar');
+});

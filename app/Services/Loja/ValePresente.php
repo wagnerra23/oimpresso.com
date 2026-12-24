@@ -190,6 +190,8 @@ final class ValePresente
                 return;
             }
             $this->movimento((int) $uso->business_id, (int) $uso->vale_id, 'estorno', -1 * (float) $uso->valor, (int) $uso->transaction_id, (int) $pagamento->id, (int) auth()->id());
+            // Vale cancelado que recebe saldo de volta reabre: a cliente usa ou a loja cancela de novo e devolve o resto.
+            DB::table('vales_presente')->where('id', $uso->vale_id)->whereNotNull('cancelado_em')->update(['cancelado_em' => null]);
         });
     }
 

@@ -165,3 +165,31 @@ it('UC-VLOJ-214 · cadastro, chave desligada e empresa vizinha', function () {
     $venda = CaixaDaLoja::vender($this, $this->loja, $this->cliente, $this->duas, 160, ['cash' => 160]);
     expect((float) DB::table('transactions')->where('id', $venda)->value('discount_amount'))->toBe(0.0);
 });
+
+it('UC-VLOJ-240 · venda com cupom ainda sem pagamento: mudar peça ou valor é recusado; a observação segue livre', function () {
+    $id = ($this->cupom)();
+    $venda = ($this->vender)($this->duas, 144, 'BEMVINDA10', 16, [], []);
+    expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa())->and(($this->usos)($id))->toBe(1);
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->value('id');
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'sell.update', 'direct_sell.update'], $this->seededTenant()));
+    $editar = fn (float $qtd, float $total, string $obs) => $this->put("/pos/{$venda}", ['location_id' => $this->loja, 'contact_id' => $this->cliente,
+        'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final', 'tax_rate_id' => null, 'discount_type' => 'fixed', 'discount_amount' => 16,
+        'products' => [['transaction_sell_lines_id' => $linha] + CaixaDaLoja::linha($this->peca, 0, $qtd, 80)], 'is_direct_sale' => 1, 'sale_note' => $obs,
+        'staff_note' => '', 'shipping_details' => '', 'shipping_address' => '', 'shipping_charges' => 0, 'shipping_status' => '', 'delivered_to' => '',
+        'rp_redeemed' => 0, 'rp_redeemed_amount' => '0.00', 'final_total' => $total]);
+    // 3 × 80 − 16 = 224: levaria o desconto de duas peças numa venda de três.
+    $editar(3, 224, '');
+    expect(CaixaDaLoja::recusa())->toContain('cupom ou leve e pague')->and((float) DB::table('transactions')->where('id', $venda)->value('final_total'))->toBe(144.0)
+        ->and((float) DB::table('transaction_sell_lines')->where('id', $linha)->value('quantity'))->toBe(2.0);
+    $editar(2, 144, 'embrulhar');
+    $t = DB::table('transactions')->find($venda);
+    expect([(float) $t->final_total, $t->additional_notes])->toBe([144.0, 'embrulhar'])->and(($this->usos)($id))->toBe(1);
+});
+
+it('UC-VLOJ-244 · quem só tem a permissão de venda direta também calcula o cupom que a venda dela vai conferir', function () {
+    ($this->cupom)();
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(['direct_sell.access', 'access_all_locations'], $this->seededTenant()));
+    expect(($this->conta)($this->duas, 'BEMVINDA10'))->toMatchArray(['ok' => true, 'desconto' => 16.0]);
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(['product.view'], $this->seededTenant()));
+    $this->postJson('/sells/descontos-da-loja', ['products' => $this->duas])->assertForbidden();
+});

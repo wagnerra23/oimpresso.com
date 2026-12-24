@@ -151,3 +151,17 @@ it('UC-VLOJ-219 · chave desligada, sem permissão e empresa vizinha: a tela, o 
     ($this->trocar)($venda, $this->presenteada)->assertNotFound();
     expect($doGrupo())->toBeNull()->and(DB::table('transactions')->where('return_parent_id', $venda)->count())->toBe(0);
 });
+
+it('UC-VLOJ-239 · peça com desconto na linha: o vale do presente é o que foi pago por ela, mesmo com `troca_pelo_valor_pago` desligada', function () {
+    // 1 blusa de 80,00 com 20,00 de desconto na linha: pagou 60,00. Gravada como a tela grava, com o preço cheio.
+    $venda = CaixaDaLoja::vender($this, $this->loja, $this->compradora, [CaixaDaLoja::linha($this->peca, 0, 1, 80, 20)], 60, ['cash' => 60]);
+    expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa())->and($this->regras->ligada($this->biz, 'troca_pelo_valor_pago'))->toBeFalse();
+    $this->postJson("/vendas/troca-de-presente/{$venda}/credito", ['pecas' => [['linha' => ($this->linha)($venda), 'quantidade' => 1]]])->assertOk()->assertExactJson(['credito' => 60.0]);
+    ($this->trocar)($venda, $this->presenteada)->assertOk()->assertJsonPath('credito', 60.0);
+    expect(($this->saldo)($this->presenteada))->toBe(60.0)
+        ->and((float) DB::table('transactions')->where('return_parent_id', $venda)->where('type', 'sell_return')->value('final_total'))->toBe(60.0);
+
+    // A devolução comum, com a chave desligada, segue como era: a troca de presente não muda a conta dela.
+    $outra = CaixaDaLoja::vender($this, $this->loja, $this->compradora, [CaixaDaLoja::linha($this->peca, 0, 1, 80, 20)], 60, ['cash' => 60]);
+    expect(app(OcorrenciaDevolucaoVenda::class)->simular($this->biz, $outra, [['sell_line_id' => ($this->linha)($outra), 'quantidade' => 1.0, 'resolucao' => 'devolver', 'motivo' => 'desistencia']])['total'])->toEqual(80.0);
+});
