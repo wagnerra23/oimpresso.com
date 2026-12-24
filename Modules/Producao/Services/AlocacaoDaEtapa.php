@@ -69,6 +69,7 @@ final class AlocacaoDaEtapa
                 $duracao = (int) $etapa->inicio_previsto->diffInSeconds($etapa->fim_previsto, true);
                 $mudar['inicio_previsto'] = $novo;
                 $mudar['fim_previsto'] = $novo->copy()->addSeconds($duracao);
+                app(ParadasDaMaquina::class)->conferir($businessId, $posto, $novo, $mudar['fim_previsto']);
             }
             $etapa->forceFill($mudar)->save();
 
@@ -117,6 +118,7 @@ final class AlocacaoDaEtapa
 
             $novoInicio = Carbon::parse($inicio);
             $novoFim = $novoInicio->copy()->addSeconds((int) $etapa->inicio_previsto->diffInSeconds($etapa->fim_previsto, true));
+            app(ParadasDaMaquina::class)->conferir($businessId, (int) $destino->id, $novoInicio, $novoFim);
             $choca = Programacao::query()->where('business_id', $businessId)->where('posto_id', $destino->id)->where('id', '!=', $etapa->id)
                 ->where('status', '!=', 'cancelada')->where('inicio_previsto', '<', $novoFim)->where('fim_previsto', '>', $novoInicio)
                 ->orderBy('inicio_previsto')->first();

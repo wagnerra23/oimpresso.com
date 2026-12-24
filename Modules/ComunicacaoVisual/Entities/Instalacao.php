@@ -41,6 +41,17 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $lat_lng_fim
  * @property int|null    $nfse_emissao_id
  * @property float|null  $comissao_calculada
+ * @property \Illuminate\Support\Carbon|null $chegada_em
+ * @property \Illuminate\Support\Carbon|null $saida_em
+ * @property int|null    $minutos_no_local
+ * @property list<string>|null $exige_json  altura, eletrica ou risco
+ * @property string      $ida      instalacao, garantia, manutencao ou retirada
+ * @property int|null    $parceiro_id     terceirizado que faz esta instalação
+ * @property string|null $parceiro_valor
+ * @property \Illuminate\Support\Carbon|null $parceiro_pago_em
+ * @property int|null    $parceiro_transacao_id  despesa lançada no Financeiro
+ * @property int|null    $responsavel_id
+ * @property int|null    $filial_id
  * @property string      $status   agendada|em_execucao|concluida|cancelada|aguardando_reagendamento
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md §12.1 US-COMVIS-007
@@ -60,7 +71,7 @@ class Instalacao extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'data_agendada', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada'])
+            ->logOnly(['status', 'data_agendada', 'data_fim', 'veiculo', 'equipe_user_ids_json', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada', 'responsavel_id', 'filial_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.instalacao');
@@ -74,6 +85,10 @@ class Instalacao extends Model
         'os_id',
         'catalogo_id',
         'equipe_user_ids_json',
+        'parceiro_id',
+        'parceiro_valor',
+        'responsavel_id',
+        'filial_id',
         'veiculo',
         'data_agendada',
         'data_fim',
@@ -88,6 +103,7 @@ class Instalacao extends Model
         'comissao_calculada',
         'status',
         'observacoes',
+        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida', // US-COMVIS-064
     ];
 
     protected $casts = [
@@ -102,14 +118,26 @@ class Instalacao extends Model
         'data_fim'             => 'datetime',
         'data_realizada'       => 'datetime',
         'comissao_calculada'   => 'decimal:2',
+        'chegada_em'           => 'datetime',
+        'saida_em'             => 'datetime',
+        'minutos_no_local'     => 'integer',
+        'parceiro_id'          => 'integer',
+        'parceiro_valor'       => 'decimal:2',
+        'parceiro_pago_em'     => 'datetime',
+        'responsavel_id'       => 'integer',
+        'filial_id'            => 'integer',
+        'exige_json'           => 'array',
     ];
+
+    /** Só a MudancaDaInstalacao grava este status; quem lê usa a constante. */
+    public const A_REMARCAR = 'aguardando_reagendamento';
 
     public const STATUSES = [
         'agendada',
         'em_execucao',
         'concluida',
         'cancelada',
-        'aguardando_reagendamento',
+        self::A_REMARCAR,
     ];
 
     // ------------------------------------------------------------------

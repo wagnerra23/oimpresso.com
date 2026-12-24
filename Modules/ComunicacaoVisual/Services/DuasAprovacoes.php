@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Orcamento;
+
+/**
+ * Orçamento grande sai só com o comercial e o financeiro (US-COMVIS-044). Acima do valor que a empresa definiu, mandar o
+ * link ao cliente e criar a OS esperam as duas aprovações, de pessoas diferentes. A aprovação vale para aquele total:
+ * mudou o valor, aprova de novo. Orçamento já aprovado antes de a função ser ligada não é barrado.
+ * Tier 0 (ADR 0093): filtra o `$businessId`.
+ */
+final class DuasAprovacoes
+{
+    public const PAPEIS = ['comercial' => 'comvis.material.manage', 'financeiro' => 'financeiro.access'];
+
+    public function __construct(private readonly RecursosDaGrafica $recursos) {}
+
+    /** @return array{precisa: bool, limite: float|null, feitas: array<string, int>, faltam: list<string>} */
+    public function situacao(int $businessId, Orcamento $orc): array
+    {
+        $limite = $this->recursos->ligado($businessId, 'aprovacao_dupla') ? $this->recursos->config($businessId, 'aprovacao_dupla')['limite'] ?? null : null;
+        $precisa = $limite !== null && (float) $orc->total > (float) $limite && in_array($orc->status, ['rascunho', 'enviado'], true);
+        $feitas = ! $precisa ? [] : DB::table('comvis_aprovacoes')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->where('total', $orc->total)
+            ->orderBy('id')->pluck('user_id', 'papel')->map(fn ($u) => (int) $u)->all();
+
+        return ['precisa' => $precisa, 'limite' => $limite === null ? null : (float) $limite, 'feitas' => $feitas, 'faltam' => $precisa ? array_values(array_diff(array_keys(self::PAPEIS), array_keys($feitas))) : []];
+    }
+
+    public function conferir(int $businessId, Orcamento $orc): void
+    {
+        if (($faltam = $this->situacao($businessId, $orc)['faltam']) !== []) {
+            throw new \DomainException('Este valor precisa da aprovação do '.implode(' e do ', $faltam).' antes de seguir.');
+        }
+    }
+
+    public function aprovar(int $businessId, int $orcamentoId, string $papel, int $userId): array
+    {
+        return DB::transaction(function () use ($businessId, $orcamentoId, $papel, $userId) {
+            $orc = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->whereKey($orcamentoId)->lockForUpdate()->firstOrFail();
+            $s = $this->situacao($businessId, $orc);
+            if (! in_array($papel, $s['faltam'], true)) {
+                throw new \DomainException('Este orçamento não está esperando essa aprovação.');
+            }
+            if (in_array($userId, $s['feitas'], true)) {
+                throw new \DomainException('Quem deu a primeira aprovação não pode dar a segunda.');
+            }
+            DB::table('comvis_aprovacoes')->insert(['business_id' => $businessId, 'orcamento_id' => $orc->id, 'papel' => $papel, 'total' => $orc->total, 'user_id' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+
+            return $this->situacao($businessId, $orc);
+        });
+    }
+}
