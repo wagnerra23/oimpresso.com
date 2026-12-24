@@ -23,7 +23,7 @@ export function EditarParametros({
   titulo, bloco, campos, valores, faixas,
 }: {
   titulo: string;
-  bloco: 'clt' | 'banco_horas';
+  bloco: 'clt' | 'banco_horas' | 'apuracao';
   campos: CampoEditavel[];
   valores: object;
   faixas: Record<string, Faixa>;

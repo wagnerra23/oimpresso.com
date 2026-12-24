@@ -48,6 +48,7 @@ class Colaborador extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'escala_atual_id',
+                'escala_inicio',
                 'controla_ponto',
                 'usa_banco_horas',
                 'admissao',
@@ -67,6 +68,7 @@ class Colaborador extends Model
         'pis',
         'cpf',
         'escala_atual_id',
+        'escala_inicio',
         'controla_ponto',
         'usa_banco_horas',
         'admissao',
@@ -78,6 +80,7 @@ class Colaborador extends Model
         'controla_ponto'   => 'boolean',
         'usa_banco_horas'  => 'boolean',
         'admissao'         => 'date',
+        'escala_inicio'    => 'date',
         'desligamento'     => 'date',
         'metadata'         => 'array',
     ];

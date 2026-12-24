@@ -59,6 +59,18 @@ class Kernel extends ConsoleKernel
 
         }
 
+        // Ponto — calcula os dois dias anteriores das empresas que ligaram a apuração automática (nasce
+        // desligada, por empresa). É aqui que a falta aparece: quem não veio não bate ponto.
+        $schedule->command('ponto:apurar-dias')
+            ->dailyAt('03:20')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:apurar-dias FALHOU — faltas e horas de ontem podem não ter sido calculadas'
+                );
+            });
+
         // Ponto — lembrete de bater ponto por push (ADR 0423). Avisa o colaborador alguns minutos
         // antes de cada horário da escala de hoje, se a marcação ainda não foi feita. Com a fila
         // `sync` o Job roda no mesmo tick (sem worker no Hostinger). Desligado até

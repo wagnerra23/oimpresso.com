@@ -495,7 +495,7 @@ class AfdParserService
             }
         }
 
-        $tipo = $this->inferirTipoMarcacao($colaborador->id, $momento);
+        $tipo = $this->inferirTipoMarcacao((int) $importacao->business_id, $colaborador->id, $momento);
 
         $this->marcacoes->registrar([
             'business_id'           => $importacao->business_id,
@@ -553,27 +553,19 @@ class AfdParserService
      * Infere tipo de marcação (ENTRADA/SAIDA/ALMOCO_*) pela sequência já persistida
      * para o colaborador no mesmo dia.
      *
-     * Heurística simples:
-     *   0ª marcação do dia → ENTRADA
-     *   1ª  → ALMOCO_INICIO
-     *   2ª  → ALMOCO_FIM
-     *   3ª  → SAIDA
-     *   +   → SAIDA (ciclos adicionais vão para "saída" — operador revisa)
+     * Pela posição na jornada (`JornadaDoDia`: o turno da noite é um só, mesmo passando da
+     * meia-noite): entrada, saída para o almoço, volta e saída. Do quinto em diante, entrada e
+     * saída alternadas. O relógio não diz o tipo; ele grava só a hora.
      */
-    protected function inferirTipoMarcacao($colaboradorId, Carbon $momento)
+    protected function inferirTipoMarcacao(int $businessId, $colaboradorId, Carbon $momento)
     {
-        $qtd = Marcacao::where('colaborador_config_id', $colaboradorId)
-            ->whereDate('momento', $momento->toDateString())
-            ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
-            ->count();
+        $posicao = app(JornadaDoDia::class)->posicaoDaProxima($businessId, (int) $colaboradorId, $momento);
 
-        $tabela = [
-            0 => Marcacao::TIPO_ENTRADA,
-            1 => Marcacao::TIPO_ALMOCO_INICIO,
-            2 => Marcacao::TIPO_ALMOCO_FIM,
-            3 => Marcacao::TIPO_SAIDA,
-        ];
-
-        return isset($tabela[$qtd]) ? $tabela[$qtd] : Marcacao::TIPO_SAIDA;
+        return match (true) {
+            $posicao === 1  => Marcacao::TIPO_ALMOCO_INICIO,
+            $posicao === 2  => Marcacao::TIPO_ALMOCO_FIM,
+            $posicao % 2 === 0 => Marcacao::TIPO_ENTRADA,
+            default         => Marcacao::TIPO_SAIDA,
+        };
     }
 }

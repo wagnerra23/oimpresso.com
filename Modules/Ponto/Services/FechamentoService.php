@@ -24,6 +24,15 @@ use Modules\Ponto\Entities\Intercorrencia;
  */
 class FechamentoService
 {
+    /** O mês desta data já foi fechado pela empresa? */
+    public static function mesFechado(int $businessId, \DateTimeInterface $data): bool
+    {
+        return DB::table('ponto_competencias')
+            ->where('business_id', $businessId)
+            ->where('competencia', $data->format('Y-m-01'))
+            ->exists();
+    }
+
     /**
      * Bloqueios da pré-checagem. `grave` = impede fechar sem aceite explícito.
      *

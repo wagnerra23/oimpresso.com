@@ -5,8 +5,10 @@ namespace Modules\Ponto\Services;
 use App\Util\OtelHelper;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\BancoHorasMovimento;
 use Modules\Ponto\Entities\BancoHorasSaldo;
+use Modules\Ponto\Entities\Colaborador;
 use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 class BancoHorasService
@@ -70,6 +72,55 @@ class BancoHorasService
             ]);
         });
         }); // fecha OtelHelper::span outer
+    }
+
+    /**
+     * Leva o crédito ou o débito do dia apurado para o saldo, quando a empresa ligou
+     * `banco_horas.lancar_do_ponto` (nasce desligado).
+     *
+     * O movimento não se apaga: apurar o dia de novo lança só a diferença entre o que o dia dá
+     * agora e o que já foi lançado para ele. Apurar duas vezes sem mudança não lança nada.
+     */
+    public function lancarDia(ApuracaoDia $dia, Colaborador $colaborador): ?BancoHorasMovimento
+    {
+        $biz = (int) $dia->business_id;
+        if (! app(ParametrosDaEmpresa::class)->valor($biz, 'banco_horas.lancar_do_ponto', false)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($dia, $colaborador, $biz) {
+            // Trava o dia: duas apurações ao mesmo tempo não lançam a mesma diferença.
+            DB::table('ponto_apuracao_dia')->where('business_id', $biz)->where('id', $dia->id)->lockForUpdate()->first();
+
+            $jaLancado = (int) DB::table('ponto_banco_horas_movimentos')
+                ->where('business_id', $biz)
+                ->where('apuracao_dia_id', $dia->id)
+                ->sum('minutos');
+            $doDia = $colaborador->usa_banco_horas
+                ? (int) $dia->banco_horas_credito_minutos - (int) $dia->banco_horas_debito_minutos : 0;
+            $diferenca = $doDia - $jaLancado;
+            if ($diferenca === 0) {
+                return null;
+            }
+
+            return $this->movimentar(
+                (int) $colaborador->id,
+                $biz,
+                $diferenca,
+                $diferenca > 0 ? BancoHorasMovimento::TIPO_CREDITO : BancoHorasMovimento::TIPO_DEBITO,
+                $this->usuarioDoSistema($biz),
+                Carbon::parse($dia->data->toDateString()),
+                (int) $dia->id,
+                null,
+                $jaLancado === 0 ? 'Lançado pela apuração do dia.' : 'Diferença da nova apuração do dia.'
+            );
+        });
+    }
+
+    /** Lançamento automático sai em nome do dono da empresa: a coluna exige um usuário que existe. */
+    private function usuarioDoSistema(int $businessId): int
+    {
+        return (int) DB::table('business')->where('id', $businessId)->value('owner_id');
     }
 
     public function ajustarManual(int $colaboradorId, int $minutos, string $observacao, int $usuarioId): BancoHorasMovimento
@@ -181,7 +232,7 @@ class BancoHorasService
                     $saldo->business_id,
                     -$residual,
                     BancoHorasMovimento::TIPO_EXPIRACAO,
-                    0, // usuário do sistema
+                    $this->usuarioDoSistema((int) $saldo->business_id),
                     $corte,
                     null,
                     null,

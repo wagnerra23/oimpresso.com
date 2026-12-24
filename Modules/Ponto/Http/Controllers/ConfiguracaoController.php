@@ -54,6 +54,7 @@ class ConfiguracaoController extends Controller
             'config' => [
                 'clt'         => $parametros->bloco($businessId, 'clt'),
                 'banco_horas' => $parametros->bloco($businessId, 'banco_horas'),
+                'apuracao'    => $parametros->bloco($businessId, 'apuracao'),
                 // `Arr::except` e não uma lista de chaves permitidas: o bloco `rep` ganha
                 // parâmetro novo com alguma frequência, e uma allowlist aqui faria o
                 // parâmetro novo sumir da tela em silêncio. O que não pode passar é o

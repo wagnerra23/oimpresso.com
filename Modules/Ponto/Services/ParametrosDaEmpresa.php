@@ -45,6 +45,10 @@ class ParametrosDaEmpresa
         'banco_horas.multiplicador_credito'       => ['float', 1, 2],
         'banco_horas.multiplicador_debito'        => ['float', 1, 2],
         'banco_horas.converter_he_em_bh_default'  => ['bool', null, null],
+        // Funções novas da gestão de pessoas (2026-12-24): nascem desligadas, a empresa liga.
+        'banco_horas.feriado_vira_folga'          => ['bool', null, null],
+        'banco_horas.lancar_do_ponto'             => ['bool', null, null],
+        'apuracao.automatica'                     => ['bool', null, null],
     ];
 
     /** @var array<int, array<string, string>> */
