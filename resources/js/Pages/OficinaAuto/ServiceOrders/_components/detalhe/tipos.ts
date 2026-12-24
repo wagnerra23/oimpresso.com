@@ -16,6 +16,8 @@ export interface EtapaDaOs {
 }
 
 export interface DetalheOs {
+  /** Só vem na empresa que ligou alguma função (RecursosDaOficina). */
+  recursos?: string[];
   id: number;
   number: string | null;
   status: string;
@@ -43,7 +45,8 @@ export interface DetalheOs {
   } | null;
   contact: { id: number; name: string; mobile?: string | null } | null;
   items?: ServiceOrderItemDto[];
-  items_total?: number | string;
+  /** null = quem está vendo não pode ver valores (função `equipe`). */
+  items_total?: number | string | null;
   dvi_items?: DviInlineItem[];
   laudo_photos?: LaudoPhoto[];
   approval?: ApprovalInfo | null;
