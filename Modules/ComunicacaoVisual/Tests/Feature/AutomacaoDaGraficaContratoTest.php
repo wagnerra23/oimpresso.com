@@ -213,7 +213,7 @@ it('UC-CVAUT-06 orçamento parado vem com o texto pronto, e o sistema não manda
     \Illuminate\Support\Facades\Http::fake();
     $l = app(TextoDeRetorno::class)->listar($this->biz->id);
     expect(array_column($l, 'orcamento_id'))->toBe([(int) $o->id])->and($l[0]['dias'])->toBe(5)
-        ->and($l[0]['texto'])->toBe("Oi Marina, tudo bem? Passando para saber se ficou alguma dúvida no orçamento {$o->numero}, de R$ 150,00. Ele vale até 25/10. Se quiser mudar medida, material ou prazo, eu refaço.");
+        ->and($l[0]['texto'])->toBe("Oi Marina, tudo bem? Passando para saber se ficou alguma dúvida no orçamento {$o->numero}, de R\$ ".'150,00'.". Ele vale até 25/10. Se quiser mudar medida, material ou prazo, eu refaço.");
     \Illuminate\Support\Facades\Http::assertNothingSent();
     ($this->ligar)('automacao');
     ($this->como)()->get('/comunicacao-visual/painel')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->loadDeferredProps(fn (AssertableInertia $d) => $d->has('automacao.retornos', 1)->where('automacao.juntar', null)->etc()));

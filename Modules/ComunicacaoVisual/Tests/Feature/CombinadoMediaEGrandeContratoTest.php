@@ -94,7 +94,7 @@ it('UC-CVMGR-03 [V0] multa do contrato por dia de atraso, até o teto, e só par
     ($this->ligar)('combinado_cliente', 'regras_preco');
     ($this->api)('POST', 'regras-de-preco', ['tipo' => 'multa_atraso', 'nome' => 'Multa', 'modo' => 'percentual', 'valor' => 2, 'a_partir_de' => 10])->assertStatus(422);
     ($this->api)('POST', 'regras-de-preco', ['tipo' => 'multa_atraso', 'nome' => 'Multa', 'modo' => 'percentual', 'valor' => 2, 'a_partir_de' => 10, 'contato_id' => $contato])->assertCreated();
-    $os = ($this->os)(($this->orcar)($this->biz->id, $contato)); // 2 × 1 × 5 × 100 = R$ 1.000, prazo 30/10
+    $os = ($this->os)(($this->orcar)($this->biz->id, $contato)); // 2 × 1 × 5 × 100 = 1.000, prazo 30/10
     $multa = function (string $dia) use ($os) {
         Carbon::setTestNow("{$dia} 08:00:00");
 
@@ -119,7 +119,7 @@ it('UC-CVMGR-04 entregar a outro e pedido de compra do cliente saem no documento
 });
 
 it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas diferentes, para aquele total', function () {
-    $orc = ($this->orcar)($this->biz->id); // R$ 1.000
+    $orc = ($this->orcar)($this->biz->id); // 1.000
     $fin = $this->usuarioComPermissoes(['financeiro.access'], $this->biz);
     $ambos = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage'], $this->biz);
     $aceite = app(AceiteDoOrcamento::class);

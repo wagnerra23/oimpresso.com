@@ -1887,7 +1887,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVAUT-07. Desligada por empresa em `comvis_recursos`. IA paga: menos de R$ 0,05 por leitura, sempre por `LimiteDeIa::usar()`.
+> Contrato: UC-CVAUT-07. Desligada por empresa em `comvis_recursos`. IA paga: poucos centavos por leitura, sempre por `LimiteDeIa::usar()`.
 
 **Aceite:** Aponta erro de escrita, telefone ou data; guarda o resultado e não paga de novo pelo mesmo arquivo; respeita o limite de IA da empresa.
 
@@ -1902,7 +1902,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVAUT-08. Desligada por empresa em `comvis_recursos`. IA paga: menos de R$ 0,05 por leitura, sempre por `LimiteDeIa::usar()`.
+> Contrato: UC-CVAUT-08. Desligada por empresa em `comvis_recursos`. IA paga: poucos centavos por leitura, sempre por `LimiteDeIa::usar()`.
 
 **Aceite:** Texto, foto ou PDF viram peças na calculadora para a pessoa conferir; não grava, não dá preço e respeita o limite de IA.
 

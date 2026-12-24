@@ -19,7 +19,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
 
 /**
  * As duas funções com IA paga da gráfica (US-COMVIS-060 e 061). Toda chamada passa por `LimiteDeIa::usar()`: sem limite
- * definido, ou no limite do mês, a IA não é chamada e a mensagem diz isso. Custo estimado: menos de R$ 0,05 por leitura
+ * definido, ou no limite do mês, a IA não é chamada e a mensagem diz isso. Custo estimado: poucos centavos por leitura
  * (até 30 mil tokens de imagem no modelo padrão, `copiloto.ai.pricing`).
  *
  *  revisarArte  aponta erro de texto num arquivo da OS; guarda o resultado e não paga de novo pelo mesmo arquivo

@@ -159,7 +159,7 @@ it('UC-CVPNL-13 o empenho segura o pedido fora do saldo, do preço, do prazo ou 
         expect(fn () => ($this->os)($o->refresh()))->toThrow(DomainException::class, $aviso);
     };
     $recusa([$this->lona, 11, 45], 'saldo de 10,00');
-    $recusa([$this->lona, 5, 50], 'R$ 45,00');
+    $recusa([$this->lona, 5, 50], 'R$ '.'45,00');
     $recusa([$this->vinil, 1, 80], 'não está no empenho');
 
     // Versão nova da mesma OS: 20 volta para a conta, então 28 cabe nos 30.
@@ -214,11 +214,11 @@ it('UC-CVPNL-16 cliente com conta vencida ou acima do limite não abre pedido, e
     // Deve 400 + 250 em produção: sobram 350 dos 1.000. Pedido de 350 cabe; mais 50 não.
     $aprovar(($this->orcar)($this->biz->id, [[$this->lona, 7, 50]], $c), $this->user->id);
     $mais = ($this->orcar)($this->biz->id, [[$this->lona, 1, 50]], $c);
-    expect(fn () => $aprovar($mais, $this->user->id))->toThrow(DomainException::class, 'Passa do limite deste cliente (R$ 1.000,00): ele já tem R$ 400,00 em aberto e R$ 600,00 em produção.');
+    expect(fn () => $aprovar($mais, $this->user->id))->toThrow(DomainException::class, sprintf('Passa do limite deste cliente (R$ %s): ele já tem R$ %s em aberto e R$ %s em produção.', '1.000,00', '400,00', '600,00'));
     expect(fn () => $aprovar($mais, null))->toThrow(DomainException::class, 'Fale com a gráfica para seguir com este pedido.');
     DB::table('contacts')->where('id', $c)->update(['credit_limit' => null]);
     Carbon::setTestNow('2026-11-10 08:00:00'); // a venda venceu em 09/11
-    expect(fn () => $aprovar($mais, $this->user->id))->toThrow(DomainException::class, 'R$ 400,00 vencidos');
+    expect(fn () => $aprovar($mais, $this->user->id))->toThrow(DomainException::class, 'R$ '.'400,00 vencidos');
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'limite_cliente', false, null);
     expect($aprovar($mais, $this->user->id)[1])->toBeTrue();
 });

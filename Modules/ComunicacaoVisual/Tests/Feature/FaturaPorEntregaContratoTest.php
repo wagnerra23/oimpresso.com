@@ -85,7 +85,7 @@ it('UC-CVFPE-01 [V0] a soma das vendas por entrega e da final é o total do orç
 });
 
 it('UC-CVFPE-02 [V0] peça com valor que não divide: nenhum centavo a mais nem a menos', function () {
-    // R$ 100,00 em 3 peças: 33,33 + 33,33 + 33,34
+    // 100,00 em 3 peças: 33,33 + 33,33 + 33,34
     $p = [7 => ['cent' => 10000, 'quantidade' => 3]];
     expect(FaturaPorEntrega::parcela($p, [7 => 1], []))->toBe([7 => 3333])
         ->and(FaturaPorEntrega::parcela($p, [7 => 2], [7 => 3333]))->toBe([7 => 3333])

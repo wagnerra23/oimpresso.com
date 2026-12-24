@@ -124,7 +124,7 @@ Status: 🧪
 
 ## UC-CVPNL-13 · Empenho com saldo · `must` `[V0]`
 
-**Dado** um empenho de 30 m² a R$ 45,00 com 20 usados **Quando** aprovo um pedido de 11 m², com outro preço, outro material ou depois da validade **Então** ele não vira OS e a tela diz por quê; a versão nova da mesma OS e a OS cancelada devolvem o saldo.
+**Dado** um empenho de 30 m² com preço fechado e 20 usados **Quando** aprovo um pedido de 11 m², com outro preço, outro material ou depois da validade **Então** ele não vira OS e a tela diz por quê; a versão nova da mesma OS e a OS cancelada devolvem o saldo.
 Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
 
 Status: 🧪
