@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1265 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1266 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -36,7 +36,7 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
+| [`PaymentGateway`](#paymentgateway) | 15 | 1 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
@@ -1280,6 +1280,10 @@
 
 ## PaymentGateway
 
+
+### doing
+
+- **US-PG-016** — Trocar os arquivos do Inter por um caminho guiado _(`p1` · @wagner)_
 
 ### todo
 
