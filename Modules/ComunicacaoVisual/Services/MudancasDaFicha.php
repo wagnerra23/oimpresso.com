@@ -33,6 +33,8 @@ final class MudancasDaFicha
 
         $fotos = ! $ligado['envelopamento'] ? collect() : collect(app(FotosDeCampo::class)->listar($businessId, 'peca', $da('comvis_pecas_do_cliente')->pluck('id')->map(fn ($i) => (int) $i)->all()))->groupBy('dono_id');
 
+        $naOs = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first();
+
         return [
             'ligado' => $ligado,
             'historico' => $da('comvis_os_mudancas')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'comvis_os_mudancas.user_id')->where('u.business_id', $businessId))
@@ -62,7 +64,9 @@ final class MudancasDaFicha
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
             // US-COMVIS-082 e 083: o que falta para produzir e o que saiu do estoque; nulo com a função desligada.
             'liberacao' => ($l = app(LiberacaoDaOs::class)->daOs($businessId, $osId)) === null || $veValor ? $l : ['sinal' => $l['sinal'] === null ? null : ['pct' => $l['sinal']['pct'], 'exigido' => null, 'pago' => null]] + $l,
-            'segura_impressao' => ($naOs = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first()) === null ? null : app(LiberacaoDaOs::class)->seguraImpressao($businessId, $naOs),
+            'segura_impressao' => $naOs === null ? null : app(LiberacaoDaOs::class)->seguraImpressao($businessId, $naOs),
+            // US-COMVIS-084: entregue com a função ligada e sem venda; a ficha avisa e deixa tentar de novo.
+            'venda_nao_nasceu' => $naOs !== null && app(OsViraVenda::class)->faltouNascer($businessId, $naOs),
             'consumo' => ! $ligado['baixa_estoque'] ? null : app(BaixaDeMaterial::class)->daOs($businessId, $osId, $veCusto),
             // Dia a dia (US-COMVIS-035..038)
             'parada' => $this->parada($businessId, $osId),

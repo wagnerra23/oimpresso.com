@@ -40,6 +40,7 @@ export interface Mudancas {
   parada?: { desde: string; dias: number; motivo: string; passou_do_limite: boolean } | null;
   motivos_de_parada?: Record<string, string>;
   segura_impressao?: string | null;
+  venda_nao_nasceu?: boolean;
   /** US-COMVIS-082: o que falta para produzir. Valor do sinal nulo para quem não vê preço. */
   liberacao?: { arte: { em: string; por: string } | null; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
   /** US-COMVIS-083: material que saiu do estoque por esta OS. */

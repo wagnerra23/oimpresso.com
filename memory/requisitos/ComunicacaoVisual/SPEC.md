@@ -2247,7 +2247,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVFEC-01..05.
+> Contrato: UC-CVFEC-01..07.
 
 **Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui.
 

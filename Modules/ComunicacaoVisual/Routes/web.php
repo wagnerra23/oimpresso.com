@@ -337,6 +337,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('pecas/{id}/dados-variaveis', [OsCombinadoController::class, 'dadosVariaveis'])->whereNumber('id')->name('comvis.api.pecas.dados-variaveis');
         Route::post('pecas/{id}/dados-variaveis/marcar', [OsCombinadoController::class, 'marcarDados'])->whereNumber('id')->name('comvis.api.pecas.dados-variaveis.marcar');
         Route::post('entregas/{id}/faturar', [OsCombinadoController::class, 'faturar'])->whereNumber('id')->name('comvis.api.entregas.faturar');
+        Route::post('os/{os}/venda', [OsCombinadoController::class, 'vender'])->whereNumber('os')->name('comvis.api.os.venda');
         Route::post('os/{os}/andamento', [OsCombinadoController::class, 'andamento'])->whereNumber('os')->name('comvis.api.os.andamento');
         Route::post('regras-de-preco', [RegraDePrecoController::class, 'store'])->name('comvis.api.regras-de-preco.store');
         Route::put('regras-de-preco/{id}', [RegraDePrecoController::class, 'update'])->whereNumber('id')->name('comvis.api.regras-de-preco.update');

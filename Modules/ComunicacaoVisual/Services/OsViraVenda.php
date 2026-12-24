@@ -193,6 +193,20 @@ final class OsViraVenda
     }
 
     /**
+     * A OS foi entregue com a função já ligada e a venda não nasceu (cadastro faltando, total que não bate). A ficha avisa
+     * e deixa tentar de novo. A entregue antes de ligar não entra: a venda dela pode ter sido lançada à mão.
+     */
+    public function faltouNascer(int $businessId, Os $os): bool
+    {
+        if ($os->status_etapa !== 'concluida' || $os->transaction_id !== null || $os->orcamento_id === null || $os->data_conclusao === null) {
+            return false;
+        }
+        $desde = DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true)->value('updated_at');
+
+        return $desde !== null && \Illuminate\Support\Carbon::parse($os->data_conclusao)->gte(\Illuminate\Support\Carbon::parse($desde)->startOfDay());
+    }
+
+    /**
      * O que a OS cancelada cobra: o combinado no cancelamento, mais a visita perdida e a arte extra já feitas. O serviço a mais
      * que não chegou a ser feito não entra. É a mesma conta do saldo da OS (SaldoDaOs).
      *

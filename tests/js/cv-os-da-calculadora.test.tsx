@@ -8,7 +8,7 @@ const router = vi.hoisted(() => ({ reload: vi.fn(), visit: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router, Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 
 import { AcoesDoOrcamento } from '@/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento';
-import { EsperaDoCliente, MaterialDoEstoque, ParaProduzir } from '@/Pages/ComunicacaoVisual/_components/DiaADiaDaOs';
+import { EsperaDoCliente, MaterialDoEstoque, VendaNaoNasceu, ParaProduzir } from '@/Pages/ComunicacaoVisual/_components/DiaADiaDaOs';
 import { FuncoesDaGraficaCard } from '@/Pages/ComunicacaoVisual/_components/FuncoesDaGraficaCard';
 import type { Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
 import { SaldoDaOs } from '@/Pages/ComunicacaoVisual/_components/NaOrdem';
@@ -63,6 +63,15 @@ it('UC-CVFEC-02 cancelada com pagamento a mais: a ficha manda devolver e não of
   expect(screen.getByText(/OS cancelada. A cobrar/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeTruthy(); // também depois da venda
+});
+
+it('UC-CVFEC-06 a ficha avisa que a venda não foi criada e deixa tentar; sem o aviso não aparece nada', () => {
+  const { container, rerender } = render(<VendaNaoNasceu {...base} m={m({ venda_nao_nasceu: true })} />);
+  expect(screen.getByText(/a venda dela não foi criada/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Criar a venda' }));
+  expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/venda', {});
+  rerender(<VendaNaoNasceu {...base} m={m({ venda_nao_nasceu: false })} />);
+  expect(container.textContent).toBe('');
 });
 
 it('UC-CVFEC-01 as parcelas combinadas vão com o pedido, e a função de venda avisa que só o administrador liga', async () => {

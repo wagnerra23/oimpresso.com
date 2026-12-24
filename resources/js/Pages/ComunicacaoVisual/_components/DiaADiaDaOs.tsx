@@ -153,6 +153,17 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
   );
 }
 
+/** UC-CVFEC-06: a venda da OS entregue não foi criada. Tentar de novo mostra o motivo no aviso da ficha. */
+export function VendaNaoNasceu({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  if (!m.venda_nao_nasceu) return null;
+  return (
+    <Inline wrap gap={2} data-contract="venda-nao-nasceu">
+      <p className="text-sm text-warning-fg">A OS foi entregue, mas a venda dela não foi criada.</p>
+      {podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/venda`, {}))}>Criar a venda</Button>}
+    </Inline>
+  );
+}
+
 export function Retalhos({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar }: Bloco & { podeFechar?: boolean }) {
   const [f, setF] = useState<{ material: string; l: string; a: string; onde: string } | null>(null);
   const n = (v: string) => Number(v.replace(',', '.')) || 0;

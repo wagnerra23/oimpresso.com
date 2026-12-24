@@ -18,7 +18,7 @@ use Modules\ComunicacaoVisual\Entities\Recebimento;
  * Sinal recebido e saldo a cobrar de cada OS (US-COMVIS-081), com a função "saldo_da_os" ligada.
  *
  *   total    = valor da OS + o que foi aceito ou combinado depois (serviço a mais, visita perdida pelo cliente, arte extra)
- *   recebido = Σ recebimentos não desfeitos, menos o que foi devolvido, mais o que foi pago direto nas vendas desta OS
+ *   recebido = Σ recebimentos não desfeitos, menos o que foi devolvido, mais o que foi pago (e menos o estornado) nas vendas desta OS
  *   saldo    = total − recebido; negativo é dinheiro do cliente a devolver
  *
  * OS cancelada: o total passa a ser o que se decidiu cobrar no cancelamento, mais a visita perdida e a arte extra já feitas.
@@ -200,8 +200,15 @@ final class SaldoDaOs
         $soma = fn (array $tipos) => self::centavos(DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->whereIn('tipo', $tipos)->where('valor_cobrar', '>', 0)->sum('valor_cobrar'));
         $aMais = $soma($cancelada ? array_values(array_diff(OsViraVenda::COBRADOS_NA_VENDA, ['extra_no_local'])) : OsViraVenda::COBRADOS_NA_VENDA);
 
+        $vendas = $this->vendas($businessId, $os);
+        // Pago direto na venda soma; pagamento estornado nela desconta. Venda apagada não é estorno: o dinheiro segue sendo da OS.
+        $porFora = $this->pagoNasVendas($businessId, $vendas) - self::centavos($this->vivos($businessId, (int) $os->id)->sum('na_venda'));
+        if ($porFora < 0 && DB::table('transactions')->where('business_id', $businessId)->whereIn('id', $vendas)->count() < count($vendas)) {
+            $porFora = 0;
+        }
+
         return [($cancelada ? $soma(['os_cancelada']) : self::centavos((string) $os->valor_total)) + $aMais, $aMais,
-            self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor')) + max(0, $this->pagoNasVendas($businessId, $this->vendas($businessId, $os)) - self::centavos($this->vivos($businessId, (int) $os->id)->sum('na_venda')))];
+            self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor')) + $porFora];
     }
 
     /** @return list<int> as vendas das entregas e a da OS */

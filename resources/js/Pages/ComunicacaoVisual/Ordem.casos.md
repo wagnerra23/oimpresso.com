@@ -663,6 +663,20 @@ Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
+### UC-CVFEC-06 · Entregue e a venda não nasceu · `must` `[V0]`
+
+**Dado** a OS entregue com a função ligada e um cadastro errado **Então** a ficha avisa, "Criar a venda" diz o motivo e, arrumado o cadastro, cria uma só. A entregue antes de ligar não avisa nem cria.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFEC-07 · Sinal estornado pela venda · `must` `[V0]`
+
+**Quando** o pagamento é estornado na venda **Então** o saldo da OS volta a mostrar o que falta receber.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
 ## Segunda avaliação (24/12)
 
 ### UC-CVSDO-07 · O sinal se reparte pelas entregas · `must` `[V0]`
