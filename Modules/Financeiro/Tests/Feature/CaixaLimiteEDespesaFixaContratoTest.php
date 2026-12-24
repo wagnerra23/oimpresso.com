@@ -102,3 +102,26 @@ it('US-FIN-096 · a despesa fixa nasce uma vez por mês, com a conta a pagar, s�
     expect(DB::table('fin_titulos')->where('origem', 'despesa')->whereIn('origem_id', $filhas()->pluck('id'))->pluck('valor_aberto')->map(fn ($v) => (float) $v)->all())
         ->toBe([200.0, 200.0]);
 });
+
+it('US-FIN-096 · a contagem de recorrências repetidas acha só as que nasceram antes da hora, e não grava nada', function () {
+    $mensal = ['is_recurring' => 1, 'recur_interval' => 1, 'recur_interval_type' => 'months'];
+    $filha = fn ($mae, string $dia, string $situacao = 'due') => $this->transacao('sell', 100, ['recur_parent_id' => $mae->id,
+        'transaction_date' => "{$dia} 23:30:00", 'payment_status' => $situacao]);
+
+    $repetida = $this->transacao('sell', 100, $mensal + ['transaction_date' => '2031-01-10 08:00:00']);
+    foreach (['2031-01-11' => 'due', '2031-01-12' => 'paid', '2031-02-10' => 'due', '2031-02-11' => 'due', '2031-03-10' => 'due'] as $dia => $situacao) {
+        $filha($repetida, $dia, $situacao);
+    }
+    $certa = $this->transacao('sell', 100, $mensal + ['transaction_date' => '2031-01-31 08:00:00', 'subscription_repeat_on' => 1]);
+    foreach (['2031-02-01', '2031-03-01', '2031-04-01'] as $dia) {
+        $filha($certa, $dia);
+    }
+    $antes = DB::table('transactions')->count();
+
+    \Illuminate\Support\Facades\Artisan::call('financeiro:recorrencias-repetidas', ['--business' => $this->biz, '--json' => true]);
+
+    // À mão: 11/01, 12/01 (paga) e 11/02 nasceram a mais; duas delas seguem sem pagamento.
+    expect(json_decode(\Illuminate\Support\Facades\Artisan::output(), true))->toBe([$this->biz => ['sell' => [
+        'a_mais' => 3, 'sem_pagamento' => 2, 'de' => '2031-01-11', 'ate' => '2031-02-11']]])
+        ->and(DB::table('transactions')->count())->toBe($antes);
+});

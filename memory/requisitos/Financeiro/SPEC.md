@@ -2549,6 +2549,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] A permissão de receber, corrigir e apagar pagamento é a do tipo da conta.
 - [x] Um caixa aberto por pessoa, só para quem vende.
 - [x] A despesa fixa nasce uma vez por ciclo, às 23h35, só nas empresas de `FIN_DESPESA_FIXA_BIZ` (vazio = nenhuma).
+- [x] `financeiro:recorrencias-repetidas` conta, só lendo, as recorrentes que nasceram antes da hora até a US-FIN-095.
 - [x] Multi-tenant Tier 0: 98 não mexe em conta, título nem comissão da 99.
 
 ### US-FIN-097 · Cobrança paga baixa a conta certa pelo valor certo, e a mensalidade volta ao dia do cliente — **P0**
