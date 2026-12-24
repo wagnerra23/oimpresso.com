@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
@@ -51,6 +52,7 @@ use RuntimeException;
  */
 class DevolucaoCompraService
 {
+    use EmissaoSemRepetir;
     use LeituraDaNotaDeOrigem;
 
     /** Finalidade da compra (como a entrada foi escriturada): define o CFOP. Protótipo `FIN`. */
@@ -815,7 +817,9 @@ class DevolucaoCompraService
     /** Emite a NF-e de devolução de uma ocorrência de compra (ver `planoDaOcorrencia`). */
     public function emitirDaOcorrencia(int $businessId, int $ocorrenciaId): NfeEmissao
     {
-        return $this->nfeService->emitir($businessId, $this->dadosDaOcorrencia($businessId, $ocorrenciaId));
+        return $this->emitirSemRepetir($businessId, "compra-{$ocorrenciaId}",
+            NfeEmissao::where('business_id', $businessId)->where('metadata->devolucao->ocorrencia_id', $ocorrenciaId)->where('metadata->devolucao->area', 'compra'),
+            fn () => $this->nfeService->emitir($businessId, $this->dadosDaOcorrencia($businessId, $ocorrenciaId)));
     }
 
     /**

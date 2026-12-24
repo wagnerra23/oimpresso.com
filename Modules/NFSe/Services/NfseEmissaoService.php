@@ -94,7 +94,8 @@ class NfseEmissaoService
         return new NfseEmissaoPayload(
             businessId: $businessId,
             rpsNumero: $rpsNumero,
-            competencia: Carbon::createFromFormat('Y-m', $data['competencia']),
+            // `!` zera o dia: sem ele o dia é o de hoje, e no dia 31 um mês de 30 vira o seguinte.
+            competencia: Carbon::createFromFormat('!Y-m', $data['competencia']),
             tomadorNome: $data['tomador_nome'],
             tomadorCnpj: $data['tomador_cnpj'] ?? null,
             tomadorCpf: $data['tomador_cpf'] ?? null,
@@ -203,7 +204,7 @@ class NfseEmissaoService
             ->where('business_id', $payload->businessId)
             ->whereIn('status', ['emitida', 'processando', 'erro'])
             ->latest('id')
-            ->first();
+            ->first() ?? $this->gravadaComChaveAnterior($payload);
 
         if ($existente && ($existente->isEmitida() || ($existente->isPendente() && ! $retomarPendente))) {
             return $existente;
@@ -232,6 +233,7 @@ class NfseEmissaoService
         ];
 
         if ($existente === null) {
+            $this->liberarChaveDaCancelada($payload);
             $emissao = NfseEmissao::create($dados + [
                 'business_id'     => $payload->businessId,
                 'rps_numero'      => $payload->rpsNumero,
@@ -268,6 +270,62 @@ class NfseEmissaoService
         $payload = $this->comCertificadoDaEmpresa($payload);
 
         return $this->enviar($emissao, $payload);
+    }
+
+    /** Linha da mesma venda gravada antes de a chave levar a venda (ver `idempotencyKeyAnterior`). */
+    private function gravadaComChaveAnterior(NfseEmissaoPayload $payload): ?NfseEmissao
+    {
+        if ($payload->transactionId === null) {
+            return null;
+        }
+
+        // SUPERADMIN: mesmo contexto da busca acima (job sem sessão, empresa do payload).
+        return NfseEmissao::withoutGlobalScopes()
+            ->where('idempotency_key', $payload->idempotencyKeyAnterior())
+            ->where('business_id', $payload->businessId)
+            ->where('transaction_id', $payload->transactionId)
+            ->whereIn('status', ['emitida', 'processando', 'erro'])
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Nota cancelada não impede emitir a mesma de novo (a prefeitura aceita; é outro documento). A
+     * cancelada fica guardada com o número dela; só a chave muda, porque é UNIQUE e a nota nova
+     * precisa dela para continuar sendo uma só.
+     */
+    private function liberarChaveDaCancelada(NfseEmissaoPayload $payload): void
+    {
+        // SUPERADMIN: job sem sessão; empresa do payload. withTrashed: a UNIQUE vale para excluída também.
+        $cancelada = NfseEmissao::withoutGlobalScopes()
+            ->where('idempotency_key', $payload->idempotencyKey())
+            ->where('business_id', $payload->businessId)
+            ->where('status', 'cancelada')
+            ->first();
+        $cancelada?->update(['idempotency_key' => hash('sha256', "{$payload->idempotencyKey()}|cancelada|{$cancelada->id}")]);
+    }
+
+    /**
+     * Valor das NFS-e que a venda já tem, emitidas ou em processamento. É o que a tela da venda e o
+     * formulário consultam antes de mandar outra.
+     */
+    public function valorJaEmitido(int $businessId, int $transactionId): float
+    {
+        return (float) $this->notasVivas($businessId, $transactionId)->sum('valor_servicos');
+    }
+
+    public function vendaTemNota(int $businessId, int $transactionId): bool
+    {
+        return $this->notasVivas($businessId, $transactionId)->exists();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<NfseEmissao> */
+    private function notasVivas(int $businessId, int $transactionId): \Illuminate\Database\Eloquent\Builder
+    {
+        return NfseEmissao::query()
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $transactionId)
+            ->whereIn('status', ['rascunho', 'processando', 'emitida']);
     }
 
     /**

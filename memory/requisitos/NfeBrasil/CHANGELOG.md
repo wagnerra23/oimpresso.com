@@ -8,6 +8,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Casos de uso do QA — 2026-12-24
+
+- **NFC-e com sequência própria:** série e último número em `business.numero_serie_nfce`/`ultimo_numero_nfce`. A
+  migração `2026_12_24_000000_contador_proprio_da_nfce` parte do maior número já usado por modelo.
+- **Arquivo da nota com o modelo no nome** (`{modelo}-{serie}-{numero}.xml`); o nome antigo continua sendo lido.
+- **Cancelamento:** 155 cancela a nota; 573 (evento duplicado) é decidido pela consulta da chave.
+- **Reemissão na mesma venda** depois de cancelar só a nota, pelo botão; `EmitirNovaAposCancelamento` não clona mais a venda.
+- **Só venda fechada emite** NF-e, NFC-e ou NFS-e.
+- **Devolução e Nota de Crédito:** uma emissão por vez e consulta da tentativa sem resposta antes de sair outra.
+- **Inutilização e SPED** com o CNPJ e a UF do emitente (na série de filial, os da filial).
+- **NFS-e:** uma por venda pelo botão, competência do mês da venda, e venda com NFS-e emitida não cancela.
+- Prova: `Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php`.
+
 ### Auditoria NfeBrasil — 2026-11-10 e 2026-11-11
 
 Cinco lotes, cada item com o PR que mudou o código.
