@@ -63,7 +63,7 @@ class JornadaDoDia
         foreach ($linhas as $l) {
             $m = (object) ['id' => $l->id, 'tipo' => $l->tipo, 'momento' => CarbonImmutable::parse($l->momento)];
             $cal = $m->momento->toDateString();
-            $entrada = $m->tipo === Marcacao::TIPO_ENTRADA;
+            $entrada = self::eh($m, Marcacao::TIPO_ENTRADA);
 
             $continua = false;
             if ($jornada !== null) {
@@ -81,7 +81,7 @@ class JornadaDoDia
             }
             if ($jornada !== null) {
                 $jornada['ultima'] = $m->momento;
-                $jornada['aberta'] = $m->tipo !== Marcacao::TIPO_SAIDA;
+                $jornada['aberta'] = ! self::eh($m, Marcacao::TIPO_SAIDA);
             }
 
             if ($pertence === $dia->toDateString()) {
@@ -236,5 +236,10 @@ class JornadaDoDia
         return $linhas->isNotEmpty() && $linhas->last()->tipo === 'ESCALA_12X36'
             ? array_fill(0, 7, $linhas->last())
             : $linhas->keyBy('dia_semana')->all();
+    }
+
+    private static function eh(object $m, string $tipo): bool
+    {
+        return $m->tipo === $tipo;
     }
 }

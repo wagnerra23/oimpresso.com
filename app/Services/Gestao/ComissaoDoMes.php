@@ -190,7 +190,7 @@ final class ComissaoDoMes
         foreach ($vendas as $v) {
             $resta = $v['base'];
             $n = count($v['partes']);
-            foreach (array_values($v['partes']) as $i => [$userId, $parte]) {
+            foreach ($v['partes'] as $i => [$userId, $parte]) {
                 $b = $i === $n - 1 ? round($resta, 2) : round($v['base'] * $parte, 2);
                 $resta -= $b;
                 $partes[] = ['user_id' => $userId, 'venda' => $v, 'base' => $b];

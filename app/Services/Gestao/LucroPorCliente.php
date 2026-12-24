@@ -9,6 +9,7 @@ use App\Services\Sells\RegrasDeComissao;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Lucro por cliente: receita (venda sem devolução e sem desconto, mais mensalidade) menos o custo do
@@ -141,10 +142,12 @@ final class LucroPorCliente
     /** @return array{0:Collection<int, array{minutos:int, valor:float}>, 1:int} */
     private function horas(int $biz, CarbonImmutable $de, CarbonImmutable $ate, ?int $cliente): array
     {
-        $linhas = DB::table('gestao_horas')->where('business_id', $biz)->whereNotNull('contact_id')
-            ->whereBetween('data', [$de->toDateString(), $ate->toDateString()])
+        // Horas lançadas aqui e, quando o atendimento anota as dele, as do atendimento também.
+        $fontes = ['gestao_horas' => 'data'] + (Schema::hasTable('whatsapp_apontamentos') ? ['whatsapp_apontamentos' => 'dia'] : []);
+        $linhas = collect($fontes)->flatMap(fn ($dia, $tabela) => DB::table($tabela)->where('business_id', $biz)->whereNotNull('contact_id')
+            ->whereBetween($dia, [$de->toDateString(), $ate->toDateString()])
             ->when($cliente !== null, fn ($q) => $q->where('contact_id', $cliente))
-            ->groupBy('contact_id', 'user_id')->selectRaw('contact_id, user_id, SUM(minutos) as minutos')->get();
+            ->groupBy('contact_id', 'user_id')->selectRaw('contact_id, user_id, SUM(minutos) as minutos')->get());
         $hora = $this->custo->porHora($biz, $linhas->pluck('user_id')->unique()->all());
 
         return [

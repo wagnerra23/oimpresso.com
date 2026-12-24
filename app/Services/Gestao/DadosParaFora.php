@@ -86,6 +86,7 @@ final class DadosParaFora
             'metas' => Planilha::csv(['Mês', 'Escopo', 'Meta', 'Alvo', 'Realizado'], DB::table('gestao_metas')->where('business_id', $biz)->where('escopo', '!=', 'pessoa')
                 ->whereBetween('mes', [$de->startOfMonth()->toDateString(), $ate->toDateString()])->orderBy('mes')->orderBy('id')->get()
                 ->map(fn ($m) => [substr((string) $m->mes, 0, 7), $m->escopo, $m->titulo, (float) $m->alvo, app(Metas::class)->realizadoDe($m)])),
+            default => throw new DomainException('Conjunto de dados desconhecido.'),
         };
     }
 

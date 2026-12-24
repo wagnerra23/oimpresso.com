@@ -87,5 +87,17 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-COMI-13 · Mensalidade paga dá comissão a quem tem regra para o cliente, no mês em que ele pagou
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-07 · Venda cancelada deixa de dar comissão
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

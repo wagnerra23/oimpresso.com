@@ -81,7 +81,7 @@ class EssentialsSettingsController extends Controller
 
         $business = Business::findOrFail($businessId);
         // Soma ao que já está gravado: outra tela pode ter guardado uma chave que esta não mostra.
-        $gravado = json_decode((string) $business->essentials_settings, true);
+        $gravado = json_decode((string) $business->getAttribute('essentials_settings'), true);
         $business->essentials_settings = json_encode($validated + array_diff_key(is_array($gravado) ? $gravado : [], array_flip(self::APOSENTADAS)));
         $business->save();
 

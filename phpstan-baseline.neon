@@ -4550,12 +4550,6 @@ parameters:
 			path: Modules/Essentials/Http/Controllers/PayrollController.php
 
 		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\PayrollController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/PayrollController.php
-
-		-
 			message: '#^Method Modules\\Essentials\\Http\\Controllers\\PayrollController\:\:update\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1

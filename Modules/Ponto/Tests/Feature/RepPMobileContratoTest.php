@@ -274,7 +274,7 @@ it('UC-REPP-09: o menu mostra "Bater ponto" (→ /ponto/mobile) a quem tem cadas
     expect($rotulosSem)->not->toContain('Bater ponto');
 });
 
-it('UC-REPP-20: sem internet, a batida guardada sobe com a hora do aparelho, uma vez só, e vai para o gestor conferir', function () {
+it('UC-REPP-24: sem internet, a batida guardada sobe com a hora do aparelho, uma vez só, e vai para o gestor conferir', function () {
     $u = rpmUsuario();
     $this->actingAs($u);
     $quando = now()->subHours(5)->startOfSecond();

@@ -499,3 +499,56 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - [x] O ajuste vale só para a empresa que gravou; gravar o padrão apaga o ajuste (UC-CFGIDX-05, Tier 0)
 - [x] Valor fora da faixa legal não grava nada (UC-CFGIDX-06)
 - [x] Sem `ponto.configuracoes.manage`, salvar dá 403 e nada grava (UC-CFGIDX-07)
+
+### US-PONTO-023 · A conta do dia certa: falta, noite, folga, tolerância, 12x36, banco de horas e mês fechado
+
+> owner: wagner · status: review · type: story · origin: levantamento de gestão de 2026-12-24
+
+**Regra legal:** CLT arts. 58 §1º, 59, 59-A, 66, 67, 71 e 73; Súmulas 146 e 366 do TST.
+**O que não muda sozinho:** dia já calculado, folha e mês fechado ficam como estão. `ponto:apurar-dias --comparar` mostra
+a diferença sem gravar. O cálculo automático (`apuracao.automatica`) nasce desligado por empresa.
+
+**Aceite** (`Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php`):
+
+- `UC-APUR-01` dia de trabalho sem batida é falta, com a carga do dia
+- `UC-APUR-02` não é falta antes da admissão, depois do desligamento, em folga nem no turno que ainda não acabou
+- `UC-APUR-03` turno que passa da meia-noite conta inteiro no dia em que começou
+- `UC-APUR-04` entrada pouco antes da meia-noite é do turno que começa 00:00
+- `UC-APUR-05` quem esqueceu a saída não leva as batidas do dia seguinte
+- `UC-APUR-06` dois intervalos no dia descontam os dois, e o noturno não conta o intervalo da noite
+- `UC-APUR-07` intervalo mínimo é de 1 h acima de 6 h e de 15 min entre 4 h e 6 h; dois curtos não somam um
+- `UC-APUR-08` sábado de meio período tem a carga do turno dele
+- `UC-APUR-09` trabalho no sábado de folga é extra, e no domingo de descanso é em dobro
+- `UC-APUR-10` até 5 min por marcação e 10 no dia não descontam nem viram extra
+- `UC-APUR-11` passou da tolerância, conta o tempo todo (Súmula 366)
+- `UC-APUR-12` escala flexível olha só a carga do dia, sem atraso
+- `UC-APUR-13` 12x36 alterna trabalho e folga a partir do primeiro dia, e o feriado já está compensado
+- `UC-APUR-14` atestado abona o que faltou, sem virar hora extra; consulta abona só o horário dela
+- `UC-APUR-15` marcação esquecida e aprovada completa o dia sem contar o mesmo minuto duas vezes
+- `UC-APUR-16` férias aprovadas não deixam o dia pendente de decisão, e aprovar depois refaz a conta
+- `UC-APUR-17` feriado cadastrado depois refaz a conta do dia, só na empresa dele
+- `UC-APUR-18` mês fechado não muda: nova batida fica gravada, a conta não, e aprovar pedido é recusado
+- `UC-APUR-19` refazer o dia depois de anular as batidas não guarda horário velho
+- `UC-APUR-20` desligada, a batida não calcula nada; ligada, calcula na hora e a madrugada marca a falta
+- `UC-APUR-21` comparar mostra o que mudaria e não grava
+- `UC-APUR-22` hora extra e débito entram no saldo uma vez só, e a correção lança a diferença
+- `UC-APUR-23` feriado trabalhado é pago em dobro, ou vira folga quando a empresa escolhe
+- `UC-APUR-24` dois toques seguidos no celular são uma marcação só; outro tipo ou outra hora entra
+- `UC-APUR-25` a presença lida pelos outros módulos conta o mesmo dia que a apuração
+- `UC-APUR-26` batida de outra empresa não entra na conta
+- `UC-APUR-27` o relógio que só traz a hora ganha o tipo certo no turno da noite e no quinto toque
+- `UC-APUR-28` a planilha da folha traz a hora noturna reduzida e o que o banco de horas já levou
+
+### US-PONTO-024 · Ponto batido sem internet sobe depois e vai para o gestor
+
+> owner: wagner · status: review · type: story · origin: levantamento de gestão de 2026-12-24
+
+Parâmetro `marcacao.aceita_offline`, desligado. A batida leva a hora do aparelho, `dispositivo_id` começando em `mobile:off:`,
+prazo de 72 horas, e entra na fila de conferência. Aceite: `UC-REPP-24`.
+
+### US-PONTO-025 · Regra de ponto por loja
+
+> owner: wagner · status: review · type: story · origin: levantamento de gestão de 2026-12-24
+
+Ajuste gravado em `ponto_configuracoes` com a chave seguida de `@` e o número da loja. A apuração usa a loja da pessoa
+(`users.location_id`); o que a loja não mudou segue a empresa. Aceite: `UC-APUR-29`.

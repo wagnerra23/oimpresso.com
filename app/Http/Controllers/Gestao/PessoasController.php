@@ -234,7 +234,7 @@ class PessoasController extends GestaoController
     {
         abort_unless($request->user()->can('user.update'), 403);
         $d = $request->validate(['titulo' => ['required', 'string', 'max:150'], 'perguntas' => ['required', 'array', 'between:1,20'], 'perguntas.*' => ['required', 'string', 'max:300'], 'encerra_em' => ['nullable', 'date', 'after_or_equal:today']]);
-        $this->vagas->abrirPesquisa($this->biz(), $d['titulo'], $d['perguntas'], $d['encerra_em'] ?? null, (int) $request->user()->id);
+        $this->vagas->abrirPesquisa($this->biz(), $d['titulo'], array_values($d['perguntas']), $d['encerra_em'] ?? null, (int) $request->user()->id);
 
         return back()->with('success', 'Pesquisa aberta.');
     }
@@ -244,7 +244,7 @@ class PessoasController extends GestaoController
         $d = $request->validate(['notas' => ['required', 'array', 'min:1'], 'notas.*' => ['required', 'integer', 'between:0,10']]);
 
         return $this->tentar(function () use ($request, $d, $id) {
-            $this->vagas->responder($request->user(), $id, $d['notas']);
+            $this->vagas->responder($request->user(), $id, array_values($d['notas']));
 
             return 'Resposta enviada, sem o seu nome.';
         });

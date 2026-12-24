@@ -166,3 +166,13 @@ Outros `[BACKLOG]` desta tela:
   "Editar" (`pode_editar` falso), e o `PUT /ponto/configuracoes` dele dá 403 sem gravar nada.
 - **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-07`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+---
+
+## UC-APUR-29 · A loja com acordo próprio usa a regra dela, e o que ela não mudou segue a empresa · `must`
+
+- **Aceite:** Dado uma loja com tolerância diferente · Quando o dia é calculado · Então quem trabalha
+  nela usa a regra da loja e quem trabalha em outra usa a da empresa. Mudar a regra da empresa depois
+  muda só o que a loja não ajustou. Limites da CLT valem para as duas.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-29`.
+- **Status: 🧪**

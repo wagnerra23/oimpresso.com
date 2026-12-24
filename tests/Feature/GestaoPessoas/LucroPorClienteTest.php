@@ -96,3 +96,17 @@ it('UC-LCLI-08: a planilha traz os mesmos números da tela', function () {
     $csv = $this->get('/gestao/lucro-por-cliente/csv?de=2026-11-01&ate=2026-11-30')->assertOk()->getContent();
     expect($csv)->toContain('Cliente A;1234,50;0,00;0,00;0;0,00;0,00;1234,50');
 });
+
+it('UC-LCLI-09: as horas anotadas no atendimento também entram no custo do cliente', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('whatsapp_apontamentos')) {
+        $this->markTestSkipped('O atendimento ainda não anota horas nesta versão.');
+    }
+    $p = G::pessoa($this->biz, 'Caio', null, 2200);
+    DB::table('whatsapp_apontamentos')->insert([
+        ['business_id' => $this->biz, 'atendimento_id' => 1, 'contact_id' => $this->a, 'user_id' => $p->id, 'dia' => '2026-11-10', 'minutos' => 60],
+        ['business_id' => $this->biz, 'atendimento_id' => 1, 'contact_id' => $this->a, 'user_id' => $p->id, 'dia' => '2026-10-10', 'minutos' => 60],
+        ['business_id' => 99, 'atendimento_id' => 1, 'contact_id' => $this->a, 'user_id' => $p->id, 'dia' => '2026-11-10', 'minutos' => 60],
+    ]);
+    DB::table('gestao_horas')->insert(['business_id' => $this->biz, 'contact_id' => $this->a, 'user_id' => $p->id, 'data' => '2026-11-11', 'minutos' => 30, 'created_at' => now()]);
+    expect(lucroDe($this, $this->a)['minutos'])->toBe(90);
+});

@@ -63,5 +63,11 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-LCLI-09 · As horas anotadas no atendimento também entram no custo do cliente
+- **Teste:** `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

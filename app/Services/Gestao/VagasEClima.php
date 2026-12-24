@@ -75,7 +75,7 @@ final class VagasEClima
     /** @param list<string> $perguntas */
     public function abrirPesquisa(int $biz, string $titulo, array $perguntas, ?string $encerraEm, int $quem): int
     {
-        return DB::table('gestao_pesquisas')->insertGetId(['business_id' => $biz, 'titulo' => $titulo, 'perguntas' => json_encode(array_values($perguntas), JSON_UNESCAPED_UNICODE), 'encerra_em' => $encerraEm, 'criado_por' => $quem, 'created_at' => now(), 'updated_at' => now()]);
+        return DB::table('gestao_pesquisas')->insertGetId(['business_id' => $biz, 'titulo' => $titulo, 'perguntas' => json_encode($perguntas, JSON_UNESCAPED_UNICODE), 'encerra_em' => $encerraEm, 'criado_por' => $quem, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** @param list<int> $notas uma nota de 0 a 10 por pergunta */
@@ -86,7 +86,7 @@ final class VagasEClima
         if ($p->encerra_em && $p->encerra_em < CarbonImmutable::now()->toDateString()) {
             throw new DomainException('Esta pesquisa já terminou.');
         }
-        $notas = array_values(array_map('intval', $notas));
+        $notas = array_map('intval', $notas);
         if (count($notas) !== count(json_decode($p->perguntas, true)) || min($notas) < 0 || max($notas) > 10) {
             throw new DomainException('Dê uma nota de 0 a 10 para cada pergunta.');
         }

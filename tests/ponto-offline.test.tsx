@@ -1,4 +1,4 @@
-// Ponto sem internet: a batida fica no aparelho, sobe sozinha quando a conexão volta e não some se o servidor falhar. UC-REPP-20.
+// Ponto sem internet: a batida fica no aparelho, sobe sozinha quando a conexão volta e não some se o servidor falhar. UC-REPP-24.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

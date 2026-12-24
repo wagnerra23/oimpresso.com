@@ -37,6 +37,7 @@ mesma imutabilidade do relógio do balcão (Portaria MTP 671/2021 reconhece o RE
 - Meu espelho: totais e dia a dia do mês corrente, com os builders do Espelho/Show.
 - Justificar: envia intercorrência que nasce `PENDENTE` na fila de Aprovações.
 - Aba "REP-P (celular)" no header de módulo, 10ª, igual ao protótipo (`ponto-page.jsx` ABAS).
+- Na empresa que aceita, guarda no aparelho a batida feita sem internet e envia quando a conexão volta; o gestor confere — `UC-REPP-24`, US-PONTO-024.
 - PT-BR em todo label/placeholder/mensagem.
 
 ## Non-Goals — Features (NÃO faz)

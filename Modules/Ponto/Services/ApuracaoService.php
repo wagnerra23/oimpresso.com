@@ -190,13 +190,14 @@ class ApuracaoService
     public function carregarHorariosPrevistos(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
         $escala = $c->escalaAtual;
-        if (!$escala || ($c->admissao && $data->toDateString() < $c->admissao->toDateString())
+        if (!$escala || $data->toDateString() < $c->admissao->toDateString()
             || ($c->desligamento && $data->toDateString() > $c->desligamento->toDateString())) {
             return;
         }
 
         $turnos = $escala->turnos()->orderBy('id')->get();
-        $tipo   = $escala->tipo;
+        $tipo   = $escala->getAttribute('tipo');
+        $carga  = (int) $escala->getAttribute('carga_diaria_minutos');
         $turno  = $turnos->firstWhere('dia_semana', $data->dayOfWeek);
         $folga  = null;
 
@@ -232,9 +233,9 @@ class ApuracaoService
         }
         $duracao = (int) $ini->diffInMinutes($fim);
         $carga = match (true) {
-            $tipo === Escala::TIPO_FLEXIVEL => (int) $escala->carga_diaria_minutos,
+            $tipo === Escala::TIPO_FLEXIVEL => $carga,
             $almoco !== null                => $duracao - (int) $almoco[0]->diffInMinutes($almoco[1]),
-            default                         => min($duracao, (int) $escala->carga_diaria_minutos ?: $duracao),
+            default                         => min($duracao, $carga ?: $duracao),
         };
 
         $a->prevista_entrada       = $turno->hora_entrada;

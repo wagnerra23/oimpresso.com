@@ -135,5 +135,35 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PROV-01 · A pessoa nova entra com cargo, setor, contato e data de entrada, e aparece completa na equipe
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-02 · Com a ficha ligada, quem não vê a folha não vê nem muda o salário no cadastro
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-05 · O gestor aprova ou recusa a licença com motivo, e a pessoa recebe a resposta
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-06 · Férias perto de vencer avisam antes do prazo, e não depois de tiradas
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-11 · Com mais de cem pessoas no mês, as telas não fazem uma consulta por pessoa
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

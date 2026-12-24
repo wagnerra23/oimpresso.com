@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 295 arquivos em 18 papéis.
+**Total mapeado:** 300 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -51,11 +51,12 @@ module: Ponto
 
 - [CheckPontoAccess.php](../../../Modules/Ponto/Http/Middleware/CheckPontoAccess.php)
 
-## Services — 29
+## Services — 31
 
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
 - [AfdParserService.php](../../../Modules/Ponto/Services/AfdParserService.php)
+- [ApuracaoAutomatica.php](../../../Modules/Ponto/Services/ApuracaoAutomatica.php)
 - [ApuracaoService.php](../../../Modules/Ponto/Services/ApuracaoService.php)
 - [BancoHorasService.php](../../../Modules/Ponto/Services/BancoHorasService.php)
 - [ConformidadeService.php](../../../Modules/Ponto/Services/ConformidadeService.php)
@@ -69,6 +70,7 @@ module: Ponto
 - [FilaGestorRepPService.php](../../../Modules/Ponto/Services/FilaGestorRepPService.php)
 - [IntercorrenciaAIClassifier.php](../../../Modules/Ponto/Services/IntercorrenciaAIClassifier.php)
 - [IntercorrenciaService.php](../../../Modules/Ponto/Services/IntercorrenciaService.php)
+- [JornadaDoDia.php](../../../Modules/Ponto/Services/JornadaDoDia.php)
 - [JustificativasDoApp.php](../../../Modules/Ponto/Services/JustificativasDoApp.php)
 - [MarcacaoService.php](../../../Modules/Ponto/Services/MarcacaoService.php)
 - [MobileMarcacaoService.php](../../../Modules/Ponto/Services/MobileMarcacaoService.php)
@@ -106,10 +108,11 @@ module: Ponto
 - [ProcessarImportacaoAfdJob.php](../../../Modules/Ponto/Jobs/ProcessarImportacaoAfdJob.php)
 - [ReapurarDiaJob.php](../../../Modules/Ponto/Jobs/ReapurarDiaJob.php)
 
-## Console / Commands — 9
+## Console / Commands — 10
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
 - [AnuladasImpactoCommand.php](../../../Modules/Ponto/Console/Commands/AnuladasImpactoCommand.php)
+- [ApurarDiasCommand.php](../../../Modules/Ponto/Console/Commands/ApurarDiasCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
 - [DemoRevisorCommand.php](../../../Modules/Ponto/Console/Commands/DemoRevisorCommand.php)
 - [DemoSmokeCommand.php](../../../Modules/Ponto/Console/Commands/DemoSmokeCommand.php)
@@ -122,7 +125,7 @@ module: Ponto
 
 - [PontoServiceProvider.php](../../../Modules/Ponto/Providers/PontoServiceProvider.php)
 
-## Migrations (schema) — 16
+## Migrations (schema) — 17
 
 - [2026_04_18_000001_create_ponto_colaborador_config_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000001_create_ponto_colaborador_config_table.php)
 - [2026_04_18_000002_create_ponto_reps_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000002_create_ponto_reps_table.php)
@@ -140,6 +143,7 @@ module: Ponto
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
 - [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
+- [2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php](../../../Modules/Ponto/Database/Migrations/2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php)
 
 ## Seeders — 2
 
@@ -259,9 +263,9 @@ module: Ponto
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
 - [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
-## Testes (Pest) — 81
+## Testes (Pest) — 82
 
-- 79 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
+- 80 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
 - 2 em [Modules/Ponto/Tests/Unit/](../../../Modules/Ponto/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

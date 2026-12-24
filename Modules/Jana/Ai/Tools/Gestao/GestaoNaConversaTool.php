@@ -75,8 +75,8 @@ class GestaoNaConversaTool implements Tool, DeclaraPermissao
 
         $dados = match ($assunto) {
             'lucro' => $funcoes['lucro_cliente'] && $u->can('profit_loss_report.view') ? $this->lucro($de, $dia) : null,
-            'o_que_mudou' => $funcoes['painel'] && $u->can('profit_loss_report.view') ? ['mudou' => $painel->oQueMudou($this->businessId, $dia, self::lojas($u))] : null,
-            'vendas' => $funcoes['painel'] && $u->can('dashboard.data') ? $painel->vendas($this->businessId, $dia, self::lojas($u)) : null,
+            'o_que_mudou' => $funcoes['painel'] && $u->can('profit_loss_report.view') ? ['mudou' => $painel->oQueMudou($this->businessId, $dia, PainelDoDono::lojasDe($u))] : null,
+            'vendas' => $funcoes['painel'] && $u->can('dashboard.data') ? $painel->vendas($this->businessId, $dia, PainelDoDono::lojasDe($u)) : null,
             'metas' => $funcoes['metas'] ? ['metas' => array_map(fn ($m) => array_intersect_key($m, array_flip(['titulo', 'de', 'alvo', 'realizado', 'falta', 'pct', 'no_ritmo', 'previsao'])), app(Metas::class)->doMes($u, $de))] : null,
             'ponto_esquecido' => $funcoes['painel'] ? ['dias' => $painel->equipeHoje($u, $agora)['marcacao_faltando']] : null,
             default => null,
@@ -97,14 +97,6 @@ class GestaoNaConversaTool implements Tool, DeclaraPermissao
             'no_prejuizo' => array_map($linha, array_slice(array_values(array_filter($r['clientes'], fn ($c) => $c['prejuizo'])), 0, 5)),
             'lembrete' => 'É o lucro das vendas e mensalidades menos o custo do vendido, as horas e os custos diretos. Despesas gerais não entram.',
         ];
-    }
-
-    /** @return list<int>|null */
-    private static function lojas(User $u): ?array
-    {
-        $l = $u->permitted_locations($u->business_id);
-
-        return $l === 'all' ? null : (array_map('intval', (array) $l) ?: [0]);
     }
 
     /** @return array<string, mixed> */

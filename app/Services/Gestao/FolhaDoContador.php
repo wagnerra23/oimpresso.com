@@ -97,15 +97,13 @@ final class FolhaDoContador
         $sem = [];
         foreach ($resumo['pessoas'] as $p) {
             foreach (self::CAMPOS as $campo => [$rotulo, $unidade]) {
-                if (empty($p[$campo])) {
-                    continue;
-                }
-                if (empty($codigos[$campo])) {
-                    $sem[$rotulo] = $rotulo;
+                $codigo = $codigos[$campo] ?? null;
+                if (empty($p[$campo]) || $codigo === null) {
+                    $sem = empty($p[$campo]) ? $sem : [$rotulo => $rotulo] + $sem;
 
                     continue;
                 }
-                $linhas[] = [$p['matricula'], $p['nome'], $codigos[$campo], $unidade === 'min' ? self::hm((int) $p[$campo]) : null, $unidade === 'dias' ? (int) $p[$campo] : null, $unidade === 'valor' ? (float) $p[$campo] : null];
+                $linhas[] = [$p['matricula'], $p['nome'], $codigo, $unidade === 'min' ? self::hm((int) $p[$campo]) : null, $unidade === 'dias' ? (int) $p[$campo] : null, $unidade === 'valor' ? (float) $p[$campo] : null];
             }
         }
 

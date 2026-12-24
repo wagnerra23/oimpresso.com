@@ -81,6 +81,7 @@ final class PainelDoDono
             'mudou' => $this->oQueMudou($biz, $hoje, $lojas),
             'producao' => $this->producao($biz, $hoje, $lojas),
             'equipe' => $this->equipeHoje($u, $hoje),
+            default => null,
         }])->all();
     }
 
@@ -343,11 +344,20 @@ final class PainelDoDono
     /** Lojas do cartão: a escolhida, se a pessoa pode vê-la; senão as dela. `null` = todas. @return list<int>|null */
     private function lojas(User $u, ?int $loja): ?array
     {
-        $dela = $u->permitted_locations($u->business_id);
+        $dela = self::lojasDe($u);
         if ($loja) {
-            return $dela === 'all' || in_array($loja, (array) $dela) ? [$loja] : [0];
+            return $dela === null || in_array($loja, $dela, true) ? [$loja] : [0];
         }
 
-        return $dela === 'all' ? null : (array_map('intval', (array) $dela) ?: [0]);
+        return $dela;
+    }
+
+    /** Lojas que a pessoa pode ver; `null` = todas, `[0]` = nenhuma. @return list<int>|null */
+    public static function lojasDe(User $u): ?array
+    {
+        // O docblock do User diz string; vem lista quando não é 'all'.
+        $l = collect(\Illuminate\Support\Arr::wrap($u->permitted_locations($u->business_id)));
+
+        return $l->contains('all') ? null : ($l->map(fn ($i) => (int) $i)->values()->all() ?: [0]);
     }
 }

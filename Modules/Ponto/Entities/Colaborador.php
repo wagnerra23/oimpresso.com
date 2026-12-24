@@ -24,6 +24,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Complementa append-only de `ponto_marcacoes`. NUNCA logar `cpf`/`pis` brutos: trait
  * só registra `logOnly()` com lista explícita, e CPF/PIS são informações sensíveis que
  * precisam ficar disponíveis pro RH mas o histórico de MUDANÇA basta sem expor diff.
+ *
+ * @property \Illuminate\Support\Carbon|null $escala_inicio
  */
 class Colaborador extends Model
 {

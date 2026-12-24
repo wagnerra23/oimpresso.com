@@ -417,7 +417,7 @@ class PayrollController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  Request  $request
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -601,8 +601,8 @@ class PayrollController extends Controller
         $month_name = $transaction_date->format('F');
         $year = $transaction_date->format('Y');
         // Folha sem verba ou sem desconto: a tela lê estas listas direto e abria com erro 500.
-        $allowances = (array) json_decode((string) $payroll->essentials_allowances, true) + ['allowance_names' => [], 'allowance_amounts' => []];
-        $deductions = (array) json_decode((string) $payroll->essentials_deductions, true) + ['deduction_names' => [], 'deduction_amounts' => []];
+        $allowances = (array) json_decode((string) $payroll->getAttribute('essentials_allowances'), true) + ['allowance_names' => [], 'allowance_amounts' => []];
+        $deductions = (array) json_decode((string) $payroll->getAttribute('essentials_deductions'), true) + ['deduction_names' => [], 'deduction_amounts' => []];
         $bank_details = json_decode((string) $payroll->transaction_for->bank_details, true);
         $payment_types = $this->moduleUtil->payment_types();
         $final_total_in_words = $this->commonUtil->numToIndianFormat($payroll->final_total);
@@ -1350,6 +1350,6 @@ class PayrollController extends Controller
 
         $users = $query->select('id', 'status', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
 
-        return $users->mapWithKeys(fn ($u) => [$u->id => $u->full_name.($u->status === 'active' ? '' : ' (desativado)')])->toArray();
+        return $users->mapWithKeys(fn ($u) => [$u->id => $u->getAttribute('full_name').($u->status === 'active' ? '' : ' (desativado)')])->toArray();
     }
 }

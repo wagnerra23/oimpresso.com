@@ -75,5 +75,23 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PDON-11 · Na conversa, a Jana responde com os mesmos números das telas e só o que a pessoa pode ver
+- **Teste:** `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-12 · A Jana mostra quem esqueceu de bater o ponto, com a justificativa pronta para a pessoa mandar
+- **Teste:** `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-09 · Vendas, lucro e a receber do painel são os mesmos do Lucro e prejuízo e das telas
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

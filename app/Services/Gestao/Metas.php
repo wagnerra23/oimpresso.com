@@ -203,7 +203,7 @@ final class Metas
 
         return match ($m['escopo']) {
             'pessoa' => $m['escopo_id'] === (int) $user->id || $this->equipe->comanda($user, $m['escopo_id']),
-            'setor' => $m['escopo_id'] === (int) $user->essentials_department_id || in_array($m['escopo_id'], $this->equipe->setoresDe((int) $user->business_id, (int) $user->id), true),
+            'setor' => $m['escopo_id'] === (int) $user->getAttribute('essentials_department_id') || in_array($m['escopo_id'], $this->equipe->setoresDe((int) $user->business_id, (int) $user->id), true),
             default => $user->can('sales_representative.view'),
         };
     }

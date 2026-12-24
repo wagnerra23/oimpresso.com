@@ -480,17 +480,17 @@ it('UC-APUR-29: a loja com acordo próprio usa a regra dela; o que ela não mudo
     $outra = apurPessoa(APUR_COMERCIAL);
     DB::table('users')->where('id', $c->user_id)->update(['location_id' => $loja]);
     foreach ([$c, $outra] as $p) {
-        apurBate($p, '2026-11-03', ['08:15' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA']);
+        apurBate($p, '2026-11-03', ['08:04' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA']);
     }
     $regras = app(ParametrosDaEmpresa::class);
-    $regras->naLoja($loja, fn () => $regras->salvar($biz, ['clt.tolerancia_minutos_por_marcacao' => 20, 'clt.tolerancia_maxima_diaria_minutos' => 20], (int) $c->user_id));
+    $regras->naLoja($loja, fn () => $regras->salvar($biz, ['clt.tolerancia_minutos_por_marcacao' => 0, 'clt.tolerancia_maxima_diaria_minutos' => 0], (int) $c->user_id));
 
-    expect(apurDia($c, '2026-11-03')->atraso_minutos)->toBe(0)
-        ->and(apurDia($outra, '2026-11-03')->atraso_minutos)->toBe(15)
-        ->and($regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao'))->not->toBe(20)
+    expect(apurDia($c, '2026-11-03')->atraso_minutos)->toBe(4)
+        ->and(apurDia($outra, '2026-11-03')->atraso_minutos)->toBe(0)
+        ->and((int) $regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao'))->toBe(5)
         ->and($regras->ajustadas($biz))->not->toContain('clt.tolerancia_minutos_por_marcacao');
     // Mudou a da empresa: a loja continua com a dela, e o que ela não mudou acompanha.
     $regras->salvar($biz, ['clt.interjornada_minima_horas' => 12], (int) $c->user_id);
     expect((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.interjornada_minima_horas')))->toBe(12)
-        ->and((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao')))->toBe(20);
+        ->and((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao')))->toBe(0);
 });

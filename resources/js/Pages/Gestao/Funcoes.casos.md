@@ -21,5 +21,17 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PROV-12 · A planilha ou o BI lê só o que o acesso permite, e para quando é cortado, vence ou a função é desligada
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PROV-14 · O limite do primeiro aprovador é salvo por quem configura a empresa
+- **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

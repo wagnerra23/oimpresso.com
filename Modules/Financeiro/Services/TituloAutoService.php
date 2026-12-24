@@ -268,7 +268,7 @@ class TituloAutoService
      */
     private function folhaViraConta(Transaction $tx): bool
     {
-        return $tx->type === 'payroll' && $tx->status === 'final'
+        return $tx->getAttribute('type') === 'payroll' && $tx->status === 'final'
             && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada((int) $tx->business_id, 'folha');
     }
 

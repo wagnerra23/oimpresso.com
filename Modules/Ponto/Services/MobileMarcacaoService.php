@@ -132,9 +132,8 @@ class MobileMarcacaoService
         // SHA-256 da selfie — derivado de dado sensivel, e PERSISTIDO na
         // marcacao via dispositivo_id. Saiu com a captura.
         $dispositivoId = sprintf(
-            '%s%s',
-            $offline ? self::MARCA_OFFLINE : 'mobile:',
-            substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
+            'mobile:%s',
+            ($offline ? 'off:' : '') . substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
         );
 
         // Dois toques seguidos são a mesma batida: devolve a que já entrou. A trava no cadastro faz o
@@ -146,12 +145,12 @@ class MobileMarcacaoService
                     ? $this->jaSubiu($businessId, $funcionarioId, (string) $payload['tipo'], $tsDevice)
                     : $this->repetida($businessId, $funcionarioId, (string) $payload['tipo']))
                 // Delega ao Service canonico — mantem append-only + hash + NSR + multi-tenant
-                ?? $this->marcacaoService->registrar([
+                ?? $this->marcacaoService->registrar(($offline ? ['momento' => $tsDevice->copy()->setTimezone(config('app.timezone'))] : []) + [
                     'business_id'           => $businessId,
                     'colaborador_config_id' => $funcionarioId,
                     'rep_id'                => null, // REP-P mobile sem hardware fisico
-                    // Hora do servidor; na batida sem internet, a do aparelho, e o gestor confere.
-                    'momento'               => $offline ? $tsDevice->copy()->setTimezone(config('app.timezone')) : now(),
+                    // Hora do servidor. Só a batida sem internet, que a empresa aceitou, leva a do aparelho (acima), e o gestor confere.
+                    'momento'               => now(),
                     'origem'                => Marcacao::ORIGEM_REP_P,
                     'tipo'                  => (string) $payload['tipo'],
                     'dispositivo_id'        => $dispositivoId,

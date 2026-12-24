@@ -28,11 +28,15 @@ Quem configura a empresa liga e desliga cada função da gestão. Todas nascem d
 
 - Mostra cada função com o que muda ao ligar
 - Liga e desliga uma por vez; função desligada responde 404
+- Cria acesso só de leitura para planilha e BI, com validade, e corta na hora
+- Guarda até quanto o primeiro aprovador resolve
 - PT-BR em todo rótulo e mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não liga nada sozinha, nem em outra empresa
+- ❌ Não mostra a chave de um acesso duas vezes
+- ❌ Não deixa sair salário, ponto nem ficha de pessoa
 
 ## Automation Anti-hooks
 
