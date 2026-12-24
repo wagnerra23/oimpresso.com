@@ -228,9 +228,11 @@ class KnowledgeBaseController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        KnowledgeBase::where('business_id', $businessId)
-            ->where('id', $id)
-            ->delete();
+        // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas.
+        $material = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        abort_unless((int) $material->created_by === (int) auth()->user()->id
+            || $this->moduleUtil->is_admin(auth()->user(), $businessId), 403, 'Unauthorized action.');
+        $material->delete();
 
         return redirect()
             ->route('knowledge-base.index')

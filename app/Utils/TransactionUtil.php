@@ -562,7 +562,8 @@ class TransactionUtil extends Util
             $combo_delete_lines = TransactionSellLine::whereIn('parent_sell_line_id', $deleted_lines)->where('children_type', 'combo')->select('id')->get()->toArray();
             $deleted_lines = array_merge($deleted_lines, $combo_delete_lines);
 
-            $adjust_qty = $status_before == 'draft' ? false : true;
+            // UC-VEXC-05: só venda que já tinha baixado estoque devolve; pedido de venda nunca baixou.
+            $adjust_qty = $status_before == 'draft' || $transaction->getRawOriginal('type') === 'sales_order' ? false : true;
 
             $this->deleteSellLines($deleted_lines, $location_id, $adjust_qty);
         }
@@ -714,7 +715,10 @@ class TransactionUtil extends Util
         $old_qty = $sell_line->quantity;
         $edit_ids[] = $product['transaction_sell_lines_id'];
         //Adjust quanity
-        if ($status_before != 'draft') {
+        // UC-VEXC-05: o pedido de venda não baixou estoque ao nascer; mudar a quantidade dele não mexe no saldo.
+        $baixou_estoque = $status_before != 'draft'
+            && DB::table('transactions')->where('id', $sell_line->transaction_id)->value('type') !== 'sales_order';
+        if ($baixou_estoque) {
             $new_qty = $this->num_uf($product['quantity']) * $multiplier;
             $difference = $sell_line->quantity - $new_qty;
             $this->adjustQuantity($location_id, $product['product_id'], $product['variation_id'], $difference);
@@ -778,7 +782,7 @@ class TransactionUtil extends Util
                 $edit_ids[] = $combo_line['transaction_sell_lines_id'];
             }
 
-            $adjust_stock = ($status_before != 'draft');
+            $adjust_stock = $baixou_estoque;
             $this->updateEditedSellLineCombo($product['combo'], $location_id, $adjust_stock);
         }
 
@@ -5090,6 +5094,12 @@ class TransactionUtil extends Util
                     ->first();
 
         if (! empty($transaction)) {
+            // UC-VEXC-01..04: cancelada, com nota, com baixa no Financeiro ou com cobrança aberta não se exclui.
+            $recusa = $pelo_acerto ? null : app(\App\Services\Sells\ExclusaoDaVenda::class)->recusa($transaction);
+            if ($recusa !== null) {
+                return ['success' => false, 'msg' => $recusa];
+            }
+
             $log_properities = [
                 'id' => $transaction->id,
                 'invoice_no' => $transaction->invoice_no,
@@ -5107,6 +5117,13 @@ class TransactionUtil extends Util
                     $this->updateSalesOrderStatus($sales_order_ids);
                 }
 
+                // UC-EST-25: o rascunho que já concluiu a produção baixou o saldo pela reserva; devolve.
+                app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
+
+                $transaction->delete();
+            } elseif ($transaction->getRawOriginal('type') === 'sales_order') {
+                // UC-VEXC-05: o pedido de venda nunca baixou estoque nem lote; excluir não devolve nada.
+                $this->deleteSellLines($transaction->sell_lines->pluck('id')->toArray(), $transaction->location_id, false);
                 $transaction->delete();
             } else {
                 $business = Business::findOrFail($business_id);

@@ -366,6 +366,8 @@ class ExpenseController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao('expense.add');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
@@ -440,6 +442,8 @@ class ExpenseController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao('expense.edit');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;

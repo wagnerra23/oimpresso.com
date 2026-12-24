@@ -570,6 +570,15 @@ class SellPosController extends Controller
                 $input['rp_redeemed'] = $resgate['pontos'];
                 $input['rp_redeemed_amount'] = $resgate['valor'];
 
+                // UC-VALC-01..04 — total, teto de desconto e preço conferidos no servidor. A venda feita sem internet
+                // já aconteceu no balcão: entra como foi.
+                $recusa = $offlineUuid ? null : app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $input);
+                if ($recusa !== null) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale ? back()->withErrors(['venda' => $recusa])->with('status', $output) : $output;
+                }
+
                 DB::beginTransaction();
 
                 // R9 (2026-05-28) — diagnóstico drift +2h47 Larissa session log
@@ -1528,6 +1537,12 @@ class SellPosController extends Controller
         }
 
         $trava = app(\App\Services\Sells\TravaDaVenda::class);
+        // UC-SEDIT-21: venda cancelada não volta a valer pela edição (o estoque dela já voltou).
+        if ((string) $venda->getRawOriginal('status') === 'cancelled') {
+            $output = ['success' => 0, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA];
+
+            return $venda->is_direct_sale == 1 ? back()->with('status', $output) : $output;
+        }
         $estado = $trava->estado($venda);
         if (! $estado['itens_valores']) {
             return null;
@@ -1657,6 +1672,19 @@ class SellPosController extends Controller
                     if ($mudou !== null) {
                         return $is_direct_sale ? back()->with('status', $mudou) : $mudou;
                     }
+                }
+
+                // UC-VALC-01..04 — mesma conferência da criação.
+                $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(
+                    auth()->user(), (int) $request->session()->get('user.business_id'),
+                    // Total calculado no servidor (acima) não se confere contra a tela.
+                    $request->boolean('calcular_total_no_servidor') ? \Illuminate\Support\Arr::except($input, 'final_total') : $input,
+                    $transaction_before,
+                );
+                if ($recusa !== null) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
 
                 //Check Customer credit limit
@@ -1901,8 +1929,15 @@ class SellPosController extends Controller
                 if ($transaction->type == 'sell') {
 
                     //Update payment status
-                    $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-                    $transaction->payment_status = $payment_status;
+                    // UC-FUNI-30: orçamento e rascunho sem pagamento não têm situação de pagamento, como na criação.
+                    // Marcar 'due' aqui criava conta a receber de quem ainda não aprovou.
+                    if ($transaction->status === 'draft' && ! $transaction->payment_lines()->exists()) {
+                        $transaction->payment_status = null;
+                        $transaction->save();
+                    } else {
+                        $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+                        $transaction->payment_status = $payment_status;
+                    }
 
                     //Update product stock
                     $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
@@ -3823,6 +3858,10 @@ class SellPosController extends Controller
 
     public function change_service_staff($id, Request $request)
     {
+        if (! auth()->user()->canAny(['sell.update', 'direct_sell.update', 'sell.create', 'direct_sell.access'])) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
@@ -3839,7 +3878,8 @@ class SellPosController extends Controller
                 if ($request->sell_details) {
                     foreach ($request->sell_details as $sell) {
 
-                        TransactionSellLine::where('id', $sell['id'])->update([
+                        // Tier 0: só linha desta venda, que já foi conferida pela empresa.
+                        TransactionSellLine::where('id', $sell['id'])->where('transaction_id', $transaction->id)->update([
                             'res_service_staff_id' => $sell['res_service_staff_id'],
                         ]);
                     }

@@ -66,6 +66,13 @@ final class CancelamentoDaVenda
             $pendencias[] = "A venda tem R$ {$valor} recebidos ({$r->n} pagamento(s)). Devolva ou remova os pagamentos na própria venda e cancele de novo.";
         }
 
+        // UC-VCAN-19: a baixa feita na tela do Financeiro também é dinheiro recebido.
+        $noFinanceiro = app(RecebidoPeloFinanceiro::class)->valor($businessId, $transactionId);
+        if ($noFinanceiro > 0) {
+            $valor = number_format($noFinanceiro, 2, ',', '.');
+            $pendencias[] = "O Financeiro já recebeu R$ {$valor} por esta venda. Estorne o recebimento no Financeiro e cancele de novo.";
+        }
+
         foreach (app()->tagged(CancelamentoFiscalDaVenda::TAG) as $fonte) {
             if ($fonte instanceof CancelamentoFiscalDaVenda) {
                 array_push($pendencias, ...$fonte->impedimentos($businessId, $transactionId));

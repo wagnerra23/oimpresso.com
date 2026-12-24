@@ -403,6 +403,8 @@ class ContactController extends ApiController
      */
     public function store(StoreContactApiRequest $request)
     {
+        $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'create'));
+
         try {
             // Validação ocorre via FormRequest (authorize + rules + Passport guard).
             $input = $request->only(['type', 'supplier_business_name',
@@ -635,6 +637,8 @@ class ContactController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'update'));
+
         try {
             $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position']);
 
@@ -726,6 +730,8 @@ class ContactController extends ApiController
      */
     public function contactPay(Request $request)
     {
+        $this->exigirPermissao('sell.payments', 'purchase.payments');
+
         try {
             DB::beginTransaction();
             $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
@@ -741,5 +747,19 @@ class ContactController extends ApiController
 
             return $this->otherExceptions($e);
         }
+    }
+
+    /** @return list<string> as permissões que a tela de contatos pede para o mesmo tipo */
+    private function permissoesDoContato(string $tipo, string $acao): array
+    {
+        $cliente = ["customer.{$acao}", 'customer.view_own'];
+        $fornecedor = ["supplier.{$acao}", 'supplier.view_own'];
+
+        return match ($tipo) {
+            'lead' => ['crm.access_all_leads', 'crm.access_own_leads'],
+            'supplier' => $fornecedor,
+            'customer' => $cliente,
+            default => [...$cliente, ...$fornecedor],
+        };
     }
 }

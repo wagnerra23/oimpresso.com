@@ -1,0 +1,479 @@
+<?php
+
+// Cobre UC-VEXC-01 a UC-VEXC-05, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 (resources/js/Pages/Sells),
+// UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
+
+declare(strict_types=1);
+
+use App\Business;
+use App\Services\Sells\AlcadaDaVenda;
+use App\Services\Sells\CancelamentoDaVenda;
+use App\Services\Sells\ExclusaoDaVenda;
+use App\Services\Sells\ImportSalesService;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Services\Sells\TravaDaVenda;
+use App\Transaction;
+use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Financeiro\Services\TituloAutoService;
+use Spatie\Permission\Models\Permission;
+use Tests\Support\EstoqueFixture;
+use Tests\Support\EstoqueProduto;
+use Tests\Support\TokenPassport;
+
+/**
+ * Os casos de uso da revisão de QA de VENDAS (24/12/2026), um teste por regra.
+ *
+ * Empresa 98, vizinha 99 (ADR 0358). Tudo passa pela porta real: rota da tela, API ou serviço que a tela chama.
+ */
+uses(DatabaseTransactions::class);
+
+function qavSessao($t, User $user): void
+{
+    $t->actingAs($user);
+    $business = Business::findOrFail($t->biz);
+    $business->date_format = 'd/m/Y';
+    $business->time_format = 24;
+    session([
+        'user.business_id' => $t->biz, 'user.id' => $user->id, 'business' => $business,
+        'currency' => ['id' => (int) $business->currency_id, 'code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
+    ]);
+}
+
+function qavContato(int $biz, int $userId, string $nome): int
+{
+    return (int) DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => $nome, 'mobile' => '48900000000', 'contact_id' => 'QAV-'.uniqid(),
+        'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** Produto com saldo e lastro de compra (sem lastro a venda é recusada por falta de estoque). */
+function qavProduto($t, float $saldo, float $vendidas = 0): array
+{
+    $p = EstoqueFixture::singleProduct($t->biz);
+    EstoqueFixture::setStock($p, 0, $t->loc, $saldo);
+    $compra = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $t->biz, 'type' => 'purchase', 'status' => 'received', 'location_id' => $t->loc, 'payment_status' => 'paid',
+        'transaction_date' => now()->subDays(3), 'total_before_tax' => 0, 'final_total' => 0, 'created_by' => $t->user->id,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $lote = (int) DB::table('purchase_lines')->insertGetId([
+        'transaction_id' => $compra, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => $saldo + $vendidas, 'quantity_sold' => $vendidas, 'quantity_adjusted' => 0, 'quantity_returned' => 0,
+        'purchase_price' => 10, 'purchase_price_inc_tax' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return ['p' => $p, 'lote' => $lote];
+}
+
+/** Venda (orçamento, pedido) de uma linha, sem pagamento, casada com o lote quando é final. */
+function qavVenda($t, float $qtd, float $preco, string $status = 'final', string $tipo = 'sell', float $saldo = 7): array
+{
+    $prod = qavProduto($t, $saldo, $status === 'final' ? $qtd : 0);
+    $total = $qtd * $preco;
+    $id = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $t->biz, 'location_id' => $t->loc, 'contact_id' => $t->contato, 'type' => $tipo, 'status' => $status,
+        'is_direct_sale' => 1, 'payment_status' => $status === 'final' ? 'due' : null, 'invoice_no' => 'QAV-'.substr(uniqid(), -8),
+        'transaction_date' => now()->startOfMinute(), 'discount_type' => 'fixed', 'discount_amount' => 0, 'shipping_charges' => 0,
+        'total_before_tax' => $total, 'final_total' => $total, 'created_by' => $t->user->id, 'essentials_duration' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $linha = (int) DB::table('transaction_sell_lines')->insertGetId([
+        'transaction_id' => $id, 'product_id' => $prod['p']->productId, 'variation_id' => $prod['p']->variations[0]['variation_id'],
+        'quantity' => $qtd, 'quantity_returned' => 0, 'unit_price_before_discount' => $preco, 'unit_price' => $preco,
+        'unit_price_inc_tax' => $preco, 'item_tax' => 0, 'line_discount_amount' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    if ($status === 'final') {
+        DB::table('transaction_sell_lines_purchase_lines')->insert([
+            'sell_line_id' => $linha, 'purchase_line_id' => $prod['lote'], 'quantity' => $qtd, 'qty_returned' => 0,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    return ['id' => $id, 'linha' => $linha, 'p' => $prod['p'], 'lote' => $prod['lote'], 'preco' => $preco, 'qtd' => $qtd];
+}
+
+/** O que a tela de edição (Sells/Edit e V3) manda no PUT /pos/{id}. Números em pt-BR. */
+function qavEdicao($t, array $v, string $status, ?float $qtd = null, array $naLinha = [], array $extra = []): array
+{
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+
+    return array_merge([
+        'transaction_date' => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date'),
+        'contact_id' => $t->contato, 'location_id' => $t->loc, 'status' => $status, 'discount_type' => 'fixed',
+        'discount_amount' => $pt(0), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+        'products' => [array_merge([
+            'transaction_sell_lines_id' => $v['linha'], 'product_id' => $v['p']->productId,
+            'variation_id' => $v['p']->variations[0]['variation_id'], 'quantity' => $pt($qtd ?? $v['qtd']),
+            'unit_price' => $pt($v['preco']), 'unit_price_inc_tax' => $pt($v['preco']), 'item_tax' => $pt(0), 'tax_id' => null,
+            'line_discount_amount' => $pt(0), 'line_discount_type' => 'fixed', 'imei_number' => '',
+        ], $naLinha)],
+    ], $extra);
+}
+
+/** Payload do POST /pos no formato do Sells/Create (venda direta de 3 unidades). */
+function qavNovaVenda($t, EstoqueProduto $p, float $preco, float $total, array $extra = []): array
+{
+    return array_merge([
+        'location_id' => $t->loc, 'contact_id' => $t->contato, 'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final',
+        'invoice_scheme_id' => null, 'invoice_no' => '', 'pay_term_number' => '', 'pay_term_type' => 'days', 'tax_rate_id' => null,
+        'products' => [[
+            'product_id' => $p->productId, 'variation_id' => (int) $p->variations[0]['variation_id'], 'quantity' => 3,
+            'unit_price' => $preco, 'unit_price_inc_tax' => $preco, 'item_tax' => 0, 'tax_id' => null, 'line_discount_type' => 'fixed',
+            'line_discount_amount' => 0, 'enable_stock' => 1, 'product_type' => 'single', 'imei_number' => '',
+        ]],
+        'payment' => [['amount' => $total, 'method' => 'cash', 'paid_on' => '', 'account_id' => null, 'note' => '']],
+        'discount_type' => 'fixed', 'discount_amount' => 0, 'rp_redeemed' => 0, 'rp_redeemed_amount' => '0.00',
+        'is_direct_sale' => 1, 'is_recurring' => 0, 'commission_agent' => null, 'sale_note' => '', 'staff_note' => '',
+        'shipping_details' => '', 'shipping_address' => '', 'shipping_charges' => 0, 'shipping_status' => '', 'delivered_to' => '',
+        'final_total' => $total,
+    ], $extra);
+}
+
+/** Unidade "caixa com 12" do produto. */
+function qavCaixa($t, EstoqueProduto $p): object
+{
+    $nome = 'Caixa QAV '.uniqid();
+    $id = (int) DB::table('units')->insertGetId([
+        'business_id' => $t->biz, 'actual_name' => $nome, 'short_name' => 'cx12', 'allow_decimal' => 0,
+        'base_unit_id' => $p->unitId, 'base_unit_multiplier' => 12, 'created_by' => $t->user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return (object) ['id' => $id, 'nome' => $nome];
+}
+
+function qavSalvou(): void
+{
+    expect((int) data_get(session('status'), 'success', 0))
+        ->toBe(1, 'a gravação não aconteceu: '.json_encode(session('status'), JSON_UNESCAPED_UNICODE));
+}
+
+function qavSaldo($t, EstoqueProduto $p): float
+{
+    return EstoqueFixture::currentStock($p, 0, $t->loc);
+}
+
+function qavNota(int $biz, int $tx, float $valor): int
+{
+    return (int) DB::table('nfe_emissoes')->insertGetId([
+        'business_id' => $biz, 'transaction_id' => $tx, 'modelo' => '55', 'serie' => '977', 'numero' => random_int(1, 99_000_000),
+        'chave_44' => str_repeat('4', 44), 'status' => 'autorizada', 'valor_total' => $valor, 'emitido_em' => now()->subHour(),
+        'metadata' => json_encode(['nProt' => '100000000000000']), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** Título da venda com baixa feita na tela do Financeiro (sem linha em transaction_payments). */
+function qavRecebidoNoFinanceiro($t, int $tx, float $valor): int
+{
+    $titulo = (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $t->biz, 'numero' => 'QAV-'.substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'quitado',
+        'valor_total' => $valor, 'valor_aberto' => 0, 'moeda' => 'BRL', 'emissao' => now()->toDateString(),
+        'vencimento' => now()->toDateString(), 'competencia_mes' => now()->format('Y-m'),
+        'origem' => 'venda', 'origem_id' => $tx, 'created_by' => $t->user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('fin_titulo_baixas')->insert([
+        'business_id' => $t->biz, 'titulo_id' => $titulo, 'valor_baixa' => $valor, 'data_baixa' => now()->toDateString(),
+        'meio_pagamento' => 'pix', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $t->user->id,
+    ]);
+    app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($t->biz, $titulo);
+
+    return $titulo;
+}
+
+function qavAjax($t)
+{
+    return $t->withHeaders(['X-Requested-With' => 'XMLHttpRequest']);
+}
+
+/** Tenta excluir pela tela e confere que nada mudou: venda no lugar, saldo igual, mensagem certa. */
+function qavExclusaoRecusada($t, array $v, float $saldo, string $mensagem): void
+{
+    $r = qavAjax($t)->delete("/pos/{$v['id']}");
+
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeTrue('a venda foi apagada');
+    expect(qavSaldo($t, $v['p']))->toBe($saldo);
+    expect($r->json('success'))->toBeFalsy();
+    expect($r->json('msg'))->toBe($mensagem);
+}
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady()) {
+        $this->markTestSkipped('Schema UltimatePOS MySQL ausente.');
+    }
+    Http::fake();
+    Queue::fake();
+
+    $empresa = $this->seededTenant();
+    $this->biz = (int) $empresa->id;
+    expect($this->biz)->toBe(98);
+    $this->loc = EstoqueFixture::locationId($this->biz, '-QAV');
+    $this->user = $this->usuarioComPermissoes([
+        'sell.create', 'sell.update', 'sell.delete', 'sell.payments', 'sell.view', 'direct_sell.access', 'direct_sell.view',
+        'direct_sell.update', 'direct_sell.delete', 'so.create', 'so.update', 'so.delete', 'access_all_locations',
+    ], $empresa);
+    $this->contato = qavContato($this->biz, (int) $this->user->id, 'Cliente QAV');
+    qavSessao($this, $this->user);
+});
+
+// ───────────────────────────── orçamento ─────────────────────────────
+
+it('UC-FUNI-30 · orçamento salvo de novo não vira conta a receber; aprovado, vira', function () {
+    $o = qavVenda($this, 2, 500, 'draft');
+    DB::table('transactions')->where('id', $o['id'])->update(['is_quotation' => 1, 'sub_status' => 'quotation']);
+    $titulos = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')
+        ->where('origem_id', $o['id'])->where('status', '!=', 'cancelado');
+
+    $this->put("/pos/{$o['id']}", qavEdicao($this, $o, 'quotation'))->assertSessionHasNoErrors();
+    qavSalvou();
+    expect(DB::table('transactions')->where('id', $o['id'])->first(['status', 'payment_status']))
+        ->toMatchObject(['status' => 'draft', 'payment_status' => null]);
+    expect($titulos()->count())->toBe(0);
+
+    $this->put("/pos/{$o['id']}", qavEdicao($this, $o, 'final'))->assertSessionHasNoErrors();
+    qavSalvou();
+    expect((float) $titulos()->sum('valor_aberto'))->toBe(1000.0);
+
+    // Voltou a ser orçamento: a conta que ninguém pagou sai do Financeiro.
+    Transaction::findOrFail($o['id'])->update(['status' => 'draft']);
+    expect($titulos()->count())->toBe(0);
+});
+
+// ───────────────────────────── excluir ─────────────────────────────
+
+it('UC-VEXC-01 · venda cancelada não se exclui e o estoque não volta duas vezes', function () {
+    $v = qavVenda($this, 3, 20); // saldo 7 depois da venda, 10 antes dela
+    app(CancelamentoDaVenda::class)->aplicar($this->biz, $v['id'], 'cliente desistiu');
+    expect(qavSaldo($this, $v['p']))->toBe(10.0);
+
+    qavExclusaoRecusada($this, $v, 10.0, ExclusaoDaVenda::MSG_CANCELADA);
+    expect((float) DB::table('purchase_lines')->where('id', $v['lote'])->value('quantity_sold'))->toBe(0.0);
+});
+
+it('UC-VEXC-02 · venda com nota autorizada não se exclui', function () {
+    $v = qavVenda($this, 3, 20);
+    qavNota($this->biz, $v['id'], 60);
+
+    qavExclusaoRecusada($this, $v, 7.0, ExclusaoDaVenda::MSG_NOTA);
+});
+
+it('UC-VEXC-03 · venda recebida pelo Financeiro não se exclui e o título segue quitado', function () {
+    $v = qavVenda($this, 3, 20);
+    $titulo = qavRecebidoNoFinanceiro($this, $v['id'], 60);
+
+    qavExclusaoRecusada($this, $v, 7.0, ExclusaoDaVenda::MSG_BAIXA);
+    expect(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
+});
+
+it('UC-VEXC-04 · venda com boleto ou Pix em aberto não se exclui; cobrança cancelada libera', function () {
+    $v = qavVenda($this, 3, 20);
+    $cobranca = (int) DB::table('cobrancas')->insertGetId([
+        'business_id' => $this->biz, 'origem_type' => 'sale', 'origem_id' => $v['id'], 'status' => 'emitida', 'tipo' => 'boleto',
+        'valor_centavos' => 6000, 'vencimento' => now()->addDays(5)->toDateString(), 'idempotency_key' => (string) Str::uuid(),
+        'created_at' => now(), 'updated_at' => now(),
+    ] + (Schema::hasColumn('cobrancas', 'descricao') ? ['descricao' => 'Teste'] : []));
+
+    qavExclusaoRecusada($this, $v, 7.0, ExclusaoDaVenda::MSG_COBRANCA);
+
+    DB::table('cobrancas')->where('id', $cobranca)->update(['status' => 'cancelada']);
+    qavAjax($this)->delete("/pos/{$v['id']}")->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeFalse();
+    expect(qavSaldo($this, $v['p']))->toBe(10.0); // venda sem rastro fora dela: exclui e devolve uma vez
+});
+
+it('UC-VEXC-05 · pedido de venda não mexe no estoque, nem ao mudar a quantidade nem ao excluir', function () {
+    $so = qavVenda($this, 10, 20, 'ordered', 'sales_order', 50);
+
+    $this->put("/pos/{$so['id']}", qavEdicao($this, $so, 'ordered', 4))->assertSessionHasNoErrors();
+    qavSalvou();
+    expect((float) DB::table('transaction_sell_lines')->where('id', $so['linha'])->value('quantity'))->toBe(4.0);
+    expect(qavSaldo($this, $so['p']))->toBe(50.0);
+
+    qavAjax($this)->delete("/pos/{$so['id']}")->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('transactions')->where('id', $so['id'])->exists())->toBeFalse();
+    expect(qavSaldo($this, $so['p']))->toBe(50.0);
+});
+
+// ───────────────────────────── cancelar e editar ─────────────────────────────
+
+it('UC-VCAN-19 · cancelar venda recebida pelo Financeiro é recusado até estornar o recebimento', function () {
+    $v = qavVenda($this, 3, 20);
+    $titulo = qavRecebidoNoFinanceiro($this, $v['id'], 60);
+
+    expect(app(CancelamentoDaVenda::class)->pendencias($this->biz, $v['id']))->not->toBe([]);
+    expect(fn () => app(CancelamentoDaVenda::class)->aplicar($this->biz, $v['id'], 'cliente desistiu'))->toThrow(Exception::class);
+
+    expect(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('final');
+    expect(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
+    expect(qavSaldo($this, $v['p']))->toBe(7.0);
+});
+
+it('UC-SEDIT-21 · venda cancelada não volta a valer pela edição', function () {
+    $v = qavVenda($this, 3, 20);
+    $titulo = app(TituloAutoService::class)->sincronizarDeTransacao(Transaction::findOrFail($v['id']));
+    app(CancelamentoDaVenda::class)->aplicar($this->biz, $v['id'], 'engano');
+
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final'));
+
+    expect((int) data_get(session('status'), 'success', 0))->toBe(0);
+    expect(data_get(session('status'), 'msg'))->toBe(TravaDaVenda::MSG_CANCELADA);
+    expect(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('cancelled');
+    expect(DB::table('fin_titulos')->where('id', $titulo->id)->value('status'))->toBe('cancelado');
+    expect(qavSaldo($this, $v['p']))->toBe(10.0);
+});
+
+it('os pagamentos de uma venda de outra empresa respondem 404', function () {
+    $outra = (int) $this->seededSupportClientTenant()->id;
+    expect($outra)->toBe(99);
+    $dono = EstoqueFixture::userId($outra);
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $outra, 'location_id' => EstoqueFixture::locationId($outra, '-QAV'), 'contact_id' => qavContato($outra, $dono, 'Cliente Alheio'),
+        'type' => 'sell', 'status' => 'final', 'payment_status' => 'paid', 'invoice_no' => 'ALHEIA', 'transaction_date' => now(),
+        'total_before_tax' => 100, 'final_total' => 100, 'created_by' => $dono, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    qavAjax($this)->get("/payments/{$tx}")->assertNotFound();
+});
+
+// ───────────────────────────── caixa com 12 ─────────────────────────────
+
+it('rascunho de 2 caixas com 12 baixa 24 unidades ao virar venda', function () {
+    $d = qavVenda($this, 24, 10, 'draft', 'sell', 100);
+    $caixa = qavCaixa($this, $d['p']);
+    DB::table('transaction_sell_lines')->where('id', $d['linha'])->update(['sub_unit_id' => $caixa->id]);
+
+    $this->put("/pos/{$d['id']}", qavEdicao($this, $d, 'final', 2, [
+        'unit_price' => '120,0000', 'unit_price_inc_tax' => '120,0000',
+        'sub_unit_id' => $caixa->id, 'product_unit_id' => $d['p']->unitId, 'base_unit_multiplier' => 12,
+    ]))->assertSessionHasNoErrors();
+    qavSalvou();
+
+    expect(DB::table('transactions')->where('id', $d['id'])->value('status'))->toBe('final');
+    expect((float) DB::table('transaction_sell_lines')->where('id', $d['linha'])->value('quantity'))->toBe(24.0);
+    expect(qavSaldo($this, $d['p']))->toBe(76.0);
+});
+
+it('UC-IMPV-12 · importar 2 caixas a R$ 120 grava venda de R$ 240 e baixa 24 unidades', function () {
+    request()->setLaravelSession(app('session.store'));
+    $p = qavProduto($this, 100)['p'];
+    $caixa = qavCaixa($this, $p);
+    $linha = [
+        'invoice_no' => 'QAVIMP-'.uniqid(), 'customer_name' => 'Cliente QAV', 'customer_phone_number' => '48900000000', 'customer_email' => null,
+        'date' => now()->toDateTimeString(), 'product' => null, 'sku' => (string) DB::table('variations')->where('id', $p->variations[0]['variation_id'])->value('sub_sku'),
+        'quantity' => 2, 'unit_price' => 120, 'item_tax' => null, 'item_discount' => null, 'item_description' => null, 'order_total' => null,
+        'unit' => $caixa->nome, 'types_of_service' => null, 'group_by' => 'A',
+    ];
+
+    app(ImportSalesService::class)->importar(['A' => [$linha]], $this->biz, (int) $this->user->id, $this->loc);
+
+    $venda = DB::table('transactions')->where('business_id', $this->biz)->where('invoice_no', $linha['invoice_no'])->first();
+    expect((float) $venda->final_total)->toBe(240.0);
+    expect((float) DB::table('transaction_sell_lines')->where('transaction_id', $venda->id)->sum(DB::raw('quantity * unit_price_inc_tax')))->toBe(240.0);
+    expect(qavSaldo($this, $p))->toBe(76.0);
+});
+
+// ───────────────────────────── alçada de preço, total e desconto ─────────────────────────────
+
+it('UC-VALC-01 · total menor que a soma dos itens é recusado', function () {
+    $p = qavProduto($this, 10)['p'];
+
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 1.0)); // 3 × 20 = 60
+
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+    expect((string) data_get(session('status'), 'msg'))->toContain('R$ 60,00');
+    expect(qavSaldo($this, $p))->toBe(10.0);
+
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 60.0));
+    expect((float) DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+        ->where('l.product_id', $p->productId)->value('t.final_total'))->toBe(60.0);
+    expect(qavSaldo($this, $p))->toBe(7.0);
+});
+
+it('UC-VALC-02 · desconto acima do limite do vendedor é recusado; dentro dele, passa', function () {
+    $this->user->forceFill(['max_sales_discount_percent' => 10])->save();
+    $p = qavProduto($this, 10)['p'];
+
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 30.0, ['discount_type' => 'percentage', 'discount_amount' => 50]));
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+    expect((string) data_get(session('status'), 'msg'))->toContain('limite de 10%');
+
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 54.0, ['discount_type' => 'percentage', 'discount_amount' => 10]));
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeTrue();
+});
+
+it('UC-VALC-03 · com a trava ligada, vendedor sem permissão não vende abaixo do preço de tabela', function () {
+    config(['sells.alcada_preco_no_servidor' => true]);
+    $p = qavProduto($this, 10)['p']; // preço de tabela da fixture: 20,00
+    foreach (['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+        expect($this->user->can($perm))->toBeFalse();
+    }
+
+    $this->post('/pos', qavNovaVenda($this, $p, 1.0, 3.0));
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+    expect(qavSaldo($this, $p))->toBe(10.0);
+
+    $this->user->givePermissionTo('edit_product_price_from_sale_screen');
+    $this->post('/pos', qavNovaVenda($this, $p, 15.0, 45.0));
+    expect((float) DB::table('transaction_sell_lines')->where('product_id', $p->productId)->value('unit_price_inc_tax'))->toBe(15.0);
+});
+
+it('UC-VALC-04 · com a trava desligada a venda passa e fica registrado que seria recusada', function () {
+    config(['sells.alcada_preco_no_servidor' => false]);
+    $p = qavProduto($this, 10)['p'];
+    Log::spy();
+
+    expect(app(AlcadaDaVenda::class)->recusa($this->user, $this->biz, qavNovaVenda($this, $p, 1.0, 3.0)))->toBeNull();
+
+    Log::shouldHaveReceived('info')->withArgs(fn ($m) => $m === 'venda.alcada.seria_recusada')->once();
+});
+
+// ───────────────────────────── API ─────────────────────────────
+
+it('UC-VAPI-01 · pela API valem as permissões da tela', function () {
+    $v = qavVenda($this, 3, 20);
+    $token = TokenPassport::emitir($this->usuarioComPermissoes([]));
+    session()->flush();
+
+    foreach ([['DELETE', "/connector/api/sell/{$v['id']}"], ['PUT', "/connector/api/sell/{$v['id']}"], ['POST', '/connector/api/sell'], ['POST', '/connector/api/sell-return']] as [$metodo, $uri]) {
+        TokenPassport::json($this, $token, $metodo, $uri)->assertForbidden();
+    }
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeTrue();
+});
+
+it('UC-VAPI-02 · pela API valem as travas da venda com nota', function () {
+    $v = qavVenda($this, 3, 20);
+    qavNota($this->biz, $v['id'], 60);
+    $token = TokenPassport::emitir($this->user);
+    session()->flush();
+
+    TokenPassport::json($this, $token, 'DELETE', "/connector/api/sell/{$v['id']}")->assertJsonMissing(['success' => true]);
+    TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$v['id']}", ['products' => [['sell_line_id' => $v['linha'], 'quantity' => 1, 'unit_price' => 20]]]);
+
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeTrue();
+    expect((float) DB::table('transaction_sell_lines')->where('id', $v['linha'])->value('quantity'))->toBe(3.0);
+    expect(qavSaldo($this, $v['p']))->toBe(7.0);
+});
+
+it('venda final lançada pela API fica gravada e baixa o estoque', function () {
+    $p = qavProduto($this, 10)['p'];
+    $token = TokenPassport::emitir($this->user);
+    session()->flush();
+
+    TokenPassport::json($this, $token, 'POST', '/connector/api/sell', ['sells' => [[
+        'location_id' => $this->loc, 'contact_id' => $this->contato, 'status' => 'final',
+        'products' => [['product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'], 'quantity' => 3, 'unit_price' => 20]],
+        'payments' => [['amount' => 60, 'method' => 'cash']],
+    ]]])->assertOk();
+
+    $venda = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+        ->where('l.product_id', $p->productId)->first(['t.final_total', 't.payment_status', 't.status']);
+    expect([(float) $venda->final_total, $venda->payment_status, $venda->status])->toBe([60.0, 'paid', 'final']);
+    expect(qavSaldo($this, $p))->toBe(7.0);
+});

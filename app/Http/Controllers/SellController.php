@@ -2576,6 +2576,9 @@ class SellController extends Controller
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
         }
+        if ((string) $sale->getRawOriginal('status') === 'cancelled') { // UC-SEDIT-21
+            return response()->json(['success' => false, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA], 422);
+        }
 
         $data = $request->validate([
             'amount'     => ['required', 'numeric', 'min:0.01'],

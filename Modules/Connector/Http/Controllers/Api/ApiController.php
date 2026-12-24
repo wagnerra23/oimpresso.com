@@ -42,6 +42,15 @@ class ApiController extends Controller
         return $this->setStatusCode(403)->respondWithError($message);
     }
 
+    /**
+     * O token vale o que o usuário dele pode nas telas (SDD da API externa, C3 · decisão [W] 2026-12-24).
+     * Basta uma das permissões. O dono da empresa passa pelo `Gate::before`.
+     */
+    protected function exigirPermissao(string ...$permissoes): void
+    {
+        abort_unless((bool) auth()->user()?->canAny($permissoes), 403, 'Seu usuário não tem permissão para esta ação.');
+    }
+
     public function respond($data)
     {
         return response()->json($data);
@@ -155,10 +164,7 @@ class ApiController extends Controller
      */
     public function getClient()
     {
-        $bearerToken = request()->bearerToken();
-        $tokenId = (new \Lcobucci\JWT\Parser())->parse($bearerToken)->getHeader('jti');
-        $client = \Laravel\Passport\Token::find($tokenId)->client;
-
-        return $client;
+        // O guard já validou e abriu o token; ler de novo com `new Parser()` quebrava (é interface no lcobucci/jwt 5).
+        return request()->user()?->token()?->client; // @phpstan-ignore method.notFound
     }
 }

@@ -181,6 +181,9 @@ class CashRegisterController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao(...($request->input('status') === 'close'
+            ? ['close_cash_register'] : ['sell.create', 'direct_sell.access', 'view_cash_register', 'close_cash_register']));
+
         $user = Auth::user();
         $business_id = $user->business_id;
         $this->exigirDaEmpresa((int) $business_id, 'business_locations', $request->input('location_id'), 'location_id');
