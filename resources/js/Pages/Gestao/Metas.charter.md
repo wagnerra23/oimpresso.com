@@ -4,6 +4,7 @@ component: resources/js/Pages/Gestao/Metas.tsx
 owner: wagner
 status: draft
 parent_module: Gestao
+related_us: [US-ESS-016]
 related_prototype: n/a (herda PT-04 Dashboard; segue o Padrão de Tela)
 alcance:
   rota: /gestao/metas

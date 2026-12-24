@@ -4,6 +4,7 @@ component: resources/js/Pages/Gestao/Funcoes.tsx
 owner: wagner
 status: draft
 parent_module: Gestao
+related_us: [US-ESS-016]
 related_prototype: n/a (lista de chaves; segue o Padrão de Tela)
 alcance:
   rota: /gestao/funcoes

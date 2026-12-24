@@ -4,6 +4,7 @@ component: resources/js/Pages/Gestao/Pessoas.tsx
 owner: wagner
 status: draft
 parent_module: Gestao
+related_us: [US-ESS-016]
 related_prototype: n/a (tela de abas com tabelas; segue o Padrão de Tela)
 alcance:
   rota: /gestao/pessoas

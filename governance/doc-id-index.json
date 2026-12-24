@@ -2602,6 +2602,7 @@
     "requisitos-fluxos-runbook-fluxos-index": "memory/requisitos/Fluxos/RUNBOOK-fluxos-index.md",
     "requisitos-forja-briefing": "memory/requisitos/Forja/BRIEFING.md",
     "requisitos-forja-capterra-design-ficha": "memory/requisitos/Forja/CAPTERRA-DESIGN-FICHA.md",
+    "requisitos-forja-runbook-desenvolvimento": "memory/requisitos/Forja/RUNBOOK-desenvolvimento.md",
     "requisitos-forja-runbook-gantt": "memory/requisitos/Forja/RUNBOOK-gantt.md",
     "requisitos-garantia-briefing": "memory/requisitos/Garantia/BRIEFING.md",
     "requisitos-garantia-matriz-roi": "memory/requisitos/Garantia/MATRIZ-ROI.md",
@@ -4935,13 +4936,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4929,
-    "resolved": 3305,
+    "total": 4930,
+    "resolved": 3306,
     "unstamped": 1624,
     "collisions": 0,
     "by_source": {
       "unstamped": 1624,
-      "stamped": 1320,
+      "stamped": 1321,
       "derived-adr": 514,
       "derived-handoffs": 644,
       "derived-sessions": 827

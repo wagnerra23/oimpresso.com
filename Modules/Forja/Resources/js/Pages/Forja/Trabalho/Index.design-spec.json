@@ -1,7 +1,7 @@
 {
   "screen": "Forja/Trabalho/Index",
   "path": "Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.tsx",
-  "measured_against_sha": "504a9e78fb",
+  "measured_against_sha": "8d51f8521",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -11,9 +11,15 @@
     "shared": [],
     "layout": [],
     "local": [
+      "FilaPorResultado (./_components/FilaPorResultado)",
       "ForjaHub (../../team-mcp/Forja/_components/ForjaHub)",
       "ForjaRunbook (./_components/ForjaRunbook)",
+      "GavetaDaTarefa (./_components/GavetaDaTarefa)",
+      "MudarVarias (./_components/MudarVarias)",
+      "NovaTarefa (./_components/NovaTarefa)",
       "PAPEIS (./_components/trabalhoTokens)",
+      "PlanilhaDaLista (./_components/PlanilhaDaLista)",
+      "RecursosDaTela (./_components/tarefaNaTela)",
       "STATUS_FJ (./_components/trabalhoTokens)",
       "TrabalhoLista (./_components/TrabalhoLista)",
       "TrabalhoQuadro (./_components/TrabalhoQuadro)",
@@ -32,7 +38,7 @@
   },
   "totals": {
     "canon_components": 0,
-    "local_components": 8,
+    "local_components": 14,
     "uses_layout_primitives": false,
     "structural_violations": 2
   }
