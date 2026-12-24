@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 557 arquivos em 21 papéis.
+**Total mapeado:** 558 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -421,7 +421,7 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 62
+## Demais arquivos (manifestos, docs, assets e misc) — 63
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -441,6 +441,7 @@ module: Financeiro
 - [.gitkeep](../../../Modules/Financeiro/Http/Requests/.gitkeep)
 - [CobrancaAoClienteMail.php](../../../Modules/Financeiro/Mail/CobrancaAoClienteMail.php)
 - [LembreteCobrancaMail.php](../../../Modules/Financeiro/Mail/LembreteCobrancaMail.php)
+- [ConferenciaDoDinheiroNotification.php](../../../Modules/Financeiro/Notifications/ConferenciaDoDinheiroNotification.php)
 - [.gitkeep](../../../Modules/Financeiro/Providers/.gitkeep)
 - [BaixaRepository.php](../../../Modules/Financeiro/Repositories/BaixaRepository.php)
 - [TituloRepository.php](../../../Modules/Financeiro/Repositories/TituloRepository.php)

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification;
 use Modules\Financeiro\Services\ConferenciaDoDinheiro;
 use Tests\Support\EstoqueFixture;
 
@@ -17,7 +18,7 @@ use Tests\Support\EstoqueFixture;
  *
  * Contrato: (1) num dia correto, feito pelos caminhos reais, ela não acusa nada; (2) para cada
  * checagem, uma diferença plantada no banco é acusada, com o registro e os dois valores; (3) ela não
- * grava em nenhuma tabela de dinheiro e não mistura empresas; (4) o aviso é interno e nasce desligado.
+ * grava em nenhuma tabela de dinheiro e não mistura empresas; (4) o aviso é interno: só a equipe da plataforma recebe.
  *
  * Compara sempre o ANTES com o DEPOIS: a base da lane é compartilhada, e só o que o teste criou conta.
  * Tenant 98 e adversário 99 (ADR 0358), transação desfeita.
@@ -229,13 +230,53 @@ test('--avisar grava um aviso interno por empresa e por dia, sem empresa dona e 
         ->and(json_decode((string) $avisos[0]->metadata, true)['empresa'])->toBe($this->bizId);
 });
 
-test('o agendamento nasce desligado e só liga pela chave', function () {
+test('--avisar põe um resumo por dia no sino só de quem administra a plataforma, nunca de cliente', function () {
+    $novo = function (int $biz, string $nome): \App\User {
+        $modelo = (array) DB::table('users')->where('business_id', $biz)->first();
+        unset($modelo['id']);
+        $id = DB::table('users')->insertGetId(['username' => $nome, 'email' => $nome.'@teste.local', 'status' => 'active'] + $modelo);
+
+        return \App\User::findOrFail($id);
+    };
+    $sufixo = uniqid();
+    EstoqueFixture::userId(99);
+    $equipe = $novo($this->bizId, "equipe{$sufixo}");
+    $colega = $novo($this->bizId, "colega{$sufixo}");
+    $cliente = $novo(99, "cliente{$sufixo}");
+    config([
+        'constants.operator_business_id' => $this->bizId,
+        'constants.administrator_usernames' => "equipe{$sufixo},cliente{$sufixo}",
+    ]);
+    $avisos = fn (\App\User $u) => $u->notifications()->where('type', ConferenciaDoDinheiroNotification::class)->get();
+
+    $tx = cddVenda($this->bizId, $this->local, $this->userId, 7777.77);
+    DB::table('fin_titulos')->where('id', cddTituloId($tx))->update(['valor_aberto' => 1.00]);
+    $this->artisan('financeiro:conferir-dinheiro', ['--business' => $this->bizId])->assertExitCode(0);
+    expect($avisos($equipe))->toHaveCount(0);
+
+    $this->artisan('financeiro:conferir-dinheiro', ['--business' => $this->bizId, '--avisar' => true])->assertExitCode(0);
+    $this->artisan('financeiro:conferir-dinheiro', ['--business' => $this->bizId, '--avisar' => true])->assertExitCode(0);
+
+    expect($avisos($equipe))->toHaveCount(1)
+        ->and($avisos($colega))->toHaveCount(0)
+        ->and($avisos($cliente))->toHaveCount(0);
+    // O sino só traduz aviso de módulo instalado (`system.financeiro_version`), como em produção.
+    if (empty(\App\System::getProperty('financeiro_version'))) {
+        DB::table('system')->insert(['key' => 'financeiro_version', 'value' => 'teste']);
+    }
+    $sino = app(\App\Utils\Util::class)->parseNotifications($avisos($equipe));
+    expect($sino)->toHaveCount(1)
+        ->and($sino[0]['msg'])->toContain("mpresa {$this->bizId} (")->not->toContain('7776')->not->toContain('7777');
+});
+
+test('o agendamento nasce ligado, às 5h40, e desliga pela chave', function () {
     $evento = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
         ->first(fn ($e) => str_contains((string) $e->command, 'financeiro:conferir-dinheiro'));
 
     expect($evento)->not->toBeNull('a conferência não está agendada')
-        ->and((bool) config('financeiro.conferencia_diaria.enabled'))->toBeFalse()
-        ->and($evento->filtersPass(app()))->toBeFalse();
-    config(['financeiro.conferencia_diaria.enabled' => true]);
-    expect($evento->filtersPass(app()))->toBeTrue();
+        ->and($evento->expression)->toBe('40 5 * * *')
+        ->and((bool) config('financeiro.conferencia_diaria.enabled'))->toBeTrue()
+        ->and($evento->filtersPass(app()))->toBeTrue();
+    config(['financeiro.conferencia_diaria.enabled' => false]);
+    expect($evento->filtersPass(app()))->toBeFalse();
 });
