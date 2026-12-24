@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Sells/Shipments/Index
+path: resources/js/Pages/Sells/Shipments/Index.tsx
+archetype: list
+persona: larissa
+nota: 66
+nivel: "Developing"
+baseline_anterior: 66   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Fila de entrega com oito filtros, romaneio e edição em gaveta. Não diz o que está atrasado, não tem limpar filtros e a tabela passa de dez colunas."
+dimensoes: { density: 70, discoverability: 72, speed_to_task: 58, error_recovery: 74, cognitive_load: 58, aesthetic_usability: 72, affordance: 60, brand_confidence: 66, mobile_fit: 52, a11y_wcag: 70, i18n_ptbr: 74, performance_perceived: 58, information_hierarchy: 56, microcopy: 72, internal_consistency: 66, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:222-236 dez colunas e mais as personalizadas"
+  discoverability: "Index.tsx:182-203 todos os filtros à vista"
+  speed_to_task: "Index.tsx:246 mudar a situação exige menu e gaveta; sem limpar filtros"
+  error_recovery: "Index.tsx:213-214 tentar de novo; Index.tsx:162 toast na falha"
+  cognitive_load: "oito filtros antes da primeira remessa"
+  aesthetic_usability: "StatusBadge e cartões do DS"
+  affordance: "Index.tsx:239 linha não abre nada; Index.tsx:246 editar só no menu"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:220 rolagem horizontal; oito campos empilhados no celular"
+  a11y_wcag: "Index.tsx:208 e Index.tsx:243 rótulos; tabela sem legenda; carregando não é anunciado (Index.tsx:211)"
+  i18n_ptbr: "Index.tsx:209 \"remessa(s)\""
+  performance_perceived: "Index.tsx:211 texto no lugar da tabela; respostas fora de ordem não são descartadas (Index.tsx:112-152)"
+  information_hierarchy: "sem destaque para o que saiu e não chegou"
+  microcopy: "Index.tsx:269 explica que editar muda a venda; Index.tsx:217 diz \"limpe um filtro\" sem botão"
+  internal_consistency: "Index.tsx:221 tabela e paginação à mão"
+  preflight_conformance: "charter com protótipo próprio (venda-blade.jsx) e casos citados por teste"
+gaps:
+  - dim: "Information-hierarchy"
+    best_of_class: "Onfleet: fila por situação com contagem"
+    fix: "Botões por situação de envio com contagem, pendentes primeiro"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "filtros com \"Limpar\""
+    fix: "Botão Limpar filtros na barra e no vazio (linhas 207-217)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Shopify: filtros extras recolhidos"
+    fix: "Deixar situação, período e entregador; o resto em \"Mais filtros\" (linhas 182-203)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "a linha abre o item"
+    fix: "Número da fatura abre a edição da remessa (linha 253)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

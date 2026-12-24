@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Manufacturing/Settings
+path: resources/js/Pages/Manufacturing/Settings.tsx
+archetype: form
+persona: sem-mapeamento
+nota: 67
+nivel: "Developing"
+baseline_anterior: 67   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Configuração curta, com explicação por chave e salvar só quando algo mudou. Perde porque não confirma nem trata falha ao gravar, e a chave que altera preço de produto liga sem confirmação."
+dimensoes: { density: 72, discoverability: 72, speed_to_task: 74, error_recovery: 44, cognitive_load: 78, aesthetic_usability: 68, affordance: 60, brand_confidence: 62, mobile_fit: 58, a11y_wcag: 66, i18n_ptbr: 80, performance_perceived: 66, information_hierarchy: 72, microcopy: 74, internal_consistency: 62, preflight_conformance: 70 }
+evidencias:
+  density: "poucas opções, uma coluna"
+  discoverability: "Settings.tsx:147-154 atalhos para as telas vizinhas"
+  speed_to_task: "Settings.tsx:134 salvar liga quando há mudança"
+  error_recovery: "Settings.tsx:57-68 grava sem tratar falha nem mostrar sucesso"
+  cognitive_load: "cada chave tem a sua explicação"
+  aesthetic_usability: "Settings.tsx:88 largura inline e Settings.tsx:90 campo cru"
+  affordance: "Settings.tsx:134 botão desligado sem dizer por quê"
+  brand_confidence: "Settings.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Settings.tsx:88 larguras fixas inline"
+  a11y_wcag: "Settings.tsx:90 campo cru; chaves do DS com rótulo"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Settings.tsx:147 e Settings.tsx:154 links recarregam a página"
+  information_hierarchy: "título, chaves e salvar em ordem"
+  microcopy: "explicação por chave, inclusive a do preço (Settings.tsx:117-127)"
+  internal_consistency: "Settings.tsx:75 h1 próprio, Settings.tsx:90 input cru"
+  preflight_conformance: "charter aponta manufacturing-producao.jsx, dividido com outras telas; casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Vercel: \"Salvo\" junto do botão, erro no campo"
+    fix: "Mostrar sucesso e falha ao gravar (linhas 57-68)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "GitHub: mudança de efeito amplo pede confirmação"
+    fix: "Confirmar ao ligar \"Atualizar preço do produto\", dizendo que muda preço de venda (linhas 117-127)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "Polaris: só campos do sistema de design"
+    fix: "Trocar o input cru e a largura inline por Input do DS (linhas 88-90)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Linear: aviso de alterações não salvas"
+    fix: "Avisar ao sair com mudança e explicar o botão desligado (linha 134)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

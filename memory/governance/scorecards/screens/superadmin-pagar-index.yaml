@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: superadmin/Pagar/Index
+path: Modules/Superadmin/Resources/js/Pages/superadmin/Pagar/Index.tsx
+archetype: form
+persona: sem-mapeamento
+nota: 70
+nivel: "Advanced"
+baseline_anterior: 70   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Página curta e clara, com o pacote à esquerda e as formas à direita. A falha ao pagar some: o botão volta e a pessoa não sabe o que aconteceu."
+dimensoes: { density: 74, discoverability: 76, speed_to_task: 78, error_recovery: 36, cognitive_load: 84, aesthetic_usability: 74, affordance: 60, brand_confidence: 62, mobile_fit: 78, a11y_wcag: 68, i18n_ptbr: 80, performance_perceived: 64, information_hierarchy: 76, microcopy: 66, internal_consistency: 74, preflight_conformance: 74 }
+evidencias:
+  density: "Index.tsx:57-77 pacote e formas lado a lado"
+  discoverability: "duas formas, uma decisão"
+  speed_to_task: "um clique leva ao pagamento"
+  error_recovery: "Index.tsx:46 falha só libera o botão, sem mensagem"
+  cognitive_load: "só o que decide a compra"
+  aesthetic_usability: "Card do DS"
+  affordance: "Index.tsx:96 e Index.tsx:111 desligam os dois botões sem dizer \"Enviando\""
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:57 e Index.tsx:77 blocos quebram linha pela largura"
+  a11y_wcag: "Index.tsx:57 e Index.tsx:77 regiões rotuladas; erro não é anunciado"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "sem sinal de envio"
+  information_hierarchy: "pacote, depois forma"
+  microcopy: "Index.tsx:82 manda falar com o suporte sem link nem telefone"
+  internal_consistency: "PageHeader e Card; Index.tsx:53 voltar é link pequeno"
+  preflight_conformance: "charter com protótipo próprio (superadmin-pagar-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Checkout: o motivo aparece acima do botão"
+    fix: "Mostrar o erro em Alert com o que fazer (linha 46)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Mercado Pago: botão vira \"Processando\""
+    fix: "Texto de envio no botão clicado (linhas 96 e 111)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Shopify: link direto para o suporte"
+    fix: "Ação \"Falar com o suporte\" no vazio (linha 82)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Conta Azul: anexa o comprovante do depósito"
+    fix: "Confirmar o aviso de pagamento offline e aceitar comprovante"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
