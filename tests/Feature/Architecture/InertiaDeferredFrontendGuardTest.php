@@ -73,6 +73,8 @@ const DEFER_GUARD_ONLY_ALLOWLIST = [
     'Ponto/Mobile/Index'            => 'só repassa `totais`/`linhas` pro filho _components/MeuEspelho, que embrulha em <Deferred data={["totais","linhas"]}> e ainda guarda `if (!totais || !linhas)` — mesmo desenho da Jana/Index (thread 06, 2026-09-29)',
     'SellReturn/Create'             => 'DataTable recebe `vendas?.data ?? []` e fica montada FORA do <Deferred>: dentro dele, cada troca de filtro desmontaria a tabela e a busca perderia o foco (§5 2026-10-13); vazio mostra "Carregando vendas…"',
     'VozDoCliente/Caixa'            => '`sinais` fica dentro de <DeferredComErro> (o <Deferred> do DS com estado de erro) e é lido fora dele só com `?.`; `abertos = []` por default (2026-12-23)',
+    'OficinaAuto/ServiceOrders/Create' => '`historico` só é lido com `?.` e `opcoes` vai ao filho QuemEPrazo, que mostra "Carregando" enquanto é `undefined`; <Deferred> desmontaria o formulário e apagaria o que já foi digitado. Abertura sem os dois provada em tests/js/oficina-os-formulario.test.tsx (2026-12-24)',
+    'OficinaAuto/ServiceOrders/Edit' => 'mesmo formulário e mesmas guardas de OficinaAuto/ServiceOrders/Create (2026-12-24)',
     'Auditoria/Detail'              => 'early-return `if (!activity) { return ... }` antes de qualquer deref (sweep 2026-07-06)',
 ];
 

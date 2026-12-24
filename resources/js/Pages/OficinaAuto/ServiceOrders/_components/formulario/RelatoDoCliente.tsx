@@ -5,7 +5,7 @@ import { Atalho, Campo, Grupo } from './partes';
 
 const COMUNS = ['Revisão', 'Troca de óleo', 'Freio com barulho', 'Luz no painel', 'Vazamento', 'Suspensão'];
 
-export default function Relato({ valor, obrigatorio, erro, onMudar }: { valor: string; obrigatorio: boolean; erro?: string; onMudar: (v: string) => void }) {
+export default function RelatoDoCliente({ valor, obrigatorio, erro, onMudar }: { valor: string; obrigatorio: boolean; erro?: string; onMudar: (v: string) => void }) {
   return (
     <Grupo titulo="O que o cliente relatou">
       <Campo id="notes" rotulo="Relato" obrigatorio={obrigatorio} cheio erro={erro}>
