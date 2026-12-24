@@ -39,6 +39,8 @@ it('UC-RBCTR-15 · passou do prazo bloqueia; dentro do prazo não; pagou, desblo
     $this->ligar(['bloqueio'], ['dias_para_bloquear' => 15]);
     $s = ($this->devedor)('2030-12-26');
     $rotina = app(RotinaDosContratos::class);
+    // A tela avisa a data em que a rotina vai mesmo bloquear.
+    expect(app(\Modules\RecurringBilling\Services\BloqueioPorAtraso::class)->lista($this->biz)[0]['bloqueia_em'])->toBe('2031-01-11');
     expect($rotina->rodar($this->biz)['bloqueados'])->toBe(0)->and(($this->bloqueada)())->toBeFalse();
     Carbon::setTestNow('2031-01-11 09:00:00');
     expect($rotina->rodar($this->biz)['bloqueados'])->toBe(1)->and(($this->bloqueada)())->toBeTrue()

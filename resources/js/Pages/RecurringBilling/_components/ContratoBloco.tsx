@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import AcaoDialog from './AcaoDialog';
 import { acoesDoContrato, type PlanoDoContrato } from './acoesDoContrato';
 import { chamar, dia, reais, type Acao, type Valores } from './contrato';
@@ -104,7 +104,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
     <section aria-label="Contrato" data-contract="bloco-contrato" className="rounded-lg border border-border p-3">
       <Stack gap={3}>
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-foreground">Contrato</h4>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+        <Grid asChild cols={2} gap={2}><dl className="text-xs">
           {linhas.filter(([, v]) => v).map(([rotulo, v]) => (
             <div key={rotulo} className="contents">
               <dt className="text-muted-foreground">{rotulo}</dt>
@@ -117,7 +117,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
               <dd className="text-foreground">{reais(f.valor_centavos)}</dd>
             </div>
           ))}
-        </dl>
+        </dl></Grid>
 
         {c.lancamentos.length > 0 && (
           <ul className="space-y-1.5 text-xs" aria-label="Lançamentos da próxima fatura">

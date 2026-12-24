@@ -349,11 +349,11 @@ function Barras({ dados }: { dados: Record<string, number> }) {
   return (
     <ul className="space-y-1.5 text-xs">
       {Object.entries(dados).map(([m, v]) => (
-        <li key={m} className="flex items-center gap-2">
+        <Inline asChild key={m} gap={2}><li>
           <span className="w-14 text-muted-foreground">{mesAno(m)}</span>
           <span className="h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${(v / max) * 100}%` }} /></span>
           <span className="w-28 text-right font-mono tabular-nums text-foreground">{reais(v)}</span>
-        </li>
+        </li></Inline>
       ))}
     </ul>
   );
@@ -368,14 +368,14 @@ function Previsao({ dados }: { dados: Numeros['previsao'] }) {
     <>
       <ul className="space-y-1.5 text-xs">
         {Object.entries(dados).map(([m, v]) => (
-          <li key={m} className="flex items-center gap-2">
+          <Inline asChild key={m} gap={2}><li>
             <span className="w-14 text-muted-foreground">{mesAno(m)}</span>
-            <span className="flex h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true">
-              <span className="block h-full bg-primary" style={{ width: `${(v.contratado / max) * 100}%` }} />
-              <span className="block h-full bg-primary/40" style={{ width: `${(v.suposto / max) * 100}%` }} />
+            <span className="relative h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true">
+              <span className="absolute inset-y-0 left-0 bg-primary/40" style={{ width: `${((v.contratado + v.suposto) / max) * 100}%` }} />
+              <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${(v.contratado / max) * 100}%` }} />
             </span>
             <span className="w-52 text-right font-mono tabular-nums text-foreground">{reais(v.contratado)} + {reais(v.suposto)}</span>
-          </li>
+          </li></Inline>
         ))}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">Primeiro o que está assinado com prazo; depois o que se supõe: contrato sem prazo, renovação e teste grátis.</p>
