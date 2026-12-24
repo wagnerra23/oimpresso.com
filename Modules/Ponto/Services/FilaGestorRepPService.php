@@ -48,8 +48,10 @@ class FilaGestorRepPService
         $candidatas = collect($this->mobile->listarMarcacoesMobilePendentesValidacao($businessId)->all());
 
         return $candidatas
-            ->filter(fn ($m) => $m->latitude !== null && $m->longitude !== null
-                && ! $this->mobile->validarGeolocation((float) $m->latitude, (float) $m->longitude, $businessId))
+            // Fora do local combinado, ou batida sem internet (a hora é a do aparelho, não a do servidor).
+            ->filter(fn ($m) => str_starts_with((string) $m->dispositivo_id, MobileMarcacaoService::MARCA_OFFLINE)
+                || ($m->latitude !== null && $m->longitude !== null
+                    && ! $this->mobile->validarGeolocation((float) $m->latitude, (float) $m->longitude, $businessId)))
             ->values();
     }
 

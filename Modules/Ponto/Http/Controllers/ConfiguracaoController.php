@@ -41,8 +41,12 @@ class ConfiguracaoController extends Controller
     {
         $cfg = config('pontowr2');
         $businessId = (int) (session('business.id') ?? $request->user()->business_id);
+        $lojas = $this->lojas($businessId);
+        $loja = $lojas->contains('id', $request->integer('loja')) ? $request->integer('loja') : null;
 
-        return Inertia::render('Ponto/Configuracoes/Index', [
+        return $parametros->naLoja($loja, fn () => Inertia::render('Ponto/Configuracoes/Index', [
+            'loja'  => $loja,
+            'lojas' => $lojas,
             // CLT e banco de horas: o valor vigente DA EMPRESA (o que ela ajustou, senão o padrão
             // do sistema) — [W] 2026-12-15 "Ponto pode editar sim". O resto segue do sistema.
             'editavel' => [
@@ -54,6 +58,7 @@ class ConfiguracaoController extends Controller
             'config' => [
                 'clt'         => $parametros->bloco($businessId, 'clt'),
                 'banco_horas' => $parametros->bloco($businessId, 'banco_horas'),
+                'apuracao'    => $parametros->bloco($businessId, 'apuracao'),
                 // `Arr::except` e não uma lista de chaves permitidas: o bloco `rep` ganha
                 // parâmetro novo com alguma frequência, e uma allowlist aqui faria o
                 // parâmetro novo sumir da tela em silêncio. O que não pode passar é o
@@ -61,12 +66,12 @@ class ConfiguracaoController extends Controller
                 'rep'         => Arr::except($cfg['rep'] ?? [], ['certificado_icp_path', 'certificado_icp_pass'])
                     + ['certificado_icp_configurado' => filled($cfg['rep']['certificado_icp_path'] ?? null)],
                 'afd'         => $cfg['afd'] ?? [],
-                'marcacao'    => $cfg['marcacao'] ?? [],
+                'marcacao'    => $parametros->bloco($businessId, 'marcacao'),
                 // Allowlist aqui, ao contrário do `rep`: o bloco vai receber credencial do
                 // eSocial quando a integração sair do stub, e ela não pode nascer exposta.
                 'esocial'     => Arr::only($cfg['esocial'] ?? [], ['ambiente', 'eventos', 'tp_amb']),
             ],
-        ]);
+        ]));
     }
 
     /**
@@ -93,11 +98,19 @@ class ConfiguracaoController extends Controller
         }
 
         $businessId = (int) (session('business.id') ?? $request->user()->business_id);
-        $mudou = $parametros->salvar($businessId, $valores, $request->user()?->id);
+        $loja = $request->integer('loja') ?: null;
+        abort_if($loja !== null && ! $this->lojas($businessId)->contains('id', $loja), 404);
+        $mudou = $parametros->naLoja($loja, fn () => $parametros->salvar($businessId, $valores, $request->user()?->id));
 
         return back()->with('success', $mudou
             ? 'Configuração salva. Vale para as próximas apurações; dias já apurados mudam só se forem reapurados.'
             : 'Nada mudou.');
+    }
+
+    /** Lojas da empresa, para a regra que muda por acordo ou sindicato. */
+    private function lojas(int $businessId): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('business_locations')->where('business_id', $businessId)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']);
     }
 
     public function reps(Request $request): Response

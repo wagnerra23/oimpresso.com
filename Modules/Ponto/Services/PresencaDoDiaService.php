@@ -22,11 +22,15 @@ use Modules\Ponto\Entities\Marcacao;
  *    scope lê a sessão.
  *  - Marcação anulada (há linha `ANULACAO` apontando para ela) não conta, nem a própria
  *    linha de anulação.
- *  - A escolha das batidas é a do `ApuracaoService::carregarMarcacoes`: 1ª ENTRADA, última
- *    SAIDA, 1º par de almoço. Quem mudar a regra lá muda aqui.
+ *  - Quais batidas são do dia e que períodos elas formam vem de `JornadaDoDia`, a mesma leitura
+ *    da apuração: turno que passa da meia-noite e mais de um intervalo contam igual nos dois.
  */
 class PresencaDoDiaService
 {
+    public function __construct(private readonly JornadaDoDia $jornada)
+    {
+    }
+
     /**
      * @return array{entrada: ?CarbonImmutable, saida: ?CarbonImmutable, almoco_minutos: int, presenca_minutos: ?int}|null
      *         null = o usuário não tem cadastro no ponto desta empresa (não controla ponto aqui).
@@ -34,46 +38,31 @@ class PresencaDoDiaService
      */
     public function doUsuario(int $businessId, int $userId, CarbonInterface $dia): ?array
     {
-        $colaboradorId = DB::table('ponto_colaborador_config')
+        $colaborador = DB::table('ponto_colaborador_config')
             ->where('business_id', $businessId)
             ->where('user_id', $userId)
-            ->value('id');
+            ->first(['id', 'escala_atual_id']);
 
-        if ($colaboradorId === null) {
+        if ($colaborador === null) {
             return null;
         }
 
-        $anuladas = DB::table('ponto_marcacoes')
-            ->where('business_id', $businessId)
-            ->where('origem', Marcacao::ORIGEM_ANULACAO)
-            ->whereNotNull('marcacao_anulada_id')
-            ->select('marcacao_anulada_id');
+        $marcacoes = $this->jornada->marcacoes(
+            $businessId,
+            (int) $colaborador->id,
+            $dia,
+            $colaborador->escala_atual_id ? (int) $colaborador->escala_atual_id : null
+        );
 
-        $marcacoes = DB::table('ponto_marcacoes')
-            ->where('business_id', $businessId)
-            ->where('colaborador_config_id', $colaboradorId)
-            ->whereDate('momento', $dia->toDateString())
-            ->where('origem', '!=', Marcacao::ORIGEM_ANULACAO)
-            ->whereNotIn('id', $anuladas)
-            ->orderBy('momento')
-            ->get(['tipo', 'momento']);
-
-        $momento = static fn ($m) => $m ? CarbonImmutable::parse($m->momento) : null;
-
-        $entrada = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ENTRADA));
-        $saida = $momento($marcacoes->where('tipo', Marcacao::TIPO_SAIDA)->last());
-        $almocoInicio = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_INICIO));
-        $almocoFim = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_FIM));
-
-        $almoco = ($almocoInicio && $almocoFim) ? (int) $almocoInicio->diffInMinutes($almocoFim) : 0;
+        $entrada  = $marcacoes->firstWhere('tipo', Marcacao::TIPO_ENTRADA)?->momento;
+        $saida    = $marcacoes->where('tipo', Marcacao::TIPO_SAIDA)->last()?->momento;
+        $periodos = JornadaDoDia::periodos($marcacoes);
 
         return [
             'entrada' => $entrada,
             'saida' => $saida,
-            'almoco_minutos' => $almoco,
-            'presenca_minutos' => ($entrada && $saida)
-                ? max(0, (int) $entrada->diffInMinutes($saida) - $almoco)
-                : null,
+            'almoco_minutos' => array_sum(JornadaDoDia::intervalos($periodos)),
+            'presenca_minutos' => ($entrada && $saida) ? JornadaDoDia::minutos($periodos) : null,
         ];
     }
 }

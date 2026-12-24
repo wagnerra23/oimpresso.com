@@ -46,6 +46,19 @@ return [
         'multiplicador_credito'        => 1.0,  // pode ser 1.5 se acordo coletivo
         'multiplicador_debito'         => 1.0,
         'converter_he_em_bh_default'   => true,
+        'feriado_vira_folga'           => false, // feriado e descanso trabalhados viram folga, e não pagamento em dobro
+        'lancar_do_ponto'              => false, // o dia apurado entra sozinho no saldo
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Apuração do dia
+    |--------------------------------------------------------------------------
+    | `automatica`: calcula o dia sozinho, a cada batida e na madrugada seguinte (que é quando a
+    | falta aparece). Nasce desligada; cada empresa liga nas Configurações do Ponto.
+    */
+    'apuracao' => [
+        'automatica' => false,
     ],
 
     /*
@@ -94,6 +107,7 @@ return [
         'janela_correcao_minutos' => 5,   // após, só via anulação + nova marcação
         'forcar_append_only'      => true,
         'hash_algoritmo'          => 'sha256',
+        'aceita_offline'          => false, // a empresa liga; a batida vai para a fila do gestor
     ],
 
     /*

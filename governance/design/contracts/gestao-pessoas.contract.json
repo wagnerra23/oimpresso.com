@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Pessoas. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Pessoas",
+  "fonte": "resources/js/Pages/Gestao/Pessoas.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Pessoas.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Pessoas"
+      ]
+    },
+    {
+      "id": "abas",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "abas"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

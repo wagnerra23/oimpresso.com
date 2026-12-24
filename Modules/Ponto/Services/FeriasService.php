@@ -95,6 +95,7 @@ class FeriasService
 
         $apuracoes = $this->apuracoes($businessId, $colabs, $hoje);
         $licencas  = $this->licencas($businessId, $colabs);
+        $vendidos  = $this->vendidos($businessId, $colabs);
 
         $saida = [];
         foreach ($colabs as $c) {
@@ -102,7 +103,8 @@ class FeriasService
                 $c,
                 $hoje,
                 $apuracoes[(int) $c->id] ?? [],
-                $licencas[(int) $c->user_id] ?? []
+                $licencas[(int) $c->user_id] ?? [],
+                $vendidos[(int) $c->user_id] ?? []
             );
         }
 
@@ -151,7 +153,7 @@ class FeriasService
      * @param  array<int, array{0:string, 1:bool}>  $dias  [data, é falta injustificada]
      * @param  array<int, array{0:string, 1:string}>  $licencas  [início, fim], em ordem
      */
-    private function calcular(Colaborador $c, Carbon $hoje, array $dias, array $licencas): array
+    private function calcular(Colaborador $c, Carbon $hoje, array $dias, array $licencas, array $vendidos = []): array
     {
         $limite = $hoje->copy();
         if (! empty($c->desligamento) && Carbon::parse($c->desligamento)->lt($limite)) {
@@ -184,6 +186,7 @@ class FeriasService
                 'dias_apurados'         => $apurados,
                 'dias_direito'          => self::diasDeDireito($faltas),
                 'dias_gozados'          => 0,
+                'dias_vendidos'         => (int) ($vendidos[$de] ?? 0),
                 'saldo'                 => 0,
                 'situacao'              => self::SITUACAO_EM_AQUISICAO,
                 'dias_para_vencer'      => null,
@@ -196,7 +199,7 @@ class FeriasService
         $this->abaterGozadas($periodos, $licencas);
 
         foreach ($periodos as &$p) {
-            $p['saldo'] = max(0, $p['dias_direito'] - $p['dias_gozados']);
+            $p['saldo'] = max(0, $p['dias_direito'] - $p['dias_gozados'] - $p['dias_vendidos']);
             $fim        = Carbon::parse($p['fim']);
             $conc       = Carbon::parse($p['concessivo_fim']);
 
@@ -238,6 +241,23 @@ class FeriasService
             });
 
         return $porColab;
+    }
+
+    /**
+     * Dias de férias vendidos (abono, CLT art. 143), por usuário e início do período aquisitivo.
+     *
+     * @return array<int, array<string, int>>
+     */
+    private function vendidos(int $businessId, Collection $colabs): array
+    {
+        $porUser = [];
+        \Illuminate\Support\Facades\DB::table('gestao_abonos')->where('business_id', $businessId)
+            ->whereIn('user_id', $colabs->pluck('user_id')->filter()->all())->get(['user_id', 'periodo_inicio', 'dias'])
+            ->each(function ($a) use (&$porUser) {
+                $porUser[(int) $a->user_id][substr((string) $a->periodo_inicio, 0, 10)] = (int) $a->dias;
+            });
+
+        return $porUser;
     }
 
     /**
@@ -291,7 +311,7 @@ class FeriasService
                 if (Carbon::parse($p['fim'])->gte($ini)) {
                     continue; // período ainda não completo quando a licença começou
                 }
-                $livre = $p['dias_direito'] - $p['dias_gozados'];
+                $livre = $p['dias_direito'] - $p['dias_gozados'] - $p['dias_vendidos'];
                 if ($livre <= 0) {
                     continue;
                 }

@@ -1,0 +1,115 @@
+// Telas de Gestão: cada uma abre com dado e vazia, o formulário manda só o que foi preenchido, e os
+// botões de gerente não aparecem para quem não gerencia. UC-COMI-02 · UC-META-05 · UC-PES-01 · UC-PDON-03 · UC-LCLI-02 · UC-FOLC-06.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentType, ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const { visit, post } = vi.hoisted(() => ({ visit: vi.fn(), post: vi.fn() }));
+vi.mock('@inertiajs/react', () => ({
+  router: { visit, post, get: vi.fn(), delete: vi.fn() },
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/gestao' }),
+  Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+}));
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+
+import Comissao from '@/Pages/Gestao/Comissao';
+import Folha from '@/Pages/Gestao/Folha';
+import Funcoes from '@/Pages/Gestao/Funcoes';
+import LucroCliente from '@/Pages/Gestao/LucroCliente';
+import Metas from '@/Pages/Gestao/Metas';
+import Painel from '@/Pages/Gestao/Painel';
+import Pessoas from '@/Pages/Gestao/Pessoas';
+
+afterEach(() => { cleanup(); visit.mockReset(); post.mockReset(); });
+
+const abre = (Tela: unknown, props: object) => { const T = Tela as ComponentType<object>; return render(<T {...props} />); };
+
+const comissao = (gerencia: boolean) => ({
+  comissao: { mes: '2026-11', base: 'vendido', fechado: false, total: 12.5, pessoas: [{ user_id: 7, nome: 'Ana Teste', base: 125, total: 12.5, fechado: false, conta_id: null, linhas: [{ venda_id: 1, numero: 'V-1', data: '2026-11-05', tipo: 'venda', descricao: null, base: 125, percentual: 10, comissao: 12.5 }] }] },
+  mes: '2026-11', pode: { ver_todos: gerencia, gerenciar: gerencia, fechar: gerencia }, contestacoes: [],
+  regras: gerencia ? { regras: [], faixas: [], pessoas: [{ id: 7, nome: 'Ana Teste' }], categorias: [] } : null,
+});
+const metas = { mes: '2026-11', metas: [], historico: [], indicadores: { venda: 'Venda líquida' }, pode: { definir: false, tudo: false, eu: 7 }, opcoes: null };
+const pessoas = (gestor: boolean) => ({
+  aba: 'minha', pessoa: 7, ano: 2026, pode: { rh: gestor, gestor, editar: gestor, apagar: gestor, salario: gestor, eu: 7 }, lista: [{ id: 7, nome: 'Ana Teste', setor: null, cargo: null, admissao: null, tempo_de_casa: null, aniversario: null }],
+  registros: [{ id: 3, tipo: 'leitura', titulo: 'Regras da casa', data: '2026-11-01', vence_em: null, situacao: 'aberto', tem_arquivo: false, dados: {} }], periodos: [], pedidos: [], vencendo: [], ferias: [], ferias_vencendo: [], organograma: [], setores: [], cargos: [], motivos_saida: [], vagas: [], pesquisas: [], rotatividade: null, leituras: [],
+});
+const lucro = { de: '2026-11-01', ate: '2026-11-30', cliente: null, serie: null, custos: [], vendedores: [], resultado: { receita: 100, lucro: -10, maiores: { quantos: 1, pct: 100 }, oitenta_pct: 0, minutos_sem_custo: 90,
+  clientes: [{ id: 1, nome: 'Cliente A', receita: 100, mensalidade: 0, custo_vendido: 0, minutos: 180, custo_horas: 60, custos_diretos: 50, lucro: -10, margem_pct: -10, prejuizo: true, participacao_pct: 100, acumulado_pct: 0, nos_80: false }] } };
+const folha = { mes: '2026-11', campos: { salario: ['Salário', 'valor'], trabalhado: ['Trabalhado', 'min'] }, rubricas: {}, resumo: { fechado_em: '2026-12-01 09:00:00', fechado_por: 'Rita', mudou: ['Ana Teste'], pessoas: [{ user_id: 7, nome: 'Ana Teste', matricula: '1', setor: null, salario: 3000, trabalhado: 545 }] },
+  custo: { total: 0, provisao: 0, pct_receita: null, pessoas: [], setores: [] }, config: { encargos_pct: 0, provisao: false, horas_mes: 220 }, ausencias: [], simulacao: null, pode_fechar: true };
+const painel = { ordem: ['espera', 'vendas'], disponiveis: [{ chave: 'espera', nome: 'Espera você', area: 'geral' }, { chave: 'vendas', nome: 'Vendas do mês', area: 'vendas' }], loja: null, lojas: [], resumos: [], cartoes: { espera: [], vendas: { vendido: 1000, mesmos_dias_antes: 800, mes_anterior: 1200, variacao_pct: 25, previsao: 3000, dia: 10, dias: 30 } } };
+
+describe('telas de gestão', () => {
+  it('comissão: quem vende não vê fechar nem regras; quem gerencia vê', () => {
+    abre(Comissao, comissao(false));
+    expect(screen.getAllByText(/12,50/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Fechar o mês')).toBeNull();
+    expect(screen.queryByText('Nova regra')).toBeNull();
+    cleanup();
+    abre(Comissao, comissao(true));
+    expect(screen.getByText('Fechar o mês')).toBeTruthy();
+    expect(screen.getByText('Nova regra')).toBeTruthy();
+  });
+
+  it('comissão: a contestação só envia com o motivo escrito', () => {
+    abre(Comissao, comissao(false));
+    fireEvent.click(screen.getByText('Contestar'));
+    const botao = screen.getByRole('button', { name: 'Enviar' });
+    expect(botao).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('O que está errado'), { target: { value: 'Faltou uma venda' } });
+    fireEvent.click(botao);
+    expect(visit).toHaveBeenCalledWith('/gestao/comissao/contestar', expect.objectContaining({ method: 'post', data: { motivo: 'Faltou uma venda', mes: '2026-11' } }));
+  });
+
+  it('metas, pessoas e painel abrem vazios, com o texto que explica', () => {
+    abre(Metas, metas);
+    expect(screen.getByText('Nenhuma meta neste mês.')).toBeTruthy();
+    expect(screen.queryByText('Nova meta')).toBeNull();
+    cleanup();
+    abre(Painel, painel);
+    expect(screen.getByText('Nada esperando você.')).toBeTruthy();
+    expect(screen.getByText(/25,0% acima dos mesmos 10 dias/)).toBeTruthy();
+  });
+
+  it('pessoas: a própria pessoa confirma a leitura e não vê abas nem ações de gestor', () => {
+    abre(Pessoas, pessoas(false));
+    expect(screen.queryByText('Vagas')).toBeNull();
+    expect(screen.queryByText('Cargo ou salário')).toBeNull();
+    fireEvent.click(screen.getByText('Li e entendi'));
+    expect(post).toHaveBeenCalledWith('/gestao/pessoas/registros/3/concluir', {}, expect.anything());
+    cleanup();
+    abre(Pessoas, pessoas(true));
+    for (const aba of ['Equipe', 'Pedidos', 'Férias', 'Vencendo', 'Setores', 'Vagas', 'Pesquisas', 'Ano']) fireEvent.click(screen.getByRole('radio', { name: aba }));
+  });
+
+  it('lucro: cliente no prejuízo e horas sem custo ficam à vista', () => {
+    abre(LucroCliente, lucro);
+    expect(screen.getByText(/Cliente A \(prejuízo\)/)).toBeTruthy();
+    expect(screen.getByText(/01:30 de trabalho/)).toBeTruthy();
+  });
+
+  it('folha: mês fechado aponta quem mudou e não oferece fechar de novo', () => {
+    abre(Folha, folha);
+    expect(screen.getByText(/Mudou depois do fechamento: Ana Teste/)).toBeTruthy();
+    expect(screen.getByText('09:05')).toBeTruthy();
+    expect(screen.queryByText('Fechar o mês')).toBeNull();
+  });
+
+  it('funções: ligar manda a chave e o novo estado', () => {
+    abre(Funcoes, { funcoes: [{ chave: 'metas', nome: 'Metas', ajuda: 'x', ligada: false }] });
+    fireEvent.click(screen.getByRole('switch', { name: 'Metas' }));
+    expect(post).toHaveBeenCalledWith('/gestao/funcoes', { chave: 'metas', ligada: true }, expect.anything());
+  });
+
+  it('funções: o acesso para BI manda só os conjuntos marcados, e a chave nova aparece uma vez', () => {
+    abre(Funcoes, { funcoes: [], tem_pessoas: true, limite: 500, conjuntos: { vendas: 'Vendas por dia', metas: 'Metas' }, chave_nova: 'abc123', acessos: [{ id: 1, nome: 'Planilha', conjuntos: ['vendas'], expira_em: '2027-01-10', usado_em: null }] });
+    expect(screen.getByText('abc123')).toBeTruthy();
+    expect(screen.getByText('Nunca')).toBeTruthy();
+    fireEvent.click(screen.getByText('Novo acesso'));
+    fireEvent.change(screen.getByLabelText('Quem vai usar'), { target: { value: 'BI' } });
+    fireEvent.click(screen.getByLabelText(/Vendas por dia/));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(visit).toHaveBeenCalledWith('/gestao/acessos', expect.objectContaining({ data: { nome: 'BI', dias: '90', conjuntos: ['vendas'] } }));
+  });
+});

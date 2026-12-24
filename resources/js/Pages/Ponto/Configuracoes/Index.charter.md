@@ -35,6 +35,8 @@ O gestor consulta os parâmetros vigentes do módulo de ponto — tolerâncias e
   (`memory/requisitos/Ponto/configuracoes-index.map.json`).
 - Cita o artigo legal aplicável em cada parâmetro CLT.
 - Edita por empresa os parâmetros CLT e de banco de horas (botão "Editar" no cabeçalho de cada bloco, só para quem tem `ponto.configuracoes.manage`), dentro de faixas legais (tolerância por marcação 0–5 min e diária 0–10 min, Art. 58 §1º; interjornada ≥ 11 h, Art. 66; intervalo ≥ 30 min, Art. 71; adicional noturno ≥ 20%, Art. 73; HE ≥ 50%). Parâmetro ajustado mostra "ajustado pela empresa"; gravar o valor do padrão apaga o ajuste. Empresa que não ajustou segue o padrão do sistema, sem mudança. — `D-CFG-POR-BUSINESS`, [W] 2026-12-15 (*"Ponto pode editar sim e turno"*); `UC-CFGIDX-04..07`.
+- Empresa com mais de uma loja escolhe "Regra de" e ajusta CLT e parte do banco de horas só para aquela loja; o que a loja não muda segue a empresa — `UC-APUR-29`, US-PONTO-025.
+- Bloco "Cálculo do dia": liga o cálculo automático e o aceite de ponto batido sem internet, os dois desligados por padrão.
 - Atalho "Gerenciar REPs" (`/ponto/configuracoes/reps`).
 
 ---

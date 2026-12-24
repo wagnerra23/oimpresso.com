@@ -4,11 +4,13 @@ namespace Modules\Ponto\Services;
 
 use App\Util\OtelHelper;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Essentials\Entities\EssentialsHoliday;
 use Modules\Essentials\Entities\EssentialsLeave;
 use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\Colaborador;
+use Modules\Ponto\Entities\Escala;
 use Modules\Ponto\Entities\Intercorrencia;
 use Modules\Ponto\Entities\Marcacao;
 use Modules\Ponto\Services\ParametrosDaEmpresa;
@@ -34,6 +36,19 @@ class ApuracaoService
         $this->bancoHoras = $bancoHoras;
     }
 
+    /**
+     * O que a apuração em curso sabe do dia, com data e hora completas. As colunas do dia guardam
+     * só a hora, e com elas não dá para contar turno que passa da meia-noite nem segundo intervalo.
+     * `null` fora do `apurar()`: a regra chamada sozinha usa as colunas do próprio registro.
+     *
+     * @var array{previsto:?array, almoco:?array, periodos:array, carga:int, encerrado:bool, tolerado:bool,
+     *            dispensado:bool, folga:?string, tipo:?string}|null
+     */
+    protected $jornada;
+
+    /** Divergências que só informam: o dia está certo e não espera decisão de ninguém. */
+    private const SO_INFORMAM = ['licenca_abonou_dia'];
+
     /** @var EssentialsDisponivel|null resolvido na 1ª consulta e reaproveitado (o ApuracaoService é singleton) */
     protected $essentials;
 
@@ -57,17 +72,42 @@ class ApuracaoService
             'employee_id' => (int) $colaborador->id,
             'data'        => $data->toDateString(),
         ], function () use ($colaborador, $data, $self) {
-        return DB::transaction(function () use ($colaborador, $data, $self) {
+        // Regra da loja onde a pessoa trabalha; sem ajuste da loja, vale a da empresa.
+        $loja = DB::table('users')->where('business_id', $colaborador->business_id)->where('id', $colaborador->user_id)->value('location_id');
+
+        return app(ParametrosDaEmpresa::class)->naLoja($loja ? (int) $loja : null, fn () => DB::transaction(function () use ($colaborador, $data, $self) {
             $apuracao = ApuracaoDia::firstOrNew([
                 'colaborador_config_id' => $colaborador->id,
                 'data'                  => $data->toDateString(),
             ]);
+
+            // Mês fechado não muda (ADR 0413 D1). A batida que chega depois continua gravada, porque
+            // a marcação é registro legal; o que não muda é a conta que já foi para a folha.
+            if (FechamentoService::mesFechado((int) $colaborador->business_id, $data)) {
+                if (! $apuracao->exists) {
+                    $apuracao->business_id = $colaborador->business_id;
+                    $apuracao->estado = ApuracaoDia::ESTADO_FECHADO;
+                }
+
+                return $apuracao;
+            }
+
+            $self->jornada = [
+                'previsto' => null, 'almoco' => null, 'periodos' => [], 'carga' => 0, 'tolerado' => false,
+                'encerrado' => $data->toDateString() < now()->toDateString(),
+                'dispensado' => false, 'folga' => null, 'tipo' => null,
+            ];
 
             $apuracao->business_id = $colaborador->business_id;
             $apuracao->escala_id   = $colaborador->escala_atual_id;
             $apuracao->estado      = ApuracaoDia::ESTADO_PENDENTE;
             $apuracao->divergencias = [];
             $apuracao->feriado_id   = null;
+
+            // Horário velho de uma apuração anterior não sobrevive (batida anulada, escala trocada).
+            foreach (['prevista_entrada', 'prevista_saida', 'realizada_entrada', 'realizada_saida'] as $campo) {
+                $apuracao->{$campo} = null;
+            }
 
             // Zerar campos calculáveis antes da reapuração
             foreach ([
@@ -77,16 +117,20 @@ class ApuracaoService
                 'dsr_repercussao_minutos', 'he_feriado_minutos',
                 'interjornada_violacao_minutos', 'intrajornada_violacao_minutos',
                 'banco_horas_credito_minutos', 'banco_horas_debito_minutos',
-                'qtd_intercorrencias',
+                'qtd_intercorrencias', 'prevista_carga_minutos', 'qtd_marcacoes',
             ] as $campo) {
                 $apuracao->{$campo} = 0;
             }
 
             $self->carregarHorariosPrevistos($apuracao, $colaborador, $data);
             $self->carregarMarcacoes($apuracao, $colaborador, $data);
-            $self->aplicarIntercorrencias($apuracao, $colaborador, $data);
+            // Trabalho sem batida já aprovado (esquecimento, visita) entra antes das regras; o abono
+            // (atestado, consulta) entra depois da tolerância, que é quem marca a falta que ele tira.
+            $self->incluirTrabalhoAprovado($apuracao, $colaborador, $data);
             $self->aplicarRegraTolerancia($apuracao);
+            $self->aplicarIntercorrencias($apuracao, $colaborador, $data);
             $self->aplicarRegraIntrajornada($apuracao);
+            $self->aplicarIntervaloCurto($apuracao);
             $self->aplicarRegraInterjornada($apuracao, $colaborador, $data);
             $self->aplicarRegraHoraExtra($apuracao, $colaborador, $data);
             $self->aplicarRegraAdicionalNoturno($apuracao, $colaborador, $data);
@@ -105,15 +149,21 @@ class ApuracaoService
             $self->aplicarLicencas($apuracao, $colaborador, $data);
             $self->calcularBancoHoras($apuracao, $colaborador);
 
-            $temDivergencia = is_array($apuracao->divergencias) && count($apuracao->divergencias) > 0;
+            $temDivergencia = collect($apuracao->divergencias)
+                ->contains(fn ($d) => ! in_array($d['chave'] ?? null, self::SO_INFORMAM, true));
             $apuracao->estado = $temDivergencia
                 ? ApuracaoDia::ESTADO_DIVERGENCIA
                 : ApuracaoDia::ESTADO_CALCULADO;
             $apuracao->calculado_em = now();
             $apuracao->save();
 
+            if ($self->jornada['encerrado']) {
+                $self->bancoHoras->lancarDia($apuracao, $colaborador);
+            }
+            $self->jornada = null;
+
             return $apuracao;
-        });
+        }));
         }); // fecha OtelHelper::span outer
     }
 
@@ -125,133 +175,344 @@ class ApuracaoService
         $count = 0;
         $cursor = $inicio->copy();
         while ($cursor <= $fim) {
-            $this->apurar($colaborador, $cursor);
+            $this->apurar($colaborador, $cursor->copy());
             $cursor->addDay();
             $count++;
         }
         return $count;
     }
 
+    /**
+     * Horário e carga previstos do dia, pelo turno. A carga sai do próprio turno (sábado de meio
+     * período tem a carga do sábado); a carga diária da escala vale quando o turno não diz o
+     * intervalo, e na escala flexível, que não tem horário.
+     */
     public function carregarHorariosPrevistos(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
         $escala = $c->escalaAtual;
-        if (!$escala) {
+        if (!$escala || $data->toDateString() < $c->admissao->toDateString()
+            || ($c->desligamento && $data->toDateString() > $c->desligamento->toDateString())) {
             return;
         }
 
-        $turno = $escala->turnos()
-            ->where('dia_semana', $data->dayOfWeek)
-            ->first();
+        $turnos = $escala->turnos()->orderBy('id')->get();
+        $tipo   = $escala->getAttribute('tipo');
+        $carga  = (int) $escala->getAttribute('carga_diaria_minutos');
+        $turno  = $turnos->firstWhere('dia_semana', $data->dayOfWeek);
+        $folga  = null;
 
-        if ($turno) {
-            $a->prevista_entrada       = $turno->hora_entrada;
-            $a->prevista_saida         = $turno->hora_saida;
-            $a->prevista_carga_minutos = $escala->carga_diaria_minutos;
+        if ($tipo === Escala::TIPO_ESCALA_12X36) {
+            // CLT art. 59-A: um dia de 12 h por 36 h de descanso, contado do primeiro dia de trabalho
+            // informado no cadastro. Sem essa data não dá para saber a folga, então não há falta.
+            $turno = $turnos->first();
+            if (! $c->escala_inicio) {
+                $this->addDivergencia($a, 'escala_sem_inicio', 'Escala 12x36 sem o primeiro dia de trabalho no cadastro: falta e folga não são calculadas.');
+                $turno = null;
+            } elseif ((int) CarbonImmutable::parse($c->escala_inicio->toDateString(), 'UTC')->diffInDays(CarbonImmutable::parse($data->toDateString(), 'UTC'), false) % 2 !== 0) {
+                $turno = null;
+                $folga = 'folga';
+            }
+        } elseif (! $turno && $turnos->isNotEmpty()) {
+            $folga = $data->dayOfWeek === $this->diaDoDescanso($turnos->pluck('dia_semana')->map(fn ($d) => (int) $d)->all())
+                ? 'dsr' : 'folga';
         }
+
+        if ($this->jornada !== null) {
+            $this->jornada['tipo']  = $tipo;
+            $this->jornada['folga'] = $folga;
+        }
+        if (! $turno) {
+            return;
+        }
+
+        [$ini, $fim] = JornadaDoDia::janelaDoTurno($data, $turno->hora_entrada, $turno->hora_saida);
+        $almoco = null;
+        if ($turno->hora_almoco_inicio && $turno->hora_almoco_fim) {
+            [$ai, $af] = JornadaDoDia::janelaDoTurno($data, $turno->hora_almoco_inicio, $turno->hora_almoco_fim);
+            $almoco = $ai->lt($ini) ? [$ai->addDay(), $af->addDay()] : [$ai, $af];
+        }
+        $duracao = (int) $ini->diffInMinutes($fim);
+        $carga = match (true) {
+            $tipo === Escala::TIPO_FLEXIVEL => $carga,
+            $almoco !== null                => $duracao - (int) $almoco[0]->diffInMinutes($almoco[1]),
+            default                         => min($duracao, $carga ?: $duracao),
+        };
+
+        $a->prevista_entrada       = $turno->hora_entrada;
+        $a->prevista_saida         = $turno->hora_saida;
+        $a->prevista_carga_minutos = $carga;
+
+        if ($this->jornada !== null) {
+            $this->jornada['previsto']  = [$ini, $fim];
+            $this->jornada['almoco']    = $almoco;
+            $this->jornada['carga']     = $carga;
+            $this->jornada['encerrado'] = $fim->lt(now()) && $data->toDateString() <= now()->toDateString();
+        }
+    }
+
+    /**
+     * Descanso semanal da escala: domingo, quando ele não tem turno (CLT art. 67). Se a escala
+     * trabalha aos domingos, é o último dia da semana sem turno.
+     */
+    private function diaDoDescanso(array $diasComTurno): ?int
+    {
+        $semTurno = array_values(array_diff(range(0, 6), $diasComTurno));
+
+        return in_array(0, $semTurno, true) ? 0 : (end($semTurno) ?: null);
     }
 
     public function carregarMarcacoes(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        // Ficam de fora a linha de anulação E a batida que ela anulou (apontada por
-        // `marcacao_anulada_id`) — a mesma escolha do `PresencaDoDiaService` (SPEC
-        // US-PONTO-017). A anulação é gravada com `momento = now()`, quase sempre em OUTRO
-        // dia, então o filtro por data não a alcança: tem de ser pelo id anulado.
-        // `business_id` explícito: na fila o global scope não filtra (ADR 0093).
-        $marcacoes = Marcacao::where('business_id', $c->business_id)
-            ->where('colaborador_config_id', $c->id)
-            ->whereDate('momento', $data)
-            ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
-            ->whereNotIn('id', Marcacao::idsAnuladas((int) $c->business_id))
-            ->orderBy('momento')
-            ->get();
+        // Quais batidas são deste dia (turno que passa da meia-noite, batida anulada fora) e que
+        // períodos elas formam: `JornadaDoDia`, a mesma leitura do `PresencaDoDiaService`.
+        $marcacoes = app(JornadaDoDia::class)
+            ->marcacoes((int) $c->business_id, (int) $c->id, $data, $c->escala_atual_id ? (int) $c->escala_atual_id : null);
 
         $a->qtd_marcacoes = $marcacoes->count();
+        if ($a->qtd_marcacoes === 0) {
+            return;
+        }
 
         $entrada = $marcacoes->firstWhere('tipo', Marcacao::TIPO_ENTRADA);
         $saida   = $marcacoes->where('tipo', Marcacao::TIPO_SAIDA)->last();
+        $a->realizada_entrada = $entrada?->momento->format('H:i:s');
+        $a->realizada_saida   = $saida?->momento->format('H:i:s');
 
-        if ($entrada) {
-            $a->realizada_entrada = $entrada->momento->format('H:i:s');
-        }
-        if ($saida) {
-            $a->realizada_saida = $saida->momento->format('H:i:s');
-        }
+        $this->usarPeriodos($a, JornadaDoDia::periodos($marcacoes));
 
-        if ($entrada && $saida) {
-            $trabalhado = $entrada->momento->diffInMinutes($saida->momento);
-            $a->realizada_trabalhada_minutos = $trabalhado;
-        }
-
-        $almocoInicio = $marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_INICIO);
-        $almocoFim    = $marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_FIM);
-        if ($almocoInicio && $almocoFim) {
-            $intra = $almocoInicio->momento->diffInMinutes($almocoFim->momento);
-            $a->realizada_intrajornada_minutos = $intra;
-            $a->realizada_trabalhada_minutos = max(0, $a->realizada_trabalhada_minutos - $intra);
-        }
-
-        // Divergência: qtd ímpar (marcação faltando)
-        if ($a->qtd_marcacoes > 0 && ($a->qtd_marcacoes % 2) !== 0) {
+        // Divergência: qtd ímpar (marcação faltando). Com o turno em andamento ainda não falta nada.
+        if ($a->qtd_marcacoes % 2 !== 0 && ($this->jornada === null || $this->jornada['encerrado'])) {
             $this->addDivergencia($a, 'marcacoes_impares', 'Número ímpar de marcações no dia.');
         }
     }
 
-    /**
-     * RN-001: Tolerância Art. 58 §1º CLT — 5 min por marcação, 10 min/dia.
-     */
-    public function aplicarRegraTolerancia(ApuracaoDia $a)
+    /** Grava os períodos trabalhados do dia e o que sai deles: horas e intervalo. */
+    private function usarPeriodos(ApuracaoDia $a, array $periodos): void
     {
-        if (!$a->prevista_entrada || !$a->realizada_entrada) {
+        if ($this->jornada !== null) {
+            $this->jornada['periodos'] = $periodos;
+        }
+        $a->realizada_trabalhada_minutos   = JornadaDoDia::minutos($periodos);
+        $a->realizada_intrajornada_minutos = array_sum(JornadaDoDia::intervalos($periodos));
+    }
+
+    /**
+     * Trabalho aprovado sem batida: marcação esquecida, relógio com defeito, reunião fora e visita.
+     * Entra como período de trabalho, unido às batidas, para nenhum minuto contar duas vezes.
+     */
+    public function incluirTrabalhoAprovado(ApuracaoDia $a, Colaborador $c, Carbon $data)
+    {
+        $periodos = $this->jornada['periodos'] ?? [];
+        $corrigiu = false;
+        $incluiu  = false;
+        foreach ($this->intercorrenciasDoDia($c, $data) as $inc) {
+            $externo   = in_array($inc->tipo, ['REUNIAO_EXTERNA', 'VISITA_CLIENTE'], true);
+            $esquecida = in_array($inc->tipo, ['ESQUECIMENTO_MARCACAO', 'PROBLEMA_EQUIPAMENTO'], true);
+            if (! $inc->impacta_apuracao || (! $externo && ! $esquecida)) {
+                continue;
+            }
+            $novos = $this->periodosDaIntercorrencia($inc, $data);
+            if ($novos === []) {
+                continue;
+            }
+            $periodos = array_merge($periodos, $novos);
+            $incluiu  = true;
+            $corrigiu = $corrigiu || $esquecida;
+        }
+        if (! $incluiu) {
             return;
         }
 
-        $toleranciaMinutos = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.tolerancia_minutos_por_marcacao', 5);
-        $toleranciaMaxDia  = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.tolerancia_maxima_diaria_minutos', 10);
+        $this->usarPeriodos($a, JornadaDoDia::unir($periodos));
+        if ($corrigiu) {
+            $this->tirarDivergencias($a, ['marcacoes_impares']);
+        }
+    }
 
-        $prevista = Carbon::parse($a->data->toDateString() . ' ' . $a->prevista_entrada);
-        $real     = Carbon::parse($a->data->toDateString() . ' ' . $a->realizada_entrada);
-
-        // Carbon 3 / timezone edge-cases: usar diff "signed" e clamp para >= 0
-        $atraso = max(0, $prevista->diffInMinutes($real, false));
-
-        if ($atraso > $toleranciaMinutos) {
-            $a->atraso_minutos = $atraso;
-            if ($atraso > $toleranciaMaxDia) {
-                $this->addDivergencia($a, 'atraso_acima_tolerancia',
-                    "Atraso de {$atraso}min excede tolerância diária de {$toleranciaMaxDia}min.");
+    /** @return array<int, array{0:CarbonImmutable, 1:CarbonImmutable}> */
+    private function periodosDaIntercorrencia(Intercorrencia $inc, Carbon $data): array
+    {
+        if ($inc->dia_todo) {
+            $previsto = $this->jornada['previsto'] ?? null;
+            if (! $previsto) {
+                return [];
             }
+            $almoco = $this->jornada['almoco'];
+
+            return $almoco ? [[$previsto[0], $almoco[0]], [$almoco[1], $previsto[1]]] : [$previsto];
+        }
+        if (! $inc->intervalo_inicio || ! $inc->intervalo_fim) {
+            return [];
+        }
+        [$ini, $fim] = JornadaDoDia::janelaDoTurno($data, (string) $inc->intervalo_inicio, (string) $inc->intervalo_fim);
+        // Turno noturno: o horário da madrugada é do dia seguinte.
+        $previsto = $this->jornada['previsto'] ?? null;
+        if ($previsto && $fim->lte($previsto[0]) && ! $previsto[1]->isSameDay($previsto[0])) {
+            [$ini, $fim] = [$ini->addDay(), $fim->addDay()];
         }
 
-        // Saída antecipada
-        if ($a->prevista_saida && $a->realizada_saida) {
-            $prevSaida = Carbon::parse($a->data->toDateString() . ' ' . $a->prevista_saida);
-            $realSaida = Carbon::parse($a->data->toDateString() . ' ' . $a->realizada_saida);
-            $antecipada = max(0, $realSaida->diffInMinutes($prevSaida, false));
-            if ($antecipada > $toleranciaMinutos) {
-                $a->saida_antecipada_minutos = $antecipada;
-            }
-        }
+        return [[$ini, $fim]];
+    }
 
-        // Falta: sem nenhuma marcação em dia previsto
-        if ($a->prevista_carga_minutos > 0 && $a->qtd_marcacoes === 0) {
+    /** Intercorrências aprovadas do dia, da empresa do colaborador. */
+    private function intercorrenciasDoDia(Colaborador $c, Carbon $data)
+    {
+        return Intercorrencia::where('business_id', $c->business_id)
+            ->where('colaborador_config_id', $c->id)
+            ->whereDate('data', $data)
+            ->whereIn('estado', [Intercorrencia::ESTADO_APROVADA, Intercorrencia::ESTADO_APLICADA])
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function tirarDivergencias(ApuracaoDia $a, array $chaves): void
+    {
+        $a->divergencias = array_values(array_filter(
+            is_array($a->divergencias) ? $a->divergencias : [],
+            static fn ($d) => ! in_array(is_array($d) ? ($d['chave'] ?? null) : null, $chaves, true)
+        ));
+    }
+
+    /**
+     * RN-001: Tolerância Art. 58 §1º CLT — até 5 min por marcação e 10 min no dia não são
+     * descontados nem contam como extra. Passou de um dos dois limites, conta o tempo todo
+     * (Súmula 366 TST).
+     */
+    public function aplicarRegraTolerancia(ApuracaoDia $a)
+    {
+        // Falta: nenhuma marcação (nem trabalho aprovado) em dia previsto que já terminou.
+        $j = $this->jornada;
+        if ($a->prevista_carga_minutos > 0 && $a->qtd_marcacoes === 0 && (int) $a->realizada_trabalhada_minutos === 0
+            && ($j === null || $j['encerrado'])) {
             $a->falta_minutos = $a->prevista_carga_minutos;
             $this->addDivergencia($a, 'falta', 'Sem marcações em dia previsto de trabalho.');
+
+            return;
+        }
+
+        $parametros = app(ParametrosDaEmpresa::class);
+        $porMarcacao = (int) $parametros->valor((int) $a->business_id, 'clt.tolerancia_minutos_por_marcacao', 5);
+        $noDia       = (int) $parametros->valor((int) $a->business_id, 'clt.tolerancia_maxima_diaria_minutos', 10);
+
+        [$previsto, $real] = $this->pontasDoDia($a);
+        if (! $previsto || ! $real[0]) {
+            return;
+        }
+
+        if (($j['tipo'] ?? null) === Escala::TIPO_FLEXIVEL) {
+            $this->jornada['tolerado'] = abs($a->realizada_trabalhada_minutos - $a->prevista_carga_minutos) <= $noDia;
+
+            return; // sem horário combinado não há atraso nem saída antecipada: vale a carga do dia
+        }
+
+        // Variação de cada marcação contra o previsto: positiva é tempo a menos.
+        $variacoes = ['entrada' => (int) $previsto[0]->diffInMinutes($real[0], false)];
+        if ($real[1]) {
+            $variacoes['saida'] = (int) $real[1]->diffInMinutes($previsto[1], false);
+        }
+        foreach ($this->variacoesDoAlmoco() as $k => $v) {
+            $variacoes[$k] = $v;
+        }
+        $soma     = array_sum(array_map('abs', $variacoes));
+        $tolerado = max(array_map('abs', $variacoes)) <= $porMarcacao && $soma <= $noDia;
+        if ($this->jornada !== null) {
+            $this->jornada['tolerado'] = $tolerado && $real[1] !== null;
+        }
+        if ($tolerado) {
+            return;
+        }
+
+        $atraso = max(0, $variacoes['entrada']);
+        if ($atraso > $porMarcacao || $soma > $noDia) {
+            $a->atraso_minutos = $atraso;
+            if ($atraso > $noDia) {
+                $this->addDivergencia($a, 'atraso_acima_tolerancia',
+                    "Atraso de {$atraso}min excede tolerância diária de {$noDia}min.");
+            }
+        }
+
+        $antecipada = max(0, $variacoes['saida'] ?? 0);
+        if (($antecipada > $porMarcacao || $soma > $noDia) && ($j === null || $j['encerrado'])) {
+            $a->saida_antecipada_minutos = $antecipada;
         }
     }
 
     /**
-     * RN-003: Intrajornada mínima Art. 71 CLT (60min se jornada > 6h).
+     * Início e fim previstos e reais, com data. Fora do `apurar()`, monta pelas colunas do dia.
+     *
+     * @return array{0:?array, 1:array{0:mixed, 1:mixed}}
+     */
+    private function pontasDoDia(ApuracaoDia $a): array
+    {
+        if ($this->jornada !== null) {
+            $p = $this->jornada['periodos'];
+            $inicio = $p[0][0] ?? null;
+            if ($inicio === null && $a->realizada_entrada) {
+                $inicio = JornadaDoDia::janelaDoTurno($a->data, $a->realizada_entrada, $a->realizada_entrada)[0];
+            }
+
+            return [$this->jornada['previsto'], [$inicio, $p === [] ? null : end($p)[1]]];
+        }
+        if (! $a->prevista_entrada || ! $a->realizada_entrada) {
+            return [null, [null, null]];
+        }
+        $dia = $a->data->toDateString();
+        $em  = fn ($h) => $h ? Carbon::parse("{$dia} {$h}")->startOfMinute() : null;
+        $prevSaida = $em($a->prevista_saida);
+
+        return [[$em($a->prevista_entrada), $prevSaida], [$em($a->realizada_entrada), $prevSaida ? $em($a->realizada_saida) : null]];
+    }
+
+    /** Diferença do intervalo principal contra o previsto (positiva: intervalo mais longo). */
+    private function variacoesDoAlmoco(): array
+    {
+        $almoco = $this->jornada['almoco'] ?? null;
+        $feitos = JornadaDoDia::intervalos($this->jornada['periodos'] ?? []);
+        if (! $almoco || $feitos === []) {
+            return [];
+        }
+
+        return ['almoco' => max($feitos) - (int) $almoco[0]->diffInMinutes($almoco[1])];
+    }
+
+    /**
+     * RN-003: Intrajornada mínima Art. 71 CLT (60min se jornada > 6h). Vale o maior intervalo do
+     * dia: dois de 30 min não fazem um de 1 h.
      */
     public function aplicarRegraIntrajornada(ApuracaoDia $a)
     {
         $minimoMinutos = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.intrajornada_minima_minutos', 60);
+        [$trabalhado, $intervalo] = $this->trabalhadoEIntervalo($a);
 
-        if ($a->realizada_trabalhada_minutos > 360 &&
-            $a->realizada_intrajornada_minutos < $minimoMinutos) {
-            $a->intrajornada_violacao_minutos = $minimoMinutos - $a->realizada_intrajornada_minutos;
+        if ($trabalhado > 360 && $intervalo < $minimoMinutos) {
+            $a->intrajornada_violacao_minutos = $minimoMinutos - $intervalo;
             $this->addDivergencia($a, 'intrajornada_insuficiente',
-                "Intrajornada de {$a->realizada_intrajornada_minutos}min abaixo do mínimo de {$minimoMinutos}min (Art. 71 CLT).");
+                "Intrajornada de {$intervalo}min abaixo do mínimo de {$minimoMinutos}min (Art. 71 CLT).");
         }
+    }
+
+    /** Art. 71 §1º CLT: jornada de mais de 4 h e até 6 h pede intervalo de 15 min. */
+    public function aplicarIntervaloCurto(ApuracaoDia $a)
+    {
+        [$trabalhado, $intervalo] = $this->trabalhadoEIntervalo($a);
+        if ($trabalhado > 240 && $trabalhado <= 360 && $intervalo < 15) {
+            $a->intrajornada_violacao_minutos = 15 - $intervalo;
+            $this->addDivergencia($a, 'intrajornada_insuficiente',
+                "Intervalo de {$intervalo}min abaixo do mínimo de 15min para jornada de 4 a 6 horas (Art. 71 §1º CLT).");
+        }
+    }
+
+    /** Horas de trabalho de fato (sem abono) e o maior intervalo do dia, em minutos. */
+    private function trabalhadoEIntervalo(ApuracaoDia $a): array
+    {
+        if ($this->jornada === null) {
+            return [(int) $a->realizada_trabalhada_minutos, (int) $a->realizada_intrajornada_minutos];
+        }
+
+        return [
+            JornadaDoDia::minutos($this->jornada['periodos']),
+            max([0, ...JornadaDoDia::intervalos($this->jornada['periodos'])]),
+        ];
     }
 
     /**
@@ -261,20 +522,19 @@ class ApuracaoService
     {
         $minimoHoras = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.interjornada_minima_horas', 11);
 
-        $ultimaSaidaOntem = Marcacao::where('colaborador_config_id', $c->id)
-            ->whereDate('momento', $data->copy()->subDay())
+        $entrada = $this->jornada['periodos'][0][0] ?? null;
+        if (! $entrada) {
+            return;
+        }
+        $ultimaSaida = app(JornadaDoDia::class)
+            ->marcacoes((int) $c->business_id, (int) $c->id, $data->copy()->subDay(), $c->escala_atual_id ? (int) $c->escala_atual_id : null)
             ->where('tipo', Marcacao::TIPO_SAIDA)
-            ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
-            ->whereNotIn('id', Marcacao::idsAnuladas((int) $c->business_id)) // saída anulada não conta
-            ->orderByDesc('momento')
-            ->first();
-
-        if (!$ultimaSaidaOntem || !$a->realizada_entrada) {
+            ->last();
+        if (! $ultimaSaida || $ultimaSaida->momento->gt($entrada)) {
             return;
         }
 
-        $entradaHoje = Carbon::parse($data->toDateString() . ' ' . $a->realizada_entrada);
-        $minutosInter = $ultimaSaidaOntem->momento->diffInMinutes($entradaHoje);
+        $minutosInter  = (int) $ultimaSaida->momento->startOfMinute()->diffInMinutes($entrada);
         $minimoMinutos = $minimoHoras * 60;
 
         if ($minutosInter < $minimoMinutos) {
@@ -286,37 +546,34 @@ class ApuracaoService
 
     /**
      * RN-006: Hora extra Art. 59 CLT — até 2h/dia; separa diurna e noturna.
+     *
+     * Em dia sem turno na escala, tudo o que foi trabalhado é extra: no descanso semanal, em dobro
+     * (Súmula 146 TST); nos outros dias de folga, hora extra comum.
      */
     public function aplicarRegraHoraExtra(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        if (!$a->prevista_carga_minutos) {
+        $folga = $this->jornada['folga'] ?? null;
+        if (! $a->prevista_carga_minutos && ! $folga) {
             return;
         }
 
-        $excedente = $a->realizada_trabalhada_minutos - $a->prevista_carga_minutos;
-        if ($excedente <= 0) {
+        $excedente = (int) $a->realizada_trabalhada_minutos - (int) $a->prevista_carga_minutos;
+        if ($excedente <= 0 || ($this->jornada['tolerado'] ?? false)) {
             return;
         }
 
-        // Obter janela efetivamente trabalhada (entrada real → saída real)
-        if (!$a->realizada_entrada || !$a->realizada_saida) {
-            $a->he_diurna_minutos = $excedente;
+        if ($folga === 'dsr') {
+            $a->he_feriado_minutos = $excedente;
+            $this->addDivergencia($a, 'trabalho_no_descanso',
+                "Trabalho no descanso semanal: {$excedente}min a pagar em dobro ou a compensar com outro dia de folga (Súmula 146 TST).");
+
             return;
         }
-
-        $entrada = Carbon::parse($data->toDateString() . ' ' . $a->realizada_entrada);
-        $saida   = Carbon::parse($data->toDateString() . ' ' . $a->realizada_saida);
-        if ($saida->lt($entrada)) {
-            $saida->addDay();
+        if ($folga) {
+            $this->addDivergencia($a, 'trabalho_em_folga', "Trabalho em dia de folga: {$excedente}min de hora extra.");
         }
 
-        // O excedente é na "cauda" da jornada (parte final após cumprimento da carga)
-        $inicioHe = $entrada->copy()->addMinutes($a->prevista_carga_minutos + $a->realizada_intrajornada_minutos);
-        if ($inicioHe->gt($saida)) {
-            $inicioHe = $saida->copy()->subMinutes($excedente);
-        }
-
-        $divisao = $this->dividirDiurnoNoturno($inicioHe, $saida);
+        $divisao = $this->dividirExtra($a, $data, $excedente);
         $a->he_diurna_minutos  = (int) $divisao['diurno_minutos'];
         $a->he_noturna_minutos = (int) $divisao['noturno_minutos'];
 
@@ -327,29 +584,55 @@ class ApuracaoService
         }
     }
 
+    /** O extra é o fim da jornada: anda para trás nos períodos até somar o excedente. */
+    private function dividirExtra(ApuracaoDia $a, Carbon $data, int $excedente): array
+    {
+        if ($this->jornada === null) {
+            if (! $a->realizada_entrada || ! $a->realizada_saida) {
+                return ['diurno_minutos' => $excedente, 'noturno_minutos' => 0];
+            }
+            [, $saida] = JornadaDoDia::janelaDoTurno($data, $a->realizada_entrada, $a->realizada_saida);
+
+            return $this->dividirDiurnoNoturno(Carbon::parse($saida->subMinutes($excedente)), Carbon::parse($saida));
+        }
+
+        $soma = ['diurno_minutos' => 0, 'noturno_minutos' => 0];
+        $resta = $excedente;
+        foreach (array_reverse($this->jornada['periodos']) as [$ini, $fim]) {
+            if ($resta <= 0) {
+                break;
+            }
+            $usa = min($resta, (int) $ini->diffInMinutes($fim));
+            $d = $this->dividirDiurnoNoturno(Carbon::parse($fim->subMinutes($usa)), Carbon::parse($fim));
+            $soma['diurno_minutos']  += (int) $d['diurno_minutos'];
+            $soma['noturno_minutos'] += (int) $d['noturno_minutos'];
+            $resta -= $usa;
+        }
+        $soma['diurno_minutos'] += max(0, $resta);
+
+        return $soma;
+    }
+
     /**
-     * RN-005: Adicional noturno Art. 73 CLT — 20% sobre minutos entre 22h e 5h.
-     * A "hora ficta" de 52'30'' não altera quantidade de minutos legais;
-     * afeta cálculo de remuneração na folha (conversão na camada financeira).
+     * RN-005: Adicional noturno Art. 73 CLT — minutos trabalhados entre 22h e 5h, já sem o
+     * intervalo que caiu na noite. Aqui são minutos de relógio; a hora reduzida de 52min30s
+     * (§1º) entra na exportação para a folha (`ExportacaoFolhaService`).
      */
     public function aplicarRegraAdicionalNoturno(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        if (!$a->realizada_entrada || !$a->realizada_saida) {
-            return;
+        $periodos = $this->jornada['periodos'] ?? null;
+        if ($periodos === null) {
+            if (! $a->realizada_entrada || ! $a->realizada_saida) {
+                return;
+            }
+            $periodos = [JornadaDoDia::janelaDoTurno($data, $a->realizada_entrada, $a->realizada_saida)];
         }
 
-        $entrada = Carbon::parse($data->toDateString() . ' ' . $a->realizada_entrada);
-        $saida   = Carbon::parse($data->toDateString() . ' ' . $a->realizada_saida);
-        if ($saida->lt($entrada)) {
-            $saida->addDay();
+        $noturno = 0;
+        foreach ($periodos as [$ini, $fim]) {
+            $noturno += (int) $this->dividirDiurnoNoturno(Carbon::parse($ini), Carbon::parse($fim))['noturno_minutos'];
         }
-
-        $divisao = $this->dividirDiurnoNoturno($entrada, $saida);
-        $noturnoBruto = (int) $divisao['noturno_minutos'];
-
-        // Desconta intrajornada proporcional (assumindo almoço no período diurno quando aplicável)
-        // Caso simplificado: se intrajornada < 60min ou totalmente diurna, não desconta do noturno.
-        $a->adicional_noturno_minutos = $noturnoBruto;
+        $a->adicional_noturno_minutos = $noturno;
     }
 
     /**
@@ -370,62 +653,28 @@ class ApuracaoService
     }
 
     /**
-     * Aplica intercorrências APROVADAS do dia, ajustando trabalhado/falta/atraso conforme tipo.
+     * Abonos APROVADOS do dia (atestado, consulta) e o que pede revisão. Roda depois da tolerância,
+     * que é quem marca a falta e o atraso que o abono tira. Abono nunca vira hora extra: cobre só
+     * o que faltou para a carga do dia.
      */
     public function aplicarIntercorrencias(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        $intercorrencias = Intercorrencia::where('colaborador_config_id', $c->id)
-            ->whereDate('data', $data)
-            ->whereIn('estado', [Intercorrencia::ESTADO_APROVADA, Intercorrencia::ESTADO_APLICADA])
-            ->get();
-
+        $intercorrencias = $this->intercorrenciasDoDia($c, $data);
         $a->qtd_intercorrencias = $intercorrencias->count();
-        if ($a->qtd_intercorrencias === 0) {
-            return;
-        }
 
         foreach ($intercorrencias as $inc) {
             if (!$inc->impacta_apuracao) {
                 continue;
             }
 
-            $minutos = $inc->duracaoMinutos();
+            $minutos = $inc->dia_todo ? (int) $a->prevista_carga_minutos : $inc->duracaoMinutos();
 
-            switch ($inc->tipo) {
-                case 'ATESTADO_MEDICO':
-                case 'CONSULTA_MEDICA':
-                    // Considera como trabalhado (abona)
-                    $a->realizada_trabalhada_minutos += $minutos;
-                    $a->falta_minutos = max(0, $a->falta_minutos - $minutos);
-                    $a->atraso_minutos = 0;
-                    break;
-
-                case 'REUNIAO_EXTERNA':
-                case 'VISITA_CLIENTE':
-                    // Trabalho externo — conta como trabalhado
-                    $a->realizada_trabalhada_minutos += $minutos;
-                    break;
-
-                case 'HORA_EXTRA_AUTORIZADA':
-                    // Já deve estar refletida nas marcações; marca flag
-                    // (HE será calculada pela regra padrão; aqui apenas marca)
-                    break;
-
-                case 'ESQUECIMENTO_MARCACAO':
-                case 'PROBLEMA_EQUIPAMENTO':
-                    // Ajusta trabalhado pelo intervalo informado
-                    if ($inc->intervalo_inicio && $inc->intervalo_fim) {
-                        $a->realizada_trabalhada_minutos += $minutos;
-                        $a->atraso_minutos = 0;
-                    }
-                    break;
-
-                case 'OUTRO':
-                default:
-                    // Sem ajuste automático — operador revisa
-                    $this->addDivergencia($a, 'intercorrencia_outro',
-                        "Intercorrência código {$inc->codigo} do tipo OUTRO requer revisão manual.");
-                    break;
+            if (in_array($inc->tipo, ['ATESTADO_MEDICO', 'CONSULTA_MEDICA'], true)) {
+                $this->abonar($a, $inc, $data, $minutos);
+            } elseif ($inc->tipo === 'OUTRO') {
+                // Sem ajuste automático — operador revisa
+                $this->addDivergencia($a, 'intercorrencia_outro',
+                    "Intercorrência código {$inc->codigo} do tipo OUTRO requer revisão manual.");
             }
 
             if ($inc->descontar_banco_horas && $a->prevista_carga_minutos > 0) {
@@ -434,23 +683,66 @@ class ApuracaoService
         }
     }
 
+    private function abonar(ApuracaoDia $a, Intercorrencia $inc, Carbon $data, int $minutos): void
+    {
+        $faltaParaCarga = max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos);
+        $a->realizada_trabalhada_minutos += min($minutos, $faltaParaCarga);
+        $a->falta_minutos = max(0, $a->falta_minutos - $minutos);
+
+        // Atraso e saída antecipada só somem na parte que o atestado cobre.
+        [$previsto, $real] = $this->pontasDoDia($a);
+        if ($inc->dia_todo || ! $previsto || ! $real[0]) {
+            $a->atraso_minutos = $inc->dia_todo ? 0 : $a->atraso_minutos;
+            $a->saida_antecipada_minutos = $inc->dia_todo ? 0 : $a->saida_antecipada_minutos;
+        } else {
+            foreach ($this->periodosDaIntercorrencia($inc, $data) as $p) {
+                $cobre = fn ($ini, $fim) => $fim->gt($ini)
+                    ? $this->intersecaoMinutos(Carbon::parse($ini), Carbon::parse($fim), Carbon::parse($p[0]), Carbon::parse($p[1])) : 0;
+                $a->atraso_minutos = max(0, $a->atraso_minutos - (int) $cobre($previsto[0], $real[0]));
+                if ($real[1]) {
+                    $a->saida_antecipada_minutos = max(0, $a->saida_antecipada_minutos - (int) $cobre($real[1], $previsto[1]));
+                }
+            }
+        }
+
+        if ((int) $a->falta_minutos === 0) {
+            $this->tirarDivergencias($a, ['falta']);
+        }
+        if ((int) $a->atraso_minutos === 0) {
+            $this->tirarDivergencias($a, ['atraso_acima_tolerancia']);
+        }
+    }
+
     public function calcularBancoHoras(ApuracaoDia $a, Colaborador $c)
     {
-        if (!$c->usa_banco_horas) {
+        $parametros = app(ParametrosDaEmpresa::class);
+        $biz = (int) $a->business_id;
+        if (! $c->usa_banco_horas || ! $parametros->valor($biz, 'banco_horas.habilitado', true)) {
             return;
         }
 
-        $multCredito = (float) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'banco_horas.multiplicador_credito', 1.0);
-
         // Crédito: HE convertida em BH (diurna + noturna se config permitir)
+        $multCredito = (float) $parametros->valor($biz, 'banco_horas.multiplicador_credito', 1.0);
         $heTotal = $a->he_diurna_minutos + $a->he_noturna_minutos;
-        if ($heTotal > 0 && app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'banco_horas.converter_he_em_bh_default', true)) {
+        if ($heTotal > 0 && $parametros->valor($biz, 'banco_horas.converter_he_em_bh_default', true)) {
             $a->banco_horas_credito_minutos = (int) round($heTotal * $multCredito);
         }
+        // Feriado e descanso trabalhados: pagos em dobro, ou compensados com folga se a empresa escolheu.
+        if ($a->he_feriado_minutos > 0 && $parametros->valor($biz, 'banco_horas.feriado_vira_folga', false)) {
+            $a->banco_horas_credito_minutos += $a->he_feriado_minutos;
+        }
 
-        // Débito: falta ou saída antecipada
-        if ($a->falta_minutos > 0 || $a->saida_antecipada_minutos > 0) {
-            $a->banco_horas_debito_minutos += $a->falta_minutos + $a->saida_antecipada_minutos;
+        // Débito: o que faltou para a carga do dia. Dentro da tolerância, com o turno em andamento,
+        // em feriado ou licença, não falta nada. Quem chegou atrasado e compensou no fim não deve.
+        $j = $this->jornada;
+        if ($j === null) {
+            $debito = $a->falta_minutos + $a->saida_antecipada_minutos;
+        } else {
+            $debito = (! $j['encerrado'] || $j['dispensado'] || $j['tolerado'])
+                ? 0 : max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos);
+        }
+        if ($debito > 0) {
+            $a->banco_horas_debito_minutos += (int) round($debito * (float) $parametros->valor($biz, 'banco_horas.multiplicador_debito', 1.0));
         }
     }
 
@@ -566,12 +858,20 @@ class ApuracaoService
 
         $a->feriado_id = (int) $feriado->id;
 
+        // 12x36: o feriado já está compensado na própria escala (CLT art. 59-A, parágrafo único).
+        if (($this->jornada['tipo'] ?? null) === Escala::TIPO_ESCALA_12X36) {
+            return;
+        }
+        if ($this->jornada !== null) {
+            $this->jornada['dispensado'] = true;
+        }
+
         $a->divergencias = array_values(array_filter(
             is_array($a->divergencias) ? $a->divergencias : [],
             static function ($d) {
                 $chave = is_array($d) ? ($d['chave'] ?? null) : null;
 
-                return ! in_array($chave, ['falta', 'atraso_acima_tolerancia', 'he_acima_limite'], true);
+                return ! in_array($chave, ['falta', 'atraso_acima_tolerancia', 'he_acima_limite', 'trabalho_no_descanso', 'trabalho_em_folga'], true);
             }
         ));
 
@@ -579,7 +879,8 @@ class ApuracaoService
         $a->atraso_minutos           = 0;
         $a->saida_antecipada_minutos = 0;
 
-        $a->he_feriado_minutos      = (int) $a->realizada_trabalhada_minutos;
+        // Trabalho de fato: o abono de um atestado não é hora trabalhada no feriado.
+        $a->he_feriado_minutos      = $this->trabalhadoEIntervalo($a)[0];
         $a->he_diurna_minutos       = 0;
         $a->he_noturna_minutos      = 0;
         $a->dsr_repercussao_minutos = 0;
@@ -651,6 +952,9 @@ class ApuracaoService
 
         if ($licenca === null) {
             return;
+        }
+        if ($this->jornada !== null) {
+            $this->jornada['dispensado'] = true;
         }
 
         // A tolerância já rodou e pode ter marcado falta/atraso como se fosse ausência

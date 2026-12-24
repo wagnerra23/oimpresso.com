@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Metas. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Metas",
+  "fonte": "resources/js/Pages/Gestao/Metas.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Metas.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Metas"
+      ]
+    },
+    {
+      "id": "kpis",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "kpis"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

@@ -78,6 +78,7 @@ class TituloAutoService
             'sell' => 'receber',
             'purchase' => 'pagar',
             'expense' => 'pagar',
+            'payroll' => $this->folhaViraConta($tx) ? 'pagar' : null,
             default => null,
         };
 
@@ -120,7 +121,7 @@ class TituloAutoService
         //    "pagou no caixa, não cria conta a receber/pagar pendente")
         //  - expense com payment_status='paid' → cria fin_titulo com status='quitado'
         //    pra Eliana ver DRE histórica (mesma regra do BridgeExpenseToTitulosCommand F5)
-        if ($tx->type !== 'expense' && ! in_array($tx->payment_status, ['due', 'partial'], true)
+        if (! in_array($tx->type, ['expense', 'payroll'], true) && ! in_array($tx->payment_status, ['due', 'partial'], true)
             && ! $this->pagaQueFicaQuitada($tx)) {
             return $this->cancelarSeExistir($tx, motivo: 'transação quitada no caixa');
         }
@@ -129,6 +130,7 @@ class TituloAutoService
             'sell' => 'venda',
             'purchase' => 'compra',
             'expense' => 'despesa',
+            'payroll' => 'folha',
         };
 
         $valorTotal = (float) $tx->final_total;
@@ -155,7 +157,10 @@ class TituloAutoService
             //    ganhava, e cada re-sincronização (o core faz save() do payment_status depois de
             //    cada pagamento) devolvia o aberto ao bruto, apagando os pagamentos já baixados.
             //    As baixas são escritas pelo TransactionPaymentObserver; ler delas não duplica nada.
-            if ($tx->type === 'expense') {
+            if ($tx->type === 'payroll') {
+                // Folha: em aberto é o líquido menos o que já foi pago dela, inteira ou em partes.
+                $valorAberto = max(0.0, round($valorTotal - (float) TransactionPayment::where('transaction_id', $tx->id)->sum('amount'), 2));
+            } elseif ($tx->type === 'expense') {
                 $valorAberto = $tx->payment_status === 'paid'
                     ? 0.0
                     : (float) ($tx->total_remaining_amount ?? $tx->final_total);
@@ -178,6 +183,7 @@ class TituloAutoService
                 'sell' => 'V',
                 'purchase' => 'PC',
                 'expense' => 'E',
+                'payroll' => 'F',
             };
             $crossLink = sprintf('#%s-%d', $crossLinkPrefix, $tx->id);
             $descricaoSugerida = $contactName ? "{$contactName} · {$crossLink}" : $crossLink;
@@ -256,6 +262,16 @@ class TituloAutoService
         return $titulo;
     }
 
+    /**
+     * Folha final vira conta a pagar (origem `folha`) só na empresa que ligou o Resumo para o contador:
+     * nas outras, nada muda no Financeiro. Folha em rascunho ainda não é dívida.
+     */
+    private function folhaViraConta(Transaction $tx): bool
+    {
+        return $tx->getAttribute('type') === 'payroll' && $tx->status === 'final'
+            && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada((int) $tx->business_id, 'folha');
+    }
+
     /** Título vivo da venda, só se nem ele nem as parcelas têm baixa. */
     private function tituloDaVendaSemBaixa(Transaction $tx): ?Titulo
     {
@@ -299,6 +315,7 @@ class TituloAutoService
             'sell' => 'venda',
             'purchase' => 'compra',
             'expense' => 'despesa',
+            'payroll' => 'folha',
             default => null,
         };
 

@@ -213,6 +213,9 @@ jobs:
       - name: Comportamento React — Atendimento completo, função desligada não aparece e o que falhou não se perde (US-WA-335)
         run: npx vitest run tests/js/caixa-unificada-atendimento-completo.test.tsx
 
+      - name: Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-24)
+        run: npx vitest run tests/gestao-telas.test.tsx tests/ponto-offline.test.tsx
+
       - name: Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
         run: npx vitest run tests/js/superadmin-pacotes-lista.test.tsx
 

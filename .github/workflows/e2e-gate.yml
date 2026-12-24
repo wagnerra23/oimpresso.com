@@ -265,6 +265,8 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
           # US-WA-335: canal, fila, conversas e contrato fictícios (e2e/atendimento-painel.spec.ts).
           php artisan db:seed --class=Database\\Seeders\\VisregAtendimentoSeeder --force
+          # Empresa fictícia 92 com a gestão ligada (e2e/gestao-telas.spec.ts). Empresa própria: não muda as listas dos outros.
+          php artisan db:seed --class=Database\\Seeders\\VisregGestaoSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via
@@ -352,6 +354,16 @@ jobs:
         with:
           name: atendimento-grade-telas
           path: test-results/atendimento-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # As sete telas de Gestão no celular e no computador, a cada run.
+      - name: Upload grade de telas da gestão
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gestao-grade-telas
+          path: test-results/gestao-grade/
           if-no-files-found: ignore
           retention-days: 14
 

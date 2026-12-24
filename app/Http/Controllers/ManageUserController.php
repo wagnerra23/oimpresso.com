@@ -447,7 +447,7 @@ class ManageUserController extends Controller
 
         $faltando = [];
         foreach (self::CAMPOS_RH as $campo) {
-            if (! $request->exists($campo)) {
+            if (! $request->exists($campo) || ($campo === 'essentials_salary' && $this->escondeSalario((int) $user->business_id))) {
                 $faltando[$campo] = $user->getAttribute($campo);
             }
         }
@@ -565,6 +565,7 @@ class ManageUserController extends Controller
                 'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
                 'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, [], true, false)),
                 'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
+                'salario_oculto' => $this->escondeSalario($business_id),
             ];
         }
 
@@ -585,6 +586,16 @@ class ManageUserController extends Controller
             ],
             'rh' => $rh,
         ];
+    }
+
+    /**
+     * Com a Ficha das pessoas ligada, o salário só aparece e só muda por quem vê a folha. Nas outras
+     * empresas o cadastro continua como está.
+     */
+    private function escondeSalario(int $business_id): bool
+    {
+        return ! auth()->user()->can('essentials.view_all_payroll')
+            && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
     }
 
     private function rhAtivo(int $business_id): bool
@@ -623,7 +634,7 @@ class ManageUserController extends Controller
                 'essentials_department_id' => (string) ($u->getAttribute('essentials_department_id') ?? ''),
                 'essentials_designation_id' => (string) ($u->getAttribute('essentials_designation_id') ?? ''),
                 'location_id' => (string) ($u->getAttribute('location_id') ?? ''),
-                'essentials_salary' => $u->getAttribute('essentials_salary') !== null ? (string) (float) $u->getAttribute('essentials_salary') : '',
+                'essentials_salary' => $u->getAttribute('essentials_salary') !== null && ! $this->escondeSalario($business_id) ? (string) (float) $u->getAttribute('essentials_salary') : '',
                 'essentials_pay_period' => (string) ($u->getAttribute('essentials_pay_period') ?? ''),
                 'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
                     ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),

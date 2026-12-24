@@ -29,6 +29,8 @@ interface Settings {
   payroll_ref_no_prefix: string;
   essentials_todos_prefix: string;
   calculate_sales_target_commission_without_tax: boolean;
+  ferias_regras_clt: boolean;
+  limite_ausentes_setor: number;
 }
 
 interface Props {
@@ -181,6 +183,38 @@ export default function SettingsIndex({ settings }: Props) {
                       </p>
                     </Stack>
                   </Inline>
+                  <Inline align="start" gap={3}>
+                    <Switch
+                      id="sw-ferias"
+                      checked={form.data.ferias_regras_clt}
+                      onCheckedChange={(v) => form.setData('ferias_regras_clt', v)}
+                      aria-describedby="sw-ferias-ajuda"
+                    />
+                    <Stack gap={0}>
+                      <Label htmlFor="sw-ferias" className="cursor-pointer">Recusar férias fora da CLT</Label>
+                      <p id="sw-ferias-ajuda" className="text-xs text-muted-foreground">
+                        Até três partes, uma de 14 dias e as outras de 5 ou mais, sem começar nos dois dias antes de feriado
+                        ou domingo (art. 134). Desligado, o sistema só avisa.
+                      </p>
+                    </Stack>
+                  </Inline>
+                  <Stack gap={1}>
+                    <Label htmlFor="limite-setor">Pessoas do mesmo setor fora ao mesmo tempo</Label>
+                    <Input
+                      id="limite-setor"
+                      type="number"
+                      min={0}
+                      max={99}
+                      className="w-24"
+                      value={String(form.data.limite_ausentes_setor ?? 0)}
+                      onChange={(e) => form.setData('limite_ausentes_setor', Number(e.target.value || 0))}
+                      aria-describedby="limite-setor-ajuda"
+                      aria-invalid={erro('limite_ausentes_setor') ? true : undefined}
+                    />
+                    {erro('limite_ausentes_setor')
+                      ? <FieldError id="limite-setor-ajuda">{erro('limite_ausentes_setor')}</FieldError>
+                      : <p id="limite-setor-ajuda" className="text-xs text-muted-foreground">0 = sem limite. Vale para pedido novo e para aprovar.</p>}
+                  </Stack>
                   {/* Tolerâncias de ponto: aposentadas em 2026-09-24 — a jornada é do Ponto (ADR 0014 emenda). */}
                   <p className="text-xs text-muted-foreground">
                     Tolerância de marcação e localização obrigatória <b>saíram daqui</b>: a jornada é do Ponto, e lá a lei

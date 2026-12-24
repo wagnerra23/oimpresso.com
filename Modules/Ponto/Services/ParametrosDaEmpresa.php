@@ -45,10 +45,43 @@ class ParametrosDaEmpresa
         'banco_horas.multiplicador_credito'       => ['float', 1, 2],
         'banco_horas.multiplicador_debito'        => ['float', 1, 2],
         'banco_horas.converter_he_em_bh_default'  => ['bool', null, null],
+        // Funções novas da gestão de pessoas (2026-12-24): nascem desligadas, a empresa liga.
+        'banco_horas.feriado_vira_folga'          => ['bool', null, null],
+        'banco_horas.lancar_do_ponto'             => ['bool', null, null],
+        'apuracao.automatica'                     => ['bool', null, null],
+        'marcacao.aceita_offline'                 => ['bool', null, null],
+    ];
+
+    /** Regras que podem mudar por loja (acordo ou sindicato diferente). As outras são da empresa. */
+    public const POR_LOJA = [
+        'clt.tolerancia_minutos_por_marcacao', 'clt.tolerancia_maxima_diaria_minutos', 'clt.interjornada_minima_horas', 'clt.intrajornada_minima_minutos',
+        'clt.adicional_noturno_percentual', 'clt.limite_he_diaria_horas', 'clt.adicional_he_percentual', 'clt.adicional_dsr_percentual',
+        'banco_horas.habilitado', 'banco_horas.multiplicador_credito', 'banco_horas.multiplicador_debito', 'banco_horas.converter_he_em_bh_default', 'banco_horas.feriado_vira_folga',
     ];
 
     /** @var array<int, array<string, string>> */
     private array $cache = [];
+
+    /** Loja cuja regra está valendo agora; null = a da empresa. */
+    private ?int $loja = null;
+
+    /** Roda `$acao` com as regras da loja (o que ela não mudou segue a empresa) e volta ao que era. */
+    public function naLoja(?int $loja, \Closure $acao): mixed
+    {
+        $antes = $this->loja;
+        $this->loja = $loja;
+        try {
+            return $acao();
+        } finally {
+            $this->loja = $antes;
+        }
+    }
+
+    /** Na linha gravada, a regra da loja leva o número dela depois do `@`. */
+    private function chaveGravada(string $chave): string
+    {
+        return $this->loja !== null && in_array($chave, self::POR_LOJA, true) ? "{$chave}@{$this->loja}" : $chave;
+    }
 
     /** Valor vigente para a empresa: o que ela gravou, senão o padrão do sistema. */
     public function valor(int $businessId, string $chave, mixed $seFaltar = null): mixed
@@ -61,7 +94,8 @@ class ParametrosDaEmpresa
             return $padrao;
         }
 
-        $gravado = $this->gravados($businessId)[$chave] ?? null;
+        $gravados = $this->gravados($businessId);
+        $gravado = $gravados[$this->chaveGravada($chave)] ?? $gravados[$chave] ?? null;
 
         return $gravado === null ? $padrao : self::converte($tipo, $gravado);
     }
@@ -83,7 +117,9 @@ class ParametrosDaEmpresa
     /** Chaves que a empresa mudou (para a tela marcar "ajustado pela empresa"). */
     public function ajustadas(int $businessId): array
     {
-        return array_keys($this->gravados($businessId));
+        $sufixo = $this->loja !== null ? "@{$this->loja}" : '';
+
+        return array_values(array_filter(array_keys(self::EDITAVEIS), fn ($c) => isset($this->gravados($businessId)[$c . $sufixo])));
     }
 
     /**
@@ -95,7 +131,7 @@ class ParametrosDaEmpresa
         $mudou = [];
         DB::transaction(function () use ($businessId, $valores, $usuarioId, &$mudou) {
             foreach ($valores as $chave => $valor) {
-                if (! isset(self::EDITAVEIS[$chave])) {
+                if (! isset(self::EDITAVEIS[$chave]) || ($this->loja !== null && ! in_array($chave, self::POR_LOJA, true))) {
                     continue;
                 }
                 $tipo = self::EDITAVEIS[$chave][0];
@@ -105,14 +141,16 @@ class ParametrosDaEmpresa
                     continue;
                 }
                 $mudou[] = $chave;
-                $padrao = config('pontowr2.' . $chave);
+                // Na loja, o padrão é a regra da empresa: valor igual ao dela apaga o ajuste da loja.
+                $padrao = $this->loja !== null ? $this->naLoja(null, fn () => $this->valor($businessId, $chave)) : config('pontowr2.' . $chave);
+                $gravada = $this->chaveGravada($chave);
                 // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
-                $q = Configuracao::withoutGlobalScopes()->where('business_id', $businessId)->where('chave', $chave);
+                $q = Configuracao::withoutGlobalScopes()->where('business_id', $businessId)->where('chave', $gravada);
                 if ($novo == $padrao) {
                     $q->delete();
                     continue;
                 }
-                $linha = $q->first() ?? new Configuracao(['business_id' => $businessId, 'chave' => $chave]);
+                $linha = $q->first() ?? new Configuracao(['business_id' => $businessId, 'chave' => $gravada]);
                 $linha->business_id = $businessId;
                 $linha->valor = self::texto($tipo, $novo);
                 $linha->atualizado_por = $usuarioId;
@@ -134,7 +172,6 @@ class ParametrosDaEmpresa
         return $this->cache[$businessId] ??= Schema::hasTable('ponto_configuracoes')
             // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
             ? Configuracao::withoutGlobalScopes()->where('business_id', $businessId)
-                ->whereIn('chave', array_keys(self::EDITAVEIS))
                 ->pluck('valor', 'chave')->all()
             : [];
     }

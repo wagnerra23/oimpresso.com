@@ -74,6 +74,11 @@ class IntercorrenciaService
             422,
             'Só é possível aprovar intercorrências pendentes.'
         );
+        abort_if(
+            FechamentoService::mesFechado((int) $intercorrencia->business_id, $intercorrencia->data),
+            422,
+            'O mês desta intercorrência já foi fechado: aprovar agora não mudaria a apuração.'
+        );
 
         // D9.a OTel — aprovação intercorrência dispara reapuração (cascade impact).
         // PII: employee_id numérico apenas, sem CPF/PIS.

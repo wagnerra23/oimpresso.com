@@ -104,7 +104,7 @@ it('UC-RELIDX-13 · Horas Extras: soma a HE de cada natureza no mês, em hh:mm, 
         \Carbon\Carbon::parse(RFOL_MES . '-01'), \Carbon\Carbon::parse(RFOL_MES . '-01')->endOfMonth());
 
     $this->assertSame(['Matrícula', 'Colaborador', 'HE 50% diurna', 'HE noturna', 'HE feriado (100%)',
-        'Adicional noturno', 'DSR sobre HE', 'Dias apurados'], $linhas[0]);
+        'Adicional noturno', 'DSR sobre HE', 'Dias apurados', 'Noturno em hora reduzida', 'Extra no banco de horas (não pagar)'], $linhas[0]);
     $ana = rfolPorMatricula($linhas)['RFOL-001'];
     // 90 + 45 = 135 min = 02:15 · feriado 480 = 08:00 · 2 dias no mês
     $this->assertSame(['02:15', '00:30', '08:00', '00:30', '00:20', '2'],
