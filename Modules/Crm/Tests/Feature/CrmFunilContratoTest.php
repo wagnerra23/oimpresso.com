@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-CRM-092
+// @covers-us US-CRM-032
 
 declare(strict_types=1);
 

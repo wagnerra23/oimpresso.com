@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Captacao/Prestacao
+path: Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx
+archetype: detail
+persona: nao-resolvida
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Única tela do módulo aprovada pelo Wagner (charter live, smoke em 2026-12-02). Prazos, plano e despesas com comprovante. Seguram a nota: campo de CNPJ sem máscara nem conferência, botões desativados sem motivo e envio de arquivo sem limite nem progresso."
+dimensoes: { performance_perceived: 78, error_recovery: 64, a11y_wcag: 70, mobile_fit: 66, i18n_ptbr: 92, microcopy: 84, information_hierarchy: 80, internal_consistency: 80, brand_confidence: 82, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "PrestacaoController.php:53-54 defer; Prestacao.tsx:531,537; falta: :496 trocar de projeto recarrega tudo"
+  error_recovery: "Prestacao.tsx:531,537 sem estado de falha; :307,449 botão desativado sem motivo"
+  a11y_wcag: "Prestacao.tsx:263 cabeçalho numérico à esquerda e valor à direita; Label de Select sem htmlFor"
+  mobile_fit: "Prestacao.tsx tabelas largas de plano e despesas"
+  i18n_ptbr: "Prestacao.tsx textos em PT-BR"
+  microcopy: "Prestacao.tsx prazos citam a regra; :401-402 envio sem dizer tamanho nem formato"
+  information_hierarchy: "Prestacao.tsx:531 alertas de prazo antes do plano"
+  internal_consistency: "Prestacao.tsx:395-398 Input comum onde Emendas e Projetos usam DocumentInput"
+  brand_confidence: "Prestacao.charter.md:8 tela aprovada por [W] em 2026-12-02, com smoke em produção"
+  preflight_conformance: "charter live com smoke + casos.md; CaptacaoPrestacaoContratoTest.php"
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso: DocumentInput"
+    fix: "Usar DocumentInput no CNPJ do fornecedor (Prestacao.tsx:395-398)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "GOV.UK: o envio diz formato, tamanho e andamento"
+    fix: "Limite, formatos e progresso em Prestacao.tsx:401-402"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: botão desativado diz o que falta"
+    fix: "Texto do que falta em Prestacao.tsx:307 e :449, como nas outras gavetas do módulo"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: bloco que falhou diz o que houve e oferece tentar de novo"
+    fix: "<Deferred> sem estado de falha (Prestacao.tsx:531,537): se a busca cair o skeleton fica para sempre. Reusar o padrão useFalhaDoDeferido + ErroAoCarregar da Produção"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "QuickBooks: lista de despesas termina no total"
+    fix: "Mostrar a soma das despesas e o saldo por item do plano"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

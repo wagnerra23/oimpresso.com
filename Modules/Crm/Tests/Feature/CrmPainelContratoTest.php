@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-CRM-062
 
 declare(strict_types=1);
 
