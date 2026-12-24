@@ -35,7 +35,7 @@ last_run_ci: "2026-12-24 — a tela ganhou as abas do módulo no topo (Vitest te
 
 **Dado** uma instalação agendada de 19/11/2026 09:00 a 11:00, de uma OS cujo orçamento é de um cliente com
 endereço, e a foto antes já enviada **Quando** o instalador abre a instalação **Então** a tela traz a OS, o
-nome e o endereço do cliente, o horário, a equipe, foto antes marcada, foto depois e assinatura pendentes.
+nome e o endereço do cliente com número e bairro, o horário, a equipe, foto antes marcada, foto depois e assinatura pendentes.
 
 Status: ✅ — verde no manifesto publicado (`scripts/casos-test-results.json`, verdict pass).
 

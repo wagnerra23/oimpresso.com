@@ -74,7 +74,7 @@ class ComprovanteInstalacao
             ->whereNull('i.deleted_at')
             ->where('i.id', $instalacaoId)
             ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.address_line_2',
-                'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
+                'c.numero', 'c.neighborhood', 'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
                 'i.veiculo', 'i.status', 'i.endereco_json', 'i.parceiro_id']);
         if ($linha === null) {
             throw (new ModelNotFoundException)->setModel(Instalacao::class, [$instalacaoId]);
@@ -84,7 +84,8 @@ class ComprovanteInstalacao
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $equipe)
             ->get(['first_name', 'last_name'])->map(fn ($u) => trim($u->first_name.' '.$u->last_name))->values()->all();
         $endereco = implode(' — ', array_filter([
-            implode(', ', array_filter([$linha->address_line_1, $linha->address_line_2])),
+            // O cadastro guarda número e bairro à parte da rua: sem eles o instalador (e o mapa) não acha a porta.
+            implode(', ', array_filter([$linha->address_line_1, $linha->numero, $linha->address_line_2, $linha->neighborhood])),
             implode('/', array_filter([$linha->city, $linha->state])),
         ]));
         $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-073: loja da campanha tem o endereço dela

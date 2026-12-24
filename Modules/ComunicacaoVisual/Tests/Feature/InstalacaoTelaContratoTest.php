@@ -68,7 +68,7 @@ beforeEach(function () {
     };
     $this->contato = DB::table('contacts')->insertGetId([
         'business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Padaria Exemplo Teste', 'mobile' => '',
-        'address_line_1' => 'Rua das Placas, 100', 'city' => 'Cidade Teste', 'state' => 'SC',
+        'address_line_1' => 'Rua das Placas', 'numero' => '100', 'neighborhood' => 'Centro', 'city' => 'Cidade Teste', 'state' => 'SC',
         'contact_status' => 'active', 'created_by' => $this->instalador->id, 'created_at' => now(), 'updated_at' => now(),
     ]);
     $this->inst = $instalacao($this->biz->id, $this->instalador->id, $this->contato);
@@ -109,7 +109,7 @@ it('UC-CVCEL-01 · a tela mostra OS, cliente, endereço, horário, equipe e o qu
     expect($i['id'])->toBe($this->inst)
         ->and($i['os_numero'])->toStartWith('CA-')
         ->and($i['cliente'])->toBe('Padaria Exemplo Teste')
-        ->and($i['endereco'])->toBe('Rua das Placas, 100 — Cidade Teste/SC')
+        ->and($i['endereco'])->toBe('Rua das Placas, 100, Centro — Cidade Teste/SC')
         ->and(substr($i['inicio'], 0, 16))->toBe('2026-11-19T09:00')
         ->and(substr($i['fim'], 0, 16))->toBe('2026-11-19T11:00')
         ->and($i['equipe'])->toBe(['Instalador Gama'])
