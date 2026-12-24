@@ -17,6 +17,7 @@ use Modules\OficinaAuto\Services\Recursos\ComissaoDoMecanico;
 use Modules\OficinaAuto\Services\Recursos\EntregaDaOs;
 use Modules\OficinaAuto\Services\Recursos\EquipeDaOficina;
 use Modules\OficinaAuto\Services\Recursos\FrotaDaOficina;
+use Modules\OficinaAuto\Services\Recursos\LeiturasDaFrota;
 use Modules\OficinaAuto\Services\Recursos\GarantiaDaOs;
 use Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\OrcamentoDaOs;
@@ -227,6 +228,23 @@ class GestaoOficinaController extends RecursoController
         $this->exigir('service_order.view');
 
         return response()->json(['url' => $acompanhamento->linkDaFrota($this->empresa(), $contato)]);
+    }
+
+    public function linkDeLeituras(int $contato, AcompanhamentoDaOs $acompanhamento): JsonResponse
+    {
+        $this->exigirGerente();
+
+        return $this->ok('Endereço copiado. Vale por um ano e só recebe km e horas dos carros deste cliente.', ['url' => $acompanhamento->linkDeLeituras($this->empresa(), $contato)]);
+    }
+
+    public function leituras(Request $r, int $contato, LeiturasDaFrota $leituras): JsonResponse
+    {
+        $this->exigir('vehicle.update');
+        $x = $leituras->receber($this->empresa(), $contato, $leituras->daPlanilha($r->validate(['planilha' => ['required', 'string', 'max:40000']])['planilha']));
+        $fora = count($x['recusadas']);
+
+        return $this->ok($x['lidas'] === 1 ? '1 leitura registrada.' : "{$x['lidas']} leituras registradas.", $x + ['aviso' => $fora === 0 ? null
+            : implode('. ', array_slice($x['recusadas'], 0, 5)).($fora > 5 ? '. E mais '.($fora - 5).'.' : '.')]);
     }
 
     public function custoPorCarro(Request $r, int $contato, FrotaDaOficina $frota): JsonResponse

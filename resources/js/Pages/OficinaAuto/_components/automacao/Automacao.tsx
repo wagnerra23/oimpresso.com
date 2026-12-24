@@ -3,11 +3,13 @@ import { Link } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import type { Contexto } from '../gestao/partes';
 import Lista, { Carregando, Parte, Tabela } from '../gestao/Lista';
 import { useLeitura } from '../gestao/useLeitura';
+import { avisoDoLimite } from './avisoDoLimite';
 import { pedir } from '../recursos/api';
 import { dia, diaHora } from '../recursos/tipos';
 import { copiarTexto, linkDoWhatsapp } from './copiar';
@@ -133,6 +135,7 @@ const SITUACAO: Record<string, string> = { abertas: 'OS abertas', atrasadas: 'OS
 interface Achado { situacao: string; dias: number | null; termo: string | null; ordens: Array<{ os: number; placa: string | null; servico: string | null; desde: string | null }> }
 
 function Perguntar() {
+  const parada = avisoDoLimite(useLimiteDaIa());
   const [pergunta, setPergunta] = useState('');
   const [r, setR] = useState<Achado | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -145,12 +148,12 @@ function Perguntar() {
   };
   return (
     <Parte titulo="Pergunte sobre as OS">
-      <Inline asChild gap={2}>
+      {parada !== null && r === null ? <p className="text-sm text-muted-foreground">{parada}</p> : <Inline asChild gap={2}>
         <form onSubmit={(e) => void enviar(e)}>
           <Input aria-label="Sua pergunta" maxLength={300} value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Quais carros estão prontos há mais de 3 dias?" />
           <Button type="submit" disabled={ocupado || pergunta.trim() === ''}>{ocupado ? 'Procurando' : 'Perguntar'}</Button>
         </form>
-      </Inline>
+      </Inline>}
       <div aria-live="polite" className="mt-3 empty:hidden">
         {erro ? <p role="alert" className="text-sm text-destructive-fg">{erro}</p> : null}
         {r ? (

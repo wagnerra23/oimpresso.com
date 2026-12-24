@@ -93,6 +93,8 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('frotas', [GestaoOficinaController::class, 'frotas'])->name('frotas');
             Route::put('frotas/{contato}', [GestaoOficinaController::class, 'contrato'])->name('frota.contrato');
             Route::get('frotas/{contato}/link', [GestaoOficinaController::class, 'linkDaFrota'])->name('frota.link');
+            Route::post('frotas/{contato}/leituras', [GestaoOficinaController::class, 'leituras'])->name('frota.leituras');
+            Route::post('frotas/{contato}/link-de-leituras', [GestaoOficinaController::class, 'linkDeLeituras'])->name('frota.link-de-leituras');
             Route::get('frotas/{contato}/custos', [GestaoOficinaController::class, 'custoPorCarro'])->name('frota.custos');
             Route::post('frotas/{contato}/fatura', [GestaoOficinaController::class, 'faturar'])->name('frota.fatura');
             Route::post('veiculos/{veiculo}/planos', [GestaoOficinaController::class, 'salvarPlano'])->name('planos.criar');
@@ -145,3 +147,5 @@ Route::middleware('throttle:30,1')->group(function () {
 });
 // Fora do grupo: dois limites na mesma rota contam o mesmo pedido duas vezes.
 Route::post('/pedir-horario/{token}', [AcompanhamentoController::class, 'pedirHorario'])->middleware('throttle:15,1')->name('oficinaauto.horario.pedir');
+// Quem chama é o sistema da frota: não tem sessão nem CSRF, a prova é a assinatura do endereço.
+Route::post('/frota-leituras/{token}', [AcompanhamentoController::class, 'leituras'])->middleware('throttle:20,1')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('oficinaauto.frota.leituras');

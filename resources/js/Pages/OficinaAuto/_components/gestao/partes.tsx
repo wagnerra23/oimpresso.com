@@ -248,6 +248,13 @@ function CustoPorCarro({ c, f, de, ate }: { c: Contexto; f: Contrato; de: string
   );
 }
 
+const DA_FROTA: Campo = { nome: 'cliente', rotulo: 'Cliente', tipo: 'busca', busca: 'cliente', obrigatorio: true };
+const KM_DA_FROTA: Acao = { titulo: 'Trazer km da frota', descricao: 'Cole da planilha do cliente. A manutenção vencida é refeita com esses números.', confirmar: 'Trazer', url: '', urlDe: (v) => `frotas/${(v.cliente as Opcao).id}/leituras`,
+  campos: [DA_FROTA, { nome: 'planilha', rotulo: 'Placa, data, km e horas', tipo: 'area', obrigatorio: true, max: 40000, ajuda: 'Uma linha por carro, com ponto e vírgula entre as colunas ou copiada direto da planilha. Exemplo: TST1A23; 24/12/2026; 84.200; 1.250. As horas são opcionais.' }],
+  corpo: (v) => ({ planilha: v.planilha }) };
+const ENDERECO_DO_RASTREADOR: Acao = { titulo: 'Ligar rastreador', descricao: 'Cria um endereço para o sistema da frota mandar km e horas sozinho. Passe só para quem cuida desse sistema.', confirmar: 'Copiar endereço', url: '', urlDe: (v) => `frotas/${(v.cliente as Opcao).id}/link-de-leituras`,
+  campos: [DA_FROTA], corpo: () => ({}), aoTerminar: (r) => { void navigator.clipboard?.writeText(String(r.url)).catch(() => toast.error('Não foi possível copiar o endereço.')); } };
+
 export function Frota({ c }: { c: Contexto }) {
   const [aberto, setAberto] = useState<Contrato | null>(null);
   const frotas = useLeitura<{ frotas: Contrato[] }>(c.veValores ? `frotas?v=${c.vez}` : null);
@@ -285,7 +292,11 @@ export function Frota({ c }: { c: Contexto }) {
       ) : null}
       {aberto ? <CustoPorCarro c={c} f={aberto} de={de} ate={c.hoje} /> : null}
       <PlanosVencidos c={c} />
-      <Button type="button" size="sm" variant="outline" className="-mt-5 mb-9" onClick={() => c.abrir({ ...plano, urlDe: (v) => `veiculos/${(v.veiculo as Opcao).id}/planos` })}>Novo plano de manutenção</Button>
+      <Inline wrap gap={2} className="-mt-5 mb-9">
+        <Button type="button" size="sm" variant="outline" onClick={() => c.abrir({ ...plano, urlDe: (v) => `veiculos/${(v.veiculo as Opcao).id}/planos` })}>Novo plano de manutenção</Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => c.abrir(KM_DA_FROTA)}>Trazer km da frota</Button>
+        {c.gerente ? <Button type="button" size="sm" variant="ghost" onClick={() => c.abrir(ENDERECO_DO_RASTREADOR)}>Ligar rastreador</Button> : null}
+      </Inline>
     </>
   );
 }

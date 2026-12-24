@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Modules\OficinaAuto\Services\Automacao\HorariosDaOficina;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
+use Modules\OficinaAuto\Services\Recursos\LeiturasDaFrota;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Links assinados do cliente: andamento de uma OS e página da frota. Sem login; a assinatura diz a empresa. */
@@ -51,6 +52,17 @@ class AcompanhamentoController extends Controller
         $horarios->pedir($oficina['b'], $d);
 
         return response()->json(['ok' => true, 'msg' => 'Pedido recebido. A oficina vai confirmar o horário com você.']);
+    }
+
+    /** Sistema da frota ou do rastreador manda km e horas. Quem chama é outro sistema: sem sessão, só a assinatura. */
+    public function leituras(Request $request, string $token, LeiturasDaFrota $leituras): JsonResponse
+    {
+        $frota = $this->links->frotaDasLeituras($token);
+        abort_if($frota === null, 404);
+        $d = $request->validate(['leituras' => ['required', 'array', 'max:'.LeiturasDaFrota::MAXIMO], 'leituras.*.placa' => ['required', 'string', 'max:10'], 'leituras.*.data' => ['nullable', 'string', 'max:25'],
+            'leituras.*.km' => ['nullable', 'numeric'], 'leituras.*.horas' => ['nullable', 'numeric']]);
+
+        return response()->json(['ok' => true] + $leituras->receber($frota['b'], $frota['i'], array_values($d['leituras'])));
     }
 
     /** Link vencido, trocado ou de empresa com a função desligada: a mesma resposta, sem dizer qual foi. */

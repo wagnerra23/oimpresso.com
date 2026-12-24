@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob;
 use Tests\Support\WithSeededTenant;
+use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
+use Modules\PaymentGateway\Events\CobrancaPaga;
 use Tests\Support\OficinaFixture;
 use Tests\TestCase;
 
@@ -181,4 +183,30 @@ it('P38 · cliente acompanha pelo link, sem ver valor, e link mexido ou função
     $this->travelBack();
     $this->f->ligar();
     $this->getJson($caminho)->assertNotFound();
+});
+
+it('P52 · o cliente paga pelo link; o banco avisa, a conta baixa sozinha e o carro pode sair', function () {
+    config(['financeiro.link_pagamento.enabled' => true]);
+    $this->f->ligar('entrega', 'venda');
+    [$os] = $this->f->osOrcada('em_execucao');
+    $this->f->acao($os, 'concluir_servico')->assertOk();
+    $venda = $this->f->venda($os);
+    $titulo = DB::table('fin_titulos')->where('business_id', $this->f->biz)->where('origem', 'venda')->where('origem_id', $venda->id)->first();
+    $token = app(LinkDePagamentoDoTitulo::class)->gerar($this->f->biz, (int) $titulo->id, $this->f->gerente->id)['token'];
+    $this->get("/pagar/{$token}")->assertOk();
+    $this->f->como($this->f->gerente);
+    $this->f->acao($os, 'entregar')->assertStatus(422); // ainda falta receber
+
+    // O banco é simulado: aqui entra o aviso de pagamento que ele manda.
+    $novo = ['business_id' => $this->f->biz, 'created_at' => now(), 'updated_at' => now()];
+    $credencial = (int) DB::table('payment_gateway_credentials')->insertGetId($novo + ['gateway_key' => 'inter', 'ambiente' => 'sandbox', 'ativo' => true, 'nome_display' => 'Banco simulado', 'config_json' => '{}']);
+    $conta = (int) DB::table('accounts')->insertGetId($novo + ['name' => 'Conta simulada', 'account_number' => '778', 'created_by' => $this->f->gerente->id]);
+    DB::table('fin_contas_bancarias')->insert($novo + ['account_id' => $conta, 'banco_codigo' => '077', 'agencia' => '0001', 'carteira' => '112', 'beneficiario_documento' => '00.000.000/0000-00', 'beneficiario_razao_social' => 'Teste', 'payment_gateway_credential_id' => $credencial]); // pii-allowlist: documento zerado de teste
+    $centavos = (int) round((float) $titulo->valor_aberto * 100);
+    $cobranca = (int) DB::table('cobrancas')->insertGetId($novo + ['payment_gateway_credential_id' => $credencial, 'gateway_external_id' => 'ext-'.uniqid(), 'tipo' => 'pix_cobv', 'status' => 'paga', 'valor_centavos' => $centavos, 'valor_pago_centavos' => $centavos,
+        'vencimento' => now()->toDateString(), 'paga_em' => now(), 'origem_type' => 'fin_titulo', 'origem_id' => $titulo->id, 'forma_pagamento' => 'pix', 'idempotency_key' => 'idem-'.uniqid()]);
+    event(new CobrancaPaga(cobrancaId: $cobranca, businessId: $this->f->biz, valorPagoCentavos: $centavos, pagaEm: new DateTimeImmutable, formaPagamento: 'pix', occurredAt: new DateTimeImmutable, payerCpfCnpj: null, origemType: 'fin_titulo', origemId: (int) $titulo->id));
+    expect(DB::table('transactions')->where('id', $venda->id)->value('payment_status'))->toBe('paid')
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo->id)->sum('valor_baixa'))->toBe((float) $venda->final_total); // entra uma vez só
+    $this->f->acao($os, 'entregar')->assertOk();
 });

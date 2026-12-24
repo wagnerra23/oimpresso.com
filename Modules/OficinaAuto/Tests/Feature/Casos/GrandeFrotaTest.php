@@ -95,6 +95,34 @@ it('G11, G12 e G19 · plano por km, dias e horímetro, com a lista dos vencidos'
         ->and(array_unique(array_column($this->getJson("/oficina-auto/avisos-da-abertura?vehicle_id={$v}")->json('avisos'), 'tipo')))->toBe(['plano']);
 });
 
+it('G28 · km e horas chegam da planilha ou do sistema da frota e refazem a manutenção, só nos carros daquele cliente', function () {
+    $this->f->ligar('frota');
+    contrato($this, $this->f);
+    $v = $this->f->veiculo(null, ['plate' => 'TST-1A23']);
+    $deOutro = $this->f->veiculo($this->f->contato('Outro Exemplo'), ['plate' => 'TST4B56']);
+    $this->postJson("/oficina-auto/veiculos/{$v}/planos", ['descricao' => 'Óleo', 'a_cada_km' => 10000, 'ultimo_km' => 50000])->assertOk();
+    $this->postJson("/oficina-auto/veiculos/{$v}/planos", ['descricao' => 'Hidráulico', 'a_cada_horas' => 250, 'ultimas_horas' => 1000])->assertOk();
+    $vencidos = fn () => collect($this->getJson('/oficina-auto/planos-vencidos')->assertOk()->json('vencidos'))->pluck('descricao')->sort()->values()->all();
+    $planilha = implode("\n", ['Placa;Data;Km;Horas', 'tst1a23;'.now()->subDays(20)->format('d/m/Y').';58.000;1.100', "TST-1A23\t".now()->toDateString()."\t60000\t1.249,5",
+        'TST4B56;;90000;', 'TST1A23;31/02/2026;1;', 'TST1A23;;muito;', 'TST1A23;'.now()->subDays(5)->format('d/m/Y').';57.000;']);
+    $r = $this->postJson("/oficina-auto/frotas/{$this->f->cliente}/leituras", ['planilha' => $planilha])->assertOk()->assertJson(['lidas' => 2]);
+    expect($r->json('recusadas'))->toBe(['Linha 3: a placa não é deste cliente', 'Linha 4: data que não existe ou ainda não chegou', 'Linha 5: km ou horas não é número', 'Linha 6: não combina com uma leitura já registrada'])
+        ->and($vencidos())->toBe(['Óleo'])
+        ->and(app(\Modules\OficinaAuto\Services\LembreteDeRevisao::class)->kmEstimado($this->f->biz, $v, now()->addDays(10)))->toBe(61000); // 2.000 km em 20 dias
+    $this->postJson("/oficina-auto/frotas/{$this->f->cliente}/leituras", ['planilha' => $planilha])->assertOk();
+    $leituras = fn () => DB::table('oficina_os_eventos')->where('business_id', $this->f->biz)->where('tipo', 'leitura');
+    expect($leituras()->count())->toBe(2)->and($leituras()->where('vehicle_id', $deOutro)->count())->toBe(0);
+
+    $url = parse_url($this->postJson("/oficina-auto/frotas/{$this->f->cliente}/link-de-leituras")->assertOk()->json('url'), PHP_URL_PATH);
+    $daFrota = parse_url($this->getJson("/oficina-auto/frotas/{$this->f->cliente}/link")->json('url'), PHP_URL_PATH);
+    $this->f->como(null);
+    $this->postJson($url, ['leituras' => [['placa' => 'TST1A23', 'km' => 60010, 'horas' => 1251], ['placa' => 'TST4B56', 'km' => 1]]])->assertOk()->assertJson(['lidas' => 1, 'recusadas' => ['Linha 2: a placa não é deste cliente']]);
+    $this->postJson($url.'x', ['leituras' => [['placa' => 'TST1A23', 'km' => 1]]])->assertNotFound();
+    $this->postJson(str_replace('/frota/', '/frota-leituras/', $daFrota), ['leituras' => [['placa' => 'TST1A23', 'km' => 99999]]])->assertNotFound(); // o link da página não grava
+    $this->f->como($this->f->gerente);
+    expect($vencidos())->toBe(['Hidráulico', 'Óleo']);
+});
+
 it('G13 · custo por carro e por km rodado', function () {
     $this->f->ligar('frota');
     $v = $this->f->veiculo();

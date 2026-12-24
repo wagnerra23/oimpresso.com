@@ -6,11 +6,13 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
 import type { DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
 import { pedir } from '../recursos/api';
 import { reais, type RecursosDaOs } from '../recursos/tipos';
 import TextoSugerido, { type Sugestao } from './TextoSugerido';
+import { avisoDoLimite } from './avisoDoLimite';
 import { useDitado } from './useDitado';
 
 interface ServicoSugerido { id: number; nome: string; total: number | null; motivo: string }
@@ -38,6 +40,8 @@ export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: R
   const [erro, setErro] = useState<string | null>(null);
   const [r, setR] = useState<Resultado | null>(null);
   const [usados, setUsados] = useState<string[]>([]);
+  const ia = useLimiteDaIa();
+  const parada = avisoDoLimite(ia);
   const foto = useRef<HTMLInputElement>(null);
   const ditado = useDitado((t) => setTexto((antes) => (antes.trim() ? `${antes.trim()} ${t}` : t)), setErro);
   const base = `ordens-servico/${os.id}/assistente`;
@@ -88,6 +92,10 @@ export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: R
       </li>
     </Inline>
   ));
+
+  if (parada !== null && r === null) {
+    return <Secao titulo="Assistente"><p className="text-sm text-muted-foreground">{parada}</p></Secao>;
+  }
 
   return (
     <Secao titulo="Assistente">
