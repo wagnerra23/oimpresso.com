@@ -41,7 +41,7 @@ it('fotografa as telas', function () {
     foreach ([$ana, $rui] as $u) {
         $this->putJson("/oficina-auto/escala/{$u->id}", ['dias' => array_map(fn ($d) => ['dia_semana' => $d, 'inicio' => '08:00', 'fim' => '18:00'], range(0, 6))]);
     }
-    $this->putJson("/oficina-auto/frotas/{$f->cliente}", ['limite_aprovacao' => 300, 'prazo_dias' => 30, 'desconto_peca_pct' => 5]);
+    $this->putJson("/oficina-auto/frotas/{$f->cliente}", ['limite_aprovacao' => 1000, 'prazo_dias' => 30, 'desconto_peca_pct' => 5]);
     foreach ([['Troca de óleo e filtro', 40, 90], ['Revisão de freios', 120, 180], ['Alinhamento e balanceamento', 60, 30]] as [$n, $m, $g]) {
         $this->postJson('/oficina-auto/servicos', ['nome' => $n, 'minutos' => $m, 'garantia_dias' => $g, 'itens' => [['tipo' => 'mao_obra', 'descricao' => 'Mão de obra', 'quantidade' => 1, 'valor_unitario' => 80], ['tipo' => 'peca', 'descricao' => 'Kit de peças', 'quantidade' => 1, 'valor_unitario' => 145.9]]]);
     }
