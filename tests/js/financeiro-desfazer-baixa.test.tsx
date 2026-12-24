@@ -1,4 +1,5 @@
 // UC-FUNI-35 · desfazer o recebimento: pede o motivo e manda para a rota da conta, uma vez, só depois do motivo escrito.
+// @covers-us US-FIN-104
 // Comando local: npx vitest run tests/js/financeiro-desfazer-baixa.test.tsx
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
