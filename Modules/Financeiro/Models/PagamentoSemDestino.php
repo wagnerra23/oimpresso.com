@@ -52,6 +52,9 @@ class PagamentoSemDestino extends Model
     /** A cobrança estava cancelada aqui e mesmo assim foi paga no banco. */
     public const MOTIVO_COBRANCA_CANCELADA = 'cobranca_cancelada';
 
+    /** O boleto da mensalidade foi pago por menos que a fatura: ela segue em aberto até alguém decidir. */
+    public const MOTIVO_PAGO_A_MENOS = 'pago_a_menos';
+
     public const STATUS_PENDENTE = 'pendente';
 
     public const STATUS_RESOLVIDO = 'resolvido';

@@ -241,4 +241,17 @@ return [
     |
     */
     'sped_simples_only_lock' => env('FISCAL_SPED_SIMPLES_ONLY_LOCK', true),
+
+    /**
+     * `paymentgateway:inter-conferir-boletos` em toda empresa com boleto do Inter em aberto, e não só nas
+     * de `boleto_fatura_recorrente_business_ids`. DESLIGADA: consulta o banco e baixa o que ele diz que foi
+     * pago. Antes, rode o comando com --business=N --dry-run. Ligar é decisão [W].
+     */
+    'inter_conferir_todas' => env('PAYMENTGATEWAY_INTER_CONFERIR_TODAS', false),
+
+    /**
+     * A mensalidade usa o valor e o ciclo editados na assinatura, e não os do plano. DESLIGADA: muda quanto
+     * se cobra de quem tem os dois diferentes. Liste antes com `rb:conferir-assinaturas`. Ligar é decisão [W].
+     */
+    'fatura_usa_valor_da_assinatura' => env('RB_FATURA_USA_VALOR_DA_ASSINATURA', false),
 ];

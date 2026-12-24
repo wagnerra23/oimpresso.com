@@ -118,10 +118,11 @@ class Kernel extends ConsoleKernel
         // PaymentGateway — boletos da mensalidade no Inter: completa linha e Pix do boleto que ficou
         // pronto depois da emissão e marca os pagos (o aviso do Inter não chega aqui, US-PG-006). De hora
         // em hora aos :40, para passar antes da régua das 09:00. Só nas empresas com boleto automático da
-        // mensalidade (lista vazia = não roda).
+        // mensalidade, ou em todas com PAYMENTGATEWAY_INTER_CONFERIR_TODAS (as duas vazias = não roda).
         $schedule->command('paymentgateway:inter-conferir-boletos')
             ->hourlyAt(40)
-            ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== [])
+            ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== []
+                || (bool) config('fiscal.inter_conferir_todas', false))
             ->withoutOverlapping()
             ->environments(['live'])
             ->onFailure(function () {

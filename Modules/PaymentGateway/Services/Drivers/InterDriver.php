@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Modules\PaymentGateway\Contracts\LocalizaBoletoDriver;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -21,6 +22,7 @@ use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
 
@@ -43,7 +45,7 @@ use Modules\PaymentGateway\Services\HttpClientFactory;
  * Em prod, mTLS é configurado via cert path em $cred->config_json
  * ('certificado_crt', 'certificado_key'). Em test (Http::fake) bypass.
  */
-class InterDriver implements PaymentDriverContract
+class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
 {
     private const API_BASE_PRODUCTION = 'https://cdpj.partners.bancointer.com.br';
     private const API_BASE_SANDBOX = 'https://cdpj-sandbox.partners.uatinter.co';
@@ -74,7 +76,9 @@ class InterDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Inter API falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Inter API falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
+                motivo: self::motivoDaRecusa((array) $response->json()),
             );
         }
 
@@ -107,6 +111,23 @@ class InterDriver implements PaymentDriverContract
             nossoNumero: $boleto['nosso_numero'],
             payloadGateway: $data,
         );
+    }
+
+    /**
+     * O que o Inter reclamou: campo e razão de cada violação, ou o detalhe. O `valor` recusado fica de
+     * fora de propósito (é CPF, nome ou endereço do pagador).
+     *
+     * @param  array<mixed>  $erro
+     */
+    private static function motivoDaRecusa(array $erro): ?string
+    {
+        $partes = [];
+        foreach (is_array($erro['violacoes'] ?? null) ? $erro['violacoes'] : [] as $v) {
+            $partes[] = trim(implode(': ', array_filter([$v['propriedade'] ?? null, $v['razao'] ?? null], 'is_string')));
+        }
+        $texto = implode('; ', array_filter($partes)) ?: ($erro['detail'] ?? $erro['title'] ?? null);
+
+        return is_string($texto) && $texto !== '' ? mb_substr($texto, 0, 200) : null;
     }
 
     /**
@@ -427,21 +448,77 @@ class InterDriver implements PaymentDriverContract
      */
     public function listarCobrancasPagas(object $cred, \DateTimeImmutable $ini, \DateTimeImmutable $fim): array
     {
+        return $this->listar($cred, $ini, $fim, ['filtrarDataPor' => 'PAGAMENTO', 'situacao' => 'RECEBIDO'])['itens'];
+    }
+
+    /**
+     * Procura no Inter o boleto de uma emissão que ficou sem resposta. Lista os que vencem perto da data
+     * (o banco pode empurrar para o dia útil) e compara aqui: `seuNumero` (que é a nossa chave cortada em
+     * 15) e CPF/CNPJ do pagador. O valor volta junto, para quem chama desconfiar do que não bate.
+     *
+     * "Não está lá" só vale com a lista inteira na mão: se o que veio não soma o `totalElementos` do banco
+     * (página repetida, resposta sem o total), lança. Emitir outro com dúvida é boleto em dobro.
+     */
+    public function localizarBoleto(Cobranca $cobranca, object $cred): array
+    {
+        $dia = \DateTimeImmutable::createFromInterface($cobranca->getAttribute('vencimento'));
+        ['itens' => $itens, 'total' => $total] = $this->listar($cred, $dia->modify('-3 days'), $dia->modify('+5 days'), ['filtrarDataPor' => 'VENCIMENTO']);
+
+        $porCodigo = [];
+        foreach ($itens as $item) {
+            $codigo = (string) (($item['cobranca'] ?? $item)['codigoSolicitacao'] ?? '');
+            if ($codigo !== '') {
+                $porCodigo[$codigo] = $item;
+            }
+        }
+        if ($total === null || count($porCodigo) !== $total) {
+            throw new GatewayUnavailableException('Inter devolveu a lista de cobranças incompleta');
+        }
+
+        $seuNumero = self::seuNumero((string) $cobranca->getAttribute('idempotency_key'));
+        $documento = (string) preg_replace('/\D/', '', (string) $cobranca->getAttribute('payer_cpf_cnpj'));
+        $achados = [];
+        foreach ($porCodigo as $codigo => $item) {
+            $c = $item['cobranca'] ?? $item;
+            $doPagador = (string) preg_replace('/\D/', '', (string) ($c['pagador']['cpfCnpj'] ?? ''));
+            if ((string) ($c['seuNumero'] ?? '') !== $seuNumero
+                || ($documento !== '' && $doPagador !== '' && ltrim($doPagador, '0') !== ltrim($documento, '0'))) {
+                continue;
+            }
+            $achados[] = [
+                'codigo' => (string) $codigo,
+                'status' => $this->mapSituacao((string) ($c['situacao'] ?? '')),
+                'valor_centavos' => (int) round((float) ($c['valorNominal'] ?? 0) * 100),
+                'dados' => self::dadosDoBoleto($item),
+                'payload' => $item,
+            ];
+        }
+
+        return $achados;
+    }
+
+    /**
+     * GET /cobranca/v3/cobrancas de um período, página a página.
+     *
+     * @param  array<string, string>  $filtros
+     * @return array{itens: list<array<string, mixed>>, total: ?int} `total` = o que o banco diz ter
+     */
+    private function listar(object $cred, \DateTimeImmutable $ini, \DateTimeImmutable $fim, array $filtros): array
+    {
         $this->assertCredential($cred);
 
         $out = [];
         $pagina = 0;
+        $total = null;
         $maxPaginas = 50; // teto defensivo
 
         do {
             $query = http_build_query([
                 'dataInicial'    => $ini->format('Y-m-d'),
                 'dataFinal'      => $fim->format('Y-m-d'),
-                'filtrarDataPor' => 'PAGAMENTO',
-                'situacao'       => 'RECEBIDO',
                 'itensPorPagina' => 100,
                 'paginaAtual'    => $pagina,
-            ]);
+            ] + $filtros);
 
             $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/cobranca/v3/cobrancas?{$query}"));
 
@@ -459,11 +536,12 @@ class InterDriver implements PaymentDriverContract
                 }
             }
 
+            $total = is_numeric($data['totalElementos'] ?? null) ? (int) $data['totalElementos'] : null;
             $totalPaginas = (int) ($data['totalPaginas'] ?? 1);
             $pagina++;
         } while ($pagina < $totalPaginas && $pagina < $maxPaginas);
 
-        return $out;
+        return ['itens' => $out, 'total' => $total];
     }
 
     public function healthCheck(object $cred): DriverHealth
@@ -517,13 +595,18 @@ class InterDriver implements PaymentDriverContract
         // Onda 3 já persistiu o webhook em gateway_webhook_events.
         // Onda 4a apenas mapeia payload pro shape de Cobranca esperado
         // pelo dispatcher de eventos (Onda 4d-final).
-        $nossoNumero = (string) ($payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? '');
+        // A v3 avisa com uma LISTA de cobranças e identifica pelo `codigoSolicitacao`, que é o que a
+        // emissão grava; o nosso número fica para o que foi gravado antes dela.
+        $payload = array_is_list($payload) && is_array($payload[0] ?? null) ? $payload[0] : $payload;
+        $nossoNumero = (string) ($payload['codigoSolicitacao'] ?? $payload['cobranca']['codigoSolicitacao']
+            ?? $payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? '');
         if ($nossoNumero === '') {
             return null;
         }
 
         return (object) [
             'gateway_external_id' => $nossoNumero,
+            'nosso_numero'        => (string) ($payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? ''),
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];
@@ -793,7 +876,7 @@ class InterDriver implements PaymentDriverContract
         $valorReais = number_format($input->valorCentavos / 100, 2, '.', '');
 
         $payload = [
-            'seuNumero'           => substr($input->idempotencyKey, 0, 15),
+            'seuNumero'           => self::seuNumero($input->idempotencyKey),
             'valorNominal'        => (float) $valorReais,
             'dataVencimento'      => Carbon::instance($input->vencimento)->toDateString(),
             'numDiasAgenda'       => $input->meta['dias_baixa'] ?? 30,
@@ -839,6 +922,12 @@ class InterDriver implements PaymentDriverContract
         return $payload;
     }
 
+    /** O identificador do emissor no Inter tem no máximo 15 posições. */
+    private static function seuNumero(string $idempotencyKey): string
+    {
+        return substr($idempotencyKey, 0, 15);
+    }
+
     private function detectTipoPessoa(?string $cpfCnpj): string
     {
         $digits = preg_replace('/\D/', '', (string) $cpfCnpj);
@@ -881,6 +970,7 @@ class InterDriver implements PaymentDriverContract
             'A_RECEBER', 'EM_PROCESSAMENTO' => 'emitida',
             'ATRASADO', 'VENCIDO'           => 'vencida',
             'CANCELADO', 'EXPIRADO'         => 'cancelada',
+            'FALHA_EMISSAO'                 => 'erro', // o pedido foi aceito, mas o boleto não saiu
             default                         => 'pending',
         };
     }
