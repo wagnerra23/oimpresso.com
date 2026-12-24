@@ -23,6 +23,14 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * @property \Illuminate\Support\Carbon|null $dano_em
  * @property \Illuminate\Support\Carbon|null $devolvida_em
  * @property string|null $devolvida_a
+ * @property int|null $km
+ * @property string|null $vistoria_por
+ * @property \Illuminate\Support\Carbon|null $vistoria_em
+ * @property \Illuminate\Support\Carbon|null $devolver_em
+ * @property string|null $vaga
+ * @property \Illuminate\Support\Carbon|null $vaga_de
+ * @property \Illuminate\Support\Carbon|null $vaga_ate
+ * @property array<string, mixed>|null $devolucao_json
  */
 class PecaDoCliente extends Model
 {
@@ -30,9 +38,10 @@ class PecaDoCliente extends Model
 
     protected $table = 'comvis_pecas_do_cliente';
 
-    protected $fillable = ['business_id', 'os_id', 'descricao', 'placa', 'estado', 'conferido_com', 'dano', 'dano_em', 'devolvida_em', 'devolvida_a', 'user_id'];
+    protected $fillable = ['business_id', 'os_id', 'descricao', 'placa', 'estado', 'conferido_com', 'dano', 'dano_em', 'devolvida_em', 'devolvida_a', 'user_id', 'km', 'vistoria_por', 'vistoria_em', 'devolver_em', 'vaga', 'vaga_de', 'vaga_ate', 'devolucao_json'];
 
-    protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'dano_em' => 'datetime', 'devolvida_em' => 'datetime'];
+    protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'dano_em' => 'datetime', 'devolvida_em' => 'datetime',
+        'km' => 'integer', 'vistoria_em' => 'datetime', 'devolver_em' => 'datetime', 'vaga_de' => 'datetime', 'vaga_ate' => 'datetime', 'devolucao_json' => 'array'];
 
     protected static function booted(): void
     {

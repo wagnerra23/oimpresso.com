@@ -68,7 +68,7 @@ describe('Calculadora CV · cliente do orçamento', () => {
     globalThis.fetch = vi.fn().mockResolvedValue(resposta(201, { url: URL_LINK })) as unknown as typeof fetch;
     render(<Index podeCriar bizName="Gráfica Teste" orcamento={orcamento({ id: 77, nome: 'Padaria Sol', celular: '(48) 99911-2233' })} recentes={[]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Enviar no WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Link para o cliente/ }));
     const wa = (await screen.findByRole('link', { name: /Abrir no WhatsApp/ })) as HTMLAnchorElement;
 
     expect(wa.href.startsWith('https://wa.me/5548999112233?text=')).toBe(true);
@@ -80,7 +80,7 @@ describe('Calculadora CV · cliente do orçamento', () => {
     render(<Index podeCriar bizName="Gráfica Teste" orcamento={orcamento({ id: 78, nome: 'Bar Lua', celular: null })} recentes={[]} />);
 
     expect(screen.getByText(/Bar Lua não tem celular no cadastro/)).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Enviar no WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Link para o cliente/ }));
     const wa = (await screen.findByRole('link', { name: /Abrir no WhatsApp/ })) as HTMLAnchorElement;
     expect(wa.href.startsWith('https://wa.me/?text=')).toBe(true);
   });

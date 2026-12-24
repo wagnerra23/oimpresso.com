@@ -30,13 +30,16 @@ final class ProgramacaoDoRoteiro implements ProgramacaoDaOs
         $etapas = DB::table('pcp_roteiro_etapas')->where('business_id', $businessId)->where('roteiro_id', $roteiroId)
             ->whereNull('opcional_por')->orderBy('bloco')->orderBy('trilha')->orderBy('ordem')->get();
         $cursor = Carbon::now();
+        $paradas = app(ParadasDaMaquina::class);
         $criadas = 0;
         foreach ($etapas->groupBy('bloco') as $bloco) {
             $fimBloco = $cursor->copy();
             foreach ($bloco->groupBy('trilha') as $trilha) {
                 $inicio = $cursor->copy();
                 foreach ($trilha as $e) {
-                    $fim = $inicio->copy()->addMinutes((int) round(((float) $e->horas) * 60));
+                    $minutos = (int) round(((float) $e->horas) * 60);
+                    $inicio = $paradas->depois($businessId, $e->posto_id === null ? null : (int) $e->posto_id, $inicio, $minutos); // US-COMVIS-047
+                    $fim = $inicio->copy()->addMinutes($minutos);
                     Programacao::create([
                         'business_id' => $businessId, 'os_tipo' => $osTipo, 'os_id' => $osId,
                         'posto_id' => $e->posto_id, 'roteiro_etapa_id' => $e->id, 'bloco' => $e->bloco, 'trilha' => $e->trilha,
@@ -68,6 +71,22 @@ final class ProgramacaoDoRoteiro implements ProgramacaoDaOs
 
             return $abertas->isEmpty() ? 0 : DB::table('pcp_programacoes')->where('business_id', $businessId)
                 ->whereIn('id', $abertas->all())->update(['status' => 'cancelada', 'updated_at' => now()]);
+        });
+    }
+
+    public function criarRoteiro(int $businessId, string $nome, string $familia, array $etapas): int
+    {
+        return DB::transaction(function () use ($businessId, $nome, $familia, $etapas): int {
+            $existe = DB::table('pcp_roteiros')->where('business_id', $businessId)->where('ativo', true)->where('nome', $nome)->where('familia', $familia)->lockForUpdate()->value('id');
+            if ($existe !== null) {
+                return (int) $existe;
+            }
+            $id = (int) DB::table('pcp_roteiros')->insertGetId(['business_id' => $businessId, 'familia' => $familia, 'nome' => $nome, 'ativo' => true, 'created_at' => now(), 'updated_at' => now()]);
+            foreach ($etapas as $k => $e) {
+                DB::table('pcp_roteiro_etapas')->insert(['business_id' => $businessId, 'roteiro_id' => $id, 'bloco' => $k + 1, 'trilha' => 0, 'ordem' => 0, 'nome' => $e['nome'], 'horas' => $e['horas'], 'created_at' => now(), 'updated_at' => now()]);
+            }
+
+            return $id;
         });
     }
 
