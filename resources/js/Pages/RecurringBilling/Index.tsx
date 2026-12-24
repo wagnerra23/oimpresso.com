@@ -21,6 +21,7 @@ import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoA
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { ticketMedio, precisamDeAcao } from './_components/kpis';
+import CancelarAssinaturaDialog from './_components/CancelarAssinaturaDialog';
 import HistoricoPagamentos from './_components/HistoricoPagamentos';
 import type { HistoricoMes } from './_components/historico';
 import { Segmented } from '@/Components/ui/segmented';
@@ -980,8 +981,21 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           : 'boleto-recusado'
       : null;
 
+  // UC-RBSUB-24: o diálogo pergunta também o que fazer com a fatura que já saiu.
+  const [cancelando, setCancelando] = useState<{ motivo: string; origem: HTMLElement | null } | null>(null);
+  const abrirCancelamento = (motivo: string) => setCancelando({ motivo, origem: document.activeElement as HTMLElement | null });
+
   return (
     <div className="space-y-4">
+      {cancelando && (
+        <CancelarAssinaturaDialog
+          subId={sub.id}
+          cliente={sub.client}
+          motivoInicial={cancelando.motivo}
+          origem={cancelando.origem}
+          onClose={() => setCancelando(null)}
+        />
+      )}
       {/* Header — Onda 13 v9,75 add botão PDF (print extrato) */}
       <div className="flex items-start gap-3 border-b border-border pb-3">
         <Avatar name={sub.client} size={40} />
@@ -1144,10 +1158,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               <ActionBtn
                 icon={XCircle}
                 label="Cancelar"
-                onClick={() => {
-                  const motivo = window.prompt('Motivo do cancelamento (preço / loja fechou / inadimplência / trocou fornecedor / outro):', 'outro');
-                  if (motivo) postAction(`/recurring-billing/${sub.id}/cancelar`, { churn_reason: motivo });
-                }}
+                onClick={() => abrirCancelamento('outro')}
               />
             </>
           )}
@@ -1170,10 +1181,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               <ActionBtn
                 icon={XCircle}
                 label="Cancelar"
-                onClick={() => {
-                  const motivo = window.prompt('Motivo do cancelamento:', 'inadimplência');
-                  if (motivo) postAction(`/recurring-billing/${sub.id}/cancelar`, { churn_reason: motivo });
-                }}
+                onClick={() => abrirCancelamento('inadimplência')}
               />
             </>
           )}
