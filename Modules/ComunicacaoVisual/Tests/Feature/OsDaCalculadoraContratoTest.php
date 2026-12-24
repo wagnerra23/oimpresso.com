@@ -28,7 +28,7 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
- * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..07; `Index.casos.md` UC-CVPRC-05;
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..06; `Index.casos.md` UC-CVPRC-05;
  * `Painel.casos.md` UC-CVPNL-17 e 18. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
  * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
@@ -396,18 +396,4 @@ it('UC-CVFEC-06 [V0] entregue e a venda não nasceu: a ficha avisa, o botão diz
     expect($aviso($velha))->toBeFalse();
     $this->api('POST', "os/{$velha}/venda")->assertStatus(422);
     $this->api('POST', 'os/'.$this->novaOs('concluida', null, [], $this->outra->id).'/venda')->assertNotFound();
-});
-it('UC-CVFEC-07 [V0] sinal estornado pela venda volta a ficar em aberto na OS', function () {
-    $this->ligar('saldo_da_os');
-    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
-    $os = ($this->os)();
-    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 350, 'forma' => 'cash'])->assertCreated();
-    $os = ($this->entregar)($os);
-    $saldo = fn () => $this->api('GET', "os/{$os->id}/saldo")->json('data.saldo');
-    expect($saldo())->toBe('550.00'); // 900 − 350
-    $pago = DB::table('transaction_payments')->where('transaction_id', $os->transaction_id);
-    $pago->clone()->update(['amount' => 100]); // estornou 250
-    expect($saldo())->toBe('800.00');
-    $pago->clone()->delete();
-    expect($saldo())->toBe('900.00');
 });

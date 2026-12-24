@@ -12,7 +12,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 - **Só produzir com arte e sinal**: a OS espera sozinha e volta sozinha, com o prazo. US-COMVIS-082 · UC-CVLIB-01..05.
 - **Material sai do estoque** pelo custo do lote, com a perda. US-COMVIS-083 · UC-CVBXA-01..03.
-- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..07.
+- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..06.
 
 ### Fixed
 
@@ -21,7 +21,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
 - Dois aceites na mesma hora não disputam o mesmo número de OS.
 - Cobrar por loja da campanha tem chave própria (`faturar_por_loja`, só o administrador): ligar a venda da OS não cobra por loja. UC-CVRED-12.
-- A ficha avisa quando a venda da OS entregue não nasce e deixa tentar de novo; sinal estornado na venda volta ao saldo. UC-CVFEC-06 e 07.
+- A ficha avisa quando a venda da OS entregue não nasce e deixa tentar de novo. UC-CVFEC-06.
 
 ## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
 
