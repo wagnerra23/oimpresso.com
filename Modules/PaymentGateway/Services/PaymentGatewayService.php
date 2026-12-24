@@ -15,6 +15,7 @@ use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -365,6 +366,14 @@ class PaymentGatewayService implements PaymentGatewayContract
 
             // Status pending/emitida/vencida/erro — retorna existente (cliente já tem).
             return $this->resultFromExisting($existing);
+        }
+
+        // A dívida já cobrada por outra tela (venda × título × fatura) não ganha uma segunda cobrança.
+        // Fica aqui para valer em toda porta que emite, e antes de gravar ou falar com o banco.
+        $viva = Container::getInstance()->make(CobrancaVivaDaDivida::class)
+            ->comOutroNome($input->businessId, $input->origemType, $input->origemId);
+        if ($viva !== null) {
+            throw new DividaJaCobradaException($viva);
         }
 
         // 2. Cria pending

@@ -1320,6 +1320,10 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 Fatura recorrente paga há mais de 24 horas (`mensalidade_sem_nfse_horas`), de assinatura com nota configurada (chave `nota` no metadata), sem a marca `nfse_despachada_em`, vira o cartão fiscal "Emitir a NFS-e da mensalidade de <cliente>", com o valor da fatura em jogo. Paga há mais de 30 dias, assinatura sem nota configurada ou fatura de outra empresa não entram. Nota despachada que voltou com erro não entra aqui: é o cartão da NfeRejeitadaFonte (UC sem duplicar). O fato vem do RecurringBilling pelo sinal `mensalidade_paga_sem_nota`; a Forja não lê `rb_invoices`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha a marca de nota despachada.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php`)
 
+## UC-MOTOR-509 · Mensalidade que ficou sem boleto vira cartão do Financeiro
+Fatura em aberto de assinatura no boleto cujo último pedido o banco recusou, ou ficou sem resposta desde antes de hoje, vira o cartão "Resolver o boleto da mensalidade de <cliente>", com o motivo do banco e o valor da fatura em jogo. Na empresa com o boleto automático ligado, entra também a fatura em que a rotina passou e nada saiu. Cobrança emitida, paga ou cancelada por gente tira a fatura daqui; fatura de outra empresa não entra. O fato vem do RecurringBilling pelo sinal `mensalidade_sem_boleto`; a Forja não lê `rb_invoices` nem `cobrancas`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha boleto; dinheiro só conta quando ela é paga.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php`)
+
 ## UC-MOTOR-500 · Todo tipo de ação do motor tem área, e o que é do dono fica com o dono
 Cada tipo de ação pertence a uma área (financeiro, fiscal, produção, compras, comercial, pessoas ou dono). Pagamento, preço, margem, meta de venda e o que o dono pediu na conversa ficam na área do dono. Tipo novo sem área cai no dono (ADR 0506).
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
