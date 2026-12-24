@@ -309,8 +309,10 @@ class CnabRetornoProcessor implements ShouldQueue
      * 'paga' OU paga_em preenchido). Assim um reprocessamento do arquivo, ou
      * webhook/polling chegando junto, não marca de novo nem redispara.
      *
-     * CobrancaPaga sai DEPOIS do commit: o evento só existe para uma cobrança
-     * cuja marcação já está gravada.
+     * CobrancaPaga sai DENTRO da transação, como em ReconciliarCobrancaService: se
+     * a baixa no Financeiro falhar, a marcação volta junto, o upload mostra o erro
+     * e importar o arquivo de novo completa (US-FIN-103). Antes a cobrança ficava
+     * paga com a conta aberta, e o arquivo repetido pulava.
      */
     private function aplicarLiquidacao(
         Cobranca $cobranca,
@@ -333,7 +335,7 @@ class CnabRetornoProcessor implements ShouldQueue
             $pagaEm = new \DateTimeImmutable();
         }
 
-        $marcada = DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm): ?Cobranca {
+        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm): void {
             // SUPERADMIN: job worker sem session(); relê a cobrança travada filtrando pelo business_id da credencial do arquivo.
             $travada = Cobranca::query()
                 ->withoutGlobalScopes()
@@ -343,7 +345,7 @@ class CnabRetornoProcessor implements ShouldQueue
                 ->first();
 
             if ($travada === null || $this->jaPaga($travada)) {
-                return null;
+                return;
             }
 
             $travada->update([
@@ -353,24 +355,18 @@ class CnabRetornoProcessor implements ShouldQueue
                 'forma_pagamento'     => 'boleto',
             ]);
 
-            return $travada;
+            CobrancaPaga::dispatch(
+                (int) $travada->id,
+                (int) $travada->business_id,
+                $valorCentavos,
+                $pagaEm,
+                'boleto',
+                new \DateTimeImmutable(),
+                $travada->payer_cpf_cnpj,
+                $travada->origem_type,
+                $travada->origem_id !== null ? (int) $travada->origem_id : null,
+            );
         });
-
-        if ($marcada === null) {
-            return;
-        }
-
-        CobrancaPaga::dispatch(
-            (int) $marcada->id,
-            (int) $marcada->business_id,
-            $valorCentavos,
-            $pagaEm,
-            'boleto',
-            new \DateTimeImmutable(),
-            $marcada->payer_cpf_cnpj,
-            $marcada->origem_type,
-            $marcada->origem_id !== null ? (int) $marcada->origem_id : null,
-        );
     }
 
     private function jaPaga(Cobranca $cobranca): bool

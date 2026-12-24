@@ -2520,3 +2520,27 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Venda recorrente mensal de 100,00 feita em 10/01 gera a próxima em 10/02, e não em 11, 12 e 13/01. O mesmo para a anual e para a despesa fixa.
 - [x] Transferência, depósito, recebimento, pagamento pela ficha do contato e extrato importado só aceitam conta da empresa da sessão (98 × 99).
 - [x] Novembro escolhido num dia 31 mostra novembro na DRE, no balancete e em "mês anterior".
+
+### US-FIN-103 · Dinheiro que entrou não some nem volta a ser cobrado — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda. Vale do próximo retorno, do próximo lembrete e do próximo cancelamento em diante.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Boleto de 100,00 no retorno do banco e a baixa falha no meio | cobrança paga, conta com 100,00 em aberto; importar de novo pula | nada fica gravado, o envio mostra o erro, e importar de novo baixa os 100,00 |
+| Cliente pagou, e o dinheiro espera em "Pagamentos sem destino" | recebe o lembrete de atraso | nenhum lembrete até alguém dar o destino; no painel o motivo aparece |
+| Mensalidade de 100,00 paga por 90,00 | recebe o lembrete dos 100,00 | espera a decisão, já registrada como pendência |
+| Fatura cancelada, com boleto gerado pela conta no Financeiro | o boleto segue pagável no banco | cancelado no banco antes; se o banco não cancelar, a fatura também não cai |
+| Fatura cancelada e boleto pago antes da baixa no banco | a fatura volta como paga, o dinheiro fica sem dono | a fatura segue cancelada e os 100,00 viram pendência |
+
+**Aceite:**
+- [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.
+- [x] No Inter por arquivo, cancelar a fatura pede a baixa no próximo arquivo de envio.
+- [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
+- [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
