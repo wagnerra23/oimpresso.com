@@ -200,7 +200,7 @@ export function detalhesDoItem(osId: number, item: ServiceOrderItemDto, f: Ficha
     ...(fora ? [
       { nome: 'fornecedor_id', rotulo: peca ? 'Fornecedor' : 'Quem vai fazer', tipo: 'busca', busca: 'fornecedor', meia: true, inicial: contato(d, f.fornecedor_id), se: (v: Valores) => !peca || v.origem !== 'cliente' },
       { nome: 'previsto_para', rotulo: 'Chega em', tipo: 'data', meia: true, inicial: (f.previsto_para ?? '').slice(0, 10), se: (v: Valores) => !peca || v.origem === 'encomenda' },
-      ...(d.ve_valores ? [{ nome: 'custo_previsto', rotulo: 'Custo combinado, por unidade', tipo: 'dinheiro', meia: true, inicial: numero(f.custo_previsto), se: (v: Valores) => !peca || v.origem !== 'cliente' }] : []),
+      ...(d.ve_valores ? [{ nome: 'custo_previsto', rotulo: 'Custo por unidade', tipo: 'dinheiro', meia: true, inicial: numero(f.custo_previsto), se: (v: Valores) => !peca || v.origem !== 'cliente' }] : []),
       ...(d.ve_valores && peca ? [{ nome: 'casco_valor', rotulo: 'Valor do casco', tipo: 'dinheiro', meia: true, inicial: numero(f.casco_valor), se: (v: Valores) => v.origem !== 'cliente' }] : []),
     ] as Campo[] : []),
     ...(on('pecas') && peca ? [{ nome: 'peca_velha', rotulo: 'Peça velha', tipo: 'lista', meia: true, inicial: f.peca_velha ?? '',

@@ -12,7 +12,7 @@ import { pedir } from '../recursos/api';
 import { dia, diaHora } from '../recursos/tipos';
 import { copiarTexto, linkDoWhatsapp } from './copiar';
 
-const Os = ({ os }: { os: number }) => <Link href={`/oficina-auto/ordens-servico/${os}`} className="font-medium underline-offset-2 hover:underline">OS {os}</Link>;
+const Os = ({ os }: { os: number }) => <Link href={`/oficina-auto/ordens-servico/${os}`} className="font-medium underline-offset-2 hover:underline">#{os}</Link>;
 
 function Dia({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ partes: Array<{ tipo: string; titulo: string; n: number; ordens: number[] }> }>(`automacao/dia?v=${c.vez}`);
@@ -57,8 +57,8 @@ function Mensagens({ c }: { c: Contexto }) {
                 <li>
                   <div className="min-w-64 flex-1">
                     <p className="text-sm font-medium text-foreground">{m.titulo}</p>
-                    <p className="text-xs text-muted-foreground">{[m.cliente, m.placa].filter(Boolean).join(' · ')}{m.os ? <> · <Os os={m.os} /></> : null}</p>
-                    <p className="mt-1.5 max-w-prose text-sm text-foreground">{m.texto}</p>
+                    <p className="text-xs text-muted-foreground">{[m.cliente, m.placa].filter(Boolean).join(' · ')}{m.os ? <> · OS <Os os={m.os} /></> : null}</p>
+                    <p className="mt-1.5 max-w-prose whitespace-pre-line text-sm text-foreground">{m.texto}</p>
                   </div>
                   <Inline gap={2} wrap>
                     {zap ? <Button asChild size="sm" variant="outline"><a href={zap} target="_blank" rel="noreferrer">Abrir no WhatsApp</a></Button> : <Button type="button" size="sm" variant="outline" onClick={() => void copiarTexto(m.texto)}>Copiar texto</Button>}
@@ -76,7 +76,7 @@ function Mensagens({ c }: { c: Contexto }) {
 }
 
 interface Pedido { id: number; nome: string; celular: string; placa: string; dia: string; periodo: 'manha' | 'tarde'; motivo: string; vehicle_id: number | null }
-interface Livre { inicio: string; box: string | null; mecanico: string | null }
+interface Livre { inicio: string; box: string | null; mecanico_id: number | null; mecanico: string | null }
 
 function Pedidos({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ pedidos: Pedido[]; link: string }>(`automacao/pedidos?v=${c.vez}`);
@@ -86,11 +86,14 @@ function Pedidos({ c }: { c: Contexto }) {
     c.abrir({
       titulo: `Marcar ${p.placa}`, descricao: `${p.nome} pediu ${dia(p.dia)}, de ${p.periodo === 'manha' ? 'manhã' : 'tarde'}: ${p.motivo}`, confirmar: 'Marcar', url: `automacao/pedidos/${p.id}/aceitar`,
       campos: [
-        ...(livres.length > 0 ? [{ nome: 'livre', rotulo: 'Horários livres', tipo: 'lista' as const, obrigatorio: true, inicial: livres[0]!.inicio,
-          opcoes: [...livres.map((l) => ({ valor: l.inicio, nome: [diaHora(l.inicio), l.mecanico, l.box].filter(Boolean).join(' · ') })), { valor: 'outro', nome: 'Outro horário' }] }] : []),
+        ...(livres.length > 0 ? [{ nome: 'livre', rotulo: 'Horários livres', tipo: 'lista' as const, obrigatorio: true, inicial: '0',
+          opcoes: [...livres.map((l, i) => ({ valor: String(i), nome: [diaHora(l.inicio), l.mecanico, l.box].filter(Boolean).join(' · ') })), { valor: 'outro', nome: 'Outro horário' }] }] : []),
         { nome: 'inicio', rotulo: 'Dia e hora', tipo: 'datahora', obrigatorio: true, inicial: `${p.dia}T${p.periodo === 'manha' ? '08:00' : '13:00'}`, se: (v) => livres.length === 0 || v.livre === 'outro' },
       ],
-      corpo: (v) => ({ inicio: v.livre && v.livre !== 'outro' ? v.livre : v.inicio }),
+      corpo: (v) => {
+        const l = v.livre === undefined || v.livre === 'outro' ? undefined : livres[Number(v.livre)];
+        return l ? { inicio: l.inicio, box_label: l.box, mecanico_id: l.mecanico_id } : { inicio: v.inicio };
+      },
     });
   };
   return (

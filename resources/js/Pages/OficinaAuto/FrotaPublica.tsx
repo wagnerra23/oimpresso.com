@@ -71,7 +71,7 @@ export default function FrotaPublica({ frota }: { frota: FrotaDoCliente | null }
                         {c.vencidos.length > 0 ? `Vencido: ${c.vencidos.join(', ')}` : 'Nada vencido'}
                       </span>
                     </span>
-                    <Inline gap={2}>
+                    <Inline gap={2} className="max-sm:w-full">
                       <Button type="button" size="sm" variant={placa === c.placa ? 'default' : 'ghost'} aria-pressed={placa === c.placa} onClick={() => setPlaca(placa === c.placa ? null : c.placa)}>Ver OS</Button>
                       <Button type="button" size="sm" variant="outline" onClick={() => setAcao(relatar(c))}>Contar defeito</Button>
                     </Inline>
@@ -90,7 +90,7 @@ export default function FrotaPublica({ frota }: { frota: FrotaDoCliente | null }
                 <Inline asChild key={o.os} justify="between" gap={3} wrap className="px-4 py-3">
                   <li>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-foreground"><b className="font-semibold">OS {o.os}</b>{o.placa ? ` · ${o.placa}` : ''}</span>
+                      <span className="block text-foreground"><b className="font-semibold">OS #{o.os}</b>{o.placa ? ` · ${o.placa}` : ''}</span>
                       <span className="block text-sm text-muted-foreground">{[o.situacao, o.concluida ? dia(o.concluida) : null, o.documento].filter(Boolean).join(' · ')}</span>
                     </span>
                     {o.valor !== null ? <span className="font-medium tabular-nums text-foreground">{reais(o.valor)}</span> : null}

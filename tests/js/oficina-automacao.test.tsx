@@ -53,14 +53,15 @@ describe('Aba Automação', () => {
   it('UC-OGE-11 · aceitar um pedido oferece os horários livres, e placa sem cadastro pede o cadastro', async () => {
     const abrir = vi.fn();
     const base = { nome: 'Cliente Teste', celular: '48900000000', dia: '2026-06-12', periodo: 'manha', motivo: 'Freio' };
-    respostas = { ...vazias, 'automacao/horarios': { horarios: [{ inicio: '2026-06-12T08:00', box: 'Box 1', mecanico: 'Ana' }] },
+    respostas = { ...vazias, 'automacao/horarios': { horarios: [{ inicio: '2026-06-12T08:00', box: 'Box 1', mecanico_id: 5, mecanico: 'Ana' }, { inicio: '2026-06-12T08:00', box: 'Box 2', mecanico_id: 6, mecanico: 'Rui' }] },
       'automacao/pedidos': { pedidos: [{ ...base, id: 1, placa: 'TST1A23', vehicle_id: 3 }, { ...base, id: 2, placa: 'TST9Z99', vehicle_id: null }], link: 'https://x/p' } };
     render(<Automacao c={contexto(['automacao'], abrir)} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Marcar' }));
     await waitFor(() => expect(abrir).toHaveBeenCalled());
     const acao = abrir.mock.calls[0]![0];
     expect(acao.campos[0].opcoes[0].nome).toBe('12/06 às 08:00 · Ana · Box 1');
-    expect(acao.corpo({ livre: '2026-06-12T08:00' })).toEqual({ inicio: '2026-06-12T08:00' });
+    expect(new Set(acao.campos[0].opcoes.map((x: { valor: string }) => x.valor)).size).toBe(3); // dois mecânicos na mesma hora são duas opções
+    expect(acao.corpo({ livre: '1' })).toEqual({ inicio: '2026-06-12T08:00', box_label: 'Box 2', mecanico_id: 6 });
     expect(acao.corpo({ livre: 'outro', inicio: '2026-06-12T10:00' })).toEqual({ inicio: '2026-06-12T10:00' });
     expect(screen.getByRole('link', { name: 'Cadastrar' })).toBeTruthy();
   });
@@ -102,6 +103,7 @@ describe('Assistente da OS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Escrever para o cliente' }));
     expect(await screen.findByText('Confira antes de usar: 350 não está nos dados da OS.')).toBeTruthy();
     recusa = { status: 422, json: { message: 'A IA não respondeu agora.' } };
+    fireEvent.click(screen.getByRole('button', { name: 'Mais' }));
     fireEvent.click(screen.getByRole('button', { name: 'Causas possíveis' }));
     expect((await screen.findByRole('alert')).textContent).toBe('A IA não respondeu agora.');
   });

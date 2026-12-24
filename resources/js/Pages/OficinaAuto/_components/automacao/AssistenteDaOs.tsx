@@ -32,6 +32,7 @@ type Modo = keyof typeof PEDE_TEXTO;
 
 export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: RecursosDaOs; onMudou: () => void }) {
   const [modo, setModo] = useState<Modo | null>(null);
+  const [mais, setMais] = useState(false);
   const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -92,14 +93,19 @@ export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: R
     <Secao titulo="Assistente">
       <Inline wrap gap={2}>
         {orca ? <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => { setModo(null); void rodar('servicos', async () => ({ tipo: 'servicos', ...(await pedir<{ servicos: ServicoSugerido[]; faltando: string[] }>(`${base}/servicos`, 'POST')) })); }}>Sugerir serviços</Button> : null}
-        <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => { setModo(null); void rodar('causas', async () => ({ tipo: 'causas', causas: (await pedir<{ causas: Array<{ causa: string; conferir: string }> }>(`${base}/causas`, 'POST')).causas })); }}>Causas possíveis</Button>
-        <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => { setModo(null); void rodar('resumo', async () => ({ tipo: 'texto', rotulo: 'Resumo do carro', s: await pedir<Sugestao>(`${base}/escrever`, 'POST', { tarefa: 'resumo' }) })); }}>Resumo do carro</Button>
-        <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => foto.current?.click()}><Camera className="size-4" aria-hidden />Ler foto</Button>
-        <Button type="button" size="sm" variant={modo === 'vistoria' ? 'secondary' : 'outline'} aria-expanded={modo === 'vistoria'} onClick={() => abrir('vistoria')}>Falar a vistoria</Button>
         <Button type="button" size="sm" variant={modo === 'texto_cliente' ? 'secondary' : 'outline'} aria-expanded={modo === 'texto_cliente'} onClick={() => abrir('texto_cliente')}>Explicar ao cliente</Button>
-        <Button type="button" size="sm" variant={modo === 'resposta' ? 'secondary' : 'outline'} aria-expanded={modo === 'resposta'} onClick={() => abrir('resposta')}>Responder o cliente</Button>
+        <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => foto.current?.click()}><Camera className="size-4" aria-hidden />Ler foto</Button>
+        <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => { setModo(null); void rodar('resumo', async () => ({ tipo: 'texto', rotulo: 'Resumo do carro', s: await pedir<Sugestao>(`${base}/escrever`, 'POST', { tarefa: 'resumo' }) })); }}>Resumo do carro</Button>
+        <Button type="button" size="sm" variant="ghost" aria-expanded={mais} onClick={() => setMais(!mais)}>{mais ? 'Menos' : 'Mais'}</Button>
         <input ref={foto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" tabIndex={-1} aria-label="Foto da peça" onChange={(e) => { lerFoto(e.target.files?.[0]); e.target.value = ''; }} />
       </Inline>
+      {mais ? (
+        <Inline wrap gap={2} className="mt-2">
+          <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} onClick={() => { setModo(null); void rodar('causas', async () => ({ tipo: 'causas', causas: (await pedir<{ causas: Array<{ causa: string; conferir: string }> }>(`${base}/causas`, 'POST')).causas })); }}>Causas possíveis</Button>
+          <Button type="button" size="sm" variant={modo === 'vistoria' ? 'secondary' : 'outline'} aria-expanded={modo === 'vistoria'} onClick={() => abrir('vistoria')}>Falar a vistoria</Button>
+          <Button type="button" size="sm" variant={modo === 'resposta' ? 'secondary' : 'outline'} aria-expanded={modo === 'resposta'} onClick={() => abrir('resposta')}>Responder o cliente</Button>
+        </Inline>
+      ) : null}
 
       {modo !== null ? (
         <Stack gap={2} className="mt-4">

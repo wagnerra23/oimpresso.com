@@ -28,7 +28,7 @@ export interface Contexto {
   vez: number;
 }
 
-const LinkDaOs = ({ os }: { os: number }) => <Link href={`/oficina-auto/ordens-servico/${os}`} className="font-medium underline-offset-2 hover:underline">OS {os}</Link>;
+const LinkDaOs = ({ os }: { os: number }) => <Link href={`/oficina-auto/ordens-servico/${os}`} className="font-medium underline-offset-2 hover:underline">#{os}</Link>;
 const pct = (v: number | null): string => (v === null ? '' : `${v.toLocaleString('pt-BR')}%`);
 const numero = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
 
@@ -149,6 +149,22 @@ export function Pecas({ c }: { c: Contexto }) {
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 interface Turno { user_id: number; nome: string; dias: Array<{ dia_semana: number; inicio: string; fim: string }> }
 
+/** Dias com o mesmo horário numa linha só: "Seg a Sex 08:00 às 18:00, Sáb 08:00 às 12:00". A semana começa na segunda. */
+function resumoDoTurno(dias: Turno['dias']): string {
+  const ordem = [1, 2, 3, 4, 5, 6, 0];
+  const grupos: Array<{ de: number; ate: number; hora: string }> = [];
+  ordem.forEach((d, i) => {
+    const t = dias.find((x) => x.dia_semana === d);
+    if (!t) return;
+    const hora = `${t.inicio} às ${t.fim}`;
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.ate === i - 1 && ultimo.hora === hora) ultimo.ate = i;
+    else grupos.push({ de: i, ate: i, hora });
+  });
+  if (grupos.length === 1 && grupos[0]!.de === 0 && grupos[0]!.ate === 6) return `Todos os dias ${grupos[0]!.hora}`;
+  return grupos.map((g) => `${DIAS[ordem[g.de]!]}${g.ate > g.de ? ` a ${DIAS[ordem[g.ate]!]}` : ''} ${g.hora}`).join(', ');
+}
+
 /** Cada dia da semana vira "trabalha?" + início + fim; o servidor recebe só os dias marcados. */
 function escalaDe(t: Turno): Acao {
   const campos = DIAS.flatMap((nome, d): Campo[] => {
@@ -195,7 +211,7 @@ export function Equipe({ c }: { c: Contexto }) {
       </Parte>
       {c.gerente ? (
         <Lista<Turno> titulo="Turnos" url={`escalas?v=${c.vez}`} chaveDados="escalas" chave={(l) => l.user_id} vazio="Nenhum usuário."
-          colunas={[{ titulo: 'Pessoa', valor: (l) => l.nome }, { titulo: 'Dias', valor: (l) => (l.dias.length === 0 ? <span className="text-muted-foreground">Sem turno</span> : l.dias.map((d) => `${DIAS[d.dia_semana]} ${d.inicio} às ${d.fim}`).join(', ')) }]}
+          colunas={[{ titulo: 'Pessoa', valor: (l) => l.nome }, { titulo: 'Dias', valor: (l) => (l.dias.length === 0 ? <span className="text-muted-foreground">Sem turno</span> : resumoDoTurno(l.dias)) }]}
           acoes={(l) => <Button size="sm" variant="outline" onClick={() => c.abrir(escalaDe(l))}>Mudar</Button>} />
       ) : null}
     </>
@@ -253,7 +269,7 @@ export function Frota({ c }: { c: Contexto }) {
           {frotas.dados === null || frotas.erro ? <Carregando erro={frotas.erro} reler={frotas.reler} /> : (
             <Tabela rotulo="Contratos" linhas={frotas.dados.frotas} chave={(l) => l.contact_id} vazio="Nenhum contrato de frota."
               colunas={[{ titulo: 'Cliente', valor: (l) => <><span className="font-medium">{l.cliente}</span>{Number(l.ativo) ? null : <span className="text-muted-foreground"> (parado)</span>}</> }, { titulo: 'Carros', numero: true, valor: (l) => l.carros },
-                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sem limite' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? '' }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
+                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sem limite' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? <span className="text-muted-foreground">Sem gestor</span> }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
               acoes={(l) => (
                 <>
                   <Button size="sm" variant="ghost" aria-pressed={aberto?.contact_id === l.contact_id} onClick={() => setAberto(aberto?.contact_id === l.contact_id ? null : l)}>Gastos</Button>
@@ -302,8 +318,8 @@ export function Numeros({ c }: { c: Contexto }) {
             <Parte titulo="Orçamentos">
               {ind.dados === null || ind.erro ? <Carregando erro={ind.erro} reler={ind.reler} /> : (
                 <Grid asChild fit="sm" gap={6} className="rounded-lg border border-border bg-card p-4"><dl>
-                  <Numero rotulo="Aprovados" valor={ind.dados.taxa === null ? 'Nenhum ainda' : pct(ind.dados.taxa)} nota={`${ind.dados.aprovadas} de ${ind.dados.decididas} respondidos`} />
-                  <Numero rotulo="Valor médio por OS" valor={ind.dados.valor_medio === null ? 'Sem OS cobrada' : reais(ind.dados.valor_medio)} nota={`${ind.dados.os_cobradas} OS cobradas`} />
+                  <Numero rotulo="Aprovados" valor={ind.dados.taxa === null ? 'Nenhum ainda' : pct(ind.dados.taxa)} nota={`${ind.dados.aprovadas} de ${ind.dados.decididas} ${ind.dados.decididas === 1 ? 'respondido' : 'respondidos'}`} />
+                  <Numero rotulo="Valor médio por OS" valor={ind.dados.valor_medio === null ? 'Sem OS cobrada' : reais(ind.dados.valor_medio)} nota={ind.dados.os_cobradas === 1 ? '1 OS cobrada' : `${ind.dados.os_cobradas} OS cobradas`} />
                 </dl></Grid>
               )}
             </Parte>

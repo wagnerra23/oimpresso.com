@@ -87,7 +87,9 @@ class AutomacaoController extends RecursoController
     {
         $this->exigir('service_order.create');
 
-        return $this->ok('Horário marcado. Confirme com o cliente.', ['agendamento' => $horarios->aceitar($this->empresa(), $pedido, $r->validate(['inicio' => ['required', 'date_format:Y-m-d\TH:i']])['inicio'], (int) auth()->id())]);
+        $d = $r->validate(['inicio' => ['required', 'date_format:Y-m-d\TH:i'], 'box_label' => ['nullable', 'string', 'max:50'], 'mecanico_id' => ['nullable', 'integer']]);
+
+        return $this->ok('Horário marcado. Confirme com o cliente.', ['agendamento' => $horarios->aceitar($this->empresa(), $pedido, $d['inicio'], (int) auth()->id(), array_diff_key($d, ['inicio' => 1]))]);
     }
 
     public function recusar(int $pedido, HorariosDaOficina $horarios): JsonResponse

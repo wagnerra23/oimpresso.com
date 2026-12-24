@@ -86,7 +86,7 @@ final class UnidadesDaOficina
                 ->whereIn('o.status', ['concluida', 'entregue'])->whereBetween('o.completed_at', [$de.' 00:00:00', $ate.' 23:59:59']))
             ->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'o.transaction_id')->where('t.status', 'final'))
             ->groupBy('l.id', 'l.name')->orderByRaw('SUM(t.final_total) DESC')
-            ->selectRaw('l.name, COUNT(o.id) AS n, COALESCE(SUM(t.final_total), 0) AS v, AVG(TIMESTAMPDIFF(HOUR, o.entered_at, o.completed_at)) / 24 AS d')->get()
+            ->selectRaw('l.name, COUNT(o.id) AS n, COALESCE(SUM(t.final_total), 0) AS v, AVG(CASE WHEN o.completed_at >= o.entered_at THEN TIMESTAMPDIFF(HOUR, o.entered_at, o.completed_at) END) / 24 AS d')->get()
             ->map(fn ($l) => ['unidade' => $l->name, 'os' => (int) $l->n, 'faturado' => round((float) $l->v, 2),
                 'valor_medio' => $l->n > 0 ? round((float) $l->v / (int) $l->n, 2) : null, 'dias_medio' => $l->d === null ? null : round((float) $l->d, 1)])->all();
     }

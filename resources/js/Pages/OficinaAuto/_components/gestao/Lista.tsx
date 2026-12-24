@@ -53,7 +53,7 @@ export function Tabela<L>({ rotulo, linhas, colunas, chave, vazio, acoes }: {
         <tbody className="divide-y divide-border/60">
           {linhas.map((l) => (
             <tr key={chave(l)}>
-              {colunas.map((c) => <td key={c.titulo} className={cn('px-4 py-2.5 align-top text-foreground', c.numero && 'whitespace-nowrap text-right tabular-nums')}>{c.valor(l)}</td>)}
+              {colunas.map((c) => <td key={c.titulo} className={cn('px-4 py-2.5 align-top text-foreground', c.numero ? 'whitespace-nowrap text-right tabular-nums' : 'max-sm:min-w-28')}>{c.valor(l)}</td>)}
               {acoes ? <td className="px-4 py-1.5 text-right"><Inline justify="end" gap={1}>{acoes(l)}</Inline></td> : null}
             </tr>
           ))}
