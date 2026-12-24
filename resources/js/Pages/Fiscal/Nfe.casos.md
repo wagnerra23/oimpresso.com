@@ -8,6 +8,9 @@ owner: wagner
 last_run: "2026-12-24"
 ---
 
+> **Revalidação `last_run` 2026-12-24 — Nota sem venda (UC-FNFE-111 a 120):** botão novo, visível só com a função ligada. A decisão de
+> 2026-12-03 (nota de venda só pela venda) continua: aqui só entra operação que não tem venda.
+
 > **Revalidação `last_run` 2026-12-24 — Prazo de cancelar do estado (UC-FNFE-02 e 89) e impresso (UC-FNFE-103 e 104):**
 > na tela mudou só o rótulo, de "Janela 24h aberta" para "Dá para cancelar". O PDF da NFC-e passa a sair no cupom.
 
@@ -227,6 +230,16 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-108 | O pedido de compra do cliente vai em cada item | `[must]` `[fiscal]` | leiaute 4.00 xPed | `FuncoesDaNotaTest` | 🧪 |
 | UC-FNFE-109 | Os autorizados baixam o XML no portal | `[must]` `[fiscal]` | leiaute 4.00 grupo GA | `FuncoesDaNotaTest` | 🧪 |
 | UC-FNFE-110 | A carta de correção avisa o que não pode corrigir | `[must]` `[fiscal]` | Convênio S/N 1970, art. 7º, § 1º-A | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-111 | A remessa para conserto, demonstração e feira sai sem imposto e sem cobrança | `[must]` `[fiscal]` | Convênio S/N 1970, CFOP 5.912 a 5.916 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-112 | O retorno cita a nota de ida e não passa do que ela tem | `[must]` `[fiscal]` | leiaute 4.00 grupo BA | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-113 | A industrialização tem remessa e retorno | `[must]` `[fiscal]` | Convênio S/N 1970, CFOP 5.901 e 5.902 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-114 | A consignação tributa na ida e cobra só o que vendeu | `[must]` `[fiscal]` | Ajuste SINIEF 2/1993 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-115 | A entrega futura cobra na fatura e tributa na remessa | `[must]` `[fiscal]` | Convênio S/N 1970, art. 40 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-116 | A transferência vai para a filial com CNPJ próprio | `[must]` `[fiscal]` | LC 87/1996, art. 12, § 4º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-117 | O complemento leva só a diferença | `[must]` `[fiscal]` | leiaute 4.00 finNFe 2 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-118 | O estorno só sai depois do prazo de cancelar | `[must]` `[fiscal]` | leiaute 4.00 finNFe 3 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-119 | Clicar duas vezes não faz duas notas | `[must]` `[fiscal]` | idempotência | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-120 | A tela confere antes de emitir | `[must]` `[fiscal]` | LGPD e Tier 0 | `NotaDeOperacaoTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1313,6 +1326,66 @@ Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-109 · …`; função desligada p
 Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-110 · …`; função desligada por empresa, UC-FCFG-24)
 
 **Dado** texto sobre valor, imposto, quem emite ou recebe, ou data **Quando** envia **Então** volta o aviso e nada vai à SEFAZ; quem confirma segue.
+
+## UC-FNFE-111 · A remessa para conserto, demonstração e feira sai sem imposto e sem cobrança · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-111 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** envio um produto para conserto, demonstração ou feira, **então** a nota sai com o CFOP certo para o estado do destino, sem ICMS, sem pagamento e com IBS e CBS só no código; a natureza cadastrada pela empresa com o mesmo CFOP vence o padrão.
+
+## UC-FNFE-112 · O retorno cita a nota de ida e não passa do que ela tem · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-112 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** recebo de volta parte do que mandei, **então** a nota de entrada cita a de ida, e a soma dos retornos nunca passa da quantidade dela.
+
+## UC-FNFE-113 · A industrialização tem remessa e retorno · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-113 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** mando, devolvo ou recebo de volta mercadoria de industrialização, **então** cada passo sai com o CFOP dele.
+
+## UC-FNFE-114 · A consignação tributa na ida e cobra só o que vendeu · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-114 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** mando em consignação, faturo o vendido e recebo o resto, **então** o ICMS sai na ida e volta no retorno, e a venda cobra sem destacar de novo.
+
+## UC-FNFE-115 · A entrega futura cobra na fatura e tributa na remessa · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-115 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** faturo agora e entrego depois, **então** a fatura cobra sem ICMS, e a remessa destaca sem cobrar de novo.
+
+## UC-FNFE-116 · A transferência vai para a filial com CNPJ próprio · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-116 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** transfiro mercadoria entre filiais, **então** a nota sai com o CNPJ e a inscrição da filial, sem débito de ICMS.
+
+## UC-FNFE-117 · O complemento leva só a diferença · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-117 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** a nota saiu com preço ou ICMS a menor, **então** a nota complementar cita a original e leva só o que faltou.
+
+## UC-FNFE-118 · O estorno só sai depois do prazo de cancelar · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-118 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** perdi o prazo de cancelar, **então** a nota de ajuste volta os mesmos valores com o CFOP inverso, e dentro do prazo a tela manda cancelar.
+
+## UC-FNFE-119 · Clicar duas vezes não faz duas notas · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** clico duas vezes em emitir, **então** recebo a mesma nota.
+
+## UC-FNFE-120 · A tela confere antes de emitir · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; com a função desligada nada disso existe.
 
 ## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
 

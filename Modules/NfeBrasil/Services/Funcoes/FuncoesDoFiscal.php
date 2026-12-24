@@ -24,6 +24,7 @@ final class FuncoesDoFiscal
         'pedido' => 'O número do pedido de compra do cliente vai em cada item da NF-e',
         'autorizados' => 'O contador e outros autorizados podem baixar o XML no portal da NF-e',
         'carta' => 'A carta de correção avisa quando o texto trata do que ela não pode corrigir',
+        'operacoes' => 'Notas de remessa, retorno, consignação, entrega futura, transferência, complemento e estorno',
     ];
 
     public const AJUSTES = [

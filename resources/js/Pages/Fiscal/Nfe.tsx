@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Archive, Eraser, RefreshCw, Search } from 'lucide-react';
+import { Archive, Eraser, RefreshCw, Search, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -29,6 +29,7 @@ import FxShell from './_components/FxShell';
 import InutilizacaoModal from './_components/InutilizacaoModal';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
+import NotaDeOperacaoModal, { type OperacoesDaTela } from './_components/NotaDeOperacaoModal';
 import NotaDrawer, { type NotaRow } from './_components/NotaDrawer';
 import SendToContabilDrawer from './_components/SendToContabilDrawer';
 import { chipCount, chipProps, type ChipTone } from './_lib/chip-filtro';
@@ -95,15 +96,18 @@ interface NfeProps {
   notaFoco?: NotaRow | null;
   // Botão "Eventos" do topo (UC-FNFE-94): eventos e inutilizações dos últimos 30 dias (deferred).
   eventos30d?: number;
+  // Nota que não é venda (UC-FNFE-120): null com a função desligada na empresa.
+  operacoes?: OperacoesDaTela | null;
 }
 
-export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d }: NfeProps) {
+export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d, operacoes = null }: NfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // A gaveta já abre na nota pedida pelo link; fechar segue normal.
   const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
   const [inutOpen, setInutOpen] = useState(false);
   const [contabilOpen, setContabilOpen] = useState(false);
+  const [operacaoOpen, setOperacaoOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saida, setSaida] = useState<TipoSaidaLote | null>(null);
@@ -256,7 +260,12 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
             >
               <Eraser size={12} aria-hidden="true"/> Inutilizar faixa
             </Button>
-            {/* Sem "Emitir": NF-e e NFC-e são emitidas só pelas vendas (decisão do dono, 2026-12-03). */}
+            {operacoes && (
+              <Button type="button" variant="outline" size="cowork" onClick={() => setOperacaoOpen(true)} data-acao="nota-sem-venda">
+                <Truck size={12} aria-hidden="true"/> Nota sem venda
+              </Button>
+            )}
+            {/* Sem "Emitir": a nota de venda sai só pela venda (decisão do dono, 2026-12-03). A de cima é a que não tem venda. */}
           </>
         }
       >
@@ -556,6 +565,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         onConfirm={confirmarSaida}
         onClose={() => setSaida(null)}
       />
+      {operacoes && operacaoOpen && <NotaDeOperacaoModal operacoes={operacoes} onClose={() => setOperacaoOpen(false)} />}
       <InutilizacaoModal
         open={inutOpen}
         onClose={() => setInutOpen(false)}

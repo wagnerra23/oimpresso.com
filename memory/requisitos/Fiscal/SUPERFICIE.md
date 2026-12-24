@@ -14,9 +14,9 @@ module: Fiscal
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fiscal/**` + `resources/js/Pages/Fiscal/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 155 arquivos em 13 papéis.
+**Total mapeado:** 157 arquivos em 13 papéis.
 
-## Controllers — 14
+## Controllers — 15
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
@@ -29,6 +29,7 @@ module: Fiscal
 - [InstallController.php](../../../Modules/Fiscal/Http/Controllers/InstallController.php)
 - [NfeCockpitController.php](../../../Modules/Fiscal/Http/Controllers/NfeCockpitController.php)
 - [NfseCockpitController.php](../../../Modules/Fiscal/Http/Controllers/NfseCockpitController.php)
+- [OperacoesController.php](../../../Modules/Fiscal/Http/Controllers/OperacoesController.php)
 - [PaletteSearchController.php](../../../Modules/Fiscal/Http/Controllers/PaletteSearchController.php)
 - [SpedController.php](../../../Modules/Fiscal/Http/Controllers/SpedController.php)
 - [TransporteController.php](../../../Modules/Fiscal/Http/Controllers/TransporteController.php)
@@ -78,7 +79,7 @@ module: Fiscal
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
 - [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
-## Componentes / apoio de tela — 24
+## Componentes / apoio de tela — 25
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
@@ -93,6 +94,7 @@ module: Fiscal
 - [JanaSugere.tsx](../../../resources/js/Pages/Fiscal/_components/JanaSugere.tsx)
 - [LoteSaidaModal.tsx](../../../resources/js/Pages/Fiscal/_components/LoteSaidaModal.tsx)
 - [NFSeDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx)
+- [NotaDeOperacaoModal.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDeOperacaoModal.tsx)
 - [NotaDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawer.tsx)
 - [NotaDrawerDetalhe.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx)
 - [NotaDrawerV2.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawerV2.tsx)

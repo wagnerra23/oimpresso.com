@@ -20,6 +20,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
 - **NFS-e do Simples** leva a classificação do IBS e da CBS pela competência (`nfse.ibscbs_simples`): 01/2027, e 03/2027 em quatro
   subitens. A saúde fiscal avisa quem ainda não tem a classificação.
+- **Nota sem venda** (`NotaDeOperacao`, função `operacoes`, desligada): remessa e retorno de conserto, demonstração, feira, industrialização e
+  consignação, entrega futura, transferência entre filiais, complemento de preço e de ICMS, e estorno fora do prazo. Só a nota, sem estoque nem financeiro.
+- **Erro de montagem com texto:** a mensagem "Erro ao montar NF-e" saía sempre vazia; agora diz o campo que faltou.
 - **Funções da nota**, desligadas por empresa (`FuncoesDoFiscal`, card em `/fiscal/config` e `fiscal:funcoes`): parcelas, observação,
   tributos aproximados, pedido do cliente, autorizados a baixar o XML e aviso da carta de correção.
 - Prova: `FuncoesDaNotaTest`, `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.

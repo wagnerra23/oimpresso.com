@@ -13,6 +13,8 @@ use Modules\Fiscal\Services\SefazCstatService;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Models\NfeInutilizacao;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\Operacoes\CatalogoDeOperacoes;
 
 /**
  * Cockpit NF-e · NFC-e (sub-página 2 do design Fiscal).
@@ -75,7 +77,26 @@ class NfeCockpitController extends Controller
             'notaFoco'   => $notaFoco,
             // Botão "Eventos" do topo (UC-FNFE-94): o total que a tela de Eventos mostra ao abrir.
             'eventos30d' => Inertia::defer(fn () => $this->eventos30d()),
+            // Nota que não é venda (UC-FNFE-120): nulo quando a função está desligada nesta empresa.
+            'operacoes'  => $this->operacoes(),
         ]);
+    }
+
+    /** @return array{lista:list<array<string,mixed>>,filiais:list<array{id:int,nome:string}>}|null */
+    private function operacoes(): ?array
+    {
+        $biz = (int) session('user.business_id');
+        if (! FuncoesDoFiscal::ligada($biz, 'operacoes') || (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.nfe.acoes'))) {
+            return null;
+        }
+
+        return [
+            'lista' => array_map(fn (string $c) => ['chave' => $c] + array_intersect_key(CatalogoDeOperacoes::de($c), array_flip(['nome', 'origem', 'filial'])),
+                array_keys(CatalogoDeOperacoes::OPERACOES)),
+            'filiais' => DB::table('nfe_locais_emissores as e')->join('business_locations as l', 'l.id', '=', 'e.location_id')
+                ->where('e.business_id', $biz)->where('l.business_id', $biz)->orderBy('l.name')->get(['l.id', 'l.name'])
+                ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(),
+        ];
     }
 
     /**

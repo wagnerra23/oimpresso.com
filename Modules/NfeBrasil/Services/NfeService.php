@@ -2985,7 +2985,7 @@ class NfeService
         $errors = $nfe->getErrors();
         if (! empty($errors)) {
             throw new RuntimeException(
-                'Erro ao montar NF-e: ' . implode('; ', array_column($errors, 'msg'))
+                'Erro ao montar NF-e: ' . implode('; ', array_map(fn ($e) => is_array($e) ? (string) ($e['msg'] ?? json_encode($e)) : (string) $e, $errors))
             );
         }
 
