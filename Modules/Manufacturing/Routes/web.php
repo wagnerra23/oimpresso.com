@@ -23,7 +23,7 @@ Route::middleware(['throttle:60,1', 'web', 'authh', 'SetSessionData', 'auth', 'l
     Route::get('/editor-receita/insumos', [Modules\Manufacturing\Http\Controllers\RecipeController::class, 'insumosParaReceita'])
         ->name('manufacturing.editor-receita.insumos');
     Route::resource('/recipe', 'Modules\Manufacturing\Http\Controllers\RecipeController')->except('create', 'show', 'edit', 'update');
-    Route::resource('/production', 'Modules\Manufacturing\Http\Controllers\ProductionController');
+    Route::resource('/production', 'Modules\Manufacturing\Http\Controllers\ProductionController')->middlewareFor('store', 'envio.unico');
 
     Route::resource('/settings', 'Modules\Manufacturing\Http\Controllers\SettingsController')->only('index', 'store');
 

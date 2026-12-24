@@ -4,7 +4,7 @@ module: Estoque
 title: "SPEC — Estoque (cross-cutting: saldo, reserva, movimentação)"
 status: ativo
 version: "1.0"
-last_updated: "2026-12-03"
+last_updated: "2026-12-24"
 owner: wagner
 owners: [W]
 related_adrs:
@@ -150,3 +150,41 @@ Três abas:
 **Consequências para o que já existe:**
 - Ajuste (`/stock-adjustments/create`) e estoque inicial passam a nascer pendentes, como a transferência já foi decidida na US-ESTOQUE-001. As áreas Ajustes e Transferências do protótipo do Estoque (`estoque-page.jsx`) viram consulta; o lançamento vai para "Nova movimentação". Protótipo do Estoque ajustado em 2026-12-03: a aba Movimentação é a tela do [L] dentro do shell (aprovar ajuste, transferência e diferença de contagem devolve o resultado às abas Ajustes, Transferências e Contagem); Ajustes e Transferências só consulta; formulários mandam para aprovação.
 - US-COM-012: a resolução manual do item que não casar é a pendência de ligação desta tela.
+
+### US-ESTOQUE-006 · O servidor confere filial, produto, quantidade e total antes de mexer no estoque
+
+> owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/PortaDoMovimento.php` (a conferência, uma só para todas as telas) · `app/Http/Middleware/EnvioUnico.php` (clique duplo) · `app/Console/Commands/Estoque/ConferirFiliaisCommand.php` (conferência só de leitura) · `app/Utils/ProductUtil.php` · `PurchaseController`, `PurchaseOrderController`, `PurchaseRequisitionController`, `PurchaseReturnController`, `StockAdjustmentController` e `StockTransferController` em `app/Http/Controllers/` · `resources/js/Pages/Purchase/_components/numerosDaCompra.ts`
+
+**Testado em:** `tests/Feature/Estoque/PortaDoMovimentoTest.php` e `tests/Feature/Estoque/ConferirFiliaisCommandTest.php` (lane `estoque-pest.yml`) · `tests/purchase-numeros-da-compra.test.ts` (vitest).
+
+Compra, pedido, requisição, ajuste, transferência e ordem de fabricação confiavam no que o navegador mandava. A conferência passa a ser do servidor, antes de gravar.
+
+**Antes → depois** (quantidades e valores de exemplo, empresas fictícias; medido pelas rotas das telas):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Compra de 2,125 kg | saldo 2,13 e lote 2,125 | saldo 2,125 e lote 2,125 |
+| Ajuste de 2,125 lançado e excluído (saldo 10) | saldo 10,005 | saldo 10 |
+| Custo de 22,50 com 5% de desconto, na tela de compra | gravava 21375 | grava 21,375 |
+| Ajuste de -3 (saldo 10) | saldo 13 | recusado, saldo 10 |
+| Transferência de -3 | tirava do destino | recusada |
+| Clique duplo na compra de 3 | duas compras, saldo 6 | uma compra, saldo 3 |
+| Compra de 3 x 10 com total 1 | gravava total 1 | recusada |
+| Compra de 5 com 4 devolvidos, editada para 2 | saldo -2 | recusada, saldo 1 |
+| Lote de 5 com 4 usados na fabricação, devolver 5 | saldo -4 | recusada, saldo 1 |
+| Excluir a compra que atendia um pedido | pedido continuava concluído | pedido volta a esperar a mercadoria |
+
+**Dupla prova:** cada caso confere o saldo (`variation_location_details`) e o lote (`purchase_lines`), que são gravados por caminhos separados; o número da tela é conferido no navegador (vitest) e no servidor (Pest).
+
+**Aceite:**
+- [x] Tier 0: filial, fornecedor, produto e lote são da empresa do usuário; a tela de compra só alcança compra.
+- [x] A filial é uma das que o usuário pode usar (as mesmas que a tela oferece), só na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada: grava como antes e deixa um aviso no registro.
+- [x] Quantidade maior que zero, custo não negativo e ao menos um item.
+- [x] O total da compra e do pedido fecha com itens, desconto, imposto, frete e despesas, com folga só de arredondamento; o valor do ajuste é calculado no servidor.
+- [x] A quantidade entra e volta exata, com até quatro casas.
+- [x] O segundo envio igual, da mesma pessoa, em até 20 segundos, não grava de novo; um envio recusado pode ser refeito na hora.
+- [x] A linha da compra não fica abaixo do que já foi devolvido, e o que a fabricação já usou não volta ao fornecedor.
+- [x] Nada gravado antes é alterado. `php artisan estoque:conferir-filiais` só conta, por empresa, o que estiver em filial, contato ou produto de outra empresa.
