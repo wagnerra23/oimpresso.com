@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
-last_run: "2026-12-10"
-last_run_ci: "2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -95,6 +95,12 @@ last_run_ci: "2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxSh
 | UC-NFTR-32 | Só o contador decide a natureza, com fonte, e só de produto da própria empresa (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-83 | Ligar/desligar a emissão automática grava quem fez, o tenant e o valor | must `[fiscal]` | US-NFE-062 · charter §Goals (AuditLog) | `TributacaoAuditLogContratoTest` | 🧪 |
 | UC-NFTR-84 | `regras` e `templates` chegam deferidas; `config` vem no render inicial | must | charter §Constraints (p95 first-paint) · Wave 25 D3 | `TributacaoIndexContratoTest` | 🧪 |
+| UC-NFTR-85 | Em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS | must `[fiscal]` | LC 214/2025 arts. 12, 344 e 347 · NT 2025.002 grupo UB | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-86 | Com redução, a nota leva a alíquota cheia e a redução no grupo próprio | must `[fiscal]` | NT 2025.002 gRed | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-87 | Imunidade e isenção vão só com o código, sem base nem valor | must `[fiscal]` | rejeição 1021 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-88 | Só o padrão de um ano acompanha o ano da nota; alíquota própria fica, e ano sem CBS recusa | must `[fiscal]` | rejeições 1026, 1036 e 1037 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-89 | A base tira só o que a nota destaca | must `[fiscal]` | LC 214/2025 art. 12, § 2º, V | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-90 | A devolução repete da origem as duas partes do IBS, a alíquota cheia e a redução | must `[fiscal]` | US-FISCAL-021 | `IbsCbsDaNota2027Test` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -777,11 +783,11 @@ last_run_ci: "2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxSh
 - **Contrato:** `Sells/_components/FiscalSection` + `VdNfeEmitModal` (mesmo seletor no passo 3).
 - **Status: 🧪** — veredito do job `Frontend / Vite build` (passo de Vitest).
 
-## UC-NFTR-65 · IBS/CBS "pelo padrão do ano" vêm da configuração, e 2027 recusa até a CBS ter alíquota · `must` `[fiscal]`
+## UC-NFTR-65 · IBS/CBS "pelo padrão do ano" vêm da configuração: 2027 calcula e 2028 recusa até a CBS ter alíquota · `must` `[fiscal]`
 
-- **Aceite:** **Dado** uma natureza com IBS/CBS pelo padrão do ano **Quando** a nota é de 2027 e a CBS de 2027 ainda não tem alíquota **Então** o motor recusa citando a resolução do Senado; **Dado** um ano fora da tabela **Então** recusa dizendo que o ano não tem padrão; **Dado** a CBS cadastrada **Então** calcula IBS 0,1% e a CBS da tabela; 2026 segue 0,1% e 0,9%.
+- **Aceite:** **Dado** uma natureza com IBS/CBS pelo padrão do ano **Quando** a nota é de 2027 **Então** calcula IBS 0,05% do estado e 0,05% do município e CBS 10,4%, sobre a base sem ICMS, PIS e COFINS; **Quando** é de 2028 **Então** recusa citando a resolução do Senado; **Dado** um ano fora da tabela **Então** recusa dizendo que o ano não tem padrão; alíquota fixa igual ao padrão de 2026 acompanha o ano; 2026 segue 0,1% e 0,9% sobre a base cheia.
 - **Teste:** [`NaturezaTelaMotorTest`](../../../../../Modules/NfeBrasil/Tests/Feature/NaturezaTelaMotorTest.php) — `UC-NFTR-65 …`.
-- **Contrato:** `config('nfebrasil.ibs_cbs_por_ano')` + `MotorTributarioService::ibsCbsDoAno` (LC 214/2025, transição).
+- **Contrato:** `config('nfebrasil.ibs_cbs_por_ano')` + `IbsCbsDoItem::doAno` (LC 214/2025, transição).
 - **Status: ✅** — veredito `pass` no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-11-23 a partir do JUnit), 1 teste. Até 2026-11-24 dizia 🧪 ("veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.").
 
 ## UC-NFTR-66 · O IPI da natureza vai ao XML e soma no total da nota · `must` `[fiscal]`
@@ -942,6 +948,48 @@ last_run_ci: "2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxSh
   medida. A regra foi compilada com o Tailwind do projeto em 2026-11-25: `grid-cols-1` na base e
   `minmax(0,1fr) 336px` só em `width >= 1081px`.
 - **Status: 🧪** — veredito do passo Vitest do `ci.yml` ("Naturezas — editor e prévia do lançamento").
+
+## UC-NFTR-85 · Em 2027 a nota leva a CBS do ano e o IBS dividido, sobre a base certa · `must` `[fiscal]`
+
+- **Aceite:** **Dado** a regra de um item de 1.000,00 com ICMS 17%, PIS 0,65% e COFINS 3% **Quando** a nota é de 2027 **Então** a base é 793,50, o IBS sai 0,40 do estado e 0,40 do município, a CBS 82,52, e o XML passa no esquema oficial; em 2026 segue base 1.000,00, IBS 1,00 e CBS 9,00.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-85 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-86 · Com redução, a nota leva a alíquota cheia e a redução no grupo próprio · `must` `[fiscal]`
+
+- **Aceite:** **Dado** CST 200 com 60% de redução **Então** pIBSUF, pIBSMun e pCBS levam a alíquota cheia, o gRed leva 60% e a alíquota efetiva, e o valor sai pela efetiva.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-86 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-87 · Imunidade e isenção vão só com o código · `must` `[fiscal]`
+
+- **Aceite:** **Dado** CST 400 ou 410 **Então** o item leva CST e cClassTrib, sem base, alíquota nem valor.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-87 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-88 · Só o padrão de um ano acompanha o ano da nota · `must` `[fiscal]`
+
+- **Aceite:** **Dado** 0,1% e 0,9% digitados em 2026 **Quando** a nota é de 2027 **Então** sai o padrão de 2027; alíquota que não é padrão de ano nenhum fica como digitada; 2028 recusa por falta da CBS.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-88 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-89 · A base tira só o que a nota destaca · `must` `[fiscal]`
+
+- **Aceite:** **Dado** venda a não contribuinte de outro estado **Então** saem ICMS, DIFAL, FCP, PIS e COFINS; **Dado** CST 40 e PIS/COFINS 06 **Então** a base é o valor do item.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-89 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-90 · A devolução repete as duas partes do IBS e a redução · `must` `[fiscal]`
+
+- **Aceite:** **Dado** a nota de origem com redução **Quando** devolvo metade **Então** os valores vão pela metade e as alíquotas não mudam.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-90 …`.
+- **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-83 · Ligar/desligar a emissão automática grava quem fez · `must` `[fiscal]`
 

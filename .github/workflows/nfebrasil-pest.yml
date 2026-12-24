@@ -462,6 +462,8 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfseDpsXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesDpsTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesTest.php \
+            Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php \
+            Modules/NfeBrasil/Tests/Feature/VendaNaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaAutorizadaAvisoContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaDaVendaLevaBoletoTest.php \
             Modules/NfeBrasil/Tests/Feature/OndaIbsCbsScaffoldTest.php \

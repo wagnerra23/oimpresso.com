@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+// @covers-us US-FISCAL-021 — alíquota do ano, parte do município, base e redução do IBS/CBS na nota do regime normal.
+
+use Illuminate\Support\Facades\DB;
+use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
+use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeFiscalRule;
+use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Services\MotorTributarioService;
+use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
+
+uses(Tests\TestCase::class);
+
+/**
+ * REGRA MESTRE DE VALOR: cada valor tem dois caminhos, a emissão (motor, item e XML) e a conta à mão
+ * escrita ao lado. Nada vai à SEFAZ: o XML é montado e conferido no esquema oficial. Empresa fictícia 98,
+ * regime normal, item de 1.000,00 (fictício). Fontes em IbsCbsDoItem e em Config/config.php.
+ */
+
+const IBS27_NCM = '77071027';
+
+function ibs27Biz(): int
+{
+    return test()->seededTenant()->id;
+}
+
+/** Item calculado pela regra por NCM, como na emissão da venda. */
+function ibs27Itens(array $regra, string $dia, string $ufDestino = 'SC', ?float $interna = null, ?bool $contribuinte = null): array
+{
+    test()->travelTo($dia . ' 10:00:00');
+    DB::table('nfe_fiscal_rules')->where('business_id', ibs27Biz())->where('ncm', IBS27_NCM)->delete();
+    DB::table('nfe_fiscal_rules')->insert(array_merge([
+        'business_id' => ibs27Biz(), 'ncm' => IBS27_NCM, 'uf_origem' => 'SC', 'uf_destino' => null, 'cfop' => '5102',
+        'cst' => '00', 'aliquota_icms' => 0.17, 'aliquota_pis' => 0.0065, 'aliquota_cofins' => 0.03, 'aliquota_ipi' => 0,
+        'cst_pis' => '01', 'cst_cofins' => '01', 'cst_ibs' => '000', 'cst_cbs' => '000', 'c_class_trib' => '000001',
+        'aliquota_ibs' => 0.001, 'aliquota_cbs' => 0.009, 'created_at' => now(), 'updated_at' => now(),
+    ], $regra));
+
+    return ibs27Servico()->montarItensNfe(
+        linhas: [['sell_line_id' => null, 'product_id' => 1, 'cprod' => 'T1', 'xprod' => 'PRODUTO DE TESTE', 'ncm' => IBS27_NCM,
+            'unidade' => 'UN', 'quantidade' => 1, 'valor_unitario' => 1000.0]],
+        valorNota: 1000.0, frete: 0.0, ncmDefault: IBS27_NCM, motor: new MotorTributarioService(), businessId: ibs27Biz(),
+        ufOrigem: 'SC', ufDestino: $ufDestino, internaDestino: $interna, destinatarioContribuinte: $contribuinte, crtEmitente: 3,
+    );
+}
+
+function ibs27Servico(): NfeService
+{
+    return new NfeService(\Mockery::mock(CertificadoService::class));
+}
+
+function ibs27Xml(array $itens): string
+{
+    $nota = new NfeEmissao();
+    $nota->forceFill(['business_id' => ibs27Biz(), 'modelo' => '55', 'serie' => '1', 'numero' => 1]);
+    $m = new ReflectionMethod(NfeService::class, 'buildXml');
+
+    return (string) $m->invoke(ibs27Servico(), (object) [
+        'id' => ibs27Biz(), 'cidade_id' => 0, 'regime' => 3, 'ambiente' => 2, 'numero_serie_nfe' => '1', 'ncm_padrao' => IBS27_NCM,
+    ], $nota, [
+        'transaction_id' => null, 'nat_op' => 'VENDA DE MERCADORIA',
+        'dest' => ['nome' => 'CLIENTE DE TESTE LTDA', 'cnpj' => '99888777000199', 'ind_ie_dest' => '9', 'logradouro' => 'RUA A',
+            'numero' => '2', 'bairro' => 'CENTRO', 'municipio' => 'TUBARAO', 'cod_municipio' => '4218707', 'uf' => 'SC', 'cep' => '88701000'],
+        'dets' => $itens['dets'], 'total' => $itens['total'], 'pag' => [['tpag' => '01', 'vpag' => 1000.0]],
+        'valor_total' => 1000.0, 'inf_cpl' => 'Teste.',
+    ], [
+        'uf' => 'SC', 'cod_municipio' => '4218707', 'municipio' => 'TUBARAO', 'cnpj' => '11222333000181', 'razao_social' => 'EMPRESA DE TESTE LTDA',
+        'nome_fantasia' => 'TESTE', 'ie' => '251040852', 'crt' => 3, 'logradouro' => 'RUA B', 'numero_end' => '1', 'bairro' => 'CENTRO',
+        'cep' => '88701000', 'ambiente' => 2,
+    ]);
+}
+
+/** O grupo IBSCBS do 1º item, já conferido no esquema oficial (só a assinatura pode faltar). */
+function ibs27Grupo(string $xml): SimpleXMLElement
+{
+    $dom = new DOMDocument();
+    $dom->loadXML($xml);
+    libxml_use_internal_errors(true);
+    $dom->schemaValidate(base_path('vendor/nfephp-org/sped-nfe/schemes/PL_010_V1/nfe_v4.00.xsd'));
+    $erros = array_values(array_filter(array_map(fn ($e) => trim($e->message), libxml_get_errors()), fn ($e) => ! str_contains($e, 'Signature')));
+    libxml_clear_errors();
+    libxml_use_internal_errors(false);
+    expect($erros)->toBe([]);
+
+    return simplexml_load_string(str_replace(' xmlns="http://www.portalfiscal.inf.br/nfe"', '', $xml))->xpath('//det/imposto/IBSCBS')[0];
+}
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('MySQL-only: nfe_fiscal_rules e nfe_business_configs vêm de migrations do módulo.');
+    }
+    NfeFiscalRule::esquecerVersionamento();
+    DB::beginTransaction();
+    DB::table('nfe_business_configs')->where('business_id', ibs27Biz())->delete();
+    DB::table('nfe_business_configs')->insert([
+        'business_id' => ibs27Biz(), 'regime' => 'lucro_presumido', 'tributacao_default' => json_encode(['cfop' => '5102', 'cst' => '00']),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+});
+
+afterEach(function () {
+    if (DB::connection()->getDriverName() !== 'sqlite') {
+        DB::rollBack();
+    }
+    \Mockery::close();
+});
+
+it('UC-NFTR-85 · em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS', function () {
+    // À mão, base: 1.000 − ICMS 170,00 − PIS 6,50 − COFINS 30,00 = 793,50.
+    $g = ibs27Grupo(ibs27Xml($itens = ibs27Itens([], '2027-01-04')))->gIBSCBS;
+    expect((string) $g->vBC)->toBe('793.50')
+        ->and((float) $g->gIBSUF->pIBSUF)->toBe(0.05)
+        ->and((string) $g->gIBSUF->vIBSUF)->toBe('0.40')      // 793,50 × 0,05% = 0,39675
+        ->and((float) $g->gIBSMun->pIBSMun)->toBe(0.05)
+        ->and((string) $g->gIBSMun->vIBSMun)->toBe('0.40')
+        ->and((string) $g->vIBS)->toBe('0.80')                 // soma das duas partes
+        ->and((float) $g->gCBS->pCBS)->toBe(10.4)
+        ->and((string) $g->gCBS->vCBS)->toBe('82.52');         // 793,50 × 10,4% = 82,524
+    expect($itens['total']['v_ibs'])->toBe(0.80)->and($itens['total']['v_cbs'])->toBe(82.52);
+
+    // A mesma regra em 2026, ano de teste, não muda: base cheia e IBS só do estado.
+    $g = ibs27Grupo(ibs27Xml(ibs27Itens([], '2026-12-28')))->gIBSCBS;
+    expect((string) $g->vBC)->toBe('1000.00')
+        ->and((float) $g->gIBSUF->pIBSUF)->toBe(0.1)
+        ->and((string) $g->vIBS)->toBe('1.00')                 // 1.000 × 0,1%
+        ->and((float) $g->gIBSMun->pIBSMun)->toBe(0.0)
+        ->and((string) $g->gCBS->vCBS)->toBe('9.00');          // 1.000 × 0,9%
+});
+
+it('UC-NFTR-86 · com redução, a nota leva a alíquota cheia e a redução no grupo próprio', function () {
+    // 0,04% e 0,36% digitados em 2026 = o padrão de 2026 com 60% de redução.
+    $regra = ['cst_ibs' => '200', 'cst_cbs' => '200', 'c_class_trib' => '200032', 'aliquota_ibs' => 0.0004, 'aliquota_cbs' => 0.0036];
+    $g = ibs27Grupo(ibs27Xml(ibs27Itens($regra, '2027-01-04')))->gIBSCBS;
+    foreach (['gIBSUF' => ['pIBSUF', 0.05, 0.02, 'vIBSUF', '0.16'], 'gIBSMun' => ['pIBSMun', 0.05, 0.02, 'vIBSMun', '0.16'],
+        'gCBS' => ['pCBS', 10.4, 4.16, 'vCBS', '33.01']] as $grupo => [$p, $cheia, $efetiva, $v, $valor]) {
+        // À mão: 793,50 × 0,02% = 0,1587 · 793,50 × 4,16% = 33,0096
+        expect((float) $g->{$grupo}->{$p})->toBe($cheia)
+            ->and((float) $g->{$grupo}->gRed->pRedAliq)->toBe(60.0)
+            ->and((float) $g->{$grupo}->gRed->pAliqEfet)->toBe($efetiva)
+            ->and((string) $g->{$grupo}->{$v})->toBe($valor);
+    }
+});
+
+it('UC-NFTR-87 · imunidade e isenção vão só com o código, sem base nem valor', function (string $cst, string $classe) {
+    $itens = ibs27Itens(['cst_ibs' => $cst, 'cst_cbs' => $cst, 'c_class_trib' => $classe, 'aliquota_ibs' => 0, 'aliquota_cbs' => 0], '2027-01-04');
+    $g = ibs27Grupo(ibs27Xml($itens));
+    expect((string) $g->CST)->toBe($cst)
+        ->and((string) $g->cClassTrib)->toBe($classe)
+        ->and(isset($g->gIBSCBS))->toBeFalse()
+        ->and($itens['total']['v_cbs'])->toBe(0.0);
+})->with([['410', '410004'], ['400', '400001']]);
+
+it('UC-NFTR-88 · só o padrão de um ano acompanha o ano da nota; alíquota própria fica como digitada e ano sem CBS recusa', function () {
+    // 0,1% e 8,8% não é o padrão de ano nenhum: fica, com o IBS dividido na proporção do ano.
+    $g = ibs27Grupo(ibs27Xml(ibs27Itens(['aliquota_cbs' => 0.088], '2027-01-04')))->gIBSCBS;
+    expect((float) $g->gCBS->pCBS)->toBe(8.8)
+        ->and((string) $g->gCBS->vCBS)->toBe('69.83')           // 793,50 × 8,8% = 69,828
+        ->and((float) $g->gIBSUF->pIBSUF)->toBe(0.05);
+
+    // Metade do padrão com CST 000 não é redução: também fica como digitada.
+    expect(IbsCbsDoItem::digitada('000', 0.0005, 0.0045, 2027, fn ($m) => new RuntimeException($m)))
+        ->toBe(['uf' => 0.00025, 'mun' => 0.00025, 'cbs' => 0.0045, 'red' => 0.0]);
+
+    // 2028 ainda não tem CBS: a nota para com o motivo, em vez de sair com alíquota errada.
+    expect(fn () => ibs27Itens([], '2028-01-03'))->toThrow(TributacaoNaoConfiguradaException::class, 'a CBS de 2028 ainda não tem alíquota');
+});
+
+it('UC-NFTR-89 · a base tira só o que a nota destaca: DIFAL e FCP saem, ICMS de item isento e PIS sem tributo não', function () {
+    // Venda SC→PR a não contribuinte: ICMS 12% = 120,00 · DIFAL 1.000 × (19,5% − 12%) = 75,00 · FCP 2% = 20,00 · PIS 6,50 · COFINS 30,00.
+    $i = ibs27Itens(['cfop' => '6102', 'aliquota_icms' => 0.12, 'fcp' => 0.02], '2027-01-04', 'PR', 0.195, false);
+    expect($i['dets'][0]['ibscbs']['vbc'])->toBe(748.5);         // 1.000 − 120 − 75 − 20 − 6,50 − 30
+
+    // CST 40 (isento) e PIS/COFINS 06 (alíquota zero): nada destacado, base cheia mesmo com alíquota escrita na regra.
+    $i = ibs27Itens(['cst' => '40', 'cst_pis' => '06', 'cst_cofins' => '06'], '2027-01-04');
+    expect($i['dets'][0]['ibscbs']['vbc'])->toBe(1000.0);
+});
+
+it('UC-NFTR-90 · a devolução lê da nota de origem as duas partes do IBS, a alíquota cheia e a redução', function () {
+    $regra = ['cst_ibs' => '200', 'cst_cbs' => '200', 'c_class_trib' => '200032', 'aliquota_ibs' => 0.0004, 'aliquota_cbs' => 0.0036];
+    $dom = new DOMDocument();
+    $dom->loadXML(ibs27Xml(ibs27Itens($regra, '2027-01-04')));
+    $grupo = $dom->getElementsByTagName('IBSCBS')->item(0);
+    // Devolve metade: a proporção vai nos valores, nunca nas alíquotas.
+    $metade = fn (string $v): int => (int) round((float) $v * 100 / 2);
+    expect(IbsCbsDoItem::doXml($grupo, $metade))->toBe([
+        'base' => 396.75, 'p_uf' => 0.0005, 'p_mun' => 0.0005, 'p_cbs' => 0.104, 'red' => 0.6, 'v_uf' => 0.08, 'v_mun' => 0.08,
+    ]);
+});
