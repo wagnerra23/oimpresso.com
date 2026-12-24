@@ -29,6 +29,7 @@ use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\MensagensDoContrato;
 use Modules\RecurringBilling\Services\NumerosDosContratos;
 use Modules\RecurringBilling\Services\PlanilhaDeContratos;
+use Modules\RecurringBilling\Services\ReajusteDosContratos;
 
 /**
  * US-RB-072 — a tela Contratos e o bloco Contrato da assinatura.
@@ -58,7 +59,10 @@ class ContratosController extends Controller
             'podeLigar' => $this->pode('recurringbilling.configuracoes.manage'),
             'podeMexer' => $this->pode('recurringbilling.subscriptions.manage'),
             'funcoes' => $this->catalogo($biz),
-            'agenda' => Inertia::defer(fn () => $this->numeros->agenda($biz, $hoje) + ['licencas' => $this->numeros->licencasAcima($biz), 'risco' => array_slice($this->numeros->risco($biz, $hoje), 0, 50)]),
+            'podeReajustar' => $this->pode('recurringbilling.plans.manage'),
+            'eu' => (int) $request->user()?->getAuthIdentifier(),
+            'agenda' => Inertia::defer(fn () => $this->numeros->agenda($biz, $hoje) + ['licencas' => $this->numeros->licencasAcima($biz), 'risco' => array_slice($this->numeros->risco($biz, $hoje), 0, 50),
+                'lotes' => $this->funcoes->ligada($biz, 'reajuste') ? app(ReajusteDosContratos::class)->lotes($biz) : []]),
             'atrasados' => Inertia::defer(fn () => $this->numeros->atrasados($biz, $hoje) + [
                 'bloqueio' => $this->funcoes->ligada($biz, 'bloqueio') ? app(BloqueioPorAtraso::class)->lista($biz, $hoje) : [],
                 'protesto' => $this->numeros->paraProtesto($biz, $hoje),
@@ -104,6 +108,11 @@ class ContratosController extends Controller
             'licencas' => $s->licencas_contratadas, 'teste_ate' => $data('trial_ends_at'), 'vigencia_fim' => $data('vigencia_fim'), 'renovacao' => $s->renovacao,
             'vigencia_meses' => $s->vigencia_meses, 'fidelidade_ate' => $data('fidelidade_ate'), 'multa_fidelidade' => $this->contratos->multaDeFidelidade($biz, $id),
             'multa_fidelidade_percentual' => $s->multa_fidelidade_percentual, 'cancelar_em' => $data('cancelar_em'), 'reajuste_indice' => $s->reajuste_indice, 'reajuste_em' => $data('reajuste_em'),
+            'reajuste_percentual' => $s->reajuste_percentual, 'reajuste_teto' => $s->reajuste_teto, 'preco_por_licenca_centavos' => $s->preco_por_licenca_centavos,
+            'pagador_contact_id' => $s->pagador_contact_id, 'revenda_contact_id' => $s->revenda_contact_id, 'revenda' => $this->nome($biz, $s->revenda_contact_id), 'repasse_percentual' => $s->repasse_percentual,
+            'vendedor_id' => $s->vendedor_id, 'comissao_percentual' => $s->comissao_percentual,
+            'vendedores' => DB::table('users')->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'active')->orderBy('first_name')->limit(300)->get(['id', 'first_name', 'last_name'])
+                ->map(fn ($u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)]),
             'pedido_do_cliente' => $s->pedido_do_cliente, 'nivel_atendimento' => $s->nivel_atendimento, 'valores_futuros' => $s->metadata['valores_futuros'] ?? [],
             'ofertas' => $s->metadata['ofertas'] ?? [], 'arquivo' => $s->metadata['contrato_assinado']['nome'] ?? null,
             'pagador' => $this->nome($biz, $s->pagador_contact_id), 'principal' => $s->contrato_principal_id,
@@ -129,7 +138,8 @@ class ContratosController extends Controller
         'dia' => ['dia' => 'required|integer|min:1|max:31'],
         'combinar' => ['vigencia_fim' => 'sometimes|nullable|date_format:Y-m-d', 'renovacao' => 'sometimes|nullable|in:automatica,encerra', 'vigencia_meses' => 'sometimes|nullable|integer|min:1|max:120',
             'fidelidade_ate' => 'sometimes|nullable|date_format:Y-m-d', 'multa_fidelidade_percentual' => 'sometimes|nullable|numeric|min:0|max:100', 'preco_por_licenca_centavos' => 'sometimes|nullable|integer|min:1',
-            'reajuste_indice' => 'sometimes|nullable|in:ipca,igpm,fixo,nenhum', 'reajuste_em' => 'sometimes|nullable|date_format:Y-m-d', 'pagador_contact_id' => 'sometimes|nullable|integer',
+            'reajuste_indice' => 'sometimes|nullable|in:ipca,igpm,fixo,nenhum', 'reajuste_em' => 'sometimes|nullable|date_format:Y-m-d',
+            'reajuste_percentual' => 'sometimes|nullable|numeric|min:0.01|max:100', 'reajuste_teto' => 'sometimes|nullable|numeric|min:0.01|max:100', 'pagador_contact_id' => 'sometimes|nullable|integer',
             'contrato_principal_id' => 'sometimes|nullable|integer', 'pedido_do_cliente' => 'sometimes|nullable|string|max:60', 'vendedor_id' => 'sometimes|nullable|integer',
             'comissao_percentual' => 'sometimes|nullable|numeric|min:0|max:100', 'revenda_contact_id' => 'sometimes|nullable|integer', 'repasse_percentual' => 'sometimes|nullable|numeric|min:0|max:100',
             'nivel_atendimento' => 'sometimes|nullable|string|max:60'],
@@ -223,6 +233,36 @@ class ContratosController extends Controller
 
         return $this->responder(fn () => ['msg' => 'Vencimento mudou para '.$faturas->mudarVencimento($this->empresa(), $fatura, $d['vencimento'], (int) $request->user()?->getAuthIdentifier())
             ->vencimento->format('d/m/Y').'. O contrato segue no dia dele.']);
+    }
+
+    /** Reajuste pelo índice do contrato: prévia, gravação com a soma vista, aprovação, recusa e desfazer. */
+    public function reajuste(Request $request, ReajusteDosContratos $reajuste): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.plans.manage', $request);
+        $d = $request->validate(['contratos' => ['required', 'array', 'min:1', 'max:1000'], 'contratos.*' => ['integer', 'min:1'], 'baixar' => ['nullable', 'boolean'], 'soma' => ['nullable', 'integer', 'min:1']]);
+        [$biz, $baixar] = [$this->empresa(), (bool) ($d['baixar'] ?? false)];
+
+        return $this->responder(function () use ($reajuste, $biz, $baixar, $d, $request): array {
+            if (! isset($d['soma'])) {
+                return ['linhas' => $reajuste->previa($biz, $d['contratos'], $baixar)];
+            }
+            $r = $reajuste->aplicar($biz, $d['contratos'], (int) $d['soma'], $baixar, (int) $request->user()?->getAuthIdentifier());
+            $n = $r['contratos'].($r['contratos'] === 1 ? ' contrato' : ' contratos');
+
+            return ['msg' => $r['espera'] ? "Reajuste de {$n} esperando a aprovação de outra pessoa." : "Reajuste de {$n} vale da próxima fatura."];
+        });
+    }
+
+    public function loteDoReajuste(Request $request, string $lote, string $acao, ReajusteDosContratos $reajuste): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.plans.manage', $request);
+        [$biz, $eu] = [$this->empresa(), (int) $request->user()?->getAuthIdentifier()];
+
+        return $this->responder(fn () => ['msg' => match ($acao) {
+            'aprovar' => $reajuste->aprovar($biz, $lote, $eu).' contrato(s) com o valor novo na próxima fatura.',
+            'recusar' => $reajuste->recusar($biz, $lote, $eu).' contrato(s) ficam como estavam.',
+            default => (fn (array $r) => $r['desfeitos'].' contrato(s) voltaram ao valor anterior.'.($r['ficaram'] > 0 ? ' '.$r['ficaram'].' já faturou ou mudou de valor, e ficou como está.' : ''))($reajuste->desfazer($biz, $lote, $eu)),
+        }]);
     }
 
     public function cupom(Request $request): JsonResponse

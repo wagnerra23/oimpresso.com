@@ -95,7 +95,9 @@ class EmitirNfseDaFaturaRecorrente
                     'tomador_cnpj' => strlen($doc) === 14 ? $doc : null,
                     'tomador_cpf' => strlen($doc) === 11 ? $doc : null,
                     'tomador_email' => $tomador->email ?? null,
-                    'descricao' => $descricao.' — fatura '.$fatura->numero_documento,
+                    'descricao' => $descricao.' — fatura '.$fatura->numero_documento
+                        // US-RB-072: o número do pedido do cliente, quando o contrato tem um, também sai na nota.
+                        .(empty($meta['pedido_do_cliente']) ? '' : ' — pedido '.$meta['pedido_do_cliente']),
                     'lc116_codigo' => $servico,
                     'valor_servicos' => (float) $fatura->valor,
                     'aliquota_iss' => (float) $config->aliquota_iss,

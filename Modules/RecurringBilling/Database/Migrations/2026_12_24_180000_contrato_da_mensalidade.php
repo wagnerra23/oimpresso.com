@@ -17,7 +17,7 @@ return new class extends Migration
 {
     private const COLUNAS = [
         'trial_ends_at', 'vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual',
-        'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'pagador_contact_id',
+        'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'reajuste_percentual', 'reajuste_teto', 'pagador_contact_id',
         'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'revenda_contact_id',
         'repasse_percentual', 'nivel_atendimento', 'envio_chave',
     ];
@@ -36,6 +36,8 @@ return new class extends Migration
                 $t->unsignedBigInteger('preco_por_licenca_centavos')->nullable();
                 $t->string('reajuste_indice', 10)->nullable()->comment('ipca | igpm | fixo | nenhum');
                 $t->date('reajuste_em')->nullable()->index('rb_subs_reajuste_em_idx');
+                $t->decimal('reajuste_percentual', 5, 2)->nullable();
+                $t->decimal('reajuste_teto', 5, 2)->nullable();
                 $t->unsignedInteger('pagador_contact_id')->nullable();
                 $t->unsignedBigInteger('contrato_principal_id')->nullable()->index('rb_subs_principal_idx');
                 $t->string('pedido_do_cliente', 60)->nullable();
@@ -125,6 +127,28 @@ return new class extends Migration
                 $t->timestamps();
                 $t->index(['business_id', 'empresa_id', 'liberado_em'], 'rb_bloq_aberto_idx');
                 $t->foreign('business_id', 'rb_bloqueios_business_fk')->references('id')->on('business')->cascadeOnDelete();
+            });
+        }
+
+        if (! Schema::hasTable('rb_reajustes')) {
+            Schema::create('rb_reajustes', function (Blueprint $t) {
+                $t->id();
+                $t->unsignedInteger('business_id')->index();
+                $t->uuid('lote')->index();
+                $t->foreignId('subscription_id')->constrained('rb_subscriptions')->cascadeOnDelete();
+                $t->string('indice', 10);
+                $t->decimal('percentual', 6, 2);
+                $t->string('periodo', 20)->nullable();
+                $t->bigInteger('antes_centavos');
+                $t->bigInteger('depois_centavos');
+                $t->bigInteger('por_licenca_centavos')->nullable();
+                $t->date('data_anterior')->nullable();
+                $t->unsignedBigInteger('ultima_fatura')->default(0)->comment('a última fatura do contrato ao aplicar');
+                $t->string('situacao', 10)->comment('aguarda | aplicado | recusado | desfeito');
+                $t->unsignedInteger('created_by')->nullable();
+                $t->unsignedInteger('aprovado_por')->nullable();
+                $t->timestamps();
+                $t->foreign('business_id', 'rb_reajustes_business_fk')->references('id')->on('business')->cascadeOnDelete();
             });
         }
 

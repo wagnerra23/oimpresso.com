@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+// @covers-us US-RB-075
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\PaymentGateway\Events\CobrancaPaga;
+use Modules\Superadmin\Entities\Package;
+use Modules\Superadmin\Entities\Subscription;
+use Modules\Superadmin\Listeners\OnCobrancaPagaUpdateSubscription;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/** UC-SAASS-20 e 21 — empresa em teste usa os módulos, e a mensalidade seguinte estende a licença. As duas nascem desligadas. */
+beforeEach(function () {
+    if (DB::connection()->getDriverName() !== 'mysql') {
+        $this->markTestSkipped('Schema real do Superadmin (MySQL).');
+    }
+    Carbon::setTestNow('2031-01-10 09:00:00');
+    $this->biz = (int) $this->seededSupportClientTenant()->id;
+    DB::table('subscriptions')->where('business_id', $this->biz)->delete();
+    $pacote = Package::create(['name' => 'Ficticio '.uniqid(), 'description' => 'x', 'location_count' => 1, 'user_count' => 5, 'product_count' => 1, 'invoice_count' => 1, 'interval' => 'months',
+        'interval_count' => 1, 'trial_days' => 15, 'price' => 10, 'is_active' => 1, 'sort_order' => 999, 'is_private' => 0, 'is_one_time' => 0]);
+    $this->licenca = fn (array $x): Subscription => Subscription::create($x + ['business_id' => $this->biz, 'package_id' => $pacote->id, 'paid_via' => 'paymentgateway_pix_automatico', 'start_date' => null,
+        'end_date' => null, 'trial_end_date' => '2031-01-25', 'status' => 'waiting', 'package_price' => 10, 'package_details' => ['name' => 'Ficticio', 'recurringbilling_module' => 1], 'created_id' => 1]);
+    $this->paga = fn (Subscription $s, int $cobranca, int $centavos = 1000) => (new OnCobrancaPagaUpdateSubscription())->handle(new CobrancaPaga(cobrancaId: $cobranca, businessId: 1, valorPagoCentavos: $centavos,
+        pagaEm: new DateTimeImmutable(), formaPagamento: 'pix', occurredAt: new DateTimeImmutable(), payerCpfCnpj: null, origemType: 'subscription_license', origemId: $s->id));
+    $this->fim = fn (): ?string => ($d = DB::table('subscriptions')->where('business_id', $this->biz)->where('status', 'approved')->max('end_date')) === null ? null : substr((string) $d, 0, 10);
+});
+afterEach(fn () => Carbon::setTestNow());
+
+it('UC-SAASS-20 · empresa em teste usa os módulos do pacote até o fim do teste, só com a chave ligada', function () {
+    ($this->licenca)([]);
+    $tem = fn (): bool => (int) (Subscription::active_subscription($this->biz)?->package_details['recurringbilling_module'] ?? 0) === 1;
+    expect($tem())->toBeFalse();
+    config(['superadmin.teste_com_modulos' => true]);
+    expect($tem())->toBeTrue();
+    Carbon::setTestNow('2031-01-26 09:00:00');
+    expect($tem())->toBeFalse();
+});
+
+it('UC-SAASS-21 · a mensalidade seguinte, paga, estende a licença uma vez; valor diferente não conta', function () {
+    $s = ($this->licenca)([]);
+    ($this->paga)($s, 9999301);
+    expect(($this->fim)())->toBe('2031-02-10');
+    ($this->paga)($s, 9999302);
+    expect(($this->fim)())->toBe('2031-02-10');
+
+    config(['superadmin.renovar_com_pagamento' => true]);
+    ($this->paga)($s, 9999301);
+    ($this->paga)($s, 9999303, 500);
+    expect(($this->fim)())->toBe('2031-02-10');
+    ($this->paga)($s, 9999302);
+    ($this->paga)($s, 9999302);
+    $periodos = DB::table('subscriptions')->where('business_id', $this->biz)->orderBy('id')->get(['start_date', 'end_date'])->map(fn ($p) => [substr((string) $p->start_date, 0, 10), substr((string) $p->end_date, 0, 10)])->all();
+    expect($periodos)->toHaveCount(2)->and($periodos[0])->toBe(['2031-01-10', '2031-02-10'])->and($periodos[1][1])->toBeGreaterThanOrEqual('2031-03-10');
+});

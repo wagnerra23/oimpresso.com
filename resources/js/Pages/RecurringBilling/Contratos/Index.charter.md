@@ -23,6 +23,7 @@ Dizer a quem cuida das mensalidades o que vence, quem deve, como a carteira anda
 ## Goals — Features (faz)
 
 - Agenda: reajuste, fim de contrato, teste, cancelamento marcado, licença usada além do contratado e risco de sair
+- Reajuste pelo índice de cada contrato, com teto, prévia, segunda aprovação e desfazer
 - Atrasados: quem deve, por faixa de dias, com acordo parcelado (prévia antes de fechar) e o que falta no cadastro para protesto
 - Números: movimento do mês, motivos, previsão, comissão e repasse
 - Conferência: contrato sem fatura, fatura sem conta a receber, paga sem nota
@@ -33,7 +34,7 @@ Dizer a quem cuida das mensalidades o que vence, quem deve, como a carteira anda
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Enviar mensagem, protesto ou aviso ao cliente: o texto só fica pronto para copiar
-- ❌ Aplicar reajuste em lote: é do Financeiro
+- ❌ Percentual único para uma lista de assinaturas: é a rotina do Financeiro (US-FIN-100)
 - ❌ Emitir boleto ou nota
 
 ## Automation Anti-hooks

@@ -16,7 +16,7 @@ use Modules\RecurringBilling\Models\Subscription;
  */
 final class MensagensDoContrato
 {
-    public function __construct(private readonly ContratoDaMensalidade $contratos, private readonly IndicesDeReajuste $indices, private readonly FaturaEmAberto $faturas) {}
+    public function __construct(private readonly ContratoDaMensalidade $contratos, private readonly ReajusteDosContratos $reajuste, private readonly FaturaEmAberto $faturas) {}
 
     public function preparar(int $businessId, Subscription $s, string $tipo, ?Carbon $hoje = null): string
     {
@@ -63,13 +63,17 @@ final class MensagensDoContrato
 
     private function reajuste(Subscription $s, int $mensal, \Closure $data, \Closure $r): string
     {
-        $i = $s->reajuste_em !== null && in_array($s->reajuste_indice, ['ipca', 'igpm'], true) ? $this->indices->maisRecente($s->reajuste_indice, $s->reajuste_em) : null;
-        if ($i === null || $i['percentual'] <= 0) {
-            throw new DomainException('Sem índice para este contrato: confira a data do reajuste e o índice guardado.');
+        $c = $this->reajuste->conta($s);
+        if ($c['motivo'] !== null) {
+            throw new DomainException('Sem reajuste para avisar: '.$c['motivo'].'.');
         }
-        $p = number_format($i['percentual'], 2, ',', '.');
+        $p = number_format($c['percentual'], 2, ',', '.');
+        $por = match (true) {
+            $c['percentual'] < $c['do_indice'] => "em {$p}%, o teto combinado",
+            $s->reajuste_indice === 'fixo' => "em {$p}%, o percentual combinado",
+            default => 'pelo '.($s->reajuste_indice === 'ipca' ? 'IPCA' : 'IGP-M')." dos últimos 12 meses, de {$p}%",
+        };
 
-        return "como está no contrato, a mensalidade é reajustada em {$data($s->reajuste_em)} pelo ".($s->reajuste_indice === 'ipca' ? 'IPCA' : 'IGP-M')
-            ." dos últimos 12 meses, de {$p}%. Passa de {$r($mensal)} para {$r((int) round($mensal * (1 + $i['percentual'] / 100)))}. As faturas já emitidas não mudam.";
+        return "como está no contrato, a mensalidade é reajustada em {$data($s->reajuste_em)} {$por}. Passa de {$r($c['antes'])} para {$r($c['depois'])}. As faturas já emitidas não mudam.";
     }
 }

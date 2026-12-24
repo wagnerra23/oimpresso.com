@@ -42,7 +42,8 @@ const corpo = (f: ReturnType<typeof servidor>, i: number) => JSON.parse(String((
 const contrato = {
   funcoes: { proporcional: true, itens: true, vigencia: false }, mensalidade: 10000, status: 'active', proxima: '2031-01-20', licencas: 3, teste_ate: null, vigencia_fim: null, renovacao: null,
   vigencia_meses: null, fidelidade_ate: null, multa_fidelidade: 0, multa_fidelidade_percentual: null, cancelar_em: null, reajuste_indice: null, reajuste_em: null, pedido_do_cliente: null,
-  nivel_atendimento: null, valores_futuros: [], ofertas: [], arquivo: null, pagador: null, principal: null, link_do_cliente: null,
+  reajuste_percentual: null, reajuste_teto: null, preco_por_licenca_centavos: null, pagador_contact_id: null, revenda_contact_id: null, revenda: null,
+  repasse_percentual: null, vendedor_id: null, comissao_percentual: null, vendedores: [], nivel_atendimento: null, valores_futuros: [], ofertas: [], arquivo: null, pagador: null, principal: null, link_do_cliente: null,
   lancamentos: [{ id: 5, tipo: 'desconto', descricao: 'Boas-vindas', centavos: 0, percentual: 10, restam: 2, espera: false }], planos: [{ id: 9, nome: 'Plano Ficticio', centavos: 19300, ciclo: 'monthly' }],
 };
 const funcoes = { lista: [{ nome: 'acordo', texto: 'Faturas vencidas viram um acordo parcelado.', ligada: true }], parametros: { dias_para_bloquear: 15 } };
@@ -99,7 +100,7 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
 
   it('acordo: vê as parcelas antes, fecha depois e recarrega a lista', async () => {
     const f = servidor({ 'contratos/acordo': [[200, { acordo: { divida: 10000, encargos: 0, desconto: 0, total: 10000, parcelas: [{ vencimento: '2031-01-31', centavos: 5000 }, { vencimento: '2031-02-28', centavos: 5000 }] } }], [200, { msg: 'Acordo 1 fechado em 2 parcelas.' }]] });
-    render(<Contratos aba="atrasados" podeLigar podeMexer funcoes={funcoes} atrasados={atrasados} />);
+    render(<Contratos aba="atrasados" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} atrasados={atrasados} />);
     expect(screen.getByText(/para protesto falta CEP/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Fazer acordo' }));
     fireEvent.change(screen.getByLabelText('Parcelas'), { target: { value: '2' } });
@@ -112,17 +113,47 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
     expect(corpo(f, 1).simular).toBeUndefined();
   });
 
+  const reajuste = { id: 7, cliente: 'Cliente Ficticio', em: '2031-01-15', centavos: 10000, indice: 'ipca', percentual: 6.17, periodo: ['2030-01', '2030-12'] as [string, string], motivo: null, sugerido: 10617 };
+  const semValor = { ...reajuste, id: 8, cliente: 'Outro Ficticio', percentual: null, periodo: null, motivo: 'falta o índice do mês', sugerido: null };
+  const lote = { lote: 'l1', quando: '2031-01-10', quem: 'Ana', quem_id: 1, aprovou: null, contratos: 1, antes: 10000, depois: 10617, situacao: 'aguarda' as const };
+  const agenda = { reajustes: [reajuste, semValor], terminando: [], testes: [], cancelamentos: [], licencas: [], risco: [], lotes: [lote] };
+  const comReajuste = { ...funcoes, lista: [{ nome: 'reajuste', texto: 'x', ligada: true }] };
+
+  it('UC-RBCTR-36 reajuste: mostra antes e depois, manda a soma vista, e mudar a escolha pede outra prévia', async () => {
+    const previa = { linhas: [{ id: 7, percentual: 6.17, do_indice: 6.17, antes: 10000, depois: 10617, motivo: null }] };
+    const f = servidor({ 'contratos/reajuste': [[200, previa], [200, previa], [200, { msg: 'Reajuste de 1 contrato vale da próxima fatura.' }]] });
+    render(<Contratos aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={comReajuste} agenda={agenda} />);
+    // Quem não tem índice nasce desmarcado e diz o porquê.
+    expect(screen.getByRole('checkbox', { name: 'Reajustar Outro Ficticio' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('falta o índice do mês')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver antes e depois' }));
+    expect(await screen.findByText(/1 contrato passa de/)).toBeTruthy();
+    expect(corpo(f, 0)).toEqual({ contratos: [7], baixar: false });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Baixar o valor/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver antes e depois' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reajustar' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['agenda'] }));
+    expect(corpo(f, 2)).toEqual({ contratos: [7], baixar: true, soma: 10617 });
+  });
+
+  it('UC-RBCTR-39 quem pediu o reajuste não vê o botão de aprovar; outra pessoa vê', () => {
+    const { rerender } = render(<Contratos aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={comReajuste} agenda={agenda} />);
+    expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
+    rerender(<Contratos key="o" aba="agenda" podeLigar podeMexer podeReajustar eu={2} funcoes={comReajuste} agenda={agenda} />);
+    expect(screen.getByRole('button', { name: 'Aprovar' })).toBeTruthy();
+  });
+
   it('quem só consulta não vê acordo nem consegue ligar função', () => {
-    const { rerender } = render(<Contratos aba="atrasados" podeLigar={false} podeMexer={false} funcoes={funcoes} atrasados={atrasados} />);
+    const { rerender } = render(<Contratos aba="atrasados" podeLigar={false} podeMexer={false} podeReajustar={false} eu={1} funcoes={funcoes} atrasados={atrasados} />);
     expect(screen.queryByRole('button', { name: 'Fazer acordo' })).toBeNull();
-    rerender(<Contratos key="f" aba="funcoes" podeLigar={false} podeMexer={false} funcoes={funcoes} />);
+    rerender(<Contratos key="f" aba="funcoes" podeLigar={false} podeMexer={false} podeReajustar={false} eu={1} funcoes={funcoes} />);
     expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('listas vazias dizem que está vazio, em vez de tela em branco', () => {
-    const { rerender } = render(<Contratos aba="agenda" podeLigar podeMexer funcoes={funcoes} agenda={{ reajustes: [], terminando: [], testes: [], cancelamentos: [], licencas: [], risco: [] }} />);
+    const { rerender } = render(<Contratos aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} agenda={{ reajustes: [], terminando: [], testes: [], cancelamentos: [], licencas: [], risco: [], lotes: [] }} />);
     expect(screen.getByText('Nada vencendo por agora')).toBeTruthy();
-    rerender(<Contratos key="c" aba="conferencia" podeLigar podeMexer funcoes={funcoes} conferencia={{ contrato_sem_fatura: [], fatura_sem_conta: [], paga_sem_nota: [] }} />);
+    rerender(<Contratos key="c" aba="conferencia" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} conferencia={{ contrato_sem_fatura: [], fatura_sem_conta: [], paga_sem_nota: [] }} />);
     expect(screen.getByText('Tudo confere')).toBeTruthy();
   });
 });
@@ -130,7 +161,7 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
 describe('UC-RBPOR-04 — a página do cliente', () => {
   const dados = { valido: true as const, empresa: 'Empresa Ficticia', cliente: 'Cliente Ficticio', formas: { boleto: 'Boleto', pix: 'Pix' }, acao: '/mensalidade/98/3/forma?signature=x',
     contratos: [{ id: 7, plano: 'Plano Ficticio', centavos: 10000, ciclo: 'mensal', proxima: '2031-01-20', licencas: 1, forma: 'boleto', pausado: false, ate: null }],
-    faturas: [{ id: 1, numero: 'F-1', vencimento: '2030-12-20', centavos: 12500, situacao: 'vencida' as const, linhas: [{ descricao: 'Módulo extra', centavos: 2500 }], boleto: null }] };
+    faturas: [{ id: 1, numero: 'F-1', vencimento: '2030-12-20', centavos: 12500, situacao: 'vencida' as const, linhas: [{ descricao: 'Módulo extra', centavos: 2500 }], boleto: null, nota: { numero: '77', pdf: null } }] };
 
   it('troca a forma de pagamento só depois do botão, com o link assinado que veio do servidor', () => {
     render(<Portal {...dados} />);

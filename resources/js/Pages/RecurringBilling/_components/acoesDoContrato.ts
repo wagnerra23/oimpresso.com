@@ -8,7 +8,9 @@ export interface PlanoDoContrato { id: number; nome: string; centavos: number; c
 
 const desconto = (v: Valores) => v.tipo === 'desconto';
 
-export function acoesDoContrato(planos: PlanoDoContrato[]): Record<string, Acao & { funcao: string }> {
+export interface GenteDoContrato { pagador: string | null; revenda: string | null; vendedores: Array<{ id: number; nome: string }> }
+
+export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrato): Record<string, Acao & { funcao: string }> {
   return {
     trocar: {
       chave: 'trocar', funcao: 'proporcional', titulo: 'Trocar plano ou licenças', previa: true, confirmar: 'Trocar',
@@ -51,11 +53,17 @@ export function acoesDoContrato(planos: PlanoDoContrato[]): Record<string, Acao 
         { nome: 'fidelidade_ate', rotulo: 'Fidelidade até', tipo: 'data' },
         { nome: 'multa_fidelidade_percentual', rotulo: 'Multa por sair antes, em %', tipo: 'percentual', dica: 'Sobre as mensalidades que faltam.' },
         { nome: 'reajuste_indice', rotulo: 'Reajuste', tipo: 'escolha', opcoes: [['ipca', 'IPCA'], ['igpm', 'IGP-M'], ['fixo', 'Percentual combinado'], ['nenhum', 'Sem reajuste']] },
+        { nome: 'reajuste_percentual', rotulo: 'Percentual combinado', tipo: 'percentual', quando: (v) => v.reajuste_indice === 'fixo' },
+        { nome: 'reajuste_teto', rotulo: 'Teto do reajuste, em %', tipo: 'percentual', dica: 'Se o índice passar disso, vale o teto.', quando: (v) => v.reajuste_indice === 'ipca' || v.reajuste_indice === 'igpm' },
         { nome: 'reajuste_em', rotulo: 'Próximo reajuste em', tipo: 'data' },
         { nome: 'preco_por_licenca_centavos', rotulo: 'Preço por licença', tipo: 'dinheiro', dica: 'Zerado usa a faixa do plano.' },
         { nome: 'pedido_do_cliente', rotulo: 'Número do pedido do cliente', tipo: 'texto' },
         { nome: 'nivel_atendimento', rotulo: 'Atendimento combinado', tipo: 'texto', dica: 'Ex.: resposta em 4 horas úteis.' },
-        { nome: 'comissao_percentual', rotulo: 'Comissão do vendedor, em %', tipo: 'percentual' },
+        { nome: 'pagador_contact_id', rotulo: 'Quem paga, se for outro CNPJ', tipo: 'cliente', escolhido: gente.pagador },
+        { nome: 'vendedor_id', rotulo: 'Vendedor', tipo: 'escolha', opcoes: gente.vendedores.map((v) => [String(v.id), v.nome]) },
+        { nome: 'comissao_percentual', rotulo: 'Comissão do vendedor, em %', tipo: 'percentual', quando: (v) => !!v.vendedor_id },
+        { nome: 'revenda_contact_id', rotulo: 'Revenda', tipo: 'cliente', escolhido: gente.revenda },
+        { nome: 'repasse_percentual', rotulo: 'Repasse da revenda, em %', tipo: 'percentual', quando: (v) => !!v.revenda_contact_id },
         { nome: 'contrato_principal_id', rotulo: 'Contrato principal (matriz)', tipo: 'numero', dica: 'O número da assinatura da matriz.' },
       ],
     },

@@ -25,6 +25,7 @@ final class FuncoesDaMensalidade
         'itens' => 'Implantação, módulo extra, desconto e crédito entram na próxima fatura.',
         'proporcional' => 'Trocar plano, valor ou licenças no meio do ciclo cobra ou credita só os dias que faltam.',
         'licencas' => 'A mensalidade é o número de licenças vezes o preço da faixa.',
+        'reajuste' => 'Reajuste pelo índice de cada contrato, com teto e prévia. Dá para desfazer até sair a próxima fatura.',
         'vigencia' => 'Contrato com fim renova sozinho ou para de cobrar na data.',
         'bloqueio' => 'Quem atrasa mais que o prazo tem o Office Impresso bloqueado, e volta quando paga.',
         'acordo' => 'Faturas vencidas viram um acordo parcelado.',

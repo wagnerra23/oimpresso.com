@@ -23,13 +23,15 @@ type Aba = 'agenda' | 'atrasados' | 'numeros' | 'conferencia' | 'funcoes';
 
 interface LinhaDaAgenda { id: number; cliente: string; em: string; centavos: number }
 interface Agenda {
-  reajustes: Array<LinhaDaAgenda & { indice: string | null; percentual: number | null; periodo: [string, string] | null; sugerido: number | null }>;
+  reajustes: Array<LinhaDaAgenda & { indice: string | null; percentual: number | null; periodo: [string, string] | null; motivo: string | null; sugerido: number | null }>;
   terminando: Array<LinhaDaAgenda & { renovacao: string | null }>;
   testes: LinhaDaAgenda[];
   cancelamentos: Array<LinhaDaAgenda & { motivo: string | null }>;
   licencas: Array<{ contato: number; cliente: string; contratadas: number; em_uso: number }>;
   risco: Array<{ id: number; cliente: string; motivos: string[]; centavos: number }>;
+  lotes: LoteDeReajuste[];
 }
+interface LoteDeReajuste { lote: string; quando: string; quem: string | null; quem_id: number; aprovou: string | null; contratos: number; antes: number; depois: number; situacao: 'aguarda' | 'aplicado' | 'recusado' | 'desfeito' }
 interface Devedor { contato: number; cliente: string; desde: string; dias: number; faixa: string; centavos: number; encargos: number; faturas: Array<{ id: number; numero: string; vencimento: string; centavos: number }> }
 interface Atrasados {
   faixas: Record<string, { clientes: number; centavos: number }>;
@@ -43,7 +45,7 @@ interface Numeros {
   movimento: { inicio: number; nova: number; ampliada: number; reduzida: number; perdida: number; fim: number } | null;
   entrada: Array<{ mes: string; entraram: number; seguem: number; recebido: number; por_cliente: number }>;
   competencia: Record<string, number>;
-  comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number }>>;
+  comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number; contratos?: number; por_mes?: number }>>;
 }
 interface Conferencia {
   contrato_sem_fatura: Array<{ id: number; cliente: string; desde: string | null }>;
@@ -56,6 +58,8 @@ interface Props {
   aba: Aba;
   podeLigar: boolean;
   podeMexer: boolean;
+  podeReajustar: boolean;
+  eu: number;
   funcoes: Funcoes;
   agenda?: Agenda;
   atrasados?: Atrasados;
@@ -111,19 +115,87 @@ const Contrato = ({ id, children }: { id: number; children: ReactNode }) => (
 );
 const Num = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap font-mono tabular-nums">{children}</span>;
 
-function AbaAgenda({ a }: { a: Agenda }) {
+const pct = (n: number) => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const DO_LOTE = { aguarda: 'espera aprovação', aplicado: 'valendo', recusado: 'recusado', desfeito: 'desfeito' } as const;
+interface LinhaDoReajuste { id: number; percentual: number | null; do_indice: number | null; antes: number; depois: number; motivo: string | null }
+
+/** Reajuste pelo índice de cada contrato: escolhe, vê antes e depois, confirma. A soma vista vai junto e o servidor confere. */
+function Reajustes({ linhas, lotes, ligado, eu }: { linhas: Agenda['reajustes']; lotes: LoteDeReajuste[]; ligado: boolean; eu: number }) {
+  const [ids, setIds] = useState<number[]>(linhas.filter((l) => l.motivo === null).map((l) => l.id));
+  const [baixar, setBaixar] = useState(false);
+  const [previa, setPrevia] = useState<LinhaDoReajuste[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const mudar = (f: () => void) => { f(); setPrevia(null); };
+  const vao = (previa ?? []).filter((l) => l.motivo === null);
+  const soma = (campo: 'antes' | 'depois') => vao.reduce((t, l) => t + l[campo], 0);
+  const nome = new Map(linhas.map((l) => [l.id, l.cliente]));
+
+  async function enviar(caminho: string, corpo: Record<string, unknown>) {
+    setBusy(true);
+    const r = await chamar<{ linhas?: LinhaDoReajuste[] }>(caminho, corpo);
+    setBusy(false);
+    if (!r.ok) { toast.error(r.msg); return; }
+    if (r.dados?.linhas) { setPrevia(r.dados.linhas); return; }
+    toast.success(r.dados?.msg ?? 'Feito.');
+    setPrevia(null);
+    router.reload({ only: ['agenda'] });
+  }
+
+  return (
+    <>
+      {linhas.length > 0 && (
+        <Bloco titulo="Reajustes chegando">
+          <Tabela colunas={[...(ligado ? ['Reajustar'] : []), 'Cliente', 'Data', 'Hoje', 'Reajuste', 'Fica']} linhas={linhas.map((r) => ({ chave: r.id, celulas: [
+            ...(ligado ? [<Checkbox key="x" aria-label={`Reajustar ${r.cliente}`} checked={ids.includes(r.id)} onCheckedChange={(c) => mudar(() => setIds(c === true ? [...ids, r.id] : ids.filter((i) => i !== r.id)))} />] : []),
+            <Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="h">{reais(r.centavos)}</Num>,
+            <span key="i">{r.percentual !== null && <>{pct(r.percentual)}{r.periodo && ` de ${mesAno(r.periodo[0])} a ${mesAno(r.periodo[1])}`}{r.motivo && ', '}</>}{r.motivo}</span>,
+            <Num key="f">{r.sugerido === null ? '' : reais(r.sugerido)}</Num>] }))} />
+          {ligado && (
+            <Stack gap={3} className="mt-3">
+              <Inline gap={2}>
+                <Checkbox id="rj-baixar" checked={baixar} onCheckedChange={(c) => mudar(() => setBaixar(c === true))} />
+                <Label htmlFor="rj-baixar" className="text-sm font-normal">Baixar o valor de quem tem índice negativo</Label>
+              </Inline>
+              {previa && (
+                <div role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+                  <p>{vao.length} {vao.length === 1 ? 'contrato passa' : 'contratos passam'} de {reais(soma('antes'))} para {reais(soma('depois'))}. As faturas que já saíram não mudam.</p>
+                  <ul className="mt-1">
+                    {previa.map((l) => <li key={l.id}>{nome.get(l.id)}: {l.motivo ?? `${reais(l.antes)} para ${reais(l.depois)}, ${pct(l.percentual!)}${l.percentual! < l.do_indice! ? ' (teto)' : ''}`}</li>)}
+                  </ul>
+                </div>
+              )}
+              <Inline gap={2}>
+                <Button size="sm" disabled={busy || ids.length === 0 || (previa !== null && vao.length === 0)}
+                  onClick={() => void enviar('contratos/reajuste', { contratos: ids, baixar, ...(previa ? { soma: soma('depois') } : {}) })}>
+                  {busy ? 'Aguarde…' : previa ? 'Reajustar' : 'Ver antes e depois'}
+                </Button>
+                {previa && <Button size="sm" variant="ghost" onClick={() => setPrevia(null)}>Voltar</Button>}
+              </Inline>
+            </Stack>
+          )}
+        </Bloco>
+      )}
+      {lotes.length > 0 && (
+        <Bloco titulo="Reajustes feitos">
+          <Tabela colunas={['Quando', 'Quem', 'Contratos', 'De', 'Para', 'Situação', '']} linhas={lotes.map((l) => ({ chave: l.lote, celulas: [
+            dia(l.quando), `${l.quem ?? 'sistema'}${l.aprovou ? `, ${l.situacao === 'recusado' ? 'recusado' : 'aprovado'} por ${l.aprovou}` : ''}`, l.contratos, <Num key="a">{reais(l.antes)}</Num>, <Num key="d">{reais(l.depois)}</Num>, DO_LOTE[l.situacao],
+            <Inline key="b" gap={2}>
+              {l.situacao === 'aguarda' && l.quem_id !== eu && <Button size="sm" variant="outline" disabled={busy} onClick={() => void enviar(`contratos/reajuste/${l.lote}/aprovar`, {})}>Aprovar</Button>}
+              {l.situacao === 'aguarda' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void enviar(`contratos/reajuste/${l.lote}/recusar`, {})}>Recusar</Button>}
+              {l.situacao === 'aplicado' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void enviar(`contratos/reajuste/${l.lote}/desfazer`, {})}>Desfazer</Button>}
+            </Inline>] }))} />
+        </Bloco>
+      )}
+    </>
+  );
+}
+
+function AbaAgenda({ a, reajustar, eu }: { a: Agenda; reajustar: boolean; eu: number }) {
   const nada = Object.values(a).every((l) => l.length === 0);
   if (nada) return <EmptyState title="Nada vencendo por agora" description="Reajuste, fim de contrato, teste grátis e cancelamento marcado aparecem aqui antes da data." />;
   return (
     <Stack gap={4}>
-      {a.reajustes.length > 0 && (
-        <Bloco titulo="Reajustes chegando">
-          <Tabela colunas={['Cliente', 'Data', 'Hoje', 'Índice de 12 meses', 'Fica']} linhas={a.reajustes.map((r) => ({ chave: r.id, celulas: [
-            <Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="h">{reais(r.centavos)}</Num>,
-            r.percentual === null ? (r.indice === 'fixo' ? 'percentual combinado' : 'sem índice guardado') : `${String(r.percentual).replace('.', ',')}% de ${mesAno(r.periodo![0])} a ${mesAno(r.periodo![1])}`,
-            <Num key="f">{r.sugerido === null ? '' : r.percentual! < 0 ? `${reais(r.sugerido)} (índice negativo)` : reais(r.sugerido)}</Num>] }))} />
-        </Bloco>
-      )}
+      <Reajustes key={a.reajustes.map((r) => r.id).join()} linhas={a.reajustes} lotes={reajustar ? a.lotes : []} ligado={reajustar} eu={eu} />
       {a.terminando.length > 0 && (
         <Bloco titulo="Contratos terminando">
           <Tabela colunas={['Cliente', 'Vai até', 'Mensalidade', 'No fim']} linhas={a.terminando.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>,
@@ -305,7 +377,7 @@ function AbaNumeros({ n }: { n: Numeros }) {
         <Tabela colunas={['Entrou em', 'Clientes', 'Seguem', 'Pagou por cliente']} linhas={n.entrada.slice(-24).reverse().map((e) => ({ chave: e.mes, celulas: [mesAno(e.mes), e.entraram, `${e.seguem} (${Math.round((e.seguem / e.entraram) * 100)}%)`, <Num key="v">{reais(e.por_cliente)}</Num>] }))} />
       </Bloco>
       <Bloco titulo="Comissão e repasse deste mês" vazio={comissoes.length === 0 && 'Nenhum contrato com vendedor ou revenda teve pagamento neste mês.'}>
-        <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}`, c.faturas, <Num key="b">{reais(c.base)}</Num>, <Num key="v">{reais(c.centavos)}</Num>] }))} />
+        <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}${c.contratos !== undefined ? `, ${c.contratos} ${c.contratos === 1 ? 'contrato' : 'contratos'} de ${reais(c.por_mes ?? 0)} por mês` : ''}`, c.faturas, <Num key="b">{reais(c.base)}</Num>, <Num key="v">{reais(c.centavos)}</Num>] }))} />
       </Bloco>
     </Grid>
   );
@@ -333,7 +405,7 @@ function AbaConferencia({ c }: { c: Conferencia }) {
 const NOME: Record<string, string> = {
   valor_do_contrato: 'Valor do contrato', teste_gratis: 'Teste grátis', itens: 'Itens, descontos e créditos', proporcional: 'Troca no meio do mês', licencas: 'Preço por licença',
   vigencia: 'Fim, renovação e reabertura', bloqueio: 'Bloqueio por atraso', acordo: 'Acordo de dívida', encargos: 'Multa e juros', portal: 'Página do cliente', adiar_fatura: 'Adiar uma fatura',
-  fatura_unica: 'Fatura única', cupom: 'Cupom', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
+  fatura_unica: 'Fatura única', cupom: 'Cupom', reajuste: 'Reajuste pelo índice', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
 };
 
 function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
@@ -471,7 +543,7 @@ export default function ContratosIndex(props: Props) {
           <Segmented value={aba} onValueChange={trocar} options={[{ value: 'agenda', label: 'O que vem aí' }, { value: 'atrasados', label: 'Atrasados' }, { value: 'numeros', label: 'Números' },
             { value: 'conferencia', label: 'Conferência' }, { value: 'funcoes', label: 'Funções' }]} />
         </div>
-        {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} />}</DeferredComErro>}
+        {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} reajustar={props.podeReajustar && !!ligadas.reajuste} eu={props.eu} />}</DeferredComErro>}
         {aba === 'atrasados' && <DeferredComErro data="atrasados" fallback={<Carregando />}>{props.atrasados && <AbaAtrasados a={props.atrasados} ligadas={ligadas} podeMexer={props.podeMexer} />}</DeferredComErro>}
         {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} />}</DeferredComErro>}
         {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} />}</DeferredComErro>}

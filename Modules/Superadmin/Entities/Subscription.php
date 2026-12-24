@@ -120,7 +120,21 @@ class Subscription extends Model
                             ->orderByDesc('id')
                             ->first();
 
-        return $subscription;
+        return $subscription ?? self::emTeste((int) $business_id, $date_today);
+    }
+
+    /**
+     * US-RB-075 — a empresa nova nasce `waiting`, com o fim do teste gravado. Com a chave ligada, ela usa o pacote até
+     * esse dia; depois, sem pagamento, perde o acesso como qualquer empresa sem assinatura.
+     */
+    private static function emTeste(int $businessId, string $hoje): ?self
+    {
+        if (! config('superadmin.teste_com_modulos', false)) {
+            return null;
+        }
+
+        return self::where('business_id', $businessId)->where('status', 'waiting')->whereNull('start_date')
+            ->whereDate('trial_end_date', '>=', $hoje)->orderByDesc('id')->first();
     }
 
     /**

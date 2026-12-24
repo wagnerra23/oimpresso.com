@@ -20,7 +20,7 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Status: 🧪**
 
 ## UC-RBPOR-02 · O cliente vê só o que é dele · `must` `[T0]` `[V0]`
-- **Aceite:** Então vê os contratos dele, as faturas e o que compõe cada uma; cancelada, anotação e dado interno não saem.
+- **Aceite:** Então vê os contratos dele, as faturas, o que compõe cada uma e a nota emitida; cancelada, anotação e dado interno não saem.
 - **Teste:** [`ContratosTelaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php) — `UC-RBPOR-02`.
 - **Regressão que defende:** vazar anotação ou fatura de outro.
 - **Status: 🧪**

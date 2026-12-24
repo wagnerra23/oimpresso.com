@@ -1434,7 +1434,7 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 
 > owner: — · priority: p1 · estimate: 24h · type: story
 
-**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `_components/ContratoBloco.tsx` (UC-RBCTR-01 a 35)
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `ReajusteDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `_components/ContratoBloco.tsx` (UC-RBCTR-01 a 41)
 
 **Como** empresa que vive de mensalidade
 **Quero** implantação, módulo extra, desconto, troca de plano, licença, vigência, atraso e acordo dentro do contrato
@@ -1449,6 +1449,7 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 | `itens` | Fatura só com a mensalidade | Implantação, módulo, desconto e crédito em linhas |
 | `proporcional` | Troca vale na próxima fatura, sem acerto | Cobra ou credita os dias que faltam, com prévia |
 | `licencas` | Valor fixo | Licenças vezes o preço da faixa |
+| `reajuste` | Só à mão, contrato por contrato | Índice de cada contrato, com teto, prévia, segunda aprovação e desfazer até a próxima fatura |
 | `vigencia` | Contrato sem fim | Renova ou para na data; cancela no fim do período; volta com o mesmo contrato |
 | `bloqueio` | Bloqueio à mão | Passou do prazo, bloqueia; pagou, libera; confiança por poucos dias |
 | `encargos` | Atraso sem custo | Multa e juros na próxima fatura e no acordo |
@@ -1463,7 +1464,6 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 - [x] Bloqueio só na empresa que cobra a mensalidade do sistema (`officeimpresso.mensalidade_business_id`) e só desfaz o que ele mesmo bloqueou.
 - [x] Nenhuma mensagem, boleto, nota ou protesto sai daqui: o texto fica pronto para copiar.
 - [ ] Ligar em empresa com cobrança real (decisão de [W]).
-- [ ] Índice do reajuste aplicado em lote, junto com a função do Financeiro.
 
 ### US-RB-073 · Nova tentativa com limite no Pix Automático
 
@@ -1493,6 +1493,38 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 - [x] Link assinado, com validade, só com a função ligada e o pacote ativo.
 - [x] O cliente vê só o que é dele; número de cartão nunca passa pela página.
 - [ ] Mandar o link na fatura (mensagem a cliente, decisão de [W]).
+
+### US-RB-075 · A licença do sistema: teste com os módulos e renovação pelo pagamento
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+
+**Implementado em:** `Modules/Superadmin/Entities/Subscription.php` (`emTeste`), `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (`renovar`) (UC-SAASS-20, UC-SAASS-21)
+
+**Como** empresa que vende o sistema por mensalidade
+**Quero** que o teste grátis abra os módulos e que cada mensalidade paga estenda a licença
+**Para** o cliente experimentar de verdade e não cair no mês seguinte com a conta paga
+
+| Chave (desligada) | Antes | Depois de ligada |
+|---|---|---|
+| `SUPERADMIN_TESTE_COM_MODULOS` | Empresa em teste não vê os módulos do pacote | Usa até o fim do teste; sem pagar, perde |
+| `SUPERADMIN_RENOVAR_COM_PAGAMENTO` | A segunda mensalidade paga não muda a vigência | Vira um período novo, a partir do fim do atual, uma vez por cobrança |
+
+**Aceite:**
+- [x] Cobrança repetida ou de valor diferente não estende.
+- [ ] Ligar as duas (decisão de [W]).
+
+### US-RB-076 · Aviso automático de contrato e fatura para outro sistema
+
+> owner: — · priority: p2 · estimate: 2h · type: story
+
+**Implementado em:** `Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php`
+
+**Como** empresa com outro sistema (contabilidade, painel, automação)
+**Quero** ser avisada quando nasce ou acaba um contrato e quando sai ou é paga uma fatura
+**Para** não digitar de novo
+
+**Aceite:**
+- [x] Usa os destinos assinados do Connector (US-CONN-021): só a empresa dona, um aviso por fato, sem dado pessoal. Sem destino cadastrado, nada sai.
 
 ### Demais casos de cobrança recorrente — onde já estão
 

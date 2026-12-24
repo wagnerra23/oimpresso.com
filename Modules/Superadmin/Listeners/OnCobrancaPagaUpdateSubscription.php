@@ -68,7 +68,8 @@ final class OnCobrancaPagaUpdateSubscription
             return;
         }
 
-        if ($subscription->status === 'approved') {
+        $renova = $subscription->status === 'approved';
+        if ($renova && (! config('superadmin.renovar_com_pagamento', false) || $this->jaContou($subscription, $event->cobrancaId))) {
             return;
         }
 
@@ -99,6 +100,12 @@ final class OnCobrancaPagaUpdateSubscription
         }
 
         $dates = $this->calcPackageDates((int) $subscription->business_id, $package);
+
+        if ($renova) {
+            $this->renovar($subscription, $dates, (string) $event->cobrancaId);
+
+            return;
+        }
 
         // A transição passa pelo SubscriptionLifecycleService (RUNBOOK do módulo): é ele
         // quem decide se o status atual aceita aprovação e grava tudo numa transação.
@@ -135,6 +142,31 @@ final class OnCobrancaPagaUpdateSubscription
                 'subscription_id' => $subscription->id,
             ]);
         }
+    }
+
+    /** A mesma cobrança não conta duas vezes: nem a que aprovou a assinatura, nem uma renovação já gravada. */
+    private function jaContou(Subscription $s, int|string $cobrancaId): bool
+    {
+        return Subscription::where('business_id', $s->business_id)->where('payment_transaction_id', (string) $cobrancaId)->exists();
+    }
+
+    /**
+     * US-RB-075 — a mensalidade seguinte, paga, vira um período novo que começa quando o atual acaba. O período atual não
+     * muda, como na renovação feita à mão na tela.
+     */
+    private function renovar(Subscription $atual, array $dates, string $cobrancaId): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($atual, $dates, $cobrancaId): void {
+            // A empresa trava dois avisos iguais que chegam juntos.
+            Business::whereKey($atual->business_id)->lockForUpdate()->value('id');
+            if ($this->jaContou($atual, $cobrancaId)) {
+                return;
+            }
+            $nova = $atual->replicate();
+            $nova->fill(['start_date' => $dates['start'], 'end_date' => $dates['end'], 'trial_end_date' => $dates['trial'], 'status' => 'approved',
+                'paid_via' => 'paymentgateway_pix_automatico', 'payment_transaction_id' => $cobrancaId]);
+            $nova->save();
+        });
     }
 
     /**

@@ -29,7 +29,7 @@ final class NumerosDosContratos
         private readonly FuncoesDaMensalidade $funcoes,
         private readonly ContratoDaMensalidade $contratos,
         private readonly FaturaEmAberto $faturas,
-        private readonly IndicesDeReajuste $indices,
+        private readonly ReajusteDosContratos $reajuste,
     ) {}
 
     /** Quem deve, quanto, desde quando e há quantos dias, com o total por faixa de atraso. */
@@ -62,7 +62,9 @@ final class NumerosDosContratos
         $ate = $hoje->copy()->addDays((int) $this->funcoes->parametro($businessId, 'avisar_dias_antes'))->toDateString();
         $lista = fn (string $coluna, ?\Closure $mais = null) => Subscription::query()->where('business_id', $businessId)->whereIn('status', self::VIVOS)
             ->whereDate($coluna, '>=', $hoje->toDateString())->whereDate($coluna, '<=', $ate)->when($mais !== null, $mais)->with('plan')->orderBy($coluna)->get();
-        $reajustes = $lista('reajuste_em');
+        // Reajuste atrasado também aparece: ficou para trás e ninguém fez.
+        $reajustes = Subscription::query()->where('business_id', $businessId)->whereIn('status', self::VIVOS)->whereDate('reajuste_em', '<=', $ate)
+            ->where(fn ($q) => $q->whereNull('reajuste_indice')->orWhere('reajuste_indice', '!=', 'nenhum'))->with('plan')->orderBy('reajuste_em')->get();
         $fins = $lista('vigencia_fim');
         $testes = $lista('trial_ends_at', fn ($q) => $q->where('status', 'trialing'));
         $saidas = $lista('cancelar_em');
@@ -72,12 +74,10 @@ final class NumerosDosContratos
 
         return [
             'reajustes' => $reajustes->map(function (Subscription $s) use ($linha): array {
-                $i = in_array($s->reajuste_indice, ['ipca', 'igpm'], true) ? $this->indices->maisRecente($s->reajuste_indice, $s->reajuste_em) : null;
-                $l = $linha($s, 'reajuste_em');
+                $c = $this->reajuste->conta($s);
 
                 // Índice negativo aparece, mas o valor sugerido não cai sozinho: baixar é escolha de quem reajusta.
-                return $l + ['indice' => $s->reajuste_indice, 'percentual' => $i['percentual'] ?? null, 'periodo' => $i === null ? null : [$i['de'], $i['ate']],
-                    'sugerido' => $i === null ? null : (int) round($l['centavos'] * (1 + max(0, $i['percentual']) / 100))];
+                return $linha($s, 'reajuste_em') + ['indice' => $s->reajuste_indice, 'percentual' => $c['percentual'], 'periodo' => $c['periodo'], 'motivo' => $c['motivo'], 'sugerido' => $c['do_indice'] === null ? null : $c['depois']];
             })->all(),
             'terminando' => $fins->map(fn ($s) => $linha($s, 'vigencia_fim') + ['renovacao' => $s->renovacao])->all(),
             'testes' => $testes->map(fn ($s) => $linha($s, 'trial_ends_at'))->all(),
@@ -253,11 +253,20 @@ final class NumerosDosContratos
                 $r[$grupo][$id]['centavos'] += (int) round($base * (float) $p / 100);
             }
         }
+        // A carteira da revenda aparece mesmo no mês em que ninguém pagou.
+        $carteira = Subscription::query()->where('business_id', $businessId)->whereIn('status', self::VIVOS)->whereNotNull('revenda_contact_id')->with('plan')->get()->groupBy('revenda_contact_id')
+            ->map(fn (Collection $g) => ['contratos' => $g->count(), 'por_mes' => (int) $g->sum(fn ($s) => $this->porMes($s))])->all();
+        foreach ($r['revendas'] as $id => $_) {
+            $carteira[$id] ??= ['contratos' => 0, 'por_mes' => 0];
+        }
+        foreach (array_diff_key($carteira, $r['revendas']) as $id => $_) {
+            $r['revendas'][$id] = ['id' => (int) $id, 'faturas' => 0, 'base' => 0, 'centavos' => 0];
+        }
         $gente = DB::table('users')->where('business_id', $businessId)->whereIn('id', array_keys($r['vendedores']))->pluck('first_name', 'id');
         $contatos = $this->nomes($businessId, array_keys($r['revendas']));
 
         return ['vendedores' => array_values(array_map(fn ($l) => $l + ['nome' => (string) ($gente[$l['id']] ?? 'sem nome')], $r['vendedores'])),
-            'revendas' => array_values(array_map(fn ($l) => $l + ['nome' => $contatos[$l['id']] ?? 'sem nome'], $r['revendas']))];
+            'revendas' => array_values(array_map(fn ($l) => $l + ['nome' => $contatos[$l['id']] ?? 'sem nome'] + $carteira[$l['id']], $r['revendas']))];
     }
 
     /** Dívida pronta para protesto ou negativação, dizendo o que falta no cadastro. Não envia nada. */

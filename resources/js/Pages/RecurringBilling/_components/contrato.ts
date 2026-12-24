@@ -24,10 +24,12 @@ export function chamar<T>(caminho: string, corpo?: FormData | Record<string, unk
 export interface Campo {
   nome: string;
   rotulo: string;
-  tipo: 'texto' | 'dinheiro' | 'numero' | 'percentual' | 'data' | 'mes' | 'escolha' | 'simnao';
+  tipo: 'texto' | 'dinheiro' | 'numero' | 'percentual' | 'data' | 'mes' | 'escolha' | 'simnao' | 'cliente';
   opcoes?: Array<[string, string]>;
   obrigatorio?: boolean;
   dica?: string;
+  /** `cliente`: o nome de quem já está escolhido. */
+  escolhido?: string | null;
   /** Só aparece quando os valores atuais passam. */
   quando?: (v: Valores) => boolean;
 }

@@ -17,6 +17,8 @@ export interface Contrato {
   vigencia_fim: string | null; renovacao: string | null; vigencia_meses: number | null; fidelidade_ate: string | null; multa_fidelidade: number; multa_fidelidade_percentual: string | null;
   cancelar_em: string | null; reajuste_indice: string | null; reajuste_em: string | null; pedido_do_cliente: string | null; nivel_atendimento: string | null;
   valores_futuros: Array<{ a_partir_de: string; valor_centavos: number }>; ofertas: Array<{ em: string; oferta: string; aceita: boolean }>;
+  reajuste_percentual: string | null; reajuste_teto: string | null; preco_por_licenca_centavos: number | null; pagador_contact_id: number | null; revenda_contact_id: number | null; revenda: string | null;
+  repasse_percentual: string | null; vendedor_id: number | null; comissao_percentual: string | null; vendedores: Array<{ id: number; nome: string }>;
   arquivo: string | null; pagador: string | null; principal: number | null; lancamentos: Lancamento[]; planos: PlanoDoContrato[]; link_do_cliente: string | null;
 }
 
@@ -54,7 +56,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
   if (!c?.funcoes || !Object.values(c.funcoes).some(Boolean)) return null;
 
   const cancelado = c.status === 'canceled';
-  const todas = acoesDoContrato(c.planos);
+  const todas = acoesDoContrato(c.planos, c);
   const abrir = (chave: string, iniciais?: Valores) => setAcao({ acao: todas[chave]!, iniciais });
   const visiveis = Object.values(todas).filter((a) => c.funcoes[a.funcao] && (a.chave === 'reabrir' ? cancelado
     : a.chave === 'desistir_do_cancelamento' ? !cancelado && c.cancelar_em !== null
@@ -84,9 +86,11 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
     ['Teste grátis até', dia(c.teste_ate) || null],
     ['Vai até', c.vigencia_fim && `${dia(c.vigencia_fim)}, ${c.renovacao === 'automatica' ? 'renova sozinho' : c.renovacao === 'encerra' ? 'não renova' : 'sem renovação definida'}`],
     ['Fidelidade até', c.fidelidade_ate && `${dia(c.fidelidade_ate)}${c.multa_fidelidade > 0 ? `, sair hoje custa ${reais(c.multa_fidelidade)}` : ''}`],
-    ['Reajuste', c.reajuste_em && `${dia(c.reajuste_em)}${c.reajuste_indice === 'ipca' ? ', IPCA' : c.reajuste_indice === 'igpm' ? ', IGP-M' : ''}`],
+    ['Reajuste', c.reajuste_em && `${dia(c.reajuste_em)}${c.reajuste_indice === 'ipca' ? ', IPCA' : c.reajuste_indice === 'igpm' ? ', IGP-M' : c.reajuste_percentual ? `, ${String(c.reajuste_percentual).replace('.', ',')}%` : ''}${c.reajuste_teto ? `, teto de ${String(c.reajuste_teto).replace('.', ',')}%` : ''}`],
     ['Cancela em', dia(c.cancelar_em) || null],
     ['Quem paga', c.pagador],
+    ['Vendedor', c.vendedores.find((v) => v.id === c.vendedor_id)?.nome ?? null],
+    ['Revenda', c.revenda],
     ['Contrato principal', c.principal === null ? null : `#${c.principal}`],
     ['Pedido do cliente', c.pedido_do_cliente],
     ['Atendimento', c.nivel_atendimento],
@@ -136,7 +140,9 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
             <Button key={a.chave} size="sm" variant="outline" className="h-7 px-2 text-xs"
               onClick={() => abrir(a.chave, a.chave === 'combinar' ? { vigencia_fim: c.vigencia_fim, renovacao: c.renovacao, vigencia_meses: c.vigencia_meses, fidelidade_ate: c.fidelidade_ate,
                 multa_fidelidade_percentual: c.multa_fidelidade_percentual, reajuste_indice: c.reajuste_indice, reajuste_em: c.reajuste_em, pedido_do_cliente: c.pedido_do_cliente,
-                nivel_atendimento: c.nivel_atendimento, contrato_principal_id: c.principal } : undefined)}>
+                nivel_atendimento: c.nivel_atendimento, contrato_principal_id: c.principal, reajuste_percentual: c.reajuste_percentual, reajuste_teto: c.reajuste_teto,
+                preco_por_licenca_centavos: c.preco_por_licenca_centavos, pagador_contact_id: c.pagador_contact_id, revenda_contact_id: c.revenda_contact_id, repasse_percentual: c.repasse_percentual,
+                vendedor_id: c.vendedor_id === null ? null : String(c.vendedor_id), comissao_percentual: c.comissao_percentual } : undefined)}>
               {a.titulo}
             </Button>
           ))}

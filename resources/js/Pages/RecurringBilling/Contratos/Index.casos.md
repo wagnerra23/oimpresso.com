@@ -224,6 +224,42 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Regressão que defende:** fechar acordo sem ver as parcelas.
 - **Status: 🧪**
 
+## UC-RBCTR-36 · Reajuste pelo índice de cada contrato · `must` `[V0]`
+- **Aceite:** Dado contratos com IPCA, IGP-M ou percentual combinado, Quando escolho e confirmo, Então o gravado é igual à prévia, vale da próxima fatura, a que já saiu não muda, o próximo reajuste vai para o ano seguinte e o histórico diz índice, período, quem, antes e depois. Se um valor mudou depois da prévia, nada é gravado. O reajuste atrasado também aparece na agenda.
+- **Teste:** [`ReajusteDosContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php) e [`ContratosTelaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-36`.
+- **Regressão que defende:** reajuste de um número que ninguém viu.
+- **Status: 🧪**
+
+## UC-RBCTR-37 · Teto, percentual próprio e índice negativo · `must` `[V0]`
+- **Aceite:** Então vale o teto combinado quando o índice passa dele, o percentual próprio substitui o índice, índice negativo só baixa o valor se a pessoa pedir, contrato por licença reajusta o preço da licença, e quem não dá para reajustar aparece com o motivo.
+- **Teste:** [`ReajusteDosContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php) — `UC-RBCTR-37`.
+- **Regressão que defende:** mensalidade que cai sozinha.
+- **Status: 🧪**
+
+## UC-RBCTR-38 · Desfazer o reajuste · `must` `[V0]`
+- **Aceite:** Quando desfaço antes da próxima fatura, Então valor e data voltam; o contrato que já faturou pelo valor novo fica como está, e a tela diz quantos.
+- **Teste:** [`ReajusteDosContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php) — `UC-RBCTR-38`.
+- **Regressão que defende:** reajuste errado corrigido à mão, contrato por contrato.
+- **Status: 🧪**
+
+## UC-RBCTR-39 · Reajuste com segunda aprovação · `must` `[V0]` `[T0]`
+- **Aceite:** Dado a segunda aprovação ligada, Então o reajuste só vale depois que outra pessoa aprova; quem pediu não aprova; empresa nenhuma vê ou aprova o de outra.
+- **Teste:** [`ReajusteDosContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-39`.
+- **Regressão que defende:** reajuste da carteira toda por uma pessoa só.
+- **Status: 🧪**
+
+## UC-RBCTR-40 · Pedido do cliente na nota · `must` `[V0]`
+- **Aceite:** Dado um contrato com número de pedido, Então a NFS-e da fatura leva o pedido na descrição; sem pedido, a descrição é a de sempre.
+- **Teste:** [`NfseDaFaturaRecorrenteContratoTest`](../../../../../Modules/NFSe/Tests/Feature/NfseDaFaturaRecorrenteContratoTest.php) — `UC-RBCTR-40`.
+- **Regressão que defende:** nota recusada pelo cliente por falta do pedido.
+- **Status: 🧪**
+
+## UC-RBCTR-41 · Quem fez, com o antes e o depois · `must` `[T0]`
+- **Aceite:** Então a anotação guarda o autor, a troca de valor fica no histórico com o valor antigo e o novo, e anotação em contrato de outra empresa não existe (404).
+- **Teste:** [`ContratosTelaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php) — `UC-RBCTR-41`.
+- **Regressão que defende:** mudança de valor sem dono.
+- **Status: 🧪**
+
 ---
 
 ## Refs

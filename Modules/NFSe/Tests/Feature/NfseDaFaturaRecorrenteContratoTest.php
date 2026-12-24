@@ -246,3 +246,13 @@ it('UC-RB-NFSE-08 · VivaFibro intacta: assinatura de origem vivafibro sai UMA v
     expect(Bus::dispatched(EmitirNfseJob::class)->first()->payload->descricao)->toContain((string) config('vivafibro.nfse.descricao'))
         ->and(nfrMeta($id)['nfse_despachada_em'] ?? null)->not->toBeNull();
 });
+
+it('UC-RBCTR-40 · o número do pedido do cliente sai na descrição da nota; sem pedido, a descrição é a de sempre', function () {
+    [$a, $fa] = nfrFatura($this->biz, 'nfse');
+    [$b] = nfrFatura($this->biz, 'nfse');
+    DB::table('rb_invoices')->where('id', $fa)->update(['metadata' => json_encode(['pedido_do_cliente' => 'PC-778'])]);
+    nfrPagar($this->biz, $a);
+    nfrPagar($this->biz, $b);
+    $descricoes = Bus::dispatched(EmitirNfseJob::class)->map(fn ($job) => $job->payload->descricao)->all();
+    expect($descricoes)->toBe(["Assessoria de dezembro de 2026 — fatura {$a} — pedido PC-778", "Assessoria de dezembro de 2026 — fatura {$b}"]);
+});

@@ -11,7 +11,7 @@ import { Container, Inline, Stack } from '@/Components/layout';
 import { dia, reais } from '../_components/contrato';
 
 interface Contrato { id: number; plano: string; centavos: number; ciclo: string | null; proxima: string | null; licencas: number | null; forma: string; pausado: boolean; ate: string | null }
-interface Fatura { id: number; numero: string; vencimento: string; centavos: number; situacao: 'aberta' | 'vencida' | 'paga'; linhas: Array<{ descricao: string; centavos: number }>; boleto: { pdf: string | null; linha: string | null } | null }
+interface Fatura { id: number; numero: string; vencimento: string; centavos: number; situacao: 'aberta' | 'vencida' | 'paga'; linhas: Array<{ descricao: string; centavos: number }>; boleto: { pdf: string | null; linha: string | null } | null; nota: { numero: string | null; pdf: string | null } | null }
 type Props = { valido: false } | { valido: true; empresa: string; cliente: string; formas: Record<string, string>; acao: string; contratos: Contrato[]; faturas: Fatura[] };
 
 const COR = { aberta: 'border-primary/25 bg-primary/10 text-primary', vencida: 'border-destructive/25 bg-destructive-soft text-destructive-fg', paga: 'border-border bg-muted text-muted-foreground' } as const;
@@ -116,6 +116,11 @@ export default function PortalDaMensalidade(props: Props) {
                     <ul className="mt-1 text-xs text-muted-foreground">
                       {f.linhas.map((l, i) => <li key={i}>{l.descricao}: {reais(l.centavos)}</li>)}
                     </ul>
+                  )}
+                  {f.nota && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {f.nota.pdf ? <a href={f.nota.pdf} target="_blank" rel="noopener noreferrer" className="text-primary underline">Nota fiscal {f.nota.numero}</a> : `Nota fiscal ${f.nota.numero ?? 'emitida'}`}
+                    </p>
                   )}
                   {f.situacao !== 'paga' && f.boleto && <div className="mt-2"><Boleto b={f.boleto} /></div>}
                 </li>

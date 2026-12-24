@@ -11,6 +11,7 @@ import { Label } from '@/Components/ui/label';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
+import CampoCliente from './CampoCliente';
 import { chamar, type Acao, type Campo, type Valores } from './contrato';
 
 const vazio = (v: Valores[string] | undefined) => v === null || v === undefined || v === '';
@@ -34,6 +35,8 @@ function CampoDaAcao({ campo, valor, onChange }: { campo: Campo; valor: Valores[
           <SelectTrigger variant="shadcn" id={id} className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
           <SelectContent>{campo.opcoes?.map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}</SelectContent>
         </Select>
+      ) : campo.tipo === 'cliente' ? (
+        <CampoCliente id={id} valor={typeof valor === 'number' ? valor : null} nome={campo.escolhido ?? null} onChange={onChange} />
       ) : campo.tipo === 'dinheiro' ? (
         <NumericInputPtBR id={id} value={typeof valor === 'number' ? valor / 100 : 0} onChange={(n) => onChange(Math.round(n * 100))} />
       ) : (
@@ -56,7 +59,8 @@ function paraEnviar(campos: Campo[], v: Valores, iniciais: Valores = {}): Valore
   for (const c of campos) {
     const valor = v[c.nome];
     if (c.quando && !c.quando(v)) continue;
-    if (vazio(valor)) {
+    // Dinheiro zerado é campo vazio: a dica de cada um diz o que passa a valer.
+    if (vazio(valor) || (c.tipo === 'dinheiro' && valor === 0)) {
       if (!vazio(iniciais[c.nome])) r[c.nome] = null;
       continue;
     }

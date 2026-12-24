@@ -87,6 +87,22 @@ it('UC-RBCTR-31 · acordo pela tela: prévia, fecha uma vez e exige quem pode ca
     expect($this->faturas($s))->toBe([['2031-01-20', '50.00'], ['2031-02-20', '50.00']]);
 });
 
+it('UC-RBCTR-36 · reajuste pela tela: prévia sem gravar, gravação com a soma vista, desfazer, e só para quem mexe em preço', function () {
+    foreach (range(1, 12) as $m) { DB::table('rb_indices')->updateOrInsert(['indice' => 'ipca', 'mes' => sprintf('2030-%02d', $m)], ['percentual' => 0.5, 'fonte' => 'teste']); }
+    $this->ligar(['reajuste', 'valor_do_contrato']);
+    $s = $this->contrato(['reajuste_indice' => 'ipca', 'reajuste_em' => '2031-01-15']);
+    ($this->entrar)(['recurringbilling.subscriptions.manage']);
+    $this->postJson('/recurring-billing/contratos/reajuste', ['contratos' => [$s->id]])->assertForbidden();
+    ($this->entrar)($this->tudo);
+    $this->postJson('/recurring-billing/contratos/reajuste', ['contratos' => [$s->id]])->assertOk()->assertJsonPath('linhas.0.depois', 10617);
+    expect($this->contratos()->mensalidade($s->fresh()))->toBe(10000);
+    $this->postJson('/recurring-billing/contratos/reajuste', ['contratos' => [$s->id], 'soma' => 10617])->assertOk();
+    expect($this->contratos()->mensalidade($s->fresh()))->toBe(10617);
+    $lote = (string) DB::table('rb_reajustes')->where('subscription_id', $s->id)->value('lote');
+    $this->postJson("/recurring-billing/contratos/reajuste/{$lote}/desfazer")->assertOk();
+    expect($this->contratos()->mensalidade($s->fresh()))->toBe(10000);
+});
+
 it('UC-RBCTR-32 · mensagem pronta com os números certos, e nada é enviado', function () {
     \Illuminate\Support\Facades\Queue::fake();
     \Illuminate\Support\Facades\Http::fake();
@@ -186,6 +202,37 @@ it('UC-RBPOR-02 · o cliente vê só o que é dele: contratos, faturas e o que c
     $this->get(URL::temporarySignedRoute('mensalidade.portal.show', now()->addDay(), ['empresa' => $this->biz, 'cliente' => $s->contact_id]))->assertOk()
         ->assertInertia(fn ($p) => $p->where('valido', true)->where('cliente', 'Ana Ficticia')->has('contratos', 1)->has('faturas', 2)
             ->where('faturas.0.centavos', 12500)->where('faturas.0.situacao', 'aberta')->has('faturas.0.linhas', 2)->where('faturas.1.situacao', 'vencida')->missing('contratos.0.metadata'));
+});
+
+it('UC-RBPOR-02 · a nota emitida aparece na fatura dela; a de outra empresa e a que falhou, não', function () {
+    $this->ligar(['portal']);
+    $s = $this->contrato();
+    $nota = fn (string $chave, int $biz, string $status, string $pdf) => DB::table('nfse_emissoes')->insert(['business_id' => $biz, 'numero' => '77', 'competencia' => '2031-01-01', 'tomador_nome' => 'x', 'lc116_codigo' => '1.05',
+        'descricao' => 'x', 'valor_servicos' => 100, 'valor_base_calculo' => 100, 'aliquota_iss' => 0.02, 'valor_iss' => 2, 'status' => $status, 'pdf_url' => $pdf, 'idempotency_key' => $chave, 'created_at' => now(), 'updated_at' => now()]);
+    foreach ([['a', $this->biz, 'emitida', 'https://nota.exemplo/1'], ['b', $this->vizinho, 'emitida', 'https://nota.exemplo/2'], ['c', $this->biz, 'erro', ''], ['d', $this->biz, 'emitida', 'javascript:alert(1)']] as [$k, $b, $st, $pdf]) {
+        $nota('chave-'.$k, $b, $st, $pdf);
+        $this->fatura($s, '2030-12-1'.(['a' => 4, 'b' => 3, 'c' => 2, 'd' => 1][$k]), ['status' => 'paid', 'metadata' => json_encode(['nfse_idempotency' => 'chave-'.$k])]);
+    }
+    $this->get(URL::temporarySignedRoute('mensalidade.portal.show', now()->addDay(), ['empresa' => $this->biz, 'cliente' => $s->contact_id]))
+        ->assertInertia(fn ($p) => $p->where('faturas.0.nota', ['numero' => '77', 'pdf' => 'https://nota.exemplo/1'])->where('faturas.1.nota', null)->where('faturas.2.nota', null)->where('faturas.3.nota', ['numero' => '77', 'pdf' => null]));
+});
+
+it('UC-RBCTR-41 · anotação, histórico e troca de valor guardam quem fez, com o antes e o depois', function () {
+    ($this->entrar)([...$this->tudo, 'recurringbilling.notes.write']);
+    $s = $this->contrato();
+    $quem = auth()->user();
+    $this->postJson("/recurring-billing/{$s->id}/notes", ['body' => 'Ligou pedindo a segunda via'])->assertSuccessful();
+    $this->ligar(['vigencia', 'valor_do_contrato', 'proporcional']);
+    $this->postJson("/recurring-billing/{$s->id}/contrato/trocar", ['valor_centavos' => 15000])->assertOk();
+    $this->postJson("/recurring-billing/{$s->id}/contrato/combinar", ['pedido_do_cliente' => 'PC-1'])->assertOk();
+    $nota = DB::table('rb_subscription_notes')->where('subscription_id', $s->id)->first();
+    expect([$nota->body, (int) $nota->user_id])->toBe(['Ligou pedindo a segunda via', (int) $quem->id]);
+    $eventos = $this->getJson("/recurring-billing/{$s->id}/events")->assertOk()->json();
+    expect(json_encode($eventos, JSON_UNESCAPED_UNICODE))->toContain('100,00')->toContain('150,00')->toContain((string) $quem->first_name);
+    $trilha = DB::table('activity_log')->where('subject_type', $s->getMorphClass())->where('subject_id', $s->id)->where('causer_id', $quem->id)->orderByDesc('id')->pluck('properties')->map(fn ($p) => json_decode((string) $p, true));
+    expect($trilha->map(fn ($p) => [data_get($p, 'old.metadata.valor'), data_get($p, 'attributes.metadata.valor')])->all())->toContain([null, '150.00']);
+    $viz = $this->contrato([], $this->vizinho);
+    $this->postJson("/recurring-billing/{$viz->id}/notes", ['body' => 'x'])->assertNotFound();
 });
 
 it('UC-RBPOR-03 · o cliente troca a forma de pagamento do próprio contrato, e fica registrado', function () {

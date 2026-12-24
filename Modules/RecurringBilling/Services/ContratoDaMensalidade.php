@@ -287,12 +287,12 @@ final class ContratoDaMensalidade
     }
 
     public const CAMPOS = ['vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual', 'preco_por_licenca_centavos',
-        'reajuste_indice', 'reajuste_em', 'pagador_contact_id', 'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual',
+        'reajuste_indice', 'reajuste_em', 'reajuste_percentual', 'reajuste_teto', 'pagador_contact_id', 'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual',
         'revenda_contact_id', 'repasse_percentual', 'nivel_atendimento'];
 
     private const NOMES = ['vigencia_fim' => 'fim da vigência', 'renovacao' => 'renovação', 'vigencia_meses' => 'meses da renovação', 'fidelidade_ate' => 'fidelidade',
         'multa_fidelidade_percentual' => 'multa de fidelidade', 'preco_por_licenca_centavos' => 'preço por licença', 'reajuste_indice' => 'índice de reajuste',
-        'reajuste_em' => 'data do reajuste', 'pagador_contact_id' => 'quem paga', 'contrato_principal_id' => 'contrato principal', 'pedido_do_cliente' => 'pedido do cliente',
+        'reajuste_em' => 'data do reajuste', 'reajuste_percentual' => 'percentual do reajuste', 'reajuste_teto' => 'teto do reajuste', 'pagador_contact_id' => 'quem paga', 'contrato_principal_id' => 'contrato principal', 'pedido_do_cliente' => 'pedido do cliente',
         'vendedor_id' => 'vendedor', 'comissao_percentual' => 'comissão', 'revenda_contact_id' => 'revenda', 'repasse_percentual' => 'repasse', 'nivel_atendimento' => 'nível de atendimento'];
 
     /** Valor que muda numa data combinada: a rotina do dia aplica antes de gerar a fatura daquela data. */

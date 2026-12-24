@@ -104,6 +104,7 @@ it('UC-RBCTR-22 · índice do Banco Central, acumulado de 12 meses composto, e n
 it('UC-RBCTR-22 · a agenda mostra reajuste com o valor sugerido, fim de contrato, teste e cancelamento marcado', function () {
     ($this->indice)('ipca', '2030-12', 0.5);
     ($this->indice)('igpm', '2030-12', -0.2);
+    $this->ligar(['valor_do_contrato']);
     $this->contrato(['reajuste_indice' => 'ipca', 'reajuste_em' => '2031-02-01']);
     $this->contrato(['reajuste_indice' => 'igpm', 'reajuste_em' => '2031-02-02']);
     $this->contrato(['reajuste_indice' => 'ipca', 'reajuste_em' => '2031-03-01']);

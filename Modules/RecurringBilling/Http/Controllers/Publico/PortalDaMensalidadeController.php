@@ -46,6 +46,10 @@ class PortalDaMensalidadeController extends Controller
             ->whereIn('status', ['open', 'overdue', 'paid'])->orderByDesc('vencimento')->limit(24)->get();
         $pagaveis = $boletos->habilitado() ? $boletos->pagaveis($empresa, $faturas->whereIn('status', ['open', 'overdue'])->modelKeys()) : collect();
         $hoje = Carbon::today()->toDateString();
+        // A nota desta empresa ligada à fatura pela chave que a emissão gravou nela.
+        $chaves = $faturas->mapWithKeys(fn (Invoice $f) => [(int) $f->id => (string) ($f->metadata['nfse_idempotency'] ?? '')])->filter();
+        $notas = $chaves->isEmpty() ? collect() : DB::table('nfse_emissoes')->where('business_id', $empresa)->where('status', 'emitida')->whereIn('idempotency_key', $chaves->values()->all())
+            ->whereNull('deleted_at')->get(['idempotency_key', 'numero', 'pdf_url'])->keyBy('idempotency_key');
 
         return Inertia::render('RecurringBilling/Portal/Index', [
             'valido' => true,
@@ -59,6 +63,7 @@ class PortalDaMensalidadeController extends Controller
             'faturas' => $faturas->map(fn (Invoice $f) => ['id' => (int) $f->id, 'numero' => $f->numero_documento, 'vencimento' => $f->vencimento->toDateString(), 'centavos' => FaturaEmAberto::devido($f),
                 'situacao' => $f->status === 'paid' ? 'paga' : ($f->vencimento->toDateString() < $hoje ? 'vencida' : 'aberta'),
                 'linhas' => array_map(fn ($l) => ['descricao' => $l['descricao'], 'centavos' => $l['centavos']], (array) ($f->metadata['linhas'] ?? [])),
+                'nota' => ($n = $notas->get($chaves->get((int) $f->id))) !== null ? ['numero' => $n->numero, 'pdf' => str_starts_with((string) $n->pdf_url, 'https://') ? $n->pdf_url : null] : null,
                 'boleto' => ($b = $pagaveis->get((int) $f->id)) !== null ? ['pdf' => $b->boleto_pdf_url, 'linha' => $b->linha_digitavel] : null])->all(),
         ]);
     }

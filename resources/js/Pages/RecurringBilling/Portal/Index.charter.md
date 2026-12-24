@@ -23,7 +23,7 @@ Deixar o cliente ver o contrato e as faturas dele e trocar a forma de pagamento,
 ## Goals — Features (faz)
 
 - Contratos do cliente: plano, valor, próxima fatura, licenças e forma de pagamento
-- Faturas em aberto, vencidas e pagas, com o que compõe cada uma e o boleto quando existe
+- Faturas em aberto, vencidas e pagas, com o que compõe cada uma, a nota emitida e o boleto quando existe
 - Troca da forma de pagamento, válida da próxima fatura
 - Link assinado, com validade de 30 dias; só com a função ligada e o pacote da empresa ativo
 
