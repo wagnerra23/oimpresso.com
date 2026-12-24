@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -95,12 +95,13 @@ last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos);
 | UC-NFTR-32 | Só o contador decide a natureza, com fonte, e só de produto da própria empresa (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-83 | Ligar/desligar a emissão automática grava quem fez, o tenant e o valor | must `[fiscal]` | US-NFE-062 · charter §Goals (AuditLog) | `TributacaoAuditLogContratoTest` | 🧪 |
 | UC-NFTR-84 | `regras` e `templates` chegam deferidas; `config` vem no render inicial | must | charter §Constraints (p95 first-paint) · Wave 25 D3 | `TributacaoIndexContratoTest` | 🧪 |
-| UC-NFTR-85 | Em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS | must `[fiscal]` | LC 214/2025 arts. 12, 344 e 347 · NT 2025.002 grupo UB | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-85 | Percentual digitado com ponto vale o mesmo que com vírgula | must `[V0]` | achado de 2026-12-24 (nota de telas) | `nfe-naturezas-editor.test.tsx` | 🧪 |
 | UC-NFTR-86 | Com redução, a nota leva a alíquota cheia e a redução no grupo próprio | must `[fiscal]` | NT 2025.002 gRed | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-87 | Imunidade e isenção vão só com o código, sem base nem valor | must `[fiscal]` | rejeição 1021 | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-88 | Só o padrão de um ano acompanha o ano da nota; alíquota própria fica, e ano sem CBS recusa | must `[fiscal]` | rejeições 1026, 1036 e 1037 | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-89 | A base tira só o que a nota destaca | must `[fiscal]` | LC 214/2025 art. 12, § 2º, V | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-90 | A devolução repete da origem as duas partes do IBS, a alíquota cheia e a redução | must `[fiscal]` | US-FISCAL-021 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-91 | Em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS | must `[fiscal]` | LC 214/2025 arts. 12, 344 e 347 · NT 2025.002 grupo UB | `IbsCbsDaNota2027Test` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -949,10 +950,17 @@ last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos);
   `minmax(0,1fr) 336px` só em `width >= 1081px`.
 - **Status: 🧪** — veredito do passo Vitest do `ci.yml` ("Naturezas — editor e prévia do lançamento").
 
-## UC-NFTR-85 · Em 2027 a nota leva a CBS do ano e o IBS dividido, sobre a base certa · `must` `[fiscal]`
+## UC-NFTR-85 · Percentual da natureza digitado com ponto vale o mesmo que com vírgula · `must` `[V0]`
+
+- **Aceite:** **Dado** o passo ICMS com alíquota fixa **Quando** a pessoa digita `18.5` ou `18,5` **Então** a natureza guarda 18,5.
+  Antes, `18.5` virava 185: a tela apagava o ponto como se fosse milhar.
+- **Teste:** [`nfe-naturezas-editor.test.tsx`](../../../../../tests/js/nfe-naturezas-editor.test.tsx) — `UC-NFTR-85 …`.
+- **Status: 🧪**
+
+## UC-NFTR-91 · Em 2027 a nota leva a CBS do ano e o IBS dividido, sobre a base certa · `must` `[fiscal]`
 
 - **Aceite:** **Dado** a regra de um item de 1.000,00 com ICMS 17%, PIS 0,65% e COFINS 3% **Quando** a nota é de 2027 **Então** a base é 793,50, o IBS sai 0,40 do estado e 0,40 do município, a CBS 82,52, e o XML passa no esquema oficial; em 2026 segue base 1.000,00, IBS 1,00 e CBS 9,00.
-- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-85 …`.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-91 …`.
 - **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 

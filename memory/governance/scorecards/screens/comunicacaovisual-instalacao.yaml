@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: ComunicacaoVisual/Instalacao
+path: resources/js/Pages/ComunicacaoVisual/Instalacao.tsx
+archetype: app-mobile
+persona: instalador
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "A melhor tela do lote: feita para o celular na rua, com botão alto, sem conexão tratada e motivo do Concluir escrito. Falta ver a foto enviada e guardar o que foi feito quando o sinal cai."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 80, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 78, affordance: 76, brand_confidence: 70, mobile_fit: 88, a11y_wcag: 78, i18n_ptbr: 84, performance_perceived: 74, information_hierarchy: 82, microcopy: 82, internal_consistency: 78, preflight_conformance: 78 }
+evidencias:
+  density: "Instalacao.tsx:159 uma coluna de celular"
+  discoverability: "Instalacao.tsx:204 lista do que falta comprovar"
+  speed_to_task: "Instalacao.tsx:214-222 câmera a um toque"
+  error_recovery: "Instalacao.tsx:118-119 sem conexão tem mensagem; Instalacao.tsx:306-311 o erro aparece no fim, longe do toque"
+  cognitive_load: "roteiro único de cima para baixo"
+  aesthetic_usability: "Card e Button do DS"
+  affordance: "Instalacao.tsx:285-287 diz por que Concluir está desligado; Instalacao.tsx:265 a assinatura não diz"
+  brand_confidence: "Instalacao.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Instalacao.tsx:159 largura de celular, botões altos"
+  a11y_wcag: "Instalacao.tsx:204 e Instalacao.tsx:221 rótulos por foto; Instalacao.tsx:246 quadro de assinatura com nome"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Instalacao.tsx:222 trava o botão no envio; sem barra de progresso"
+  information_hierarchy: "onde, comprovar, assinar, concluir"
+  microcopy: "mensagens em frase comum"
+  internal_consistency: "PageHeader e Card do DS"
+  preflight_conformance: "charter com protótipo próprio (producao-cv-campo.jsx) e 6 casos provados"
+gaps:
+  - dim: "Affordance"
+    best_of_class: "WhatsApp: miniatura da foto enviada"
+    fix: "Mostrar a miniatura e confirmar antes de refazer (linhas 205-231)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "iFood entregador: guarda e envia quando o sinal volta"
+    fix: "Fila local de fotos e assinatura"
+    esforco: alto
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "erro ao lado do que falhou"
+    fix: "Levar o aviso para junto da foto ou rolar até ele (linhas 306-311)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Uber: ligar para o contato"
+    fix: "Botão de ligar e motivo da assinatura desligada (linha 265)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

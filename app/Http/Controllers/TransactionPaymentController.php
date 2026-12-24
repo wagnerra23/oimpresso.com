@@ -103,6 +103,8 @@ class TransactionPaymentController extends Controller
 
                 DB::beginTransaction();
 
+                \App\Account::exigirDaEmpresa($inputs['account_id'] ?? null, $transaction->business_id);
+
                 $ref_count = $this->transactionUtil->setAndGetReferenceCount($prefix_type);
                 //Generate reference number
                 $inputs['payment_ref_no'] = $this->transactionUtil->generateReferenceNumber($prefix_type, $ref_count);
@@ -280,6 +282,8 @@ class TransactionPaymentController extends Controller
             }
 
             DB::beginTransaction();
+
+            \App\Account::exigirDaEmpresa($inputs['account_id'] ?? null, $business_id);
 
             if (! empty($request->input('denominations'))) {
                 $this->transactionUtil->updateCashDenominations($payment, $request->input('denominations'));

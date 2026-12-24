@@ -109,7 +109,7 @@ afterEach(function () {
     \Mockery::close();
 });
 
-it('UC-NFTR-85 · em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS', function () {
+it('UC-NFTR-91 · em 2027 a nota leva a CBS do ano e o IBS dividido entre estado e município, sobre a base sem ICMS, PIS e COFINS', function () {
     // À mão, base: 1.000 − ICMS 170,00 − PIS 6,50 − COFINS 30,00 = 793,50.
     $g = ibs27Grupo(ibs27Xml($itens = ibs27Itens([], '2027-01-04')))->gIBSCBS;
     expect((string) $g->vBC)->toBe('793.50')

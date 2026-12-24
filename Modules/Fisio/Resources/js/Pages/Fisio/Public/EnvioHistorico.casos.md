@@ -5,7 +5,7 @@ irmaos: EnvioHistorico.charter.md (lei) · EnvioHistorico.tsx (tela) · Modules/
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o histórico só sai de uma empresa por ordem do titular, para o destino que provou existir com o convite (ADR 0459 D2/D3/D5). A ordem tem de ficar como prova e não pode mandar dado para empresa errada.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — NpConsentimentosTest e NpRevogacaoTest rodam na lane Verticais (MySQL)."
 related_us: [US-NP-005, US-NP-006, US-NP-009]
 ---
@@ -30,6 +30,7 @@ related_us: [US-NP-005, US-NP-006, US-NP-009]
 | UC-FEH-08 | link de outro paciente não revoga | must | `NpRevogacaoTest` |
 | UC-FEH-09 | revogar: sem PIN 403; link adulterado ou núcleo desligado 404 | must | `NpRevogacaoTest` |
 | UC-FEH-10 | antes de autorizar, o texto diz que revogar vale para os próximos envios e que o aceito fica na guarda do destino; a versão desse texto vai com a autorização | must | `NpTextoRevogacaoTest` |
+| UC-FEH-11 | três passos; o resumo aparece antes de "Li e autorizo"; erro volta ao passo do campo | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ## UC-FEH-01 · Autorizar com código válido `[T0]` · `must`
 
@@ -101,7 +102,16 @@ related_us: [US-NP-005, US-NP-006, US-NP-009]
 - **Então** o texto que a tela mostra antes de "Li e autorizo" diz que revogar vale para os próximos envios e cancela o que ainda não foi aceito, que o já aceito passa a ser registro do destino e segue a guarda dele, e que revogar não apaga a cópia de todo lugar; não cita prazo fixo (ADR 0459 D6); a autorização na 98 grava a versão `np-envio-v2` e o sha256 desse mesmo texto; a 99 e a 100 não ganham consentimento nem auditoria dessa autorização.
 - **Status:** 🧪
 
+## UC-FEH-11 · Uma pergunta por vez, com conferência · `should`
+- **Aceite:** A autorização vai em três passos: para onde vai, o que enviar, conferir e autorizar. "Continuar" fica desligado com o motivo escrito enquanto falta algo. O último passo mostra código, finalidade, dados, período e validade antes do texto e do aceite. O corpo enviado é o mesmo de antes. Se o servidor recusa um campo, a tela volta ao passo dele com a mensagem, sem perder o resto.
+- **Regressão que defende:** paciente autorizar sem ter visto de uma vez o que vai e para quem.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
 ## Fora do contrato por enquanto
 
 - Prazo de guarda por tipo de destino no texto (ADR 0459 D6 "[a conferir]" com a consultoria LGPD). Até lá o texto fala da guarda do destino, sem número.
 - Tipos `Condition` e `DocumentReference` (entram com os adaptadores da US-NP-010).
+
+## Trilha do tempo
+- 2026-12-24 · usabilidade, onda 3 — formulário em três passos com conferência (UC-FEH-11). UC-FEH-01..10 inalterados: portões, texto da autorização e corpo do pedido são os mesmos.

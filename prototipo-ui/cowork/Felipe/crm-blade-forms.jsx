@@ -17,7 +17,7 @@ const Ic = ({ name, size = 14 }) => { const F = (window.I || {})[name]; return F
 
 // Faturas em aberto (getInvoicesForFollowUp) — alimenta o acompanhamento antecipado por pagamento.
 const FATURAS = [
-  { id: "POS-2026-0482", cli: "Rota Livre Transportes", status: "partial", saldo: 1620, venc: "há 3 dias" },
+  { id: "POS-2026-0482", cli: "Via Sul Transportes", status: "partial", saldo: 1620, venc: "há 3 dias" },
   { id: "POS-2026-0479", cli: "Agência Norte", status: "due", saldo: 1875.4, venc: "vence amanhã" },
   { id: "POS-2026-0475", cli: "Supermercado Bom Dia", status: "overdue", saldo: 3490, venc: "há 12 dias" },
   { id: "POS-2026-0470", cli: "Prefeitura de Jaú", status: "due", saldo: 12480, venc: "vence em 6 dias" },
@@ -31,8 +31,8 @@ const TAGS_CAMPANHA = ["{contact_name}", "{business_name}", "{invoice_no}", "{du
 
 // Logs por acompanhamento (crm_schedule_logs) — semeados pra a lista não nascer vazia.
 const LOGS_INI = {
-  103: [{ id: 1, assunto: "Cliente pediu 6% de desconto", tipo: "call", inicio: "11:02", fim: "11:19", desc: "Aceita fechar hoje se aprovarmos 6%. Encaminhado ao Wagner.", status: "completed", por: "Larissa Prado" }],
-  107: [{ id: 2, assunto: "Boleto reenviado por WhatsApp", tipo: "sms", inicio: "08:35", fim: "08:36", desc: "Confirmou recebimento, paga na sexta.", status: "open", por: "Eliana Souza" }],
+  103: [{ id: 1, assunto: "Cliente pediu 6% de desconto", tipo: "call", inicio: "11:02", fim: "11:19", desc: "Aceita fechar hoje se aprovarmos 6%. Encaminhado ao Rafael.", status: "completed", por: "Bianca Lemos" }],
+  107: [{ id: 2, assunto: "Boleto reenviado por WhatsApp", tipo: "sms", inicio: "08:35", fim: "08:36", desc: "Confirmou recebimento, paga na sexta.", status: "open", por: "Cláudia Nunes" }],
 };
 
 // ─────────── Peça: bloco de notificação (allow_notification dos 3 blades) ───────────
@@ -71,8 +71,8 @@ function FichaLead({ lead, onVoltar, avisar, onConverter, onNovoAcompanhamento }
   const [aba, setAba] = useState("acompanhamentos");
   const [atual, setAtual] = useState(lead);
   const [notas, setNotas] = useState([
-    { id: 1, tipo: "nota", titulo: "Medidas conferidas no local", quando: "há 2 dias", por: "Larissa Prado", texto: "Fachada 3,20 × 1,10 m. Cliente quer lona translúcida com iluminação." },
-    { id: 2, tipo: "documento", titulo: "foto-fachada-atual.jpg", quando: "há 2 dias", por: "Larissa Prado", texto: "1,4 MB · JPEG" },
+    { id: 1, tipo: "nota", titulo: "Medidas conferidas no local", quando: "há 2 dias", por: "Bianca Lemos", texto: "Fachada 3,20 × 1,10 m. Cliente quer lona translúcida com iluminação." },
+    { id: 2, tipo: "documento", titulo: "foto-fachada-atual.jpg", quando: "há 2 dias", por: "Bianca Lemos", texto: "1,4 MB · JPEG" },
   ]);
   const [nova, setNova] = useState(null);
 
@@ -145,7 +145,7 @@ function FichaLead({ lead, onVoltar, avisar, onConverter, onNovoAcompanhamento }
                   <div className="sp" />
                   <button className="os-btn sm" onClick={() => setNova(null)}>Cancelar</button>
                   <button className="os-btn sm primary" onClick={() => {
-                    setNotas((ns) => [{ id: Date.now(), tipo: "nota", titulo: nova.titulo || "Nota sem título", texto: nova.texto || "", quando: "agora", por: "Wagner Ramos" }, ...ns]);
+                    setNotas((ns) => [{ id: Date.now(), tipo: "nota", titulo: nova.titulo || "Nota sem título", texto: nova.texto || "", quando: "agora", por: "Rafael Torres" }, ...ns]);
                     setNova(null); avisar("Nota salva no contato.", "ok");
                   }}>Salvar</button>
                 </div>
@@ -302,7 +302,7 @@ function LogsAcompanhamento({ followup, onFechar, avisar }) {
             <button className="os-btn sm" onClick={() => setEd(null)}>Cancelar</button>
             <button className="os-btn sm primary" onClick={() => {
               if (!ed.assunto) return avisar("O assunto do registro é obrigatório.", "warn");
-              setLogs((ls) => ed.id ? ls.map((x) => x.id === ed.id ? ed : x) : [{ ...ed, id: Date.now(), por: "Wagner Ramos" }, ...ls]);
+              setLogs((ls) => ed.id ? ls.map((x) => x.id === ed.id ? ed : x) : [{ ...ed, id: Date.now(), por: "Rafael Torres" }, ...ls]);
               setEd(null); avisar("Registro de acompanhamento salvo.", "ok");
             }}>Salvar</button>
           </div>

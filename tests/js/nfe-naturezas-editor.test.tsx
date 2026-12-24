@@ -1,13 +1,14 @@
 /**
  * Editor de natureza em 7 passos — forma do protótipo (RUNBOOK-tributacao §Naturezas).
  *
- * @covers-us UC-NFTR-71 UC-NFTR-72 UC-NFTR-79 UC-NFTR-80 UC-NFTR-81 UC-NFTR-82
+ * @covers-us UC-NFTR-71 UC-NFTR-72 UC-NFTR-79 UC-NFTR-80 UC-NFTR-81 UC-NFTR-82 UC-NFTR-85
  *
  * Casos derivados do protótipo aprovado (`prototipo-ui/cowork/Felipe/Configuracao de Tributos.html`,
  * `renderEditor()`, `stepsHtml()` e `renderAside()`), não do componente.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { CamposDoPasso } from '@/Pages/NfeBrasil/Tributacao/_components/Naturezas/EditorCampos';
 import NaturezaEditor from '@/Pages/NfeBrasil/Tributacao/_components/Naturezas/NaturezaEditor';
 import { vazia, type EmpresaResumo, type Natureza } from '@/Pages/NfeBrasil/Tributacao/_components/Naturezas/natureza';
 
@@ -149,5 +150,18 @@ describe('Natureza nova e passos do protótipo', () => {
     const grade = screen.getByRole('complementary', { name: 'No lançamento' }).parentElement as HTMLElement;
     expect(grade.className).toContain('min-[1081px]:grid-cols-[minmax(0,1fr)_336px]');
     expect(grade.className).not.toMatch(/(^|\s)lg:grid-cols/);
+  });
+
+  it.each([
+    ['18.5', 18.5],
+    ['18,5', 18.5],
+    ['7', 7],
+  ])('UC-NFTR-85 [V0] · percentual digitado "%s" vale %d', (digitado, esperado) => {
+    const base = existente();
+    const n: Natureza = { ...base, icms: { ...base.icms, origem: 'fixa', p: 0 } };
+    let salvo = n;
+    render(<CamposDoPasso passo="icms" n={n} muda={(f) => { salvo = f(salvo); }} regime="LP" ro={false} uf="SC" />);
+    fireEvent.change(screen.getByLabelText('Alíquota fixa (%)'), { target: { value: digitado } });
+    expect(salvo.icms.p).toBe(esperado);
   });
 });

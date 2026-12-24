@@ -5,7 +5,7 @@ irmaos: Relatorios.charter.md (lei) · Relatorios.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: relatório com número de outra empresa ou com nome de associada para conselho e prefeitura é vazamento.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-036. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
 related_us: [US-ASSOC-036, US-ASSOC-014, US-ASSOC-011, US-ASSOC-045]
 ---
@@ -75,6 +75,7 @@ related_us: [US-ASSOC-036, US-ASSOC-014, US-ASSOC-011, US-ASSOC-045]
 
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": copiar e gerar o link do gabinete dizem o resultado; bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda C: o bullet da US-ASSOC-014 virou UC-ASSOCR-05, com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 00..04 revalidados: nenhum muda.
 - 2026-12-04 · [CC] onda D: painel do gabinete por link assinado (UC-ASSOCR-20) e pesquisa só somada com 5+ (UC-ASSOCR-21).
