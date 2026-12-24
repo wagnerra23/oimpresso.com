@@ -103,6 +103,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Fonte de apuração de meta (FontesController) — driver php
+    |--------------------------------------------------------------------------
+    | Callables liberados para `driver=php`. Vazio = driver php recusado.
+    | (driver sql é só superadmin; http exige HTTPS em produção.)
+    */
+    'fontes' => [
+        'php_allowlist' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Ponte mcp_memory_documents → kb_nodes (KbBridgeFromMcpJob)
     |--------------------------------------------------------------------------
     | Documento global (business_id NULL: ADR, session, spec, runbook internos)

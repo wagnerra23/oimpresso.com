@@ -33,6 +33,9 @@ use Modules\Jana\Entities\Mcp\McpTask;
  */
 class McpTasksOrphansCommand extends Command
 {
+    /** Quantos SPEC.md a última varredura leu (0 = nada a comparar). */
+    protected int $specsLidos = 0;
+
     protected $signature = 'mcp:tasks:orphans
                             {--module= : Limita a um módulo (cruza só aquele SPEC.md + rows com module=<X>)}
                             {--include-closed : Inclui done/cancelled (default: oculta — protegidas pelo max(nDb))}
@@ -46,6 +49,21 @@ class McpTasksOrphansCommand extends Command
         $incluirFechadas = (bool) $this->option('include-closed');
 
         $orfas = $this->detectarOrfas($apenasModulo, $incluirFechadas);
+
+        // Sem SPEC.md lido não há com o que comparar: toda US do DB viraria "órfã" ou,
+        // com --module de nome errado, sairia "nenhuma órfã" tendo medido nada. As duas
+        // leituras são falsas, então zero SPEC lido é falha visível, nunca exit 0.
+        if ($this->specsLidos === 0) {
+            $onde = $apenasModulo !== null
+                ? "memory/requisitos/{$apenasModulo}/SPEC.md"
+                : 'memory/requisitos/*/SPEC.md';
+            $this->error("Nenhum SPEC.md lido em {$onde}: nada a comparar, a contagem de órfãs não vale.");
+            Log::channel('single')->error('mcp:tasks:orphans — nenhum SPEC.md lido', [
+                'module' => $apenasModulo,
+            ]);
+
+            return self::FAILURE;
+        }
 
         if ($this->option('json')) {
             $this->line(json_encode([
@@ -125,6 +143,7 @@ class McpTasksOrphansCommand extends Command
     {
         $base = base_path('memory/requisitos');
         $ids = [];
+        $this->specsLidos = 0;
         if (! is_dir($base)) {
             return $ids;
         }
@@ -141,6 +160,7 @@ class McpTasksOrphansCommand extends Command
                 continue;
             }
             $content = (string) @file_get_contents($spec);
+            $this->specsLidos++;
             // #{2,4} cobre ### E #### (ex: Cms/SPEC.md usa ####) — idem ao
             // US_HEADING_REGEX do parser. Sem isso, US declaradas em heading ####
             // viram falso-positivo de "órfã" (70 falsos no 1º run, 2026-06-21).

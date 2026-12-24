@@ -56,6 +56,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Essentials · MySQL)
     runs-on: ubuntu-latest
 
@@ -143,6 +145,9 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/PayrollEscritaFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollSalarioFolhaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
@@ -151,6 +156,7 @@ jobs:
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
             tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php \
+            tests/Feature/Essentials/DocumentShareDonoTest.php \
             tests/Feature/Essentials/DocumentsIndexContratoTest.php \
             tests/Feature/Essentials/KnowledgeIndexContratoTest.php \
             tests/Feature/Essentials/MessagesIndexContratoTest.php \

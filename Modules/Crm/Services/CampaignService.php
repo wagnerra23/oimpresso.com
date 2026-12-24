@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Crm\Services;
 
 use App\Business;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Transaction;
 use App\Util\OtelHelper;
 use App\Utils\NotificationUtil;
@@ -140,6 +141,10 @@ class CampaignService
                 $notifiableUsers = CrmContact::where('business_id', $businessId)
                     ->whereIn('id', (array) $contactIds)
                     ->get();
+
+                if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiableUsers->pluck($campaign->campaign_type === 'sms' ? 'mobile' : 'email'), 'crm.campanha', $businessId)) {
+                    return ['success' => false, 'msg' => 'O envio a clientes está pausado. A campanha não foi enviada.'];
+                }
 
                 if ($notifiableUsers->isNotEmpty() && $campaign->campaign_type === 'sms') {
                     $notificationData = [

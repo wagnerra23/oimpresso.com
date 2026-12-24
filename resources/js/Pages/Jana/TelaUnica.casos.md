@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
 > ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
@@ -882,7 +884,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-te
 
 **Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
 (nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
-Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas e notas (Financeiro ou NF-e). Cada assunto
+Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa), Contas e notas (Financeiro ou NF-e) e Chamados (só o
+superadmin, UC-VOZ-39 em `VozDoCliente/Caixa.casos.md`). Cada assunto
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
@@ -1051,8 +1054,7 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. "Aprovações" (a mesa da equipe, `/forja/aprovacoes`) vem logo depois, só para quem tem
-`jana.mcp.usage.all`: o dono de uma empresa cliente não a vê ([W] 2026-12-22). Decisão [W] 2026-12-17 sobre a
+o superadmin. A mesa da equipe não é aba da Jana: é a aba "Aprovar" de Chamados (ADR 0507). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba

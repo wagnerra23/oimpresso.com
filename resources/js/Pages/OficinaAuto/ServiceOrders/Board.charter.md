@@ -1,13 +1,13 @@
 ---
 id: resources-js-pages-oficina-auto-service-orders-board-charter
-page: /oficina-auto/ordens-servico
+page: /oficina-auto/ordens-servico/board
 component: resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx
 related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-board.md
 visual_source: oficina-page.jsx
 related_us: [US-OFICINA-004, US-OFICINA-006, US-OFICINA-047, US-OFICINA-048]
 owner: wagner
 status: live
-last_validated: "2026-11-05"
+last_validated: "2026-12-22"
 parent_module: OficinaAuto
 states: [default, empty, dark]  # gate L2 — loading podado (render == default, md5 #3288) + error removido (toast não determinístico, md5 #3290) · sync com tests/Browser/visreg-states.json
 related_adrs:
@@ -16,16 +16,18 @@ related_adrs:
   - 0129-state-machine-canonica-fsm-rbac
   - 0093-multi-tenant-isolation-tier-0
 tier: A
-charter_version: 7
+charter_version: 9
 ---
 
-# Charter — Oficina Auto · workspace de OS (tela unificada)
+# Charter — Oficina Auto · Pátio
 
-> **Tela ÚNICA** servida em `/oficina-auto/ordens-servico` **e** `/oficina-auto/ordens-servico/board`
-> (mesmo componente). Toggle **Quadro · Lista · Grade · Fila** — as 4 views in-page sobre o MESMO
-> payload `columns`, com KPIs + abas de box + toolbar **compartilhados** (1 componente de cada).
-> Unificação [W] 2026-06-11: no demo são ABAS, não páginas — manter Index/Board separados duplicava
-> os componentes. A página `OficinaAuto/ServiceOrders/Index` foi **aposentada** (deletada).
+> **v8 · 2026-12-22.** Forma nova aprovada pelo [W] no protótipo (`oficina-page.jsx` §Patio +
+> `oficina-fila.jsx`). Saíram os 6 cartões de números, as abas de box, a visão Grade, o menu Visão
+> (densidade) e a foto no cartão. Entraram a faixa "Agora", "Colunas por" e a conferência da etapa
+> no cartão.
+>
+> **v9 · 2026-12-22.** A visão Lista saiu: a aba **Ordens de serviço** ganhou tela própria
+> (`Index.tsx`). Esta tela é servida só em `/oficina-auto/ordens-servico/board` (aba **Pátio**).
 
 ## Mission
 Dar ao operador da oficina (Martinho · mecânica pesada de caminhão) uma visão de
@@ -41,42 +43,24 @@ corrigido pela [ADR 0194]. Este quadro roda no processo FSM **`oficina_mecanica_
 (nome correto), distinto do board de caçamba (ProducaoOficina/Index).
 
 ## Goals
-- Colunas **data-driven** pelas etapas reais do FSM (Recepção → Diagnóstico →
-  Aguardando aprovação → Aguardando peças → Em execução → Pronto p/ retirar).
-- **Duas portas** pra mesma máquina FSM (Onda 1.5 · paridade Cowork): (a) **drag**
-  entre colunas e (b) **botão de ação** no card (Triagem→/Enviar orçamento→/Peças
-  chegaram→/Concluir→/Entregar→). Ambas → confirmação → **ExecuteStageActionService**
-  (audit em `sale_stage_history`). Nunca UPDATE direto em `current_stage_id`.
-- Card legível na frente do cliente: **foto real** (sem placeholder de texto),
-  contador **DVI x/y** (checklist), placa Mercosul, valor, mecânico, prazo, **km de
-  entrada**, **barra de progresso** (% DVI decidido) e linha **"últ."** (última
-  transição FSM auditada — dado real, sem mock).
-- **KPIs com sublinha** (Recepção · Em diagnóstico · Aguardando peças · Em execução ·
-  Urgentes · **Valor em curso** = faturamento previsto), 5 clicáveis como filtro.
-- **Abas de box/elevador** (filtro client-side com contador) + menu Visão (Foco
-  Etapa/Box/Mecânico · Densidade) — re-pivot client-side sem round-trip.
-- **Barra de views canon** (`.ofc-view-toolbar` · Onda 2 · [W] 2026-06-11): o toggle
-  de views + o botão **Visão** moram na **barra da busca** (`[busca + contador] |
-  [toggle] | [Visão]`), não no header — que fica só com `Imprimir fila` + `Nova OS`.
-- **Toggle de 4 views — TODAS in-page** (tela unificada · [W] 2026-06-11): **Quadro** ·
-  **Lista** · **Grade** · **Fila**. Trocam só o miolo sobre o mesmo payload `columns`;
-  KPIs/abas/toolbar continuam acima (compartilhados). View persistida em `localStorage`
-  `oficinaBoard.view` + refletida em `?view=` (shareable). **Lista** = tabela rica (OS ·
-  PLACA Mercosul · VEÍCULO+km · CLIENTE · ETAPA dot+nome · BOX · MECÂNICO · PRAZO ·
-  VALOR). **Fila** = master-detail (lista persistente + detalhe inline read-only com
-  pipeline+meta+timeline ao vivo + rail Apps Vinculados); a edição completa abre o
-  drawer rico via "Abrir OS completa". **Onda 2 (v5 · 2026-06-11): o detalhe da Fila
-  virou RICO INLINE** — o centro renderiza o `ServiceOrderRichBody` (DVI semáforo /
-  Fotos & Laudo / Peças & mão-de-obra / Checklist de etapa / Pipeline FSM / Linha do
-  tempo), editável inline. É o **MESMO corpo do drawer** (RichSheet = wrapper Sheet +
-  body; Fila = body inline) — 1 corpo, 2 chrome, **zero duplicação**. O drawer
-  `ServiceOrderSheet` simples foi aposentado; `ServiceOrderRichBody`/`RichSheet` é o
-  único drawer de OS.
-- **Grade** (Onda 2 · canon `.ofc-grade`): varredura client-side **veículo × etapa**
-  — cada linha é uma OS (placa Mercosul + modelo + cliente), cada coluna é uma etapa
-  FSM do payload `columns`, e a **marca** cai na célula da **etapa atual** (tom da
-  coluna + glifo semântico). Respeita busca + KPI-filtro + aba de box; legenda
-  data-driven. Independe do foco (Box/Mecânico é pivot só do Quadro).
+- Colunas **data-driven** pelas etapas reais do FSM (Recepção → Diagnóstico → Aguardando aprovação →
+  Aguardando peças → Em execução → Pronto p/ retirar). Só o ponto leva a cor da etapa.
+- **Faixa "Agora"**: atrasadas · esperando o cliente · prontas a receber. Cada item conta e filtra
+  pelo mesmo teste; zero fica desligado.
+- **Duas portas** para a mesma máquina FSM: o **arraste** e o **botão** do cartão. Sem pendência,
+  confirmação e `ExecuteStageActionService` (auditoria em `sale_stage_history`). Com pendência, os
+  dois abrem a OS e dizem o que falta.
+- **Conferência no cartão**: um traço por item que o `StageGateEvaluator` confere na próxima ação.
+  O botão só fica roxo com tudo certo. É a mesma regra que barra no servidor, não uma cópia.
+- **Cartão** em ordem de leitura: placa, veículo, serviço, cliente, o que segura a OS, prazo, box e
+  próxima ação. O aviso vem de dado real: resposta do cliente (`approval_state`), pagamento
+  (Financeiro, com a permissão de contas a receber) e item crítico da vistoria.
+- **Colunas por** Etapa, Box ou Mecânico. Box e Mecânico só reagrupam: sem arraste, com a etapa
+  escrita no cartão, e nenhuma OS some (sem dono vai para "Sem box"/"Sem mecânico").
+- **Quadro · Fila** sobre o mesmo payload `columns`, com `?view=` e preferência salva. A Fila
+  vai da mais urgente à menos, com a OS escolhida ao lado: é o **mesmo corpo da gaveta**
+  (`ServiceOrderRichBody`).
+- **Busca no servidor** por placa, cliente, serviço (observação da OS) ou número.
 - **Entrega com evidência** (US-OFICINA-047/048 · conferido 2026-11-05): a ação `entregar`
   (Pronto p/ retirar → Entregue), pelo botão do card ou pelo drawer, passa pelo gate do servidor
   (`StageGateEvaluator`): foto do serviço feito, sempre; assinatura do cliente quando a empresa
@@ -85,11 +69,14 @@ corrigido pela [ADR 0194]. Este quadro roda no processo FSM **`oficina_mecanica_
 - **Estado da OS — dois donos (fato, conferido 2026-11-05):** as transições deste quadro mudam
   só a etapa FSM; não gravam a coluna `status`, que é o que dispara a venda derivada e a baixa
   de estoque. Decisão D1 do [W], aberta — ver `RUNBOOK-fsm-pipeline.md`.
-- Densidade compacta @1280 (monitor do operador) via **@container** (não @media).
-- Reusar o canon: KanbanDndProvider, DragConfirmDialog, ServiceOrderRichSheet,
-  MercosulPlate (estender, não recriar — §10.4).
+- Reusar o canon: PageHeader, ModuleTabs, KanbanDndProvider, DragConfirmDialog e
+  ServiceOrderRichSheet (estender, não recriar — §10.4).
 
 ## Non-Goals
+
+> Nota 2026-12-22: lista não alterada (só o [W] preenche). Dois pontos dela mudaram de base com a v8:
+> a Grade e a Lista saíram da tela (a lista tem página própria, `Index.tsx`), e "Pago" passou a ter fonte real (Financeiro). "Encomendado: peça chega X"
+> segue sem fonte e por isso "com a peça no balcão", do protótipo, ficou de fora.
 
 > Nota 2026-11-05: lista não alterada — Non-Goals e Anti-hooks só o [W] preenche. Conferida contra
 > o código no lote 5.5 da auditoria; nenhuma divergência medida nesta seção.
@@ -112,9 +99,8 @@ corrigido pela [ADR 0194]. Este quadro roda no processo FSM **`oficina_mecanica_
 
 ## UX targets
 - Mover card → etapa avançada + toast em < 1.5s (1 request FSM + reload parcial).
-- Card sem foto **esconde** o thumb (ícone câmera discreto sinaliza ação; sem texto "inacabado").
-- Distinção visual clara entre "Aguardando aprovação" (âmbar · OK do cliente) e
-  "Aguardando peças" (violeta · peça física).
+- A 1280 px as 6 etapas cabem sem rolar a página; cada coluna rola por dentro.
+- O destaque roxo do cartão significa uma coisa só: dá para avançar agora.
 - Acessível: cards com `role=button` + teclado (Enter abre; dnd-kit Space/setas movem).
 
 ## Automation hooks

@@ -166,10 +166,7 @@ export default function CasosDeUso({ casos, artefatos, processos, estados, fonte
   );
 
   return (
-    <AppShellV2
-      title="Casos de uso"
-      breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Casos de uso' }]}
-    >
+    <>
       <div className="doc-page">
         <div data-contract="doc-cabecalho">
           <PageHeader
@@ -226,6 +223,11 @@ export default function CasosDeUso({ casos, artefatos, processos, estados, fonte
           </main>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+CasosDeUso.layout = (page: ReactNode) => (
+  <AppShellV2 title="Casos de uso" breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Casos de uso' }]}>{page}</AppShellV2>
+);

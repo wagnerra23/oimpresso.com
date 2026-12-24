@@ -28,6 +28,7 @@ Exibe uma página institucional/estática do CMS (ex.: termos de uso, política,
 ## Goals — Features (faz)
 - Renderiza título, `feature_image_url` (lazy), e conteúdo HTML sanitizado dentro de um `<article>` tipografado (`prose`).
 - Define `<Head title>` + `<meta name="description">` a partir de `meta_description` (SEO).
+- Só abre página do tipo `page` e publicada (`is_enabled`); rascunho, post e depoimento dão 404 (UC-SPAGE-04).
 - Empty/erro: estado "Página não encontrada" com link de volta pra `/` quando `page` vem nula.
 
 ---
@@ -54,6 +55,7 @@ Exibe uma página institucional/estática do CMS (ex.: termos de uso, política,
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não muta nada em `GET`.
 - ❌ Não faz polling nem revalida conteúdo após load.
+- ❌ Não carrega Analytics, Pixel nem JavaScript livre sem o aceite de cookies do visitante (decisão [W] 2026-12-22). Sem rastreio configurado, nem o aviso aparece.
 - ❌ Não renderiza HTML não-sanitizado (a sanitização é obrigatória no backend — anti-XSS).
 
 ---

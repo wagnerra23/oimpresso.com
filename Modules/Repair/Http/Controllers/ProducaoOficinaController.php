@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Http\Controllers;
 
+use App\Utils\ModuleUtil;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,9 @@ class ProducaoOficinaController extends Controller
     public function index()
     {
         $business_id = (int) request()->session()->get('user.business_id');
+        // Ver a bancada = ver OS: mesmas permissões do menu do Repair (repair.view entra,
+        // como já entrava pelo menu) + as de folha de OS do JobSheetController@index.
+        $this->autorizar($business_id, ['repair.view', 'job_sheet.view_assigned', 'job_sheet.view_all', 'job_sheet.create']);
 
         $statuses = RepairStatus::where('business_id', $business_id)
             ->orderBy('sort_order', 'asc')
@@ -121,16 +125,18 @@ class ProducaoOficinaController extends Controller
     public function move(Request $request, int $id): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
+        // Mover o card troca o status da OS: é editar a OS (job_sheet.edit), como no
+        // JobSheetController@updateStatus. Antes bastava estar logado.
+        $this->autorizar($businessId, ['job_sheet.edit']);
         $targetColumn = (string) $request->input('column', '');
 
         if (! in_array($targetColumn, array_column(self::COLUMN_TEMPLATES, 'id'), true)) {
             return back()->with('error', "Coluna inválida: {$targetColumn}");
         }
 
-        $jobSheet = JobSheet::where('business_id', $businessId)->find($id);
-        if (! $jobSheet) {
-            return back()->with('error', 'OS não encontrada ou pertence a outro tenant.');
-        }
+        // OS de outra empresa (ou inexistente) é 404, como no resto do módulo — antes voltava
+        // 302 com mensagem, indistinguível de um move aceito para quem lê só o status.
+        $jobSheet = JobSheet::where('business_id', $businessId)->findOrFail($id);
 
         $statuses = RepairStatus::where('business_id', $businessId)
             ->orderBy('sort_order', 'asc')
@@ -153,7 +159,34 @@ class ProducaoOficinaController extends Controller
         $jobSheet->status_id = $targetStatusId;
         $jobSheet->save();
 
+        // Mesmo registro de mudança de status que o JobSheetController grava
+        // (updateJobSheetStatus): sem ele, a troca pela bancada não aparecia no histórico.
+        $novoStatus = $statuses->firstWhere('id', $targetStatusId);
+        activity()
+            ->performedOn($jobSheet)
+            ->withProperties(['update_note' => null, 'updated_status' => $novoStatus?->name, 'origem' => 'bancada'])
+            ->log('status_changed');
+
         return back()->with('success', 'OS movida.');
+    }
+
+    /**
+     * Mesmo padrão do JobSheetController: superadmin passa; os demais precisam do
+     * repair_module na assinatura E de pelo menos uma das permissões.
+     *
+     * @param  array<int, string>  $permissoes
+     */
+    private function autorizar(int $businessId, array $permissoes): void
+    {
+        $user = auth()->user();
+        if ($user?->can('superadmin')) {
+            return;
+        }
+
+        $temPermissao = $user !== null && collect($permissoes)->contains(fn ($p) => $user->can($p));
+        if (! $temPermissao || ! app(ModuleUtil::class)->hasThePermissionInSubscription($businessId, 'repair_module')) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 
     /**

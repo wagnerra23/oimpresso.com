@@ -115,4 +115,5 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 - **Cadência:** rodar ao fim de toda mexida na tela. ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-22 · [CC] a OS aberta pela Agenda nasce preenchida e atende a entrada: casos UC-OAG-04 e UC-OAG-05, em `../Agenda.casos.md`.
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.

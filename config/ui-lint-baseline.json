@@ -546,9 +546,6 @@
     "resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx": {
       "R1": 33
     },
-    "resources/js/Pages/OficinaAuto/ServiceOrders/Index.tsx": {
-      "R1": 95
-    },
     "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx": {
       "R1": 5
     },
@@ -563,9 +560,6 @@
     },
     "resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderSheet.tsx": {
       "R1": 40
-    },
-    "resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStagePipeline.tsx": {
-      "R1": 52
     },
     "resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStatusBadge.tsx": {
       "R1": 33

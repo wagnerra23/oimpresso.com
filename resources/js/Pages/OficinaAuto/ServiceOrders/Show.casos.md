@@ -240,23 +240,23 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — `UC-OSPECA-04 · o catálogo nasce desligado`.
 - **Regressão que defende:** feature nova ligada sem decisão [W] no piloto ao vivo.
 - **Status: ⬜** — não verificado: CT 100 fora do ar, aguarda a lane `sells-pest` do CI.
-## UC-OSH-24 · Excluir item pede confirmação e o status aparece com rótulo
+## UC-OSH-24 · Excluir item pede confirmação e a situação aparece por extenso
 - **Persona:** atendente na tela da OS.
-- **Aceite:** Dado um item na OS · Quando clica em excluir · Então abre o diálogo "Excluir item da OS?" com o nome do item e nada é apagado até confirmar. O status da OS aparece com o mesmo badge da lista (rótulo legível, não a chave interna).
+- **Aceite:** Dado um item na OS (gaveta ou tela cheia) · Quando clica em excluir · Então abre o diálogo "Excluir item da OS?" com o nome do item e nada é apagado até confirmar; depois a tela relê a OS e o total vem do servidor. A situação aparece como etapa por extenso, nunca a chave interna.
 - **Regressão que defende:** `window.confirm()` nativo e o status como texto cru (`em_servico`).
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
-## UC-OSH-25 · O cabeçalho da OS mostra placa e as ações Voltar, Imprimir e Editar
+## UC-OSH-25 · O topo da OS mostra placa, veículo e cliente, com Conversar, Imprimir e Editar
 - **Persona:** atendente na tela da OS.
-- **Aceite:** Dado uma OS com veículo · Então o cabeçalho mostra a placa e o tipo, e os botões Voltar (lista), Imprimir OS e Editar.
+- **Aceite:** Dado uma OS com veículo · Então o topo mostra a placa, o veículo e o cliente, os botões Conversar (com telefone), Imprimir e Editar, e a volta para Ordens de serviço. A tela cheia usa o que a página já trouxe, sem segunda leitura.
 - **Regressão que defende:** a tela passava `subtitle`/`actions` ao `shared/PageHeader`, que só lê `description`/`action` — placa, Imprimir e Editar não apareciam. Resolvido com o `@/Components/PageHeader` canônico (ADR 0189).
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
-## UC-OSH-26 · Avançar etapa na própria tela da OS
+## UC-OSH-26 · Avançar etapa na própria tela da OS, sabendo o que falta
 - **Persona:** mecânico/atendente que abriu a OS pelo link (achado do teste de usabilidade por tarefa, 2026-12-06).
-- **Aceite:** Dado a tela da OS · Então há a seção "Avançar etapa" com o mesmo painel de ações do drawer do quadro (transição pelo `ExecuteStageActionService`, RBAC por etapa, confirmação nas críticas); depois de transitar, a página recarrega.
+- **Aceite:** Dado a OS (gaveta ou tela cheia) · Então a tela diz em que etapa ela está, o que falta para a próxima e traz o botão com o nome da ação (`ServiceOrderStageGate`), desligado enquanto falta algo; as demais ações da etapa ficam ao lado (`ServiceOrderFsmActionPanel`), sem repetir a principal. Transição pelo `ExecuteStageActionService`, com confirmação nas críticas; depois de avançar, a tela relê a OS.
 - **Regressão que defende:** avançar a OS exigia voltar ao Quadro e abrir o card.
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
@@ -280,6 +280,27 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado um usuário autenticado cuja sessão ainda não tem empresa (primeiro acesso depois do login ou do "lembrar de mim") · Quando abre pela URL a OS, a edição ou o veículo de outra empresa · Então recebe 404. A empresa dona abre normalmente.
 - **Regressão que defende:** o `{order}` da rota é resolvido antes do `SetSessionData`; sem empresa na sessão o filtro sumia e a OS alheia abria com cliente e valores.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · e2e `tarefas2-servicos.spec.ts` (QA T27)
+- **Status: 🧪**
+
+## UC-OSH-30 · A gaveta e a tela cheia mostram o mesmo detalhe, em quatro abas
+- **Persona:** atendente que abre a OS pelo Pátio, pela Fila, pela lista ou pelo link.
+- **Aceite:** Dado uma OS · Quando abre em qualquer um desses lugares · Então vê os mesmos dados, nas abas Serviço, Vistoria e fotos, Aprovação e cobrança e Histórico; a gaveta leva à tela cheia. Sem vistoria lançada, "Pedir aprovação" fica desligado.
+- **Regressão que defende:** as duas telas montavam dados separados, e uma mostrava o que a outra não tinha.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/DetalheDaOsTest.php` · `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-31 · Os passos dizem onde a OS está, e o prazo vencido aparece
+- **Persona:** mecânico/atendente.
+- **Aceite:** Dado uma OS em uma etapa · Então os passos mostram o que passou, onde está e o que falta; OS fora do fluxo aparece na primeira etapa, como no Pátio; cancelada não marca passo feito. Dado prazo vencido · Então a OS aberta aparece atrasada, e a entregue não. Etapa de outra empresa nunca aparece `[T0]`.
+- **Regressão que defende:** o detalhe dizia sempre "no prazo", porque lia um campo que nunca fica verdadeiro.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/DetalheDaOsTest.php`
+- **Status: 🧪**
+
+## UC-OSH-32 · Quem só consulta a OS vê a conferência, sem o botão de avançar
+- **Persona:** usuário com permissão só de ver a OS.
+- **Aceite:** Dado um usuário sem a permissão de atualizar a OS · Quando abre o detalhe · Então vê o que falta e lê que não avança esta etapa, sem botão; pedir direto ao servidor volta 403.
+- **Regressão que defende:** botão que só falha depois do clique.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/DetalheDaOsTest.php` · e2e `tarefas2-servicos.spec.ts` (QA T27)
 - **Status: 🧪**
 
 ---
@@ -316,6 +337,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 | UC-OSH-27 | must `[V0]` | CU-OFI-16 · US-OFICINA-001 |
 | UC-OSH-28 | must `[V0]` | CU-OFI-07 · CU-OFI-16 · US-OFICINA-003 |
 | UC-OSH-29 | must `[T0]` | CU-OFI-15 · US-OFICINA-001 |
+| UC-OSH-30 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OSH-31 | must `[T0]` | CU-OFI-07 · CU-OFI-15 · US-OFICINA-003 |
+| UC-OSH-32 | should | CU-OFI-07 · US-OFICINA-003 · ADR 0143 |
 | UC-OSPECA-01 | must | US-AUTO-008 |
 | UC-OSPECA-02 | should | US-AUTO-008 |
 | UC-OSPECA-03 | must `[T0]` | US-AUTO-008 |
@@ -334,7 +358,6 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 
 - **[BACKLOG] Painel fiscal da OS (`CU-OFI-17` · US-OFICINA-042/018)** — o card mostra o split entre peça e serviço, mas **não emite** documento fiscal, e **nenhum teste do repo o cobre** (varrido em 2026-07-27: 0 arquivos). Decisão de produto pendente: contratar ou virar Non-Goal explícito.
 
-- **[BACKLOG] Botão FSM respeita RBAC** — botão de ação desabilitado quando a role não autoriza (`sale_stage_action_roles`). Coberto por `ServiceOrderStageGateTest` mas ainda não contratado como UC de tela.
 - **[BACKLOG] Adicionar/excluir item via Sheet (optimistic)** — coberto por `ServiceOrderItemHttpIntegrationTest`.
 - **[BACKLOG] Imprimir A4** — coberto por `ServiceOrderPrintTest`.
 
@@ -343,6 +366,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-22 · [W+CC] Forma nova aprovada pelo [W] no protótipo: gaveta e tela cheia com o mesmo corpo. UC-OSH-24, 25 e 26 reescritos para ela; UC-OSH-30, 31 e 32 novos. Pest escrito, ainda sem run.
 - 2026-12-21 · [W+CC] UC-OSH-28: OS sem cliente não conclui (antes só avisava). Decisão do [W].
 - 2026-12-21 · [CC] UC-OSH-27..29 — a OS mostra a cobrança, a etapa que cobra confirma com valor e cliente, e o isolamento vale na 1ª requisição depois do login. Pest escrito, ainda sem run.
 - 2026-10-21 · [CC] UC-OSH-17..22 — assinatura do cliente na entrega (US-OFICINA-048 · UC-FLX-22), por empresa e desligada por padrão. Fecha o que o UC-OSH-12..16 deixou parcial.

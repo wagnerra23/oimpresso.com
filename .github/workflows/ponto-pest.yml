@@ -375,6 +375,7 @@ jobs:
             Modules/Ponto/Tests/Feature/AfdLeiaute671ContratoTest.php \
             Modules/Ponto/Tests/Feature/AfdTrailerRegistrosRepContratoTest.php \
             Modules/Ponto/Tests/Feature/AnulacaoMotivoTest.php \
+            Modules/Ponto/Tests/Feature/AnuladasImpactoCommandTest.php \
             Modules/Ponto/Tests/Feature/ApiAppEspelhoMeContratoTest.php \
             Modules/Ponto/Tests/Feature/AppLinksContratoTest.php \
             Modules/Ponto/Tests/Feature/AppOAuthClienteContratoTest.php \

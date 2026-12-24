@@ -1,5 +1,5 @@
 // nota-detalhe.ts — o detalhe da nota que a gaveta busca ao abrir (UC-FNFE-88), repartido entre as
-// seções Itens/Eventos/Auditoria (`NotaDrawerDetalhe`) e a sugestão da Jana (`JanaSugere`, UC-FNFE-95).
+// seções Itens/Cobrança/Eventos/Auditoria (`NotaDrawerDetalhe`) e a sugestão da Jana (`JanaSugere`, UC-FNFE-95).
 // Os dados vêm de GET /fiscal/nfe/{id}/detalhe quando a gaveta abre, não com a lista: são três
 // consultas e a leitura do XML por nota.
 
@@ -14,6 +14,18 @@ export interface NotaDetalhe {
   auditoria: Array<{ quando: string; autor: string; acao: string }>;
   /** Cliente da venda, só em nota que a SEFAZ não aceitou. Telefone e e-mail só com o canal liberado (LGPD). */
   cliente?: { id: number; nome: string; telefone: string | null; email: string | null } | null;
+  /**
+   * Cobrança da venda da nota no Financeiro (UC-FNFE-97), pelo contrato `CobrancaDasVendas`. `null` = nota
+   * sem venda. "restrita" = quem não vê contas a receber: sem número nem valor.
+   */
+  cobranca?: {
+    situacao: 'sem_venda' | 'sem_titulo' | 'restrita' | 'sem_valor' | 'aberta' | 'paga';
+    titulo?: string;
+    valor?: number;
+    aberto?: number;
+    vencimento?: string;
+    href?: string;
+  } | null;
 }
 
 export type DetalheEstado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'pronto'; dados: NotaDetalhe };

@@ -141,7 +141,7 @@ const MIGRATION_INFO = {
 
   // ─────── INTEGRAÇÕES ───────
   connector: { phase: 1, status: "later", blade: "Modules/Connector/Resources/views/", routes: ["/connector"], priority: "Integração", desc: "Connector UltimatePOS: integrações via API, webhooks, importers.", actions: ["Tokens API", "Webhooks", "Importers"] },
-  woocommerce: { phase: 1, status: "later", blade: "Modules/Woocommerce/Resources/views/", routes: ["/woocommerce"], priority: "Integração", desc: "Sincronização WooCommerce: produtos, estoque, pedidos.", actions: ["Sync produtos", "Pedidos", "Logs"] },
+  woocommerce: { phase: 1, status: "done", blade: "—", routes: ["/woocommerce"], priority: "Integração", desc: "Já migrado para React: painel de sincronização, configurações da API e log (Modules/Woocommerce).", actions: ["Sincronizar", "Configuração", "Log"] },
   teammcp: { phase: 1, status: "later", blade: "Modules/TeamMcp/Resources/views/", routes: ["/team-mcp"], priority: "Experimental", desc: "Team MCP: expor o ERP via Model Context Protocol para agentes (Claude Desktop, Cursor). Ver ADR 0035.", actions: ["Tokens MCP", "Recursos", "Logs"] },
   srs: { phase: 1, status: "later", blade: "Modules/SRS/Resources/views/", routes: ["/srs"], priority: "Interno", desc: "SRS — Software Requirement Specifications. Documentação interna de requisitos.", actions: ["Specs", "Versões"] },
 
@@ -724,6 +724,9 @@ function App() {
     "repDensidade": "confortável",
     "repEstado": "dados",
     "repPapel": "administrador",
+    "kbEstado": "dados",
+    "kbPapel": "editor",
+    "kbSalvar": "ok",
     "patEstado": "dados",
     "patToque": "mouse",
     "toque": "mouse",
@@ -737,6 +740,8 @@ function App() {
     "cvToque": "mouse",
     "cvPcp": true,
     "cvSalvar": true,
+    "equipeEstado": "dados",
+    "equipePapel": "equipe",
     "vozEstado": "dados",
     "vozPapel": "produto",
     "vozDensidade": "confortável",
@@ -829,10 +834,13 @@ function App() {
 
   // Contador do item "Jana" no menu = decisões esperando na tela única (jana-unica-page.jsx avisa).
   const [, setDecisoes] = useStateA(0);
+  const [, redesenhaMenu] = useStateA(0);
   useEffectA(() => {
     const ouvir = (e) => {if (window.MOCK?.SIDEBAR_COUNTS) window.MOCK.SIDEBAR_COUNTS.chat = e.detail;setDecisoes(e.detail);};
+    const chamados = () => redesenhaMenu((n) => n + 1); // redesenha o menu: número de chamados novos e de respostas
     window.addEventListener("oi:jana-decisoes", ouvir);
-    return () => window.removeEventListener("oi:jana-decisoes", ouvir);
+    window.addEventListener("oi:chamados", chamados);
+    return () => {window.removeEventListener("oi:jana-decisoes", ouvir);window.removeEventListener("oi:chamados", chamados);};
   }, []);
 
   // Abas de área da Jana — Metas como seção do Painel (canon) ou aba própria (tweak).
@@ -846,7 +854,6 @@ function App() {
     "crm-segmentos":           "Segmentos de clientes",
     "crm-nps":                 "NPS e captura de lead",
     "venda-margem":            "Margem da venda",
-    "cmp-reposicao":           "Reposição e curva ABC",
     "vest-remarcacao":         "Remarcação por coleção",
     "cfg-primeiros-passos":    "Primeiros passos",
     "venda-aprovacao-publica": "Aprovação do orçamento (página pública)",
@@ -880,6 +887,8 @@ function App() {
   if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
   // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
   if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
+  // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
+  if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
@@ -947,7 +956,7 @@ function App() {
   if (route === "cmp-grade") content = <window.ComprasGradeMatrixPage />;else
   if (typeof route === "string" && route.indexOf("cmp-") === 0) content = <window.ComprasExtrasPage view={route} />;else
   if (typeof route === "string" && ["fin-receber", "fin-pagar", "fin-despesas", "fin-categorias", "fin-bancos", "fin-extrato"].indexOf(route) >= 0) content = <window.FinanceiroLegadoPage view={route} />;else
-  if (route === "woocommerce") content = <window.WooCommercePage />;else
+  if (route === "woocommerce") content = <window.WooCommercePage estado={tweaks.wooEstado || "dados"} papel={tweaks.wooPapel || "admin"} pacote={tweaks.wooPacote !== false} />;else
   if (route === "cfg-mesas" || route === "cfg-atendentes") content = <window.RestauranteExtrasPage view={route} />;else
   if (route === "cfg-reservas" || route === "cfg-cozinha" || route === "cfg-pedidos-rest") content = <window.RestauranteOperacaoPage view={route} />;else
   if (route === "estoque" || (typeof route === "string" && route.indexOf("est-") === 0)) content = <window.EstoquePage view={route} papel={tweaks.estPapel} dense={tweaks.estDensidade === "compacto"} lote={tweaks.estLote} />;else
@@ -969,7 +978,7 @@ function App() {
   }else
   if (route === "inbox") content = <window.InboxPage />;else
   if (route === "equipe") content = <window.EquipePage />;else
-  if (route === "kb") content = <window.KBPage />;else
+  if (route === "kb") content = <window.KBPage estado={tweaks.kbEstado} papel={tweaks.kbPapel} salvar={tweaks.kbSalvar} />;else
   if (route === "documentacao") content = <window.DocumentacaoPage />;else
   if (route === "fluxos") content = <window.FluxosPage />;else
   if (route === "entregas") content = <window.EntregasPage />;else
@@ -994,13 +1003,15 @@ function App() {
   if (route === "conn-docs") content = <window.ConnectorPage view="docs" />;else
   if (route === "conn-saude") content = <window.ConnectorPage view="saude" />;else
   if (route === "conn-modulo") content = <window.ConnectorPage view="modulo" />;else
-  if (route === "projects" || route === "teammcp") content = <window.ForjaPage />;
+  if (route === "projects" || route === "teammcp") content = <window.ForjaPage modo="equipe" estado={tweaks.equipeEstado} papel={tweaks.equipePapel} />;else
+  if (route === "manutencao") content = <window.ForjaPage modo="manutencao" estado={["carregando", "erro"].includes(tweaks.equipeEstado) ? tweaks.equipeEstado : "dados"} papel={tweaks.equipePapel} />;
   else if (route === "superadmin") content = <window.SuperadminPage view="visao" />;else
   if (route === "sa-negocios") content = <window.SuperadminPage view="negocios" />;else
   if (route === "sa-assinaturas") content = <window.SuperadminPage view="assinaturas" />;else
   if (route === "sa-pacotes") content = <window.SuperadminPage view="pacotes" />;else
   if (route === "sa-comunicador") content = <window.SuperadminPage view="comunicador" />;else
   if (route === "sa-config") content = <window.SuperadminPage view="config" />;else
+  if (route === "sa-conexoes-ia") content = <window.ConexoesIaPage />;else
   if (route === "sa-usuarios") content = <window.SuperadminUsuariosPage />;
   // Office Impresso (licenciamento desktop Delphi) — espelha topnav.php do módulo
   else if (route === "officeimpresso") content = <window.OfficeimpressoPage view="empresas" />;else
@@ -1066,6 +1077,8 @@ function App() {
       {!isMobile && sbMode === "hidden" &&
       <window.SidebarReopenHandle onOpen={() => escolherModo("expanded")} />
       }
+      {!isMobile && sbMode === "hidden" && <div className="sb-relatar solto"><window.BotaoRelatar compacto /></div>}
+      <window.RelatarChamado route={route} estado={tweaks.vozEstado} />
       {isMobile &&
       <button
         className="sb-mobile-toggle"
@@ -1259,12 +1272,20 @@ function App() {
             options={["sistema", "admin-center"]} onChange={(v) => setTweak("arqCasa", v)} />
         </>}
 
+        {(route === "projects" || route === "manutencao") && <>
+          <TweakSection label={route === "projects" ? "Equipe" : "Manutenção"} />
+          <TweakSelect label="Estado dos dados" value={tweaks.equipeEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("equipeEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.equipePapel}
+            options={["equipe", "leitura", "sem-acesso"]} onChange={(v) => setTweak("equipePapel", v)} />
+        </>}
+
         {route === "voz" && <>
-          <TweakSection label="Voz do Cliente" />
+          <TweakSection label="Chamados" />
           <TweakRadio label="Densidade da tela" value={tweaks.vozDensidade}
             options={["confortável", "compacto"]} onChange={(v) => setTweak("vozDensidade", v)} />
-          <TweakRadio label="Estado dos dados" value={tweaks.vozEstado}
-            options={["dados", "vazio", "carregando", "erro"]} onChange={(v) => setTweak("vozEstado", v)} />
+          <TweakSelect label="Estado dos dados" value={tweaks.vozEstado}
+            options={["dados", "muitos", "vazio", "carregando", "erro", "falha ao salvar"]} onChange={(v) => setTweak("vozEstado", v)} />
           <TweakSelect label="Papel simulado" value={tweaks.vozPapel}
             options={["produto", "leitura", "sem-acesso"]} onChange={(v) => setTweak("vozPapel", v)} />
         </>}
@@ -1291,6 +1312,15 @@ function App() {
             options={["operador", "gerente", "sem-acesso"]} onChange={(v) => setTweak("vstPapel", v)} />
           <TweakToggle label="Prévia da etiqueta (D-2)" value={tweaks.vstPrevia} onChange={(v) => setTweak("vstPrevia", v)} />
           <TweakToggle label="Hard-block de permissão (D-1)" value={tweaks.vstHardBlock} onChange={(v) => setTweak("vstHardBlock", v)} />
+        </>}
+
+        {route === "woocommerce" && <>
+          <TweakSection label="WooCommerce" />
+          <TweakSelect label="Estado da integração" value={tweaks.wooEstado || "dados"}
+            options={["dados", "vazio", "carregando", "erro-conexao", "credencial", "webhook-falhou"]} onChange={(v) => setTweak("wooEstado", v)} />
+          <TweakSelect label="Papel simulado" value={tweaks.wooPapel || "admin"}
+            options={["admin", "operador", "sem-acesso"]} onChange={(v) => setTweak("wooPapel", v)} />
+          <TweakToggle label="Módulo no plano da empresa" value={tweaks.wooPacote !== false} onChange={(v) => setTweak("wooPacote", v)} />
         </>}
 
         {route === "catalogo-qr" && <>
@@ -1339,6 +1369,25 @@ function App() {
             value={tweaks.bkpPermissao}
             options={["total", "leitura"]}
             onChange={(v) => setTweak("bkpPermissao", v)} />
+        </>}
+
+        {route === "kb" && <>
+          <TweakSection label="Base de conhecimento" />
+          <TweakSelect
+            label="Estado dos dados"
+            value={tweaks.kbEstado}
+            options={["dados", "vazio", "carregando", "erro", "conflito", "longo"]}
+            onChange={(v) => setTweak("kbEstado", v)} />
+          <TweakRadio
+            label="Papel simulado"
+            value={tweaks.kbPapel}
+            options={["editor", "leitor"]}
+            onChange={(v) => setTweak("kbPapel", v)} />
+          <TweakRadio
+            label="Salvar"
+            value={tweaks.kbSalvar}
+            options={["ok", "falha"]}
+            onChange={(v) => setTweak("kbSalvar", v)} />
         </>}
 
         <TweakSection label="Sistema" />

@@ -6,6 +6,7 @@
 //
 // Read-only de propósito (Non-Goal do charter): nada aqui grava, e por isso não há FsmActionPanel.
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -31,7 +32,7 @@ interface Props {
 
 export default function Index({ html, sumario, fonte, blob, atualizadoEm, buscaDisponivel, nav, atual, escopo, podeVerCasosPorTela }: Props) {
   return (
-    <AppShellV2 title="Documentação" breadcrumbItems={[{ label: 'Documentação' }]}>
+    <>
       <div className="doc-page">
         <div data-contract="doc-cabecalho">
           <PageHeader
@@ -91,6 +92,11 @@ export default function Index({ html, sumario, fonte, blob, atualizadoEm, buscaD
           </DocSumario>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Index.layout = (page: ReactNode) => (
+  <AppShellV2 title="Documentação" breadcrumbItems={[{ label: 'Documentação' }]}>{page}</AppShellV2>
+);

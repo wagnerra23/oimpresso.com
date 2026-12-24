@@ -6,12 +6,15 @@
     <!--Hero---------------->
     <!------------------------------>
         <div class="hero__body col-lg-7 px-0">
+            {{-- Página despublicada: o cabeçalho fica sem título nem texto, só com o botão. --}}
+            @if($page)
             <h1 class="hero__title mb-4">
                 {{$page->title}}
             </h1>
             <div class="hero__paragraph mx-0 mb-4">
                 {!!$page->content!!}
             </div>
+            @endif
             <div class="hero__btns-container">
                 <a class="hero__btn btn btn-primary mb-2 mb-lg-0 mx-1 mx-lg-2" href="{{ $hero_btn['link'] }}">
                     {{$hero_btn['text']}}

@@ -108,7 +108,7 @@ function desenhar(eixo: 'pipeline' | 'execucao', tasks: TarefaLista[] = []) {
   return {
     container,
     colunas,
-    /** O `<b>` do `.fj-kcol-top` — no Pipeline é o ID da fase; no Execução, o rótulo PT. */
+    /** O `<b>` do `.fj-kcol-top` — no Pipeline é o nome simples da fase (o código não aparece, [W] 2026-12-22); no Execução, o rótulo PT. */
     ids: colunas.map((c) => c.querySelector('.fj-kcol-top b')?.textContent ?? ''),
   };
 }
@@ -124,7 +124,7 @@ describe('UC-TRAB-19 — o Quadro RENDERIZA uma coluna por fase declarada', () =
 
   it('Pipeline — uma coluna por fase, na MESMA ordem da declaração', () => {
     const { colunas, ids } = desenhar('pipeline');
-    const esperado = FASES_PIPELINE.map((f) => f.key);
+    const esperado = FASES_PIPELINE.map((f) => f.label);
 
     // A contagem primeiro: ela é a que nomeia o defeito ("cortaram fase"). A
     // igualdade de ordem logo abaixo cobre o resto (troca, renome, reordenação).
@@ -150,9 +150,10 @@ describe('UC-TRAB-19 — o Quadro RENDERIZA uma coluna por fase declarada', () =
       tarefa({ task_id: 'T-F4', display_id: 'FORJA-F4', forja_fase: 'F4' }),
     ]);
 
-    expect(ids).toContain('F4');
+    const publicar = FASES_PIPELINE.find((f) => f.key === 'F4')?.label ?? 'F4 sumiu da declaração';
+    expect(ids).toContain(publicar);
 
-    const f4 = colunas[ids.indexOf('F4')];
+    const f4 = colunas[ids.indexOf(publicar)];
     expect(f4?.querySelector('.fj-kcol-count')?.textContent).toBe('1');
     expect(f4?.querySelector('.fj-kcol-empty')).toBeNull();
 

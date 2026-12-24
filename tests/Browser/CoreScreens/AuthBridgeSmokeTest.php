@@ -77,7 +77,7 @@ $screens = [
     // Workspace unificado (#2544): âncora = H1 "Oficina Auto", que renderiza mesmo sem o
     // processo FSM oficina_mecanica_os seedado (VisregTenantSeeder não traz o processo —
     // o corpo cai no empty-state, mas o header monta sempre).
-    'Oficina/OS'           => ['/oficina-auto/ordens-servico', 'oficinaauto.orders.view',     'Oficina Auto'],
+    'Oficina/OS'           => ['/oficina-auto/ordens-servico/board', 'oficinaauto.orders.view',     'Oficina Auto'],
     // Regressão 2026-07-06 (re-grade cego): TODAS as props do DashboardController
     // são Inertia::defer — sem <Deferred> na Page o first render crashava
     // (kpis undefined → TypeError). Este smoke renderiza de verdade o first render

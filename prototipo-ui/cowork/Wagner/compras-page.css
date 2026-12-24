@@ -188,14 +188,20 @@
 .compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}
 /* Ações da linha: Button de ícone + Kebab do DS */
 .compras-root .cmp-acoes-linha{display:inline-flex;align-items:center;gap:2px}
-/* Campo de filtro com lista do DS: caixa e rótulo iguais aos do Select do DS (controlStyle/fieldShell) */
-.compras-root .cmp-sel{display:flex;flex-direction:column;gap:4px}
-.compras-root .cmp-sel>div{display:flex!important;width:100%}
-.compras-root .cmp-sel-rot{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mute)}
-.compras-root .cmp-sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;font:13px/1.4 var(--font-sans);color:var(--text);padding:7px 10px;border-radius:var(--radius-md,6px);border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;outline:none;transition:border-color .15s,box-shadow .15s}
-.compras-root .cmp-sel-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.compras-root .cmp-sel-btn svg{flex:none;color:var(--text-mute)}
-.compras-root .cmp-sel-btn:focus-visible,.compras-root .cmp-sel-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* CmpSelect (compras-select.jsx): caixa, rótulo, ajuda e erro iguais aos do Select do DS (controlStyle/fieldShell).
+   Sem o escopo .compras-root: a Nova compra, a matriz de grade e a Reposição também usam. */
+.cmp-sel{display:flex;flex-direction:column;gap:4px}
+.cmp-sel>div{display:flex!important;width:100%}
+.cmp-sel-rot{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mute)}
+.cmp-sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;font:13px/1.4 var(--font-sans);color:var(--text);padding:7px 10px;border-radius:var(--radius-md,6px);border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;outline:none;transition:border-color .15s,box-shadow .15s}
+.cmp-sel-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-sel-btn svg{flex:none;color:var(--text-mute)}
+.cmp-sel-btn:focus-visible,.cmp-sel-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cmp-sel-btn.erro{border-color:var(--color-destructive-fg)}
+.cmp-sel-btn.erro:focus-visible,.cmp-sel-btn.erro[aria-expanded="true"]{border-color:var(--color-destructive-fg);box-shadow:0 0 0 3px color-mix(in oklch,var(--color-destructive-fg) 18%,transparent)}
+.cmp-sel-nota{margin-top:4px;font:400 11.5px/1.4 var(--font-sans);color:var(--text-mute)}
+.cmp-sel-rot.erro{color:var(--color-destructive-fg)}
+.cmp-sel-nota.erro{font-weight:500;color:var(--color-destructive-fg)}
 /* Drawer da compra (Drawer do DS) */
 .compras-root .cmp-drw-badge{display:flex;align-items:center;gap:10px;min-width:0}
 .compras-root .cmp-drw-id{font-family:var(--cmp-mono);font-size:11.5px;color:var(--text-mute);white-space:nowrap}

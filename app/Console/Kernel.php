@@ -1051,6 +1051,49 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Auditoria Jana 2026-12-22 (L5) — dois medidores que existiam sem invocador.
+        // Os dois são só leitura (SELECT + leitura de arquivo + log) e ficam ADVISORY:
+        // exit 1 cai no onFailure e no log, não bloqueia nada. Promover é decisão [W].
+        //
+        // mcp:tasks:orphans — US-* no DB ausente de todo SPEC.md (risco de o sync
+        // sobrescrever a task, ADR 0144). Medido 2026-12-22 contra o DB de produção:
+        // 0 órfãs abertas em 639 US abertas (45 fechadas, ocultas por design).
+        // Sem SPEC.md legível ele sai 1 (não "nenhuma órfã"). Slot 06:55 livre.
+        $schedule->command('mcp:tasks:orphans')
+            ->dailyAt('06:55')
+            ->timezone('America/Sao_Paulo')
+            ->environments(['live'])
+            ->withoutOverlapping(30)
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule mcp:tasks:orphans FALHOU — há US no DB fora do SPEC ou nenhum ' .
+                    'SPEC.md foi lido; ver entries "mcp:tasks:orphans" em laravel.log'
+                );
+            });
+
+        // jana:reconcile --check (ADR 0237) — git == índice == settings == deploy ==
+        // eval == tasks. Só --check: ele nunca cura; --heal escreve e é decisão [W].
+        // Medido 2026-12-22 (CT 100, DB de produção): VERMELHO, 911 drifts —
+        // tasks 907 (done sem acceptance_ref e bloqueadas por task já fechada, dívida
+        // legada), index 3 (contagens do lifecycle de ADR), deploy 1. Vai ficar
+        // vermelho até a dívida baixar; o valor é a série no log (linha
+        // "jana:reconcile" com total_drift), não o alarme.
+        // `content` fica FORA do --only: faz um `git log` por documento indexado e
+        // passou de 10 min no CT 100. Incluí-lo num cron diário é outra conversa.
+        // Insumo que falta (Meilisearch, SHA, config vazia) sai como drift ou exit 1,
+        // nunca como verde. Slot 07:05 livre.
+        $schedule->command('jana:reconcile --check --only=index,settings,deploy,eval,tasks')
+            ->dailyAt('07:05')
+            ->timezone('America/Sao_Paulo')
+            ->environments(['live'])
+            ->withoutOverlapping(30)
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule jana:reconcile --check FALHOU — drift ou reconciler em erro; ' .
+                    'ver entry "jana:reconcile" (total_drift, had_error) em laravel.log'
+                );
+            });
+
         // US-COPI-100 — Brain A narrador horário do Cockpit Saúde do Ecossistema.
         // Lê snapshot via HealthSnapshotService + invoca HealthNarratorService
         // (gpt-4o-mini canônico ADR 0035) → persiste em jana_health_narratives.
