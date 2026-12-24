@@ -21,3 +21,13 @@
 - **veredito:** LIMITADO
 - **screenshots:** 1440 + 1280 no artifact `screen-smoke-48160833723`
 - **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
+
+## Round 3 — 2026-12-23T22:09:39.026Z
+
+- **status:** pending-wagner
+- **run:** 51446108575 · rota `/sells`
+- **determinístico (4 sinais):** titulo=true conteudo=true shell=true · console-errors=0
+- **openai (gpt-4o-mini):** aviso — juízo visual indisponível · OpenAI HTTP 429
+- **veredito:** AVISO
+- **screenshots:** 1440 + 1280 no artifact `screen-smoke-51446108575`
+- **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
