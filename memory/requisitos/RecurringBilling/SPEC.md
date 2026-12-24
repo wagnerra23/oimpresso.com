@@ -1394,6 +1394,46 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 - [ ] Dias configuráveis por empresa. É o primeiro passo da régua (US-RB-030/031), que cuida do depois do vencimento.
 - [ ] Envio agendado pelo parâmetro `$quando` do notificador (anti-ban), em horário comercial.
 
+### US-RB-070 · Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente
+
+> owner: — · priority: p0 · estimate: 4h · type: bug
+
+**Implementado em:** `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` (`faturasDoContratoCancelado`), `Modules/RecurringBilling/Http/Controllers/PlanController.php` (`contratosQueMudariam`), `resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx` (UC-RBSUB-24, UC-RBPNE-04)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php`
+
+**Como** quem cuida das mensalidades
+**Quero** decidir, ao cancelar, o que fazer com a fatura que já saiu, e saber quem a troca de preço do plano alcança antes de gravar
+**Para** não cobrar quem saiu nem mudar a mensalidade de cliente antigo sem querer
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Contrato cancelado com fatura a vencer | A fatura segue cobrando, sem aviso | Pergunta; cancela no banco e na conta a receber, ou mantém e avisa |
+| Contrato cancelado com fatura vencida | Fica em aberto | Fica em aberto, e a resposta diz quantas |
+| Cancelar pela tela | Motivo digitado, resposta crua por cima da tela | Motivo escolhido em lista, mensagem na tela |
+| Preço do plano muda, com contratos vivos | Grava calado e muda a próxima fatura de todos | Diz quantos contratos muda e só grava com o aceite |
+
+**Aceite:**
+- [x] Fatura vencida nunca é cancelada junto com o contrato.
+- [x] Quem chama sem escolher (integração) tem o comportamento de antes e recebe a lista do que ficou.
+- [ ] Congelar o valor no contrato, por empresa (decisão de [W]).
+
+### US-RB-071 · Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento
+
+> owner: — · priority: p0 · estimate: 1h · type: bug
+
+**Implementado em:** `Modules/Superadmin/Services/SubscriptionLifecycleService.php` (`approve`, parâmetro `pagou`) + `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (UC-SAASS-19)
+
+**Testado em:** `Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php`
+
+**Como** cliente que atrasou e pagou
+**Quero** voltar a usar o sistema quando o pagamento cai
+**Para** não ficar parado com a conta em dia
+
+**Aceite:**
+- [x] Antes: o atraso punha a assinatura em `declined` e o pagamento era ignorado. Depois: volta a `approved` e desbloqueia.
+- [x] Cancelada não volta por pagamento; o botão Aprovar segue recusando a negada.
+
 ### Demais casos de cobrança recorrente — onde já estão
 
 | Caso | Onde |
