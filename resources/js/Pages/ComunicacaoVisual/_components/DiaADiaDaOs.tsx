@@ -242,7 +242,7 @@ export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocu
                   {p.dano && <Badge variant="danger">Dano</Badge>}
                 </Inline>
                 <span className="text-muted-foreground">Chegou em {dia(p.recebida_em)}: {p.estado}. Conferido com {p.conferido_com}.{p.dano && ` Dano aqui: ${p.dano}.`}</span>
-                {p.placa && m.ligado.envelopamento && <Veiculo v={p} conferir={m.conferir_devolucao ?? {}} cuidados={m.cuidados ?? ''} pode={podeFechar} ocupado={ocupado} agir={agir} />}
+                {p.placa && m.ligado.envelopamento && <Veiculo v={p} conferir={m.conferir_devolucao ?? {}} cuidados={m.cuidados ?? ''} pode={podeMudar} ocupado={ocupado} agir={agir} />}
                 {podeFechar && !p.devolvida_em && acao?.id !== p.id && (
                   <Inline gap={2}>
                     {!(p.placa && m.ligado.envelopamento) && <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>}

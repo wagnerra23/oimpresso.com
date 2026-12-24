@@ -12,7 +12,7 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { BotaoDeFoto, Campo, Recusa } from './campo';
+import { BotaoDeFoto, CampoRotulado, Recusa } from './campo';
 import { API, chamar, ddmm, dataDoIso, hora, medidaDigitada, ate3Casas } from '../_lib/campo';
 
 export interface VeiculoNaOs {
@@ -55,10 +55,10 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
       {aba === 'vistoria' && (
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
           <form aria-label="Vistoria" onSubmit={(e) => { e.preventDefault(); fazer(async () => { await chamar('PUT', url, { km: Math.round(medidaDigitada(f.km)) }); await chamar('POST', `${url}/vistoria`, { nome: f.nome, png: f.png, aceite: f.aceite }); }); }}>
-            <Campo id={`km-${v.id}`} rotulo="Quilometragem"><Input id={`km-${v.id}`} inputMode="numeric" required value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></Campo>
+            <CampoRotulado id={`km-${v.id}`} rotulo="Quilometragem"><Input id={`km-${v.id}`} inputMode="numeric" required value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></CampoRotulado>
             <BotaoDeFoto rotulo="Foto de avaria" ocupado={ocupado} onEscolher={(a) => { const d = new FormData(); d.append('dono', 'peca'); d.append('dono_id', String(v.id)); d.append('momento', 'avaria'); d.append('arquivo', a); agir(async () => { await chamar('POST', `${API}/fotos`, d); }); }} />
             <QuadroAssinatura onChange={(png) => setF((x) => ({ ...x, png }))} disabled={ocupado} rotulo="Assinatura do cliente na vistoria" />
-            <Campo id={`vn-${v.id}`} rotulo="Nome de quem assinou"><Input id={`vn-${v.id}`} required maxLength={120} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
+            <CampoRotulado id={`vn-${v.id}`} rotulo="Nome de quem assinou"><Input id={`vn-${v.id}`} required maxLength={120} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></CampoRotulado>
             <Inline asChild gap={2} align="start" className="text-sm"><Label className="font-normal"><Checkbox checked={f.aceite} onCheckedChange={(x) => setF({ ...f, aceite: x === true })} />O cliente concorda com o estado anotado e que a assinatura fique guardada.</Label></Inline>
             <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado || !f.png || !f.aceite || f.nome.trim() === '' || f.km.trim() === ''}>Salvar vistoria</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
           </form>
@@ -68,10 +68,10 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
           <form aria-label="Vaga e prazo" onSubmit={(e) => { e.preventDefault(); fazer(async () => { if (f.vaga.trim()) await chamar('POST', `${url}/vaga`, { vaga: f.vaga, de: f.de, ate: f.ate }); if (f.prazo) await chamar('PUT', url, { devolver_em: f.prazo }); }); }}>
             <Grid cols={2} gap={3}>
-              <Campo id={`vg-${v.id}`} rotulo="Vaga"><Input id={`vg-${v.id}`} maxLength={40} placeholder="Box 1" value={f.vaga} onChange={(e) => setF({ ...f, vaga: e.target.value })} /></Campo>
-              <Campo id={`vp-${v.id}`} rotulo="Devolver ao cliente"><Input id={`vp-${v.id}`} type="datetime-local" value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} /></Campo>
-              <Campo id={`vd-${v.id}`} rotulo="Entra na vaga"><Input id={`vd-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></Campo>
-              <Campo id={`va-${v.id}`} rotulo="Sai da vaga"><Input id={`va-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></Campo>
+              <CampoRotulado id={`vg-${v.id}`} rotulo="Vaga"><Input id={`vg-${v.id}`} maxLength={40} placeholder="Box 1" value={f.vaga} onChange={(e) => setF({ ...f, vaga: e.target.value })} /></CampoRotulado>
+              <CampoRotulado id={`vp-${v.id}`} rotulo="Devolver ao cliente"><Input id={`vp-${v.id}`} type="datetime-local" value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} /></CampoRotulado>
+              <CampoRotulado id={`vd-${v.id}`} rotulo="Entra na vaga"><Input id={`vd-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></CampoRotulado>
+              <CampoRotulado id={`va-${v.id}`} rotulo="Sai da vaga"><Input id={`va-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></CampoRotulado>
             </Grid>
             <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado}>Salvar</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
           </form>
@@ -81,8 +81,8 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
           <form aria-label="Devolução" onSubmit={(e) => { e.preventDefault(); fazer(() => chamar('POST', `${url}/devolver`, { devolvida_a: f.quem, conferido: f.itens, cuidados: f.cuidados })); }}>
             {Object.entries(conferir).map(([k, n]) => <Inline asChild key={k} gap={2} className="min-h-9 text-sm"><Label className="font-normal"><Checkbox checked={f.itens.includes(k)} onCheckedChange={(x) => setF({ ...f, itens: x === true ? [...f.itens, k] : f.itens.filter((i) => i !== k) })} />{n}</Label></Inline>)}
-            <Campo id={`vc-${v.id}`} rotulo="Cuidados para o cliente"><Textarea id={`vc-${v.id}`} maxLength={1000} value={f.cuidados} onChange={(e) => setF({ ...f, cuidados: e.target.value })} /></Campo>
-            <Campo id={`vq-${v.id}`} rotulo="Quem levou"><Input id={`vq-${v.id}`} required maxLength={120} value={f.quem} onChange={(e) => setF({ ...f, quem: e.target.value })} /></Campo>
+            <CampoRotulado id={`vc-${v.id}`} rotulo="Cuidados para o cliente"><Textarea id={`vc-${v.id}`} maxLength={1000} value={f.cuidados} onChange={(e) => setF({ ...f, cuidados: e.target.value })} /></CampoRotulado>
+            <CampoRotulado id={`vq-${v.id}`} rotulo="Quem levou"><Input id={`vq-${v.id}`} required maxLength={120} value={f.quem} onChange={(e) => setF({ ...f, quem: e.target.value })} /></CampoRotulado>
             <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado || f.itens.length < Object.keys(conferir).length || f.quem.trim() === ''}>Devolver veículo</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
           </form>
         </Stack>
@@ -111,8 +111,8 @@ export function MapaDePaineis({ pecas }: { pecas: { id: number; descricao: strin
   return (
     <Stack gap={2} data-contract="paineis">
       <Inline wrap align="end" gap={2}>
-        <Campo id="pn-b" rotulo="Bobina (m)"><Input id="pn-b" inputMode="decimal" className="w-24" value={bobina} onChange={(e) => setBobina(e.target.value)} /></Campo>
-        <Campo id="pn-s" rotulo="Sobreposição (m)"><Input id="pn-s" inputMode="decimal" className="w-24" value={sobra} onChange={(e) => setSobra(e.target.value)} /></Campo>
+        <CampoRotulado id="pn-b" rotulo="Bobina (m)"><Input id="pn-b" inputMode="decimal" className="w-24" value={bobina} onChange={(e) => setBobina(e.target.value)} /></CampoRotulado>
+        <CampoRotulado id="pn-s" rotulo="Sobreposição (m)"><Input id="pn-s" inputMode="decimal" className="w-24" value={sobra} onChange={(e) => setSobra(e.target.value)} /></CampoRotulado>
         {com.map((p) => <Button key={p.id} type="button" size="sm" variant="outline" onClick={() => void ver(p)}>Painéis de {p.descricao}</Button>)}
       </Inline>
       <Recusa erro={erro} />

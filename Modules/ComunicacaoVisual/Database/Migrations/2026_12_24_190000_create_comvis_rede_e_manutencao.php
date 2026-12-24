@@ -109,10 +109,11 @@ return new class extends Migration
 
         $this->criar('comvis_recebimentos', function (Blueprint $t) {
             $t->unsignedBigInteger('os_id');
-            $t->decimal('valor', 15, 2);
+            $t->decimal('valor', 15, 2)->comment('negativo = devolvido ao cliente');
+            $t->decimal('na_venda', 15, 2)->default(0)->comment('quanto dele já entrou como pagamento em venda');
             $t->string('forma', 40)->comment('forma de pagamento do núcleo');
             $t->date('recebido_em');
-            $t->unsignedInteger('transaction_id')->nullable()->comment('venda em que já entrou como pagamento');
+            $t->unsignedInteger('transaction_id')->nullable()->comment('última venda em que entrou como pagamento');
             $t->dateTime('desfeito_em')->nullable();
             $t->unsignedInteger('user_id')->nullable();
             $t->index(['business_id', 'os_id'], 'idx_cv_recebimentos_biz_os');

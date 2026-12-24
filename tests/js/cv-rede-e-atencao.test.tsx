@@ -151,7 +151,7 @@ describe('Dinheiro da obra', () => {
   });
 
   it('UC-CVSDO-06 a OS mostra total, recebido e quanto falta, e registra o pagamento digitado', async () => {
-    const s = { total: '1120.35', a_mais: '120.35', recebido: '500.00', saldo: '620.35', faturada: false, formas: { cash: 'Dinheiro', card: 'Cartão' }, recebimentos: [{ id: 31, valor: '500.00', forma: 'Dinheiro', dia: '2026-10-12', na_venda: false }] };
+    const s = { total: '1120.35', a_mais: '120.35', recebido: '500.00', saldo: '620.35', devolver: '0.00', cancelada: false, faturada: false, formas: { cash: 'Dinheiro', card: 'Cartão' }, recebimentos: [{ id: 31, valor: '500.00', forma: 'Dinheiro', dia: '2026-10-12', na_venda: null as string | null }] };
     responde({ data: s });
     render(<SaldoDaOs osId={8} />);
     expect((await screen.findByText(/^Falta/)).textContent).toContain('620,35');
@@ -163,11 +163,23 @@ describe('Dinheiro da obra', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Foi engano' }));
     await waitFor(() => expect(chamadas().some(([u]) => u === '/comunicacao-visual/api/recebimentos/31/desfazer')).toBe(true));
     cleanup();
-    responde({ data: { ...s, faturada: true, recebimentos: [{ ...s.recebimentos[0], na_venda: true }] } });
+    responde({ data: { ...s, faturada: true, recebimentos: [{ ...s.recebimentos[0], na_venda: '500.00' }] } });
     render(<SaldoDaOs osId={8} />);
     expect(await screen.findByText(/já virou venda/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Foi engano' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
+  });
+
+  it('UC-CVSDO-09 a OS cancelada com sinal diz quanto devolver e registra a devolução', async () => {
+    responde({ data: { total: '120.00', a_mais: '0.00', recebido: '500.00', saldo: '-380.00', devolver: '380.00', cancelada: true, faturada: false, formas: { cash: 'Dinheiro' }, recebimentos: [{ id: 31, valor: '500.00', forma: 'Dinheiro', dia: '2026-10-12', na_venda: '350.00' }] } });
+    render(<SaldoDaOs osId={8} />);
+    expect((await screen.findByText(/^Devolver/)).textContent).toContain('380,00');
+    expect(screen.getByText(/350,00 na venda/)).toBeTruthy();
+    expect(screen.getByText(/OS cancelada/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar devolução' }));
+    expect(screen.getByLabelText('Quanto devolveu (R$)')).toHaveProperty('value', '380,00');
+    expect(screen.getByRole('button', { name: 'Registrar' })).toHaveProperty('disabled', true); // falta dizer como
   });
 });
 

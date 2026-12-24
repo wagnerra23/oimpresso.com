@@ -33,7 +33,7 @@ final class MudancaDaInstalacao
     public function __construct(private readonly AgendaInstalacao $agenda) {}
 
     /** @throws \DomainException|ModelNotFoundException */
-    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId, bool $avisar = false, ?string $endereco = null): Instalacao
+    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId, ?string $endereco = null, bool $avisar = false): Instalacao
     {
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');

@@ -43,7 +43,8 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
  * Visita de instalação perdida por causa do cliente (US-COMVIS-025) entra como mais uma linha de serviço e soma ao
  * total; sem visita a cobrar, a venda é idêntica à de antes.
  *
- * OS cancelada com valor a cobrar (US-COMVIS-026) vira uma venda só desse valor, numa linha de serviço.
+ * OS cancelada com valor a cobrar (US-COMVIS-026) vira uma venda desse valor, mais a visita perdida e a arte extra já feitas,
+ * numa linha de serviço.
  *
  * Estoque: não mexe. Produto com controle de estoque é recusado (a baixa de material da CV é outra
  * conversa, com dupla prova própria).
@@ -191,15 +192,33 @@ final class OsViraVenda
         });
     }
 
-    /** @return array<string, mixed> plano de uma linha de serviço com o valor cobrado no cancelamento */
+    /**
+     * O que a OS cancelada cobra: o combinado no cancelamento, mais a visita perdida e a arte extra já feitas. O serviço a mais
+     * que não chegou a ser feito não entra. É a mesma conta do saldo da OS (SaldoDaOs).
+     *
+     * @return list<array{cent: int, nota: string}>
+     */
+    public function doCancelamento(int $businessId, Os $os): array
+    {
+        $combinado = self::centavos((string) DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->where('tipo', 'os_cancelada')->sum('valor_cobrar'));
+
+        return [
+            ...($combinado > 0 ? [['cent' => $combinado, 'nota' => "Serviço já feito na OS {$os->numero}, cancelada"]] : []),
+            ...array_map(fn (array $v) => ['cent' => self::centavos($v['valor']), 'nota' => $v['nota']], $this->visitasACobrar($businessId, (int) $os->id, ['extra_no_local'])),
+        ];
+    }
+
+    /** @return array<string, mixed> plano de uma linha de serviço com o que se cobra da OS cancelada */
     private function cancelamento(int $businessId, Os $os): array
     {
-        $cent = self::centavos((string) DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->where('tipo', 'os_cancelada')->sum('valor_cobrar'));
-        if ($cent <= 0) {
+        $partes = $this->doCancelamento($businessId, $os);
+        if ($partes === []) {
             throw new \DomainException("A OS {$os->numero} foi cancelada sem valor a cobrar.");
         }
+        $valor = array_sum(array_column($partes, 'cent')) / 100;
+        $nota = count($partes) === 1 ? $partes[0]['nota'] : implode("\n", array_map(fn (array $p) => $p['nota'].' = '.self::num($p['cent'] / 100, 2), $partes));
 
-        return ['linhas' => [['natureza' => 'servico', 'valor' => $cent / 100, 'nota' => "Serviço já feito na OS {$os->numero}, cancelada"]], 'soma_linhas' => $cent / 100, 'frete' => 0.0, 'desconto' => 0.0, 'final_total' => $cent / 100];
+        return ['linhas' => [['natureza' => 'servico', 'valor' => $valor, 'nota' => $nota]], 'soma_linhas' => $valor, 'frete' => 0.0, 'desconto' => 0.0, 'final_total' => $valor];
     }
 
     /** Quem vendeu recebe a comissão da venda como em qualquer outra; vendedor de outra empresa não entra (Tier 0). */
@@ -366,11 +385,14 @@ final class OsViraVenda
         ];
     }
 
-    /** @return list<array{valor:string,nota:string}> visitas perdidas e alterações de arte além do combinado, que o cliente paga; vazio quando não houve */
-    private function visitasACobrar(int $businessId, int $osId): array
+    /**
+     * @param  list<string>  $menos  tipos que não entram
+     * @return list<array{valor:string,nota:string}> visitas perdidas e alterações de arte além do combinado, que o cliente paga; vazio quando não houve
+     */
+    private function visitasACobrar(int $businessId, int $osId, array $menos = []): array
     {
         return DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)
-            ->whereIn('tipo', self::COBRADOS_NA_VENDA)->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'motivo', 'created_at'])
+            ->whereIn('tipo', array_values(array_diff(self::COBRADOS_NA_VENDA, $menos)))->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'motivo', 'created_at'])
             ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => (['alteracao_arte' => 'Alteração de arte em ', 'extra_no_local' => $m->motivo.', aceito em '][$m->tipo] ?? 'Visita de instalação sem conclusão em ').\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
     }
 

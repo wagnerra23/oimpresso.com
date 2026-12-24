@@ -413,6 +413,7 @@ jobs:
             tests/js/cv-visita-e-rua.test.tsx \
             tests/js/cv-fachada-e-veiculo.test.tsx \
             tests/js/cv-rede-e-atencao.test.tsx \
+            tests/js/cv-robo.test.tsx \
             tests/js/cv-media-e-grande.test.tsx \
             tests/js/cv-grafica-grande.test.tsx \
             tests/js/cv-automacao.test.tsx \

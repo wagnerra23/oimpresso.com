@@ -33,12 +33,12 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
-import ModuleTabs from '@/Components/shared/ModuleTabs';
-import { comPrefixo } from './_components/rotulos';
 import { AvisoDaFila } from './_components/campo';
 import { ate3Casas, depositoDoNavegador, useFila, type CorpoDaFila } from './_lib/campo';
 import { CompararFoto } from './_components/LeiturasComIa';
 import { NoLocal, type CampoProps } from './_components/NoLocal';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { comPrefixo } from './_components/rotulos';
 
 export interface InstalacaoCampo {
   id: number;

@@ -35,6 +35,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\Public\LinkPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\ManutencaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PontoController;
 use Modules\ComunicacaoVisual\Http\Controllers\RedeController;
+use Modules\ComunicacaoVisual\Http\Controllers\RoboController;
 use Modules\ComunicacaoVisual\Http\Controllers\SaldoController;
 use Modules\ComunicacaoVisual\Http\Controllers\TerceirizadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
@@ -43,13 +44,14 @@ use Modules\ComunicacaoVisual\Http\Controllers\RoteiroPadraoController;
 use Modules\ComunicacaoVisual\Http\Controllers\TipoInstalacaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\VisitaController;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
+use Modules\ComunicacaoVisual\Http\Middleware\DataEhTexto;
 
 // Rota raiz do módulo: renderiza Index.tsx — calculadora de orçamento por m²
 // (US-COMVIS-001) + cartões "em breve" das outras áreas. Nasceu em 2026-05-26
 // como hub stub no lugar do dropdown legacy do DataController, que apontava
 // pra URLs /comunicacao-visual/admin/* inexistentes (404).
 // ComunicacaoVisualLiberado: pacote da empresa em TODA rota do grupo (Camada 1, UC-CVPAC-01).
-Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', ComunicacaoVisualLiberado::class])
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', ComunicacaoVisualLiberado::class, DataEhTexto::class])
     ->prefix('comunicacao-visual')
     ->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
@@ -190,6 +192,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('rede/{id}/relatorio', [RedeController::class, 'relatorio'])->whereNumber('id')->name('comunicacao-visual.campanha.relatorio');
         Route::get('pontos', [PontoController::class, 'index'])->name('comunicacao-visual.pontos');
         Route::get('pontos/{local}/etiquetas', [PontoController::class, 'etiquetas'])->whereNumber('local')->name('comunicacao-visual.pontos.etiquetas');
+        Route::get('robo', [RoboController::class, 'index'])->name('comunicacao-visual.robo'); // US-COMVIS-080
         Route::get('terceirizados', [TerceirizadoController::class, 'index'])->name('comunicacao-visual.terceirizados');
 
         // US-COMVIS-007 · UC-PCV-25: tela do instalador no celular. Só lê; fotos, assinatura e concluir são a API do comprovante.
@@ -224,7 +227,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 // Middleware padrão UltimatePOS pra rotas admin com autenticação completa.
 // Wave 10 D8 Security: throttle:60,1 — proteção contra abuso de cálculo m² authoritative
 // (endpoint stateless mas faz DB-write em /orcamentos e /apontamentos).
-Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:60,1', ComunicacaoVisualLiberado::class])
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:60,1', ComunicacaoVisualLiberado::class, DataEhTexto::class])
     ->prefix('comunicacao-visual/api')
     ->group(function () {
         // Preview authoritative server-side (sem persistência)
@@ -412,6 +415,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('locais/{local}/pontos', [PontoController::class, 'store'])->whereNumber('local')->name('comvis.api.locais.pontos.store');
         Route::post('locais/{local}/aprovar', [PontoController::class, 'aprovar'])->whereNumber('local')->name('comvis.api.locais.aprovar.aprovar');
         Route::put('pontos/{id}', [PontoController::class, 'update'])->whereNumber('id')->name('comvis.api.pontos.update');
+        // Assistente virtual do WhatsApp: ajuste e conversa de teste, que não manda nada (US-COMVIS-080)
+        Route::put('robo', [RoboController::class, 'ajustar'])->name('comvis.api.robo.ajustar');
+        Route::post('robo/testar', [RoboController::class, 'testar'])->middleware('throttle:30,1')->name('comvis.api.robo.testar');
         Route::post('terceirizados', [TerceirizadoController::class, 'gravar'])->name('comvis.api.terceirizados.gravar');
         Route::put('terceirizados/{id}', [TerceirizadoController::class, 'gravar'])->whereNumber('id')->name('comvis.api.terceirizados.gravar');
         Route::post('terceirizados/{id}/escalar', [TerceirizadoController::class, 'escalar'])->whereNumber('id')->name('comvis.api.terceirizados.escalar.escalar');
@@ -419,6 +425,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // US-COMVIS-081: sinal e saldo da OS.
         Route::get('os/{os}/saldo', [SaldoController::class, 'show'])->whereNumber('os')->name('comvis.api.os.saldo');
         Route::post('os/{os}/recebimentos', [SaldoController::class, 'receber'])->whereNumber('os')->name('comvis.api.os.recebimentos');
+        Route::post('os/{os}/devolucoes', [SaldoController::class, 'devolver'])->whereNumber('os')->name('comvis.api.os.devolucoes');
         Route::post('recebimentos/{id}/desfazer', [SaldoController::class, 'desfazer'])->whereNumber('id')->name('comvis.api.recebimentos.desfazer');
         Route::post('terceirizados/servicos/{id}/financeiro', [TerceirizadoController::class, 'financeiro'])->whereNumber('id')->name('comvis.api.terceirizados.servico.financeiro');
         Route::post('terceirizados/servicos/{id}/pago', [TerceirizadoController::class, 'pago'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.pago.pago');
@@ -483,7 +490,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 // US-SELL-087 — a conta da linha enquanto o vendedor digita na Venda V3. Só calcula, não grava.
 // Limite próprio (prefixo no throttle): digitar medidas não pode gastar o limite das outras chamadas.
 // ----------------------------------------------------------------------
-Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:240,1,comvis-preco-da-linha', ComunicacaoVisualLiberado::class])
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:240,1,comvis-preco-da-linha', ComunicacaoVisualLiberado::class, DataEhTexto::class])
     ->post('comunicacao-visual/api/venda/preco-da-linha', PrecoDaLinhaDaVendaController::class)
     ->name('comvis.api.venda.preco-da-linha');
 

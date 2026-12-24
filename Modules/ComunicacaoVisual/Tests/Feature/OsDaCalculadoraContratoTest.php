@@ -244,6 +244,20 @@ it('UC-CVFEC-02 [V0] OS cancelada com valor a cobrar vira venda desse valor; o q
     $semValor = ($this->os)();
     $cancelar($semValor, 0);
     expect($semValor->refresh()->transaction_id)->toBeNull();
+
+    // A devolução se registra mesmo depois da venda, só até o que sobra.
+    $this->api('POST', "os/{$os->id}/devolucoes", ['valor' => 129.51, 'forma' => 'cash'])->assertStatus(422);
+    $this->api('POST', "os/{$os->id}/devolucoes", ['valor' => 129.5, 'forma' => 'cash'])->assertCreated();
+    expect($this->api('GET', "os/{$os->id}/saldo")->json('data.saldo'))->toBe('0.00');
+
+    // Visita perdida e arte extra já feitas entram na venda; o serviço a mais que não chegou a ser feito, não. Conta à mão: 100 + 80 + 30,10.
+    $comExtras = ($this->os)();
+    foreach (['visita_improdutiva' => 80, 'alteracao_arte' => 30.1, 'extra_no_local' => 500] as $tipo => $v) {
+        \Modules\ComunicacaoVisual\Entities\MudancaDaOs::create(['business_id' => $this->biz->id, 'os_id' => $comExtras->id, 'tipo' => $tipo, 'motivo' => 'x', 'valor_cobrar' => $v]);
+    }
+    $cancelar($comExtras, 100);
+    $venda = (float) DB::table('transactions')->where('id', $comExtras->refresh()->transaction_id)->value('final_total');
+    expect($venda)->toBe(210.1)->and((float) $this->api('GET', "os/{$comExtras->id}/saldo")->json('data.total'))->toBe($venda);
 });
 
 it('UC-CVFEC-03 [V0] sem a venda ligada, o valor do cancelamento se recebe pela própria OS', function () {

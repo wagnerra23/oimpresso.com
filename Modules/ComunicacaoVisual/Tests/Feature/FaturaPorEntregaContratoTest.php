@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-COMVIS-046
+// @covers-us US-COMVIS-081
 
 declare(strict_types=1);
 
@@ -13,11 +14,12 @@ use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
+use Modules\ComunicacaoVisual\Services\SaldoDaOs;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\WithSeededTenant;
 
 /**
- * Faturar por entrega (US-COMVIS-046) · `Ordem.casos.md` UC-CVFPE-01..04.
+ * Faturar por entrega (US-COMVIS-046) · `Ordem.casos.md` UC-CVFPE-01..04, UC-CVSDO-07 e 08.
  *
  * ⚠️ Eixo VALOR (regra mestre). Conta à mão, tenant 98 contra 99:
  *   Banner 3 × 1,5 × 1 × 60 = 270,00 · Adesivo 2 × 1 × 3 × 40 = 240,00 (80,00 cada)
@@ -115,4 +117,43 @@ it('UC-CVFPE-04 OS sem entrega faturada segue com uma venda só, e outra empresa
     $v = ($this->venda)((int) DB::table('comvis_os')->where('id', $os->id)->value('transaction_id'));
     expect((float) $v->final_total)->toBe(750.0)->and($v->staff_note)->not->toContain('parte final');
     ($this->faturar)($e)->assertStatus(422);
+});
+
+it('UC-CVSDO-07 [V0] o sinal se reparte pelas entregas: cada venda leva o que cabe, e o cliente deve só o que falta', function () {
+    ($this->ligarTudo)();
+    app(RecursosDaGrafica::class)->definir($this->biz, 'saldo_da_os', true, null);
+    $os = ($this->abrir)();
+    $saldo = app(SaldoDaOs::class);
+    $conta = fn () => array_intersect_key($saldo->daOs($this->biz, (int) $os->id), ['recebido' => 1, 'saldo' => 1]);
+    $pago = fn (int $id) => (float) DB::table('transaction_payments')->where('transaction_id', $id)->sum('amount');
+    $saldo->receber($this->biz, (int) $os->id, 500, 'cash', null, $this->user->id);
+    // Conta à mão: vendas de 350, 80 e 320; o sinal de 500 paga 350 + 80 + 70, e ficam 250 a receber.
+    $v1 = (int) ($this->faturar)(($this->entregar)($os, [1, 1]))->assertCreated()->json('venda_id');
+    $v2 = (int) ($this->faturar)(($this->entregar)($os, [0, 1]))->assertCreated()->json('venda_id');
+    expect($conta())->toBe(['recebido' => '500.00', 'saldo' => '250.00']);
+    ($this->entregar)($os, [0, 1]);
+    $os->refresh()->forceFill(['status_etapa' => 'concluida'])->save();
+    $v3 = (int) DB::table('comvis_os')->where('id', $os->id)->value('transaction_id');
+    expect([$pago($v1), $pago($v2), $pago($v3)])->toBe([350.0, 80.0, 70.0])
+        ->and([($this->venda)($v1)->payment_status, ($this->venda)($v2)->payment_status, ($this->venda)($v3)->payment_status])->toBe(['paid', 'paid', 'partial'])
+        ->and($conta())->toBe(['recebido' => '500.00', 'saldo' => '250.00'])
+        ->and($saldo->daOs($this->biz, (int) $os->id)['recebimentos'][0]['na_venda'])->toBe('500.00');
+    // O que o cliente paga direto na venda também baixa o saldo da OS.
+    DB::table('transaction_payments')->insert(['business_id' => $this->biz, 'transaction_id' => $v3, 'amount' => 250, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->user->id, 'payment_for' => $this->contato, 'created_at' => now(), 'updated_at' => now()]);
+    expect($conta())->toBe(['recebido' => '750.00', 'saldo' => '0.00']);
+});
+
+it('UC-CVSDO-08 [V0] pagou depois da entrega cobrada: a venda em aberto recebe primeiro, e o resto espera a próxima', function () {
+    ($this->ligarTudo)();
+    $os = ($this->abrir)();
+    $saldo = app(SaldoDaOs::class);
+    $v1 = (int) ($this->faturar)(($this->entregar)($os, [1, 1]))->assertCreated()->json('venda_id');
+    expect(($this->venda)($v1)->payment_status)->toBe('due');
+    $r = $saldo->receber($this->biz, (int) $os->id, 400, 'cash', null, $this->user->id);
+    expect(($this->venda)($v1)->payment_status)->toBe('paid')->and((string) $r->na_venda)->toBe('350.00'); // sobram 50
+    expect(fn () => $saldo->desfazer($this->biz, (int) $r->id))->toThrow(DomainException::class);
+    $v2 = (int) ($this->faturar)(($this->entregar)($os, [0, 1]))->assertCreated()->json('venda_id');
+    expect((float) DB::table('transaction_payments')->where('transaction_id', $v2)->sum('amount'))->toBe(50.0)
+        ->and($saldo->daOs($this->biz, (int) $os->id)['saldo'])->toBe('350.00'); // 750 − 400
+    expect(fn () => $saldo->receber($this->biz, (int) $os->id, 350.01, 'cash', null, null))->toThrow(DomainException::class);
 });

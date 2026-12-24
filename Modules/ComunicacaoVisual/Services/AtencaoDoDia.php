@@ -30,7 +30,7 @@ final class AtencaoDoDia
     public function montar(int $businessId, ?Carbon $dia = null): array
     {
         $hoje = ($dia ?? Carbon::today())->copy()->startOfDay();
-        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->comSaldo($businessId), ...$this->instaladasAbertas($businessId, $hoje), ...$this->vencendo($businessId, $hoje)];
+        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->comSaldo($businessId), ...$this->canceladas($businessId), ...$this->instaladasAbertas($businessId, $hoje), ...$this->vencendo($businessId, $hoje)];
         usort($avisos, fn ($a, $b) => ($a['nivel'] === 'agora' ? 0 : 1) <=> ($b['nivel'] === 'agora' ? 0 : 1));
 
         return ['dia' => $hoje->toDateString(), 'hoje' => $this->rua->dia($businessId, null, $hoje->copy())['itens'], 'avisos' => $avisos, 'lembretes' => $this->lembretes($businessId, $hoje)];
@@ -126,6 +126,13 @@ final class AtencaoDoDia
     {
         return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A OS {$o['numero']}".($o['cliente'] ? ", de {$o['cliente']}," : '').' já foi instalada e ainda tem saldo a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
             'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').". A instalação da OS {$o['numero']} foi concluída. Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
+    }
+
+    /** OS cancelada com sinal a devolver, ou com o combinado ainda a receber (US-COMVIS-081). @return list<array<string, mixed>> */
+    public function canceladas(int $businessId): array
+    {
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso($o['devolver'] ? 'a_devolver' : 'saldo_a_cobrar', $o['devolver'] ? 'agora' : 'logo', "A OS {$o['numero']}".($o['cliente'] ? ", de {$o['cliente']}," : '').' foi cancelada e '.($o['devolver'] ? 'há dinheiro do cliente para devolver.' : 'falta receber o valor combinado.'),
+            $o['devolver'] ? 'Devolva e registre na OS.' : 'Cobre ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}", null, $o['telefone']), app(SaldoDaOs::class)->canceladasAAcertar($businessId));
     }
 
     /** Licença, autorização, treinamento, documento do terceirizado, contrato e peça no fim da vida útil. @return list<array<string, mixed>> */

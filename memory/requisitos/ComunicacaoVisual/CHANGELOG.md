@@ -21,11 +21,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
 - Dois aceites na mesma hora não disputam o mesmo número de OS.
 
+## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
+
+### Added
+
+- **Assistente virtual**: responde preço de tabela e andamento do pedido, e chama uma pessoa no resto; tela de ajuste com conversa de teste. US-COMVIS-080 · UC-CVROB-01..12.
+
 ## [Unreleased] - 2026-12-24 — consertos da avaliação independente (tudo desligado por empresa)
 
 ### Added
 
-- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..06.
+- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..10.
 - **Endereço da obra** no agendamento e **quem está livre** na semana. UC-CVAG-08 e 09.
 - **Retirada da campanha** por onda, e aviso da OS instalada que ficou aberta. UC-CVRED-17, UC-CVATE-12.
 - **Roteiro do envelopamento** num toque; mensalidade no contrato; conta a pagar do terceirizado. UC-CVENV-09 e 10, UC-CVMAN-14, UC-CVTER-09.
@@ -36,6 +42,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - Terceirizado, ida perdida e saída esquecida no custo; baixa por engano volta ao estoque. UC-CVTER-07 e 08, UC-CVRUA-19..22.
 - Sessão vencida não descarta a foto; o instalador vê o que instalar, sem preço. UC-CVRUA-23, UC-CVCEL-13.
 - Contrato com serviço incluso fecha o mês; a onda em sequência respeita a jornada. UC-CVMAN-13, UC-CVRED-16.
+- O sinal se reparte pelas entregas cobradas, e a OS cancelada diz quanto devolver. UC-CVSDO-07..10.
+- Lista no lugar da data vira aviso. UC-CVRUA-24.
 
 ## [Unreleased] - 2026-12-24 — manutenção, rede de lojas e atenção do dia (tudo desligado por empresa)
 

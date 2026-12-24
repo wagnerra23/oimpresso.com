@@ -69,6 +69,7 @@ final class RecursosDaGrafica
         'atencao_do_dia' => ['Atenção do dia', 'O que a equipe tem hoje, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera com o texto pronto e a sugestão de dia e equipe.'],
         'simular_arte' => ['Simular a arte na foto', 'Põe a arte em cima da foto da fachada, só para mostrar ao cliente.'],
         'ia_da_rua' => ['IA na visita, na arte e na campanha', 'Estima medida pela foto, confere os textos da arte, monta o relatório da visita, compara a foto da instalação e lê planilha e edital. Usa o limite de IA da empresa.'],
+        'robo_whatsapp' => ['Assistente virtual no WhatsApp', 'Responde sozinho o cliente com preço de tabela e andamento do pedido, só no canal escolhido, e chama uma pessoa quando não sabe. Usa o limite de IA do mês.'],
         'treinamentos' => ['Treinamento da equipe', 'Trabalho em altura ou elétrica só aceita quem está com o treinamento em dia.'],
     ];
 

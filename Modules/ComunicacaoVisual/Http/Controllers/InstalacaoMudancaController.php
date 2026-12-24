@@ -29,9 +29,9 @@ class InstalacaoMudancaController extends Controller
     public function remarcar(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('mudar_instalacao', ['comvis.os.update_status']);
-        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date'], 'avisar_cliente' => ['sometimes', 'boolean'], 'endereco' => ['nullable', 'string', 'max:255']], $this->mensagens());
+        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date'], 'endereco' => ['nullable', 'string', 'max:255'], 'avisar_cliente' => ['sometimes', 'boolean']], $this->mensagens());
 
-        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id(), (bool) ($d['avisar_cliente'] ?? false), $d['endereco'] ?? null)));
+        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id(), $d['endereco'] ?? null, (bool) ($d['avisar_cliente'] ?? false))));
     }
 
     public function cancelar(Request $request, int $id): JsonResponse

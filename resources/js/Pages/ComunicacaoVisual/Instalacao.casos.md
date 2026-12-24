@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do instalador + critério de aceite verificáve
 por_que: o instalador só deixa o comprovante se a tela abrir a instalação certa e se a foto recusada não parecer enviada; instalação ou cliente de outra empresa na tela é vazamento.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — a tela ganhou as abas do módulo no topo (Vitest tests/js/cv-instalacao.test.tsx, verde local). 2026-12-24 — conserto dos casos reprovados na avaliação independente e funções da equipe de rua, desligadas por empresa (UC-CVRUA-02..04, 07..09, 14 e 15). 2026-12-14 — onda E parte 1: a tela ganhou o link 'Ver a OS' para a ficha da OS (Ordem.casos.md UC-CVOSF-06, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-11-21 — UC-CVCEL-01..03 e 07..09 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json); GH run 44573304458 (verticais-pest, PR #11256) também os passou. UC-CVCEL-04..06 e 10 (vitest, tests/js/cv-instalacao.test.tsx) passam no CI mas ainda não estão no manifesto, então seguem 🧪. ---- 2026-11-18 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — a tela ganhou as abas do módulo no topo (Vitest tests/js/cv-instalacao.test.tsx, 7 casos, verde local). ---- 2026-12-24 — aviso no lugar do erro 500; veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — funções da equipe de rua, desligadas por empresa (UC-CVRUA-02..04, 07..09, 14 e 15); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a tela ganhou o link 'Ver a OS' para a ficha da OS (Ordem.casos.md UC-CVOSF-06, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-11-21 — UC-CVCEL-01..03 e 07..09 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json); GH run 44573304458 (verticais-pest, PR #11256) também os passou. UC-CVCEL-04..06 e 10 (vitest, tests/js/cv-instalacao.test.tsx) passam no CI mas ainda não estão no manifesto, então seguem 🧪. ---- 2026-11-18 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Instalação no celular (`/comunicacao-visual/instalacoes/{id}`)
@@ -211,5 +211,14 @@ Status: 🧪
 
 **Dado** a foto na fila **Quando** o servidor responde 401, 419, 429 ou 5xx **Então** ela fica no aparelho e, se foi a sessão, a tela oferece entrar de novo; recusa definitiva sai da fila e aparece.
 Teste: `tests/js/cv-visita-e-rua.test.tsx`.
+
+Status: 🧪
+
+## Segunda avaliação (24/12)
+
+### UC-CVRUA-24 · Lista no lugar da data · `must`
+
+**Quando** a chamada manda uma lista onde vai uma data ou uma busca **Então** volta um aviso (422), não erro 500.
+Teste: `ManutencaoContratoTest`.
 
 Status: 🧪

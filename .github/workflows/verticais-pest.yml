@@ -1250,6 +1250,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/DadoTortoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/IaDaRuaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php \

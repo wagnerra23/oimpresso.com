@@ -33,8 +33,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { comPrefixo } from './_components/rotulos';
 import { diaDe, folga, ocupaNoDia } from './_lib/semana';
+import { comPrefixo } from './_components/rotulos';
 
 interface Pessoa { id: number; nome: string }
 /** `prazo` = prazo de entrega prometido ao cliente (AAAA-MM-DD), ou null (UC-CVPRZ-05). */

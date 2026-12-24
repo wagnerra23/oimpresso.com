@@ -99,6 +99,17 @@ final class MudancasDaFicha
         ];
     }
 
+    /** @return array<string, mixed> vistoria, vaga e devolução de um veículo (US-COMVIS-068) */
+    private function veiculo(object $p, \Illuminate\Support\Collection $fotos): array
+    {
+        $iso = fn ($v) => $v === null ? null : Carbon::parse($v)->toIso8601String();
+
+        return ['km' => $p->km === null ? null : (int) $p->km, 'vistoria_por' => $p->vistoria_por, 'vistoria_em' => $iso($p->vistoria_em), 'devolver_em' => $iso($p->devolver_em),
+            'atrasado' => $p->devolvida_em === null && Envelopamento::atrasado($p->devolver_em), 'vaga' => $p->vaga, 'vaga_de' => $iso($p->vaga_de), 'vaga_ate' => $iso($p->vaga_ate),
+            'cuidados' => json_decode((string) $p->devolucao_json, true)['cuidados'] ?? null,
+            'fotos' => ($fotos[(int) $p->id] ?? collect())->where('momento', '!=', 'assinatura')->values()->all()];
+    }
+
     /** O antes e o depois de uma mudança, em uma frase (sem valor: quem não vê preço também lê). @param array<string, mixed> $d */
     private static function detalhe(array $d): ?string
     {
@@ -133,17 +144,6 @@ final class MudancasDaFicha
         return DB::table('comvis_entrega_itens as ei')->join('comvis_os_itens as i', fn ($j) => $j->on('i.id', '=', 'ei.os_item_id')->on('i.business_id', '=', 'ei.business_id'))
             ->where('ei.business_id', $businessId)->where('ei.entrega_id', $entregaId)->orderBy('i.ordem')->orderBy('i.id')->get(['i.descricao', 'ei.quantidade'])
             ->map(fn ($p) => ['descricao' => (string) $p->descricao, 'quantidade' => (int) $p->quantidade])->all();
-    }
-
-    /** @return array<string, mixed> vistoria, vaga e devolução de um veículo (US-COMVIS-068) */
-    private function veiculo(object $p, \Illuminate\Support\Collection $fotos): array
-    {
-        $iso = fn ($v) => $v === null ? null : Carbon::parse($v)->toIso8601String();
-
-        return ['km' => $p->km === null ? null : (int) $p->km, 'vistoria_por' => $p->vistoria_por, 'vistoria_em' => $iso($p->vistoria_em), 'devolver_em' => $iso($p->devolver_em),
-            'atrasado' => $p->devolvida_em === null && Envelopamento::atrasado($p->devolver_em), 'vaga' => $p->vaga, 'vaga_de' => $iso($p->vaga_de), 'vaga_ate' => $iso($p->vaga_ate),
-            'cuidados' => json_decode((string) $p->devolucao_json, true)['cuidados'] ?? null,
-            'fotos' => ($fotos[(int) $p->id] ?? collect())->where('momento', '!=', 'assinatura')->values()->all()];
     }
 
     /** O combinado com o cliente desta OS (US-COMVIS-043). A multa só para quem vê valor. @return array<string, mixed> */

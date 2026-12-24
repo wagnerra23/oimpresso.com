@@ -53,6 +53,7 @@ contains:
   - "LinkPublicoController (Http/Controllers/Public) + Services/LinksDoCliente (cliente, loja e terceirizado sem login — /cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
   - "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes (a manhã, a sugestão de equipe, a obra e a frota — /comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
   - "IaDaRuaController + Services/Ia (leituras com IA no limite da empresa, US-COMVIS-078 · UC-CVIA-01..11)"
+  - "RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent (contrato App/Contracts/Motor/AtendenteDoCliente: o que o assistente virtual responde no WhatsApp — /comunicacao-visual/robo, US-COMVIS-080 · UC-CVROB-01..12)"
   - "Services/Jana/RuaNaConversaDaGrafica (contrato App/Contracts/Motor/RuaNaConversa: perguntas na conversa da Jana, US-COMVIS-079 · UC-CVATE-10)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
   - "PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente (painel da gráfica média e grande — /comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"

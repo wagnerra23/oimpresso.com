@@ -74,6 +74,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
         // UC-JUNICA-38: o prazo salvo do orçamento volta também pela conversa.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class], \App\Contracts\Jana\DesfazAoLado::TAG);
         // US-COMVIS-079: "o que tem para instalar amanhã?" e "onde está o pedido?" na conversa da Jana.
+        $this->app->bind(\App\Contracts\Motor\AtendenteDoCliente::class, \Modules\ComunicacaoVisual\Services\Robo\AtendenteDaGrafica::class); // US-COMVIS-080
         $this->app->bind(\App\Contracts\Motor\RuaNaConversa::class, \Modules\ComunicacaoVisual\Services\Jana\RuaNaConversaDaGrafica::class);
         // Achar a OS e o orçamento pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);

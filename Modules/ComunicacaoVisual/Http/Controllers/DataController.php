@@ -150,6 +150,9 @@ class DataController extends Controller
                 }
             }
         }
+        if (($ligado['robo_whatsapp'] ?? false) && $pode('comvis.material.manage')) {
+            $abas[] = ['key' => 'robo', 'label' => 'Assistente virtual', 'href' => '/comunicacao-visual/robo', 'icon' => 'bot'];
+        }
         if (($ligado['terceirizados'] ?? false) && $pode('comvis.os.update_status')) {
             $abas[] = ['key' => 'terceirizados', 'label' => 'Terceirizados', 'href' => '/comunicacao-visual/terceirizados', 'icon' => 'handshake'];
         }

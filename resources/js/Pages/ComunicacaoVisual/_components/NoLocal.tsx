@@ -13,7 +13,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { BotaoDeFoto, Campo, Recusa } from './campo';
+import { BotaoDeFoto, CampoRotulado, Recusa } from './campo';
 import { API, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
 
 interface Ocorrencia { id: number; tipo: string; descricao: string; responsavel: string | null; acerto: string | null; custo: number | null; resolvida: boolean; quando: string; dados: Record<string, unknown> | null; fotos: { id: number; url: string }[] }
@@ -51,7 +51,7 @@ export function NoLocal({ id, campo, pode }: { id: number; campo: CampoProps; po
               {pode && esquecida && (
                 <Stack gap={1}>
                   <p className="text-sm">A saída não foi registrada no dia {ddmm(campo.chegada_em!)}. Diga a que horas a equipe saiu.</p>
-                  <Campo id="nl-saiu" rotulo="Saiu em"><Input id="nl-saiu" type="datetime-local" value={saiu} onChange={(e) => setSaiu(e.target.value)} /></Campo>
+                  <CampoRotulado id="nl-saiu" rotulo="Saiu em"><Input id="nl-saiu" type="datetime-local" value={saiu} onChange={(e) => setSaiu(e.target.value)} /></CampoRotulado>
                 </Stack>
               )}
               {pode && <Button type="button" className="h-11 w-full" variant={noLocal ? 'outline' : 'default'} disabled={ocupado} onClick={() => agir(() => chamar('POST', `${api}/${noLocal ? 'sair' : 'chegar'}`, esquecida ? { quando: saiu.replace('T', ' ') } : {}))}>{noLocal ? 'Registrar saída' : 'Registrar chegada'}</Button>}
@@ -104,16 +104,16 @@ function Conto({ tipo, ocupado, onDesistir, onSalvar }: FormProps & { tipo: 'dan
   }
   return (
     <Stack asChild gap={2}><form onSubmit={salvar} aria-label={NOME[tipo]}>
-      <Campo id="oc-desc" rotulo={tipo === 'dano' ? 'O que estragou' : 'O que foi feito hoje'}><Textarea id="oc-desc" required maxLength={500} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
+      <CampoRotulado id="oc-desc" rotulo={tipo === 'dano' ? 'O que estragou' : 'O que foi feito hoje'}><Textarea id="oc-desc" required maxLength={500} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></CampoRotulado>
       {tipo === 'dano' ? (
         <Grid cols={2} gap={2}>
-          <Campo id="oc-quem" rotulo="De quem foi"><Select value={f.responsavel} onValueChange={(responsavel) => setF({ ...f, responsavel })}><SelectTrigger id="oc-quem"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent><SelectItem value="grafica">Nossa equipe</SelectItem><SelectItem value="cliente">Cliente</SelectItem><SelectItem value="terceiro">Outra empresa</SelectItem></SelectContent></Select></Campo>
-          <Campo id="oc-custo" rotulo="Custo, se souber"><Input id="oc-custo" inputMode="decimal" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></Campo>
+          <CampoRotulado id="oc-quem" rotulo="De quem foi"><Select value={f.responsavel} onValueChange={(responsavel) => setF({ ...f, responsavel })}><SelectTrigger id="oc-quem"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent><SelectItem value="grafica">Nossa equipe</SelectItem><SelectItem value="cliente">Cliente</SelectItem><SelectItem value="terceiro">Outra empresa</SelectItem></SelectContent></Select></CampoRotulado>
+          <CampoRotulado id="oc-custo" rotulo="Custo, se souber"><Input id="oc-custo" inputMode="decimal" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></CampoRotulado>
         </Grid>
       ) : (
         <Grid cols={2} gap={2}>
-          <Campo id="oc-clima" rotulo="Tempo"><Input id="oc-clima" maxLength={60} placeholder="Sol, chuva" value={f.clima} onChange={(e) => setF({ ...f, clima: e.target.value })} /></Campo>
-          <Campo id="oc-avanco" rotulo="Quanto está pronto (%)"><Input id="oc-avanco" inputMode="numeric" value={f.avanco} onChange={(e) => setF({ ...f, avanco: e.target.value })} /></Campo>
+          <CampoRotulado id="oc-clima" rotulo="Tempo"><Input id="oc-clima" maxLength={60} placeholder="Sol, chuva" value={f.clima} onChange={(e) => setF({ ...f, clima: e.target.value })} /></CampoRotulado>
+          <CampoRotulado id="oc-avanco" rotulo="Quanto está pronto (%)"><Input id="oc-avanco" inputMode="numeric" value={f.avanco} onChange={(e) => setF({ ...f, avanco: e.target.value })} /></CampoRotulado>
         </Grid>
       )}
       <Botoes ocupado={ocupado} onDesistir={onDesistir} />
@@ -127,7 +127,7 @@ function Risco({ ocupado, onDesistir, onSalvar }: FormProps) {
   return (
     <Stack asChild gap={2}><form aria-label="Análise de risco" onSubmit={(e) => { e.preventDefault(); onSalvar({ tipo: 'risco', descricao: 'Análise de risco do dia', dados: { itens, assinado_por: nome } }); }}>
       {RISCOS.map((r) => <Inline asChild key={r} gap={2} className="min-h-9 text-sm"><Label><Checkbox checked={itens.includes(r)} onCheckedChange={(v) => setItens((a) => (v === true ? [...a, r] : a.filter((x) => x !== r)))} />{r}</Label></Inline>)}
-      <Campo id="ri-nome" rotulo="Responsável que conferiu"><Input id="ri-nome" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} /></Campo>
+      <CampoRotulado id="ri-nome" rotulo="Responsável que conferiu"><Input id="ri-nome" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} /></CampoRotulado>
       <Botoes ocupado={ocupado || itens.length === 0} onDesistir={onDesistir} rotulo="Assinar análise" />
     </form></Stack>
   );
@@ -142,7 +142,7 @@ function Material({ ocupado, onDesistir, onSalvar }: FormProps) {
     <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q) }); }}>
       <Inline gap={2}><Input aria-label="Procurar material" placeholder="Parafuso, silicone, fita" value={busca} onChange={(e) => setBusca(e.target.value)} /><Button type="button" size="sm" variant="outline" onClick={procurar}>Procurar</Button></Inline>
       {achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
-      <Campo id="mt-q" rotulo="Quanto gastou"><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></Campo>
+      <CampoRotulado id="mt-q" rotulo="Quanto gastou"><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
       <Botoes ocupado={ocupado || f.id === ''} onDesistir={onDesistir} rotulo="Dar baixa" />
     </form></Stack>
   );
@@ -156,8 +156,8 @@ function PedirExtra({ ocupado, onDesistir, pedir, agir }: { ocupado: boolean; on
   }
   return (
     <Stack asChild gap={2}><form aria-label="Serviço a mais" onSubmit={(e) => { e.preventDefault(); void agir(async () => setLink((await pedir({ descricao: f.descricao, valor: medidaDigitada(f.valor) })).link)); }}>
-      <Campo id="ex-desc" rotulo="O que o cliente pediu"><Input id="ex-desc" required maxLength={255} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
-      <Campo id="ex-valor" rotulo="Valor"><Input id="ex-valor" inputMode="decimal" required value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} /></Campo>
+      <CampoRotulado id="ex-desc" rotulo="O que o cliente pediu"><Input id="ex-desc" required maxLength={255} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></CampoRotulado>
+      <CampoRotulado id="ex-valor" rotulo="Valor"><Input id="ex-valor" inputMode="decimal" required value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} /></CampoRotulado>
       <Botoes ocupado={ocupado} onDesistir={onDesistir} rotulo="Gerar link" />
     </form></Stack>
   );

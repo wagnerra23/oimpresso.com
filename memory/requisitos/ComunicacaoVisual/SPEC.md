@@ -2178,6 +2178,21 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
+### US-COMVIS-080 · Assistente virtual responde preço e andamento no WhatsApp — **P2**
+
+> owner: — · priority: p2 · estimate: 16h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Robo/AtendenteDaGrafica.php` · `Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php` · `Modules/ComunicacaoVisual/Http/Controllers/RoboController.php` · `resources/js/Pages/ComunicacaoVisual/Robo.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php` · `tests/js/cv-robo.test.tsx` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVROB-01..12.
+
+**Aceite:** Nasce desligado. Preço só da calculadora, andamento só do telefone do cadastro, o resto vai para uma pessoa; tudo dentro do limite de IA da empresa.
+
+---
+
 ### US-COMVIS-081 · Sinal recebido e saldo a cobrar da OS — **P1**
 
 > owner: — · priority: p1 · estimate: 5h · type: story
@@ -2185,11 +2200,11 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Implementado em:** `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx`
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` (lane `verticais-pest.yml`).
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVSDO-01..06, UC-CVATE-12.
+> Contrato: UC-CVSDO-01..10, UC-CVATE-12.
 
-**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só; a obra instalada com saldo aparece no dia, com o texto pronto.
+**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só, repartido quando a OS é cobrada por entrega; cancelar diz quanto devolver; a obra instalada com saldo aparece no dia, com o texto pronto.
 
 ---
 
@@ -2238,7 +2253,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 57 de dezembro = 95 US)
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 58 de dezembro = 96 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2246,9 +2261,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 95) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 96) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 57 de dezembro (024 a 079 e 081) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 58 de dezembro (024 a 081) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

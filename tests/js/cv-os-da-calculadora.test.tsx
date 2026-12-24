@@ -57,11 +57,12 @@ it('UC-CVBXA-02 a ficha diz o que saiu, o que saiu sem compra e o que está fora
 });
 
 it('UC-CVFEC-02 cancelada com pagamento a mais: a ficha manda devolver e não oferece receber', async () => {
-  responde({ data: { total: '320.50', recebido: '450.00', saldo: '-129.50', a_mais: '0.00', faturada: false, cancelada: true, recebimentos: [], formas: { cash: 'Dinheiro' } } });
+  responde({ data: { total: '320.50', recebido: '450.00', saldo: '-129.50', a_mais: '0.00', devolver: '129.50', faturada: true, cancelada: true, recebimentos: [], formas: { cash: 'Dinheiro' } } });
   render(<SaldoDaOs osId={5} />);
   await waitFor(() => expect(screen.getByText(/Devolver R\$\s129,50/)).toBeTruthy());
-  expect(screen.getByText(/A cobrar pelo cancelamento/)).toBeTruthy();
+  expect(screen.getByText(/OS cancelada. A cobrar/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeTruthy(); // também depois da venda
 });
 
 it('UC-CVFEC-01 as parcelas combinadas vão com o pedido, e a função de venda avisa que só o administrador liga', async () => {
