@@ -92,8 +92,8 @@ class BriefDiarioService
                 now()->endOfDay()
             );
             $mesAnt = $this->somaVendas(
-                now()->subMonth()->startOfMonth(),
-                now()->subMonth()->endOfMonth()
+                now()->subMonthNoOverflow()->startOfMonth(),
+                now()->subMonthNoOverflow()->endOfMonth()
             );
 
             $deltaSem = $semanaAnt['total'] > 0
