@@ -35,6 +35,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\Public\LinkPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\ManutencaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PontoController;
 use Modules\ComunicacaoVisual\Http\Controllers\RedeController;
+use Modules\ComunicacaoVisual\Http\Controllers\RoboController;
 use Modules\ComunicacaoVisual\Http\Controllers\TerceirizadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
@@ -189,6 +190,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('rede/{id}/relatorio', [RedeController::class, 'relatorio'])->whereNumber('id')->name('comunicacao-visual.campanha.relatorio');
         Route::get('pontos', [PontoController::class, 'index'])->name('comunicacao-visual.pontos');
         Route::get('pontos/{local}/etiquetas', [PontoController::class, 'etiquetas'])->whereNumber('local')->name('comunicacao-visual.pontos.etiquetas');
+        Route::get('robo', [RoboController::class, 'index'])->name('comunicacao-visual.robo'); // US-COMVIS-080
         Route::get('terceirizados', [TerceirizadoController::class, 'index'])->name('comunicacao-visual.terceirizados');
 
         // US-COMVIS-007 · UC-PCV-25: tela do instalador no celular. Só lê; fotos, assinatura e concluir são a API do comprovante.
@@ -406,6 +408,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('locais/{local}/pontos', [PontoController::class, 'store'])->whereNumber('local')->name('comvis.api.locais.pontos.store');
         Route::post('locais/{local}/aprovar', [PontoController::class, 'aprovar'])->whereNumber('local')->name('comvis.api.locais.aprovar.aprovar');
         Route::put('pontos/{id}', [PontoController::class, 'update'])->whereNumber('id')->name('comvis.api.pontos.update');
+        // Assistente virtual do WhatsApp: ajuste e conversa de teste, que não manda nada (US-COMVIS-080)
+        Route::put('robo', [RoboController::class, 'ajustar'])->name('comvis.api.robo.ajustar');
+        Route::post('robo/testar', [RoboController::class, 'testar'])->middleware('throttle:30,1')->name('comvis.api.robo.testar');
         Route::post('terceirizados', [TerceirizadoController::class, 'gravar'])->name('comvis.api.terceirizados.gravar');
         Route::put('terceirizados/{id}', [TerceirizadoController::class, 'gravar'])->whereNumber('id')->name('comvis.api.terceirizados.gravar');
         Route::post('terceirizados/{id}/escalar', [TerceirizadoController::class, 'escalar'])->whereNumber('id')->name('comvis.api.terceirizados.escalar.escalar');

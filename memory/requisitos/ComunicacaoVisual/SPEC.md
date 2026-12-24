@@ -2178,7 +2178,22 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 56 de dezembro = 94 US)
+### US-COMVIS-080 · Assistente virtual responde preço e andamento no WhatsApp — **P2**
+
+> owner: — · priority: p2 · estimate: 16h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Robo/AtendenteDaGrafica.php` · `Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php` · `Modules/ComunicacaoVisual/Http/Controllers/RoboController.php` · `resources/js/Pages/ComunicacaoVisual/Robo.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php` · `tests/js/cv-robo.test.tsx` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVROB-01..12.
+
+**Aceite:** Nasce desligado. Preço só da calculadora, andamento só do telefone do cadastro, o resto vai para uma pessoa; tudo dentro do limite de IA da empresa.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 57 de dezembro = 95 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2186,9 +2201,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 94) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 95) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 56 de dezembro (024 a 079) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 57 de dezembro (024 a 080) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

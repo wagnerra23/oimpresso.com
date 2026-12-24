@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1500,
-    "edges": 2030,
+    "nodes": 1502,
+    "edges": 2032,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 933,
+      "component": 935,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 942,
+      "hasComponent": 944,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3732,6 +3732,13 @@
       "module": "ComunicacaoVisual",
       "name": "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
       "desc": "/comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent",
+      "desc": "/comunicacao-visual/robo, US-COMVIS-080 · UC-CVROB-01..12)"
     },
     {
       "id": "component:ComunicacaoVisual/RoteiroPadraoController",
@@ -8905,6 +8912,13 @@
       "module": "Whatsapp",
       "name": "Publico/FeedbackFormController",
       "desc": "canal web_form: o CLIENTE reporta direto em /feedback (link assinado 30d), sem o [W] transcrever do inbox. Órgão sensor da ADR 0334; grava na mesma clients_feedbacks do canal whatsapp. Tier 0: sem auth o global scope é no-op — business_id vem do HMAC da URL, nunca do input"
+    },
+    {
+      "id": "component:Whatsapp/Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob",
+      "desc": "assistente virtual que responde pelo contrato App/Contracts/Motor/AtendenteDoCliente (US-WA-333), atrás de WHATSAPP_ROBO_ENABLED"
     },
     {
       "id": "component:Whatsapp/Services/Centrifugo/{CentrifugoPublisher, CentrifugoTokenIssuer}",
@@ -14898,6 +14912,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24276,6 +24296,12 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/Publico/FeedbackFormController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob",
       "type": "hasComponent",
       "source": "contains"
     },

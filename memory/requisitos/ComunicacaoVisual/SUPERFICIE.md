@@ -14,9 +14,9 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 422 arquivos em 19 papéis.
+**Total mapeado:** 429 arquivos em 19 papéis.
 
-## Controllers — 44
+## Controllers — 45
 
 - [AgendaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/AgendaController.php)
 - [ApontamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php)
@@ -58,6 +58,7 @@ module: ComunicacaoVisual
 - [RecursosController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RecursosController.php)
 - [RedeController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RedeController.php)
 - [RegraDePrecoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RegraDePrecoController.php)
+- [RoboController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RoboController.php)
 - [RoteiroPadraoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RoteiroPadraoController.php)
 - [TerceirizadoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/TerceirizadoController.php)
 - [TipoInstalacaoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/TipoInstalacaoController.php)
@@ -72,7 +73,7 @@ module: ComunicacaoVisual
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 
-## Services — 95
+## Services — 96
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -158,6 +159,7 @@ module: ComunicacaoVisual
 - [RecursosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php)
 - [RegrasDePreco.php](../../../Modules/ComunicacaoVisual/Services/RegrasDePreco.php)
 - [RetalhosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RetalhosDaGrafica.php)
+- [AtendenteDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Robo/AtendenteDaGrafica.php)
 - [RotaDoDia.php](../../../Modules/ComunicacaoVisual/Services/RotaDoDia.php)
 - [RoteiroDaVisita.php](../../../Modules/ComunicacaoVisual/Services/RoteiroDaVisita.php)
 - [RoteiroPadraoDaOs.php](../../../Modules/ComunicacaoVisual/Services/RoteiroPadraoDaOs.php)
@@ -295,7 +297,7 @@ module: ComunicacaoVisual
 - [protocolo-instalacao.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/protocolo-instalacao.blade.php)
 - [relatorio-campanha.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/relatorio-campanha.blade.php)
 
-## Telas (Inertia/React) — 22
+## Telas (Inertia/React) — 23
 
 - [AceitePublico.tsx](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx)
 - [Agenda.tsx](../../../resources/js/Pages/ComunicacaoVisual/Agenda.tsx)
@@ -316,6 +318,7 @@ module: ComunicacaoVisual
 - [PedidoPublico.tsx](../../../resources/js/Pages/ComunicacaoVisual/PedidoPublico.tsx)
 - [Pontos.tsx](../../../resources/js/Pages/ComunicacaoVisual/Pontos.tsx)
 - [Rede.tsx](../../../resources/js/Pages/ComunicacaoVisual/Rede.tsx)
+- [Robo.tsx](../../../resources/js/Pages/ComunicacaoVisual/Robo.tsx)
 - [Terceirizados.tsx](../../../resources/js/Pages/ComunicacaoVisual/Terceirizados.tsx)
 - [Visita.tsx](../../../resources/js/Pages/ComunicacaoVisual/Visita.tsx)
 - [Visitas.tsx](../../../resources/js/Pages/ComunicacaoVisual/Visitas.tsx)
@@ -343,7 +346,7 @@ module: ComunicacaoVisual
 - [Veiculo.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/Veiculo.tsx)
 - [campo.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/campo.tsx)
 
-## Charters (lei da tela) — 22
+## Charters (lei da tela) — 23
 
 - [AceitePublico.charter.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.charter.md)
 - [Agenda.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.charter.md)
@@ -364,11 +367,12 @@ module: ComunicacaoVisual
 - [PedidoPublico.charter.md](../../../resources/js/Pages/ComunicacaoVisual/PedidoPublico.charter.md)
 - [Pontos.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Pontos.charter.md)
 - [Rede.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Rede.charter.md)
+- [Robo.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Robo.charter.md)
 - [Terceirizados.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Terceirizados.charter.md)
 - [Visita.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.charter.md)
 - [Visitas.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.charter.md)
 
-## Casos (contrato UC) — 22
+## Casos (contrato UC) — 23
 
 - [AceitePublico.casos.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.casos.md)
 - [Agenda.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.casos.md)
@@ -389,18 +393,20 @@ module: ComunicacaoVisual
 - [PedidoPublico.casos.md](../../../resources/js/Pages/ComunicacaoVisual/PedidoPublico.casos.md)
 - [Pontos.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Pontos.casos.md)
 - [Rede.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Rede.casos.md)
+- [Robo.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Robo.casos.md)
 - [Terceirizados.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Terceirizados.casos.md)
 - [Visita.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.casos.md)
 - [Visitas.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.casos.md)
 
-## Testes (Pest) — 83
+## Testes (Pest) — 84
 
-- 82 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
+- 83 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
 - 1 em [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 13
+## Demais arquivos (manifestos, docs, assets e misc) — 14
 
+- [AtendenteDoClienteAgent.php](../../../Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php)
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)
 - [RevisorDeArteAgent.php](../../../Modules/ComunicacaoVisual/Ai/RevisorDeArteAgent.php)
 - [AtencaoDoDiaNotification.php](../../../Modules/ComunicacaoVisual/Notifications/AtencaoDoDiaNotification.php)

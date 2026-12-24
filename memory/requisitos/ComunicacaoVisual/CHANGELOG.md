@@ -6,6 +6,12 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
+
+### Added
+
+- **Assistente virtual**: responde preço de tabela e andamento do pedido, e chama uma pessoa no resto; tela de ajuste com conversa de teste. US-COMVIS-080 · UC-CVROB-01..12.
+
 ## [Unreleased] - 2026-12-24 — manutenção, rede de lojas e atenção do dia (tudo desligado por empresa)
 
 ### Added
