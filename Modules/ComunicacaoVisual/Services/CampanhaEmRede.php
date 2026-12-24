@@ -104,6 +104,15 @@ final class CampanhaEmRede
         return $l;
     }
 
+    /** Os itens que toda loja deste modelo recebe quando a planilha só diz o modelo. @param list<array<string, mixed>> $itens */
+    public function modelo(int $businessId, int $campanhaId, string $nome, array $itens): Campanha
+    {
+        $c = $this->achar($businessId, $campanhaId);
+        $c->forceFill(['modelos_json' => [mb_substr(trim($nome), 0, 40) => $this->itens($businessId, $itens)] + ($c->modelos_json ?? [])])->save();
+
+        return $c;
+    }
+
     public function piloto(int $businessId, int $campanhaId, int $lojaId): Campanha
     {
         $c = $this->achar($businessId, $campanhaId);

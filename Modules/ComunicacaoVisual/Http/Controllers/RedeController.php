@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ListasDaTela;
 use Modules\ComunicacaoVisual\Services\CampanhaEmRede;
 use Modules\ComunicacaoVisual\Services\FotosDeCampo;
 use Modules\ComunicacaoVisual\Services\LinksDoCliente;
@@ -29,6 +30,7 @@ use Modules\ComunicacaoVisual\Services\RoteiroDaVisita;
 class RedeController extends Controller
 {
     use ExigeRecurso;
+    use ListasDaTela;
 
     private const VER = ['comvis.os.view', 'comvis.os.update_status'];
 
@@ -42,7 +44,7 @@ class RedeController extends Controller
     {
         $biz = $this->entrar('rede_de_lojas', self::VER);
 
-        return Inertia::render('ComunicacaoVisual/Rede', ['campanhas' => $this->rede->listar($biz), 'podeMudar' => $this->pode(self::MUDAR)]);
+        return Inertia::render('ComunicacaoVisual/Rede', ['campanhas' => $this->rede->listar($biz), 'podeMudar' => $this->pode(self::MUDAR), 'clientes' => $this->pode(self::MUDAR) ? $this->clientes($biz) : []]);
     }
 
     public function show(int $id): Response
@@ -56,7 +58,7 @@ class RedeController extends Controller
 
         return Inertia::render('ComunicacaoVisual/Campanha', ['campanha' => $campanha, 'podeMudar' => $this->pode(self::MUDAR), 'podeOrcar' => $this->pode(self::VALOR), 'campos' => array_map(fn ($c) => $c[0], PlanilhaDaRede::CAMPOS), 'tipos' => RoteiroDaVisita::TIPOS,
             'materiais' => DB::table('comvis_materiais')->where('business_id', $biz)->whereNull('deleted_at')->where('ativo', true)->orderBy('nome')->get(['id', 'nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => $m->nome])->all(),
-            'equipe' => DB::table('users')->where('business_id', $biz)->where('user_type', 'user')->whereNull('deleted_at')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])->map(fn ($u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])->all()]);
+            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : []]);
     }
 
     public function store(Request $request): JsonResponse
@@ -101,6 +103,14 @@ class RedeController extends Controller
 
             return $this->rede->incluirLojas($biz, $id, $r['lojas'], (int) auth()->id());
         });
+    }
+
+    public function modelo(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('rede_de_lojas', self::MUDAR);
+        $d = $request->validate(['nome' => ['required', 'string', 'max:40'], 'itens' => ['required', 'array', 'min:1', 'max:100']], ['nome.required' => 'Dê um nome ao modelo.']);
+
+        return $this->tentar(fn () => ['modelos' => array_keys($this->rede->modelo($biz, $id, $d['nome'], $d['itens'])->modelos_json)]);
     }
 
     public function loja(Request $request, int $id): JsonResponse

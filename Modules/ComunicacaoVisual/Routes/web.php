@@ -341,6 +341,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('campanhas/{id}', [RedeController::class, 'update'])->whereNumber('id')->name('comvis.api.campanhas.update');
         Route::post('campanhas/{id}/planilha', [RedeController::class, 'ler'])->whereNumber('id')->name('comvis.api.campanhas.planilha.ler');
         Route::post('campanhas/{id}/importar', [RedeController::class, 'importar'])->whereNumber('id')->name('comvis.api.campanhas.importar.importar');
+        Route::post('campanhas/{id}/modelo', [RedeController::class, 'modelo'])->whereNumber('id')->name('comvis.api.campanhas.modelo');
         Route::post('campanhas/{id}/piloto', [RedeController::class, 'piloto'])->whereNumber('id')->name('comvis.api.campanhas.piloto.piloto');
         Route::post('campanhas/{id}/link', [RedeController::class, 'link'])->whereNumber('id')->name('comvis.api.campanhas.link.link');
         Route::get('campanhas/{id}/ondas', [RedeController::class, 'sugerirOndas'])->whereNumber('id')->name('comvis.api.campanhas.ondas.sugerirOndas');

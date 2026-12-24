@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ListasDaTela;
 use Modules\ComunicacaoVisual\Services\ContratosDeManutencao;
 use Modules\ComunicacaoVisual\Services\GarantiaPorParte;
 use Modules\ComunicacaoVisual\Services\LinksDoCliente;
@@ -25,6 +26,7 @@ use Modules\ComunicacaoVisual\Services\Portfolio;
 class ManutencaoController extends Controller
 {
     use ExigeRecurso;
+    use ListasDaTela;
 
     private const VER = ['comvis.os.view', 'comvis.os.update_status'];
 
@@ -43,7 +45,9 @@ class ManutencaoController extends Controller
             'abertos' => $this->manutencao->listar($biz), 'fechados' => Inertia::defer(fn () => $this->manutencao->listar($biz, true)),
             'contratos' => $this->pode(self::VALOR) ? $this->contratos->listar($biz) : [],
             'partes' => DB::table('comvis_regras_preco')->where('business_id', $biz)->where('tipo', 'garantia_parte')->where('ativo', true)->orderBy('id')->pluck('nome')->all(),
-            'equipe' => $this->pessoas($biz), 'podeMudar' => $this->pode(self::MUDAR), 'veValor' => $this->pode(self::VALOR),
+            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : [], 'clientes' => $this->pode(self::MUDAR) ? $this->clientes($biz) : [],
+            'ordens' => $this->pode(self::MUDAR) ? DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at')->where('status_etapa', 'concluida')->orderByDesc('id')->limit(300)->get(['id', 'numero'])->map(fn ($o) => ['id' => (int) $o->id, 'nome' => (string) $o->numero])->all() : [],
+            'podeMudar' => $this->pode(self::MUDAR), 'veValor' => $this->pode(self::VALOR),
         ]);
     }
 
@@ -147,12 +151,5 @@ class ManutencaoController extends Controller
             'precos.*.vale_de' => ['nullable', 'date_format:Y-m-d'], 'precos.*.vale_ate' => ['nullable', 'date_format:Y-m-d']], ['contato_id.required' => 'Escolha o cliente.', 'nome.required' => 'Dê um nome ao contrato.']);
 
         return $this->tentar(fn () => ['id' => (int) $this->contratos->gravar($biz, $id, $d, (int) auth()->id())->id], $id === null ? 201 : 200);
-    }
-
-    /** @return list<array{id: int, nome: string}> */
-    private function pessoas(int $biz): array
-    {
-        return DB::table('users')->where('business_id', $biz)->where('user_type', 'user')->whereNull('deleted_at')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
-            ->map(fn ($u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])->all();
     }
 }

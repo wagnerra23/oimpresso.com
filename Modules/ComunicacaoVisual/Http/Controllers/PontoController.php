@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Milon\Barcode\DNS2D;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ListasDaTela;
 use Modules\ComunicacaoVisual\Services\PontosInstalados;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
@@ -24,6 +25,7 @@ use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 class PontoController extends Controller
 {
     use ExigeRecurso;
+    use ListasDaTela;
 
     private const VER = ['comvis.os.view', 'comvis.os.update_status'];
 
@@ -41,7 +43,7 @@ class PontoController extends Controller
             abort(404, 'Local não encontrado.');
         }
 
-        return Inertia::render('ComunicacaoVisual/Pontos', ['locais' => $this->pontos->listar($biz), 'aberto' => $aberto, 'tipos' => array_map(fn ($t) => $t[0], PontosInstalados::TIPOS), 'podeMudar' => $this->pode(self::MUDAR),
+        return Inertia::render('ComunicacaoVisual/Pontos', ['locais' => $this->pontos->listar($biz), 'aberto' => $aberto, 'tipos' => array_map(fn ($t) => $t[0], PontosInstalados::TIPOS), 'podeMudar' => $this->pode(self::MUDAR), 'clientes' => $this->pode(self::MUDAR) ? $this->clientes($biz) : [],
             'comManutencao' => app(RecursosDaGrafica::class)->ligado($biz, 'manutencao')]);
     }
 

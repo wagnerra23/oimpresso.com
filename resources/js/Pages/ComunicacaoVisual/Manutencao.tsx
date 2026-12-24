@@ -1,0 +1,216 @@
+/**
+ * Pages/ComunicacaoVisual/Manutencao — chamados, contratos e serviços do mês (US-COMVIS-047 e 048).
+ *
+ * Em cima, o que está aberto pelo prazo. O que pode ser feito em cada chamado é a API que decide: na garantia a equipe volta
+ * sem cobrar; fora dela vira orçamento.
+ *
+ * @see Manutencao.charter.md · Manutencao.casos.md · Modules/ComunicacaoVisual/Http/Controllers/ManutencaoController.php
+ */
+import { useState, type ReactNode } from 'react';
+import { Deferred, Head, router } from '@inertiajs/react';
+import { Wrench } from 'lucide-react';
+
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Skeleton } from '@/Components/ui/skeleton';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { API, Recusa, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
+import { EscolherEquipe, EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
+
+export interface Chamado {
+  id: number; cliente: string | null; os_id: number | null; os: string | null; ponto: string | null; contrato: string | null; origem: string; descricao: string; servico: string | null; parte: string | null; em_garantia: boolean;
+  quem: string | null; telefone: string | null; situacao: string; prazo_em: string | null; estourou: boolean; volta_em: string | null; volta: string | null; instalacao_id: number | null; orcamento_id: number | null;
+  solucao: string | null; aberto_em: string | null; resolvido_em: string | null;
+}
+interface Preco { servico: string; valor: string; vale_de: string | null; vale_ate: string | null }
+interface Medicao { id: number; mes: string; total: string; situacao: string; conferido_por: string | null; observacao: string | null; itens: { dia: string; servico: string; feito: string; valor: string }[]; orcamento_id: number | null }
+export interface Contrato {
+  id: number; contato_id: number; cliente: string | null; nome: string; inicio: string; fim: string | null; a_cada_meses: number | null; proxima_visita: string | null; prazo_horas: number | null; precos: Preco[]; ativo: boolean;
+  chamados: number; estourados: number; medicoes: Medicao[];
+}
+interface Props { abertos: Chamado[]; fechados?: Chamado[]; contratos: Contrato[]; partes: string[]; equipe: Opcao[]; clientes: Opcao[]; ordens: Opcao[]; podeMudar: boolean; veValor: boolean }
+
+export default function Manutencao({ abertos, fechados, contratos, partes, equipe, clientes, ordens, podeMudar, veValor }: Props) {
+  return (
+    <>
+      <Head title="Comunicação Visual: manutenção" />
+      <div data-contract="cabecalho">
+        <PageHeader leading={<Wrench className="h-5 w-5 text-primary" aria-hidden="true" />} title="Manutenção" subtitle="Chamados pelo prazo, garantia e contratos." below={<ModuleTabs modulo="Comunicação Visual" active="manutencao" />} />
+      </div>
+      <Grid cols={1} gap={6} className={podeMudar ? 'items-start p-6 xl:grid-cols-[minmax(0,1fr)_390px]' : 'items-start p-6'}>
+        <Stack gap={4}>
+          <Card data-contract="abertos">
+            <CardHeader><CardTitle>Abertos ({abertos.length})</CardTitle></CardHeader>
+            <CardContent>
+              {abertos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum chamado aberto.</p> : <ul className="divide-y divide-border">{abertos.map((c) => <LinhaChamado key={c.id} c={c} equipe={equipe} pode={podeMudar} veValor={veValor} />)}</ul>}
+            </CardContent>
+          </Card>
+          {veValor && <Contratos contratos={contratos} clientes={clientes} />}
+          <Card data-contract="fechados">
+            <CardHeader><CardTitle>Últimos fechados</CardTitle></CardHeader>
+            <CardContent>
+              <Deferred data="fechados" fallback={<Skeleton className="h-20" />}>
+                <ul className="divide-y divide-border text-sm">{(fechados ?? []).map((c) => <li key={c.id} className="py-2"><span className="font-medium">{c.descricao}</span> <span className="text-muted-foreground">{[c.cliente, dia(c.resolvido_em), c.solucao].filter(Boolean).join(' · ')}</span></li>)}</ul>
+              </Deferred>
+            </CardContent>
+          </Card>
+        </Stack>
+        {podeMudar && <AbrirChamado partes={partes} clientes={clientes} ordens={ordens} />}
+      </Grid>
+    </>
+  );
+}
+
+export function LinhaChamado({ c, equipe, pode, veValor }: { c: Chamado; equipe: Opcao[]; pode: boolean; veValor: boolean }) {
+  const { ocupado, erro, agir } = useAcao(['abertos', 'fechados', 'contratos']);
+  const [aba, setAba] = useState<'volta' | 'orcar' | 'fechar' | null>(null);
+  const [j, setJ] = useState({ dia: '', de: '09:00', ate: '10:00' });
+  const [quem, setQuem] = useState<number[]>([]);
+  const [texto, setTexto] = useState('');
+  const url = `${API}/chamados/${c.id}`;
+  const fazer = async (f: () => Promise<unknown>) => { if (await agir(f)) setAba(null); };
+  return (
+    <li className="py-3" data-chamado={c.id}>
+      <Stack gap={2}>
+        <Inline wrap gap={2}>
+          <span className="font-medium">{c.descricao}</span>
+          {c.em_garantia && <Badge variant="success">Na garantia</Badge>}
+          {c.volta_em && <Badge variant="info">Volta {ddmm(c.volta_em)} {hora(c.volta_em)}</Badge>}
+          {c.prazo_em && <Badge variant={c.estourou ? 'destructive' : 'neutral'} className="ml-auto">{c.estourou ? 'Estourou' : 'Até'} {ddmm(c.prazo_em)} {hora(c.prazo_em)}</Badge>}
+        </Inline>
+        <p className="text-sm text-muted-foreground">{[c.cliente, c.os && `OS ${c.os}`, c.ponto, c.contrato, c.parte ?? c.servico, c.quem && `pedido por ${c.quem}`, c.telefone].filter(Boolean).join(' · ')}</p>
+        <Recusa erro={erro} />
+        {pode && aba === null && (
+          <Inline wrap gap={2}>
+            {c.instalacao_id === null && c.os_id !== null && <Button type="button" size="sm" onClick={() => setAba('volta')}>Marcar a volta</Button>}
+            {c.instalacao_id !== null && <Button asChild size="sm" variant="outline"><a href={`/comunicacao-visual/instalacoes/${c.instalacao_id}`}>Abrir a volta</a></Button>}
+            {!c.em_garantia && c.orcamento_id === null && veValor && <Button type="button" size="sm" variant="outline" onClick={() => setAba('orcar')}>Fazer orçamento</Button>}
+            {c.orcamento_id !== null && <Button asChild size="sm" variant="outline"><a href={`/comunicacao-visual?orcamento=${c.orcamento_id}`}>Abrir orçamento</a></Button>}
+            <Button type="button" size="sm" variant="ghost" onClick={() => setAba('fechar')}>Fechar</Button>
+          </Inline>
+        )}
+        {aba === 'volta' && (
+          <Painelzinho nome="Marcar a volta" enviar="Marcar" ocupado={ocupado} pronto={quem.length > 0 && j.dia !== ''} onVoltar={() => setAba(null)} onEnviar={() => void fazer(() => chamar('POST', `${url}/agendar`, { inicio: `${j.dia} ${j.de}`, fim: `${j.dia} ${j.ate}`, equipe: quem }))}>
+            {c.em_garantia && <p className="text-sm">Está na garantia: nada é cobrado e o custo fica na OS {c.os}.</p>}
+            <EscolherJanela id={`v-${c.id}`} valor={j} onMudar={setJ} /><EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} />
+          </Painelzinho>
+        )}
+        {aba === 'orcar' && (
+          <Painelzinho nome="Orçamento do chamado" enviar="Criar orçamento" ocupado={ocupado} onVoltar={() => setAba(null)} onEnviar={() => void agir(async () => { const r = await chamar<{ orcamento_id: number }>('POST', `${url}/orcamento`, { valor: texto.trim() ? medidaDigitada(texto) : null }); router.visit(`/comunicacao-visual?orcamento=${r.orcamento_id}`); })}>
+            <Texto id={`o-${c.id}`} rotulo="Valor do serviço (R$)" valor={texto} onMudar={setTexto} inputMode="decimal" />
+            {c.contrato && <p className="text-xs text-muted-foreground">Serviço com preço no contrato usa a tabela dele.</p>}
+          </Painelzinho>
+        )}
+        {aba === 'fechar' && (
+          <Painelzinho nome="Fechar chamado" enviar="Está resolvido" ocupado={ocupado} pronto={texto.trim() !== ''} onVoltar={() => setAba(null)} onEnviar={() => void fazer(() => chamar('POST', `${url}/fechar`, { solucao: texto }))}>
+            <Texto id={`f-${c.id}`} rotulo="O que foi feito" valor={texto} onMudar={setTexto} maxLength={500} />
+            <div><Button type="button" size="sm" variant="ghost" disabled={ocupado || texto.trim() === ''} onClick={() => void fazer(() => chamar('POST', `${url}/fechar`, { solucao: texto, cancelar: true }))}>Cancelar o chamado</Button></div>
+          </Painelzinho>
+        )}
+      </Stack>
+    </li>
+  );
+}
+
+export function AbrirChamado({ partes, clientes, ordens }: { partes: string[]; clientes: Opcao[]; ordens: Opcao[] }) {
+  const vazio = { cliente: '', os: '', descricao: '', parte: '', servico: '', quem: '', telefone: '' };
+  const [f, setF] = useState(vazio);
+  const { ocupado, erro, agir } = useAcao(['abertos', 'contratos']);
+  const muda = (k: keyof typeof vazio) => (v: string) => setF((a) => ({ ...a, [k]: v }));
+  return (
+    <Card data-contract="abrir">
+      <CardHeader><CardTitle>Abrir chamado</CardTitle></CardHeader>
+      <CardContent>
+        <Painelzinho nome="Abrir chamado" enviar="Abrir" ocupado={ocupado} pronto={f.descricao.trim() !== '' && (f.cliente !== '' || f.os !== '')} onEnviar={() => void agir(() => chamar('POST', `${API}/chamados`, { os_id: f.os ? Number(f.os) : null, contato_id: f.cliente ? Number(f.cliente) : null, descricao: f.descricao, parte: f.parte || null, servico: f.servico || null, quem: f.quem || null, telefone: f.telefone || null })).then((ok) => { if (ok) setF(vazio); })}>
+          <EscolherUm id="ch-os" rotulo="OS entregue" valor={f.os} onMudar={muda('os')} opcoes={ordens} vazio="Escolha a OS" />
+          <EscolherUm id="ch-cliente" rotulo="Ou só o cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes} vazio="Escolha o cliente" />
+          <Texto id="ch-desc" rotulo="O que aconteceu" valor={f.descricao} onMudar={muda('descricao')} maxLength={500} placeholder="Metade do letreiro apagada" />
+          {partes.length > 0 && <EscolherUm id="ch-parte" rotulo="Parte com defeito" valor={f.parte} onMudar={muda('parte')} opcoes={Object.fromEntries(partes.map((p) => [p, p]))} vazio="Para conferir a garantia" />}
+          <Texto id="ch-serv" rotulo="Serviço do contrato" valor={f.servico} onMudar={muda('servico')} maxLength={120} placeholder="Como está na tabela dele" />
+          <Grid cols={2} gap={3}><Texto id="ch-quem" rotulo="Quem pediu" valor={f.quem} onMudar={muda('quem')} maxLength={120} /><Texto id="ch-tel" rotulo="Telefone" valor={f.telefone} onMudar={muda('telefone')} maxLength={30} inputMode="tel" /></Grid>
+          <Recusa erro={erro} />
+        </Painelzinho>
+      </CardContent>
+    </Card>
+  );
+}
+
+const MEDICAO: Record<string, [string, 'info' | 'success' | 'destructive' | 'neutral']> = { aberta: ['Esperando o cliente', 'info'], conferida: ['Conferida', 'success'], contestada: ['Contestada', 'destructive'], faturada: ['Faturada', 'neutral'] };
+
+export function Contratos({ contratos, clientes }: { contratos: Contrato[]; clientes: Opcao[] }) {
+  const { ocupado, erro, agir } = useAcao(['contratos']);
+  const [editar, setEditar] = useState<Contrato | 'novo' | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const mes = new Date().toLocaleDateString('sv-SE').slice(0, 7);
+  return (
+    <Card data-contract="contratos">
+      <CardHeader><Inline justify="between"><CardTitle>Contratos</CardTitle>{editar === null && <Button type="button" size="sm" variant="outline" onClick={() => setEditar('novo')}>Novo contrato</Button>}</Inline></CardHeader>
+      <CardContent>
+        <Stack gap={3}>
+          <Recusa erro={erro} />
+          {link && <LinkPronto link={link} para="o cliente conferir" />}
+          {editar !== null && <FormContrato c={editar === 'novo' ? null : editar} clientes={clientes} fechar={() => setEditar(null)} />}
+          {contratos.length === 0 && editar === null && <p className="text-sm text-muted-foreground">Nenhum contrato. Com ele, a visita do período nasce sozinha e o preço de cada serviço já vem pronto.</p>}
+          <ul className="divide-y divide-border">
+            {contratos.map((c) => (
+              <li key={c.id} className="space-y-2 py-3">
+                <Inline wrap gap={2}>
+                  <span className="font-medium">{c.nome}</span><span className="text-sm text-muted-foreground">{c.cliente}</span>
+                  {!c.ativo && <Badge variant="neutral">Parado</Badge>}{c.estourados > 0 && <Badge variant="destructive">{c.estourados} de {c.chamados} fora do prazo</Badge>}
+                  <Inline gap={2} className="ml-auto"><Button type="button" size="sm" variant="ghost" onClick={() => setEditar(c)}>Editar</Button><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/contratos/${c.id}/medicoes`, { mes }))}>Fechar o mês</Button></Inline>
+                </Inline>
+                <p className="text-sm text-muted-foreground">{[c.proxima_visita && `próxima visita ${dia(c.proxima_visita)}`, c.prazo_horas && `atende em ${c.prazo_horas} h`, `${c.precos.length} serviços com preço`].filter(Boolean).join(' · ')}</p>
+                {c.medicoes.map((m) => (
+                  <Inline key={m.id} wrap gap={2} className="text-sm" data-medicao={m.id}>
+                    <span>{m.mes.slice(5)}/{m.mes.slice(0, 4)}: {m.itens.length} serviços, {brl(Number(m.total))}</span>
+                    <Badge variant={MEDICAO[m.situacao]?.[1] ?? 'neutral'}>{MEDICAO[m.situacao]?.[0] ?? m.situacao}</Badge>
+                    {m.observacao && <span className="text-muted-foreground">{m.observacao}</span>}
+                    {m.situacao === 'aberta' && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(async () => setLink((await chamar<{ link: string }>('POST', `${API}/medicoes/${m.id}/link`)).link))}>Link para conferir</Button>}
+                    {m.situacao === 'conferida' && <Button type="button" size="sm" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/medicoes/${m.id}/faturar`))}>Criar orçamento do mês</Button>}
+                    {m.orcamento_id && <a className="text-primary hover:underline" href={`/comunicacao-visual?orcamento=${m.orcamento_id}`}>Abrir orçamento</a>}
+                  </Inline>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+function FormContrato({ c, clientes, fechar }: { c: Contrato | null; clientes: Opcao[]; fechar: () => void }) {
+  const { ocupado, erro, agir } = useAcao(['contratos']);
+  const [f, setF] = useState({ cliente: c ? String(c.contato_id) : '', nome: c?.nome ?? '', inicio: c?.inicio ?? '', fim: c?.fim ?? '', meses: c?.a_cada_meses ? String(c.a_cada_meses) : '', horas: c?.prazo_horas ? String(c.prazo_horas) : '', ativo: c?.ativo ?? true });
+  const [precos, setPrecos] = useState(c?.precos.map((p) => ({ servico: p.servico, valor: p.valor.replace('.', ','), de: p.vale_de ?? '', ate: p.vale_ate ?? '' })) ?? [{ servico: '', valor: '', de: '', ate: '' }]);
+  const muda = (k: 'cliente' | 'nome' | 'inicio' | 'fim' | 'meses' | 'horas') => (v: string) => setF((a) => ({ ...a, [k]: v }));
+  const preco = (i: number, x: Partial<(typeof precos)[number]>) => setPrecos((l) => l.map((p, n) => (n === i ? { ...p, ...x } : p)));
+  return (
+    <Painelzinho nome="Contrato" enviar="Salvar contrato" ocupado={ocupado} pronto={f.cliente !== '' && f.nome.trim() !== '' && f.inicio !== ''} onVoltar={fechar} onEnviar={() => void agir(() => chamar(c ? 'PUT' : 'POST', `${API}/contratos${c ? `/${c.id}` : ''}`, {
+      contato_id: Number(f.cliente), nome: f.nome, inicio: f.inicio, fim: f.fim || null, a_cada_meses: f.meses ? Number(f.meses) : null, prazo_horas: f.horas ? Number(f.horas) : null, ativo: f.ativo,
+      precos: precos.filter((p) => p.servico.trim()).map((p) => ({ servico: p.servico, valor: medidaDigitada(p.valor), vale_de: p.de || null, vale_ate: p.ate || null })),
+    })).then((ok) => { if (ok) fechar(); })}>
+      <Grid cols={2} gap={3}>
+        <EscolherUm id="ct-cliente" rotulo="Cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes} /><Texto id="ct-nome" rotulo="Nome do contrato" valor={f.nome} onMudar={muda('nome')} maxLength={120} />
+        <Texto id="ct-ini" rotulo="Começa" tipo="date" valor={f.inicio} onMudar={muda('inicio')} /><Texto id="ct-fim" rotulo="Termina" tipo="date" valor={f.fim} onMudar={muda('fim')} />
+        <Texto id="ct-meses" rotulo="Visita a cada (meses)" valor={f.meses} onMudar={muda('meses')} inputMode="numeric" /><Texto id="ct-horas" rotulo="Atender em (horas)" valor={f.horas} onMudar={muda('horas')} inputMode="numeric" />
+      </Grid>
+      {precos.map((p, i) => (
+        <Grid key={i} cols={2} gap={2} className="sm:grid-cols-4">
+          <Texto id={`pr-s${i}`} rotulo="Serviço" valor={p.servico} onMudar={(v) => preco(i, { servico: v })} maxLength={120} /><Texto id={`pr-v${i}`} rotulo="Valor (R$)" valor={p.valor} onMudar={(v) => preco(i, { valor: v })} inputMode="decimal" />
+          <Texto id={`pr-d${i}`} rotulo="Vale de" tipo="date" valor={p.de} onMudar={(v) => preco(i, { de: v })} /><Texto id={`pr-a${i}`} rotulo="Até" tipo="date" valor={p.ate} onMudar={(v) => preco(i, { ate: v })} />
+        </Grid>
+      ))}
+      <div><Button type="button" size="sm" variant="ghost" onClick={() => setPrecos((l) => [...l, { servico: '', valor: '', de: '', ate: '' }])}>Mais um serviço</Button></div>
+      <Recusa erro={erro} />
+    </Painelzinho>
+  );
+}
+
+Manutencao.layout = (page: ReactNode) => (
+  <AppShellV2 title="Comunicação Visual" breadcrumbItems={[{ label: 'Comunicação Visual', href: '/comunicacao-visual' }, { label: 'Manutenção' }]}>{page}</AppShellV2>
+);
