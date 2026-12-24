@@ -48,6 +48,7 @@ class DataController extends Controller
      * Hub Atendimento canon ADR 0180 — declara group:'atendimento' (HIDDEN_GROUP
      * no sidebar — shortcut topo cobre) + ghosts visíveis no header /atendimento
      * (eram 7; "Time" saiu em 2026-11-05 — ver comentário no submenu).
+     * Canais, Templates e Macros só para quem tem `whatsapp.settings.manage`, no submenu e nos ghosts.
      *
      * Zera 6 órfãs: Channels/Csat/Macros/Metricas/JanaTemplates/Employee Scorecards
      * (todas acessíveis agora via ghost no header em vez de só URL direta).
@@ -78,18 +79,33 @@ class DataController extends Controller
         $background_color = config('app.env') == 'demo' ? '#a8d8ea' : '';
         $segmento_ativo = request()->segment(1) === 'atendimento';
 
+        // Mesma permissão das rotas de Canais, Templates e Macros (`can:whatsapp.settings.manage`).
+        // Vale para o submenu E para os ghosts: sem ela o clique dá 403.
+        $pode_configurar = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.settings.manage');
+
+        $ghosts = [
+            ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/atendimento/caixa-unificada'],
+        ];
+        if ($pode_configurar) {
+            $ghosts[] = ['key' => 'canais',    'label' => 'Canais',    'href' => '/atendimento/canais'];
+            $ghosts[] = ['key' => 'templates', 'label' => 'Templates', 'href' => '/atendimento/canais/jana-templates'];
+            $ghosts[] = ['key' => 'macros',    'label' => 'Macros',    'href' => '/atendimento/macros'];
+        }
+        $ghosts[] = ['key' => 'metricas', 'label' => 'Métricas', 'href' => '/atendimento/metricas'];
+        $ghosts[] = ['key' => 'csat',     'label' => 'CSAT',     'href' => '/atendimento/csat'];
+
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($background_color, $segmento_ativo) {
+            function ($menu) use ($background_color, $segmento_ativo, $pode_configurar, $ghosts) {
                 $menu->dropdown(
                     'Atendimento',
-                    function ($sub) {
+                    function ($sub) use ($pode_configurar) {
                         $sub->url(route('atendimento.caixa-unificada.index'), 'Caixa', [
                             'icon'   => 'fa fas fa-inbox',
                             'active' => request()->segment(2) === 'caixa-unificada',
                         ]);
 
-                        if (auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.settings.manage')) {
+                        if ($pode_configurar) {
                             $sub->url(route('atendimento.channels.index'), 'Canais', [
                                 'icon'   => 'fa fas fa-plug',
                                 'active' => request()->segment(2) === 'canais',
@@ -127,14 +143,7 @@ class DataController extends Controller
                             'href'     => '/atendimento?new=1',
                             'shortcut' => 'N',
                         ],
-                        'ghosts'   => [
-                            ['key' => 'caixa',     'label' => 'Caixa',     'href' => '/atendimento/caixa-unificada'],
-                            ['key' => 'canais',    'label' => 'Canais',    'href' => '/atendimento/canais'],
-                            ['key' => 'templates', 'label' => 'Templates', 'href' => '/atendimento/canais/jana-templates'],
-                            ['key' => 'macros',    'label' => 'Macros',    'href' => '/atendimento/macros'],
-                            ['key' => 'metricas',  'label' => 'Métricas',  'href' => '/atendimento/metricas'],
-                            ['key' => 'csat',      'label' => 'CSAT',      'href' => '/atendimento/csat'],
-                        ],
+                        'ghosts'   => $ghosts,
                     ]
                 )->order(89);
             }
