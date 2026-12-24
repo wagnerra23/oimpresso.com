@@ -46,6 +46,7 @@ final class PainelDasRegras
             'remanejamento' => 'Remanejar entre lojas', 'transito_fora_do_saldo' => 'Peça em trânsito fora do saldo',
             'contagem_rotativa' => 'Contagem rotativa', 'reposicao_do_salao' => 'Repor o salão', 'aviso_de_tamanho' => 'Aviso de tamanho que acabou',
             'mais_vendidas_por_tamanho' => 'Mais vendidas e encalhadas', 'veste_diferente' => 'Peça que veste diferente',
+            'inventario_rfid' => 'Inventário por RFID',
         ],
         'Compra e cadastro' => [
             'grade_cruzada' => 'Grade pronta de cor e tamanho', 'colecao' => 'Coleção e estação', 'parcelas_na_compra' => 'Compra em parcelas',
@@ -54,6 +55,7 @@ final class PainelDasRegras
             'distribuir_compra' => 'Dividir a compra entre as lojas', 'qualidade_no_recebimento' => 'Qualidade no recebimento',
             'orcamento_de_compra' => 'Orçamento de compra', 'previsao_de_compra' => 'Previsão de compra',
             'texto_da_peca_com_ia' => 'Texto da peça (IA)', 'peca_pela_foto' => 'Peça pela foto (IA)', 'compra_pela_foto' => 'Compra pela foto (IA)',
+            'foto_da_peca' => 'Arrumar a foto da peça', 'faccao' => 'Confecção própria e facção',
         ],
         'Equipe e clientes' => [
             'metas_da_loja' => 'Metas do mês', 'comissao_desconta_devolucao' => 'Comissão sem o que voltou',
@@ -67,6 +69,7 @@ final class PainelDasRegras
             'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'comparar_lojas' => 'Comparar lojas',
             'pedido_online' => 'Pedido do WhatsApp e do catálogo', 'pedido_do_site_na_loja' => 'Pedido do site na loja',
             'estoque_de_seguranca' => 'Estoque de segurança na internet', 'saldo_no_mercado_livre' => 'Saldo no Mercado Livre',
+            'repasse_do_marketplace' => 'Conferir repasse do marketplace', 'entradas_na_loja' => 'Entradas e conversão por hora',
         ],
     ];
 
@@ -85,6 +88,7 @@ final class PainelDasRegras
 
     /** Só faz efeito com uma destas chaves ligada. */
     private const PRECISA_DE = [
+        'inventario_rfid' => ['contagem_de_estoque'],
         'juros_no_crediario' => ['crediario_multa_pct', 'crediario_juros_mes_pct'],
         'crediario_multa_pct' => ['juros_no_crediario'],
         'crediario_juros_mes_pct' => ['juros_no_crediario'],

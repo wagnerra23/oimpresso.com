@@ -94,6 +94,11 @@ final class RegrasDaLoja
         'pedido_por_grade' => 'Na Nova venda, digita o pedido numa grade de tamanho e cor, e o preço cai conforme a quantidade do modelo.',
         'fidelidade_por_nivel' => 'O que a cliente comprou no período define o nível dela, e o nível multiplica os pontos (número: meses do período; 12 se só ligar).',
         'campanhas_da_loja' => 'Separa clientes por compra, tamanho e tempo sem comprar, e traz a lista do dia de quem chamar, com o texto pronto. Quem manda é você.',
+        'repasse_do_marketplace' => 'Importa o extrato do marketplace e mostra o que ele pagou, o que não pagou, a comissão diferente e o devolvido. Só confere.',
+        'inventario_rfid' => 'Na contagem de estoque, cola ou envia o que a leitora de RFID leu: cada etiqueta conta uma vez, e as desconhecidas aparecem.',
+        'entradas_na_loja' => 'Quantas pessoas entraram por hora, digitado ou do contador, e quantas compraram.',
+        'faccao' => 'Ordem de confecção com a grade inteira, remessa do tecido cortado para a facção, retorno com perda e a mão de obra a pagar.',
+        'foto_da_peca' => 'Recorta, clareia e põe fundo branco na foto da peça, no próprio navegador. Você aprova, e a original fica guardada.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

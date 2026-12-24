@@ -1469,6 +1469,35 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::post('/{variacao}/levar', 'levar')->whereNumber('variacao');
             Route::post('/{variacao}/contar', 'contar')->whereNumber('variacao');
         });
+        // UC-VLOJ-562 a 565 — conferir o repasse do marketplace pelo extrato (chave `repasse_do_marketplace`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\RepassesController::class)->prefix('repasses')->group(function () {
+            Route::get('/', 'index')->name('loja.repasses');
+            Route::post('/ler', 'ler')->middleware('throttle:30,1');
+            Route::post('/importar', 'importar')->middleware('throttle:30,1');
+            Route::post('/combinado', 'combinar');
+            Route::post('/importacoes/{importacao}/desfazer', 'desfazer')->whereNumber('importacao');
+        });
+        // UC-VLOJ-569 a 571 — pessoas por hora e conversão (chave `entradas_na_loja`; desligada: 404). O contador manda pela API do Connector.
+        Route::get('/entradas', [\App\Http\Controllers\Loja\EntradasController::class, 'index'])->name('loja.entradas');
+        Route::post('/entradas', [\App\Http\Controllers\Loja\EntradasController::class, 'gravar']);
+        Route::post('/entradas/importar', [\App\Http\Controllers\Loja\EntradasController::class, 'importar'])->middleware('throttle:30,1');
+        // UC-VLOJ-572 a 576 — ordem com a grade inteira, tecido na facção, retorno e mão de obra (chave `faccao`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\FaccaoController::class)->prefix('faccao')->group(function () {
+            Route::get('/', 'index')->name('loja.faccao');
+            Route::get('/pecas', 'pecas');
+            Route::get('/grade/{produto}', 'grade')->whereNumber('produto');
+            Route::post('/', 'criar');
+            Route::post('/{ordem}/enviar', 'enviar')->whereNumber('ordem');
+            Route::post('/{ordem}/retorno', 'retorno')->whereNumber('ordem');
+            Route::post('/{ordem}/cancelar', 'cancelar')->whereNumber('ordem');
+        });
+        // UC-VLOJ-579 a 581 — arrumar a foto da peça no navegador, sem serviço de fora (chave `foto_da_peca`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\FotoDaPecaController::class)->prefix('foto-da-peca')->group(function () {
+            Route::get('/', 'index')->name('loja.foto-da-peca');
+            Route::get('/pecas', 'pecas');
+            Route::post('/{produto}', 'trocar')->whereNumber('produto')->middleware('throttle:30,1');
+            Route::post('/{produto}/voltar', 'voltar')->whereNumber('produto');
+        });
         // fim: rede de lojas
     });
 
@@ -1547,6 +1576,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/clientes', 'revendedores')->middleware('throttle:60,1')->name('clientes');
         Route::post('/', 'store')->name('store');
         Route::post('/ler-mensagem', 'lerMensagem')->middleware('throttle:60,1')->name('ler');
+        Route::get('/links', 'links')->name('links');
+        Route::post('/links/{vendedora}', 'gerarLink')->whereNumber('vendedora')->name('links.gerar');
+        Route::post('/links/{vendedora}/desligar', 'desligarLink')->whereNumber('vendedora')->name('links.desligar');
         Route::get('/{remessa}/comprovante', 'comprovante')->whereNumber('remessa')->name('comprovante');
         foreach (['separar', 'concluir', 'entregue', 'desfazer', 'cancelar', 'sinal'] as $acao) {
             Route::post('/{remessa}/'.$acao, $acao)->whereNumber('remessa')->name($acao);
@@ -1589,6 +1621,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/', 'store')->name('store');
         Route::get('/{contagem}', 'show')->whereNumber('contagem')->name('show');
         Route::post('/{contagem}/leituras', 'ler')->whereNumber('contagem')->name('ler');
+        Route::post('/{contagem}/rfid', 'lerRfid')->whereNumber('contagem')->middleware('throttle:60,1')->name('rfid');
+        Route::post('/{contagem}/rfid/ligar', 'ligarRfid')->whereNumber('contagem')->middleware('throttle:60,1')->name('rfid.ligar');
         Route::put('/{contagem}/itens/{variacao}', 'corrigir')->whereNumber('contagem')->whereNumber('variacao')->name('corrigir');
         Route::delete('/{contagem}/itens/{variacao}', 'recontar')->whereNumber('contagem')->whereNumber('variacao')->name('recontar');
         Route::post('/{contagem}/zerar-faltantes', 'zerarFaltantes')->whereNumber('contagem')->name('zerar');

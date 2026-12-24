@@ -81,6 +81,50 @@ final class MovimentoEntreLojas
         return $ajuste;
     }
 
+    /**
+     * Tira material do saldo para produzir (o tecido que vai para a facção): o mesmo documento de consumo da Fabricação.
+     *
+     * @param  list<array{variation_id: int, quantidade: float}>  $itens
+     */
+    public function consumir(int $biz, int $loja, array $itens, string $nota, int $userId): Transaction
+    {
+        $pecas = $this->conferirSaldo($biz, $loja, $itens, [$loja]);
+        $total = round(array_sum(array_map(fn (array $i) => (float) $pecas[$i['variation_id']]->custo * $i['quantidade'], $itens)), 4);
+        $consumo = Transaction::create(['business_id' => $biz, 'location_id' => $loja, 'type' => 'production_sell', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now()->format('Y-m-d H:i:s'),
+            'total_before_tax' => $total, 'final_total' => $total, 'additional_notes' => $nota, 'created_by' => $userId]);
+        $consumo->sell_lines()->createMany(array_map(fn (array $i) => ['product_id' => (int) $pecas[$i['variation_id']]->product_id, 'variation_id' => $i['variation_id'], 'quantity' => $i['quantidade'], 'item_tax' => 0,
+            'unit_price' => $pecas[$i['variation_id']]->custo, 'unit_price_before_discount' => $pecas[$i['variation_id']]->custo, 'unit_price_inc_tax' => $pecas[$i['variation_id']]->custo], $itens));
+        foreach ($itens as $i) {
+            $this->produtos->decreaseProductQuantity($pecas[$i['variation_id']]->product_id, $i['variation_id'], $loja, $i['quantidade']);
+        }
+        $this->casarLotes($biz, $loja, $consumo->sell_lines()->get(), 'production_purchase');
+        $this->transacoes->activityLog($consumo, 'added');
+
+        return $consumo;
+    }
+
+    /** O que o material consumido custou, pelo lote de onde saiu. @return array<int, float> variação => valor */
+    public function custoDosLotes(int $consumoId): array
+    {
+        return DB::table('transaction_sell_lines as l')->join('transaction_sell_lines_purchase_lines as m', 'm.sell_line_id', '=', 'l.id')->join('purchase_lines as c', 'c.id', '=', 'm.purchase_line_id')
+            ->where('l.transaction_id', $consumoId)->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(m.quantity * c.purchase_price_inc_tax) as valor')->pluck('valor', 'l.variation_id')->map(fn ($v) => (float) $v)->all();
+    }
+
+    /** O material volta para o saldo e para o mesmo lote, e o documento do consumo sai. */
+    public function desfazerConsumo(int $biz, int $consumoId): void
+    {
+        $consumo = Transaction::query()->where('business_id', $biz)->where('type', 'production_sell')->lockForUpdate()->findOrFail($consumoId);
+        foreach ($consumo->sell_lines()->get() as $l) {
+            foreach (DB::table('transaction_sell_lines_purchase_lines')->where('sell_line_id', $l->id)->get(['purchase_line_id', 'quantity']) as $m) {
+                DB::table('purchase_lines')->where('id', $m->purchase_line_id)->update(['mfg_quantity_used' => DB::raw('mfg_quantity_used - '.(float) $m->quantity)]);
+            }
+            DB::table('transaction_sell_lines_purchase_lines')->where('sell_line_id', $l->id)->delete();
+            $this->produtos->updateProductQuantity($consumo->location_id, $l->product_id, $l->variation_id, $l->quantity, 0, null, false);
+        }
+        $this->transacoes->activityLog($consumo, 'deleted');
+        $consumo->delete();
+    }
+
     public function metodoContabil(int $biz): string
     {
         return (string) (Business::query()->whereKey($biz)->value('accounting_method') ?: 'fifo');

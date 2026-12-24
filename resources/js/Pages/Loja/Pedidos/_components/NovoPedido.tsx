@@ -58,10 +58,13 @@ export default function NovoPedido(p: Props) {
   const lida = () => { const a = achadas.find((x) => x.sku.toLowerCase() === busca.trim().toLowerCase()) ?? (achadas.length === 1 ? achadas[0] : undefined); if (a) incluir(a); };
 
   async function lerMensagem() {
-    const r = await enviarJson<{ pecas: PecaDoPedido[] }>('/loja/pedidos/ler-mensagem', { texto, location_id: Number(f.location_id) });
+    const r = await enviarJson<{ pecas: PecaDoPedido[]; vendedora_id?: number | null }>('/loja/pedidos/ler-mensagem', { texto, location_id: Number(f.location_id) });
     if (!r.ok) { setAviso(primeiro(r.erros)); return; }
     setPecas((l) => somarPecas(l, r.dados.pecas));
-    setAviso(r.dados.pecas.length ? `${r.dados.pecas.length} ${r.dados.pecas.length === 1 ? 'peça encontrada' : 'peças encontradas'} pelo código.` : 'Nenhum código de peça nesta mensagem. Busque a peça pelo nome.');
+    // Veio pelo link de uma vendedora: o pedido já é dela.
+    const dela = p.vendedoras.find((v) => v.id === r.dados.vendedora_id);
+    if (dela) mudar({ vendedora: String(dela.id), ...('catalogo' in p.origens ? { origem: 'catalogo' } : {}) });
+    setAviso(r.dados.pecas.length ? `${r.dados.pecas.length} ${r.dados.pecas.length === 1 ? 'peça encontrada' : 'peças encontradas'} pelo código.${dela ? ` Pedido pelo link de ${dela.nome}.` : ''}` : 'Nenhum código de peça nesta mensagem. Busque a peça pelo nome.');
     if (r.dados.pecas.length) setTexto('');
   }
 

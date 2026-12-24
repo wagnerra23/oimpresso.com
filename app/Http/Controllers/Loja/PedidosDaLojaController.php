@@ -10,7 +10,10 @@ use App\Domain\Devolucao\Services\ConsignacaoDaVenda;
 use App\Domain\Devolucao\Services\VendaDoAcerto;
 use App\Http\Controllers\ConsignacaoController;
 use App\Services\Loja\Condicional;
+use App\Services\Loja\LinkDaVendedora;
+use App\Services\Loja\LojaException;
 use App\Services\Loja\PedidosDaLoja;
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +42,8 @@ class PedidosDaLojaController extends ConsignacaoController
         'encerrados' => ['Cancelados', ['cancelado', 'vencido']],
     ];
 
-    public function __construct(ConsignacaoDaVenda $consignacao, VendaDoAcerto $venda, private readonly PedidosDaLoja $pedidos, private readonly Condicional $condicional)
+    public function __construct(ConsignacaoDaVenda $consignacao, VendaDoAcerto $venda, private readonly PedidosDaLoja $pedidos, private readonly Condicional $condicional,
+        private readonly LinkDaVendedora $links)
     {
         parent::__construct($consignacao, $venda);
     }
@@ -137,11 +141,55 @@ class PedidosDaLojaController extends ConsignacaoController
         $achadas = array_column($this->pedidos->lerMensagem($biz, $loja, $d['texto']), 'quantidade', 'variation_id');
         $precos = $this->precosDeHoje($biz, $loja, array_keys($achadas), 0);
 
-        return response()->json(['pecas' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
+        return response()->json(['vendedora_id' => $this->links->daMensagem($biz, $d['texto']), 'pecas' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('variation_location_details as s', fn ($j) => $j->on('s.variation_id', '=', 'v.id')->where('s.location_id', $loja))
             ->where('p.business_id', $biz)->whereIn('v.id', array_keys($achadas))->orderBy('v.id')->get(['v.id', 'v.name as grade', 'p.name', 'p.enable_stock', 's.qty_available'])
             ->map(fn (object $v) => ['variation_id' => (int) $v->id, 'nome' => $v->name.($v->grade === 'DUMMY' ? '' : ' — '.$v->grade), 'quantidade' => $achadas[(int) $v->id],
                 'estoque' => (int) $v->enable_stock === 1 ? round((float) $v->qty_available, 4) : null, 'preco' => $precos[(int) $v->id] ?? 0.0])->all()], 200, [], JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    /** Link do catálogo de cada vendedora (UC-VLOJ-560 e 561): a gerente vê todos; a vendedora, só o dela. */
+    public function links(Request $request): JsonResponse
+    {
+        $biz = $this->comLinks($request);
+
+        return response()->json([
+            'vendedoras' => $this->links->lista($biz, $this->cuidaDosLinks() ? null : (int) auth()->id()),
+            'catalogos' => array_map(fn (array $l) => ['id' => $l['id'], 'nome' => $l['nome'], 'url' => url("/catalogue/{$biz}/{$l['id']}")], $this->locais($biz)),
+            'comissao' => ! empty(DB::table('business')->where('id', $biz)->value('sales_cmsn_agnt')),
+        ]);
+    }
+
+    public function gerarLink(Request $request, int $vendedora): JsonResponse
+    {
+        $biz = $this->comLinks($request, $vendedora);
+        try {
+            return response()->json(['codigo' => $this->links->gerar($biz, $vendedora, (int) auth()->id())]);
+        } catch (LojaException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function desligarLink(Request $request, int $vendedora): JsonResponse
+    {
+        $this->links->desligar($this->comLinks($request, $vendedora), $vendedora);
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function comLinks(Request $request, ?int $vendedora = null): int
+    {
+        $biz = $this->empresa($request);
+        $this->exigir('sell.create');
+        abort_unless(app(RegrasDaLoja::class)->ligada($biz, 'pedido_online'), 404);
+        abort_if($vendedora !== null && $vendedora !== (int) auth()->id() && ! $this->cuidaDosLinks(), 403);
+
+        return $biz;
+    }
+
+    private function cuidaDosLinks(): bool
+    {
+        return auth()->user()->canAny(['commission_agent.manage', 'business_settings.access']);
     }
 
     public function separar(Request $request, int $remessa): JsonResponse

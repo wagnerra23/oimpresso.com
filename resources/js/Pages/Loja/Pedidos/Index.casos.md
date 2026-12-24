@@ -33,3 +33,10 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Regressão que defende:** cobrar o total de novo; devolver dinheiro sem querer
 - **Status: ⬜** (contrato nasce neste PR)
 
+
+## UC-LPED-04 · O pedido do link é da vendedora
+- **Persona:** vendedora
+- **Aceite:** Dado a mensagem do catálogo com o código do link · Quando cola e acha as peças · Então a vendedora já vem escolhida e o pedido é gravado com ela; e a gerente cria, copia, troca e desliga o link de cada uma
+- **Teste:** `tests/js/loja-ultimos-casos.test.tsx`
+- **Regressão que defende:** venda da vendedora sem comissão (servidor: UC-VLOJ-560 e 561)
+- **Status: ⬜** (contrato nasce neste PR)

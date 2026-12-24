@@ -26,3 +26,4 @@ last_run_ci: "nasce neste PR; veredito pendente da lane Domain · Pest (MySQL)"
 | UC-VLOJ-125 | a mesma falta não é tirada duas vezes |
 | UC-VLOJ-128 | falta maior que o saldo de agora é recusada inteira |
 | UC-VLOJ-129 | a tela: foco no leitor, falha de rede, recontar e aprovar |
+| UC-VLOJ-566 a 568 | leitora de RFID: etiqueta conta uma vez, a desconhecida se liga e conta (`tests/js/loja-ultimos-casos.test.tsx`, servidor em `InventarioPorRfidTest.php`) |

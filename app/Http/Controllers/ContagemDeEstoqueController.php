@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Services\Estoque\ContagemDaLoja;
 use App\Services\Estoque\ContagemInventarioException;
 use App\Services\Estoque\ContagemInventarioService;
+use App\Services\Loja\EtiquetasRfid;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Http\JsonResponse;
@@ -94,7 +95,38 @@ class ContagemDeEstoqueController extends Controller
             'diferencas' => fn () => $verDiferencas ? $this->diferencas($businessId, (int) $c->id) : null,
             'recusa_aprovar' => fn () => $aprova && $c->status === 'fechada' ? $this->loja->recusaDeAprovar($businessId, (int) $c->id, auth()->user()) : null,
             'permissions' => $this->permissoes(),
+            // UC-VLOJ-566: leitura em lote da leitora de RFID (chave `inventario_rfid`; desligada, a prop não vai).
+            ...($this->regras->ligada($businessId, EtiquetasRfid::CHAVE) ? ['rfid' => true] : []),
         ]);
+    }
+
+    /** A lista da leitora de RFID: soma uma peça por etiqueta nova e devolve as que ninguém ligou. */
+    public function lerRfid(Request $request, int $contagem, EtiquetasRfid $rfid): JsonResponse
+    {
+        $dados = $request->validate(['texto' => ['required', 'string', 'max:2000000']]);
+
+        return $this->agir($request, $contagem, [self::CONTAR], function (int $biz, object $c) use ($dados, $rfid) {
+            $this->exigirRfid($biz);
+
+            return ['leitura' => $rfid->ler($biz, $c, $dados['texto'], (int) auth()->id())];
+        });
+    }
+
+    /** Diz de que peça são as etiquetas. */
+    public function ligarRfid(Request $request, int $contagem, EtiquetasRfid $rfid): JsonResponse
+    {
+        $dados = $request->validate(['texto' => ['required', 'string', 'max:2000000'], 'codigo' => ['required', 'string', 'max:191'], 'trocar' => ['nullable', 'boolean']]);
+
+        return $this->agir($request, $contagem, [self::CONTAR], function (int $biz) use ($dados, $rfid) {
+            $this->exigirRfid($biz);
+
+            return $rfid->ligar($biz, $dados['codigo'], $dados['texto'], (bool) ($dados['trocar'] ?? false), (int) auth()->id());
+        });
+    }
+
+    private function exigirRfid(int $businessId): void
+    {
+        abort_unless($this->regras->ligada($businessId, EtiquetasRfid::CHAVE), 404);
     }
 
     public function ler(Request $request, int $contagem): JsonResponse

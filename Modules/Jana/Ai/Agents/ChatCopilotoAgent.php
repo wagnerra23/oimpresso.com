@@ -16,6 +16,7 @@ use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
 use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
@@ -217,6 +218,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $mensalidades;
         }
 
+        $pecas = $this->toolDasPecas($businessId);
+        if ($pecas !== null) {
+            $tools[] = $pecas;
+        }
+
         return $tools;
     }
 
@@ -347,6 +353,25 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
+     * UC-VLOJ-577 — "o que mais vendeu no fim de semana, por tamanho?" com a conta da tela Mais vendidas. Com a chave da
+     * tela ligada na empresa e usuário na conversa; a permissão e as lojas da pessoa são conferidas a cada pergunta.
+     */
+    protected function toolDasPecas(int $businessId): ?PecasDaLojaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return PecasDaLojaTool::disponivel($businessId) ? new PecasDaLojaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * UC-MOTOR-179 — a pergunta ao motor de decisão da Forja, só leitura e só para o DONO.
      *
      * Independe de `copiloto.chat_tools.enabled`: tem flag própria (`copiloto.chat_motor.enabled`,
@@ -418,6 +443,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCaixa = false;
         $temCompra = false;
         $temMensalidades = false;
+        $temPecas = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -433,6 +459,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temCompra = true;
             } elseif ($tool instanceof MensalidadesNaConversaTool) {
                 $temMensalidades = true;
+            } elseif ($tool instanceof PecasDaLojaTool) {
+                $temPecas = true;
             } else {
                 $temConsulta = true;
             }
@@ -517,6 +545,16 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             (ex.: "como estão as mensalidades?", "quais mensalidades pagas estão sem nota?"), use a ferramenta das
             mensalidades e responda aqui com os números que ela devolver. Ela não emite nota, não cobra e não muda
             nada. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-VLOJ-577 — só quando a tool das peças foi de fato declarada (chave da loja + usuário).
+        if ($temPecas) {
+            $partes[] = <<<PROMPT
+            VENDAS E ESTOQUE POR PEÇA (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que mais vendeu, que tamanho, cor ou coleção vende, ou se tem uma peça em estoque
+            (ex.: "o que mais vendeu no fim de semana, por tamanho?"), use a ferramenta das peças e responda aqui com os
+            números que ela devolver, dizendo o período. Se ela disser que não consegue ver, repasse isso, sem supor o motivo.
             PROMPT;
         }
 

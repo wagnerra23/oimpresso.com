@@ -33,6 +33,7 @@ Contar com o leitor e só depois, com outra pessoa conferindo, acertar o saldo.
 - G3 Corrigir o número digitado; contar a peça do zero (congela o saldo da nova leitura).
 - G4 Lista do que falta contar e "contar como zero", com confirmação.
 - G5 Fechada: falta e sobra por peça, com custo para quem vê custo; mandar recontar as marcadas; aprovar.
+- G6 Leitora de RFID (chave `inventario_rfid`): cola ou envia a lista, cada etiqueta conta uma vez, e as desconhecidas se ligam à peça ali mesmo (UC-VLOJ-566 a 568).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

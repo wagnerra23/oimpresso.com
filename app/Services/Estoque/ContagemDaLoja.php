@@ -317,6 +317,17 @@ final class ContagemDaLoja
             ->when($contagem->variacoes_alvo !== null, fn ($q) => $q->whereIn('v.id', (array) json_decode((string) $contagem->variacoes_alvo, true) ?: [0]));
     }
 
+    /**
+     * Das peças recebidas, as que são do setor da contagem (leitura em lote por RFID, UC-VLOJ-566).
+     *
+     * @param  list<int>  $variacoes
+     * @return list<int>
+     */
+    public function noSetor(int $businessId, object $contagem, array $variacoes): array
+    {
+        return $variacoes === [] ? [] : $this->setor($businessId, $contagem)->whereIn('v.id', $variacoes)->pluck('v.id')->map(fn ($id) => (int) $id)->all();
+    }
+
     private function exigirNoSetor(int $businessId, object $contagem, int $variacao): void
     {
         $lojaInteira = $contagem->category_id === null && $contagem->brand_id === null && $contagem->colecao === null && $contagem->variacoes_alvo === null;

@@ -120,7 +120,7 @@
 <!-- /.content -->
 @if(! empty($pedido_whatsapp))
 {{-- UC-VLOJ-355: o pedido é montado aqui e quem envia é o cliente, no WhatsApp dele. --}}
-<div id="barra-do-pedido" class="no-print" data-numero="{{$pedido_whatsapp}}" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:1030; padding:12px; background:#fff; border-top:1px solid #ccc; text-align:center">
+<div id="barra-do-pedido" class="no-print" data-numero="{{$pedido_whatsapp}}" data-atendimento="{{$atendimento ?? ''}}" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:1030; padding:12px; background:#fff; border-top:1px solid #ccc; text-align:center">
     <span id="resumo-do-pedido" role="status"></span>
     <button type="button" class="btn btn-default" id="limpar-pedido">Limpar</button>
     <a class="btn btn-primary" id="enviar-pedido" target="_blank" rel="noopener noreferrer" href="#">Enviar pedido pelo WhatsApp</a>
@@ -191,6 +191,9 @@
         var linhas = codigos.map(function(c) { pecas += pedido[c].qtd; return '- ' + pedido[c].qtd + ' x ' + pedido[c].nome + ' (cód. ' + c + ')'; });
         $('#barra-do-pedido').toggle(codigos.length > 0);
         $('#resumo-do-pedido').text(pecas + (pecas === 1 ? ' peça no pedido' : ' peças no pedido'));
+        // Quem veio pelo link de uma vendedora leva o código dele: a loja sabe de quem é o pedido.
+        var atendimento = String($('#barra-do-pedido').attr('data-atendimento') || '');
+        if (atendimento) { linhas.push('Atendimento: ' + atendimento); }
         $('#enviar-pedido').attr('href', 'https://wa.me/' + $('#barra-do-pedido').data('numero') + '?text=' + encodeURIComponent('Oi! Quero fazer este pedido do catálogo:\n' + linhas.join('\n')));
     }
     $(document).on('click', '.js-pedir', function() {

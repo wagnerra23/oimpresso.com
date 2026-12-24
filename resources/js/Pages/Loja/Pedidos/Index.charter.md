@@ -28,11 +28,13 @@ Guardar a peça para um cliente, com sinal e prazo, e levar o pedido da conversa
 - R6 O sinal em dinheiro passa pelo turno aberto de quem recebeu ou devolveu; o retido vira receita do dia, uma vez só.
 - R4 O mesmo envio repetido não reserva nem cobra o sinal duas vezes.
 - R5 Mensagem ao cliente é texto para copiar ou abrir: nada é enviado.
+- R7 O link da vendedora leva só um código sorteado: a página pública não recebe nome nem número dela. Trocado ou desligado, o antigo para de valer (UC-VLOJ-560 e 561).
 
 ## Goals — Features (faz)
 
 - Reservar com sinal, separar, concluir, entregar, cancelar, desfazer e imprimir o comprovante (80 mm e A4).
 - Achar as peças pelos códigos da mensagem colada e cadastrar o cliente só com nome e celular.
+- Link do catálogo de cada vendedora: a gerente cuida de todos, a vendedora só do dela.
 
 ## Non-Goals — Features (NÃO faz)
 

@@ -49,6 +49,10 @@ final class MenuDaLoja
         ['nome' => 'Repor o salão', 'url' => '/loja/salao', 'chaves' => ['reposicao_do_salao'], 'permissoes' => ['sell.create']],
         ['nome' => 'Preço por quantidade', 'url' => '/loja/preco-por-quantidade', 'chaves' => ['pedido_por_grade'], 'permissoes' => ['product.update']],
         ['nome' => 'Fidelidade por nível', 'url' => '/loja/fidelidade', 'chaves' => ['fidelidade_por_nivel'], 'permissoes' => ['customer.view', 'customer.view_own']],
+        ['nome' => 'Repasse do marketplace', 'url' => '/loja/repasses', 'chaves' => ['repasse_do_marketplace'], 'permissoes' => ['purchase_n_sell_report.view', 'business_settings.access']],
+        ['nome' => 'Entradas e conversão', 'url' => '/loja/entradas', 'chaves' => ['entradas_na_loja'], 'permissoes' => ['sell.create', 'purchase_n_sell_report.view']],
+        ['nome' => 'Confecção e facção', 'url' => '/loja/faccao', 'chaves' => ['faccao'], 'permissoes' => ['manufacturing.access_production']],
+        ['nome' => 'Arrumar foto da peça', 'url' => '/loja/foto-da-peca', 'chaves' => ['foto_da_peca'], 'permissoes' => ['product.update']],
         ['nome' => 'Clientes para chamar', 'url' => '/loja/campanhas', 'chaves' => ['campanhas_da_loja'], 'permissoes' => ['customer.view', 'customer.view_own']],
     ];
 

@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
+import LinksDasVendedoras from './_components/LinksDasVendedoras';
 import NovoPedido from './_components/NovoPedido';
 import DetalheDoPedido from './_components/DetalheDoPedido';
 import { brl, dia, type PedidoAberto, type PedidoLinha } from './_components/pedido';
@@ -27,6 +28,7 @@ export default function Pedidos(p: PedidosProps) {
   const deFora = Object.keys(p.origens).find((o) => o !== 'balcao');
   // Vindo da ficha ou da conversa com ?cliente=, já abre com o cliente escolhido.
   const [novo, setNovo] = useState<string | null>(p.cliente ? (deFora ?? 'balcao') : null);
+  const [links, setLinks] = useState(false);
   const [busca, setBusca] = useState(p.filtros.q);
   const ir = (mais: Record<string, string | number | undefined>) => router.get(URL_DA_TELA, { estado: p.filtros.estado, q: p.filtros.q || undefined, ...mais }, { preserveState: true, preserveScroll: true });
 
@@ -39,6 +41,7 @@ export default function Pedidos(p: PedidosProps) {
           <Inline gap={2} wrap>
             {doBalcao && <Button onClick={() => setNovo('balcao')}>Nova reserva</Button>}
             {deFora && <Button variant={doBalcao ? 'outline' : 'default'} onClick={() => setNovo(deFora)}>Novo pedido</Button>}
+            {deFora && <Button variant="outline" onClick={() => setLinks(true)}>Link da vendedora</Button>}
           </Inline>
         ) : undefined}
       />
@@ -84,6 +87,7 @@ export default function Pedidos(p: PedidosProps) {
         <NovoPedido key={novo} aberto origem={novo} origens={p.origens} formas={p.formas} formasDoSinal={p.formasDoSinal} locais={p.locais} vendedoras={p.vendedoras}
           prazoPadrao={p.prazoPadrao} hoje={p.hoje} cliente={p.cliente} onFechar={() => setNovo(null)} onFeito={(id) => { setNovo(null); router.get(URL_DA_TELA, { ver: id }); }} />
       )}
+      {links && <LinksDasVendedoras onFechar={() => setLinks(false)} />}
       <DetalheDoPedido pedido={p.detalhe} formas={p.formas} formasDoSinal={p.formasDoSinal} hoje={p.hoje} permissoes={p.permissoes}
         onFechar={() => ir({ ver: undefined })} onMudou={() => router.reload()} />
     </>

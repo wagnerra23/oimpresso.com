@@ -23,6 +23,7 @@ import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { enviar, fmtBRL } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
 import { lerNumero, novaChave } from '@/Pages/Sells/Consignacao/_components/consignacao';
+import LeituraRfid from './_components/LeituraRfid';
 import { BASE, SITUACAO, fmtDiferenca, fmtQtd, type Contagem, type Permissoes } from './_components/contagem';
 
 interface Peca {
@@ -58,6 +59,8 @@ interface Props {
   diferencas: Diferenca[] | null;
   recusa_aprovar: string | null;
   permissions: Permissoes;
+  /** Só vem com a chave `inventario_rfid` ligada. */
+  rfid?: boolean;
 }
 
 interface Leitura {
@@ -82,7 +85,7 @@ const NomeDaPeca = ({ peca }: { peca: Peca }) => (
 
 // ── Contando ───────────────────────────────────────────────────
 
-function Contando({ contagem, contados, totais, faltantes, permissions }: Props) {
+function Contando({ contagem, contados, totais, faltantes, permissions, rfid }: Props) {
   const url = `${BASE}/${contagem.id}`;
   const [lista, setLista] = useState(contados);
   const [soma, setSoma] = useState(totais);
@@ -209,6 +212,8 @@ function Contando({ contagem, contados, totais, faltantes, permissions }: Props)
           </CardContent>
         </Card>
       )}
+
+      {rfid && permissions.contar && <LeituraRfid url={url} onContou={() => router.reload()} />}
 
       <Grid gap={4} className="lg:grid-cols-2">
         <Card data-contract="contados">

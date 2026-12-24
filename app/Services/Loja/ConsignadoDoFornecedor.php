@@ -157,6 +157,9 @@ final class ConsignadoDoFornecedor
         if ($compra?->sub_type === self::ACERTO) {
             return $excluir ? null : 'Este é o acerto de um consignado. Para corrigir, exclua o acerto e faça outro em Consignado do fornecedor.';
         }
+        if ($compra?->sub_type === FaccaoDaLoja::MAO_DE_OBRA) {
+            return $excluir ? null : 'Esta conta é a mão de obra da facção, calculada no retorno das peças. Se estiver errada, exclua e lance outra.';
+        }
         if ($compra?->sub_type !== self::ENTRADA) {
             return null;
         }
