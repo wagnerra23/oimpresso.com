@@ -183,8 +183,10 @@ jobs:
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
             Modules/Whatsapp/Tests/Feature/IsolamentoTabelasSemCoberturaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/LegacyConversationsRemovedTest.php \
+            Modules/Whatsapp/Tests/Feature/MenuGhostsPermissaoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
             Modules/Whatsapp/Tests/Feature/NotificadorClienteWhatsappContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PermissaoAtribuirEMetricasContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php \
             Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \
