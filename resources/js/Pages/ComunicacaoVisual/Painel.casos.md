@@ -11,7 +11,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 
 # Casos de Uso & Aceite — Painel da gráfica (`/comunicacao-visual/painel`)
 
-> **Âncora:** SPEC [US-COMVIS-039 a 049](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md). A compra só lê o estoque.
+> **Âncora:** SPEC [US-COMVIS-039 a 055](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md). A compra só lê o estoque.
 
 | UC | Caso | Prioridade | Teste | Status |
 |---|---|---|---|---|
@@ -25,6 +25,12 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-08 | Compra somando as OS | must `[V0]` | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-09 | Rota do dia | should | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-10 | Manutenção segura a máquina | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-11 | Lucro de verdade | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-12 | Meta da equipe | should `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-13 | Empenho com saldo | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-14 | Vender aqui, produzir lá | should `[T0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-15 | Mesmos preços em todas as unidades | must | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-16 | Cliente sem limite | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
 
 ## UC-CVPNL-01 · Só o que está ligado, só para quem pode · `must`
 
@@ -96,3 +102,44 @@ Teste: `PainelDaGraficaContratoTest`.
 
 Status: 🧪
 
+## UC-CVPNL-11 · Lucro de verdade · `must` `[V0]`
+
+**Dado** as OS entregues no mês **Quando** vejo o lucro por cliente, vendedor ou tipo **Então** cada quebra soma o mesmo total, o serviço de terceiro entra no custo, a OS sem custo cadastrado fica fora e é contada, e só quem vê custo enxerga. Trocar o material por uma versão nova leva o custo dele.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-12 · Meta da equipe · `should` `[V0]`
+
+**Dado** uma equipe com meta de 1.000, 1,5% e 2% ao bater **Quando** ela vende 600 e depois 1.000 **Então** o supervisor tem 9,00 e depois 20,00; venda sem vendedor não conta.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-13 · Empenho com saldo · `must` `[V0]`
+
+**Dado** um empenho de 30 m² a R$ 45,00 com 20 usados **Quando** aprovo um pedido de 11 m², com outro preço, outro material ou depois da validade **Então** ele não vira OS e a tela diz por quê; a versão nova da mesma OS e a OS cancelada devolvem o saldo.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-14 · Vender aqui, produzir lá · `should` `[T0]`
+
+**Dado** uma OS vendida numa unidade **Quando** escolho produzir em outra **Então** ela aparece na fila daquela unidade e a venda não muda de lugar; unidade de outra empresa é recusada.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-15 · Mesmos preços em todas as unidades · `must`
+
+**Dado** uma empresa com duas unidades **Quando** alguém da filial faz um orçamento **Então** materiais, preços e regras são os mesmos, e o orçamento é de quem fez.
+Teste: `GraficaGrandeContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-16 · Cliente sem limite · `must` `[V0]`
+
+**Dado** um cliente com limite de 1.000, 400 em aberto e 600 em produção **Quando** aprovo mais um pedido **Então** ele não vira OS; com conta vencida também não. Pelo link o cliente lê só "Fale com a gráfica".
+Teste: `GraficaGrandeContratoTest`.
+
+Status: 🧪

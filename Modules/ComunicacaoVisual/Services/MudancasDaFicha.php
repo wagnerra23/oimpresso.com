@@ -78,6 +78,9 @@ final class MudancasDaFicha
                 ->map(fn ($i) => ['id' => (int) $i->id, 'descricao' => (string) $i->descricao] + app(DadoVariavel::class)->resumo($businessId, (int) $i->id))->all(),
             'faturado' => $ligado['faturar_partes'] && $veValor ? DB::table('comvis_faturas_parciais')->where('business_id', $businessId)->where('os_id', $osId)->orderBy('id')->get(['entrega_id', 'transaction_id', 'valor'])
                 ->map(fn ($f) => ['entrega_id' => (int) $f->entrega_id, 'venda_id' => (int) $f->transaction_id, 'valor' => (float) $f->valor])->all() : null,
+            // US-COMVIS-054: onde a OS é produzida e as unidades da empresa.
+            'unidades' => ! $ligado['outra_unidade'] ? null : ['atual' => ($u = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('producao_location_id')) === null ? null : (int) $u,
+                'opcoes' => DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all()],
             'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em'])
                 ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null])->all(),
         ];

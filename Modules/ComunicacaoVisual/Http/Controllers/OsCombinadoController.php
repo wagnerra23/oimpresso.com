@@ -20,12 +20,14 @@ use Modules\ComunicacaoVisual\Services\OsViraVenda;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * O que a gráfica média e grande faz na OS e no orçamento, cada ação com a sua função ligada (US-COMVIS-043..048):
+ * O que a gráfica média e grande faz na OS e no orçamento, cada ação com a sua função ligada (US-COMVIS-043..054):
  *   PUT  …/api/orcamentos/{id}/combinado { entregar_a, entregar_endereco, pedido_cliente }   combinado_cliente
  *   POST …/api/orcamentos/{id}/aprovacoes { papel }                                          aprovacao_dupla
  *   POST …/api/os/{os}/laudos · GET …/api/laudos/{id}/pdf                                     laudo
  *   POST …/api/pecas/{id}/dados-variaveis { texto } · POST …/marcar { linhas, situacao }      dado_variavel
  *   POST …/api/entregas/{id}/faturar                                                          faturar_partes
+ *   PUT  …/api/os/{os}/unidade { unidade }                                                   outra_unidade
+ *   PUT  …/api/orcamentos/{id}/empenho { empenho_id }                                        empenho
  *   POST …/api/os/{os}/andamento                                                              andamento_link
  * Outra empresa = 404.
  */
@@ -101,6 +103,34 @@ class OsCombinadoController extends Controller
 
             return ['venda_id' => $venda_id, 'valor' => $valor, 'nova' => $nova];
         }, 201);
+    }
+
+    public function unidade(Request $request, int $os): JsonResponse
+    {
+        $biz = $this->entrar('outra_unidade', self::MUDAR);
+        $unidade = $request->validate(['unidade' => ['present', 'nullable', 'integer', Rule::exists('business_locations', 'id')->where('business_id', $biz)->where('is_active', 1)]], ['unidade.exists' => 'Escolha uma unidade da empresa.'])['unidade'];
+
+        return $this->tentar(function () use ($biz, $os, $unidade) {
+            $ordem = \Modules\ComunicacaoVisual\Entities\Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->firstOrFail();
+            if (! in_array($ordem->status_etapa, ['arte', 'producao'], true)) {
+                throw new \DomainException('A impressão desta OS já terminou.');
+            }
+            $ordem->forceFill(['producao_location_id' => $unidade])->save();
+
+            return ['unidade' => $unidade];
+        });
+    }
+
+    public function empenho(Request $request, int $id, \Modules\ComunicacaoVisual\Services\EmpenhoDoGoverno $empenhos): JsonResponse
+    {
+        $biz = $this->entrar('empenho', ['comvis.orcamento.create']);
+        $empenho = $request->validate(['empenho_id' => ['present', 'nullable', 'integer', 'min:1']])['empenho_id'];
+
+        return $this->tentar(function () use ($biz, $id, $empenho, $empenhos) {
+            $empenhos->ligar($biz, $id, $empenho === null ? null : (int) $empenho);
+
+            return ['empenho_id' => $empenho];
+        });
     }
 
     public function andamento(int $os, AndamentoDaOs $andamento): JsonResponse

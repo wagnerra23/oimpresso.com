@@ -43,6 +43,11 @@ final class RecursosDaGrafica
         'dado_variavel' => ['Dado variável', 'Confere nome, número ou código repetido e separa só os que falharam para reimprimir.'],
         'manutencao_maquina' => ['Manutenção da máquina', 'A máquina parada para manutenção não recebe etapa naquele horário.'],
         'faturar_partes' => ['Faturar por entrega', 'Cada entrega em partes pode virar uma venda; a venda final cobra só o que falta.'],
+        'meta_equipe' => ['Meta da equipe', 'Mostra o vendido de cada equipe contra a meta e a comissão do supervisor.'],
+        'limite_cliente' => ['Limite do cliente', 'Orçamento de cliente com conta vencida ou acima do limite do cadastro não vira OS.'],
+        'empenho' => ['Empenho do governo', 'Controla o saldo do empenho por material, com preço e validade.'],
+        'outra_unidade' => ['Produzir em outra unidade', 'A OS vendida numa unidade é produzida em outra, e a fila mostra a de cada uma.'],
+        'pedido_internet' => ['Pedido pela internet', 'O cliente pede pelo link da gráfica com o preço na hora; entra como rascunho para conferir.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
     ];
 
@@ -61,8 +66,8 @@ final class RecursosDaGrafica
     /** @param array<string, mixed> $config só a função já ligada se ajusta */
     public function ajustar(int $businessId, string $recurso, array $config): void
     {
-        DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)
-            ->update(['config_json' => json_encode($config), 'updated_at' => now()]) || throw new \DomainException('Ligue a função antes de ajustar.');
+        $this->ligado($businessId, $recurso) || throw new \DomainException('Ligue a função antes de ajustar.');
+        DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->update(['config_json' => json_encode($config), 'updated_at' => now()]);
     }
 
     /** @return array<string, bool> todas as chaves, ligadas ou não */

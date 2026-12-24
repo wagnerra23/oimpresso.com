@@ -17,6 +17,8 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *  previsão     dias úteis = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material
  *  atrasa       a previsão passa do prazo
  *
+ * Com `$unidade` (US-COMVIS-054) entra só o que é produzido nela.
+ *
  * O ritmo (`m2_por_dia`) quem cuida da gráfica informa no painel; sem ele a fila sai sem previsão.
  * `seForUrgente` compara a fila de hoje com a fila com aquela OS na frente e diz quem passa a atrasar.
  * Só lê, menos `urgente`. Tier 0 (ADR 0093): filtra o `$businessId`.
@@ -24,7 +26,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
 final class FilaDaProducao
 {
     /** @return list<array<string, mixed>> */
-    public function montar(int $businessId, ?float $m2PorDia, ?int $urgenteId = null): array
+    public function montar(int $businessId, ?float $m2PorDia, ?int $urgenteId = null, ?int $unidade = null): array
     {
         $feito = DB::table('comvis_apontamentos')->where('business_id', $businessId)->whereNotNull('finalizado_em')
             ->where(fn ($q) => $q->whereNull('observacoes')->orWhere('observacoes', 'not like', '[CANCELADO]%'))
@@ -37,6 +39,7 @@ final class FilaDaProducao
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('i.business_id', $businessId)->whereNull('o.deleted_at')->whereIn('o.status_etapa', ['arte', 'producao'])
+            ->when($unidade !== null, fn ($q) => $q->where('o.producao_location_id', $unidade))
             ->orderBy('i.ordem')->orderBy('i.id')
             ->get(['i.id', 'i.os_id', 'i.orcamento_item_id', 'i.descricao', 'i.area_m2', 'i.data_prazo as prazo_peca', 'i.material_id',
                 'o.numero', 'o.data_prazo', 'o.urgente', 'o.parada_desde', 'm.nome as material', 'm.secagem_horas', 'c.name as cliente'])

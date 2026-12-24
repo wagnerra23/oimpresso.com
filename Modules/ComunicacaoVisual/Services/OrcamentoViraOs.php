@@ -55,6 +55,8 @@ final class OrcamentoViraOs
             }
 
             app(DuasAprovacoes::class)->conferir($businessId, $orc); // US-COMVIS-044, só com a função ligada
+            app(EmpenhoDoGoverno::class)->conferir($businessId, $orc); // US-COMVIS-052, idem
+            app(LimiteDoCliente::class)->conferir($businessId, $orc, $userId); // US-COMVIS-055, idem
             if ($orc->status !== 'aprovado') {
                 $orc->status = 'aprovado';
                 $orc->save();

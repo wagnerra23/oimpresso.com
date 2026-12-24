@@ -31,7 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
-import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento } from './_components/MediaEGrandeDaOs';
+import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
 
 export interface FichaOs {
@@ -301,6 +301,7 @@ export default function Ordem({
               {mudancas && !encerrada && (
                 <MudarOuCancelar osId={os.id} m={mudancas} podeMudar={podeAvancar} podeMudarPedido={podeMudarPedido} ocupado={ocupado} agir={agir} enviar={enviar} />
               )}
+              {mudancas && <OndeProduzir osId={os.id} m={mudancas} podeMudar={podeAvancar && (os.etapa === 'arte' || os.etapa === 'producao')} ocupado={ocupado} agir={agir} enviar={enviar} />}
               {mudancas?.ligado.andamento_link && podeAvancar && os.etapa !== 'cancelada' && <LinkDeAndamento osId={os.id} ocupado={ocupado} agir={agir} enviar={enviar} />}
               {/* UC-CVOSF-10: a nota de serviço sai da venda da OS, só com a parte de serviço (`separada=1`). */}
               {podeEmitirNfse && os.etapa === 'concluida' && (

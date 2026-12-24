@@ -397,6 +397,7 @@ jobs:
             tests/js/cv-mudancas-do-combinado.test.tsx \
             tests/js/cv-regras-de-preco.test.tsx \
             tests/js/cv-media-e-grande.test.tsx \
+            tests/js/cv-grafica-grande.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
             tests/js/cv-salvar-confere.test.tsx \

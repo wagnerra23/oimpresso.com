@@ -144,6 +144,9 @@ interface OrcamentoResumo {
   /** US-COMVIS-043 e 044: só com a função ligada. */
   faltam_aprovar?: string[];
   combinado?: CombinadoDoOrcamento | null;
+  pela_internet?: boolean;
+  empenho_id?: number | null;
+  contato_id?: number | null;
 }
 
 interface Props {
@@ -1745,6 +1748,7 @@ function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: Orcamento
         <li className="gap-y-1 py-2 text-sm">
           <span className="font-mono text-foreground">{o.numero}</span>
           <Badge variant="outline">{STATUS_LABEL[o.status] ?? o.status}</Badge>
+          {o.pela_internet && <Badge variant="info">Pela internet</Badge>}
           {o.os && <span className="font-mono text-xs text-muted-foreground">{o.os}</span>}
           <span className="text-muted-foreground">
             {o.data_emissao ? o.data_emissao.split('-').reverse().join('/') : '—'} · {o.itens}{' '}
@@ -1758,7 +1762,7 @@ function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: Orcamento
               <Link href={`/comunicacao-visual?orcamento=${o.id}`}>Abrir</Link>
             </Button>
           )}
-          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} />}
+          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} clienteId={o.contato_id} empenho={o.empenho_id} />}
         </li>
         </Inline>
       ))}

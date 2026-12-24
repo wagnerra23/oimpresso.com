@@ -56,6 +56,7 @@ export interface Mudancas {
   } | null;
   laudos?: { feitos: { id: number; aprovado: boolean; responsavel: string; quando: string }[]; sugeridas: string[] } | null;
   dados_variaveis?: { id: number; descricao: string; total: number; falhou: { linha: number; valor: string }[] }[] | null;
+  unidades?: { atual: number | null; opcoes: { id: number; nome: string }[] } | null;
   faturado?: { entrega_id: number; venda_id: number; valor: number }[] | null;
   pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
 }

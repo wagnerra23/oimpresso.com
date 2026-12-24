@@ -1728,6 +1728,96 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
+### US-COMVIS-050 · Lucro por cliente, vendedor e tipo de trabalho — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/LucroDaGrafica.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-11. Aparece com o painel ligado.
+
+**Aceite:** Só lê, em centavos; a soma de cada quebra é o lucro do mês; OS com peça sem custo fica fora e é contada. Só para quem vê custo.
+
+---
+
+### US-COMVIS-051 · Meta da equipe e comissão do supervisor — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MetaDaEquipe.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-12. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** A equipe tem supervisor, vendedores e meta; ao bater, vale o outro percentual. Só mostra a conta, não paga.
+
+---
+
+### US-COMVIS-052 · Empenho do governo com saldo — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/EmpenhoDoGoverno.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-13. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** O pedido só vira OS dentro do saldo, do preço, da validade e dos materiais do empenho; cancelar devolve o saldo.
+
+---
+
+### US-COMVIS-053 · Pedido pela internet com preço na hora — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/PedidoPelaInternet.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPED-01..03. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Preço do servidor, materiais escolhidos pela empresa, entra como rascunho, sem OS, venda nem mensagem; limite por dia e campo-isca.
+
+---
+
+### US-COMVIS-054 · Produzir em outra unidade — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/FilaDaProducao.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-14..15. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** A OS vai para a fila da unidade que produz e a venda continua na que vendeu. Unidades com o mesmo CNPJ.
+
+---
+
+### US-COMVIS-055 · Limite do cliente no pedido — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/LimiteDoCliente.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-16. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve.
+
+---
+
 ## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |

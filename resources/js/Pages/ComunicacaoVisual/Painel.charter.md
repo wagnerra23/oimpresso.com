@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-painel-charter
 page: /comunicacao-visual/painel
 component: resources/js/Pages/ComunicacaoVisual/Painel.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-painel.md
-related_us: [US-COMVIS-039, US-COMVIS-040, US-COMVIS-041, US-COMVIS-042, US-COMVIS-043, US-COMVIS-047]
+related_us: [US-COMVIS-039, US-COMVIS-040, US-COMVIS-041, US-COMVIS-042, US-COMVIS-043, US-COMVIS-047, US-COMVIS-050, US-COMVIS-051, US-COMVIS-052, US-COMVIS-053, US-COMVIS-054, US-COMVIS-055]
 related_prototype: n/a (segue Pages/ComunicacaoVisual/Ordens.tsx e Agenda.tsx)
 status: draft
 ---
@@ -22,6 +22,8 @@ Quem coordena a produção de uma gráfica com vários operadores e muitas OS ao
 4. **Como foi o mês** — pontualidade, perda por motivo, m² por hora e lote misturado.
 5. **Manutenção** — parada marcada que segura a agenda da máquina.
 6. **Combinado com cada cliente** — quem aprova e padrão de cor com prova.
+7. **Lucro** — por cliente, vendedor e tipo, para quem vê custo.
+8. **Equipes, empenhos e pedido pela internet** — meta e comissão do supervisor, saldo por material e o link da gráfica.
 
 Contrato comportamental: [`Painel.casos.md`](Painel.casos.md).
 
@@ -30,4 +32,5 @@ Contrato comportamental: [`Painel.casos.md`](Painel.casos.md).
 - ❌ Bloco com a função desligada na empresa.
 - ❌ Calcular na tela: ordem, previsão, compra e porcentagem vêm do servidor.
 - ❌ Produção por pessoa sem a permissão `producao.desempenho.ver`.
+- ❌ Lucro ou custo sem a permissão de ver custo; pagar comissão.
 - ❌ Criar pedido de compra ou mexer no estoque.

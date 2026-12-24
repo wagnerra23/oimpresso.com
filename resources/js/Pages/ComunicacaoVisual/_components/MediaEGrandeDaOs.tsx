@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { linhasDe } from './linhasDe';
@@ -165,6 +166,21 @@ export function DadosVariaveis({ m, podeMudar, ocupado, agir, enviar }: Bloco) {
         ))}
       </ul>
     </Cartao>
+  );
+}
+
+/** Onde a OS é impressa (US-COMVIS-054): a venda continua na unidade que vendeu. */
+export function OndeProduzir({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const u = m.unidades;
+  if (!u || u.opcoes.length < 2) return null;
+  return (
+    <Inline gap={2} data-contract="unidade">
+      <Label htmlFor="unidade" className="text-xs text-muted-foreground">Produzir em</Label>
+      <Select value={u.atual === null ? 'vendeu' : String(u.atual)} disabled={!podeMudar || ocupado} onValueChange={(v) => agir(() => enviar(`${API}/os/${osId}/unidade`, { unidade: v === 'vendeu' ? null : Number(v) }, 'PUT'))}>
+        <SelectTrigger id="unidade" className="h-8 w-56"><SelectValue /></SelectTrigger>
+        <SelectContent><SelectItem value="vendeu">Unidade que vendeu</SelectItem>{u.opcoes.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.nome}</SelectItem>)}</SelectContent>
+      </Select>
+    </Inline>
   );
 }
 

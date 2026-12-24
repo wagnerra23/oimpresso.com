@@ -22,6 +22,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsCombinadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PainelController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\AndamentoPublicoController;
+use Modules\ComunicacaoVisual\Http\Controllers\Public\PedidoPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
@@ -278,6 +279,12 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::delete('paradas/{id}', [PainelController::class, 'desmarcarParada'])->whereNumber('id')->name('comvis.api.paradas.destroy');
         Route::post('combinado/{qual}', [PainelController::class, 'guardarCombinado'])->whereIn('qual', ['autorizados', 'padroes'])->name('comvis.api.combinado.store');
         Route::put('combinado/{qual}/{id}', [PainelController::class, 'guardarCombinado'])->whereIn('qual', ['autorizados', 'padroes'])->whereNumber('id')->name('comvis.api.combinado.update');
+        Route::post('equipes', [PainelController::class, 'guardarEquipe'])->name('comvis.api.equipes.store');
+        Route::put('equipes/{id}', [PainelController::class, 'guardarEquipe'])->whereNumber('id')->name('comvis.api.equipes.update');
+        Route::post('empenhos', [PainelController::class, 'guardarEmpenho'])->name('comvis.api.empenhos.store');
+        Route::put('pedido-internet', [PainelController::class, 'ajustarInternet'])->name('comvis.api.pedido-internet');
+        Route::put('orcamentos/{id}/empenho', [OsCombinadoController::class, 'empenho'])->whereNumber('id')->name('comvis.api.orcamentos.empenho');
+        Route::put('os/{os}/unidade', [OsCombinadoController::class, 'unidade'])->whereNumber('os')->name('comvis.api.os.unidade');
         Route::put('orcamentos/{id}/combinado', [OsCombinadoController::class, 'combinado'])->whereNumber('id')->name('comvis.api.orcamentos.combinado');
         Route::post('orcamentos/{id}/aprovacoes', [OsCombinadoController::class, 'aprovar'])->whereNumber('id')->name('comvis.api.orcamentos.aprovacoes');
         Route::post('os/{os}/laudos', [OsCombinadoController::class, 'laudo'])->whereNumber('os')->name('comvis.api.os.laudos');
@@ -372,6 +379,13 @@ Route::middleware(['web', 'throttle:30,1'])
 // ── US-COMVIS-049 · andamento do pedido para o cliente (sem login, só leitura, sem valor nem dado pessoal) ──
 Route::middleware(['web', 'throttle:30,1'])
     ->get('andamento-cv/{token}', AndamentoPublicoController::class)->where('token', '[A-Za-z0-9]{48}')->name('comvis.andamento.publico');
+
+// ── US-COMVIS-053 · pedido pela internet (sem login): preço do servidor, entra como rascunho para a gráfica conferir ──
+Route::middleware(['web'])->prefix('pedido-cv')->name('comvis.pedido.')->group(function () {
+    Route::get('{codigo}', [PedidoPublicoController::class, 'mostrar'])->middleware('throttle:30,1')->where('codigo', '[A-Za-z0-9]{48}')->name('mostrar');
+    Route::post('{codigo}/preco', [PedidoPublicoController::class, 'preco'])->middleware('throttle:60,1,cv-pedido-preco')->where('codigo', '[A-Za-z0-9]{48}')->name('preco');
+    Route::post('{codigo}', [PedidoPublicoController::class, 'pedir'])->middleware('throttle:5,1,cv-pedido')->where('codigo', '[A-Za-z0-9]{48}')->name('pedir');
+});
 
 // ── US-COMVIS-007 · UC-PCV-25 (1d) · protocolo da instalação para o cliente (sem login) ──
 // O link é assinado e expira (ProtocoloInstalacao::linkPublico): a empresa vem da URL assinada,

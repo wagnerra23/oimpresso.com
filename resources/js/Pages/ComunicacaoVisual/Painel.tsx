@@ -26,6 +26,8 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { Empenhos, Equipes, PedidosPelaInternet, type DadosDaEquipe, type DadosDaInternet, type DadosDoEmpenho } from './_components/GraficaGrande';
+import { chamar, type AgirNoPainel as Agir } from './_components/chamarDaGrafica';
 
 export interface PecaDaFila {
   item_id: number; os_id: number; numero: string; cliente: string | null; descricao: string; material: string | null; falta_m2: number;
@@ -47,6 +49,8 @@ interface Combinado {
   padroes: { id: number; contato_id: number; cliente: string; nome: string; referencia: string; prova_aprovada_por: string | null; prova_aprovada_em: string | null; vale_ate: string | null }[];
   clientes: { id: number; nome: string }[];
 }
+interface LinhaDeLucro { nome?: string; valor: number; custo: number; lucro: number; pct: number | null }
+export interface Lucro { total: LinhaDeLucro; os: number; sem_custo: number; cliente: LinhaDeLucro[]; vendedor: LinhaDeLucro[]; tipo: LinhaDeLucro[] }
 export interface PropsDoPainel {
   bizName?: string;
   ligado: Record<string, boolean>;
@@ -60,32 +64,20 @@ export interface PropsDoPainel {
   compra?: Compra[];
   rota?: { dia: string; paradas: Parada[]; sem_endereco: number } | null;
   combinado?: Combinado | null;
+  lucro?: Lucro | null;
+  unidades?: { id: number; nome: string }[];
+  unidade?: number | null;
+  equipes?: DadosDaEquipe | null;
+  empenhos?: DadosDoEmpenho | null;
+  internet?: DadosDaInternet | null;
   manutencao?: { maquinas: { id: number; nome: string }[]; paradas: { id: number; maquina: string; inicio: string; fim: string; motivo: string }[] } | null;
 }
 
-const API = '/comunicacao-visual/api';
 const num = (n: number, casas = 2) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 'sem prazo');
 const pct = (n: number | null) => (n == null ? 'sem dado' : `${num(n, 1)}%`);
 
-async function chamar(metodo: string, url: string, corpo?: unknown): Promise<unknown> {
-  const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-  const res = await fetch(`${API}/${url}`, {
-    method: metodo,
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-    ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const campo = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
-    throw new Error(campo || data?.message || `Não deu certo agora (erro ${res.status}).`);
-  }
-  return data;
-}
-
-type Agir = (fn: () => Promise<unknown>, recarregar?: string[]) => void;
-
-export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao }: PropsDoPainel) {
+export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet }: PropsDoPainel) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const agir: Agir = (fn, recarregar) => {
@@ -96,7 +88,7 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
       .catch((e: unknown) => setErro(e instanceof Error ? e.message : 'Não deu certo agora.'))
       .finally(() => setOcupado(false));
   };
-  const ir = (query: Record<string, string>) => router.get('/comunicacao-visual/painel', { dia: hoje, mes, ...query }, { preserveScroll: true });
+  const ir = (query: Record<string, string>) => router.get('/comunicacao-visual/painel', { dia: hoje, mes, ...(unidade ? { unidade: String(unidade) } : {}), ...query }, { preserveScroll: true });
 
   return (
     <>
@@ -112,7 +104,17 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
           </Alert>
         )}
         {ligado.painel_producao && (
-          <Bloco contrato="fila" icone={<ListOrdered className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Fila de impressão" acao={podeCadastrar && <Ritmo atual={m2PorDia} ocupado={ocupado} agir={agir} />}>
+          <Bloco contrato="fila" icone={<ListOrdered className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Fila de impressão" acao={(
+            <Inline wrap gap={3}>
+              {unidades.length > 1 && (
+                <Select value={unidade ? String(unidade) : 'todas'} onValueChange={(v) => ir({ unidade: v === 'todas' ? '' : v })}>
+                  <SelectTrigger aria-label="Unidade que produz" className="h-8 w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="todas">Todas as unidades</SelectItem>{unidades.map((u) => <SelectItem key={u.id} value={String(u.id)}>{u.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
+              {podeCadastrar && <Ritmo atual={m2PorDia} ocupado={ocupado} agir={agir} />}
+            </Inline>
+          )}>
             <Deferred data="fila" fallback={<Skeleton className="h-24 w-full" />}>
               <Fila pecas={fila ?? []} temRitmo={m2PorDia !== null} podeMudar={podeMudar} ocupado={ocupado} agir={agir} />
             </Deferred>
@@ -132,9 +134,12 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
         {ligado.painel_producao && (
           <Bloco contrato="numeros" icone={<BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Como foi o mês"
             acao={<Input aria-label="Mês" type="month" className="h-8 w-40" value={mes} onChange={(e) => { if (e.target.value) ir({ mes: e.target.value }); }} />}>
-            <Deferred data="numeros" fallback={<Skeleton className="h-24 w-full" />}>{numeros ? <DoMes n={numeros} /> : <Vazio>Sem produção neste mês.</Vazio>}</Deferred>
+            <Deferred data="numeros" fallback={<Skeleton className="h-24 w-full" />}><Stack gap={6}>{numeros ? <DoMes n={numeros} /> : <Vazio>Sem produção neste mês.</Vazio>}{lucro && <DoLucro l={lucro} />}</Stack></Deferred>
           </Bloco>
         )}
+        {equipes && <Equipes d={equipes} ocupado={ocupado} agir={agir} />}
+        {empenhos && <Empenhos d={empenhos} ocupado={ocupado} agir={agir} />}
+        {internet && <PedidosPelaInternet d={internet} ocupado={ocupado} agir={agir} />}
         {manutencao && <Manutencao m={manutencao} podeCadastrar={podeCadastrar} ocupado={ocupado} agir={agir} />}
         {combinado && <CombinadoComClientes c={combinado} ocupado={ocupado} agir={agir} />}
       </Stack>
@@ -339,6 +344,42 @@ function DoMes({ n }: { n: Numeros }) {
             <ul>{n.lotes_misturados.map((l, i) => <li key={i}><Link href={`/comunicacao-visual/ordens/${l.os_id}`} className="underline">{l.numero}</Link>: lotes {l.lotes}. Confira a cor antes de entregar.</li>)}</ul>
           </AlertDescription>
         </Alert>
+      )}
+    </Stack>
+  );
+}
+
+const POR = [['cliente', 'Cliente'], ['vendedor', 'Vendedor'], ['tipo', 'Tipo de trabalho']] as const;
+const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function DoLucro({ l }: { l: Lucro }) {
+  const [por, setPor] = useState<'cliente' | 'vendedor' | 'tipo'>('cliente');
+  return (
+    <Stack gap={3} data-contract="lucro">
+      <Inline wrap gap={3}>
+        <Stack gap={0}>
+          <span className="text-xs text-muted-foreground">Lucro do que foi entregue</span>
+          <span className="text-2xl font-semibold tabular-nums">{brl(l.total.lucro)}</span>
+          <span className="text-xs text-muted-foreground">{brl(l.total.valor)} vendidos, {brl(l.total.custo)} de custo ({pct(l.total.pct)})</span>
+        </Stack>
+        <Inline gap={1} className="ml-auto">
+          {POR.map(([k, nome]) => <Button key={k} type="button" size="sm" variant={por === k ? 'default' : 'outline'} aria-pressed={por === k} onClick={() => setPor(k)}>{nome}</Button>)}
+        </Inline>
+      </Inline>
+      {l.sem_custo > 0 && <Vazio>{l.sem_custo === 1 ? '1 OS ficou fora porque' : `${l.sem_custo} OS ficaram fora porque`} tem peça sem custo cadastrado.</Vazio>}
+      {l[por].length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted-foreground">
+              <tr><th className="py-1 text-left font-medium">{POR.find(([k]) => k === por)![1]}</th><th className="text-right font-medium">Vendido</th><th className="text-right font-medium">Custo</th><th className="text-right font-medium">Lucro</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {l[por].map((x) => (
+                <tr key={x.nome}><td className="py-1.5">{x.nome}</td><td className="text-right tabular-nums">{brl(x.valor)}</td><td className="text-right tabular-nums">{brl(x.custo)}</td><td className="text-right tabular-nums">{brl(x.lucro)} ({pct(x.pct)})</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Stack>
   );

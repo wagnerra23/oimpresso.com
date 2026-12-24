@@ -1248,6 +1248,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrazoPrometidoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrepararFaturamentoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \

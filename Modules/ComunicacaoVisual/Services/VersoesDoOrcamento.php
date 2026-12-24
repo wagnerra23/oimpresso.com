@@ -40,7 +40,7 @@ final class VersoesDoOrcamento
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int}>} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
@@ -48,7 +48,9 @@ final class VersoesDoOrcamento
         return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null,
             // US-COMVIS-043 e 044: o combinado do pedido e as aprovações que esta pessoa pode dar.
             'combinado' => $ligado['combinado_cliente'],
-            'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : []];
+            'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : [],
+            'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id']],
+                array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }
 
     /** @return array{orcamento: Orcamento, antes: string, depois: string} */
@@ -104,7 +106,7 @@ final class VersoesDoOrcamento
             }
             $atual = $this->orcamento($businessId, (int) $os->orcamento_id);
             $novo = $this->copiar($businessId, $atual, $this->itens($businessId, (int) $atual->id), [
-                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId,
+                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId, 'empenho_id' => $atual->getAttribute('empenho_id'),
             ]);
             if (self::cent($novo->total) !== self::cent($atual->total)) {
                 throw new \DomainException('Os valores gravados neste orçamento não fecham com o total: refaça o orçamento.');
@@ -162,7 +164,7 @@ final class VersoesDoOrcamento
         }
         $parte = self::totaisDaParte($o, $itens, $dentro);
         $descontoFora = self::cent($o->desconto) - $parte['desconto'];
-        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte'], [
+        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte', 'empenho_id' => $o->getAttribute('empenho_id')], [
             'subtotal' => self::cent($o->subtotal) - $parte['subtotal'], 'acabamentos' => self::cent($o->acabamentos) - $parte['acabamentos'],
             'desconto' => $descontoFora, 'extras' => 0, 'custo_instalacao' => 0, 'custo_entrega' => 0,
         ]);

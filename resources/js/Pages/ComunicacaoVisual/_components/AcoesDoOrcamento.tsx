@@ -8,9 +8,10 @@ import { Badge } from '@/Components/ui/badge';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[] }
+export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[] }
 export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
@@ -28,8 +29,8 @@ async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unk
   return data;
 }
 
-export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [] }: {
-  id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[];
+export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], clienteId = null, empenho = null }: {
+  id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[]; clienteId?: number | null; empenho?: number | null;
 }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -37,6 +38,8 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
   const [perdendo, setPerdendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string } | null>(null);
+
+  const doCliente = (funcoes.empenhos ?? []).filter((e) => e.contato_id === clienteId);
 
   async function agir(fn: () => Promise<void>) {
     setOcupado(true);
@@ -60,6 +63,13 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
           Aprovar pelo {papel}
         </Button>
       ))}
+      {doCliente.length > 0 && (
+        <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={!aberto || ocupado}
+          onValueChange={(v) => void agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/empenho`, { empenho_id: v === 'nenhum' ? null : Number(v) }, 'PUT'); router.reload({ only: ['recentes'] }); })}>
+          <SelectTrigger aria-label={`Empenho do ${numero}`} className="h-8 w-44"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>Empenho {e.numero}</SelectItem>)}</SelectContent>
+        </Select>
+      )}
       {funcoes.combinado && combinado && (
         <Button type="button" variant="ghost" size="sm" onClick={() => setPedido({ entregar_a: combinado.entregar_a ?? '', entregar_endereco: combinado.entregar_endereco ?? '', pedido_cliente: combinado.pedido_cliente ?? '' })}>Entrega e pedido</Button>
       )}
