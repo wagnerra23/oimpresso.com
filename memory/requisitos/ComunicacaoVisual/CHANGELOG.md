@@ -6,6 +6,18 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — manutenção, rede de lojas e atenção do dia (tudo desligado por empresa)
+
+### Added
+
+- **Depois da entrega**: chamado com prazo, garantia de cada parte, contrato com visita e lista do mês, portfólio autorizado. US-COMVIS-047 a 049 · UC-CVMAN-01..12.
+- **Rede de lojas**: planilha, uma OS por loja, piloto, ondas, previsão, link do cliente e relatório. US-COMVIS-050 a 052 · UC-CVRED-01..15.
+- **Pontos instalados** com planta, conferência e QR. US-COMVIS-053 · UC-CVPTO-01..07.
+- **Terceirizado, obra com várias equipes, frota e quem mudou o quê**. US-COMVIS-054 · UC-CVTER-01..06, UC-CVATE-08 e 09.
+- **Atenção do dia**: ameaça, vencimento, atraso, lembrete pronto, sugestão de equipe e resumo no sino. US-COMVIS-055 · UC-CVATE-01..07.
+- **Leituras com IA** dentro do limite da empresa, e simulação da arte na foto. US-COMVIS-056 · UC-CVIA-01..10, UC-CVSIM-01.
+- **Jana** responde o que tem para instalar, o que atrasou e onde está o pedido. US-COMVIS-057 · UC-CVATE-10.
+
 ## [Unreleased] - 2026-12-24 — fachada, visita e equipe de rua (tudo desligado por empresa)
 
 ### Added

@@ -32,7 +32,7 @@ fora dessas etapas não registra chegada nem conclui.
 
 ## 3. Sem internet
 
-Fotos, chegada e assinatura ficam numa fila no próprio celular (`_components/campo.tsx`, IndexedDB) e sobem quando a
+Fotos, chegada e assinatura ficam numa fila no próprio celular (`_lib/campo.ts`, IndexedDB) e sobem quando a
 rede volta. O que a API recusa sai da fila e aparece na tela. Limpar os dados do navegador apaga a fila.
 
 ## 4. Verificação

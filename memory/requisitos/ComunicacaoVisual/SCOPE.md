@@ -46,6 +46,14 @@ contains:
   - "Public/ExtraPublicoController + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-043 · UC-CVRUA-11 e 17)"
   - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-044 e 045 · UC-CVFAC-01..12)"
   - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-046 · UC-CVENV-01..08)"
+  - "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso (depois da entrega — /comunicacao-visual/manutencao, US-COMVIS-047 a 049 · UC-CVMAN-01..12)"
+  - "RedeController + Services/CampanhaEmRede, PlanilhaDaRede (campanha em rede de lojas — /comunicacao-visual/rede, US-COMVIS-051 e 052 · UC-CVRED-01..15)"
+  - "PontoController + Services/PontosInstalados (placas numeradas com QR — /comunicacao-visual/pontos, US-COMVIS-053 · UC-CVPTO-01..07)"
+  - "TerceirizadoController + Services/Terceirizados, HistoricoDaOs (instalador terceirizado e quem mudou o quê — /comunicacao-visual/terceirizados, US-COMVIS-054 · UC-CVTER-01..06)"
+  - "Public/LinkPublicoController + Services/LinksDoCliente (cliente, loja e terceirizado sem login — /cv/{token} e /ponto-cv/{codigo}, US-COMVIS-050)"
+  - "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes (a manhã, a sugestão de equipe, a obra e a frota — /comunicacao-visual/atencao e /frota, US-COMVIS-054 e 055 · UC-CVATE-01..11)"
+  - "IaDaRuaController + Services/Ia (leituras com IA no limite da empresa, US-COMVIS-056 · UC-CVIA-01..10)"
+  - "Services/Jana/RuaNaConversaDaGrafica (contrato App/Contracts/Motor/RuaNaConversa: perguntas na conversa da Jana, US-COMVIS-057 · UC-CVATE-10)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
