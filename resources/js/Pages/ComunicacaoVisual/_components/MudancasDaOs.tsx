@@ -38,6 +38,10 @@ export interface Mudancas {
   /** Dia a dia (US-COMVIS-034..038). Opcionais: servidor antigo não manda. */
   parada?: { desde: string; dias: number; motivo: string; passou_do_limite: boolean } | null;
   motivos_de_parada?: Record<string, string>;
+  /** US-COMVIS-082: o que falta para produzir. Valor do sinal nulo para quem não vê preço. */
+  liberacao?: { arte: { em: string; por: string } | null; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
+  /** US-COMVIS-083: material que saiu do estoque por esta OS. */
+  consumo?: { saiu: { material: string; m2: number; sem_compra: number; custo: number | null }[]; sem_estoque: string[] } | null;
   arte?: { feitas: number; limite: number | null; valor: number | null } | null;
   retalhos?: { id: number; material: string; largura_m: number; altura_m: number; onde: string | null; serve_para: string }[];
   retalhos_usados?: { id: number; material: string; largura_m: number; altura_m: number }[];

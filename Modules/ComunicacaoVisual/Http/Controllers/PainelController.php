@@ -56,7 +56,8 @@ class PainelController extends Controller
     private const CADASTRO = ['comvis.material.manage'];
 
     /** Ajuste que cada função aceita. */
-    private const AJUSTES = ['painel_producao' => ['m2_por_dia' => ['required', 'numeric', 'gt:0', 'max:999999']], 'aprovacao_dupla' => ['limite' => ['required', 'numeric', 'min:0', 'max:999999999']]];
+    private const AJUSTES = ['painel_producao' => ['m2_por_dia' => ['required', 'numeric', 'gt:0', 'max:999999']], 'aprovacao_dupla' => ['limite' => ['required', 'numeric', 'min:0', 'max:999999999']],
+        'liberar_producao' => ['sinal_pct' => ['required', 'numeric', 'min:0', 'max:100']]];
 
     public function __construct(private readonly RecursosDaGrafica $recursos, private readonly FilaDaProducao $fila) {}
 

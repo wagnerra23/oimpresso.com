@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * O que a gráfica média e grande faz na OS e no orçamento, cada ação com a sua função ligada (US-COMVIS-043..054):
- *   PUT  …/api/orcamentos/{id}/combinado { entregar_a, entregar_endereco, pedido_cliente }   combinado_cliente
+ *   PUT  …/api/orcamentos/{id}/combinado { entregar_a, entregar_endereco, pedido_cliente, parcelas_dias? }   combinado_cliente
  *   POST …/api/orcamentos/{id}/aprovacoes { papel }                                          aprovacao_dupla
  *   POST …/api/os/{os}/laudos · GET …/api/laudos/{id}/pdf                                     laudo
  *   POST …/api/pecas/{id}/dados-variaveis { texto } · POST …/marcar { linhas, situacao }      dado_variavel
@@ -40,7 +40,11 @@ class OsCombinadoController extends Controller
     public function combinado(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('combinado_cliente', ['comvis.orcamento.create']);
-        $d = $request->validate(['entregar_a' => ['present', 'nullable', 'string', 'max:150'], 'entregar_endereco' => ['present', 'nullable', 'string', 'max:255'], 'pedido_cliente' => ['present', 'nullable', 'string', 'max:60']]);
+        $d = $request->validate(['parcelas_dias' => ['sometimes', 'nullable', 'string', 'max:60', 'regex:/^\d{1,3}(\s*,\s*\d{1,3}){0,11}$/'], 'entregar_a' => ['present', 'nullable', 'string', 'max:150'], 'entregar_endereco' => ['present', 'nullable', 'string', 'max:255'], 'pedido_cliente' => ['present', 'nullable', 'string', 'max:60']],
+            ['parcelas_dias.regex' => 'Escreva os dias separados por vírgula, como 30, 60, 90.']);
+        if (isset($d['parcelas_dias'])) {
+            $d['parcelas_dias'] = implode(',', collect(explode(',', $d['parcelas_dias']))->map(fn ($n) => (int) trim($n))->unique()->sort()->all());
+        }
 
         return $this->tentar(function () use ($biz, $id, $d) {
             $orc = Orcamento::query()->where('comvis_orcamentos.business_id', $biz)->whereKey($id)->firstOrFail();

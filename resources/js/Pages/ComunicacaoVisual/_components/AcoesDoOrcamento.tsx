@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Inline, Stack } from '@/Components/layout';
 
 export interface FuncoesDoOrcamento { repetir: boolean; opcoes?: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
-export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null }
+export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null; parcelas_dias?: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
 const brl = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -40,7 +40,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
   const [perdendo, setPerdendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [opcao, setOpcao] = useState<string | null>(null);
-  const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string } | null>(null);
+  const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string; parcelas_dias: string } | null>(null);
 
   const doCliente = (funcoes.empenhos ?? []).filter((e) => e.contato_id === clienteId);
 
@@ -84,7 +84,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
         </Select>
       )}
       {funcoes.combinado && combinado && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setPedido({ entregar_a: combinado.entregar_a ?? '', entregar_endereco: combinado.entregar_endereco ?? '', pedido_cliente: combinado.pedido_cliente ?? '' })}>Entrega e pedido</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setPedido({ entregar_a: combinado.entregar_a ?? '', entregar_endereco: combinado.entregar_endereco ?? '', pedido_cliente: combinado.pedido_cliente ?? '', parcelas_dias: (combinado.parcelas_dias ?? '').replace(/,/g, ', ') })}>Entrega e pedido</Button>
       )}
       {erro && !perdendo && !pedido && <span role="alert" className="basis-full text-xs text-destructive">{erro}</span>}
 
@@ -110,7 +110,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
         <DialogContent data-contract="orcamento-combinado">
           <DialogHeader>
             <DialogTitle>Entrega e pedido do {numero}</DialogTitle>
-            <DialogDescription>Aparece no orçamento, na OS e na cobrança. O valor não muda.</DialogDescription>
+            <DialogDescription>Aparece no orçamento, na OS e na cobrança. O valor não muda; as parcelas dividem o que faltar pagar na entrega.</DialogDescription>
           </DialogHeader>
           {pedido && (
             <Stack asChild gap={3}>
@@ -118,6 +118,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
                 <Stack gap={1}><Label htmlFor={`ea-${id}`}>Entregar a (se não for quem compra)</Label><Input id={`ea-${id}`} maxLength={150} value={pedido.entregar_a} onChange={(e) => setPedido({ ...pedido, entregar_a: e.target.value })} /></Stack>
                 <Stack gap={1}><Label htmlFor={`ee-${id}`}>Endereço da entrega</Label><Input id={`ee-${id}`} maxLength={255} value={pedido.entregar_endereco} onChange={(e) => setPedido({ ...pedido, entregar_endereco: e.target.value })} /></Stack>
                 <Stack gap={1}><Label htmlFor={`pc-${id}`}>Número do pedido de compra do cliente</Label><Input id={`pc-${id}`} maxLength={60} value={pedido.pedido_cliente} onChange={(e) => setPedido({ ...pedido, pedido_cliente: e.target.value })} /></Stack>
+                <Stack gap={1}><Label htmlFor={`pd-${id}`}>Parcelas do saldo, em dias</Label><Input id={`pd-${id}`} maxLength={60} placeholder="30, 60, 90" value={pedido.parcelas_dias} onChange={(e) => setPedido({ ...pedido, parcelas_dias: e.target.value })} /></Stack>
               </form>
             </Stack>
           )}

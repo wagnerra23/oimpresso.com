@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\EsperaDoCliente;
+use Modules\ComunicacaoVisual\Services\LiberacaoDaOs;
 use Modules\ComunicacaoVisual\Services\PecasDoCliente;
 use Modules\ComunicacaoVisual\Services\RetalhosDaGrafica;
 
@@ -48,6 +49,29 @@ class OsDiaADiaController extends Controller
         $oQue = (string) $request->validate(['o_que' => ['required', 'string', 'max:500']], ['o_que.required' => 'Conte o que o cliente pediu para mudar.'])['o_que'];
 
         return $this->tentar(fn () => $espera->alterarArte($biz, $os, $oQue, (int) auth()->id()), 201);
+    }
+
+    public function aprovarArte(Request $request, int $os, LiberacaoDaOs $liberacao): JsonResponse
+    {
+        $biz = $this->entrar('liberar_producao', self::MUDAR);
+        $quem = (string) $request->validate(['quem' => ['required', 'string', 'max:120']], ['quem.required' => 'Diga quem do cliente aprovou a arte.'])['quem'];
+
+        return $this->tentar(function () use ($liberacao, $biz, $os, $quem) {
+            $liberacao->aprovarArte($biz, $os, $quem, (int) auth()->id());
+
+            return $liberacao->daOs($biz, $os);
+        });
+    }
+
+    public function reabrirArte(int $os, LiberacaoDaOs $liberacao): JsonResponse
+    {
+        $biz = $this->entrar('liberar_producao', self::MUDAR);
+
+        return $this->tentar(function () use ($liberacao, $biz, $os) {
+            $liberacao->reabrirArte($biz, $os, (int) auth()->id());
+
+            return $liberacao->daOs($biz, $os);
+        });
     }
 
     public function guardarRetalho(Request $request, RetalhosDaGrafica $retalhos): JsonResponse

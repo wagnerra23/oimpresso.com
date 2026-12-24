@@ -182,7 +182,7 @@ class OrcamentoController extends Controller
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'parcelas_dias', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda']);
         $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
         $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
@@ -208,7 +208,8 @@ class OrcamentoController extends Controller
                 'contato_id'   => $o->contato_id,
                 // US-COMVIS-044: aprovações que faltam (vazio com a função desligada ou abaixo do valor).
                 'faltam_aprovar' => $duas->situacao($businessId, $o)['faltam'],
-                'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente')] : null,
+                'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente'),
+                    'parcelas_dias' => $o->getAttribute('parcelas_dias')] : null,
             ])
             ->values()
             ->all();

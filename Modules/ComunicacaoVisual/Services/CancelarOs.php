@@ -18,7 +18,8 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *   feito     = valor da OS × m² impresso ÷ m² vendido, no máximo o valor da OS
  *   sugestão  = o maior dos dois, no máximo o valor da OS
  * Quem cancela decide o valor (0 até o valor da OS); a sugestão não é gravada sozinha. O valor fica no histórico
- * da OS como "a cobrar": nenhuma venda, nota ou boleto nasce daqui, e o valor da OS não muda.
+ * da OS como "a cobrar" e o valor da OS não muda. Com a venda da OS ligada (US-COMVIS-084), o valor vira uma venda;
+ * se ela não puder nascer, a OS não é cancelada e a tela diz por quê. Nota e boleto não saem daqui.
  *
  * Recusa: OS concluída, cancelada ou faturada; apontamento em andamento; instalação já concluída.
  * Tier 0 (ADR 0093): tudo filtra o `$businessId`.
@@ -87,7 +88,11 @@ final class CancelarOs
                 'dados_json' => ['etapa' => $etapa, 'previa' => $previa, 'instalacoes' => $instalacoes], 'user_id' => $userId,
             ]);
 
-            return $os;
+            if ($cobrar > 0 && $os->orcamento_id !== null && OsViraVenda::ligado($businessId)) { // sem a cobrança, o valor combinado se perderia
+                app(OsViraVenda::class)->faturar($businessId, $osId, $userId);
+            }
+
+            return $os->refresh();
         });
     }
 

@@ -40,6 +40,8 @@ class MudancaDaOs extends Model
         'retalho_usado' => 'Usou um retalho',
         'retalho_devolvido' => 'Retalho voltou para a sobra',
         'extra_no_local' => 'Serviço a mais aceito no local',
+        'arte_aprovada' => 'Arte aprovada pelo cliente',
+        'arte_reaberta' => 'Arte voltou para aprovação',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

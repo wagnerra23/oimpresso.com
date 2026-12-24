@@ -23,7 +23,7 @@ use Modules\ComunicacaoVisual\Entities\Material;
  *   subtotal_item = area_cobrada_m2 × preco_unitario_m2   (round 2 casas PHP_ROUND_HALF_UP)
  *   subtotal = SUM(item.subtotal)
  *   acabamentos = SUM(item.valor_acabamentos)   (ver acabamentosDoItem)
- *   total    = subtotal - desconto + extras + acabamentos + custo_instalacao + custo_entrega
+ *   total    = subtotal - desconto + extras + acabamentos + custo_instalacao + custo_entrega   (nunca abaixo de zero: recusa)
  *
  * Resolução de preço:
  *   1. input.preco_unitario_m2 (override do operador)
@@ -128,6 +128,10 @@ class OrcamentoCalculator
             2,
             PHP_ROUND_HALF_UP
         );
+        // Desconto (ou ajuste negativo) maior que o pedido deixaria o cliente com valor a receber: recusado em todo caminho.
+        if ($total < 0) {
+            throw new InvalidArgumentException('O desconto ficou maior que o orçamento, em R$ '.number_format(-$total, 2, ',', '.').'. Diminua o desconto.');
+        }
 
         return [
             'data_emissao'    => $payload['data_emissao'],

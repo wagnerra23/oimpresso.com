@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Contracts\Rh\CalendarioDaEmpresa;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *
  *  falta        m² da peça − m² já apontado nela (apontamento cancelado não conta)
  *  ordem        urgente primeiro, depois o prazo mais próximo (o da peça ganha do da OS), depois a mais antiga
- *  previsão     dias úteis = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material
+ *  previsão     dias em que a gráfica trabalha (sem folga nem feriado do RH) = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material
  *  atrasa       a previsão passa do prazo
  *
  * Com `$unidade` (US-COMVIS-054) entra só o que é produzido nela.
@@ -58,7 +59,7 @@ final class FilaDaProducao
             })->filter(fn (array $p) => $p['falta_m2'] > 0)
             ->sortBy([fn ($a, $b) => $b['urgente'] <=> $a['urgente'], fn ($a, $b) => ($a['prazo'] ?? '9999') <=> ($b['prazo'] ?? '9999'), fn ($a, $b) => $a['os_id'] <=> $b['os_id']]);
 
-        return $this->prever($pecas->values()->all(), $m2PorDia);
+        return $this->prever($pecas->values()->all(), $m2PorDia, $businessId, $unidade);
     }
 
     /** @return list<array{os_id: int, numero: string, cliente: string|null, prazo: string, previsao: string}> OS que passam a atrasar */
@@ -88,19 +89,28 @@ final class FilaDaProducao
     }
 
     /** @param list<array<string, mixed>> $pecas @return list<array<string, mixed>> */
-    private function prever(array $pecas, ?float $m2PorDia): array
+    private function prever(array $pecas, ?float $m2PorDia, int $businessId, ?int $unidade): array
     {
         $soma = 0.0;
+        // Feriado e folga são os que a empresa cadastrou no RH; sem o RH ligado, só sábado e domingo.
+        $calendario = app()->bound(CalendarioDaEmpresa::class) ? app(CalendarioDaEmpresa::class) : null;
+        $feriados = $calendario === null || $m2PorDia === null ? [] : array_flip($calendario->diasNaoUteis($businessId, $unidade, Carbon::today(), Carbon::today()->addYear()));
+        $folgas = $calendario?->expediente($businessId)['folgas'] ?? [0, 6];
+        $folgas = count($folgas) >= 7 ? [0, 6] : $folgas;
+        $para = fn (Carbon $d): bool => in_array($d->dayOfWeek, $folgas, true) || isset($feriados[$d->toDateString()]);
 
-        return array_map(function (array $p) use (&$soma, $m2PorDia) {
+        return array_map(function (array $p) use (&$soma, $m2PorDia, $para) {
             $previsao = null;
             if ($m2PorDia !== null && $m2PorDia > 0 && ! $p['parada']) {
                 $soma += $p['falta_m2'];
                 $dia = Carbon::today();
-                while ($dia->isWeekend()) {
+                $faltam = max(1, (int) ceil(round($soma / $m2PorDia, 6)));
+                for ($k = 0; $k < 3650; $k++) { // dez anos: ritmo digitado errado não trava a tela
+                    if (! $para($dia) && --$faltam === 0) {
+                        break;
+                    }
                     $dia->addDay();
                 }
-                $dia->addWeekdays(max(0, (int) ceil(round($soma / $m2PorDia, 6)) - 1));
                 $previsao = $dia->addDays((int) ceil(($p['secagem_horas'] ?? 0) / 24))->toDateString();
             }
 

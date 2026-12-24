@@ -1,0 +1,325 @@
+<?php
+// @covers-us US-COMVIS-082
+// @covers-us US-COMVIS-083
+// @covers-us US-COMVIS-084
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Services\BaixaDeMaterial;
+use Modules\ComunicacaoVisual\Services\CancelarOs;
+use Modules\ComunicacaoVisual\Services\FilaDaProducao;
+use Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado;
+use Modules\ComunicacaoVisual\Services\LucroDaGrafica;
+use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
+use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
+use Modules\ComunicacaoVisual\Services\OsViraVenda;
+use Modules\ComunicacaoVisual\Services\PosCalculoDaOs;
+use Modules\ComunicacaoVisual\Services\ProdutosDoFaturamento;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
+use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
+use Modules\NfeBrasil\Models\NfeNaturezaProduto;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Tests\Support\EstoqueFixture;
+
+/**
+ * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..04, UC-CVBXA-01..03, UC-CVFEC-01..05; `Index.casos.md` UC-CVPRC-05;
+ * `Painel.casos.md` UC-CVPNL-17 e 18. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
+ *
+ * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
+
+beforeEach(function () {
+    $this->montarGrafica('comvis_consumos', []);
+    DB::table('comvis_recursos')->where('business_id', $this->biz->id)->delete();
+    $this->local = EstoqueFixture::locationId($this->biz->id, '-CVOS');
+    /** Produto com estoque e lotes comprados: [[m², custo], ...], do mais antigo ao mais novo. */
+    $this->user->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('comvis.apontamento.create', 'web'));
+    $this->comEstoque = function (int $material, array $lotes) {
+        $p = EstoqueFixture::singleProduct($this->biz->id);
+        EstoqueFixture::setStock($p, 0, $this->local, array_sum(array_column($lotes, 0)));
+        foreach ($lotes as $k => [$qtd, $custo]) {
+            $compra = $this->por('transactions', ['location_id' => $this->local, 'type' => 'purchase', 'status' => 'received', 'payment_status' => 'paid', 'transaction_date' => '2026-10-0'.($k + 1).' 09:00:00',
+                'final_total' => $qtd * $custo, 'total_before_tax' => $qtd * $custo, 'essentials_duration' => 0, 'created_by' => $this->user->id]);
+            DB::table('purchase_lines')->insert(['transaction_id' => $compra, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'], 'quantity' => $qtd, 'quantity_returned' => 0,
+                'pp_without_discount' => $custo, 'purchase_price' => $custo, 'purchase_price_inc_tax' => $custo, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        DB::table('comvis_materiais')->where('id', $material)->update(['product_id' => $p->productId]);
+
+        return $p;
+    };
+    $this->lona = $this->material('Lona T '.uniqid(), 50);
+    $this->vinil = $this->material('Vinil T '.uniqid(), 100);
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['preco_custo_m2' => 20]);
+    DB::table('comvis_materiais')->where('id', $this->vinil)->update(['preco_custo_m2' => 30]);
+    $this->pecas = [['material_id' => $this->lona, 'descricao' => 'Fachada', 'largura_m' => 4, 'altura_m' => 2, 'quantidade' => 1, 'preco_unitario_m2' => 50],
+        ['material_id' => $this->vinil, 'descricao' => 'Adesivo', 'largura_m' => 2, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 100]];
+    $this->orcar = function (?int $cliente = null, array $x = []) {
+        $o = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular($x + ['data_emissao' => '2026-10-20', 'data_prazo' => '2026-10-30', 'custo_instalacao' => 300, 'itens' => $this->pecas], $this->biz->id), 'enviado');
+        DB::table('comvis_orcamentos')->where('id', $o->id)->update(['contato_id' => $cliente ?? $this->cliente()]);
+
+        return $o->refresh();
+    };
+    $this->aprovar = fn ($o) => app(OrcamentoViraOs::class)->aprovar($this->biz->id, $o->id, $this->user->id)[0];
+    $this->os = fn (?int $cliente = null, array $x = []) => ($this->aprovar)(($this->orcar)($cliente, $x));
+    $this->etapa = fn (Os $os, string $e) => $this->api('POST', "os/{$os->id}/etapa", ['etapa' => $e]);
+    $this->entregar = function (Os $os) {
+        foreach (['producao', 'finalizando', 'entrega'] as $e) {
+            ($this->etapa)($os, $e)->assertOk();
+        }
+        session(['business' => App\Business::findOrFail($this->biz->id)]); // como no login de verdade
+        $os->refresh()->forceFill(['status_etapa' => 'concluida', 'data_conclusao' => Carbon::today()->toDateString()])->save();
+
+        return $os->refresh();
+    };
+    $this->imprimir = function (Os $os, int $peca, array $x) {
+        $id = $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'orcamento_item_id' => $os->itens()->orderBy('id')->get()[$peca]->orcamento_item_id, 'maquina' => 'Plotter T'])->assertCreated()->json('id');
+
+        return $this->api('POST', "apontamentos/{$id}/finalizar", $x)->assertOk();
+    };
+    $this->admin = fn () => $this->usuarioComPermissoes(['superadmin', 'comvis.material.manage'], $this->biz);
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+it('UC-CVLIB-01 [V0] sem arte aprovada e sinal pago a OS não produz; com os dois ela volta e o prazo anda', function () {
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    $os = ($this->os)();
+    DB::table('comvis_os_itens')->where('os_id', $os->id)->orderBy('id')->limit(1)->update(['data_prazo' => '2026-10-28']);
+    expect([$os->parada_motivo, $os->parada_desde->toDateString()])->toBe(['arte', '2026-10-20']);
+    ($this->etapa)($os, 'producao')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'arte') && str_contains($m, 'sinal'));
+
+    Carbon::setTestNow('2026-10-23 08:00:00');
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => ''])->assertStatus(422);
+    $r = $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->json();
+    // Conta à mão: 40% de 900 = 360.
+    expect([$r['arte']['por'], $r['sinal']['exigido'], $r['sinal']['pago'], $r['falta']])->toBe(['Cliente T', '360.00', '0.00', ['sinal']])->and($os->refresh()->parada_motivo)->toBe('sinal');
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 359.99, 'forma' => 'cash'])->assertCreated();
+    ($this->etapa)($os, 'producao')->assertStatus(422);
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 0.01, 'forma' => 'cash'])->assertCreated();
+
+    // Parou de 20 a 23/10: três dias a mais no prazo da OS e no da peça.
+    expect([$os->refresh()->parada_desde, Carbon::parse($os->data_prazo)->toDateString(), Carbon::parse($os->itens()->orderBy('id')->first()->data_prazo)->toDateString()])->toBe([null, '2026-11-02', '2026-10-31']);
+    ($this->etapa)($os, 'producao')->assertOk();
+});
+
+it('UC-CVLIB-02 [V0] o sinal do cadastro do cliente vale antes; zero dispensa, e sem o registro de pagamento só a arte conta', function () {
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 50]);
+    DB::table('contacts')->where('id', $fiel = $this->cliente())->update(['sinal_minimo_pct' => 0]);
+    DB::table('contacts')->where('id', $novo = $this->cliente())->update(['sinal_minimo_pct' => 100]);
+    $doFiel = ($this->os)($fiel);
+    $this->api('POST', "os/{$doFiel->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('sinal', null)->assertJsonPath('falta', []);
+    $doNovo = ($this->os)($novo);
+    $this->api('POST', "os/{$doNovo->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('sinal.exigido', '900.00');
+    $this->desligar('saldo_da_os');
+    ($this->etapa)($doNovo, 'producao')->assertOk(); // não falta mais nada: deixa de estar parada ao andar
+    expect($doNovo->refresh()->parada_desde)->toBeNull();
+});
+
+it('UC-CVLIB-03 mudou a arte, precisa aprovar de novo; a Jana ao lado também não passa por cima', function () {
+    $this->ligar('liberar_producao', 'alteracao_arte');
+    $os = ($this->os)();
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('falta', []);
+    $this->api('POST', "os/{$os->id}/alteracao-de-arte", ['o_que' => 'Trocar o telefone'])->assertCreated();
+    expect($os->refresh()->arte_aprovada_em)->toBeNull();
+    ($this->etapa)($os, 'producao')->assertStatus(422);
+    $jana = fn () => app(EtapaDaOsAoLado::class)->propor($this->user, $this->biz->id, $os->id, ['etapa' => 'producao']);
+    expect($jana()['ok'])->toBeFalse()->and($jana()['erro'])->toContain('arte');
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk();
+    expect($jana()['ok'])->toBeTrue();
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->whereIn('tipo', ['arte_aprovada', 'arte_reaberta'])->count())->toBe(3);
+});
+
+it('UC-CVLIB-04 Tier 0, quem não mexe na OS, função desligada e o que ficou parado quando desliga', function () {
+    $antes = ($this->os)(); // nasceu com a função desligada: não para
+    expect($antes->parada_desde)->toBeNull();
+    $this->api('POST', "os/{$antes->id}/arte-aprovada", ['quem' => 'X'])->assertNotFound();
+    $this->ligar('liberar_producao');
+    $alheia = $this->novaOs('arte', null, [], $this->outra->id);
+    $this->api('POST', "os/{$alheia}/arte-aprovada", ['quem' => 'X'])->assertNotFound();
+    $this->api('DELETE', "os/{$alheia}/arte-aprovada")->assertNotFound();
+    $this->como($this->usuarioComPermissoes(['comvis.os.view'], $this->biz), 'POST', "api/os/{$antes->id}/arte-aprovada", ['quem' => 'X'])->assertForbidden();
+    $produzindo = $this->novaOs('producao'); // já produzia quando a função foi ligada: segue
+    $this->api('POST', "os/{$produzindo}/etapa", ['etapa' => 'finalizando'])->assertOk();
+    $parada = ($this->os)();
+    expect($parada->parada_motivo)->toBe('arte');
+    $this->desligar('liberar_producao');
+    expect($parada->refresh()->parada_desde)->toBeNull();
+    ($this->etapa)($parada, 'producao')->assertOk();
+});
+
+it('UC-CVBXA-01 [V0] o impresso e o perdido saem do estoque pelo custo do lote, e a entrega tira só o resto', function () {
+    $this->ligar('baixa_estoque');
+    $lona = ($this->comEstoque)($this->lona, [[5, 10], [20, 12]]);
+    $vinil = ($this->comEstoque)($this->vinil, [[10, 30]]);
+    $os = ($this->os)();
+    ($this->imprimir)($os, 0, ['m2_produzido' => 8, 'm2_refugo' => 1, 'refugo_motivo' => 'Cor errada']);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(16.0)->and(EstoqueFixture::currentStock($vinil, 0, $this->local))->toBe(10.0);
+    ($this->entregar)($os);
+    $os->forceFill(['observacoes' => 'x'])->save(); // mexer de novo na OS entregue não tira outra vez
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(16.0)->and(EstoqueFixture::currentStock($vinil, 0, $this->local))->toBe(8.0);
+    // Conta à mão: lona 5 × 10 + 4 × 12 = 98 · vinil 2 × 30 = 60.
+    $saiu = collect(app(BaixaDeMaterial::class)->daOs($this->biz->id, $os->id)['saiu'])->pluck('custo', 'm2')->all();
+    expect($saiu)->toEqual(['9' => 98, '2' => 60]);
+    $pc = app(PosCalculoDaOs::class)->daOs($this->biz->id, $os->id);
+    expect([$pc['do_estoque'], $pc['real']['material']])->toBe([true, '158.00']);
+});
+
+it('UC-CVBXA-02 material do cliente, sem produto ou sem compra: nada trava, e a ficha diz o que ficou sem custo', function () {
+    $this->ligar('baixa_estoque');
+    $lona = ($this->comEstoque)($this->lona, [[3, 10]]); // só 3 m² comprados para 8
+    $this->pecas[] = ['material_id' => $this->lona, 'descricao' => 'Lona dele', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 10];
+    $os = ($this->os)();
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $os->orcamento_id)->where('descricao', 'Lona dele')->update(['material_do_cliente' => true]);
+    ($this->entregar)($os);
+    $c = app(BaixaDeMaterial::class)->daOs($this->biz->id, $os->id);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(-5.0)->and([$c['saiu'][0]['m2'], $c['saiu'][0]['sem_compra'], $c['saiu'][0]['custo']])->toBe([8.0, 5.0, 30.0])->and($c['sem_estoque'])->toHaveCount(1);
+    expect(app(PosCalculoDaOs::class)->daOs($this->biz->id, $os->id)['do_estoque'])->toBeFalse(); // custo com buraco não vale
+});
+
+it('UC-CVBXA-03 desligada não tira nada, e o estoque da outra empresa não muda', function () {
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $os = ($this->os)();
+    ($this->imprimir)($os, 0, ['m2_produzido' => 8]);
+    ($this->entregar)($os);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(20.0)->and(DB::table('comvis_consumos')->where('os_id', $os->id)->count())->toBe(0);
+    $this->ligar('baixa_estoque');
+    $antes = DB::table('comvis_consumos')->where('business_id', $this->outra->id)->count();
+    $alheia = $this->novaOs('entrega', null, [], $this->outra->id);
+    Os::withoutGlobalScopes()->find($alheia)->forceFill(['status_etapa' => 'concluida'])->save(); // SUPERADMIN: fixture da 99, com a função desligada nela
+    expect(DB::table('comvis_consumos')->where('business_id', $this->outra->id)->count())->toBe($antes);
+});
+
+it('UC-CVFEC-01 [V0] só o administrador liga a venda da OS; ela sai com a comissão, o sinal e as parcelas combinadas', function () {
+    $this->api('PUT', 'recursos/faturar_os', ['ligado' => true])->assertForbidden();
+    $this->ligar('saldo_da_os', 'combinado_cliente');
+    $orc = ($this->orcar)();
+    DB::table('comvis_orcamentos')->where('id', $orc->id)->update(['vendedor_id' => $this->user->id]);
+    $this->api('PUT', "orcamentos/{$orc->id}/combinado", ['entregar_a' => null, 'entregar_endereco' => null, 'pedido_cliente' => null, 'parcelas_dias' => '60, 30, 30,90'])->assertOk()->assertJsonPath('parcelas_dias', '30,60,90');
+    $this->api('PUT', "orcamentos/{$orc->id}/combinado", ['entregar_a' => null, 'entregar_endereco' => null, 'pedido_cliente' => null, 'parcelas_dias' => 'todo mês'])->assertStatus(422);
+    $semVenda = ($this->entregar)(($this->os)());
+    expect($semVenda->transaction_id)->toBeNull(); // desligada: como sempre foi
+
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
+    expect(OsViraVenda::ligado($this->biz->id))->toBeTrue()->and(OsViraVenda::ligado($this->outra->id))->toBeFalse();
+    $os = ($this->aprovar)($orc);
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 200, 'forma' => 'cash'])->assertCreated();
+    ($this->entregar)($os);
+    $t = DB::table('transactions')->where('id', $os->transaction_id)->first();
+    // Conta à mão: 900 − 200 = 700 em três vezes = 233,33 + 233,33 + 233,34.
+    expect([(float) $t->final_total, $t->payment_status, (int) $t->commission_agent])->toBe([900.0, 'partial', $this->user->id])
+        ->and(DB::table('sell_parcelas')->where('transaction_id', $t->id)->orderBy('numero')->get(['valor', 'vencimento'])->map(fn ($p) => [(float) $p->valor, substr((string) $p->vencimento, 0, 10)])->all())
+        ->toBe([[233.33, '2026-11-19'], [233.33, '2026-12-19'], [233.34, '2027-01-18']]);
+    $this->actingAs($this->usuarioComPermissoes(['access_all_locations'], $this->biz)); // o relatório de comissão
+    expect((float) app(App\Utils\TransactionUtil::class)->getTotalSellCommission($this->biz->id, '2026-10-20', '2026-10-20', null, $this->user->id)['total_sales_with_commission'])->toBe(900.0);
+});
+
+it('UC-CVFEC-02 [V0] OS cancelada com valor a cobrar vira venda desse valor; o que o cliente pagou a mais aparece para devolver', function () {
+    $this->ligar('saldo_da_os', 'cancelar_os');
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
+    $cancelar = function (Os $os, float $v) {
+        session(['business' => App\Business::findOrFail($this->biz->id)]); // como no login de verdade: a empresa inteira na sessão
+        app(CancelarOs::class)->cancelar($this->biz->id, $os->id, 'Desistiu', 'cliente', $v, $this->user->id);
+    };
+    $os = ($this->os)();
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 450, 'forma' => 'cash'])->assertCreated();
+    $cancelar($os, 320.5);
+    $t = DB::table('transactions')->where('id', $os->refresh()->transaction_id)->first();
+    $s = $this->api('GET', "os/{$os->id}/saldo")->assertOk()->json('data');
+    // Conta à mão: cobra 320,50 dos 450 pagos; devolve 129,50.
+    expect([(float) $t->final_total, $t->payment_status, (float) DB::table('transaction_payments')->where('transaction_id', $t->id)->sum('amount')])->toBe([320.5, 'paid', 320.5])
+        ->and([$s['total'], $s['recebido'], $s['saldo'], $s['cancelada']])->toBe(['320.50', '450.00', '-129.50', true]);
+
+    $semPagar = ($this->os)();
+    $cancelar($semPagar, 100);
+    expect(DB::table('transactions')->where('id', $semPagar->refresh()->transaction_id)->value('payment_status'))->toBe('due');
+    $semValor = ($this->os)();
+    $cancelar($semValor, 0);
+    expect($semValor->refresh()->transaction_id)->toBeNull();
+});
+
+it('UC-CVFEC-03 [V0] sem a venda ligada, o valor do cancelamento se recebe pela própria OS', function () {
+    $this->ligar('saldo_da_os', 'cancelar_os');
+    $os = ($this->os)();
+    $this->api('POST', "os/{$os->id}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 250])->assertOk();
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 250.01, 'forma' => 'cash'])->assertStatus(422);
+    $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 250, 'forma' => 'cash'])->assertCreated();
+    expect($this->api('GET', "os/{$os->id}/saldo")->json('data.saldo'))->toBe('0.00');
+});
+
+it('UC-CVFEC-04 [V0] a venda da OS se separa em produto e serviço para as duas notas, sem sobrar centavo', function () {
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
+    $os = ($this->entregar)(($this->os)(null, ['desconto' => 90]));
+    $servico = (int) DB::table('products')->where('business_id', $this->biz->id)->where('sku', config('comunicacao-visual.faturamento.sku_servico'))->value('id');
+    // O contador decidiu que a instalação é serviço; até lá ela fica pendente e nada é emitido.
+    expect(app(SeparacaoNotasDaVenda::class)->separar($this->biz->id, (int) $os->transaction_id)['pendentes'])->toContain($servico);
+    NfeNaturezaProduto::withoutGlobalScopes()->where('business_id', $this->biz->id)->where('product_id', $servico)->update(['natureza' => 'servico']); // SUPERADMIN: decisão do contador na 98
+    $s = app(SeparacaoNotasDaVenda::class)->separar($this->biz->id, (int) $os->transaction_id);
+    // Conta à mão: 900 − 90 = 810. Desconto na proporção: 600/900 × 90 = 60 no produto, 30 na instalação.
+    expect([$s['final_total'], $s['mercadoria']['total'], $s['servico']['total']])->toBe([810.0, 540.0, 270.0]);
+});
+
+it('UC-CVFEC-05 produto do faturamento que controla estoque não deixa ligar, e quem fatura pelo cancelamento ouve o motivo', function () {
+    app(ProdutosDoFaturamento::class)->garantir($this->biz->id);
+    DB::table('products')->where('business_id', $this->biz->id)->where('sku', config('comunicacao-visual.faturamento.sku_material'))->update(['enable_stock' => 1]);
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'controla estoque'));
+    expect(OsViraVenda::ligado($this->biz->id))->toBeFalse();
+    $this->artisan('comunicacao-visual:funcoes', ['empresas' => (string) $this->biz->id, '--ligar' => 'faturar_os'])->assertFailed();
+});
+
+it('UC-CVPRC-05 [V0] desconto maior que o pedido é recusado em todo caminho, e zero ainda vale', function () {
+    $corpo = fn (float $desconto, float $extras = 0) => ['data_emissao' => '2026-10-20', 'desconto' => $desconto, 'extras' => $extras, 'itens' => [$this->pecas[0]]]; // 400
+    foreach ([['POST', 'calcular'], ['POST', 'orcamentos']] as [$m, $rota]) {
+        $this->api($m, $rota, $corpo(400.01))->assertStatus(422)->assertJsonPath('message', fn ($x) => str_contains($x, 'maior que o orçamento'));
+        $this->api($m, $rota, $corpo(0, -401))->assertStatus(422);
+    }
+    expect((float) app(OrcamentoCalculator::class)->calcular($corpo(400), $this->biz->id)['total'])->toBe(0.0);
+    $velho = ($this->orcar)(); // gravado antes do piso existir
+    DB::table('comvis_orcamentos')->where('id', $velho->id)->update(['desconto' => 1000, 'total' => -100]);
+    expect(fn () => ($this->aprovar)($velho))->toThrow(DomainException::class, 'negativo');
+    expect(DB::table('comvis_os')->where('orcamento_id', $velho->id)->exists())->toBeFalse();
+});
+
+it('UC-CVPNL-17 [V0] o lucro do mês usa o que foi gasto de verdade: perda, lote do estoque e terceiro', function () {
+    $mes = Carbon::parse('2026-10-01');
+    $lucro = fn () => app(LucroDaGrafica::class)->doMes($this->biz->id, $mes);
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->update(['status_etapa' => 'cancelada']);
+    $prevista = ($this->entregar)(($this->os)());
+    // Conta à mão: 900 − (8 × 20 + 2 × 30) = 680.
+    expect([(float) $lucro()['total']['lucro'], $lucro()['com_real']])->toBe([680.0, 0]);
+    // Imprimiu 10 m² a mais por erro. Custo médio do m²: 220 ÷ 10 = 22 → 20 m² × 22 = 440 → 900 − 440 = 460.
+    $this->ligar('painel_producao');
+    $comPerda = ($this->os)();
+    ($this->imprimir)($comPerda, 0, ['m2_produzido' => 10, 'm2_refugo' => 10, 'refugo_motivo' => 'Cor errada']);
+    ($this->entregar)($comPerda);
+    expect([(float) $lucro()['total']['lucro'], $lucro()['com_real'], $lucro()['os']])->toBe([1140.0, 1, 2]);
+    // Pelo estoque: lona 8 × 25 + vinil 2 × 40 = 280, mesmo sem custo no cadastro → 900 − 280 = 620.
+    $this->ligar('baixa_estoque');
+    ($this->comEstoque)($this->lona, [[50, 25]]);
+    ($this->comEstoque)($this->vinil, [[50, 40]]);
+    DB::table('comvis_materiais')->whereIn('id', [$this->lona, $this->vinil])->update(['preco_custo_m2' => 0]);
+    ($this->entregar)(($this->os)());
+    expect([(float) $lucro()['total']['lucro'], $lucro()['com_real'], $lucro()['sem_custo']])->toBe([1760.0, 2, 0]);
+    foreach (['cliente', 'vendedor', 'tipo'] as $por) {
+        expect(round(array_sum(array_column($lucro()[$por], 'lucro')), 2))->toBe(1760.0);
+    }
+});
+
+it('UC-CVPNL-18 a previsão pula o feriado que a empresa cadastrou no RH', function () {
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->update(['status_etapa' => 'cancelada']);
+    ($this->os)(); // 8 m² e 2 m²: a 5 m² por dia, a primeira peça termina no 2º dia e a segunda também
+    $dias = fn () => array_values(array_unique(array_column(app(FilaDaProducao::class)->montar($this->biz->id, 5.0), 'previsao')));
+    expect($dias())->toBe(['2026-10-21']); // terça 20 e quarta 21
+    $this->por('essentials_holidays', ['name' => 'Aniversário da cidade', 'start_date' => '2026-10-21', 'end_date' => '2026-10-22']);
+    expect($dias())->toBe(['2026-10-23']);
+    $this->por('essentials_holidays', ['business_id' => $this->outra->id, 'name' => 'Da outra', 'start_date' => '2026-10-23', 'end_date' => '2026-10-23']);
+    expect($dias())->toBe(['2026-10-23']);
+});

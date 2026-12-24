@@ -51,6 +51,9 @@ final class RecursosDaGrafica
         'automacao' => ['Avisos e contas automáticas', 'Aprende o ritmo da máquina, avisa o que vai atrasar ou acabar, sugere juntar material, mostra o preço de trabalho parecido e deixa pronto o texto de retorno.'],
         'ia_arte' => ['IA revisa o texto da arte', 'Aponta erro de escrita, telefone ou data antes de imprimir. Usa o limite de IA do mês; custa poucos centavos por arquivo.'],
         'ia_pedido' => ['IA lê o pedido do cliente', 'Cole o texto ou mande foto ou PDF e a calculadora vem preenchida para conferir. Usa o limite de IA do mês; custa poucos centavos por pedido.'],
+        'liberar_producao' => ['Só produzir com arte e sinal', 'A OS fica parada até o cliente aprovar a arte e pagar o sinal. Quando os dois chegam ela volta sozinha e o prazo anda os mesmos dias.'],
+        'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
+        'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
         'proposta_com_opcoes' => ['Proposta com opções', 'Até três opções no mesmo link: o cliente compara, escolhe uma e as outras se encerram sozinhas.'],
         'envelopamento' => ['Envelopamento de veículo', 'Vistoria com fotos e assinatura antes de começar, vaga sem choque, data de devolver, mapa dos painéis e histórico pela placa.'],
@@ -69,10 +72,25 @@ final class RecursosDaGrafica
         'treinamentos' => ['Treinamento da equipe', 'Trabalho em altura ou elétrica só aceita quem está com o treinamento em dia.'],
     ];
 
+    /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
+    public const SO_ADMINISTRADOR = ['faturar_os'];
+
+    /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
+    public const AJUSTES = [
+        'liberar_producao' => ['campo' => 'sinal_pct', 'rotulo' => 'Sinal para produzir, em % do valor (o do cadastro do cliente vale antes)', 'maximo' => 100],
+        'aprovacao_dupla' => ['campo' => 'limite', 'rotulo' => 'Pedir as duas aprovações acima de (R$)', 'maximo' => 999999999],
+    ];
+
     public function ligado(int $businessId, string $recurso): bool
     {
         return isset(self::CATALOGO[$recurso]) && DB::table('comvis_recursos')
             ->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)->exists();
+    }
+
+    /** O apontamento pergunta o que se perdeu: interessa aos números do painel e à baixa do estoque. */
+    public function anotaPerda(int $businessId): bool
+    {
+        return $this->ligado($businessId, 'painel_producao') || $this->ligado($businessId, 'baixa_estoque');
     }
 
     /** @return array<string, mixed> ajustes da função nesta empresa (ex.: m² por dia, valor que pede duas aprovações) */
@@ -96,13 +114,20 @@ final class RecursosDaGrafica
         return array_map(fn ($chave) => in_array($chave, $ligados, true), array_combine(array_keys(self::CATALOGO), array_keys(self::CATALOGO)));
     }
 
-    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool}> */
+    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool, so_administrador: bool, ajuste: array{campo: string, rotulo: string, valor: float|null}|null}> */
     public function paraTela(int $businessId): array
     {
         $ligados = $this->daEmpresa($businessId);
+        $ajuste = function (string $chave) use ($businessId, $ligados): ?array {
+            $a = $ligados[$chave] ? (self::AJUSTES[$chave] ?? null) : null;
+            $valor = $a === null ? null : ($this->config($businessId, $chave)[$a['campo']] ?? null);
+
+            return $a === null ? null : ['campo' => $a['campo'], 'rotulo' => $a['rotulo'], 'valor' => $valor === null ? null : (float) $valor];
+        };
 
         return array_map(fn (string $chave) => [
             'recurso' => $chave, 'nome' => self::CATALOGO[$chave][0], 'efeito' => self::CATALOGO[$chave][1], 'ligado' => $ligados[$chave],
+            'so_administrador' => in_array($chave, self::SO_ADMINISTRADOR, true), 'ajuste' => $ajuste($chave),
         ], array_keys(self::CATALOGO));
     }
 
@@ -111,10 +136,23 @@ final class RecursosDaGrafica
         if (! isset(self::CATALOGO[$recurso])) {
             throw new \DomainException('Função desconhecida.');
         }
+        if ($ligado && $recurso === 'faturar_os') { // sem os dois produtos a OS entregue não teria como virar venda
+            foreach (app(ProdutosDoFaturamento::class)->garantir($businessId) as $p) {
+                if ($p['controla_estoque']) {
+                    throw new \DomainException("O produto {$p['sku']} controla estoque e a venda da OS não pode usar. Desligue o controle nele e ligue de novo.");
+                }
+            }
+        }
         DB::table('comvis_recursos')->upsert(
             [['business_id' => $businessId, 'recurso' => $recurso, 'ligado' => $ligado, 'user_id' => $userId, 'created_at' => now(), 'updated_at' => now()]],
             ['business_id', 'recurso'],
             ['ligado', 'user_id', 'updated_at'],
         );
+        // Desligou as duas funções que param a OS: a que ficou esperando arte ou sinal volta, senão não haveria botão para isso.
+        if (! $ligado && in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente')) {
+            foreach (DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')->where('status_etapa', 'arte')->whereNotNull('parada_desde')->whereIn('parada_motivo', ['arte', 'sinal'])->pluck('id') as $os) {
+                app(EsperaDoCliente::class)->retomar($businessId, (int) $os, $userId);
+            }
+        }
     }
 }

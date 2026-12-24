@@ -51,7 +51,7 @@ interface Combinado {
   clientes: { id: number; nome: string }[];
 }
 interface LinhaDeLucro { nome?: string; valor: number; custo: number; lucro: number; pct: number | null }
-export interface Lucro { total: LinhaDeLucro; os: number; sem_custo: number; cliente: LinhaDeLucro[]; vendedor: LinhaDeLucro[]; tipo: LinhaDeLucro[] }
+export interface Lucro { total: LinhaDeLucro; os: number; com_real?: number; sem_custo: number; cliente: LinhaDeLucro[]; vendedor: LinhaDeLucro[]; tipo: LinhaDeLucro[] }
 export interface PropsDoPainel {
   bizName?: string;
   ligado: Record<string, boolean>;
@@ -368,6 +368,7 @@ function DoLucro({ l }: { l: Lucro }) {
           <span className="text-xs text-muted-foreground">Lucro do que foi entregue</span>
           <span className="text-2xl font-semibold tabular-nums">{brl(l.total.lucro)}</span>
           <span className="text-xs text-muted-foreground">{brl(l.total.valor)} vendidos, {brl(l.total.custo)} de custo ({pct(l.total.pct)})</span>
+          {l.com_real !== undefined && l.os > 0 && <span className="text-xs text-muted-foreground">{l.com_real === l.os ? 'Custo do que foi gasto de verdade' : `Custo do que foi gasto em ${l.com_real} de ${l.os} OS; nas outras, o previsto`}</span>}
         </Stack>
         <Inline gap={1} className="ml-auto">
           {POR.map(([k, nome]) => <Button key={k} type="button" size="sm" variant={por === k ? 'default' : 'outline'} aria-pressed={por === k} onClick={() => setPor(k)}>{nome}</Button>)}

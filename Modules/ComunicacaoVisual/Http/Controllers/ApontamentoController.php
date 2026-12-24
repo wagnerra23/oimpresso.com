@@ -139,7 +139,7 @@ class ApontamentoController extends Controller
         $validated = $request->validate([
             'm2_produzido' => ['required', 'numeric', 'gte:0'],
             'observacoes'  => ['nullable', 'string', 'max:500'],
-            // US-COMVIS-040: só gravam com a função "painel_producao" ligada.
+            // US-COMVIS-040: só gravam com "painel_producao" ou "baixa_estoque" ligada.
             'm2_refugo'     => ['nullable', 'numeric', 'gte:0', 'max:999999'],
             'refugo_motivo' => ['nullable', Rule::in(\Modules\ComunicacaoVisual\Services\NumerosDaProducao::MOTIVOS), Rule::requiredIf(fn () => (float) $request->input('m2_refugo') > 0)],
             'lote'          => ['nullable', 'string', 'max:60'],
@@ -154,7 +154,7 @@ class ApontamentoController extends Controller
                 apontamentoId: $apontamento,
                 m2Produzido:   (float) $validated['m2_produzido'],
                 observacoes:   $validated['observacoes'] ?? null,
-                perda:         app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($this->businessId(), 'painel_producao')
+                perda:         app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->anotaPerda($this->businessId())
                     ? array_intersect_key($validated, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]) : [],
             );
         } catch (RuntimeException $e) {

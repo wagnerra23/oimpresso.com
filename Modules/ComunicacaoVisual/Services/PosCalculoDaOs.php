@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\DB;
  *                    × custo médio do m² da OS no dia do orçamento (Σ custo previsto ÷ Σ m² das peças
  *                    com custo). A perda aparece aqui: imprimiu mais m² que o orçado, custou mais.
  *                    Nulo quando nenhuma peça tem custo do m²: sem preço o material engana.
- *                    O spool da CV (`comvis_apontamentos`) não entra: não tem tela, e somar os dois
- *                    contaria o mesmo m² duas vezes.
+ *                    O apontamento da ficha da OS (`comvis_apontamentos`: impresso + perdido) vale quando é
+ *                    maior que o do roteiro; somar os dois contaria o mesmo m² duas vezes.
+ *                    Com a baixa de estoque completa (US-COMVIS-083), vale o custo do lote que saiu.
  *   real.maquina   = horas de máquina apontadas nas etapas do roteiro (contrato CustoRealDaOs)
  *   real.pessoa    = horas de pessoa idem
  *   real.terceiros = custo do serviço ou equipamento de fora (US-COMVIS-027; zero sem lançamento)
@@ -66,9 +67,13 @@ final class PosCalculoDaOs
         $pcp = app()->bound(CustoRealDaOs::class) ? app(CustoRealDaOs::class) : null;
         $horas = $pcp?->horas($businessId, self::OS_TIPO, $osId) ?? ['maquina' => '0.00', 'pessoa' => '0.00'];
         $m2Impresso = self::milesimos($pcp?->m2Impresso($businessId, self::OS_TIPO, $osId) ?? '0');
-        $material = $areaComCusto > 0
+        $m2Impresso = max($m2Impresso, self::milesimos((string) (DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('finalizado_em')
+            ->where(fn ($q) => $q->whereNull('observacoes')->orWhere('observacoes', 'not like', '[CANCELADO]%'))
+            ->selectRaw('SUM(COALESCE(m2_produzido, 0) + COALESCE(m2_refugo, 0)) as m2')->value('m2') ?? '0')));
+        $doEstoque = app(BaixaDeMaterial::class)->custoEmCentavos($businessId, $osId, $os->status_etapa === 'concluida');
+        $material = $doEstoque !== null ? $doEstoque : ($areaComCusto > 0
             ? intdiv(2 * $m2Impresso * $orcadoMaterial + $areaComCusto, 2 * $areaComCusto)
-            : null;
+            : null);
 
         $preco = self::centavos($os->valor_total);
         $real = [
@@ -90,6 +95,7 @@ final class PosCalculoDaOs
             'fechada'      => $os->status_etapa === 'concluida',
             'preco'        => self::reais($preco),
             'orcado'       => $orcado === null ? null : array_map([self::class, 'reais'], $orcado),
+            'do_estoque'   => $doEstoque !== null,
             'm2_impresso'  => sprintf('%d.%03d', intdiv($m2Impresso, 1000), $m2Impresso % 1000),
             'real'         => array_map(fn (?int $c) => $c === null ? null : self::reais($c), $real),
             'margem_orcada' => $orcado === null ? null : self::margem($preco, $orcado['total']),

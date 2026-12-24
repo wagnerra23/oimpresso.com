@@ -32,7 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { TextoDaArte } from './_components/Automacao';
 import { comPrefixo } from './_components/rotulos';
-import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { ConferenciaDaArte, EsperaDoCliente, Garantia, MaterialDoEstoque, ParaProduzir, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
 import { ConferirArte } from './_components/LeiturasComIa';
 import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
 import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
@@ -327,6 +327,7 @@ export default function Ordem({
           </CardContent>
         </Card>
 
+        {mudancas && !encerrada && <ParaProduzir osId={os.id} etapa={os.etapa} m={mudancas} podeMudar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <CombinadoDaOs m={mudancas} />}
 
         <Card data-contract="pecas">
@@ -413,6 +414,7 @@ export default function Ordem({
           agir={agir}
         />
 
+        {mudancas && <MaterialDoEstoque m={mudancas} />}
         {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.retalhos && (!encerrada || (os.etapa === 'cancelada' && (mudancas.retalhos_usados ?? []).length > 0)) && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar && os.etapa !== 'concluida'} ocupado={ocupado} agir={agir} enviar={enviar} />}

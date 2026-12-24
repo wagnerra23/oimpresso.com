@@ -82,6 +82,12 @@ final class EtapaDaOsAoLado implements PreencheAoLado
         if ($os->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'espera_cliente')) {
             return ['ok' => false, 'erro' => "A OS {$os->numero} está parada esperando o cliente. Marque que ela voltou antes de mudar a etapa."];
         }
+        if ($para === 'producao') { // US-COMVIS-082: sem arte aprovada e sinal pago ela não vai para a produção
+            $ordem = \Modules\ComunicacaoVisual\Entities\Os::query()->where('comvis_os.business_id', $businessId)->whereKey($id)->first();
+            if ($ordem !== null && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($businessId, $ordem)) !== null) {
+                return ['ok' => false, 'erro' => $segura];
+            }
+        }
         $atual = (string) $os->status_etapa;
         $permitidas = OrdemController::proximas($atual);
         if (! in_array($para, $permitidas, true)) {

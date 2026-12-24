@@ -167,13 +167,17 @@ class ApontamentoTracker
             $driftPercent = round((($m2Produzido - $m2Orcado) / $m2Orcado) * 100, 2);
         }
 
-        $apontamento->update([
-            'finalizado_em'    => $finalizadoEm,
-            'duracao_segundos' => $duracaoSegundos,
-            'm2_produzido'     => round($m2Produzido, 3),
-            'drift_percent'    => $driftPercent,
-            'observacoes'      => $observacoes,
-        ] + array_filter(array_intersect_key($perda, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]), fn ($v) => $v !== null));
+        // US-COMVIS-083: o impresso e o perdido saem do estoque junto com o apontamento, ou nada é gravado.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($apontamento, $finalizadoEm, $duracaoSegundos, $m2Produzido, $driftPercent, $observacoes, $perda) {
+            $apontamento->update([
+                'finalizado_em'    => $finalizadoEm,
+                'duracao_segundos' => $duracaoSegundos,
+                'm2_produzido'     => round($m2Produzido, 3),
+                'drift_percent'    => $driftPercent,
+                'observacoes'      => $observacoes,
+            ] + array_filter(array_intersect_key($perda, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]), fn ($v) => $v !== null));
+            app(BaixaDeMaterial::class)->doApontamento($apontamento, (int) $apontamento->operador_id);
+        });
 
         // Log estruturado D9 — apontamento finalizado (audit + dashboard)
         Log::info('comvis.apontamento.finalizado', [

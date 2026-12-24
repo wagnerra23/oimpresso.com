@@ -59,6 +59,9 @@ final class MudancasDaFicha
                 ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'pecas' => $this->pecasDaEntrega($businessId, (int) $e->id), 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes, 'transportadora' => $e->transportadora, 'rastreio' => $e->rastreio,
                     'observacoes' => $e->observacoes, 'quando' => Carbon::parse($e->created_at)->toIso8601String()])->all(),
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
+            // US-COMVIS-082 e 083: o que falta para produzir e o que saiu do estoque; nulo com a função desligada.
+            'liberacao' => ($l = app(LiberacaoDaOs::class)->daOs($businessId, $osId)) === null || $veValor ? $l : ['sinal' => $l['sinal'] === null ? null : ['pct' => $l['sinal']['pct'], 'exigido' => null, 'pago' => null]] + $l,
+            'consumo' => ! $ligado['baixa_estoque'] ? null : app(BaixaDeMaterial::class)->daOs($businessId, $osId, $veCusto),
             // Dia a dia (US-COMVIS-035..038)
             'parada' => $this->parada($businessId, $osId),
             'motivos_de_parada' => $ligado['espera_cliente'] ? EsperaDoCliente::MOTIVOS : [],
@@ -80,7 +83,7 @@ final class MudancasDaFicha
             'arquivos_conferidos' => $ligado['conferir_arquivo'] ? $this->arquivos($businessId, $osId) : [],
             // Gráfica média e grande (US-COMVIS-039..049)
             'urgente' => $ligado['painel_producao'] ? (bool) DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('urgente') : null,
-            'motivos_de_refugo' => $ligado['painel_producao'] ? NumerosDaProducao::MOTIVOS : [],
+            'motivos_de_refugo' => $ligado['painel_producao'] || $ligado['baixa_estoque'] ? NumerosDaProducao::MOTIVOS : [],
             'combinado' => $ligado['combinado_cliente'] ? $this->combinado($businessId, $osId, $veValor) : null,
             'laudos' => $ligado['laudo'] ? ['feitos' => app(LaudoDaOs::class)->daOs($businessId, $osId), 'sugeridas' => LaudoDaOs::SUGERIDAS] : null,
             'dados_variaveis' => ! $ligado['dado_variavel'] ? null : DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->orderBy('ordem')->orderBy('id')->get(['id', 'descricao'])

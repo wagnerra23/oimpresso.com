@@ -100,7 +100,7 @@ class OrdemController extends Controller
                 $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
             // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
-            'viraVenda' => (bool) config('comunicacao-visual.faturamento.ligado'),
+            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligado($this->biz()),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -165,6 +165,15 @@ class OrdemController extends Controller
                         .implode(' ou ', array_map(fn ($e) => $this->rotulo($e), $permitidas)).'.';
 
                 return response()->json(['message' => $msg], 422);
+            }
+
+            // US-COMVIS-082: sem arte aprovada e sinal pago ela não vai para a produção.
+            if ($dados['etapa'] === 'producao') {
+                $liberacao = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class);
+                $ordem = $liberacao->acompanhar($biz, $os, (int) auth()->id());
+                if (($segura = $liberacao->oQueSegura($biz, $ordem)) !== null) {
+                    return response()->json(['message' => $segura], 422);
+                }
             }
 
             // UC-CVDIA-09: a OS parada esperando o cliente não anda sem alguém dizer que ela voltou.

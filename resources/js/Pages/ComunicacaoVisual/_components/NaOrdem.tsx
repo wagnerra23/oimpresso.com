@@ -1,6 +1,6 @@
 /** O que a ficha da OS ganhou com a comunicação visual: garantia por parte, obra com várias equipes, sugestão de agenda, portfólio e quem mudou o quê. */
 import { useEffect, useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -34,7 +34,7 @@ export function GarantiaPorParte({ osId }: { osId: number }) {
   );
 }
 
-interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: boolean }[]; formas: Record<string, string> }
+interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; faturada: boolean; cancelada?: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: boolean }[]; formas: Record<string, string> }
 /** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
 export function SaldoDaOs({ osId }: { osId: number }) {
   const [s, recarregar] = useDados<Saldo>(`${API}/os/${osId}/saldo`);
@@ -43,10 +43,10 @@ export function SaldoDaOs({ osId }: { osId: number }) {
   const [aberto, setAberto] = useState(false);
   if (!s) return null;
   const falta = Number(s.saldo);
-  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); });
+  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); router.reload({ only: ['os', 'mudancas'] }); });
   return (
-    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta > 0 ? 'warning' : 'success'}>{falta > 0 ? `Falta ${brl(falta)}` : 'Tudo pago'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
-      <p className="text-sm tabular-nums">Total {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
+    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta === 0 ? 'success' : 'warning'}>{falta > 0 ? `Falta ${brl(falta)}` : falta < 0 ? `Devolver ${brl(-falta)}` : 'Tudo pago'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
+      <p className="text-sm tabular-nums">{s.cancelada ? 'A cobrar pelo cancelamento' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
       {s.recebimentos.length > 0 && <ul className="divide-y divide-border text-sm">{s.recebimentos.map((r) => (
         <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Number(r.valor))}</span><span className="text-muted-foreground">{r.forma}</span>
           {r.na_venda ? <Badge variant="neutral" className="ml-auto">Na venda</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>

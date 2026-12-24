@@ -43,6 +43,8 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
  * Visita de instalação perdida por causa do cliente (US-COMVIS-025) entra como mais uma linha de serviço e soma ao
  * total; sem visita a cobrar, a venda é idêntica à de antes.
  *
+ * OS cancelada com valor a cobrar (US-COMVIS-026) vira uma venda só desse valor, numa linha de serviço.
+ *
  * Estoque: não mexe. Produto com controle de estoque é recusado (a baixa de material da CV é outra
  * conversa, com dupla prova própria).
  *
@@ -65,6 +67,12 @@ final class OsViraVenda
         private readonly ContactUtil $contactUtil,
     ) {}
 
+    /** Ligado para todas pela configuração, ou só nesta empresa pela função "faturar_os" (US-COMVIS-084). */
+    public static function ligado(int $businessId): bool
+    {
+        return (bool) config('comunicacao-visual.faturamento.ligado') || app(RecursosDaGrafica::class)->ligado($businessId, 'faturar_os');
+    }
+
     /**
      * @return array{0: int, 1: bool} id da venda e se ela foi criada agora
      *
@@ -72,7 +80,7 @@ final class OsViraVenda
      */
     public function faturar(int $businessId, int $osId, ?int $userId = null): array
     {
-        if (! (bool) config('comunicacao-visual.faturamento.ligado')) {
+        if (! self::ligado($businessId)) {
             throw new \DomainException('Faturamento da Comunicação Visual desligado.');
         }
 
@@ -81,7 +89,7 @@ final class OsViraVenda
             if ($os->transaction_id !== null) {
                 return [(int) $os->transaction_id, false];
             }
-            if ($os->status_etapa !== 'concluida') {
+            if (! in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
                 throw new \DomainException("OS {$os->numero} ainda não está concluída.");
             }
             if ($os->orcamento_id === null) {
@@ -91,6 +99,12 @@ final class OsViraVenda
             $orc = Orcamento::query()->where('business_id', $businessId)->whereKey($os->orcamento_id)->firstOrFail();
             if ($orc->status !== 'aprovado') {
                 throw new \DomainException("Orçamento {$orc->numero} não está aprovado.");
+            }
+            if ($os->status_etapa === 'cancelada') { // só o que se combinou cobrar pelo que já estava feito (US-COMVIS-026)
+                $venda = $this->gravarVenda($businessId, $os, $orc, $this->cancelamento($businessId, $os), $userId, "OS {$os->numero} cancelada · orçamento {$orc->numero}");
+                $os->forceFill(['transaction_id' => (int) $venda->id])->save();
+
+                return [(int) $venda->id, true];
             }
             $itens = OrcamentoItem::query()->where('business_id', $businessId)
                 ->where('orcamento_id', $orc->id)->orderBy('ordem')->orderBy('id')->get();
@@ -133,7 +147,7 @@ final class OsViraVenda
      */
     public function faturarEntrega(int $businessId, int $entregaId, ?int $userId = null): array
     {
-        if (! (bool) config('comunicacao-visual.faturamento.ligado')) {
+        if (! self::ligado($businessId)) {
             throw new \DomainException('Faturamento da Comunicação Visual desligado.');
         }
 
@@ -177,10 +191,44 @@ final class OsViraVenda
         });
     }
 
+    /** @return array<string, mixed> plano de uma linha de serviço com o valor cobrado no cancelamento */
+    private function cancelamento(int $businessId, Os $os): array
+    {
+        $cent = self::centavos((string) DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->where('tipo', 'os_cancelada')->sum('valor_cobrar'));
+        if ($cent <= 0) {
+            throw new \DomainException("A OS {$os->numero} foi cancelada sem valor a cobrar.");
+        }
+
+        return ['linhas' => [['natureza' => 'servico', 'valor' => $cent / 100, 'nota' => "Serviço já feito na OS {$os->numero}, cancelada"]], 'soma_linhas' => $cent / 100, 'frete' => 0.0, 'desconto' => 0.0, 'final_total' => $cent / 100];
+    }
+
+    /** Quem vendeu recebe a comissão da venda como em qualquer outra; vendedor de outra empresa não entra (Tier 0). */
+    private function vendedor(int $businessId, Os $os): ?int
+    {
+        return $os->vendedor_id === null ? null : (DB::table('users')->where('id', $os->vendedor_id)->where('business_id', $businessId)->whereNull('deleted_at')->value('id'));
+    }
+
+    /**
+     * O que falta pagar vira as parcelas combinadas no orçamento ("30,60,90" dias), em centavos: a última leva a sobra.
+     *
+     * @return list<array{valor: string, vencimento: string, forma_pagamento: string}>
+     */
+    public static function parcelas(int $falta, string $dias, \Illuminate\Support\Carbon $de): array
+    {
+        $prazos = array_values(array_filter(array_map('trim', explode(',', $dias)), fn (string $d) => $d !== ''));
+        if ($falta < count($prazos) || $prazos === []) {
+            return [];
+        }
+        $parte = intdiv($falta, count($prazos));
+
+        return array_map(fn (int $k, string $d) => ['valor' => self::decimal($k === count($prazos) - 1 ? $falta - $parte * $k : $parte),
+            'vencimento' => $de->copy()->addDays((int) $d)->toDateString(), 'forma_pagamento' => 'outro'], array_keys($prazos), $prazos);
+    }
+
     /** @param array<string, mixed> $plano saída de `montar` */
     private function gravarVenda(int $businessId, Os $os, Orcamento $orc, array $plano, ?int $userId, string $nota): \App\Transaction
     {
-            $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
+        $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
         $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
 
         $local = $this->localQueNumera($businessId);
@@ -209,6 +257,7 @@ final class OsViraVenda
             'discount_amount' => $plano['desconto'],
             'shipping_charges' => $plano['frete'],
             'source' => self::SOURCE,
+            'commission_agent' => $this->vendedor($businessId, $os),
             'staff_note' => $nota,
             // US-COMVIS-043: o pedido de compra do cliente vai na observação da venda, que sai na cobrança.
             ...(empty($orc->pedido_cliente) ? [] : ['sale_note' => 'Pedido de compra do cliente: '.$orc->pedido_cliente]),
@@ -221,6 +270,12 @@ final class OsViraVenda
 
         // US-COMVIS-081: o sinal que o cliente já pagou entra como pagamento, e só o saldo fica a receber.
         app(SaldoDaOs::class)->lancarNaVenda($businessId, (int) $os->id, $venda, $autor);
+
+        // US-COMVIS-084: o saldo sai nas parcelas combinadas; sem combinado, continua um título só.
+        if (! empty($orc->parcelas_dias) && $os->status_etapa !== 'cancelada') {
+            $pago = self::centavos((string) DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $venda->id)->sum('amount'));
+            app(\App\Services\Sells\PlanoDeParcelasDaVenda::class)->gravar($venda, self::parcelas(self::centavos((string) $venda->final_total) - $pago, (string) $orc->parcelas_dias, now()));
+        }
 
         // Só aponta o caso para o contador; nunca decide nem desfaz decisão (D-NATUREZA).
         if (NaturezaFiscalService::disponivel()) {

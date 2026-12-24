@@ -655,8 +655,8 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
   if (!osT8) m.achado('T11: a T8 não deixou o número da OS — usada a primeira OS que pode ir para a Produção.');
   const etapas: Array<[string, string]> = [
     ['Mandar para Produção', 'Mandar para Acabamento'],
-    ['Mandar para Acabamento', 'Mandar para Pronta para entrega'],
-    ['Mandar para Pronta para entrega', 'Mandar para Instalação'],
+    ['Mandar para Acabamento', 'Marcar pronta para entrega'],
+    ['Marcar pronta para entrega', 'Mandar para Instalação'],
     ['Mandar para Instalação', 'Marcar entregue'],
   ];
   for (const [botao, proximo] of etapas) {

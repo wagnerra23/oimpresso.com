@@ -11,16 +11,22 @@ use Illuminate\Support\Facades\DB;
  * Lucro do mês por cliente, vendedor e tipo de trabalho (US-COMVIS-050). O relatório geral de lucro não serve à gráfica:
  * a venda dela sai num produto sem estoque, e lá o custo é zero.
  *
- *  OS        entregues no mês. Só entra na conta a que tem custo em todas as peças; as outras são contadas à parte
- *  custo     material e máquina previstos no orçamento + serviço de terceiro da OS
+ *  OS        entregues no mês. Só entra na conta a que tem custo de todo o material; as outras são contadas à parte
+ *  material  o que saiu do estoque pelo custo do lote; sem isso, o impresso e o perdido que alguém apontou, nunca menos
+ *            que o vendido (a peça saiu, então foi impressa); sem apontamento, o previsto no orçamento
+ *  máquina   horas apontadas; sem hora apontada, o previsto. Pessoa e trabalho no local, só o que foi apontado
+ *  custo     material + máquina + pessoa + local + serviço de terceiro da OS
  *  lucro     valor da OS − custo
- *  por tipo  o valor e o terceiro da OS são divididos pelas peças na proporção do preço delas, em centavos, sem sobra
+ *  por tipo  o valor, a pessoa, o local e o terceiro se dividem pelas peças na proporção do preço; material e máquina, na
+ *            proporção do previsto. Em centavos, sem sobra
  *
  * Só lê, em centavos inteiros. Quem chama confere a permissão de ver custo. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
 final class LucroDaGrafica
 {
-    /** @return array{total: array<string, mixed>, os: int, sem_custo: int, cliente: list<array<string, mixed>>, vendedor: list<array<string, mixed>>, tipo: list<array<string, mixed>>} */
+    public function __construct(private readonly PosCalculoDaOs $posCalculo) {}
+
+    /** @return array{total: array<string, mixed>, os: int, com_real: int, sem_custo: int, cliente: list<array<string, mixed>>, vendedor: list<array<string, mixed>>, tipo: list<array<string, mixed>>} */
     public function doMes(int $businessId, Carbon $mes): array
     {
         $linhas = DB::table('comvis_os as o')->join('comvis_os_itens as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))
@@ -36,24 +42,30 @@ final class LucroDaGrafica
                 DB::raw("NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), '') as vendedor")])->groupBy('id');
 
         $soma = ['cliente' => [], 'vendedor' => [], 'tipo' => []];
-        $semCusto = 0;
+        $semCusto = $comReal = 0;
         $total = ['valor' => 0, 'custo' => 0];
         $junta = function (string $por, string $nome, int $valor, int $custo) use (&$soma) {
             $soma[$por][$nome] = ['valor' => ($soma[$por][$nome]['valor'] ?? 0) + $valor, 'custo' => ($soma[$por][$nome]['custo'] ?? 0) + $custo];
         };
         foreach ($linhas as $osId => $pecas) {
-            if ($pecas->contains(fn ($p) => $p->custo_previsto === null)) {
+            $pc = $this->posCalculo->daOs($businessId, (int) $osId) ?? ['do_estoque' => false, 'real' => [], 'm2_impresso' => '0'];
+            if ($pecas->contains(fn ($p) => $p->custo_previsto === null) && ! $pc['do_estoque']) {
                 $semCusto++;
 
                 continue;
             }
             $valor = self::cent($pecas[0]->valor_total);
-            $terceiros = ServicoDeTerceiro::custoEmCentavos($businessId, (int) $osId);
+            $previsto = [$pecas->map(fn ($p) => self::cent($p->custo_previsto))->all(), $pecas->map(fn ($p) => self::cent($p->custo_maquina_previsto))->all()];
+            $real = array_map(fn ($v) => self::cent($v), $pc['real'] + ['material' => 0, 'maquina' => 0, 'pessoa' => 0, 'terceiros' => 0, 'campo' => 0]);
+            $material = $pc['do_estoque'] ? $real['material'] : max($real['material'], array_sum($previsto[0]));
+            $maquina = $real['maquina'] > 0 ? $real['maquina'] : array_sum($previsto[1]);
+            $comReal += $pc['do_estoque'] || (float) $pc['m2_impresso'] > 0 ? 1 : 0;
             $pesos = $pecas->map(fn ($p) => max(0, self::cent($p->subtotal) + self::cent($p->valor_acabamentos)))->all();
-            [$valores, $foras] = [self::dividir($valor, $pesos), self::dividir($terceiros, $pesos)];
+            [$valores, $foras] = [self::dividir($valor, $pesos), self::dividir($real['terceiros'] + $real['pessoa'] + $real['campo'], $pesos)];
+            [$materiais, $maquinas] = [self::dividir($material, $previsto[0]), self::dividir($maquina, $previsto[1])];
             $custoDaOs = 0;
             foreach ($pecas as $k => $p) {
-                $custoDaOs += $custo = self::cent($p->custo_previsto) + self::cent($p->custo_maquina_previsto) + $foras[$k];
+                $custoDaOs += $custo = $materiais[$k] + $maquinas[$k] + $foras[$k];
                 $junta('tipo', (string) ($p->categoria ?? 'Sem material'), $valores[$k], $custo);
             }
             $junta('cliente', (string) ($pecas[0]->cliente ?? 'Balcão'), $valor, $custoDaOs);
@@ -67,7 +79,7 @@ final class LucroDaGrafica
             return $l;
         };
 
-        return ['total' => self::linha($total), 'os' => $linhas->count() - $semCusto, 'sem_custo' => $semCusto,
+        return ['total' => self::linha($total), 'os' => $linhas->count() - $semCusto, 'com_real' => $comReal, 'sem_custo' => $semCusto,
             'cliente' => $lista($soma['cliente']), 'vendedor' => $lista($soma['vendedor']), 'tipo' => $lista($soma['tipo'])];
     }
 

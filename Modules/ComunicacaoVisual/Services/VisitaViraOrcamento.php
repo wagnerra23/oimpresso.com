@@ -114,10 +114,8 @@ final class VisitaViraOrcamento
         if (! $tiradaAMao) {
             $payload['desconto'] = round($payload['desconto'] - $abatida, 2);
         }
+        // Desconto maior que as medidas novas é recusado pela calculadora, com o motivo.
         $total = (float) $this->calcular($businessId, $payload)['total'];
-        if ($total < 0) {
-            throw new \DomainException('Com as medidas novas o desconto ficou maior que o orçamento. Diminua o desconto e leve as medidas de novo.');
-        }
         $taxa = $v->taxa_paga_em === null || $tiradaAMao ? 0.0 : min((float) $v->taxa, $total);
         $payload['desconto'] = round($payload['desconto'] + $taxa, 2);
 

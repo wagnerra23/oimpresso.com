@@ -301,6 +301,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/parar', [OsDiaADiaController::class, 'parar'])->whereNumber('os')->name('comvis.api.os.parar');
         Route::post('os/{os}/retomar', [OsDiaADiaController::class, 'retomar'])->whereNumber('os')->name('comvis.api.os.retomar');
         Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');
+        Route::post('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'aprovarArte'])->whereNumber('os')->name('comvis.api.os.arte-aprovada');
+        Route::delete('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'reabrirArte'])->whereNumber('os')->name('comvis.api.os.arte-reaberta');
         Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
         Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
         Route::post('retalhos/{id}/desfazer', [OsDiaADiaController::class, 'desfazerRetalho'])->whereNumber('id')->name('comvis.api.retalhos.desfazer');
