@@ -249,6 +249,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
         </AlertDialogContent>
       </AlertDialog>
 
+      <div className="px-6 pb-8">
       {/* 3 cards: Fornecedor / Empresa / Resumo */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card>
@@ -448,6 +449,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }

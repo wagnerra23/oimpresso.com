@@ -260,3 +260,10 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Aceite:** Dado a venda (valores fictícios) de 120,00 + 180,00 com 9,9% de desconto (ou 29,71 fixo) · Quando devolvo as duas peças · Então o desconto vem sugerido em %, a tela mostra "pelo valor pago 270,30; pelo preço das peças 300,00" e a devolução sai 270,30. Quando zero o desconto · Então aparece "Motivo de devolver mais que o valor pago", "Concluir" fica desligado até preenchê-lo, o servidor recusa com 422 sem ele, e com ele a devolução sai 300,00 e o motivo fica gravado com quem registrou. Percentual gravado fora de 0–100% avisa "desconto errado" e não trava. Em %, compara o percentual (9,9 de 10 pede; 10 nunca pede, qualquer que seja o arredondamento); em valor, 1 centavo de folga. O abatimento fica fora da base do desconto. O rascunho reabre em % quando o desconto é o da venda (acompanha a quantidade), em valor quando foi mudado.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVREG-29` (lane Domain · Pest MySQL) · tela: `tests/js/devolucao-desconto-da-venda.test.tsx` (Vitest).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-DVREG-30 · A desistência já diz a causa `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado um item a devolver sem causa · Quando escolho o motivo "Desistência do cliente" · Então a causa fica "Cliente"; causa já escolhida não muda.
+- **Teste:** `tests/js/devolucao-onda4-setores.test.tsx` — `UC-DVREG-30`.
+- **Regressão que defende:** a loja ter de escolher um setor de produção para trocar uma camiseta.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

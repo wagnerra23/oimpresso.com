@@ -725,7 +725,7 @@ class SellController extends Controller
             'cheque' => ['label' => 'Cheque', 'icon' => 'cheque', 'clearing' => 'compensação'],
             'bank_transfer' => ['label' => 'Transferência', 'icon' => 'transfer', 'clearing' => 'D+0'],
             'other' => ['label' => 'Outro', 'icon' => 'other', 'clearing' => '—'],
-            'advance' => ['label' => 'Adiantamento', 'icon' => 'advance', 'clearing' => '—'],
+            'advance' => ['label' => 'Vale ou crédito do cliente', 'icon' => 'advance', 'clearing' => '—'],
         ];
 
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
@@ -758,11 +758,16 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
+            // UC-SCAIXA-21: a parte do faturado que ficou a prazo, para as formas de pagamento fecharem com o total.
+            'aReceberDia' => \Inertia\Inertia::defer(fn () => $dia()['aReceberDia'], 'dia'),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
+            // UC-SCAIXA-22: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
+            'locais' => fn () => collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             'permissions' => [
                 'view' => true, // Já passou o gate acima
+                'open' => auth()->user()->can('superadmin') || auth()->user()->can('sell.create'),
                 'close' => auth()->user()->can('close_cash_register'),
             ],
             // Thread 07 venda-menu: movimentos do turno aberto. É por turno, não por data
@@ -788,6 +793,8 @@ class SellController extends Controller
         // Total/count dia.
         $totalDia = (float) (clone $base)->sum('transactions.final_total');
         $countDia = (int) (clone $base)->count();
+        $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
+            . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -804,9 +811,11 @@ class SellController extends Controller
             ->groupBy('tp.method')
             ->get();
 
-        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels) {
+        // Forma própria da empresa (Pix, crediário…) com o nome que ela deu, e não "Custom pay 1".
+        $nomesDaEmpresa = $this->transactionUtil->payment_types(null, true, $business_id);
+        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels, $nomesDaEmpresa) {
             $key = (string) $r->method;
-            $meta = $payMethodLabels[$key] ?? ['label' => ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
+            $meta = $payMethodLabels[$key] ?? ['label' => $nomesDaEmpresa[$key] ?? ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
 
             return [
                 'key' => $key,
@@ -871,6 +880,7 @@ class SellController extends Controller
             'porOrigem' => $porOrigem,
             'totalDia' => $totalDia,
             'countDia' => $countDia,
+            'aReceberDia' => round($aReceberDia, 2),
         ];
     }
 
@@ -1548,7 +1558,7 @@ class SellController extends Controller
                     $overdue = $dueDate->isPast();
                     // US-SELL-COWORK — days_to_due signed int (negativo = atraso).
                     // diffInDays(false) preserva sinal. now()->startOfDay() pra evitar drift de horas.
-                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate, false));
+                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false));
                 }
 
                 // US-SELL-COWORK — sla_kind (fresh/warning/overdue/paid) — espelha vdSlaInfo() do prototype.

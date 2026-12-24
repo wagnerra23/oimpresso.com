@@ -270,6 +270,8 @@ it('UC-VREM-09 · loja de roupa: da grade à compra, venda, troca, remarcação 
         ->assertOk()->getContent(), true);
     $achadas = $bipar('M/Preto');
     expect(array_map(fn ($a) => (int) $a['variation_id'], $achadas))->toBe([$this->var['M/Preto']])->and((float) $achadas[0]['selling_price'])->toBe(80.0);
+    // UC-S13: a busca diz se o produto controla série; camiseta não pede IMEI na venda.
+    expect((int) $achadas[0]['enable_sr_no'])->toBe(0);
 
     // 4. Sem caixa aberto o balcão manda abrir. Aberto com 100,00, a tela da venda entra.
     $diaAntes = jlrCaixaDoDia($this);

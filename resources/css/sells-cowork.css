@@ -1852,6 +1852,8 @@
 .sells-cowork .vc-pay-table .vc-num { text-align:right; } /* o text-align:left de .vc-pay-table th/td (0,2,1) ganhava do .vc-num (0,2,0) */
 .sells-cowork .vc-num.strong { font-weight:600; }
 .sells-cowork .vc-turno-info { margin:0; padding:10px 16px; } /* respiro na linha "Turno #N · aberto em…" */
+.sells-cowork .vc-fecha { display:grid; gap:6px; padding:12px 16px 16px; justify-items:start; }
+.sells-cowork .vc-fecha textarea { width:100%; }
 .sells-cowork .vc-sub-h { margin:0; padding:20px 16px 8px; border-top:1px solid var(--border-2); font-size:var(--fs-2); font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--text-dim); } /* "Lançamentos do turno": separa dos totais por forma */
 .sells-cowork .vc-pay-table tfoot td {
   font-weight:600; background:var(--bg-2);

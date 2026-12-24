@@ -23,7 +23,7 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { FieldError } from '@/Components/ui/field-state';
-import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save, LayoutGrid } from 'lucide-react';
+import { Plus, Trash2, ShoppingCart, ArrowLeft, Save, LayoutGrid } from 'lucide-react';
 import GradeMatrixInput, { type GradeCell } from '@/Pages/Purchase/_components/GradeMatrixInput';
 import GradeProductCombobox, { type PickedProduct } from '@/Pages/Purchase/_components/GradeProductCombobox';
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
@@ -157,7 +157,6 @@ function PurchaseCreate({
   const [janaGrade, setJanaGrade] = useState(false);
   // US-COM-013: o pedido de compra só aparece quando a empresa o usa (mesmo interruptor do Blade).
   const usaPedidoDeCompra = !!common_settings?.enable_purchase_order;
-  const [busca, setBusca] = useState('');
   const [linhas, setLinhas] = useState<PurchaseLineDraft[]>([]);
 
   // Modo grade tam×cor (US-COM-005) — alimenta o MESMO `linhas` que o POST já envia.
@@ -215,27 +214,6 @@ function PurchaseCreate({
     form.data.tax_amount,
     form.data.shipping_charges,
   ]);
-
-  const adicionarLinhaVazia = () => {
-    setLinhas((prev) => [
-      ...prev,
-      {
-        product_name: busca || '',
-        product_id: null,
-        variation_id: null,
-        unit_id: null,
-        unit_name: 'un',
-        quantity: 1,
-        pp_without_discount: 0,
-        discount_percent: 0,
-        item_tax: 0,
-        tax_id: null,
-        purchase_price: 0,
-        purchase_price_inc_tax: 0,
-      },
-    ]);
-    setBusca('');
-  };
 
   const removerLinha = (idx: number) => {
     setLinhas((prev) => prev.filter((_, i) => i !== idx));
@@ -426,7 +404,7 @@ function PurchaseCreate({
       return;
     }
     if (linhas.some((l) => !l.variation_id)) {
-      setErroItens('Há item sem produto do cadastro. Escolha o produto na busca "Adicionar por grade" e remova a linha digitada.');
+      setErroItens('Há item sem produto do cadastro. Escolha o produto na busca e remova a linha.');
       return;
     }
     setErroItens(null);
@@ -467,6 +445,7 @@ function PurchaseCreate({
         }
       />
 
+      <div className="px-6 pb-8">
       {pedido_inicial && recebendo && (
         <p
           role={recebendo === 'erro' ? 'alert' : 'status'}
@@ -495,11 +474,11 @@ function PurchaseCreate({
       )}
 
       {/* Card 1: dados gerais */}
-      <Card className="mt-4" data-contract="purchase-dados-gerais">
-        <CardHeader className="pb-2 pt-3 px-4">
+      <Card className="mt-4 gap-2 py-3" data-contract="purchase-dados-gerais">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Dados gerais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <Label htmlFor="location_id">Filial *</Label>
@@ -579,12 +558,12 @@ function PurchaseCreate({
       </Card>
 
       {/* Card 2: itens */}
-      <Card className="mt-3" data-contract="purchase-itens">
-        <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
+      <Card className="mt-3 gap-2 py-3" data-contract="purchase-itens">
+        <CardHeader className="px-4 flex flex-row items-center gap-2">
           <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium flex-1">Itens da compra</h3>
           <span className="text-[11px] text-muted-foreground">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           {usaPedidoDeCompra && (
             <ReceberDoPedido
               contactId={form.data.contact_id ? Number(form.data.contact_id) : null}
@@ -599,7 +578,7 @@ function PurchaseCreate({
             <div className="flex items-center gap-2 mb-2">
               <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium flex-1">
-                Adicionar por grade (tam × cor)
+                Adicionar produto
               </span>
             </div>
             {!grade ? (
@@ -657,33 +636,12 @@ function PurchaseCreate({
             )}
           </div>
 
-          <div className="flex gap-2 items-center mb-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Buscar produto pra adicionar…"
-                className="pl-7 h-9 text-[13px]"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    adicionarLinhaVazia();
-                  }
-                }}
-              />
-            </div>
-            <Button type="button" size="sm" variant="outline" onClick={adicionarLinhaVazia}>
-              <Plus className="h-4 w-4 mr-1" /> Adicionar item
-            </Button>
-          </div>
-
           <FieldError className="mb-2">{erroItens ?? form.errors.purchases}</FieldError>
           {linhas.length === 0 ? (
             <div className="py-10 text-center">
               <ShoppingCart className="h-10 w-10 mx-auto text-muted-foreground/50 mb-2" />
               <p className="text-muted-foreground text-sm">Nenhum item adicionado.</p>
-              <p className="text-muted-foreground text-[12px] mt-1">Busque um produto acima ou clique em "Adicionar item".</p>
+              <p className="text-muted-foreground text-[12px] mt-1">Busque o produto acima. O que tem tamanho e cor abre a grade.</p>
             </div>
           ) : (
             <table className="w-full border-collapse">
@@ -770,11 +728,11 @@ function PurchaseCreate({
 
       {/* Card 3: totais */}
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Card data-contract="purchase-descontos">
-          <CardHeader className="pb-2 pt-3 px-4">
+        <Card className="gap-2 py-3" data-contract="purchase-descontos">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Impostos / Frete</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 space-y-3">
+          <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Tipo desconto</Label>
@@ -836,11 +794,11 @@ function PurchaseCreate({
           </CardContent>
         </Card>
 
-        <Card data-contract="purchase-totais">
-          <CardHeader className="pb-2 pt-3 px-4">
+        <Card className="gap-2 py-3" data-contract="purchase-totais">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Totais</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 text-[13px] space-y-1.5">
+          <CardContent className="px-4 text-[13px] space-y-1.5">
             <div className="flex justify-between"><span>Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
             <div className="flex justify-between"><span>Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
             <div className="flex justify-between"><span>Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
@@ -860,11 +818,11 @@ function PurchaseCreate({
       </div>
 
       {/* Card 4: notas */}
-      <Card className="mt-3" data-contract="purchase-notas">
-        <CardHeader className="pb-2 pt-3 px-4">
+      <Card className="mt-3 gap-2 py-3" data-contract="purchase-notas">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Notas adicionais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <Textarea
             placeholder="Notas internas, instruções de recebimento, condições negociadas…"
             value={form.data.additional_notes}
@@ -873,6 +831,7 @@ function PurchaseCreate({
           />
         </CardContent>
       </Card>
+      </div>
     </form>
   );
 }

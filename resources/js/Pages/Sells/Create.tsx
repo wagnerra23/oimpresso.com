@@ -218,7 +218,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
-  const { data, setData, post, processing, errors, transform } = useForm({
+  const { data, setData, post, processing, errors, clearErrors, transform } = useForm({
     location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
@@ -258,6 +258,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       discount_type: 'fixed' | 'percentage';
       // Paridade Edit — IMEI/serial opcional por linha (Blade legacy).
       imei_number?: string;
+      /** Só da tela: o produto controla número de série (cadastro do produto). */
+      pede_serie?: boolean;
     }>,
     payments: [
       {
@@ -298,6 +300,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       { key: '', value: 0 },
     ] as Array<{ key: string; value: number }>,
   });
+
+  // A recusa do servidor (ex.: desconto acima do limite) some quando a pessoa corrige a venda.
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) clearErrors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a venda muda
+  }, [data]);
 
   // Persistir <details> open state em localStorage (DESIGN.md §12)
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
@@ -437,6 +445,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
+        pede_serie: Boolean(Number(p.enable_sr_no ?? 0)),
       },
     ]);
   };
@@ -813,6 +822,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       // TransactionUtil.php:297-394 createOrUpdateSellLines.
       products: d.products.map((p) => ({
         ...p,
+        pede_serie: undefined, // só da tela
         unit_price_inc_tax: p.unit_price, // sem tax separado por linha (tax via tax_rate_id pedido)
         item_tax: 0,
         tax_id: null,
@@ -1266,7 +1276,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               podeCadastrar={props.permissions.criarCliente !== false}
             />
             <p className="text-xs text-muted-foreground">
-              Digite ≥2 caracteres pra buscar. Limpe pra voltar ao cliente padrão.
+              Digite duas letras do nome ou do telefone. Limpe para voltar ao cliente padrão.
             </p>
             <FieldError message={errors.contact_id as string | undefined} />
           </div>
@@ -1463,8 +1473,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                             {p.variation && <> — <span className="text-muted-foreground">{p.variation}</span></>}
                           </div>
                           <div className="text-xs text-muted-foreground">SKU {p.sku}</div>
-                          {/* Paridade Edit — IMEI/serial inline opcional por linha. */}
-                          <Input
+                          {/* IMEI/serial por linha: só no produto que controla série, ou na venda que já tem um. */}
+                          {(p.pede_serie || p.imei_number) && <Input
                             type="text"
                             value={p.imei_number ?? ''}
                             onChange={(e) => {
@@ -1475,7 +1485,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                             placeholder="IMEI / nº série (opcional)"
                             className="mt-1 h-7 text-xs"
                             aria-label={`IMEI ou número de série de ${p.name}`}
-                          />
+                          />}
                           {itemError && (
                             <div className="mt-1 flex items-start gap-1 text-xs font-medium text-destructive">
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />

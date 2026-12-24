@@ -324,3 +324,10 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
   itens antes de imprimir (evita desperdício de etiqueta)"* — há **edição**, não há **preview**
   (o clique baixa o arquivo). **Divergência aberta registrada nos dois lados** (SDD §9 D-2):
   podar a promessa ou construir o preview é decisão de produto ([W]), não conserto silencioso.
+
+## UC-VET-25 · "P/Preto" sai como tamanho P e cor Preto `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma peça da grade "P/Preto" · Quando entra no lote · Então Tam = P e Cor = Preto; rótulo só de tamanho ou só de cor continua no campo certo. O preço segue sendo o que o operador informa (UC-VET-06). A tela mostra a etiqueta em milímetros.
+- **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-VET-25`.
+- **Regressão que defende:** etiqueta com "P/Preto" no lugar do tamanho.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

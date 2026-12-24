@@ -1009,3 +1009,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SIDX-22 · Trinta dias são trinta dias `[V0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda em 30 dias feita às 19h04 · Quando abro a lista na mesma hora · Então a pílula diz "vence em 30d", de manhã ou à noite.
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-22`.
+- **Regressão que defende:** a hora da venda somando um dia ao prazo (31d) depois do meio-dia.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
