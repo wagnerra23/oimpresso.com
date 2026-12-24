@@ -7,6 +7,7 @@
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md
 // Serve a SegurancaController. Tudo nasce desligado; nada muda para a empresa até salvar uma regra.
 
+import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { useState, type ReactNode } from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -24,7 +25,7 @@ import { CopiasDosDados } from './_components/CopiasDosDados';
 import { QuemPodeOQue } from './_components/QuemPodeOQue';
 import { RegrasForm } from './_components/RegrasForm';
 import { SuporteDaEmpresa } from './_components/SuporteDaEmpresa';
-import { enviar, quando, type Alerta, type Conexao, type Conferencia, type Copia, type Entrada, type Funcao, type Pagina, type Permissao, type Pessoa, type PessoaPode, type QuemPode, type Regras, type Resposta, type Suporte } from './_components/tipos';
+import { enviar, type Alerta, type Conexao, type Conferencia, type Copia, type Entrada, type Funcao, type Pagina, type Permissao, type Pessoa, type PessoaPode, type QuemPode, type Regras, type Resposta, type Suporte } from './_components/tipos';
 
 interface Props {
   regras: Regras;
@@ -128,7 +129,7 @@ export default function SegurancaIndex(p: Props) {
                     <td className={`${td} font-medium`}>{x.pessoa}</td>
                     <td className={td}>{x.nome}<div className="text-xs text-muted-foreground">{x.canal}</div></td>
                     <td className={td}>{x.ip}</td>
-                    <td className={td}>{quando(x.visto_em ?? x.entrou_em)}</td>
+                    <td className={td}>{fmtDataHoraBr(x.visto_em ?? x.entrou_em)}</td>
                     <td className={`${td} text-right`}>{x.atual ? <Badge variant="secondary">Você está aqui</Badge> : <Button size="sm" variant="outline" onClick={() => void agir(`/seguranca/conexoes/${x.id}`, 'DELETE', undefined, ['aparelhos'])}>Encerrar</Button>}</td>
                   </tr>
                 ))}
@@ -140,7 +141,7 @@ export default function SegurancaIndex(p: Props) {
         {aba === 'entradas' ? (
           <Stack gap={4}>
             <Deferred data="alertas" fallback={<Skeleton className="h-10 w-full" />}>
-              {p.alertas?.length ? <ul className="space-y-1 rounded-md bg-warning/10 p-3 text-sm" aria-label="Fora do comum nos últimos 7 dias">{p.alertas.slice(0, 5).map((a, i) => <li key={i}>{a.texto} <span className="text-muted-foreground">({quando(a.quando)})</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Nada fora do comum nos últimos 7 dias.</p>}
+              {p.alertas?.length ? <ul className="space-y-1 rounded-md bg-warning/10 p-3 text-sm" aria-label="Fora do comum nos últimos 7 dias">{p.alertas.slice(0, 5).map((a, i) => <li key={i}>{a.texto} <span className="text-muted-foreground">({fmtDataHoraBr(a.quando)})</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Nada fora do comum nos últimos 7 dias.</p>}
             </Deferred>
             <Inline asChild wrap gap={2}>
               <form onSubmit={(e) => { e.preventDefault(); router.get('/seguranca', parametros, { preserveState: true, preserveScroll: true }); }}>
@@ -158,7 +159,7 @@ export default function SegurancaIndex(p: Props) {
                   <Tabela colunas={['Quando', 'Pessoa', 'Resultado', 'Onde', 'Rede']}>
                     {p.entradas.data.map((x) => (
                       <tr key={x.id} className="border-b last:border-0">
-                        <td className={td}>{quando(x.created_at)}</td>
+                        <td className={td}>{fmtDataHoraBr(x.created_at)}</td>
                         <td className={td}>{[x.first_name, x.last_name].filter(Boolean).join(' ') || x.usuario}</td>
                         <td className={`${td} ${x.resultado === 'entrou' ? '' : 'text-destructive'}`}>{p.resultados[x.resultado] ?? x.resultado}</td>
                         <td className={td}>{x.aparelho}{x.canal === 'app' ? ' (aplicativo)' : ''}</td>

@@ -1,10 +1,11 @@
 // Quando a equipe do sistema entrou na conta e, se a empresa quiser, o sim antes de cada entrada.
+import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
-import { quando, type Regras, type Suporte } from './tipos';
+import { type Regras, type Suporte } from './tipos';
 
 const PRAZOS = [[1, '1 hora'], [4, '4 horas'], [24, '1 dia'], [72, '3 dias']] as const;
 
@@ -23,7 +24,7 @@ export function SuporteDaEmpresa({ regras, suporte, agir }: Props) {
         </Inline>
         <p className="text-sm text-muted-foreground">
           {regras.suporte_pede_sim
-            ? (aberto ? `Liberado até ${quando(regras.suporte_liberado_ate)}.` : 'Fechado. Quando pedir ajuda, libere aqui para a equipe conseguir ver o problema.')
+            ? (aberto ? `Liberado até ${fmtDataHoraBr(regras.suporte_liberado_ate)}.` : 'Fechado. Quando pedir ajuda, libere aqui para a equipe conseguir ver o problema.')
             : 'Hoje a equipe de suporte entra quando precisa atender, e cada entrada fica registrada abaixo.'}
         </p>
         {regras.suporte_pede_sim ? (
@@ -39,7 +40,7 @@ export function SuporteDaEmpresa({ regras, suporte, agir }: Props) {
           {suporte.entradas.map((x) => (
             <Inline asChild key={x.id} wrap justify="between" align="stretch" className="gap-x-4 gap-y-1 py-2.5 text-sm"><li>
               <span><span className="font-medium">{x.quem}</span> {x.o_que.toLowerCase()}{x.como ? ` como ${x.como}` : ''}{x.motivo ? <span className="block text-muted-foreground">{x.motivo}</span> : null}</span>
-              <span className="text-muted-foreground">{quando(x.quando)}</span>
+              <span className="text-muted-foreground">{fmtDataHoraBr(x.quando)}</span>
             </li></Inline>
           ))}
         </ul>

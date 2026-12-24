@@ -7,6 +7,7 @@ page_id: suporte-visao
 owner: wagner
 status: draft
 parent_module: Suporte
+related_us: [US-USER-006]
 related_adrs:
   - 0308-modo-suporte-fase-a-acessar-como-login-as-guardado
   - 0305-modo-suporte-cross-tenant-exceto-operador

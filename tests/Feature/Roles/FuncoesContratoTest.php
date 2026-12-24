@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-USER-002
 
 declare(strict_types=1);
 // Cobre UC-FUNC-01, UC-FUNC-02, UC-FUNC-03, UC-FUNC-04, UC-FUNC-05, UC-FUNC-06, UC-FUNC-07, UC-FUNC-08, UC-FUNC-09, UC-FUNC-10 (Funcoes/Index.casos.md).

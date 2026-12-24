@@ -9,6 +9,7 @@ status: draft
 last_validated: '2026-09-11'
 charter_version: 1
 parent_module: User / Conta
+related_us: [US-USER-003]
 related_adrs:
   - '0093-multi-tenant-isolation-tier-0'
   - '0094-constituicao-v2-7-camadas-8-principios'

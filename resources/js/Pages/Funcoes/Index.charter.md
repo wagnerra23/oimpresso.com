@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-10-13"
 parent_module: User
+related_us: [US-USER-002]
 related_adrs: [93, 104, 358]
 tier: A
 charter_version: 3

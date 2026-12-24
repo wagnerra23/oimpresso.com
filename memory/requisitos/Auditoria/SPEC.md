@@ -138,7 +138,7 @@ Scaffold `Modules/Auditoria/` via skill `criar-modulo` (8 peças obrigatórias +
 
 Pages Inertia: `Auditoria/Index.tsx` (filtros: data range, causer_kind, subject_type, event, só-irrevertíveis; tabela paginada DataTable) + `Auditoria/Detail.tsx` (diff old↔new side-by-side, botão Reverter com modal `revert_reason` mín 10 chars). Cada Page com `*.charter.md` ao lado ([ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §3). Gate F1.5 + F3 ([ADR 0107](../../decisions/0107-emendation-0104-visual-comparison-gate-f3.md)) — Wagner aprova screenshot ANTES do PR final. Prio p0 · ~5h IA-pair · Dep: US-AUDIT-007, US-AUDIT-008
 
-**Implementado em:** _parcial_ · `resources/js/Pages/Auditoria/Index.tsx` · `resources/js/Pages/Auditoria/Detail.tsx` · verificado@ec3b2fa (2026-11-09) — os dois charters existem em `draft`. Faltam o botão Reverter com modal (decisão D1) e os filtros de data e só-irrevertíveis: `AuditEntryService` aceita só `causer_kind`, `subject_type` e `event`
+**Implementado em:** _parcial_ · `resources/js/Pages/Auditoria/Index.tsx` · `resources/js/Pages/Auditoria/Detail.tsx` · verificado@ec3b2fa (2026-11-09) — os dois charters existem em `draft`. Faltam o botão Reverter com modal (decisão D1) e o filtro só-irrevertíveis; pessoa, período e planilha entraram em 2026-12-24
 
 ### US-AUDIT-010 · AuditoriaController + permissões + redirect 301 `parcial`
 

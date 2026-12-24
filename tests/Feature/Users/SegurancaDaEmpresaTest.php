@@ -1,4 +1,6 @@
 <?php
+// @covers-us US-USER-004
+// @covers-us US-USER-005
 
 declare(strict_types=1);
 

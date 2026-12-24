@@ -35,9 +35,6 @@ export async function enviar<T extends Resposta>(url: string, metodo: 'POST' | '
   }
 }
 
-export const quando = (v: string | null) =>
-  v ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(v.replace(' ', 'T'))) : '';
-
 export interface Permissao { nome: string; titulo: string; rotulo: string }
 export interface PessoaPode { id: number; nome: string; funcoes: string[]; tudo: boolean; lojas: string; grupos: { titulo: string; itens: string[] }[] }
 export interface QuemPode { id: number; nome: string; por: string }
