@@ -35,6 +35,8 @@ import ServiceOrderItemRow, {
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
 import CampoCliente, { type ClienteOpcao } from './_components/CampoCliente';
+import { pedir } from '../_components/recursos/api';
+import ConfirmarKm from '../_components/recursos/ConfirmarKm';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
@@ -82,6 +84,8 @@ interface Props {
   vehicles: Vehicle[];
   statuses: Record<string, string>;
   contacts?: ClienteOpcao[];
+  /** Função `controle`: a versão da OS que esta tela abriu. null = função desligada. */
+  versao?: string | null;
 }
 
 function toLocalInput(value: string | null): string {
@@ -104,17 +108,18 @@ function formatBRL(value: number | string | null | undefined): string {
   return toFloat(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts = [] }: Props) {
+export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts = [], versao = null }: Props) {
   // OS no fluxo de etapas e ainda não concluída: concluir só pela ação do fluxo (UC-OED-16).
   const concluirSoPeloFluxo = order.current_stage_id != null && order.status !== 'concluida';
   // Sheet abre por default (rota /edit dedicada); fechar volta pra Show ou Producao
   const [open, setOpen] = useState(true);
 
-  const { data, setData, put, processing, errors, isDirty } = useForm({
+  const { data, setData, put, processing, errors, isDirty, transform } = useForm({
     vehicle_id: String(order.vehicle_id),
     contact_id: order.contact_id ? String(order.contact_id) : '',
     transaction_id: order.transaction_id ? String(order.transaction_id) : '',
     mileage_at_service: order.mileage_at_service?.toString() ?? '',
+    km_confirmado: false,
     fuel_level_at_entry: order.fuel_level_at_entry?.toString() ?? '',
     entry_damages: order.entry_damages ?? [],
     status: order.status,
@@ -125,6 +130,14 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
     notes: order.notes ?? '',
   });
 
+  // Os itens são gravados um a um, aqui mesmo: cada um muda a versão, e quem salva é a mesma pessoa.
+  const versaoAtual = useRef(versao);
+  if (versao !== null) transform((d) => ({ ...d, versao: versaoAtual.current }));
+  const relerVersao = useCallback(() => {
+    if (versaoAtual.current === null) return;
+    pedir<{ versao: string }>(`ordens-servico/${order.id}/recursos`).then((r) => { versaoAtual.current = r.versao; }).catch(() => undefined);
+  }, [order.id]);
+
   // ─── Items section state (Wave 5 US-OFICINA-005-bis) ─────────────────────
   const [items, setItems] = useState<ServiceOrderItemDto[]>(order.items ?? []);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -134,6 +147,8 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
   const [itemAExcluir, setItemAExcluir] = useState<ServiceOrderItemDto | null>(null);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
 
+  // Quem não pode ver valores recebe os itens sem preço (função `equipe`).
+  const semValores = items.some((it) => it.valor_total === null);
   const totalOs = useMemo(
     () => items.reduce((sum, it) => sum + toFloat(it.valor_total), 0),
     [items],
@@ -159,7 +174,8 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
       }
       return [...prev, saved];
     });
-  }, []);
+    relerVersao();
+  }, [relerVersao]);
 
   const handleDelete = useCallback(
     async (item: ServiceOrderItemDto) => {
@@ -187,6 +203,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
           return;
         }
         toast.success('Item excluído.');
+        relerVersao();
       } catch (e) {
         setItems(previousItems);
         toast.error(e instanceof Error ? e.message : 'Erro de rede.');
@@ -194,7 +211,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
         setBusyItemId(null);
       }
     },
-    [items, order.id],
+    [items, order.id, relerVersao],
   );
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -346,6 +363,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
                 {errors.mileage_at_service && (
                   <p className="text-sm text-destructive mt-1">{errors.mileage_at_service}</p>
                 )}
+                <ConfirmarKm erro={errors.mileage_at_service} marcado={data.km_confirmado} onMarcar={(v) => setData('km_confirmado', v)} />
               </div>
             </div>
 
@@ -436,7 +454,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
                       Total OS
                     </span>
                     <span className="text-sm tabular-nums font-bold text-foreground">
-                      {formatBRL(totalOs)}
+                      {semValores ? '' : formatBRL(totalOs)}
                     </span>
                   </div>
                 </>
@@ -474,6 +492,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
       <ServiceOrderItemFormSheet
         serviceOrderId={order.id}
         item={editingItem}
+        semValores={semValores}
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         onSaved={handleSaved}

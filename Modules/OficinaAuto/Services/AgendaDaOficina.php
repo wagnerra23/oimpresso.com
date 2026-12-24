@@ -25,8 +25,11 @@ class AgendaDaOficina
 
     private const LIMITE = 500;
 
-    /** @return list<array<string, mixed>> entradas em aberto, da mais antiga para a mais nova */
-    public function listar(int $businessId): array
+    /**
+     * @param array<int,string>|null $equipe nomes por usuário; null = função `equipe` desligada
+     * @return list<array<string, mixed>> entradas em aberto, da mais antiga para a mais nova
+     */
+    public function listar(int $businessId, ?array $equipe = null): array
     {
         return array_values($this->daEmpresa($businessId)
             ->where('status', Agendamento::AGENDADO)
@@ -48,7 +51,12 @@ class AgendaDaOficina
                 'motivo'     => $a->observacao,
                 'cliente'    => $a->contact?->getAttribute('name'),
                 'confirmado' => $a->confirmado_em !== null,
-            ])->all());
+            ] + ($equipe === null ? [] : [
+                'box'          => $a->getAttribute('box_label'),
+                'mecanico_id'  => $a->getAttribute('mecanico_id'),
+                'mecanico'     => $equipe[$a->getAttribute('mecanico_id')] ?? null,
+                'duracao_min'  => $a->getAttribute('duracao_min'),
+            ]))->all());
     }
 
     /** @return list<array{id:int, placa:string, nome:?string}> */
