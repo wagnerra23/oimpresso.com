@@ -570,6 +570,15 @@ class SellPosController extends Controller
                 $input['rp_redeemed'] = $resgate['pontos'];
                 $input['rp_redeemed_amount'] = $resgate['valor'];
 
+                // UC-VALC-01..04 — total, teto de desconto e preço conferidos no servidor. A venda feita sem internet
+                // já aconteceu no balcão: entra como foi.
+                $recusa = $offlineUuid ? null : app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $input);
+                if ($recusa !== null) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale ? back()->withErrors(['venda' => $recusa])->with('status', $output) : $output;
+                }
+
                 DB::beginTransaction();
 
                 // R9 (2026-05-28) — diagnóstico drift +2h47 Larissa session log
@@ -752,6 +761,11 @@ class SellPosController extends Controller
 
                 $input['payment'][] = $change_return;
 
+                // UC-SCAIXA-18: o que a tela mostra como "Troco" sai do dinheiro recebido.
+                if ($input['status'] == 'final') {
+                    $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
+                }
+
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
 
                 if (!$transaction->is_suspend && !empty($input['payment']) && !$is_credit_sale) {
@@ -814,6 +828,9 @@ class SellPosController extends Controller
                     //Add payments to Cash Register
                     if (!$is_direct_sale && !$transaction->is_suspend && !empty($input['payment']) && !$is_credit_sale) {
                         $this->cashRegisterUtil->addSellPayments($transaction, $input['payment']);
+                    } elseif ($is_direct_sale && !$is_credit_sale) {
+                        // UC-SCAIXA-16: a venda da tela entra no turno aberto de quem vendeu.
+                        app(\App\Services\Sells\TurnoDoCaixa::class)->registrarVenda($transaction, (int) $user_id);
                     }
 
                     //Update payment status
@@ -1528,6 +1545,12 @@ class SellPosController extends Controller
         }
 
         $trava = app(\App\Services\Sells\TravaDaVenda::class);
+        // UC-SEDIT-21: venda cancelada não volta a valer pela edição (o estoque dela já voltou).
+        if ((string) $venda->getRawOriginal('status') === 'cancelled') {
+            $output = ['success' => 0, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA];
+
+            return $venda->is_direct_sale == 1 ? back()->with('status', $output) : $output;
+        }
         $estado = $trava->estado($venda);
         if (! $estado['itens_valores']) {
             return null;
@@ -1657,6 +1680,19 @@ class SellPosController extends Controller
                     if ($mudou !== null) {
                         return $is_direct_sale ? back()->with('status', $mudou) : $mudou;
                     }
+                }
+
+                // UC-VALC-01..04 — mesma conferência da criação.
+                $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(
+                    auth()->user(), (int) $request->session()->get('user.business_id'),
+                    // Total calculado no servidor (acima) não se confere contra a tela.
+                    $request->boolean('calcular_total_no_servidor') ? \Illuminate\Support\Arr::except($input, 'final_total') : $input,
+                    $transaction_before,
+                );
+                if ($recusa !== null) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
 
                 //Check Customer credit limit
@@ -1883,11 +1919,23 @@ class SellPosController extends Controller
                     $input['payment'][] = $change_return;
 
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
+                        $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
+                        $pago_antes = $turno->pagoPorForma($transaction);
+                        if ($status_before != 'final' && $transaction->status == 'final') {
+                            $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
+                        }
                         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
 
                         //Update cash register
                         if (!$is_direct_sale) {
                             $this->cashRegisterUtil->updateSellPayments($status_before, $transaction, $input['payment']);
+                        } elseif ($status_before == 'final' && $transaction->status == 'draft') {
+                            $turno->retirarVenda($transaction, (int) $user_id);
+                        } elseif ($status_before != 'final' && $transaction->status == 'final') {
+                            $turno->registrarVenda($transaction, (int) $user_id);
+                        } elseif ($transaction->status == 'final') {
+                            // UC-SCAIXA-20: a venda que está no turno e mudou de pagamento acerta o turno.
+                            $turno->acertar($transaction, $pago_antes, (int) $user_id);
                         }
                     }
                 }
@@ -1901,8 +1949,15 @@ class SellPosController extends Controller
                 if ($transaction->type == 'sell') {
 
                     //Update payment status
-                    $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-                    $transaction->payment_status = $payment_status;
+                    // UC-FUNI-30: orçamento e rascunho sem pagamento não têm situação de pagamento, como na criação.
+                    // Marcar 'due' aqui criava conta a receber de quem ainda não aprovou.
+                    if ($transaction->status === 'draft' && ! $transaction->payment_lines()->exists()) {
+                        $transaction->payment_status = null;
+                        $transaction->save();
+                    } else {
+                        $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+                        $transaction->payment_status = $payment_status;
+                    }
 
                     //Update product stock
                     $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
@@ -3365,6 +3420,10 @@ class SellPosController extends Controller
             $transaction->is_quotation = 0;
             $transaction->save();
 
+            // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
+            // uma vez só (decisão [W] 2026-11-26).
+            app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
+
             //update product stock
             foreach ($transaction->sell_lines as $sell_line) {
                 $decrease_qty = $sell_line->quantity;
@@ -3551,6 +3610,10 @@ class SellPosController extends Controller
             }
 
             $quotation->sell_lines()->saveMany($new_sell_lines);
+            // Medida e arte de cada item acompanham a cópia (UC-SDUP-13).
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
+                $quotation, array_combine($sell_lines->pluck('id')->all(), array_map(fn ($l) => (int) $l->id, $new_sell_lines)),
+            );
 
             // D-05 — mesma regra da venda duplicada: preço da tabela de hoje do cliente.
             app(\App\Services\Sells\PrecoDaTabelaNaCopia::class)->aplicar($quotation);
@@ -3722,7 +3785,7 @@ class SellPosController extends Controller
 
     public function pauseResumeServiceStaffTimer($user_id)
     {
-        $service_staff = User::find($user_id);
+        $service_staff = User::where('business_id', request()->session()->get('user.business_id'))->findOrFail($user_id);
         if (empty($service_staff->paused_at)) {
             $service_staff->paused_at = \Carbon::now();
         } else {
@@ -3739,7 +3802,8 @@ class SellPosController extends Controller
 
     public function markAsAvailable($user_id)
     {
-        $service_staff = User::where('id', $user_id)
+        User::where('business_id', request()->session()->get('user.business_id'))
+            ->findOrFail($user_id)
             ->update(['paused_at' => null, 'available_at' => null]);
 
         return ['success' => true];
@@ -3818,6 +3882,10 @@ class SellPosController extends Controller
 
     public function change_service_staff($id, Request $request)
     {
+        if (! auth()->user()->canAny(['sell.update', 'direct_sell.update', 'sell.create', 'direct_sell.access'])) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
@@ -3834,7 +3902,8 @@ class SellPosController extends Controller
                 if ($request->sell_details) {
                     foreach ($request->sell_details as $sell) {
 
-                        TransactionSellLine::where('id', $sell['id'])->update([
+                        // Tier 0: só linha desta venda, que já foi conferida pela empresa.
+                        TransactionSellLine::where('id', $sell['id'])->where('transaction_id', $transaction->id)->update([
                             'res_service_staff_id' => $sell['res_service_staff_id'],
                         ]);
                     }

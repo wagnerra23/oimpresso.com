@@ -12,8 +12,8 @@ alcance:
   menu_hook: Modules/ComunicacaoVisual/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: comunicacao_visual_module              # superadmin_package
 tier: B
-charter_version: 1
-related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020]
+charter_version: 2
+related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020, US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-030]
 ---
 
 # Page Charter — ComunicacaoVisual/Ordem (DRAFT · ficha da OS)
@@ -43,10 +43,13 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 - OS entregue e com venda: "Emitir NFS-e" abre a emissão com a parte de serviço da venda, só para quem tem `nfse.emit` (UC-CVOSF-10)
 - Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
+- Com a função ligada na empresa: remarcar, cancelar e "não deu" na instalação; terceiros; entrega em partes com etiqueta por volume; pendências antes de instalar; mudar o pedido (nova versão do orçamento) e cancelar a OS com o gasto à vista; e o histórico do que mudou (UC-CVMUD-01..15). Nasce tudo desligado
+- Valor a cobrar aparece só para quem vê orçamento, e custo de terceiro só para quem cuida do custo
+
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não mostra preço, custo nem margem (isso fica no orçamento)
-- ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele
+- ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele. Mudar o pedido abre uma versão nova na calculadora, e a OS só muda quando ela é aceita
 - ❌ Não fatura nem emite nota: a venda mora na Venda V3 e a nota na emissão da NFS-e; a ficha só leva até elas
 - ❌ Não substitui o quadro do PCP (Modules/Producao)
 

@@ -6,6 +6,7 @@ namespace Modules\Repair\Observers;
 
 use App\Services\Sells\VendaNaoCancelavelException;
 use App\Transaction;
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Support\Facades\Log;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
@@ -123,14 +124,15 @@ class JobSheetObserver
                 'final_total' => $tx->final_total,
             ]);
         } catch (\Throwable $e) {
-            // Não bloqueia a transição FSM se Transaction create falhar.
-            // Log pra Wagner investigar · review trigger ADR 0192 pode demandar Job assíncrono.
+            // Não bloqueia a mudança de status se a venda falhar. Mas o usuário PRECISA saber:
+            // antes isto era só log, e a OS ficava "pronta" sem venda e sem ninguém perceber.
             Log::error('JobSheetObserver: falha ao criar Transaction derivada', [
                 'os_ref' => $osRef,
                 'job_sheet_id' => $jobSheet->id,
                 'business_id' => $jobSheet->business_id,
-                'error' => $e->getMessage(),
+                'error' => $this->semPii($e->getMessage()),
             ]);
+            $this->avisar("A {$osRef} mudou de status, mas a venda dela não foi criada. Lance a venda à mão ou fale com o suporte.");
         }
     }
 
@@ -187,13 +189,38 @@ class JobSheetObserver
                 'job_sheet_id' => $jobSheet->id,
                 'business_id' => $jobSheet->business_id,
             ]);
+            $this->avisar("A {$osRef} foi reaberta, mas a venda dela continua valendo (já tem pagamento ou nota). Cancele a venda pela tela de vendas, se for o caso.");
         } catch (\Throwable $e) {
             Log::error('JobSheetObserver: falha ao cancelar Transaction derivada', [
                 'os_ref' => $osRef,
                 'job_sheet_id' => $jobSheet->id,
                 'business_id' => $jobSheet->business_id,
-                'error' => $e->getMessage(),
+                'error' => $this->semPii($e->getMessage()),
             ]);
+            $this->avisar("A {$osRef} foi reaberta, mas a venda dela não foi cancelada. Cancele a venda à mão ou fale com o suporte.");
         }
+    }
+
+    /**
+     * Aviso na próxima tela do usuário. Vai na chave `error` da sessão, que o toast global lê
+     * (`HandleInertiaRequests` → `flash.error` → `app.tsx`) mesmo quando o controller também
+     * devolve `status` de sucesso — e o erro ganha do sucesso no toast. Fora de requisição
+     * (fila, console) não há sessão: fica só o log.
+     */
+    private function avisar(string $mensagem): void
+    {
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return;
+        }
+        if (! app()->bound('session')) {
+            return;
+        }
+        session()->flash('error', $mensagem);
+    }
+
+    /** A mensagem da exceção pode carregar nome, documento ou telefone do cliente. */
+    private function semPii(string $mensagem): string
+    {
+        return app(PiiRedactor::class)->redact($mensagem);
     }
 }

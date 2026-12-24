@@ -25,7 +25,9 @@ use Modules\RecurringBilling\Models\Invoice;
  *  - só marca paga se o líquido baixado no título (centavos inteiros, estornos descontados,
  *    retenção incluída) cobre o valor BRUTO da fatura. O título nasce no bruto e a retenção
  *    entra como baixa própria, então a conta fecha no bruto. Baixou menos (parcial) → não marca;
- *  - o `InvoicePaid` leva o líquido baixado; não cria baixa, título nem saldo.
+ *  - o `InvoicePaid` leva o líquido baixado; não cria baixa, título nem saldo;
+ *  - quitação sem dinheiro (agrupada em outra parcela, ou perda) não solta o `InvoicePaid`: ele emite
+ *    nota. O da agrupada sai quando a parcela do agrupamento é recebida.
  *
  * Sem laço: a fatura paga pelo banco dispara `InvoicePaid`, que baixa o título
  * (BaixarTituloDaFaturaRecorrente); o título quitado volta aqui e acha a fatura já `paid` → nada.
@@ -37,6 +39,9 @@ final class MarcarFaturaPagaDoTitulo
 {
     public function handle(TituloQuitacaoMudou $event): void
     {
+        if ($event->quitado && $event->origemChave !== null) {
+            $this->agrupadoRecebido($event);
+        }
         if (! self::eDaFatura($event)) {
             return;
         }
@@ -82,7 +87,9 @@ final class MarcarFaturaPagaDoTitulo
                 'business_id' => $biz, 'titulo_id' => $event->tituloId, 'fatura_id' => $event->origemId,
             ]);
         }
-        if ($status === 'paga' && $fatura !== null) {
+        // Agrupada em outra parcela, ou perdida: não entrou dinheiro, e o InvoicePaid emite nota. Na
+        // agrupada ele sai quando a parcela do agrupamento é recebida (agrupadoRecebido).
+        if ($status === 'paga' && $fatura !== null && ! $event->semDinheiro()) {
             event(new InvoicePaid(
                 businessId: $biz,
                 invoiceRef: (string) $fatura->numero_documento,
@@ -92,6 +99,41 @@ final class MarcarFaturaPagaDoTitulo
         }
 
         return $status;
+    }
+
+    /**
+     * A parcela que juntou mensalidades foi recebida: agora sim cada fatura dela teve o dinheiro.
+     * Agrupamento dentro de agrupamento desce até as mensalidades.
+     */
+    private function agrupadoRecebido(TituloQuitacaoMudou $event, int $nivel = 0): void
+    {
+        try {
+            if ($nivel >= 5 || ($nivel === 0 && $event->semDinheiro())) {
+                return;
+            }
+            foreach ($event->parcelasAgrupadas() as $parcela) {
+                if (! self::eDaFatura($parcela)) {
+                    $this->agrupadoRecebido($parcela, $nivel + 1);
+
+                    continue;
+                }
+                // SUPERADMIN: roda fora da sessão da empresa; filtra pelo business_id do evento.
+                $fatura = Invoice::withoutGlobalScopes()->where('business_id', $event->businessId)
+                    ->where('status', 'paid')->find((int) $parcela->origemId);
+                if ($fatura !== null) {
+                    event(new InvoicePaid(
+                        businessId: $event->businessId,
+                        invoiceRef: (string) $fatura->numero_documento,
+                        valor: $parcela->baixadoCentavos() / 100,
+                        paidAt: $event->data(),
+                    ));
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('recurringbilling.fatura: falha ao avisar as mensalidades do agrupamento recebido', [
+                'business_id' => $event->businessId, 'titulo_id' => $event->tituloId, 'erro' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** @return string reaberta | nao_estava_paga | ignorado */

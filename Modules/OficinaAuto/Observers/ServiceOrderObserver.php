@@ -124,7 +124,7 @@ class ServiceOrderObserver
                 'final_total' => $finalTotal,
                 'total_before_tax' => $finalTotal,
                 'transaction_date' => $so->delivered_at ?? $so->completed_at ?? Carbon::now(),
-                'created_by' => 1, // System default (NULL pode rejeitar UPOS constraint)
+                'created_by' => $this->quemConcluiu((int) $so->business_id),
             ]);
 
             // Completa o 1-1 ADR 0137 §"Escopo arquitetural V0".
@@ -201,5 +201,16 @@ class ServiceOrderObserver
         }
 
         return $total;
+    }
+
+    /** Quem está logado, se for da empresa; em fila ou importação, o dono dela. Nunca usuário de outra empresa. */
+    private function quemConcluiu(int $businessId): int
+    {
+        $user = auth()->user();
+        if ($user instanceof \App\User && (int) $user->business_id === $businessId) {
+            return (int) $user->id;
+        }
+
+        return (int) (\Illuminate\Support\Facades\DB::table('business')->where('id', $businessId)->value('owner_id') ?: 1);
     }
 }

@@ -14,6 +14,7 @@ use Modules\RecurringBilling\Events\AssinaturaAtualizada;
 use Modules\RecurringBilling\Events\FaturaCancelada;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /**
  * Service thin de orquestração de cobrança de assinatura (US-RB-042 extraído).
@@ -153,7 +154,7 @@ class AssinaturaCobrancaService
      *  2. Idempotencia: se nada mudou efetivamente, retorna ok skipped
      *  3. Tenta refletir no gateway (Asaas / Inter) — best-effort, falha nao-fatal
      *     volta no payload com `gateway_call=false` pro caller decidir UI
-     *  4. Atualiza tabela local rb_subscriptions + recalcula next_due_date se ciclo mudou
+     *  4. Atualiza tabela local rb_subscriptions; o próximo vencimento fica onde está
      *  5. Dispara evento AssinaturaAtualizada (audit + listeners)
      *
      * Retorno:
@@ -227,14 +228,15 @@ class AssinaturaCobrancaService
 
         $metadata = $subscription->metadata ?? [];
         $valorAtual = (float) ($metadata['valor'] ?? $subscription->plan?->valor ?? 0);
-        $cicloAtual = $metadata['ciclo'] ?? $subscription->plan?->ciclo ?? null;
+        // No mesmo nome dos dois lados: o plano diz "monthly" e a tela "mensal".
+        $cicloAtual = CicloDaAssinatura::de($subscription);
         // US-RB-064: a criação grava a forma só na coluna `payment_method` (que a lista lê); a edição
         // gravava só em `metadata`. Sem a coluna aqui, uma assinatura em Pix ou cartão lia "boleto" e
         // a troca para boleto saía como "nada mudou".
         $formaAtual = $metadata['forma_pagamento'] ?? self::FORMA_DO_METODO[$subscription->payment_method ?? ''] ?? 'boleto';
 
         $mudouValor = $valor !== null && abs($valor - $valorAtual) > 0.001;
-        $mudouCiclo = $ciclo !== null && $ciclo !== $cicloAtual;
+        $mudouCiclo = $ciclo !== null && CicloDaAssinatura::daTela((string) $ciclo) !== $cicloAtual;
         $mudouForma = $formaPagamento !== null && $formaPagamento !== $formaAtual;
 
         if (! $mudouValor && ! $mudouCiclo && ! $mudouForma) {
@@ -295,12 +297,8 @@ class AssinaturaCobrancaService
                     $update['payment_method'] = array_search($formaPagamento, self::FORMA_DO_METODO, true) ?: null;
                 }
 
-                if ($mudouCiclo) {
-                    $update['next_due_date'] = $this->recalcularProximaCobranca(
-                        $subscription->next_due_date?->toDateString() ?? now()->toDateString(),
-                        (string) $ciclo,
-                    );
-                }
+                // Trocar o ciclo não mexe no próximo vencimento: ele já é a próxima cobrança, e o ciclo
+                // novo conta a partir dela. Somar um ciclo aqui pulava essa cobrança.
 
                 $subscription->update($update);
             });
@@ -417,19 +415,6 @@ class AssinaturaCobrancaService
             'semestral' => 'SEMIANNUALLY',
             'anual' => 'YEARLY',
             default => 'MONTHLY',
-        };
-    }
-
-    private function recalcularProximaCobranca(string $proximaAtual, string $novoCiclo): string
-    {
-        $base = \Illuminate\Support\Carbon::parse($proximaAtual);
-
-        return match ($novoCiclo) {
-            'mensal' => $base->copy()->addMonth()->toDateString(),
-            'trimestral' => $base->copy()->addMonths(3)->toDateString(),
-            'semestral' => $base->copy()->addMonths(6)->toDateString(),
-            'anual' => $base->copy()->addYear()->toDateString(),
-            default => $base->toDateString(),
         };
     }
 }

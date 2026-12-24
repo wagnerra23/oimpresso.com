@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-index-charter
 page: /comunicacao-visual
 component: resources/js/Pages/ComunicacaoVisual/Index.tsx
 bundle_source: prototipo-ui/cowork/Wagner/comunicacao-visual-page.jsx  # 2026-09-06 [C]: porte REVERSO do vivo no Cowork (shell: "Telas que existiam no vivo e faltavam no Cowork") — fonte de bundle, não design aprovado (§5 2026-08-28)
-related_us: [US-COMVIS-001, US-COMVIS-003, US-COMVIS-020, US-COMVIS-021, US-COMVIS-022, US-COMVIS-023]
+related_us: [US-COMVIS-001, US-COMVIS-003, US-COMVIS-020, US-COMVIS-021, US-COMVIS-022, US-COMVIS-023, US-COMVIS-030]
 related_us_nota: "2026-09-06 [C]: a tela É a calculadora por m² (US-COMVIS-001 · P0) — declarado ao tocar o charter (charter-us-lint no-new-lie)"
 related_prototype: "n/a — ferramenta bespoke (calculadora de m²) construida do Design System; arquetipo unico no repo (so 1 tela do tipo), sem padrao de tela dedicado"
 status: draft
@@ -35,6 +35,8 @@ Calculadora de orçamento por m² do vertical ComVis (US-COMVIS-001 · P0). É o
 4. **Outras áreas** — Ordens de serviço, Materiais e acabamentos e Apontamentos com link (o apontamento mora na ficha da OS, [`Ordem.charter.md`](Ordem.charter.md), desde 2026-12-14). As abas do módulo ficam no topo, as mesmas do menu.
 
 Contrato comportamental: [`Index.casos.md`](Index.casos.md).
+
+- Na lista de orçamentos salvos, com a função ligada: Repetir (preço de hoje, com antes e depois) e Perdido, com motivo (UC-CVVER-01, 05). Ao abrir a versão nova de um pedido, a tela diz de qual OS ela é (UC-CVVER-02)
 
 ## Estado atual
 

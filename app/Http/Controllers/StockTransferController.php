@@ -841,7 +841,8 @@ class StockTransferController extends Controller
                 //Check if any transfer stock is deleted and delete purchase lines
                 $purchase_lines = $purchase_transfer->purchase_lines;
                 foreach ($purchase_lines as $purchase_line) {
-                    if ($purchase_line->quantity_sold > 0) {
+                    // UC-EST-27: vendida, ajustada, devolvida ou usada na produção do destino, tudo impede.
+                    if ($purchase_line->quantity_used > 0) {
                         return ['success' => 0,
                             'msg' => __('lang_v1.stock_transfer_cannot_be_deleted'),
                         ];
@@ -857,14 +858,17 @@ class StockTransferController extends Controller
                 $products = []; //variation_id as array
 
                 foreach ($sell_lines as $sell_line) {
-                    $purchase_sell_line = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->first();
+                    // UC-EST-27: a linha pode ter saído de vários lotes; cada um recebe de volta a sua parte.
+                    $purchase_sell_lines = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->get();
 
-                    if (! empty($purchase_sell_line)) {
-                        //Decrease quntity sold from purchase line
-                        PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
-                                ->decrement('quantity_sold', $sell_line->quantity);
+                    if ($purchase_sell_lines->isNotEmpty()) {
+                        foreach ($purchase_sell_lines as $purchase_sell_line) {
+                            //Decrease quntity sold from purchase line
+                            PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
+                                    ->decrement('quantity_sold', $purchase_sell_line->quantity);
 
-                        $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                            $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                        }
 
                         //variation details
                         if (isset($products[$sell_line->variation_id])) {

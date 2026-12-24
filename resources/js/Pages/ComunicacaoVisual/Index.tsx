@@ -43,6 +43,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
+import { AcoesDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 // Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
@@ -94,6 +95,8 @@ interface OrcamentoTela {
   os: { id: number; numero: string } | null;
   /** Cliente do orçamento (UC-CVCLI-01). Null = orçamento sem cliente. */
   cliente?: ClienteTela | null;
+  /** US-COMVIS-030: versão nova do pedido desta OS; a OS só muda quando esta versão for aprovada. */
+  altera_os?: { numero: string; versao: number } | null;
   /** Arquivos anexados (media do core) — passam para a OS ao aprovar. */
   arquivos: ArquivoTela[];
   itens: Array<{
@@ -147,6 +150,8 @@ interface Props {
   /** UC-JUNICA-34: prazo que a Jana preencheu neste orçamento gravado, à espera do Salvar. */
   rascunhoPrazo?: RascunhoPrazo | null;
   recentes?: OrcamentoResumo[];
+  /** US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou. */
+  funcoes?: FuncoesDoOrcamento | null;
 }
 
 /**
@@ -197,6 +202,7 @@ const STATUS_LABEL: Record<string, string> = {
   aprovado: 'Aprovado',
   recusado: 'Recusado',
   expirado: 'Expirado',
+  substituido: 'Trocado por versão nova',
 };
 
 /** Linha de item da calculadora (estado local de UI). */
@@ -368,6 +374,7 @@ export default function Index({
   rascunhoJana = null,
   rascunhoPrazo = null,
   recentes,
+  funcoes = null,
 }: Props) {
   // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
   const daJana = orcamento ? null : rascunhoJana;
@@ -808,6 +815,11 @@ export default function Index({
           </CardHeader>
 
           <CardContent className="space-y-3">
+            {orcamento?.altera_os && editavel && (
+              <p data-contract="versao-nova" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                Versão {orcamento.altera_os.versao} do pedido da {orcamento.altera_os.numero}. A OS só muda quando o cliente aceitar esta versão.
+              </p>
+            )}
             {rascunho && !salvo && (
               <div data-contract="rascunho-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
                 <p className="font-medium">A Jana preencheu este orçamento, falta você conferir e salvar</p>
@@ -1588,7 +1600,7 @@ export default function Index({
           </CardHeader>
           <CardContent>
             <Deferred data="recentes" fallback={<p className="text-sm text-muted-foreground">Carregando orçamentos…</p>}>
-              <ListaOrcamentos itens={recentes ?? []} abertoId={salvo?.id ?? null} />
+              <ListaOrcamentos itens={recentes ?? []} abertoId={salvo?.id ?? null} funcoes={funcoes} />
             </Deferred>
           </CardContent>
         </Card>
@@ -1631,7 +1643,7 @@ export default function Index({
   );
 }
 
-function ListaOrcamentos({ itens, abertoId }: { itens: OrcamentoResumo[]; abertoId: number | null }) {
+function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: OrcamentoResumo[]; abertoId: number | null; funcoes?: FuncoesDoOrcamento | null }) {
   if (itens.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -1659,6 +1671,7 @@ function ListaOrcamentos({ itens, abertoId }: { itens: OrcamentoResumo[]; aberto
               <Link href={`/comunicacao-visual?orcamento=${o.id}`}>Abrir</Link>
             </Button>
           )}
+          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} />}
         </li>
         </Inline>
       ))}

@@ -12,6 +12,7 @@ use Inertia\Response;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
+use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Tributacao\ContadorService;
 use Modules\NFSe\Models\NfseProviderConfig;
 
@@ -269,19 +270,24 @@ class ConfigController extends Controller
 
     /**
      * Séries fiscais reais da empresa — espelha o que o NfeService usa na emissão:
-     * a série padrão (`business.numero_serie_nfe`) para NF-e e NFC-e da matriz, as
+     * a série padrão da matriz por modelo (`business.numero_serie_nfe` e `numero_serie_nfce`), as
      * séries próprias de cada local emissor (`nfe_locais_emissores`), e qualquer
      * série que já tenha nota emitida sem estar em nenhum dos dois.
      *
      * O próximo número segue `NfeService::proximoNumeroLocked` sem o lock (aqui é
      * só leitura): maior número emitido no par modelo+série, inclusive notas
-     * excluídas, e na série padrão o contador legado `business.ultimo_numero_nfe`.
+     * excluídas, e na série padrão o contador do modelo (`business.ultimo_numero_nfe`/`_nfce`).
      *
      * @return array<int, array{modelo:int, serie:string, proximo:int, filial:string, emitidas:int}>
      */
     protected function seriesFiscais(int $businessId, string $seriePadrao): array
     {
-        $ultimoLegado = (int) (DB::table('business')->where('id', $businessId)->value('ultimo_numero_nfe') ?? 0);
+        $negocio = DB::table('business')->where('id', $businessId)->first();
+        $padrao = ['55' => $seriePadrao, '65' => NfeService::serieDoNegocio($negocio, '65')];
+        $ultimoLegado = [
+            '55' => (int) ($negocio->ultimo_numero_nfe ?? 0),
+            '65' => (int) ($negocio->{NfeService::colunaUltimoNumero('65')} ?? 0),
+        ];
 
         // SUPERADMIN: leitura por business_id explícito da sessão (query builder, sem escopo global).
         $emitidas = Schema::hasTable('nfe_emissoes')
@@ -302,14 +308,14 @@ class ConfigController extends Controller
         }
 
         $linhas = [];
-        $add = function (string $modelo, string $serie, string $filial) use (&$linhas, &$porChave, $seriePadrao, $ultimoLegado) {
+        $add = function (string $modelo, string $serie, string $filial) use (&$linhas, &$porChave, $padrao, $ultimoLegado) {
             $chave = $modelo.'|'.$serie;
             if (isset($linhas[$chave])) {
                 return;
             }
             $ultimo = $porChave[$chave]['ultimo'] ?? 0;
-            if ($serie === $seriePadrao) {
-                $ultimo = max($ultimo, $ultimoLegado);
+            if ($serie === ($padrao[$modelo] ?? null)) {
+                $ultimo = max($ultimo, $ultimoLegado[$modelo]);
             }
             $linhas[$chave] = [
                 'modelo'   => (int) $modelo,
@@ -320,8 +326,8 @@ class ConfigController extends Controller
             ];
         };
 
-        $add('55', $seriePadrao, 'Empresa (série padrão)');
-        $add('65', $seriePadrao, 'Empresa (série padrão)');
+        $add('55', $padrao['55'], 'Empresa (série padrão)');
+        $add('65', $padrao['65'], 'Empresa (série padrão)');
 
         if (Schema::hasTable('nfe_locais_emissores')) {
             $locais = DB::table('nfe_locais_emissores as l')

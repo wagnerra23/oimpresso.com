@@ -457,7 +457,7 @@ it('UC-FLXT-18 · aba Processos mostra quanto o ERP executa de cada processo e d
     $prototipo = [
         'venda' => [0, 6, 0, 0], 'producao' => [1, 11, 0, 0], 'nfe' => [2, 7, 0, 0], 'nfse' => [1, 4, 2, 0],
         'cobranca' => [0, 5, 3, 0], 'pagar' => [0, 2, 2, 0], 'compra' => [0, 6, 1, 0], 'requisicao' => [0, 0, 3, 0],
-        'inventario' => [0, 1, 2, 0], 'entrega' => [0, 5, 1, 0], 'devolucao' => [1, 2, 6, 0], 'devolucao-compra' => [2, 0, 0, 1],
+        'inventario' => [0, 1, 2, 0], 'entrega' => [0, 6, 0, 0], 'devolucao' => [1, 2, 6, 0], 'devolucao-compra' => [2, 0, 0, 1],
         'os-reparo' => [21, 0, 2, 0], 'oficina-os' => [14, 0, 0, 0], 'os-cv' => [0, 32, 2, 0], 'atendimento' => [0, 2, 2, 0],
         'contrato' => [1, 3, 2, 0], 'ponto' => [2, 3, 0, 0],
     ];

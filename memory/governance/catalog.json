@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1472,
-    "edges": 2002,
+    "nodes": 1477,
+    "edges": 2007,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 905,
+      "component": 910,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 914,
+      "hasComponent": 919,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3482,6 +3482,13 @@
       "desc": ""
     },
     {
+      "id": "component:ComunicacaoVisual/Events/OsPronta",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Events/OsPronta",
+      "desc": "US-COMVIS-031 · UC-CVMUD-12)"
+    },
+    {
       "id": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3517,6 +3524,13 @@
       "desc": "/comunicacao-visual/api/instalacoes, US-COMVIS-007 · UC-FLX-21)"
     },
     {
+      "id": "component:ComunicacaoVisual/InstalacaoMudancaController + Services/MudancaDaInstalacao",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "InstalacaoMudancaController + Services/MudancaDaInstalacao",
+      "desc": "US-COMVIS-025 · UC-CVMUD-02..06)"
+    },
+    {
       "id": "component:ComunicacaoVisual/InstallController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3545,11 +3559,25 @@
       "desc": ""
     },
     {
+      "id": "component:ComunicacaoVisual/OrcamentoVersaoController + Services/VersoesDoOrcamento",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OrcamentoVersaoController + Services/VersoesDoOrcamento",
+      "desc": "US-COMVIS-030 · UC-CVVER-01..05, UC-CVACEP-09..11)"
+    },
+    {
       "id": "component:ComunicacaoVisual/OrdemController",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "OrdemController",
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha",
+      "desc": "US-COMVIS-026..029 · UC-CVMUD-07..15)"
     },
     {
       "id": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
@@ -3578,6 +3606,13 @@
       "module": "ComunicacaoVisual",
       "name": "Public/OrcamentoAceitePublicoController",
       "desc": "página pública SEM login onde o cliente aceita ou pede ajuste do orçamento (/orcamento-cv/{token}, token sha256 de uso único, throttle 30/1, US-COMVIS-023 · UC-CVACEP-01..04)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "RecursosController + Services/RecursosDaGrafica",
+      "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
     },
     {
       "id": "component:ComunicacaoVisual/RoteiroPadraoController",
@@ -14491,6 +14526,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Events/OsPronta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
       "type": "hasComponent",
       "source": "contains"
@@ -14521,6 +14562,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/InstalacaoMudancaController + Services/MudancaDaInstalacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -14545,7 +14592,19 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OrcamentoVersaoController + Services/VersoesDoOrcamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OrdemController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14570,6 +14629,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
       "type": "hasComponent",
       "source": "contains"
     },
