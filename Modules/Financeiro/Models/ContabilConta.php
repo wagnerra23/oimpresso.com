@@ -18,7 +18,7 @@ class ContabilConta extends Model
 {
     use BusinessScope;
 
-    public const ORIGENS = ['plano_conta', 'conta_bancaria', 'juros', 'desconto'];
+    public const ORIGENS = ['plano_conta', 'conta_bancaria', 'juros', 'desconto', 'retencao', 'sem_conta'];
 
     protected $table = 'fin_contabil_contas';
 

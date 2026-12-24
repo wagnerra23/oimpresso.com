@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,7 +30,12 @@ class ExportacaoContabilController extends Controller
     }
 
     /** Origens fixas do de-para: uma linha por empresa, origem_id = 0. */
-    private const ORIGENS_FIXAS = ['juros' => 'Juros e multa', 'desconto' => 'Descontos'];
+    private const ORIGENS_FIXAS = [
+        'juros' => ['Acréscimos', 'Juros e multa'],
+        'desconto' => ['Acréscimos', 'Descontos'],
+        'retencao' => ['Sem conta bancária', 'Imposto retido na fonte'],
+        'sem_conta' => ['Sem conta bancária', 'Recebido ou pago sem conta informada'],
+    ];
 
     public function index(Request $request): Response
     {
@@ -48,7 +54,7 @@ class ExportacaoContabilController extends Controller
         $businessId = (int) session('user.business_id');
         $dados = $request->validate([
             'itens' => ['required', 'array', 'max:2000'],
-            'itens.*.origem_tipo' => ['required', 'in:conta_bancaria,plano_conta,juros,desconto'],
+            'itens.*.origem_tipo' => ['required', Rule::in(['conta_bancaria', 'plano_conta', ...array_keys(self::ORIGENS_FIXAS)])],
             'itens.*.origem_id' => ['required', 'integer', 'min:0'],
             'itens.*.codigo' => ['nullable', 'string', 'max:30', 'regex:/^[0-9A-Za-z.\-]+$/'],
         ]);
@@ -57,9 +63,7 @@ class ExportacaoContabilController extends Controller
         $permitidos = [
             'conta_bancaria' => DB::table('fin_contas_bancarias')->where('business_id', $businessId)->pluck('id')->map(fn ($i) => (int) $i)->all(),
             'plano_conta' => DB::table('fin_planos_conta')->where('business_id', $businessId)->whereNull('deleted_at')->pluck('id')->map(fn ($i) => (int) $i)->all(),
-            'juros' => [0],
-            'desconto' => [0],
-        ];
+        ] + array_fill_keys(array_keys(self::ORIGENS_FIXAS), [0]);
         foreach ($dados['itens'] as $i => $item) {
             if (! in_array((int) $item['origem_id'], $permitidos[$item['origem_tipo']], true)) {
                 throw ValidationException::withMessages(["itens.$i.origem_id" => 'Origem não encontrada nesta empresa.']);
@@ -107,7 +111,7 @@ class ExportacaoContabilController extends Controller
             ->get(['id', 'codigo', 'nome'])
             ->map(fn ($r) => $linha('plano_conta', (int) $r->id, 'Plano de contas', $r->codigo.' '.$r->nome));
 
-        $fixas = collect(self::ORIGENS_FIXAS)->map(fn ($nome, $tipo) => $linha($tipo, 0, 'Acréscimos', $nome))->values();
+        $fixas = collect(self::ORIGENS_FIXAS)->map(fn (array $o, string $tipo) => $linha($tipo, 0, $o[0], $o[1]))->values();
 
         return $bancos->concat($planos)->concat($fixas)->values()->all();
     }

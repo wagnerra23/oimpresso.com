@@ -2,6 +2,7 @@
 
 namespace Modules\Financeiro\Services;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -69,7 +70,7 @@ PROMPT;
         if ($cached && is_array($cached->metadata) && isset($cached->metadata['extracted'])) {
             return [
                 'success' => true,
-                'data' => $cached->metadata['extracted'],
+                'data' => self::conferirComALinha($cached->metadata['extracted'], CarbonImmutable::today()),
                 'cost_usd' => (float) $cached->cost_usd,
                 'from_cache' => true,
             ];
@@ -184,6 +185,7 @@ PROMPT;
             }
 
             $extracted['linha_digitavel'] = $linha;
+            $extracted = self::conferirComALinha($extracted, CarbonImmutable::today());
 
             // Grava sucesso.
             AiUsageLog::create([
@@ -218,6 +220,63 @@ PROMPT;
 
             return ['success' => false, 'status' => 'timeout', 'error' => 'OCR demorou demais. Tente novamente.'];
         }
+    }
+
+    /**
+     * Valor e vencimento saem da linha digitável, que passou no dígito verificador; o que a IA leu no
+     * papel só vale quando a linha não traz (boleto de valor aberto, sem vencimento). O que divergia fica
+     * em `avisos`. Vale também para a leitura guardada antes desta regra.
+     *
+     * Certeza baixa da IA não recusa a leitura: ela fala do que a IA leu solto (beneficiário), e a tela já
+     * mostra essa porcentagem para a pessoa conferir. Os números não dependem mais dela.
+     *
+     * @param  array<string, mixed>  $extraido
+     * @return array<string, mixed>
+     */
+    public static function conferirComALinha(array $extraido, CarbonImmutable $hoje): array
+    {
+        $barras = LinhaDigitavelValidator::toCodigoBarras((string) ($extraido['linha_digitavel'] ?? ''));
+        if ($barras === null) {
+            return $extraido;
+        }
+        $avisos = [];
+
+        $centavos = (int) substr($barras, 9, 10);
+        if ($centavos > 0) {
+            $lido = $extraido['valor'] ?? null;
+            if ($lido !== null && (int) round((float) $lido * 100) !== $centavos) {
+                $avisos[] = 'O valor lido na foto era diferente do valor da linha digitável. Vale o da linha digitável.';
+            }
+            $extraido['valor'] = (float) ($centavos / 100);
+        }
+
+        $vencimento = self::vencimentoDoFator((int) substr($barras, 5, 4), $hoje);
+        if ($vencimento !== null) {
+            $lido = $extraido['vencimento'] ?? null;
+            if ($lido !== null && $lido !== $vencimento) {
+                $avisos[] = 'O vencimento lido na foto era diferente do vencimento da linha digitável. Vale o da linha digitável.';
+            }
+            $extraido['vencimento'] = $vencimento;
+        }
+        $extraido['avisos'] = $avisos;
+
+        return $extraido;
+    }
+
+    /**
+     * Fator de vencimento (FEBRABAN): dias desde 07/10/1997 até o 9999 (21/02/2025); em 22/02/2025 voltou a
+     * 1000 e conta de novo. O mesmo número serve a duas datas, 9.000 dias uma da outra: vale a mais perto de
+     * hoje. Fator abaixo de 1000 é boleto sem vencimento.
+     */
+    private static function vencimentoDoFator(int $fator, CarbonImmutable $hoje): ?string
+    {
+        if ($fator < 1000) {
+            return null;
+        }
+        $antiga = CarbonImmutable::parse('1997-10-07')->addDays($fator);
+        $nova = CarbonImmutable::parse('2025-02-22')->addDays($fator - 1000);
+
+        return (abs($hoje->diffInDays($nova)) <= abs($hoje->diffInDays($antiga)) ? $nova : $antiga)->toDateString();
     }
 
     private function callTextract(UploadedFile $file, int $businessId, ?int $userId, string $hash): array

@@ -94,7 +94,7 @@ it('UC-FCC-09 · match() escreve entrada de auditoria via FinanceiroAuditLogger'
     $tituloId = (int) DB::table('fin_titulos')->insertGetId([
         'business_id'     => $businessId,
         'numero'          => 'AUDIT-'.uniqid(),
-        'tipo'            => 'receber',
+        'tipo'            => 'pagar', // a linha é saída (-123,45): só casa com conta a pagar (US-FIN-098)
         'status'          => 'aberto',
         'valor_total'     => 100.00,
         'valor_aberto'    => 100.00,
