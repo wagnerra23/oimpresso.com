@@ -28,7 +28,7 @@ lente: [construir]
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-03 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-03 |
-| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-23 |
+| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-24 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |
@@ -55,7 +55,7 @@ lente: [construir]
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-08 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
-| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-23 |
+| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-24 |
 | PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-23 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
@@ -150,7 +150,7 @@ lente: [construir]
 - Contratos de tela (fidelidade + intenção)
 - Governance Gate (índice + memory-health + meta-teste)
 
-### Censo — 182 workflows por classe
+### Censo — 183 workflows por classe
 
 > Lista completa + propósito de cada um: [`gates-registry.json`](../../scripts/governance/gates-registry.json) (o dono). Aqui: contagem + exemplos.
 
@@ -158,7 +158,7 @@ lente: [construir]
 |---|---|---|
 | gate (bloqueia/valida PR) | 125 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
 | meta (testa os gates) | 7 | block-brl-values-selftest, devcontainer-firewall, gate-selftest, guards-meta-gate, … |
-| automacao (cron/dispatch) | 46 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
+| automacao (cron/dispatch) | 47 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
 | deploy (entrega) | 2 | deploy, quick-sync |
 | governanca | 1 | required-always-run |
 | qualidade | 1 | brl-scan |
