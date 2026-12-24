@@ -13,6 +13,7 @@ use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 
 /**
  * Link para o cliente pagar um título a receber (US-FIN-081).
@@ -166,6 +167,14 @@ final class LinkDePagamentoDoTitulo
         try {
             $gw = $this->gateway->for($account);
             $res = $metodo === 'pix' ? $gw->emitirPix($input, 'cobv') : $gw->emitirBoleto($input);
+        } catch (DividaJaCobradaException $e) {
+            // A venda ou a mensalidade já gerou a cobrança desta dívida: o cliente paga por ela, se for do mesmo valor.
+            $viva = $e->cobranca;
+            if ((int) $viva->valor_centavos !== $valorCentavos || ($viva->linha_digitavel ?? $viva->pix_emv ?? $viva->boleto_pdf_url) === null) {
+                throw new \DomainException('Já existe uma cobrança em aberto para este título. Fale com a empresa.');
+            }
+
+            return ['linha_digitavel' => $viva->linha_digitavel, 'pix_copia_cola' => $viva->pix_emv, 'boleto_url' => $viva->boleto_pdf_url];
         } catch (\Throwable $e) { // credencial, pagador inválido ou banco fora: o cliente vê só a mensagem
             report($e);
             throw new \DomainException('Não deu para gerar a cobrança agora. Tente de novo em alguns minutos.');
