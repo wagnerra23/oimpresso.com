@@ -9,7 +9,7 @@
 // as aulas só em número de inscritos, nunca quem se inscreveu. Parceiro que exige aprovação (gratuidade com
 // vagas) manda os pedidos de voucher para cá: a associação aprova ou recusa com o motivo.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -21,6 +21,7 @@ import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro } from './_components/ConfirmarAcao';
@@ -277,7 +278,7 @@ function Aulas({ props }: { props: Props }) {
             <Button type="submit" className="mt-3" disabled={form.processing}>Marcar aula</Button>
           </form>
         )}
-        <Deferred data="aulas" fallback={<Skeleton className="h-16 w-full" />}>
+        <DeferredComErro data="aulas" titulo="Não foi possível carregar as aulas." fallback={<Skeleton className="h-16 w-full" />}>
           {(props.aulas ?? []).length === 0 ? <Text size="sm" tone="muted">Nenhuma aula marcada.</Text> : (
             <ul>
               {(props.aulas ?? []).map((a) => (
@@ -290,9 +291,9 @@ function Aulas({ props }: { props: Props }) {
               ))}
             </ul>
           )}
-        </Deferred>
+        </DeferredComErro>
         {props.pode_editar && (
-          <Deferred data="para_avaliar" fallback={<Skeleton className="h-10 w-full" />}>
+          <DeferredComErro data="para_avaliar" titulo="Não foi possível carregar a lista de associados." fallback={<Skeleton className="h-10 w-full" />}>
             <form onSubmit={avaliar} data-contract="avaliacao">
               <Stack gap={2}>
                 <Text size="sm" weight="medium">Avaliação feita (libera a primeira aula)</Text>
@@ -309,7 +310,7 @@ function Aulas({ props }: { props: Props }) {
                 <ErroDaAcao mensagem={erroAval} onFechar={() => setErroAval(null)} />
               </Stack>
             </form>
-          </Deferred>
+          </DeferredComErro>
         )}
       </Stack>
     </Card>
@@ -323,12 +324,12 @@ export default function ParaOAssociado(props: Props) {
         <AssociacaoHeader active="para-o-associado" title="Para o associado" subtitle="Descontos com parceiros, vouchers e aulas em grupo que aparecem no app" />
       </div>
       <Stack gap={4} className="p-4">
-        <Deferred data="vouchers_pendentes" fallback={<Skeleton className="h-16 w-full" />}>
+        <DeferredComErro data="vouchers_pendentes" titulo="Não foi possível carregar os pedidos de voucher." fallback={<Skeleton className="h-16 w-full" />}>
           <PedidosDeVoucher props={props} />
-        </Deferred>
-        <Deferred data="parceiros" fallback={<Skeleton className="h-32 w-full" />}>
+        </DeferredComErro>
+        <DeferredComErro data="parceiros" titulo="Não foi possível carregar os parceiros." fallback={<Skeleton className="h-32 w-full" />}>
           <Parceiros props={props} />
-        </Deferred>
+        </DeferredComErro>
         {props.premium && <Aulas props={props} />}
       </Stack>
     </div>

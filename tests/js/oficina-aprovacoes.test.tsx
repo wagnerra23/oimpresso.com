@@ -47,6 +47,12 @@ describe('Aprovações', () => {
     textos.forEach((t, i) => expect(linha(i + 1).getByText(t)).toBeTruthy());
   });
 
+  it('UC-OAS-01 · carro com placa e sem modelo não aparece como "Sem veículo"', () => {
+    tela({ esperando: [os({ veiculo: null }), os({ id: 202, veiculo: null, placa: null })] });
+    expect(linha(201).getByText('Veículo')).toBeTruthy();
+    expect(linha(202).getByText('Sem veículo')).toBeTruthy();
+  });
+
   it('UC-OAS-02 · mostra a soma que veio do servidor; sem ninguém esperando, diz isso', () => {
     tela({ esperando: [os()], parado: 1234.5 });
     expect(screen.getByTestId('aprovacoes-parado').textContent).toMatch(/1\.234,50/);

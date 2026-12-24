@@ -130,8 +130,9 @@ class DataController extends Controller
 
         $segmento_ativo = request()->segment(1) === 'oficina-auto';
         // A aba Gestão só existe na empresa que ligou alguma função (RecursosDaOficina).
-        $gestao = app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) session('user.business_id')) !== []
-            && (auth()->user()->can('superadmin') || auth()->user()->can('oficinaauto.service_order.view'));
+        // A permissão vem antes: quem não vê a aba não gasta a consulta ao banco.
+        $gestao = (auth()->user()->can('superadmin') || auth()->user()->can('oficinaauto.service_order.view'))
+            && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) session('user.business_id')) !== [];
 
         Menu::modify(
             'admin-sidebar-menu',
@@ -162,6 +163,8 @@ class DataController extends Controller
                         'icon'     => 'fa fas fa-wrench',
                         'active'   => $segmento_ativo,
                         'shortcut' => 'G Y',
+                        // O item aponta para o Pátio; sem isto ele se apagava nas outras abas.
+                        'rotas'    => ['/oficina-auto'],
                         'primary'  => [
                             'label'    => 'Nova OS',
                             'href'     => '/oficina-auto/ordens-servico/create',

@@ -1,0 +1,1 @@
+{"_medido_em": "2026-12-22", "_por_que": "cliente-form.jsx serve Create e Edit pelo mesmo window.ClienteFormPage; sem token explicito o lote recusa (design.json sairia igual). Token de app.jsx:901 (ClienteFormPage modo=novo).", "token": "cli-novo"}

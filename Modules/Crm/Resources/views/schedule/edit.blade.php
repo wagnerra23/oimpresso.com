@@ -95,12 +95,7 @@
                     <div class="allow_notification_elements">
                         <div class="col-md-6">
                             {!! Form::label('notify_via', __('crm::lang.notify_via') .':*') !!} 
-                            <div class="form-group checkbox-inline">
-                                <label>
-                                    {!! Form::checkbox('notify_via[sms]', 1, $schedule->notify_via['sms'], ['class' => 'input-icheck']); !!}
-                                    @lang('crm::lang.sms')
-                                </label>
-                            </div>
+{{-- SMS não é canal do lembrete (auditoria Crm 2026-12-22, I-12): o envio nunca foi escrito. --}}
                             <div class="form-group checkbox-inline">
                                 <label>
                                     {!! Form::checkbox('notify_via[mail]', 1, $schedule->notify_via['mail'], ['class' => 'input-icheck']); !!}

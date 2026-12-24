@@ -2,7 +2,7 @@
 id: requisitos-sells-briefing
 module: Sells
 status: producao
-updated_at: "2026-12-15"
+updated_at: "2026-12-23"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -18,6 +18,7 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - Drawer `SaleSheet` no desenho do protótipo (2026-12-15, UC-SIDX-16/17): cabeçalho com nº, cliente e total; painel Etapa com processo, trilha e ações executáveis por estágio com RBAC (ADR 0143); abas Itens (cartões, lápis que abre o Editar, comentário por item), Fiscal, Pagamento, Timeline (linha do tempo do protótipo) e ✦ IA.
 - Integração veículo/Oficina, ligada só quando `OficinaAuto` está instalado.
 - Emissão fiscal NFe/NFS-e individual e em lote a partir da lista de vendas.
+- Devolução de venda (`/vendas/devolucoes`, telas em `resources/js/Pages/SellReturn/Ocorrencias/`; [RUNBOOK](RUNBOOK-devolucoes-ocorrencias.md) · [casos de uso](CASOS-USO-DEVOLUCAO.md)): com a venda escolhida, **devolve o valor pago**, já com o desconto da venda. A tela avisa que houve desconto e mostra os dois valores (pago e preço das peças). Devolver mais que o valor pago exige um motivo, que fica gravado e aparece na gaveta com quem registrou (UC-DVREG-29, UC-DVOC-40).
 - Cobrança e pagamento: chip/drawer de cobrança, linha de pagamento e diálogo rápido.
 - Caixa do dia por origem (`Caixa/Index`), painel de IA da venda (`SaleAiPanel`) e impressão (orçamento A4, recibo 80mm, PDF, modo apresentação).
 - Guards Tier 0 de valor após o incidente `num_uf` (2026-06-05, `final_total` inflado em biz=4; fix #2279): `IncidentValorInfladoNumUfTest`, `NumUfHeuristicPtBRTest`, `NumericInputPtBR`, `SellsFinalTotalAuditCommand` e a rule `calculo-valor-estoque`.
@@ -27,9 +28,11 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - US-SELL-009: remover a Blade legacy da venda — só após cutover na ROTA LIVRE + 30 dias de monitor (relógio humano).
 - Reverter/estornar um cancelamento: plausível, sem rota nem US achadas — não medido.
 - Erratas que não voltam como gap: o dashboard `/relatorios/vendas-origem` é fantasma; ADR 0192 não é gap.
+- Devolução, em aberto (decisão [W] pendente): troca sem achar a venda não tem fluxo próprio; a API do Connector, a tela antiga de devolução e a troca pela Venda V3 ainda não pedem o motivo de devolver mais que o valor pago.
 - US-SELL-075 (maquininha/TEF): a camada independente da adquirente existe (`Modules/PaymentGateway/Services/Tef/`, driver `simulador`, flag `SELLS_TEF_ENABLED` desligada). **Decisão [W] pendente: qual integrador.** Pesquisa de 2026-10-27: o caixa é web, então TEF clássico (SiTef, PayGo) exige um agente instalado no PC da loja; terminal em nuvem (Mercado Pago Point pela API Orders, Stone Connect) funciona direto do navegador e tem sandbox. Recomendação técnica: terminal em nuvem, começando pela adquirente que a loja já usa. Envolve contrato e credencial da empresa, por isso é do [W].
 
 ## Última mudança
+2026-12-23: devolução com desconto na venda devolve o valor pago e pede motivo para devolver mais (#13327). Antes:
 2026-12-15: gaveta da venda refeita no desenho do protótipo (cabeçalho, painel Etapa, abas, linha do tempo), sem mudar valores nem ações. Antes:
 2026-11-10: excluir rascunho pela lista + coluna Valor (P-076, aprovado por [M]). Antes:
 Contrato de comportamento do editor (#6455, 2026-08-31) e as abas do drawer de item (#6360, 2026-08-27); depois, a Fronteira da preview (#6484, 2026-09-03) e o design-sync (#6892, 2026-09-06).

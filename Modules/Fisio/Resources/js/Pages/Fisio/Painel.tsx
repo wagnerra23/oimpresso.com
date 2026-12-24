@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FisioAreaHeader from './_components/FisioAreaHeader';
 import { ROTULO_STATUS, type Atendimento } from './Agenda/_components/semana';
 import KpiCard from '@/Components/shared/KpiCard';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Icon } from '@/Components/Icon';
 import { Badge } from '@/Components/ui/badge';
@@ -182,6 +183,7 @@ function FilaItem({ item, regras, eixo, ativo, onFoco }: {
       data-fila-item={item.patient_id}
       aria-current={ativo ? 'true' : undefined}
       onMouseEnter={onFoco}
+      onFocus={onFoco}
       className={`relative grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0 ${ativo ? 'bg-primary/10' : tom.fundo}`}
     >
       <span aria-hidden="true" className={`absolute bottom-0 left-0 top-0 w-0.5 ${ativo ? 'bg-primary' : tom.barra}`} />
@@ -190,7 +192,7 @@ function FilaItem({ item, regras, eixo, ativo, onFoco }: {
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-2">
-          <Link href={`/fisio/pacientes/${item.patient_id}`} className="truncate font-semibold hover:underline">
+          <Link href={`/fisio/pacientes/${item.patient_id}`} data-fila-nome className="truncate rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
             {item.nome ?? 'Contato sem nome'}
           </Link>
           <Badge variant={tom.badge}>{tom.rotulo}</Badge>
@@ -237,11 +239,12 @@ function FilaDeAtencao({ itens, regras }: { itens: ItemAtencao[]; regras: Regras
       const k = e.key.toLowerCase();
       if (k === 'j' || k === 'k') {
         e.preventDefault();
-        setAtivo((i) => {
-          const prox = Math.min(total - 1, Math.max(0, i + (k === 'j' ? 1 : -1)));
-          lista.current?.querySelector(`[data-fila-item="${ordem[prox]!.patient_id}"]`)?.scrollIntoView({ block: 'nearest' });
-          return prox;
-        });
+        const prox = Math.min(total - 1, Math.max(0, ativo + (k === 'j' ? 1 : -1)));
+        const alvo = lista.current?.querySelector<HTMLElement>(`[data-fila-item="${ordem[prox]!.patient_id}"]`);
+        alvo?.scrollIntoView({ block: 'nearest' });
+        // Foco de verdade no nome: o leitor de tela anuncia o paciente e Enter também abre.
+        alvo?.querySelector<HTMLElement>('[data-fila-nome]')?.focus({ preventScroll: true });
+        setAtivo(prox);
       } else if (k === 'e') {
         e.preventDefault();
         const item = ordem[Math.min(ativo, total - 1)];
@@ -443,6 +446,32 @@ function FiltrosTabela({ pacientes, filtro, onFiltro }: { pacientes: LinhaPacien
   );
 }
 
+function Constancia({ p }: { p: LinhaPaciente }) {
+  return (
+    <span className="block text-xs tabular-nums text-muted-foreground">
+      {p.programa_ativo ? `meta ${p.sessions_per_week}×/sem` : 'sem programa ativo'}
+      {' · '}nível {p.nivel} · sequência {p.sequencia} {p.sequencia === 1 ? 'dia' : 'dias'}
+      {p.em_pausa && ' (em pausa)'}
+    </span>
+  );
+}
+
+function Questionario({ q }: { q: LinhaPaciente['questionario'] }) {
+  if (!q) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span title={`Respondido em ${dataCurta(q.respondido_em)}`}>
+      {q.instrumento} {q.escore}
+      {q.variacao !== null && q.variacao !== 0 && (
+        <span className="ml-1 text-muted-foreground">{sinal(q.variacao, Number.isInteger(q.variacao) ? 0 : 1)}</span>
+      )}
+    </span>
+  );
+}
+
+function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{rotulo}</dt><dd className="font-mono tabular-nums">{children}</dd></div>;
+}
+
 function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; filtro: Filtro; regras: Regras }) {
   if (pacientes.length === 0) {
     return (
@@ -464,7 +493,26 @@ function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; fil
     );
   }
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Abaixo de md a tabela de 860px vira um cartão por paciente, com os mesmos dados. */}
+    <ul className="m-0 list-none p-0 md:hidden" data-contract="fisio-painel-cartoes">
+      {visiveis.map((p) => (
+        <li key={p.id} className="flex flex-col gap-2 border-b border-border/60 px-4 py-3 text-sm last:border-b-0">
+          <div>
+            <Link href={`/fisio/pacientes/${p.id}`} className="font-medium hover:underline">{p.nome ?? 'Contato sem nome'}</Link>
+            <Constancia p={p} />
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <Dado rotulo="Adesão 7d">{p.adesao_7d === null ? '—' : `${p.adesao_7d}%`}</Dado>
+            <Dado rotulo="Última dor">{p.ultima_dor ?? '—'}</Dado>
+            <Dado rotulo="Questionário"><Questionario q={p.questionario} /></Dado>
+            <Dado rotulo="Próxima">{p.proxima ? proximaCurta(p.proxima) : '—'}</Dado>
+            <Dado rotulo="Financeiro"><Financeiro pacote={p.pacote} /></Dado>
+          </dl>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[860px] border-collapse text-sm" data-contract="fisio-painel-tabela">
         <thead>
           <tr className="bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -481,11 +529,7 @@ function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; fil
             <tr key={p.id} className="h-12 border-t border-border/60 hover:bg-muted/30">
               <td className="px-4 py-1.5">
                 <Link href={`/fisio/pacientes/${p.id}`} className="font-medium hover:underline">{p.nome ?? 'Contato sem nome'}</Link>
-                <span className="block text-xs tabular-nums text-muted-foreground">
-                  {p.programa_ativo ? `meta ${p.sessions_per_week}×/sem` : 'sem programa ativo'}
-                  {' · '}nível {p.nivel} · sequência {p.sequencia} {p.sequencia === 1 ? 'dia' : 'dias'}
-                  {p.em_pausa && ' (em pausa)'}
-                </span>
+                <Constancia p={p} />
               </td>
               <td className="px-3">
                 {p.adesao_7d === null ? (
@@ -506,14 +550,7 @@ function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; fil
                 </span>
               </td>
               <td className="px-3 font-mono tabular-nums">
-                {p.questionario ? (
-                  <span title={`Respondido em ${dataCurta(p.questionario.respondido_em)}`}>
-                    {p.questionario.instrumento} {p.questionario.escore}
-                    {p.questionario.variacao !== null && p.questionario.variacao !== 0 && (
-                      <span className="ml-1 text-muted-foreground">{sinal(p.questionario.variacao, Number.isInteger(p.questionario.variacao) ? 0 : 1)}</span>
-                    )}
-                  </span>
-                ) : <span className="text-muted-foreground">—</span>}
+                <Questionario q={p.questionario} />
               </td>
               <td className="px-3"><Financeiro pacote={p.pacote} /></td>
               <td className="px-4 font-mono tabular-nums">
@@ -524,6 +561,7 @@ function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; fil
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -601,9 +639,9 @@ export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_f
       <SeletorPrescrever aberto={prescrevendo} onAberto={setPrescrevendo} pacientes={pacientes} />
 
       <div data-screen-label="Fisio · Painel" className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-6">
-        <Deferred data="kpis" fallback={<Skeleton className="h-[116px] w-full rounded-lg" />}>
+        <DeferredComErro data="kpis" titulo="Não foi possível carregar os indicadores." fallback={<Skeleton className="h-[116px] w-full rounded-lg" />}>
           {kpis ? <PainelKpis kpis={kpis} /> : <span />}
-        </Deferred>
+        </DeferredComErro>
 
         {semRegistro && (
           <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground" data-contract="fisio-painel-sem-registro">
@@ -616,12 +654,12 @@ export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_f
         </Deferred>
 
         <div className="flex flex-wrap items-start gap-6">
-          <Deferred data="atencao" fallback={<Skeleton className="h-56 min-w-0 flex-[1.5_1_440px] rounded-lg" />}>
+          <DeferredComErro data="atencao" titulo="Não foi possível carregar a fila de atenção." className="w-auto flex-[1.5_1_440px]" fallback={<Skeleton className="h-56 min-w-0 flex-[1.5_1_440px] rounded-lg" />}>
             <FilaDeAtencao itens={atencao ?? []} regras={regras} />
-          </Deferred>
-          <Deferred data="agenda_hoje" fallback={<Skeleton className="h-56 min-w-0 flex-[1_1_300px] rounded-lg" />}>
+          </DeferredComErro>
+          <DeferredComErro data="agenda_hoje" titulo="Não foi possível carregar a agenda de hoje." className="w-auto flex-[1_1_300px]" fallback={<Skeleton className="h-56 min-w-0 flex-[1_1_300px] rounded-lg" />}>
             <AgendaDeHoje itens={agenda_hoje ?? []} />
-          </Deferred>
+          </DeferredComErro>
         </div>
 
         <Secao
@@ -631,9 +669,9 @@ export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_f
             ? <FiltrosTabela pacientes={pacientes} filtro={filtro} onFiltro={setFiltro} />
             : <Link href="/fisio/pacientes" className="text-xs font-medium text-primary hover:underline">Ver todos</Link>}
         >
-          <Deferred data="pacientes" fallback={<Skeleton className="m-4 h-40" />}>
+          <DeferredComErro data="pacientes" titulo="Não foi possível carregar os pacientes." fallback={<Skeleton className="m-4 h-40" />}>
             <Tabela pacientes={pacientes ?? []} filtro={filtro} regras={regras} />
-          </Deferred>
+          </DeferredComErro>
         </Secao>
       </div>
     </>

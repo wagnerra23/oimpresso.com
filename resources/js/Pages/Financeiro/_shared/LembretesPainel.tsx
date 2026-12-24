@@ -32,6 +32,8 @@ const MOTIVOS: Record<string, string> = {
   sem_contato: 'Título sem cliente',
   falha_envio: 'Falha no envio',
   pendente: 'Em processamento',
+  sem_linha_digitavel: 'Boleto ainda sem linha digitável',
+  retorno_nao_lido: 'Esperando o retorno do banco de hoje',
   // WhatsApp (US-FIN-033 · US-RB-059/061): motivos do contrato AvisaClienteCobrancaWhatsapp.
   sem_canal: 'Nenhum WhatsApp conectado',
   sem_consentimento: 'Cliente recusou WhatsApp',
