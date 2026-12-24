@@ -1,0 +1,277 @@
+# Testes de tela (vitest) que rodam em todo PR, no job "Frontend / Vite build" do
+# .github/workflows/ci.yml. 1 path por linha, ou um padrão de shell (devolucao-*.test.tsx).
+# merge=union em .gitattributes: dois PRs que ADICIONAM linhas não conflitam. O union desfaz em
+# silêncio REMOÇÃO de linhas vizinhas: ao tirar um alvo, confira o arquivo depois do merge.
+# Path que não existe reprova o job.
+
+# Comportamento React — Devoluções, crédito do RMA digitado com ponto ou vírgula (UC-RMA-04)
+tests/js/devolucao-onda5-rma.test.tsx
+# Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
+tests/js/dfib-conta-inteira.spec.tsx
+# Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
+tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
+tests/js/captacao-etapa-responsavel.test.tsx
+# Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
+tests/js/atendimento-macros-confirmar-e-busca.test.tsx
+# Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
+tests/js/caixa-unificada-troca-conversa.test.ts
+# Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
+tests/js/superadmin-pacotes-lista.test.tsx
+# Comportamento React — Superadmin, Visão geral com tendência em português e cor só no alerta (UC-SADASH-09/10)
+tests/js/superadmin-visao-geral.test.tsx
+# Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)
+tests/js/kb-index-v2-honestidade.test.tsx
+# Comportamento React — Nova compra, Sugerir pela curva
+tests/js/purchase-sugerir-curva.test.tsx
+# Comportamento React — Planilhas, Luckysheet com versão exata e SRI (auditoria Spreadsheet lote 4)
+tests/js/spreadsheet-luckysheet-sri.test.ts
+# Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
+tests/js/spreadsheet-index-estados.test.tsx
+# Comportamento React — Vestuário, valor digitado na remarcação
+tests/js/vestuario-remarcacao-valor.test.tsx
+# Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
+tests/js/restaurante-modificador-preco.test.ts
+# Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
+tests/js/sells-adiantamento-sugerido.test.ts
+# Comportamento React — Vendas, prazo de recebimento por extenso na lista
+tests/js/sells-index-prazo-pagamento.test.ts
+# Comportamento React — Vendas, "hoje" é o dia de Brasília também depois das 21h (UC-SIDX-18)
+tests/js/sells-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Catálogo QR, copiar link
+tests/js/catalogue-qr-copiar.test.tsx
+# Comportamento React — Catálogo QR, anúncio e nomes
+tests/js/catalogue-qr-anuncio.test.tsx
+# Comportamento React — Vendas, gaveta da venda no desenho do protótipo e checklist da nota na aba Fiscal
+tests/js/sells-sale-sheet-abas.test.tsx
+# Comportamento React — Remessas, filtro Cliente busca no servidor sem travar a tela (UC-REM-08)
+tests/js/sells-remessas-filtro-cliente.test.tsx
+# Comportamento React — Oficina, aviso da aprovação pública
+tests/js/oficina-aprovacao-publica-aviso.test.tsx
+# Lotes — filtrados por produto, vindo da consulta de produto (UC-RLT-07)
+tests/js/lotes-filtro-produto.test.tsx
+# Relatórios — paginação no desenho do Pagination do DS
+tests/js/relatorios-paginacao-ds.test.tsx
+# Relatórios — filtros e período no desenho do DS
+tests/js/relatorios-filtros-ds.test.tsx
+# Relatórios — usabilidade da onda F (consulta, vazio, abas, período)
+tests/js/relatorios-usabilidade-onda-f.test.tsx
+# Relatórios — itens de servidor da onda F (total do período, links, ordem, CSV, validade)
+tests/js/relatorios-onda-f-backend.test.tsx
+# Produto — "O que é" no painel e a coluna Tipo fora do padrão (UC-PIDX-46)
+tests/js/produto-o-que-e.test.tsx
+# Produto — receita da Fabricação no painel (UC-PIDX-48)
+tests/js/produto-receita-no-painel.test.tsx
+# Produto — lotes com saldo no painel (UC-PIDX-49)
+tests/js/produto-lotes-no-painel.test.tsx
+# Produto — tipo do item e origem do Delphi no painel e no Editar (UC-PIDX-56, UC-PEDIT-37)
+tests/js/produto-painel-tipo-do-item.test.tsx
+tests/js/produto-editar-tipo-do-item.test.tsx
+# Produto — recusa do servidor visível no formulário (UC-PCAD-35, UC-PEDIT-38)
+tests/js/produto-erros-do-servidor.test.tsx
+# Produto — preço na edição em massa (UC-PBULK-09)
+tests/js/produto-edicao-em-massa-preco.test.tsx
+# Produto — avisos a conferir da migração (UC-PIDX-58)
+tests/js/produto-a-conferir.test.tsx
+# Caixinha (Checkbox) igual à do DS
+tests/js/checkbox-igual-ds.test.tsx
+# Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
+tests/js/cliente-novo-ultimo-tipo.test.tsx
+# Cliente — "Novo fornecedor" cria o rascunho como fornecedor (UC-CIDX-42)
+tests/js/cliente-novo-fornecedor.test.ts
+# Conta de cobrança — cadastro dos bancos, prévia do retorno e arquivo de envio do Inter (vitest, UC-PGSET-17, UC-PGCNAB-12/21)
+tests/js/paymentgateway-inter-por-arquivo.test.tsx
+tests/js/paymentgateway-cnab-previa.test.tsx
+tests/js/paymentgateway-sicredi-credencial.test.tsx
+tests/js/paymentgateway-wizard-usabilidade.test.tsx
+# Status fiscal da venda (vitest, UC-NFST-06/07)
+tests/js/nfe-status-tela.test.tsx
+# Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
+tests/js/nfe-import-csv-confirmacao.test.tsx
+# Manifestação — justificativa no diálogo (vitest, UC-NFMA-07)
+tests/js/nfe-manifestacao-justificativa.test.tsx
+# Natureza da operação ao emitir a NF-e (vitest, UC-NFTR-63/64)
+tests/js/nfe-natureza-lancamento.test.tsx
+# Importar nota de referência na natureza nova (vitest, UC-NFTR-73..77)
+tests/js/nfe-naturezas-importar-xml.test.tsx
+# Naturezas — editor e prévia do lançamento (vitest, UC-NFTR-70..72, 79..82)
+tests/js/nfe-naturezas-editor.test.tsx
+tests/js/nfe-naturezas-lancamento.test.tsx
+# Tributação — aplicar modelo pede confirmação (vitest, UC-NFTR-78)
+tests/js/nfe-tributacao-template-confirmacao.test.tsx
+# Regra tributária — trocar o regime e o código do outro regime no envio (vitest, UC-NFRF-12)
+tests/js/nfe-tributacao-regra-regime.test.tsx
+# Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
+tests/js/usabilidade-coletor.test.ts
+# Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
+tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
+tests/js/sells-index-excluir-recusa.test.tsx
+# Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
+tests/js/sells-index-imprimir-recibo-linha.test.tsx
+# Comportamento React — lista de vendas, busca acha a venda escondida pela visão (UC-SIDX-10)
+tests/js/sells-index-busca-fora-da-visao.test.tsx
+# Comportamento React — venda, busca do 2º item reabre a lista (UC-S08)
+tests/js/sells-busca-produto-segundo-item.test.tsx
+# Comportamento React — gaveta da venda tem título enquanto carrega (UC-SIDX-11)
+tests/js/sells-sale-sheet-titulo-carregando.test.tsx
+# Comportamento React — tabela de vendas acessível (UC-SIDX-12)
+tests/js/sells-index-tabela-acessivel.test.tsx
+# Comportamento React — lista de vendas, filtro que terminou ontem não é antigo (UC-SIDX-19)
+tests/js/sells-filtro-de-data-antigo.test.tsx
+# Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
+tests/js/sells-create-pagar-restante.test.tsx
+# Comportamento React — Assinaturas, "hoje" é o dia de Brasília também depois das 21h (UC-RBSUB-20)
+tests/js/assinaturas-hoje-no-fuso-do-brasil.test.tsx
+# Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
+tests/js/sell-return-fila.test.ts
+# Comportamento React — Devoluções, "hoje" é o dia de Brasília também depois das 21h
+tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Devolução de venda, registro, gaveta e por causa (UC-DVREG-29, UC-DVOC-40 e outros)
+tests/js/devolucao-*.test.tsx
+# Agenda da clínica — hora sugerida ao marcar, depois das 23:30 vai para o dia seguinte (vitest, U2-04 · UC-CLICON-05)
+tests/js/clinica-proximo-horario.test.ts
+# Comportamento React — Fisio, "hoje" é o dia de Brasília também depois das 21h (UC-FSO-06)
+tests/js/fisio-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Fisio, busca de paciente, confirmação e recuperação
+tests/js/fisio-usabilidade-onda3.test.tsx
+# Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
+tests/js/cliente-extrato-email.test.tsx
+tests/js/cliente-ficha-recusa-servidor.test.tsx
+tests/js/cliente-form-grupo-nenhum.test.tsx
+# Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
+tests/js/ponto-colaboradores-link-config.test.tsx
+# Comportamento React — Ponto, "hoje" é o dia de Brasília também depois das 21h (UC-INTCRE-05)
+tests/js/ponto-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
+tests/js/cliente-abre-pelo-link.test.tsx
+tests/js/cliente-gaveta-pendencias.test.tsx
+tests/js/cliente-endereco-principal-cartao.test.tsx
+tests/js/cliente-identificacao-prototipo.test.tsx
+tests/js/cliente-contato-prototipo.test.tsx
+tests/js/cliente-endereco-prototipo.test.tsx
+tests/js/cliente-classificacao-prototipo.test.tsx
+tests/js/cliente-comercial-prototipo.test.tsx
+tests/js/cliente-operacoes-subabas-prototipo.test.tsx
+# Comportamento React — notificações, total da Nova despesa, formulário e lista de produtos, portais no .cockpit, totais da consulta de vendas
+tests/js/notificacoes-selecao.test.tsx
+tests/js/notificacoes-editor.test.tsx
+tests/js/despesas-total-envio.test.ts
+tests/js/transaction-payment-edit.test.tsx
+tests/js/produto-formulario.test.tsx
+tests/js/produto-preco.test.tsx
+tests/js/produto-navegacao.test.ts
+tests/js/produto-locais.test.tsx
+tests/js/produto-tipo.test.tsx
+tests/js/produto-acoes.test.tsx
+tests/js/produto-margem-minima.test.tsx
+tests/js/produto-editar-preserva.test.tsx
+tests/js/produto-editar-preco.test.tsx
+tests/js/produto-editar-producao.test.tsx
+tests/js/produto-armazenagem.test.tsx
+tests/js/produto-editar-so-armazenagem.test.tsx
+tests/js/produto-locais-armazenagem-acesso.test.tsx
+tests/js/produto-lista-encaixe.test.tsx
+tests/js/produto-lista-indicadores-filtro.test.tsx
+tests/js/produto-lista-saldo-variacoes.test.tsx
+tests/js/produto-lista-separado-livre.test.tsx
+tests/js/produto-lista-embalagem.test.tsx
+tests/js/produto-painel-kits.test.tsx
+tests/js/produto-lista-redimensionar.test.tsx
+tests/js/portais-dentro-do-cockpit.test.tsx
+tests/js/kpicard-variant-filter.test.tsx
+tests/js/sells-index-totais.test.tsx
+tests/js/resgate-pontos-valor.test.ts
+tests/js/producao-filtro.test.ts
+tests/js/producao-linha-midia.test.tsx
+tests/js/fisio-avaliacao-corpo.test.ts
+tests/js/fisio-agenda-semana.test.tsx
+tests/js/fisio-agenda-acoes.test.tsx
+tests/js/fisio-portal-agenda.test.tsx
+tests/js/fisio-questionarios-fibro.test.tsx
+tests/js/fisio-enviar-programa.test.tsx
+tests/js/fisio-subnav-menu.test.tsx
+tests/js/fiscal-dfe-prazo.test.tsx
+tests/js/fiscal-onda-e-telas.test.tsx
+tests/js/produto-painel-giro-compras.test.tsx
+tests/js/producao-painel-erro.test.tsx
+tests/js/producao-ordens-lista.test.tsx
+tests/js/produto-cadastro-metodo-custo.test.tsx
+tests/js/produto-filtro-falta-ncm.test.tsx
+tests/js/produto-ncm-em-lote.test.tsx
+tests/js/producao-ficha-link.test.ts
+tests/js/producao-ficha-componente.test.tsx
+tests/js/producao-quadro-painel-ficha.test.tsx
+tests/js/producao-apontamento-quantidade.test.ts
+tests/js/produto-filtro-uso.test.tsx
+tests/js/produto-excluir-restaurar.test.tsx
+tests/js/bulk-action-bar-contagem.test.tsx
+tests/js/produto-politica-preco.test.tsx
+tests/js/produto-campos-personalizados.test.tsx
+tests/js/produto-subcampos.test.tsx
+tests/js/produto-bipar-cadastro-rapido.test.tsx
+tests/js/produto-sku-duplicado.test.tsx
+tests/js/produto-duplicar-sku.test.tsx
+tests/js/produto-duplicar-preco.test.tsx
+tests/js/produto-imagem-folheto.test.tsx
+tests/js/produto-rascunho-aviso.test.tsx
+tests/js/select-valor-vazio.test.tsx
+tests/js/produto-grade.test.tsx
+tests/js/lista-celulas-sem-corte.test.tsx
+tests/js/nfe-naturezas-lista.test.tsx
+tests/js/produto-preco-limites.test.ts
+# Comportamento React — Essentials, "hoje" é o dia de Brasília também depois das 21h
+tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
+tests/js/ponto-aprovacoes-forma.test.tsx
+tests/js/ponto-aprovacoes-lote-dialogo.test.tsx
+tests/js/ponto-colaboradores-redacao.test.tsx
+tests/js/ponto-escalas-index-forma.test.tsx
+tests/js/ponto-escalas-remover-vinculo.test.tsx
+tests/js/ponto-mobile-layout.test.tsx
+tests/js/ponto-onda-f-backend.test.tsx
+tests/js/ponto-subnav-abas.test.tsx
+tests/js/ponto-usabilidade-onda-f.test.tsx
+# Produto — consulta, painel, cadastro rápido, transferência, paleta Ctrl+K e origem da busca · tabela compartilhada (DataTable)
+tests/js/datatable-density.test.tsx
+tests/js/datatable-grid.test.tsx
+tests/js/datatable-redimensionar.test.tsx
+tests/js/datatable-vazio-visivel.test.tsx
+tests/js/produto-cadastro-rapido.test.tsx
+tests/js/produto-estoque-inicial.test.tsx
+tests/js/produto-lista-campos-personalizados.test.tsx
+tests/js/produto-lista-ordenacao.test.tsx
+tests/js/produto-lista-woocommerce.test.tsx
+tests/js/produto-menu-da-linha.test.tsx
+tests/js/produto-metodo-custo.test.tsx
+tests/js/produto-natureza-fiscal-consulta.test.tsx
+tests/js/produto-painel-detalhe.test.tsx
+tests/js/produto-preco-proposto-roteiro.test.tsx
+tests/js/produto-relatorio-estoque.test.tsx
+tests/js/produto-requisicao-aberta.test.tsx
+tests/js/produto-transferir.test.tsx
+tests/js/produto-paleta.test.tsx
+tests/js/produto-origem-da-busca.test.tsx
+# Comportamento React — Associações, "hoje" é o dia de Brasília também depois das 21h
+tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Associações, falha visível e recuperação
+tests/js/associacoes-falhas-visiveis.test.tsx
+# Oficina, Repair e Consulta de OS — usabilidade (erros, confirmação, valor pt-BR do item)
+tests/js/oficina-os-create-ux.test.tsx
+tests/js/oficina-os-excluir-item.test.tsx
+tests/js/oficina-veiculo-ux.test.tsx
+tests/js/oficina-item-valor-ptbr.test.tsx
+tests/js/repair-settings-erros.test.tsx
+tests/js/repair-jobsheet-lista.test.tsx
+tests/js/repair-jobsheet-show-ux.test.tsx
+tests/js/repair-show-timeline.test.tsx
+tests/js/repair-device-models-filtro.test.tsx
+# Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
+tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Vendas e implantação do CRM, telas com o que o servidor manda (US-CRM-099 a 113)
+tests/js/crm-vendas-telas.test.tsx
+# Comportamento React — Atendimento completo, função desligada não aparece e o que falhou não se perde (US-WA-335)
+tests/js/caixa-unificada-atendimento-completo.test.tsx
+# Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-24)
+tests/gestao-telas.test.tsx
+tests/ponto-offline.test.tsx
