@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // @covers-us US-NFE-010 — crédito do Simples na nota, código do MEI e regra da reforma coerente.
-// Contrato: resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md (UC-NFTR-91 a 94) e RegraForm.casos.md (UC-NFRF-14)
+// Contrato: resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md (UC-NFTR-92 a 96) e RegraForm.casos.md (UC-NFRF-14)
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -86,7 +86,7 @@ afterEach(function () {
     \Mockery::close();
 });
 
-it('UC-NFTR-91 · no CSOSN 101 a nota leva o percentual da empresa e o crédito sobre o valor da operação', function () {
+it('UC-NFTR-96 · no CSOSN 101 a nota leva o percentual da empresa e o crédito sobre o valor da operação', function () {
     serConfig('simples', ['csosn' => '101', 'credito_simples' => 2.56]);
     // À mão: 1.000,00 com 100,00 de desconto = 900,00; 900,00 x 2,56% = 23,04.
     $icms = serXml(1000.0, 900.0)->xpath('//det/imposto/ICMS/ICMSSN101')[0];
@@ -98,7 +98,7 @@ it('UC-NFTR-91 · no CSOSN 101 a nota leva o percentual da empresa e o crédito 
     expect(serXml()->xpath('//pCredSN'))->toBe([]);
 });
 
-it('UC-NFTR-91 · CSOSN 101 sem percentual não sai, e a mensagem diz onde preencher', function () {
+it('UC-NFTR-96 · CSOSN 101 sem percentual não sai, e a mensagem diz onde preencher', function () {
     serConfig('simples', ['csosn' => '101']);
     expect(fn () => serXml())->toThrow(TributacaoNaoConfiguradaException::class, 'percentual de crédito do Simples');
 });

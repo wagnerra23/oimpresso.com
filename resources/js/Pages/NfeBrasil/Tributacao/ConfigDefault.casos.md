@@ -214,7 +214,7 @@ last_run_ci: "2026-12-24: campo do crédito de ICMS do Simples (UC-NFCD-09). Ant
 
 - **Aceite:** **Dado** empresa do Simples ou MEI **Então** a tela mostra o campo, aceita 2,56 e recusa 25,6; quem salva sem mandar o campo não apaga o que está gravado.
 - **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFCD-09 …`.
-- **Contrato:** LC 123/2006, art. 23 · a nota usa o valor no UC-NFTR-91.
+- **Contrato:** LC 123/2006, art. 23 · a nota usa o valor no UC-NFTR-96.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ---

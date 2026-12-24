@@ -6,8 +6,8 @@ tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "0 UC executado — UC-OED-06/07/08 nascem neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
-related_us: [US-OFICINA-001, US-OFICINA-003]
+last_run_ci: "UC-OED-22 a 27 nascem com o formulário novo; os de tela rodam no vitest; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
+related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-027]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 ---
 
@@ -29,7 +29,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 
 ## UC-OED-02 · Adicionar/editar item recalcula o Total OS
 - **Persona:** atendente — **Tier-0 valor**.
-- **Aceite:** Dado a section inline "Itens da OS" · Quando adiciona/edita um item · Então o Total OS é recalculado server-side (Observer, ADR 0192), não no client.
+- **Aceite:** Dado o grupo "Peças e serviços" · Quando adiciona/edita um item · Então o Total OS é recalculado server-side (Observer, ADR 0192), não no client.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderItemTest.php`
 - **Status: 🧪**
 
@@ -95,8 +95,8 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Status: 🧪**
 
 ## UC-OED-12 · Sair com alteração não salva pede confirmação
-- **Persona:** atendente que fecha o drawer no meio da edição.
-- **Aceite:** Dado o formulário alterado e não salvo · Quando fecha o drawer ou clica Cancelar · Então aparece "Sair sem salvar?" e nada navega até confirmar.
+- **Persona:** atendente que sai no meio da edição.
+- **Aceite:** Dado o formulário alterado e não salvo · Quando clica em Cancelar, numa aba ou no menu · Então aparece "Sair sem salvar?" e nada navega até confirmar.
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
@@ -149,9 +149,43 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 
 ## UC-OED-20 · Fora do fluxo, o select também não conclui OS sem cliente `[V0]`
 - **Persona:** atendente com uma OS antiga, sem etapa.
-- **Aceite:** Dado uma OS fora do fluxo e sem cliente (nem o veículo tem dono) · Quando escolhe "Concluída" e salva · Então o servidor recusa no campo Status e nada muda. Quando escolhe o cliente no mesmo formulário · Então conclui e gera a venda para ele.
+- **Aceite:** Dado uma OS fora do fluxo e sem cliente (nem o veículo tem dono) · Quando escolhe "Concluída" e salva · Então o servidor recusa no campo Situação e nada muda. Quando escolhe o cliente no mesmo formulário · Então conclui e gera a venda para ele.
 - **Regressão que defende:** a OS concluía sem venda e o serviço ficava sem cobrança.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php`
+- **Status: 🧪**
+
+## UC-OED-22 · Salvar sem mexer não muda nada na OS
+- **Aceite:** Dado uma OS com datas, combustível fora das cinco leituras (60%) e avaria com nome antigo · Quando abre a edição e salva sem mexer · Então o servidor recebe os mesmos instantes, 60 e as mesmas avarias.
+- **Regressão que defende:** a tela mostrava as datas em UTC: cada salvamento empurrava entrada, prazo, conclusão e entrega três horas para a frente.
+- **Teste:** `tests/js/oficina-os-formulario.test.tsx`
+- **Status: 🧪**
+
+## UC-OED-23 · O relato que existe não some; OS sem relato continua editável
+- **Aceite:** Dado uma OS que nasceu sem relato (da venda ou do app) · Quando salva · Então salva. Dado uma OS com relato · Quando ele é apagado · Então a tela pede o relato e não envia.
+- **Teste:** `tests/js/oficina-os-formulario.test.tsx`
+- **Status: 🧪**
+
+## UC-OED-24 · Mecânico e box não se perdem ao salvar
+- **Aceite:** Dado uma OS com mecânico e box · Quando salva antes de as listas chegarem · Então os dois seguem no envio · E o box que saiu do cadastro continua escolhido na lista.
+- **Teste:** `tests/js/oficina-os-formulario.test.tsx`
+- **Status: 🧪**
+
+## UC-OED-25 · Trocar o veículo de OS faturada não mexe no cliente
+- **Aceite:** Dado uma OS com venda · Quando troca o veículo e salva · Então o cliente enviado é o mesmo de antes, e o campo Cliente não aparece. Cancelar volta para a OS.
+- **Regressão que defende:** OS e cobrança em nomes diferentes (UC-OED-19).
+- **Teste:** `tests/js/oficina-os-formulario.test.tsx`
+- **Status: 🧪**
+
+## UC-OED-26 · Mecânico e box pela edição `[T0]`
+- **Aceite:** Dado uma OS com mecânico e box · Quando a edição os troca ou limpa · Então grava · E usuário de outra empresa é recusado no campo · E quem salva sem enviar esses campos (app, integração) não os apaga.
+- **Regressão que defende:** OS atribuída a gente de outra empresa.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/FormularioDaOsTest.php`
+- **Status: 🧪**
+
+## UC-OED-27 · O veículo excluído do cadastro continua na OS dele
+- **Aceite:** Dado uma OS cujo veículo saiu do cadastro · Quando abre a edição · Então o veículo aparece escolhido · E ele não é oferecido na Nova OS.
+- **Regressão que defende:** edição abrir sem veículo e obrigar a trocar.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/FormularioDaOsTest.php`
 - **Status: 🧪**
 
 ---
@@ -179,6 +213,12 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-18 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 | UC-OED-19 | must `[T0]` `[V0]` | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
 | UC-OED-20 | must `[V0]` | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
+| UC-OED-22 | must | CU-OFI-04 · US-OFICINA-001 |
+| UC-OED-23 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OED-24 | must | CU-OFI-04 · US-OFICINA-027 |
+| UC-OED-25 | must | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
+| UC-OED-26 | must `[T0]` | CU-OFI-15 · US-OFICINA-027 |
+| UC-OED-27 | should | CU-OFI-04 · US-OFICINA-001 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de
@@ -201,6 +241,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 
 ## Trilha do tempo
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.
+- 2026-12-24 · [W+C] a edição vira página dentro do módulo, o mesmo formulário da Nova OS: UC-OED-22 a 27.
 - 2026-12-07 · UC-OED-14..18: a conclusão da OS passa pelo fluxo (gap D1). Lane oficinaauto-pest.
 - 2026-12-21 · [W+CC] UC-OED-20: sem cliente não conclui. Decisão do [W].
 - 2026-12-21 · [CC] UC-OED-19: cliente na edição, até a OS ser faturada. Pest escrito, ainda sem run.

@@ -189,11 +189,17 @@ jobs:
       - name: Build production bundle (Inertia/React pipeline)
         run: npm run build:inertia
 
+      - name: Comportamento React — Devoluções, crédito do RMA digitado com ponto ou vírgula (UC-RMA-04)
+        run: npx vitest run tests/js/devolucao-onda5-rma.test.tsx
+
       - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
         run: npx vitest run tests/js/dfib-conta-inteira.spec.tsx
 
       - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
+
+      - name: Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
+        run: npx vitest run tests/js/captacao-etapa-responsavel.test.tsx
 
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
@@ -361,6 +367,9 @@ jobs:
       - name: Comportamento React — Fisio, "hoje" é o dia de Brasília também depois das 21h (UC-FSO-06)
         run: npx vitest run tests/js/fisio-hoje-no-fuso-do-brasil.test.tsx
 
+      - name: Comportamento React — Fisio, busca de paciente, confirmação e recuperação
+        run: npx vitest run tests/js/fisio-usabilidade-onda3.test.tsx
+
       - name: Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
         run: npx vitest run tests/js/cliente-extrato-email.test.tsx tests/js/cliente-ficha-recusa-servidor.test.tsx tests/js/cliente-form-grupo-nenhum.test.tsx
 
@@ -424,6 +433,9 @@ jobs:
 
       - name: Comportamento React — Associações, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx
+
+      - name: Comportamento React — Associações, falha visível e recuperação
+        run: npx vitest run tests/js/associacoes-falhas-visiveis.test.tsx
 
       - name: Oficina, Repair e Consulta de OS — usabilidade (erros, confirmação, valor pt-BR do item)
         run: npx vitest run tests/js/oficina-os-create-ux.test.tsx tests/js/oficina-os-excluir-item.test.tsx tests/js/oficina-veiculo-ux.test.tsx tests/js/oficina-item-valor-ptbr.test.tsx tests/js/repair-settings-erros.test.tsx tests/js/repair-jobsheet-lista.test.tsx tests/js/repair-jobsheet-show-ux.test.tsx tests/js/repair-show-timeline.test.tsx tests/js/repair-device-models-filtro.test.tsx

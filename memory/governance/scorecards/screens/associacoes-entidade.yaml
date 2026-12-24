@@ -13,18 +13,18 @@ archetype: detail
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
 nota: 79
 nivel: "Advanced"
-baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-06
+baseline_anterior: 79   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
-graded_at: "2026-12-06"
-resumo: "Os dois window.confirm (tirar oportunidade, tirar documento) viraram AlertDialog do DS com a consequência escrita. Nota 78→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
-dimensoes: { performance_perceived: 62, error_recovery: 82, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Tabela de documentos rola no celular e tem cabeçalhos ligados às colunas; erros de formulário anunciados. Nota 79→79 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W]; performance_perceived 62 depende de Inertia::defer no controller.'
+dimensoes: { performance_perceived: 62, error_recovery: 82, a11y_wcag: 83, mobile_fit: 78, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "RedePrivadaController.php:130 ficha eager (sem Inertia::defer no controller); tela sem <Deferred>, 1º paint espera tudo"
   error_recovery: "Entidade.tsx: tirar oportunidade e tirar documento confirmam no AlertDialog do DS dizendo o que acontece (o arquivo no link não é apagado)"
-  a11y_wcag: "Entidade.tsx:138,145,247,267,464,481"
-  mobile_fit: "Entidade.tsx:256,260,264 grids responsivas"
+  a11y_wcag: 'Entidade.tsx: cabeçalhos da tabela com scope=col; erros de campo role=alert'
+  mobile_fit: 'Entidade.tsx: tabela de documentos dentro de overflow-x-auto; grids responsivas'
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Entidade.tsx:236 explica o que anotar; :524 EmptyState com descrição"
   information_hierarchy: "Entidade.tsx:716 PageHeader + PageHeaderTabs"
@@ -36,11 +36,6 @@ gaps:
     best_of_class: "Linear: a moldura aparece na hora e cada bloco carrega com skeleton próprio"
     fix: "Inertia::defer nas props de lista/abas (RedePrivadaController.php:130) e <Deferred fallback={<Skeleton/>}> na tela (RUNBOOK-inertia-defer-pattern)"
     esforco: medio
-    origin: leitura-codigo-rubrica-associacoes-2026-12-06
-  - dim: "Error-recovery"
-    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
-    fix: "Trocar window.confirm por AlertDialog do DS (Entidade.tsx:22) — o módulo já usa AlertDialog em Entidade.tsx:22"
-    esforco: baixo
     origin: leitura-codigo-rubrica-associacoes-2026-12-06
   - dim: "Brand-confidence"
     best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
