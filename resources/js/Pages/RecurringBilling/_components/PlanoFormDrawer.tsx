@@ -77,6 +77,7 @@ export default function PlanoFormDrawer({ alvo, onClose }: { alvo: PlanoDrawerMo
     fiscal_type: plan?.fiscal_type ?? d.fiscal_type,
     fiscal_cfop: plan?.fiscal_cfop ?? '',
     fiscal_servico: plan?.fiscal_servico ?? '',
+    confirmar_contratos: false,
   });
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -177,6 +178,19 @@ export default function PlanoFormDrawer({ alvo, onClose }: { alvo: PlanoDrawerMo
               </label>
               </Inline>
             </Secao>
+
+            {/* UC-RBPNE-04: o servidor conta quem seria afetado e só grava depois do aceite. */}
+            {(form.errors.confirmar_contratos || form.data.confirmar_contratos) && (
+              <div role="alert" className="rounded-[9px] border border-warning/40 bg-warning-soft px-3.5 py-3 text-[12.5px] text-warning-fg">
+                {form.errors.confirmar_contratos}
+                <Inline asChild gap={2}>
+                <label htmlFor="plano-confirmar-contratos" className="mt-2 font-medium">
+                  <Checkbox id="plano-confirmar-contratos" checked={form.data.confirmar_contratos} onCheckedChange={(c) => form.setData('confirmar_contratos', c === true)} />
+                  Mudar também quem já é cliente
+                </label>
+                </Inline>
+              </div>
+            )}
 
             <Secao titulo="Emissão fiscal">
               <Campo label="Tipo" erro={form.errors.fiscal_type}>
