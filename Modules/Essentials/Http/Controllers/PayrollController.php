@@ -460,10 +460,10 @@ class PayrollController extends Controller
 
             DB::beginTransaction();
 
-            // Uma folha por pessoa e mês. A trava faz o segundo clique esperar o primeiro gravar.
+            // Uma folha por pessoa e mês, na empresa que ligou a regra. A trava faz o segundo clique esperar o primeiro gravar.
             User::where('business_id', $business_id)->whereIn('id', $colaboradores)->orderBy('id')->lockForUpdate()->get(['id']);
             $mes = \Carbon::parse($transaction_date);
-            $ja_tem = Transaction::where('business_id', $business_id)->where('type', 'payroll')
+            $ja_tem = app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_uma_por_mes'] && Transaction::where('business_id', $business_id)->where('type', 'payroll')
                 ->whereIn('expense_for', $colaboradores)
                 ->whereDate('transaction_date', '>=', $mes->copy()->startOfMonth()->toDateString())
                 ->whereDate('transaction_date', '<=', $mes->copy()->endOfMonth()->toDateString())

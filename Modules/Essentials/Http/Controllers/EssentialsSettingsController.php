@@ -54,6 +54,9 @@ class EssentialsSettingsController extends Controller
                 'payroll_ref_no_prefix'                         => $settings['payroll_ref_no_prefix'] ?? '',
                 'essentials_todos_prefix'                       => $settings['essentials_todos_prefix'] ?? '',
                 'calculate_sales_target_commission_without_tax' => ! empty($settings['calculate_sales_target_commission_without_tax']),
+                'licenca_sem_sobrepor'                          => ! empty($settings['licenca_sem_sobrepor']),
+                'licenca_por_outra_pessoa'                      => ! empty($settings['licenca_por_outra_pessoa']),
+                'folha_uma_por_mes'                             => ! empty($settings['folha_uma_por_mes']),
                 'ferias_regras_clt'                             => ! empty($settings['ferias_regras_clt']),
                 'limite_ausentes_setor'                         => (int) ($settings['limite_ausentes_setor'] ?? 0),
             ],
@@ -72,6 +75,9 @@ class EssentialsSettingsController extends Controller
             'essentials_todos_prefix'                       => 'nullable|string|max:32',
             'calculate_sales_target_commission_without_tax' => 'boolean',
             // Nascem desligadas (Modules\Essentials\Services\RegrasDaLicenca).
+            'licenca_sem_sobrepor'                          => 'sometimes|boolean',
+            'licenca_por_outra_pessoa'                      => 'sometimes|boolean',
+            'folha_uma_por_mes'                             => 'sometimes|boolean',
             'ferias_regras_clt'                             => 'sometimes|boolean',
             'limite_ausentes_setor'                         => 'sometimes|integer|between:0,99',
         ]);

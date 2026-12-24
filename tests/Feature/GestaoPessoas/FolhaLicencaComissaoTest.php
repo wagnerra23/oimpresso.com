@@ -86,7 +86,8 @@ function gpessoasConfig(int $biz, array $c): void
 
 // ---- folha --------------------------------------------------------------------------------------
 
-it('UC-GPES-01: gravar a folha do mês duas vezes deixa uma folha só e avisa', function () {
+it('UC-GPES-01: com a regra ligada, gravar a folha do mês duas vezes deixa uma folha só e avisa', function () {
+    gpessoasConfig($this->t->id, ['folha_uma_por_mes' => 1]);
     gpessoasFolha($this, $this->pessoa->id);
     $segunda = gpessoasFolha($this, $this->pessoa->id);
     expect(DB::table('transactions')->where('type', 'payroll')->where('expense_for', $this->pessoa->id)->count())->toBe(1);
@@ -111,9 +112,24 @@ it('UC-GPES-03: quem saiu há mais de um mês não aparece na folha; quem saiu a
     expect($html)->toContain('SaiuAgora')->toContain('(desativado)')->not->toContain('SaiuAntigo');
 });
 
+it('UC-GPES-13: sem ligar regra nenhuma, licença e folha continuam como antes, e a tela só avisa', function () {
+    $tipo = gpessoasTipo($this->t->id);
+    $this->usuarioComPermissoes(['essentials.approve_leave'], $this->t);
+    gpessoasPede($this, $tipo, '2026-11-03', '2026-11-06')->assertOk()->assertJson(['success' => true]);
+    $r = gpessoasPede($this, $tipo, '2026-11-06', '2026-11-08')->assertOk()->assertJson(['success' => true]);
+    expect($r->json('msg'))->toContain('Já existe um pedido');
+    $meu = (int) DB::table('essentials_leaves')->where('user_id', $this->gestor->id)->min('id');
+    $this->postJson('/hrm/change-status', ['leave_id' => $meu, 'status' => 'approved', 'status_note' => ''])->assertOk();
+    gpessoasFolha($this, $this->pessoa->id);
+    gpessoasFolha($this, $this->pessoa->id)->assertSessionHas('status.success', true);
+    expect(DB::table('essentials_leaves')->where('id', $meu)->value('status'))->toBe('approved')
+        ->and(DB::table('transactions')->where('type', 'payroll')->where('expense_for', $this->pessoa->id)->count())->toBe(2);
+});
+
 // ---- licença ------------------------------------------------------------------------------------
 
-it('UC-GPES-04: ninguém aprova o próprio pedido quando há outra pessoa que aprova', function () {
+it('UC-GPES-04: com a regra ligada, ninguém aprova o próprio pedido quando há outra pessoa que aprova', function () {
+    gpessoasConfig($this->t->id, ['licenca_por_outra_pessoa' => 1]);
     $tipo = gpessoasTipo($this->t->id);
     $meu = gpessoasLicenca($this->t->id, $this->gestor->id, $tipo, '2026-11-03', '2026-11-04', 'pending');
     $status = fn (int $id) => DB::table('essentials_leaves')->where('id', $id)->value('status');
@@ -127,7 +143,8 @@ it('UC-GPES-04: ninguém aprova o próprio pedido quando há outra pessoa que ap
     expect($status($dele))->toBe('approved')->and(DB::table('essentials_leaves')->where('id', $dele)->value('status_note'))->toBe('Bom descanso');
 });
 
-it('UC-GPES-05: segundo pedido no mesmo período é recusado com a data do outro', function () {
+it('UC-GPES-05: com a regra ligada, segundo pedido no mesmo período é recusado com a data do outro', function () {
+    gpessoasConfig($this->t->id, ['licenca_sem_sobrepor' => 1]);
     $tipo = gpessoasTipo($this->t->id);
     gpessoasPede($this, $tipo, '2026-11-03', '2026-11-06')->assertOk()->assertJson(['success' => true]);
     $r = gpessoasPede($this, $tipo, '2026-11-06', '2026-11-08')->assertStatus(422);

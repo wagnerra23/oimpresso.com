@@ -316,7 +316,7 @@ Então recebe `403 Unauthorized`
 
 **Implementado em:** `app/Services/Gestao/FuncoesDaGestao.php` · `app/Services/Gestao/ComissaoDoMes.php` · `app/Services/Gestao/Metas.php` · `app/Services/Gestao/Pessoas.php` · `app/Services/Gestao/FolhaDoContador.php` · `app/Services/Gestao/LucroPorCliente.php` · `app/Services/Gestao/PainelDoDono.php`
 
-**Testado em:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` · `tests/Feature/GestaoPessoas/MetasTest.php` · `tests/Feature/GestaoPessoas/PessoasTest.php` · `tests/Feature/GestaoPessoas/FolhaDoContadorTest.php` · `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` · `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` · `tests/gestao-telas.test.tsx`
+**Testado em:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` · `tests/Feature/GestaoPessoas/MetasTest.php` · `tests/Feature/GestaoPessoas/PessoasTest.php` · `tests/Feature/GestaoPessoas/FolhaDoContadorTest.php` · `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` · `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` · `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` · `tests/gestao-telas.test.tsx`
 
 **Como** dono de empresa com equipe
 **Quero** ver comissão, metas, pessoas, horas e lucro por cliente no mesmo lugar
@@ -326,7 +326,8 @@ Então recebe `403 Unauthorized`
 
 - Cada função nasce desligada e a empresa liga em `/gestao/funcoes`; desligada, a tela não abre e nada é calculado.
 - Quem vê o quê segue a permissão: a própria pessoa, o responsável do setor e quem administra.
-- Comissão, folha e metas de mês fechado não mudam sozinhas.
+- Comissão, folha e metas de mês fechado não mudam sozinhas; a diferença entra no primeiro mês aberto.
+- Pedido sobreposto, aprovação do próprio pedido e segunda folha do mês só são recusados na empresa que liga cada regra em `/hrm/settings`.
 
 **DoD:** os casos dos `*.casos.md` em `resources/js/Pages/Gestao/` passam na lane `essentials-pest`.
 

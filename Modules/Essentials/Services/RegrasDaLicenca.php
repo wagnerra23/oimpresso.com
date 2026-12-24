@@ -15,10 +15,10 @@ use Modules\Essentials\Entities\EssentialsLeaveType;
  * O que um pedido de licença ou férias precisa respeitar além do limite do tipo
  * (`LeaveBalanceService`).
  *
- * Valem sempre: a pessoa não tem dois pedidos no mesmo dia, e ninguém aprova o próprio pedido
- * quando há outra pessoa que pode aprovar.
- *
- * Nascem desligadas, por empresa (Configurações de Pessoas):
+ * Todas nascem desligadas, por empresa (Configurações de Pessoas):
+ * - `licenca_sem_sobrepor`: a pessoa não tem dois pedidos no mesmo dia. Desligada, a tela só avisa.
+ * - `licenca_por_outra_pessoa`: ninguém aprova o próprio pedido quando há outra pessoa que pode aprovar.
+ * - `folha_uma_por_mes`: uma folha por pessoa e mês (conferida no `PayrollController`).
  * - `ferias_regras_clt`: férias em até três partes, uma de 14 dias ou mais e as outras de 5 ou mais
  *   (CLT art. 134 §1º), sem começar nos dois dias antes de feriado ou do descanso semanal (§3º).
  *   Desligada, a tela só avisa.
@@ -32,12 +32,18 @@ class RegrasDaLicenca
     public const PARTE_MAIOR = 14;
     public const PARTE_MENOR = 5;
 
-    /** @return array{ferias_regras_clt:bool, limite_ausentes_setor:int} */
+    /** Escolhas de ligar e desligar, na ordem da tela. */
+    public const CHAVES = ['licenca_sem_sobrepor', 'licenca_por_outra_pessoa', 'folha_uma_por_mes', 'ferias_regras_clt'];
+
+    /** @return array{licenca_sem_sobrepor:bool, licenca_por_outra_pessoa:bool, folha_uma_por_mes:bool, ferias_regras_clt:bool, limite_ausentes_setor:int} */
     public function config(int $businessId): array
     {
         $s = json_decode((string) DB::table('business')->where('id', $businessId)->value('essentials_settings'), true) ?: [];
 
         return [
+            'licenca_sem_sobrepor' => ! empty($s['licenca_sem_sobrepor']),
+            'licenca_por_outra_pessoa' => ! empty($s['licenca_por_outra_pessoa']),
+            'folha_uma_por_mes' => ! empty($s['folha_uma_por_mes']),
             'ferias_regras_clt' => ! empty($s['ferias_regras_clt']),
             'limite_ausentes_setor' => max(0, (int) ($s['limite_ausentes_setor'] ?? 0)),
         ];
@@ -50,16 +56,20 @@ class RegrasDaLicenca
      */
     public function conferir(int $businessId, int $userId, EssentialsLeaveType $tipo, string $inicio, string $fim, ?int $ignorarId = null): array
     {
+        $config = $this->config($businessId);
+        $avisos = [];
         $outro = $this->conflito($businessId, $userId, $inicio, $fim, $ignorarId);
         if ($outro !== null) {
-            return ['recusa' => sprintf(
+            $avisos[] = sprintf(
                 'Já existe um pedido %s de %s a %s para esta pessoa.',
                 $outro->status === 'approved' ? 'aprovado' : 'em análise',
                 $this->br((string) $outro->start_date), $this->br((string) $outro->end_date)
-            ), 'avisos' => []];
+            );
+            if ($config['licenca_sem_sobrepor']) {
+                return ['recusa' => $avisos[0], 'avisos' => []];
+            }
         }
 
-        $config = $this->config($businessId);
         $setor = $config['limite_ausentes_setor'] > 0
             ? $this->setorCheio($businessId, $userId, $inicio, $fim, $config['limite_ausentes_setor'], $ignorarId) : null;
         if ($setor !== null) {
@@ -71,7 +81,7 @@ class RegrasDaLicenca
             return ['recusa' => implode(' ', $ferias), 'avisos' => []];
         }
 
-        return ['recusa' => null, 'avisos' => $ferias];
+        return ['recusa' => null, 'avisos' => array_merge($avisos, $ferias)];
     }
 
     /** Pedido aprovado ou em análise da mesma pessoa que cruza o período. */
@@ -88,12 +98,13 @@ class RegrasDaLicenca
     }
 
     /**
-     * A pessoa pode decidir este pedido? O próprio pedido, só quando não há mais ninguém na empresa
+     * A pessoa pode decidir este pedido? Com `licenca_por_outra_pessoa`, o próprio pedido, só quando não há mais ninguém na empresa
      * que possa aprovar (o dono que trabalha sozinho).
      */
     public function podeDecidir(User $quem, EssentialsLeave $licenca): bool
     {
         return (int) $licenca->user_id !== (int) $quem->id
+            || ! $this->config((int) $licenca->business_id)['licenca_por_outra_pessoa']
             || ! $this->haOutroAprovador((int) $licenca->business_id, (int) $quem->id);
     }
 

@@ -29,6 +29,9 @@ interface Settings {
   payroll_ref_no_prefix: string;
   essentials_todos_prefix: string;
   calculate_sales_target_commission_without_tax: boolean;
+  licenca_sem_sobrepor: boolean;
+  licenca_por_outra_pessoa: boolean;
+  folha_uma_por_mes: boolean;
   ferias_regras_clt: boolean;
   limite_ausentes_setor: number;
 }
@@ -36,6 +39,12 @@ interface Settings {
 interface Props {
   settings: Settings;
 }
+
+const REGRAS_DE_PESSOAS = [
+  { chave: 'licenca_sem_sobrepor', rotulo: 'Recusar dois pedidos no mesmo período', ajuda: 'Desligado, a tela só avisa que a pessoa já tem um pedido nesses dias.' },
+  { chave: 'licenca_por_outra_pessoa', rotulo: 'Ninguém aprova o próprio pedido', ajuda: 'Vale quando há outra pessoa na empresa que pode aprovar.' },
+  { chave: 'folha_uma_por_mes', rotulo: 'Uma folha por pessoa e mês', ajuda: 'Desligado, o sistema aceita gerar a segunda folha do mesmo mês.' },
+] as const;
 
 // O servidor recusa prefixo acima de 32 caracteres (UC-ESET-04). A tela avisa antes de enviar.
 const MAX_PREFIXO = 32;
@@ -183,6 +192,15 @@ export default function SettingsIndex({ settings }: Props) {
                       </p>
                     </Stack>
                   </Inline>
+                  {REGRAS_DE_PESSOAS.map((r) => (
+                    <Inline key={r.chave} align="start" gap={3}>
+                      <Switch id={`sw-${r.chave}`} checked={form.data[r.chave]} onCheckedChange={(v) => form.setData(r.chave, v)} aria-describedby={`sw-${r.chave}-ajuda`} />
+                      <Stack gap={0}>
+                        <Label htmlFor={`sw-${r.chave}`} className="cursor-pointer">{r.rotulo}</Label>
+                        <p id={`sw-${r.chave}-ajuda`} className="text-xs text-muted-foreground">{r.ajuda}</p>
+                      </Stack>
+                    </Inline>
+                  ))}
                   <Inline align="start" gap={3}>
                     <Switch
                       id="sw-ferias"

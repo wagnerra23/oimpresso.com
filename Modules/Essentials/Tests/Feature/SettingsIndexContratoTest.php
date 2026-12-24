@@ -15,7 +15,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * Contrato da tela /hrm/settings (Configurações do Essentials) —
  * `EssentialsSettingsController@edit` + `@update`.
  *
- * UC-ESET-01        — o admin abre a tela e recebe as 7 chaves vivas, e só elas.
+ * UC-ESET-01        — o admin abre a tela e recebe as 10 chaves vivas, e só elas.
  * UC-ESET-02 `[T0]` — salvar grava no JSON do MEU business e não toca o de outro.
  * UC-ESET-03        — quem não é admin recebe 403 ao abrir e ao salvar, e nada é gravado.
  * UC-ESET-04        — prefixo acima de 32 caracteres é recusado e nada é gravado.
@@ -63,7 +63,7 @@ function esetGravado(int $bizId): ?string
     return DB::table('business')->where('id', $bizId)->value('essentials_settings');
 }
 
-it('UC-ESET-01 · o admin abre a tela e recebe as 7 chaves vivas, e só elas', function () {
+it('UC-ESET-01 · o admin abre a tela e recebe as 10 chaves vivas, e só elas', function () {
     $resposta = $this->get('/hrm/settings');
     $resposta->assertOk();
 
@@ -76,8 +76,11 @@ it('UC-ESET-01 · o admin abre a tela e recebe as 7 chaves vivas, e só elas', f
         'calculate_sales_target_commission_without_tax',
         'essentials_todos_prefix',
         'ferias_regras_clt',
+        'folha_uma_por_mes',
         'leave_instructions',
         'leave_ref_no_prefix',
+        'licenca_por_outra_pessoa',
+        'licenca_sem_sobrepor',
         'limite_ausentes_setor',
         'payroll_ref_no_prefix',
     ]);
