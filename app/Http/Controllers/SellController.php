@@ -2112,6 +2112,10 @@ class SellController extends Controller
             default                      => 'none',
         };
 
+        // UC-FBT-20: parte já recebida, ou a venda mudou de valor. A cobrança segue aberta, mas o código dela não se copia.
+        $falta = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->emAberto((int) $sale->business_id, (int) $sale->id);
+        $vale = in_array($kind, ['pending', 'overdue'], true) && ($falta === null || $falta === (int) $cob->valor_centavos);
+
         return [
             'kind' => $kind,
             'cob' => [
@@ -2124,8 +2128,8 @@ class SellController extends Controller
                 'emitida_em' => $cob->created_at?->toIso8601String(),
                 'erro_msg' => null, // payload_gateway pode ter; backlog
                 // US-SELL-055 — o código para o cliente pagar só enquanto a cobrança vale.
-                'pix_emv' => in_array($kind, ['pending', 'overdue'], true) ? $cob->pix_emv : null,
-                'linha_digitavel' => in_array($kind, ['pending', 'overdue'], true) ? $cob->linha_digitavel : null,
+                'pix_emv' => $vale ? $cob->pix_emv : null,
+                'linha_digitavel' => $vale ? $cob->linha_digitavel : null,
             ],
         ];
     }

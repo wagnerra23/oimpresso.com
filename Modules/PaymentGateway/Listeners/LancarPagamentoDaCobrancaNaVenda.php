@@ -142,23 +142,19 @@ final class LancarPagamentoDaCobrancaNaVenda
             if ($jaLancado) {
                 return ['ja_lancado', null];
             }
-            // UC-FBT-18: o Financeiro já recebeu uma parte que a venda não mostra. Entra só o que falta; a sobra é do
-            // cliente e vai para "Pagamentos sem destino".
-            $falta = $cob->origem_type === 'sale'
-                ? app(PagamentoDaVendaPeloFinanceiro::class)->faltaPeloFinanceiro($biz, (int) $venda->id, $venda->final_total) : null;
-            if ($falta !== null && $centavos > $falta) {
-                // SUPERADMIN: webhook sem sessão; o business_id vem explícito do evento.
-                PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(['business_id' => $biz, 'cobranca_id' => $cob->id], [
-                    'motivo' => PagamentoSemDestino::MOTIVO_PAGO_A_MAIS,
-                    'valor_pago' => $centavos / 100,
-                    'valor_restante' => ($centavos - $falta) / 100,
-                    'paga_em' => $event->pagaEm->format('Y-m-d'),
-                    'status' => PagamentoSemDestino::STATUS_PENDENTE,
-                ]);
-                if ($falta === 0) {
-                    return ['sem_saldo', $venda];
+            // UC-FBT-18: o Financeiro sabe de um abatimento que a venda não mostra (parte recebida, devolução,
+            // agrupamento). Entra só o que falta; a sobra é do cliente e vai para "Pagamentos sem destino".
+            if ($cob->origem_type === 'sale') {
+                $servico = app(PagamentoDaVendaPeloFinanceiro::class);
+                $naVenda = $servico->saldoNoNucleo($biz, (int) $venda->id, $venda->final_total);
+                $falta = $servico->emAberto($biz, (int) $venda->id);
+                if ($falta !== null && $falta < $naVenda && $centavos > $falta) {
+                    $this->semDestino($cob, $event, $centavos, $centavos - $falta);
+                    if ($falta === 0) {
+                        return ['sem_saldo', $venda];
+                    }
+                    $valor = sprintf('%d.%02d', intdiv($falta, 100), $falta % 100);
                 }
-                $valor = sprintf('%d.%02d', intdiv($falta, 100), $falta % 100);
             }
             $cabe = (bool) DB::selectOne(
                 'SELECT (t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount)) FROM transaction_payments tp
@@ -167,6 +163,11 @@ final class LancarPagamentoDaCobrancaNaVenda
                 [$valor, $venda->id, $biz],
             )->cabe;
             if (! $cabe) {
+                // Não é lançado (pode já ter sido registrado à mão), mas também não some: fica para alguém decidir.
+                if ($cob->origem_type === 'sale') {
+                    $this->semDestino($cob, $event, $centavos, null);
+                }
+
                 return ['sem_saldo', $venda];
             }
 
@@ -197,5 +198,18 @@ final class LancarPagamentoDaCobrancaNaVenda
         }
 
         return $resultado[0];
+    }
+
+    /** Dinheiro que entrou e não coube na venda. Idempotente por (empresa, cobrança), como no boleto do título. */
+    private function semDestino(Cobranca $cob, CobrancaPaga $event, int $pago, ?int $sobra): void
+    {
+        // SUPERADMIN: webhook sem sessão; o business_id vem explícito do evento.
+        PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(['business_id' => $event->businessId, 'cobranca_id' => $cob->id], [
+            'motivo' => PagamentoSemDestino::MOTIVO_PAGO_A_MAIS,
+            'valor_pago' => $pago / 100,
+            'valor_restante' => $sobra === null ? null : $sobra / 100,
+            'paga_em' => $event->pagaEm->format('Y-m-d'),
+            'status' => PagamentoSemDestino::STATUS_PENDENTE,
+        ]);
     }
 }

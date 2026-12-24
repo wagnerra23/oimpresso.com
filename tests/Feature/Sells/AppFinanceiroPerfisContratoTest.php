@@ -237,10 +237,10 @@ it('LACUNA · recebimento confirmado pelo banco não se retorna à mão pelo app
     perfisPede($this, 'financeiro', 'POST', "financeiro/lancamentos/{$id}/estornar")->assertStatus(409);
 })->fails();
 
-it('LACUNA · depois de mudar o valor, o Pix da cobrança antiga não é oferecido', function () {
+it('UC-FBT-20 · depois de mudar o valor, o Pix da cobrança antiga não é oferecido', function () {
     $id = perfisTitulo($this, 'receber');
     DB::table('cobrancas')->insert(['business_id' => $this->biz, 'tipo' => 'pix_cobv', 'status' => 'emitida', 'valor_centavos' => 10000, 'vencimento' => now()->toDateString(), 'descricao' => 'Perfis',
         'origem_type' => 'fin_titulo', 'origem_id' => $id, 'pix_emv' => 'PIX-DE-100', 'idempotency_key' => (string) Str::uuid(), 'created_at' => now(), 'updated_at' => now()]);
     $corpo = ['valor' => 350] + perfisAcoes('receber')['alterar'][2];
     expect(perfisPede($this, 'dono', 'PATCH', "financeiro/lancamentos/{$id}", $corpo)->assertOk()->json('meio_de_pagar'))->toBeNull();
-})->fails();
+});

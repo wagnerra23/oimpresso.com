@@ -207,6 +207,51 @@ it('UC-FBT-18 · controle: sem parte recebida, o boleto da venda entra inteiro e
         ->and(cvaSobra($cob))->toBe([]);
 });
 
+it('UC-FBT-18 · devolução e parte recebida abatem juntas: o banco paga 1.000,00, entram 400,00 e sobram 600,00', function (string $onde) {
+    [$venda, $titulo] = cvaVenda($this, 100000);
+    $cob = cvaCobranca($this, 'sale', $venda, 100000);
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $titulo, 'valor_baixa' => 200, 'data_baixa' => now()->toDateString(),
+        'meio_pagamento' => 'compensacao', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $this->user->id, 'created_at' => now()]);
+    DB::table('fin_titulos')->where('id', $titulo)->update(['valor_aberto' => 800, 'status' => 'parcial']);
+    cvaReceberParte($this, $onde, $titulo, '400.00');
+    cvaBancoPaga($this, $cob, 100000, 'sale', $venda);
+
+    expect(cvaRetrato($this, $titulo))->toBe(['aberto' => 0, 'recebido' => 100000, 'juros' => 0])
+        ->and(cvaSobra($cob))->toBe([['pago_a_mais', 100000, 60000, 'pendente']]);
+})->with(['celular', 'computador']);
+
+it('UC-FBT-18 · parte paga na própria venda: não lança (pode já estar registrado), mas o dinheiro fica à vista', function () {
+    [$venda] = cvaVenda($this, 100000);
+    $cob = cvaCobranca($this, 'sale', $venda, 100000);
+    DB::table('transaction_payments')->insert(['business_id' => $this->biz, 'transaction_id' => $venda, 'amount' => 400, 'is_return' => 0, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    cvaBancoPaga($this, $cob, 100000, 'sale', $venda);
+    cvaBancoPaga($this, $cob, 100000, 'sale', $venda);
+
+    expect((float) DB::table('transaction_payments')->where('transaction_id', $venda)->sum('amount'))->toBe(400.0)
+        ->and(DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $cob)->get(['valor_pago', 'valor_restante', 'status'])->map(fn ($p) => [(float) $p->valor_pago, $p->valor_restante, $p->status])->all())
+        ->toBe([[1000.0, null, 'pendente']]);
+});
+
+it('UC-FBT-18 · boleto do próprio restante, pago: a venda fica paga', function () {
+    [$venda, $titulo] = cvaVenda($this, 100000);
+    cvaReceberParte($this, 'celular', $titulo, '400.00');
+    $resto = cvaRestante($titulo);
+    $cob = cvaCobranca($this, 'fin_titulo', $resto, 60000);
+    cvaBancoPaga($this, $cob, 60000, 'fin_titulo', $resto);
+
+    expect(cvaRetrato($this, $titulo))->toBe(['aberto' => 0, 'recebido' => 100000, 'juros' => 0])
+        ->and(cvaSobra($cob))->toBe([])
+        ->and(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('paid');
+});
+
+it('UC-FBT-18 · mensalidade antiga, sem a chave de origem, também só aceita o valor inteiro', function () {
+    $titulo = cvaTitulo($this, 100000, ['origem' => 'recurring', 'origem_id' => 990000 + random_int(1, 8999)]);
+    cvaTela($this)->post("/financeiro/unificado/{$titulo}/baixar", ['conta_bancaria_id' => $this->conta, 'valor_baixa' => '400.00']);
+    expect(session('error'))->toContain('só aceita o valor inteiro')
+        ->and(cvaRetrato($this, $titulo))->toBe(['aberto' => 100000, 'recebido' => 0, 'juros' => 0]);
+});
+
 it('UC-FBT-18 · o valor do título caiu depois do boleto: a diferença não vira juros', function () {
     $titulo = cvaTitulo($this, 80000);
     $cob = cvaCobranca($this, 'fin_titulo', $titulo, 100000);
@@ -257,6 +302,24 @@ it('UC-FBT-19 · no computador, a venda cobrada pelo título responde 409 e nada
 
     cvaTela($this)->postJson("/sells/{$venda}/emitir-cobranca", ['tipo' => 'boleto', 'vencimento' => now()->addDays(3)->toDateString()])
         ->assertStatus(409)->assertJsonPath('cobranca_id', $cob);
+});
+
+it('UC-FBT-19 · a dívida já cobrada pela venda, ou pelo link do cliente, não ganha boleto pelo título', function (string $origem) {
+    cvaGateway($this);
+    [$venda, $titulo] = cvaVenda($this, 100000);
+    cvaCobranca($this, $origem, $origem === 'sale' ? $venda : $titulo, 100000);
+    cvaTela($this)->post("/financeiro/unificado/{$titulo}/boleto")->assertSessionHas('success', 'Boleto já emitido: 00190-100000');
+    expect(DB::table('cobrancas')->where('business_id', $this->biz)->where('payer_name', 'Cliente CVA')->count())->toBe(1);
+})->with(['sale', 'fin_titulo']);
+
+it('UC-FBT-19 · boleto pago que esperou por falta de conta bancária impede cobrar a venda de novo', function () {
+    [$venda, $titulo] = cvaVenda($this, 100000);
+    $cob = cvaCobranca($this, 'fin_titulo', $titulo, 100000, ['status' => 'paga']);
+    $svc = app(PagamentoDaVendaPeloFinanceiro::class);
+    expect($svc->cobrancaPeloTitulo($this->biz, $venda))->toBeNull();
+    DB::table('fin_pagamentos_sem_destino')->insert(['business_id' => $this->biz, 'cobranca_id' => $cob, 'titulo_id' => $titulo, 'motivo' => 'sem_conta',
+        'valor_pago' => 1000, 'paga_em' => now()->toDateString(), 'status' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
+    expect($svc->cobrancaPeloTitulo($this->biz, $venda))->toBe($cob);
 });
 
 it('UC-FBT-19 · o restante só ganha boleto depois de cancelar o antigo, e o novo sai pelo que falta', function (string $onde) {
@@ -310,6 +373,15 @@ it('UC-FBT-20 · depois de receber uma parte, nem o restante nem a venda oferece
     expect(cvaMeio($this, $titulo))->toBeNull()->and(cvaMeio($this, cvaRestante($titulo)))->toBeNull();
 })->with(['celular', 'computador'])->with(['sale', 'fin_titulo']);
 
+it('UC-FBT-20 · o boleto com valor antigo não vai anexado no e-mail da nota', function () {
+    [$venda, $titulo] = cvaVenda($this, 100000);
+    $cob = cvaCobranca($this, 'sale', $venda, 100000);
+    $anexos = fn () => array_column(app(\Modules\PaymentGateway\Services\BoletosDaVendaParaAnexo::class)->daVenda($this->biz, $venda), 'cobranca_id');
+    expect($anexos())->toBe([$cob]);
+    cvaReceberParte($this, 'celular', $titulo, '400.00');
+    expect($anexos())->toBe([]);
+});
+
 it('UC-FBT-20 · controle: parcelas da venda seguem com a cobrança da venda inteira e com a própria', function () {
     [$venda, $p1] = cvaVenda($this, 40000);
     DB::table('fin_titulos')->where('id', $p1)->update(['parcela_total' => 2]);
@@ -338,6 +410,12 @@ it('UC-FBT-20 · o link do cliente não mostra nem gera cobrança enquanto a ant
 
     expect(app(LinkDePagamentoDoTitulo::class)->paraCliente($token)['meio'])->toBeNull()
         ->and(fn () => app(LinkDePagamentoDoTitulo::class)->pagar($token, 'boleto'))->toThrow(DomainException::class, 'valor antigo');
+
+    // Cancelada a antiga, o link gera a certa; e gera de novo se essa também for cancelada.
+    foreach ([1, 2] as $vez) {
+        DB::table('cobrancas')->where('origem_type', 'fin_titulo')->where('origem_id', $titulo)->update(['status' => 'cancelada']);
+        expect(app(LinkDePagamentoDoTitulo::class)->pagar($token, 'boleto')['linha_digitavel'])->toBe('NOVO-80000');
+    }
 });
 
 it('UC-FBT-20 · a Visão Unificada troca "Copiar boleto" por "Gerar boleto" quando o guardado não vale mais', function () {

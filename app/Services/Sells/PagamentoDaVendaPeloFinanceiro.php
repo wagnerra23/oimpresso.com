@@ -196,28 +196,16 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
-     * Quanto falta receber da venda, em centavos, quando o Financeiro já recebeu mais do que ela mostra. null quando a
-     * venda sabe de tudo: vale a conta dela.
-     */
-    public function faltaPeloFinanceiro(int $businessId, int $transactionId, mixed $finalTotal): ?int
-    {
-        $recebido = $this->recebidoPorVenda($businessId, [$transactionId])[$transactionId] ?? 0;
-
-        return $recebido > $this->pagoNoNucleo($businessId, $transactionId) ? max(0, self::centavos($finalTotal) - $recebido) : null;
-    }
-
-    /**
-     * O que falta receber da venda pelos títulos abertos dela, em centavos. null = venda sem título no Financeiro.
+     * O que falta receber da venda pelos títulos abertos dela, em centavos. A devolução e o agrupamento já saem do
+     * aberto. null = venda sem título vivo no Financeiro.
      */
     public function emAberto(int $businessId, int $transactionId): ?int
     {
-        $ids = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
-        if ($ids === []) {
-            return null;
-        }
+        $vivos = DB::table('fin_titulos')->where('business_id', $businessId)->where('status', '!=', 'cancelado')
+            ->whereIn('id', array_keys($this->titulosDaVenda($businessId, [$transactionId])))->get(['status', 'valor_aberto']);
 
-        return self::centavos(DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $ids)
-            ->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'));
+        return $vivos->isEmpty() ? null
+            : self::centavos($vivos->whereIn('status', ['aberto', 'parcial'])->sum(fn ($t) => (float) $t->valor_aberto));
     }
 
     /**
@@ -227,9 +215,15 @@ final class PagamentoDaVendaPeloFinanceiro
     public function cobrancaPeloTitulo(int $businessId, int $transactionId): ?int
     {
         $ids = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
-        $cobranca = $ids === [] || ! Schema::hasTable('cobrancas') ? null
+        $cobranca = $ids === [] || ! Schema::hasTable('cobrancas') || ! Schema::hasTable('fin_pagamentos_sem_destino') ? null
             : DB::table('cobrancas')->where('business_id', $businessId)->where('origem_type', 'fin_titulo')
-                ->whereIn('origem_id', $ids)->whereIn('status', ['emitida', 'vencida'])->max('id');
+                ->whereIn('origem_id', $ids)
+                ->where(fn ($q) => $q->whereIn('status', ['emitida', 'vencida'])
+                    // Paga, mas sem conta bancária para a baixa: o dinheiro entrou e o título ainda parece aberto.
+                    ->orWhere(fn ($q) => $q->where('status', 'paga')->whereExists(fn ($p) => $p->from('fin_pagamentos_sem_destino as p')
+                        ->whereColumn('p.cobranca_id', 'cobrancas.id')->where('p.business_id', $businessId)
+                        ->where('p.motivo', 'sem_conta')->where('p.status', 'pendente'))))
+                ->max('id');
 
         return $cobranca === null ? null : (int) $cobranca;
     }
@@ -264,6 +258,12 @@ final class PagamentoDaVendaPeloFinanceiro
         }
 
         return $vendaDe;
+    }
+
+    /** Total menos o pago na própria venda, em centavos. */
+    public function saldoNoNucleo(int $businessId, int $transactionId, mixed $finalTotal): int
+    {
+        return self::centavos($finalTotal) - $this->pagoNoNucleo($businessId, $transactionId);
     }
 
     private function pagoNoNucleo(int $businessId, int $transactionId): int

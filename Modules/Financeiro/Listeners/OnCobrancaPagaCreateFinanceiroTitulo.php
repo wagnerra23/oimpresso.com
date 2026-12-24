@@ -331,14 +331,14 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
      */
     private function pagarAVenda(CobrancaPaga $event): void
     {
-        // Com o recebimento em partes, a venda guarda só a situação (UC-SH-19): lançar o pagamento do banco nela não
-        // caberia na parte que o título do boleto tem hoje.
-        if ($event->origemId && $this->foiParaORestante($event)) {
-            app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($event->businessId, $event->origemId);
-
-            return;
+        // Quando a baixa caiu no restante, lançar o pagamento do banco na venda não caberia na parte que o título do
+        // boleto tem hoje: a venda guarda só a situação (UC-SH-19).
+        if (! $this->foiParaORestante($event)) {
+            app(\Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda::class)->depoisDaBaixaDoTitulo($event);
         }
-        app(\Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda::class)->depoisDaBaixaDoTitulo($event);
+        if ($event->origemId) {
+            app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($event->businessId, $event->origemId);
+        }
     }
 
     /** A baixa desta cobrança caiu no restante, e não no título que gerou o boleto. */

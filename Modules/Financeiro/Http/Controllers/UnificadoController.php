@@ -1115,16 +1115,23 @@ class UnificadoController extends Controller
             return back()->with('error', 'Título já '.$titulo->status.' — não gera boleto.');
         }
         // UC-FBT-19: a cobrança que ficou com o valor antigo segue aberta no banco. Outra só depois de cancelar.
-        $antiga = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class)->comValorAntigo($businessId, (int) $titulo->id);
+        $cobrancas = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class);
+        $antiga = $cobrancas->comValorAntigo($businessId, (int) $titulo->id);
         if ($antiga !== null) {
             return back()->with('error', \Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga));
         }
-        // O boleto guardado que foi cancelado não é "já emitido": sai do título, e a chave do novo é outra.
+        // A cobrança certa já existe, gerada na venda, na fatura ou pelo link do cliente: é ela que vale.
+        $aberta = $cobrancas->abertas($businessId, (int) $titulo->id)->first();
+        if ($aberta !== null) {
+            return back()->with('success', 'Boleto já emitido: '.($aberta->getAttribute('linha_digitavel')
+                ?: 'a cobrança desta dívida está em Cobrança. Para trocar por outra, cancele antes.'));
+        }
+        // O boleto guardado que foi cancelado, ou pago por outro valor, não é "já emitido": sai do título, e a chave do novo é outra.
         if (app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, [$titulo]) !== []) {
             $titulo->metadata = \Illuminate\Support\Arr::except((array) $titulo->metadata, ['boleto']);
         }
-        $canceladas = \Modules\PaymentGateway\Models\Cobranca::query()->where('business_id', $businessId)
-            ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->where('status', 'cancelada')->count();
+        $encerradas = \Modules\PaymentGateway\Models\Cobranca::query()->where('business_id', $businessId)
+            ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->whereIn('status', ['cancelada', 'paga'])->count();
 
         // Idempotência leve: se já tem boleto emitido, devolve a linha digitável
         // (a idempotencyKey determinística abaixo também protege no gateway).
@@ -1166,7 +1173,7 @@ class UnificadoController extends Controller
             valorCentavos: $valorCentavos,
             vencimento: $vencimento,
             descricao: $descricao,
-            idempotencyKey: 'fintitulo-'.$titulo->id.($canceladas > 0 ? "-c{$canceladas}" : ''),
+            idempotencyKey: 'fintitulo-'.$titulo->id.($encerradas > 0 ? "-c{$encerradas}" : ''),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [
