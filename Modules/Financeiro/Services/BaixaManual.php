@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\MesFechado;
 
 /**
  * Receber ou pagar uma conta no Financeiro, inteira ou em parte: a receita que morava na Visão Unificada e que a
@@ -92,7 +93,7 @@ final class BaixaManual
             // Reduz o original pelo que saiu para o filho. O total desce só o valor recebido agora: com um pagamento
             // anterior já baixado neste título, levá-lo ao restante faria esse pagamento contar outra vez no próximo
             // recálculo (US-FIN-096).
-            $titulo->fill(['valor_total' => round((float) $titulo->valor_total - $valor, 2), 'valor_aberto' => $restante])->save();
+            MesFechado::pagando(fn () => $titulo->fill(['valor_total' => round((float) $titulo->valor_total - $valor, 2), 'valor_aberto' => $restante])->save());
             $this->rateio->separar($titulo, $dono);
         } else {
             $titulo->fill(['valor_aberto' => 0, 'status' => 'quitado'])->save();

@@ -83,7 +83,8 @@ function EscolherContas({ linha, total, abertos, onClose }: { linha: Linha; tota
           {abertos !== undefined && lista.length === 0 && <p className="m-0 text-muted-foreground">Nenhuma conta em aberto encontrada.</p>}
           {lista.map((c) => (
             <Stack key={c.id} gap={2} className="border-b border-border pb-2">
-              <label htmlFor={`cta-${c.id}`} className="flex cursor-pointer items-center gap-2">
+              <Inline asChild gap={2} className="cursor-pointer">
+              <label htmlFor={`cta-${c.id}`}>
                 <Checkbox id={`cta-${c.id}`} checked={partes[c.id] !== undefined} onCheckedChange={() => marcar(c)} />
                 <span className="flex-1">
                   {c.descricao ?? 'Sem nome'}
@@ -91,6 +92,7 @@ function EscolherContas({ linha, total, abertos, onClose }: { linha: Linha; tota
                 </span>
                 <span className="tabular-nums">{emReais(c.aberto)}</span>
               </label>
+              </Inline>
               {partes[c.id] !== undefined && !uma && (
                 <CampoMoeda id={`cta-valor-${c.id}`} label="Quanto desta linha paga esta conta" valor={partes[c.id]!} onChange={(v) => setPartes((p) => ({ ...p, [c.id]: v }))} />
               )}

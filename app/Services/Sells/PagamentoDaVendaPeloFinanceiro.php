@@ -365,7 +365,10 @@ final class PagamentoDaVendaPeloFinanceiro
     private function recebidoNaParcela(int $businessId, int $tituloId, int $nivel): array
     {
         $soma = ['coberto' => 0, 'dinheiro' => 0];
-        foreach ($this->baixasDosTitulos($businessId, [$tituloId]) as $b) {
+        // A renegociação divide a conta do grupo em parcelas, filhas dela com a mesma chave (US-FIN-100).
+        $parcelas = DB::table('fin_titulos')->where('business_id', $businessId)->where('titulo_pai_id', $tituloId)
+            ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.'%:%')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        foreach ($this->baixasDosTitulos($businessId, [$tituloId, ...$parcelas]) as $b) {
             $soma['coberto'] += in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true) ? 0 : $b['valor'];
             $soma['dinheiro'] += in_array($b['meio'], self::MEIOS_SEM_ENTRADA, true) ? 0 : $b['valor'];
         }

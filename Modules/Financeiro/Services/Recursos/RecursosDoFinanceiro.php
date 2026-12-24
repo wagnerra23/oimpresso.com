@@ -26,6 +26,21 @@ final class RecursosDoFinanceiro
         'perda' => ['Dar a dívida como perda', 'A conta sai do que há a receber sem contar como dinheiro recebido.'],
         'sugerir_categoria' => ['Sugerir a categoria', 'Ao lançar, sugere a categoria mais usada com aquela pessoa.'],
         'avisar_repetido' => ['Avisar lançamento repetido', 'Antes de gravar, mostra a conta igual que já existe.'],
+        // Rotinas com prévia (US-FIN-100), em /financeiro/rotinas
+        'renegociar' => ['Renegociar dívida', 'Troca contas em aberto de um cliente por parcelas novas, com acréscimo se houver.'],
+        'importar_planilha' => ['Importar contas de uma planilha', 'Mostra os erros linha por linha antes de gravar.'],
+        'reter_imposto' => ['Reter imposto de um pagamento', 'Desconta o imposto do que vai ao fornecedor e lança a guia a pagar.'],
+        'reembolso' => ['Reembolso de funcionário', 'A despesa vira conta a pagar ao funcionário e espera aprovação.'],
+        'centros_de_custo' => ['Dividir entre centros de custo', 'Reparte uma conta entre centros, por percentual, com a soma fechando.'],
+        'cheques' => ['Cheques', 'Guarda o cheque pré-datado, deposita e trata a devolução.'],
+        'promessas' => ['Promessa de pagamento', 'Anota o que o cliente prometeu e para quando.'],
+        'reajuste' => ['Reajustar mensalidades', 'Aplica um percentual às assinaturas escolhidas, com prévia.'],
+        'comissao_do_mes' => ['Fechar a comissão do mês', 'Lança a conta a pagar de cada vendedor sobre o que foi recebido.'],
+        'orcamento' => ['Orçamento', 'Previsto contra realizado por conta, mês a mês.'],
+        'fechar_mes' => ['Fechar o mês', 'Nada mais entra nem muda em mês fechado. Reabrir pede motivo.'],
+        'emprestimos' => ['Empréstimos', 'Lança as parcelas com o principal separado dos juros e mostra o saldo devedor.'],
+        'aplicacoes' => ['Aplicação e resgate', 'O dinheiro muda de lugar e só o rendimento vira receita.'],
+        'antecipar' => ['Antecipar recebíveis', 'Baixa as contas antecipadas e lança a taxa como despesa.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

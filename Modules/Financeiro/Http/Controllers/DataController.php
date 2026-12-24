@@ -159,6 +159,10 @@ class DataController extends Controller
             ['key' => 'impostos',      'label' => 'Impostos e obrigações', 'href' => '/financeiro/impostos', 'can' => 'financeiro.dashboard.view'],
             // US-FIN-077 — arquivo de lançamentos para o sistema do contador.
             ['key' => 'exportacao-contabil', 'label' => 'Contabilidade', 'href' => '/financeiro/exportacao-contabil', 'can' => 'financeiro.relatorios.view'],
+            // US-FIN-100 — só na empresa com alguma rotina ligada (sem nenhuma, a tela responde 404).
+            ...(app(\Modules\Financeiro\Services\Rotinas\RotinasDoFinanceiro::class)->para((int) session('user.business_id'), $user) !== [] ? [
+                ['key' => 'rotinas', 'label' => 'Rotinas', 'href' => '/financeiro/rotinas', 'can' => ['financeiro.dashboard.view', 'financeiro.lancamentos.create']],
+            ] : []),
             // Configuração: vai para o menu "Configurar" da barra, não para as abas.
             ['key' => 'plano-contas',  'label' => 'Plano de contas', 'href' => '/financeiro/plano-contas', 'can' => 'financeiro.dashboard.view'],
             ['key' => 'categorias',    'label' => 'Categorias',     'href' => '/financeiro/categorias',   'can' => 'financeiro.dashboard.view'],

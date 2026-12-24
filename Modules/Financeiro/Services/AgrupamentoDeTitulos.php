@@ -42,6 +42,16 @@ class AgrupamentoDeTitulos
     /** `origem_chave` da parcela nova: `agrupamento:{id}` (o DRE a deixa de fora). */
     public const PREFIXO_CHAVE = 'agrupamento:';
 
+    /** Conta do acréscimo de uma renegociação (US-FIN-100): entra no grupo e some com ele. */
+    public const CHAVE_DO_ACRESCIMO = 'renegociacao:';
+
+    /** @return list<int> as parcelas 2 em diante da conta do grupo, quando a renegociação a dividiu (US-FIN-100) */
+    public static function parcelas(int $businessId, int $tituloDoGrupo): array
+    {
+        return DB::table('fin_titulos')->where('business_id', $businessId)->where('titulo_pai_id', $tituloDoGrupo)->where('origem_chave', 'like', self::PREFIXO_CHAVE.'%:%')
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     private const EPS = 0.005;
 
     public function __construct(
@@ -91,15 +101,16 @@ class AgrupamentoDeTitulos
      * Agrupa as parcelas `$ids` (2 ou mais, do mesmo cliente, em aberto) numa parcela nova pelo saldo.
      *
      * @param  list<int>  $ids
+     * @param  int  $minimo  1 só na renegociação, que troca uma conta por parcelas (US-FIN-100)
      * @return array{agrupamento_id:int, numero:string, saldo:float, titulo_id:int|null, titulo_numero:string|null}
      */
-    public function agrupar(int $businessId, array $ids, int $userId, ?string $vencimento = null): array
+    public function agrupar(int $businessId, array $ids, int $userId, ?string $vencimento = null, int $minimo = 2): array
     {
         if (! self::disponivel()) {
             throw new \DomainException('O agrupamento de parcelas ainda não foi instalado (migração do Financeiro).');
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
-        if (count($ids) < 2) {
+        if (count($ids) < $minimo) {
             throw new InvalidArgumentException('Escolha duas parcelas ou mais para agrupar.');
         }
         if ($vencimento !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $vencimento)) {
@@ -276,9 +287,10 @@ class AgrupamentoDeTitulos
                     ->lockForUpdate()
                     ->find($grupo->titulo_id);
                 if ($novo !== null) {
+                    $parcelas = self::parcelas($businessId, (int) $novo->id);
                     $pago = (float) DB::table('fin_titulo_baixas')
                         ->where('business_id', $businessId)
-                        ->where('titulo_id', $novo->id)
+                        ->whereIn('titulo_id', [(int) $novo->id, ...$parcelas])
                         ->sum('valor_baixa');
                     if ($pago > self::EPS) {
                         throw new \DomainException("A parcela {$novo->numero} do agrupamento {$grupo->numero} já teve recebimento: estorne a baixa dela antes de desfazer.");
@@ -286,6 +298,9 @@ class AgrupamentoDeTitulos
                     $meta = (array) ($novo->metadata ?? []);
                     $meta['motivo_cancelamento'] = "Agrupamento {$grupo->numero} desfeito: {$motivo}";
                     $novo->fill(['status' => 'cancelado', 'metadata' => $meta, 'updated_by' => $userId])->save();
+                    // SUPERADMIN: as outras parcelas da renegociação, pelos ids e business_id explícitos
+                    Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->whereIn('id', $parcelas)->get()
+                        ->each(fn (Titulo $p) => $p->fill(['status' => 'cancelado', 'updated_by' => $userId])->save());
                 }
             }
 
@@ -331,6 +346,9 @@ class AgrupamentoDeTitulos
                 if ($origem !== null) {
                     $this->titulos->recalcularTitulo($origem);
                     $this->boletos->marcarSePreciso($origem);
+                    if (str_starts_with((string) $origem->origem_chave, self::CHAVE_DO_ACRESCIMO)) {
+                        $origem->fill(['status' => 'cancelado', 'updated_by' => $userId])->save(); // o acréscimo só existia pela renegociação
+                    }
                 }
             }
 

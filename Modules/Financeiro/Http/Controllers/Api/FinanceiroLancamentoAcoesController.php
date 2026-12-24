@@ -561,7 +561,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             'observacoes' => 'Baixa pelo app',
             'created_by' => $user->id,
         ]);
-        $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save();
+        \Modules\Financeiro\Services\Recursos\MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
         $this->historico($t, $user, $texto);
 
         return null;

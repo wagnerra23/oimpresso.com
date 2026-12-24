@@ -300,6 +300,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Upload arquivo OFX → parser → linhas pendentes → fuzzy match → user aprova.
         // (Até 2026-09-23 estas 5 rotas tinham um `SetSessionData` só delas — ver #6476;
         // agora ele vem do grupo acima.)
+        // US-FIN-100 — rotinas com prévia, desligadas por empresa (sem nenhuma ligada, 404).
+        Route::get('/rotinas', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'index'])->name('rotinas.index');
+        Route::post('/rotinas/{rotina}/previa', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'previa'])->where('rotina', '[a-z-]+')->name('rotinas.previa');
+        Route::post('/rotinas/{rotina}', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'store'])->where('rotina', '[a-z-]+')->name('rotinas.store');
+
         Route::get('/conciliacao', [ConciliacaoController::class, 'index'])
             ->name('conciliacao.index');
         Route::post('/conciliacao/upload', [ConciliacaoController::class, 'upload'])
