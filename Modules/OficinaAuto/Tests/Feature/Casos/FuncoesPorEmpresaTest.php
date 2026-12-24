@@ -100,6 +100,11 @@ it('UC-OFE-05 · sem limite de IA a função IA espera; com uma unidade só, Uni
     $url = '/oficina-auto/funcoes/'.$this->f->biz;
     expect(funcoesDa($this, $this->f->biz)['ia']['motivo'])->toContain('IA');
     $this->putJson($url, ['ligar' => ['ia']])->assertUnprocessable();
+    // Duas unidades e alguém sem nenhuma marcada: a pessoa deixaria de ver as OS novas.
+    \Tests\Support\EstoqueFixture::locationId($this->f->biz, '-OFY');
+    DB::table('business_locations')->where('business_id', $this->f->biz)->update(['is_active' => 1]);
+    $this->f->usuario(['oficinaauto.service_order.view']);
+    expect(funcoesDa($this, $this->f->biz)['unidades']['motivo'])->toContain('sem unidade no cadastro');
     DB::table('business_locations')->where('business_id', $this->f->biz)->where('id', '!=', $this->f->loc)->update(['is_active' => 0]);
     expect(funcoesDa($this, $this->f->biz)['unidades']['motivo'])->toContain('uma unidade só');
     DB::table('business_locations')->where('business_id', $this->f->biz)->update(['is_active' => 0]);

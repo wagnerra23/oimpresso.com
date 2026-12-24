@@ -43,6 +43,8 @@ use Modules\OficinaAuto\Services\SituacaoNoPatio;
  */
 class ServiceOrderController extends Controller
 {
+    use Concerns\LeTexto;
+
     /**
      * Aba Ordens de serviço: todas as OS da empresa, inclusive as entregues, em lista paginada.
      * O trabalho em andamento fica no Pátio ({@see board()}).
@@ -60,9 +62,9 @@ class ServiceOrderController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->trim()->toString();
+        $q = $this->texto($request, 'q');
         $mecanico = $request->integer('mecanico') ?: null;
-        $situacao = $request->string('situacao')->toString();
+        $situacao = $this->texto($request, 'situacao');
         if (! in_array($situacao, ListaDeOrdens::SITUACOES, true)) {
             $situacao = 'abertas';
         }
@@ -110,12 +112,12 @@ class ServiceOrderController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->toString();
+        $q = $this->texto($request, 'q');
         // Filtros do quadro (mesmo eixo Box/Mecânico que o RichSheet mostra).
         // box_label/assigned_user_id chegaram na Wave 2.1 (US-OFICINA-027) — guard de schema.
         $hasResourceSchema = Schema::hasColumn('service_orders', 'box_label');
         $mecanico = $request->integer('mecanico') ?: null;
-        $box      = $request->string('box')->toString();
+        $box      = $this->texto($request, 'box');
 
         // Stages do processo real do carro, ordenados (multi-tenant via business_id).
         $stages = \App\Domain\Fsm\Models\SaleProcessStage::query()

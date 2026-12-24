@@ -37,7 +37,7 @@ final class EntregaDaOs
     /** Com a função ligada agora, esta OS pronta ficaria sem poder sair? (AntesDeLigar) */
     public function prenderia(ServiceOrder $os): bool
     {
-        return $this->recursos->ajuste((int) $os->business_id, 'exige_pagamento') && ! $this->liberada($os) && $this->faltaReceber($os) > 0;
+        return $this->recursos->ajuste((int) $os->business_id, 'exige_pagamento') && ! $this->liberada($os) && ! $this->faturada($os) && $this->faltaReceber($os) > 0;
     }
 
     public function faltaReceber(ServiceOrder $os): float
@@ -69,6 +69,11 @@ final class EntregaDaOs
 
     private function faturada(ServiceOrder $os): bool
     {
+        $cliente = $os->clienteDaCobranca();
+        if ($cliente !== null && (int) DB::table('contacts')->where('business_id', $os->business_id)->where('id', $cliente)->value('pay_term_number') > 0) {
+            return true; // cliente com prazo no cadastro leva o carro e paga depois
+        }
+
         return $this->recursos->ligado((int) $os->business_id, 'frota')
             && (app(FrotaDaOficina::class)->contrato((int) $os->business_id, $os->clienteDaCobranca())?->prazo_dias ?? 0) > 0;
     }

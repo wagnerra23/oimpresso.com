@@ -37,6 +37,8 @@ use Modules\OficinaAuto\Services\VehicleLookupService;
  */
 class VehicleController extends Controller
 {
+    use Concerns\LeTexto;
+
     public function index(Request $request): Response
     {
         abort_unless(
@@ -47,13 +49,13 @@ class VehicleController extends Controller
 
         // Global scope multi-tenant já filtra por business_id (ADR 0093) — todas
         // as queries abaixo herdam scope automaticamente.
-        $statusFilter = $request->string('status')->toString() ?: 'all';
+        $statusFilter = $this->texto($request, 'status') ?: 'all';
         $allowedStatuses = ['all', 'disponivel', 'locada', 'manutencao', 'atrasada'];
         if (! in_array($statusFilter, $allowedStatuses, true)) {
             $statusFilter = 'all';
         }
 
-        $search = trim((string) $request->string('q'));
+        $search = $this->texto($request, 'q');
 
         // Schema Wave 5 (Agent A) entrega coluna `current_status` enum + relation
         // `currentRental` (FK pra service_orders). Até essa migration rodar,

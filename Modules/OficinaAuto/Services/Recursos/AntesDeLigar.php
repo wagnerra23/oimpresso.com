@@ -67,6 +67,8 @@ final class AntesDeLigar
         }
         if ($unidades < 2) {
             $m['unidades'] = 'A empresa tem uma unidade só.';
+        } elseif (($semUnidade = $this->semUnidade($businessId)) > 0) {
+            $m['unidades'] = $semUnidade === 1 ? '1 pessoa está sem unidade no cadastro e deixaria de ver as OS novas.' : "{$semUnidade} pessoas estão sem unidade no cadastro e deixariam de ver as OS novas.";
         }
         $presas = $this->entregasPresas($businessId);
         if ($presas > 0) {
@@ -113,14 +115,21 @@ final class AntesDeLigar
     /** `equipe` esconde preço de quem não tem `oficinaauto.valores.view`; quem administra a empresa vê sempre. */
     private function deixariamDeVerPreco(int $businessId): int
     {
-        return User::query()->where('business_id', $businessId)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
-            ->filter(function (User $u) use ($businessId): bool {
-                if ($u->roles->contains('name', 'Admin#'.$businessId)) {
-                    return false;
-                }
-                $tem = $u->getAllPermissions()->pluck('name');
+        return $this->daOficina($businessId)->reject(fn (array $tem) => in_array(ValoresDaOs::PERMISSAO, $tem, true))->count();
+    }
 
-                return $tem->contains(fn (string $p) => str_starts_with($p, 'oficinaauto.')) && ! $tem->contains(ValoresDaOs::PERMISSAO) && ! $tem->contains('superadmin');
-            })->count();
+    /** `unidades` mostra a cada um as OS das unidades dele; quem não tem nenhuma só veria as antigas. */
+    private function semUnidade(int $businessId): int
+    {
+        return $this->daOficina($businessId)->reject(fn (array $tem) => array_filter($tem, fn (string $p) => $p === 'access_all_locations' || str_starts_with($p, 'location.')) !== [])->count();
+    }
+
+    /** Permissões de quem trabalha na oficina e não administra a empresa. @return \Illuminate\Support\Collection<int,list<string>> */
+    private function daOficina(int $businessId): \Illuminate\Support\Collection
+    {
+        return User::query()->where('business_id', $businessId)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
+            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId))
+            ->map(fn (User $u): array => array_values(array_map('strval', $u->getAllPermissions()->pluck('name')->all())))
+            ->filter(fn (array $tem) => ! in_array('superadmin', $tem, true) && array_filter($tem, fn (string $p) => str_starts_with($p, 'oficinaauto.')) !== []);
     }
 }
