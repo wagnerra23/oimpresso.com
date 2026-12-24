@@ -13,6 +13,10 @@ use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoAceiteController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrdemController;
+use Modules\ComunicacaoVisual\Http\Controllers\OsMudancaController;
+use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoVersaoController;
+use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoMudancaController;
+use Modules\ComunicacaoVisual\Http\Controllers\RecursosController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
@@ -125,6 +129,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                         (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'], $orcamento['itens'],
                     )
                     : null,
+                // US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou.
+                'funcoes'   => $businessId === null || ! (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create'))
+                    ? null : \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::funcoesDaLista((int) $businessId),
                 'recentes'  => Inertia::defer(fn () => ($businessId === null || ! $podeVerOrc)
                     ? []
                     : OrcamentoController::recentes((int) $businessId)),
@@ -227,6 +234,24 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/etapa', [OrdemController::class, 'avancar'])
             ->whereNumber('os')->name('comvis.api.os.etapa');
         // US-COMVIS-007 · UC-PCV-25: tipos de instalação e os itens que o instalador marca no celular
+        // Funções que nascem desligadas (US-COMVIS-024): com a chave da empresa desligada, 404.
+        Route::put('recursos/{recurso}', [RecursosController::class, 'update'])->where('recurso', '[a-z_]+')->name('comvis.api.recursos.update');
+        Route::post('instalacoes/{id}/remarcar', [InstalacaoMudancaController::class, 'remarcar'])->whereNumber('id')->name('comvis.api.instalacoes.remarcar');
+        Route::post('instalacoes/{id}/cancelar', [InstalacaoMudancaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.instalacoes.cancelar');
+        Route::post('instalacoes/{id}/nao-deu', [InstalacaoMudancaController::class, 'naoDeu'])->whereNumber('id')->name('comvis.api.instalacoes.nao-deu');
+        Route::post('orcamentos/{id}/repetir', [OrcamentoVersaoController::class, 'repetir'])->whereNumber('id')->name('comvis.api.orcamentos.repetir');
+        Route::post('orcamentos/{id}/perder', [OrcamentoVersaoController::class, 'perder'])->whereNumber('id')->name('comvis.api.orcamentos.perder');
+        Route::get('orcamentos/{id}/comparar/{outro}', [OrcamentoVersaoController::class, 'comparar'])->whereNumber(['id', 'outro'])->name('comvis.api.orcamentos.comparar');
+        Route::post('os/{os}/mudar-pedido', [OrcamentoVersaoController::class, 'mudar'])->whereNumber('os')->name('comvis.api.os.mudar-pedido');
+        Route::get('os/{os}/cancelamento', [OsMudancaController::class, 'previaDoCancelamento'])->whereNumber('os')->name('comvis.api.os.cancelamento');
+        Route::post('os/{os}/cancelar', [OsMudancaController::class, 'cancelar'])->whereNumber('os')->name('comvis.api.os.cancelar');
+        Route::post('os/{os}/terceiros', [OsMudancaController::class, 'terceiro'])->whereNumber('os')->name('comvis.api.os.terceiros');
+        Route::post('terceiros/{id}/volta', [OsMudancaController::class, 'voltaDoTerceiro'])->whereNumber('id')->name('comvis.api.terceiros.volta');
+        Route::post('os/{os}/entregas', [OsMudancaController::class, 'entrega'])->whereNumber('os')->name('comvis.api.os.entregas');
+        Route::get('entregas/{id}/etiquetas', [OsMudancaController::class, 'etiquetas'])->whereNumber('id')->name('comvis.api.entregas.etiquetas');
+        Route::put('os/{os}/prateleira', [OsMudancaController::class, 'prateleira'])->whereNumber('os')->name('comvis.api.os.prateleira');
+        Route::post('os/{os}/pendencias', [OsMudancaController::class, 'pendencia'])->whereNumber('os')->name('comvis.api.os.pendencias');
+        Route::put('pendencias/{id}', [OsMudancaController::class, 'resolverPendencia'])->whereNumber('id')->name('comvis.api.pendencias.resolver');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');
         Route::post('tipos-instalacao', [TipoInstalacaoController::class, 'store'])->name('comvis.api.tipos-instalacao.store');
         Route::put('tipos-instalacao/{id}', [TipoInstalacaoController::class, 'update'])

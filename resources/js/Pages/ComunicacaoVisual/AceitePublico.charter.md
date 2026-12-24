@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-aceite-publico-charter
 page: /orcamento-cv/{token}
 component: resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-aceite-publico.md
-related_us: [US-COMVIS-023]
+related_us: [US-COMVIS-023, US-COMVIS-030]
 related_prototype: n/a (tela pública fora do AppShellV2; segue o padrão de Pages/OficinaAuto/AprovacaoPublica.tsx)
 status: draft
 ---
@@ -26,6 +26,8 @@ mandou. Quer conferir o que vai pagar e responder sem criar conta.
 5. **Provar o que foi aceito** — a decisão guarda o retrato do orçamento; o aceite guarda também IP e navegador (UC-CVACEP-05..06).
 
 Contrato comportamental: [`AceitePublico.casos.md`](AceitePublico.casos.md).
+
+- Com a função ligada na empresa: o cliente desmarca as peças que não quer agora e o total muda na hora; o servidor confere o valor visto antes de gravar (UC-CVACEP-09..11)
 
 ## Non-Goals
 
