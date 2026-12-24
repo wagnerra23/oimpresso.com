@@ -297,6 +297,12 @@ class DreService
             $rows = $rows->concat($this->acrescimosDasBaixas($businessId, $meses));
         }
 
+        // ───────── 4.8) Linhas de outras áreas (US-FIN-105): vazio quando a função delas está desligada ─────────
+        foreach (app()->tagged(\App\Contracts\Financeiro\LinhasDoResultado::TAG) as $fonte) {
+            $rows = $rows->concat(collect($fonte->doPeriodo($businessId, $meses))->map(fn (array $l) => (object) ['competencia_mes' => $l['mes'], 'titulo_tipo' => 'pagar', 'plano_conta_id' => null,
+                'plano_codigo' => null, 'plano_nome' => $l['nome'], 'plano_tipo' => 'despesa', 'plano_dre_linha' => $l['linha'], 'total' => $l['centavos'] / 100]));
+        }
+
         // ───────── 3) Particionar por período ─────────
         $rowsAtual = $rows->whereIn('competencia_mes', $mesesAtual);
         $rowsPrev = $rows->whereIn('competencia_mes', $mesesPrev);
@@ -605,6 +611,58 @@ class DreService
         }
 
         return ['resumo' => $resumo, 'linhas' => $linhas];
+    }
+
+    /**
+     * Os lançamentos que formam uma linha do resultado no mês, pela mesma regra da tela (rowPertenceALinha), com o sinal
+     * dela. Perda, desconto, juros e linhas de outras áreas não são títulos: entram pelo total, como na tela (US-FIN-105).
+     *
+     * @return list<array{data: string|null, numero: string, pessoa: string, conta: string, centavos: int}>
+     */
+    public function lancamentosDaLinha(int $businessId, string $mes, string $dreLinha, ?int $planoContaId = null): array
+    {
+        $tpl = collect(self::DRE_TEMPLATE)->firstWhere(fn (array $t) => $t['type'] === 'h' && $t['dre_linha'] === $dreLinha);
+        if ($tpl === null) {
+            return [];
+        }
+        $sinal = (int) ($tpl['sign'] ?? 1);
+        $itens = [];
+        $titulos = [];
+        DB::table('fin_titulos as t')->leftJoin('fin_planos_conta as p', 'p.id', '=', 't.plano_conta_id')
+            ->where('t.business_id', $businessId)->where('t.competencia_mes', $mes)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 't.origem_chave'))
+            ->when($planoContaId !== null, fn ($q) => $q->where('t.plano_conta_id', $planoContaId))
+            ->orderBy('t.emissao')->orderBy('t.id')
+            ->get(['t.emissao', 't.numero', 't.cliente_descricao', 't.valor_total', 't.tipo as titulo_tipo', 'p.codigo as plano_codigo', 'p.nome as plano_nome', 'p.tipo as plano_tipo', 'p.dre_linha as plano_dre_linha'])
+            ->each(function (object $r) use (&$itens, &$titulos, $tpl, $sinal): void {
+                if (! $this->rowPertenceALinha($r, $tpl['codigo_prefix'], $tpl['tipo'], $tpl['dre_linha'])) {
+                    return;
+                }
+                $centavos = (int) round((float) $r->valor_total * 100) * $sinal;
+                $conta = (string) ($r->plano_nome ?? '(sem categoria)');
+                $titulos[$conta] = ($titulos[$conta] ?? 0) + $centavos;
+                $itens[] = ['data' => (string) $r->emissao, 'numero' => (string) $r->numero, 'pessoa' => (string) $r->cliente_descricao, 'conta' => $conta, 'centavos' => $centavos];
+            });
+        if ($planoContaId !== null) {
+            return $itens;
+        }
+        $naSecao = false;
+        foreach ($this->montar($businessId, 'mes', $mes)['linhas'] as $l) {
+            if (($l['type'] ?? '') !== 'i') {
+                $naSecao = $l['label'] === $tpl['label'];
+            } elseif ($naSecao && ($sobra = (int) round($l['v'] * 100) - ($titulos[(string) $l['label']] ?? 0)) !== 0 && ! isset($titulos[(string) $l['label']])) {
+                $itens[] = ['data' => null, 'numero' => 'Total do mês', 'pessoa' => '', 'conta' => (string) $l['label'], 'centavos' => $sobra];
+            }
+        }
+
+        return $itens;
+    }
+
+    /** O total de uma conta do plano no mês, em centavos, como a tela soma (US-FIN-105). */
+    public function totalDoPlano(int $businessId, string $mes, int $planoContaId): int
+    {
+        return (int) round((float) DB::table('fin_titulos')->where('business_id', $businessId)->where('competencia_mes', $mes)->where('status', '!=', 'cancelado')->whereNull('deleted_at')
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 'origem_chave'))->where('plano_conta_id', $planoContaId)->sum('valor_total') * 100);
     }
 
     /**

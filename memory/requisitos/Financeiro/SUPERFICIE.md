@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 705 arquivos em 21 papéis.
+**Total mapeado:** 712 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -69,7 +69,7 @@ module: Financeiro
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 135
+## Services — 140
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -141,6 +141,7 @@ module: Financeiro
 - [ReguaCobrancaConfig.php](../../../Modules/Financeiro/Services/ReguaCobrancaConfig.php)
 - [ResolverPagamentoSemDestino.php](../../../Modules/Financeiro/Services/ResolverPagamentoSemDestino.php)
 - [RetencaoNfseTituloService.php](../../../Modules/Financeiro/Services/RetencaoNfseTituloService.php)
+- [AbrirLinhaDoResultado.php](../../../Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php)
 - [AceitarConvite.php](../../../Modules/Financeiro/Services/Rotinas/AceitarConvite.php)
 - [AcessoDoContador.php](../../../Modules/Financeiro/Services/Rotinas/AcessoDoContador.php)
 - [Alcada.php](../../../Modules/Financeiro/Services/Rotinas/Alcada.php)
@@ -159,8 +160,10 @@ module: Financeiro
 - [ComissaoDoMes.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoDoMes.php)
 - [ComissaoPorFaixa.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php)
 - [ConferirCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConferirCartao.php)
+- [ConferirComContador.php](../../../Modules/Financeiro/Services/Rotinas/ConferirComContador.php)
 - [ConfirmarDadosBancarios.php](../../../Modules/Financeiro/Services/Rotinas/ConfirmarDadosBancarios.php)
 - [Consulta.php](../../../Modules/Financeiro/Services/Rotinas/Consulta.php)
+- [ConsultaDoResultado.php](../../../Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php)
 - [ContaEmMoeda.php](../../../Modules/Financeiro/Services/Rotinas/ContaEmMoeda.php)
 - [ConvidarEmpresa.php](../../../Modules/Financeiro/Services/Rotinas/ConvidarEmpresa.php)
 - [DadosBancarios.php](../../../Modules/Financeiro/Services/Rotinas/DadosBancarios.php)
@@ -178,6 +181,7 @@ module: Financeiro
 - [IndiciosDeFraude.php](../../../Modules/Financeiro/Services/Rotinas/IndiciosDeFraude.php)
 - [LoteDePagamentos.php](../../../Modules/Financeiro/Services/Rotinas/LoteDePagamentos.php)
 - [Medicao.php](../../../Modules/Financeiro/Services/Rotinas/Medicao.php)
+- [MesFechadoContraAgora.php](../../../Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php)
 - [MovimentoDeConta.php](../../../Modules/Financeiro/Services/Rotinas/MovimentoDeConta.php)
 - [NovoContrato.php](../../../Modules/Financeiro/Services/Rotinas/NovoContrato.php)
 - [Orcamento.php](../../../Modules/Financeiro/Services/Rotinas/Orcamento.php)
@@ -192,6 +196,7 @@ module: Financeiro
 - [RegraDoExtrato.php](../../../Modules/Financeiro/Services/Rotinas/RegraDoExtrato.php)
 - [Renegociar.php](../../../Modules/Financeiro/Services/Rotinas/Renegociar.php)
 - [ResultadoDoGrupo.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoDoGrupo.php)
+- [ResultadoMesAMes.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php)
 - [ResultadoPorCentro.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoPorCentro.php)
 - [ResultadoRecebido.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php)
 - [ReterImposto.php](../../../Modules/Financeiro/Services/Rotinas/ReterImposto.php)
@@ -309,7 +314,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 58
+## Migrations (schema) — 59
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -369,6 +374,7 @@ module: Financeiro
 - [2026_12_24_220000_create_fin_rotinas_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_220000_create_fin_rotinas_tables.php)
 - [2026_12_24_230000_create_fin_rotinas_grande_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_230000_create_fin_rotinas_grande_tables.php)
 - [2026_12_24_233000_create_fin_rotinas_integracao_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_233000_create_fin_rotinas_integracao_tables.php)
+- [2026_12_24_235000_add_numeros_to_fin_meses_fechados.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_235000_add_numeros_to_fin_meses_fechados.php)
 
 ## Seeders — 3
 
@@ -529,9 +535,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 181
+## Testes (Pest) — 182
 
-- 173 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 174 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 1 em [Modules/Financeiro/Tests/Support/](../../../Modules/Financeiro/Tests/Support)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)

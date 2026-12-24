@@ -81,6 +81,10 @@ final class RecursosDoFinanceiro
         'saldo_da_conta' => ['A baixa move o saldo da conta', 'Receber ou pagar aqui muda o saldo da conta escolhida; desfazer devolve.'],
         'gaveta_completa' => ['Tudo o que é pago em dinheiro passa pela gaveta', 'Receber venda antiga ou pagar despesa em dinheiro, com o caixa aberto, entra no esperado do caixa.'],
         'juros_no_resultado' => ['Juros e multa no resultado', 'Os juros e a multa recebidos ou pagos aparecem no resultado do mês da baixa.'],
+        // Resultado para quem decide (US-FIN-105)
+        'resultado_mes_a_mes' => ['Resultado mês a mês', 'Doze meses lado a lado, uma coluna por mês.'],
+        'abrir_linha_do_resultado' => ['Abrir uma linha do resultado', 'Os lançamentos que formam a linha, com a soma conferida contra a tela.'],
+        'conferir_com_contador' => ['Conferir com o contador', 'Os números que ele mandou contra os daqui, linha por linha, com as diferenças.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

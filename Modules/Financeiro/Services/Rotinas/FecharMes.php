@@ -40,7 +40,7 @@ final class FecharMes extends Rotina
     public function fazer(int $biz, array $d, User $quem): string
     {
         $mes = $this->mes($biz, $d);
-        app(MesFechado::class)->fechar($biz, $mes, (int) $quem->id);
+        app(MesFechado::class)->fechar($biz, $mes, (int) $quem->id, ConsultaDoResultado::linhas($biz, $mes));
 
         return "Fechado até {$mes}.";
     }
