@@ -13,6 +13,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
+import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
 import { chamar, type AgirNoPainel } from './chamarDaGrafica';
 
 export interface DadosDaAutomacao {
@@ -99,8 +100,14 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
+/** O botão apagado diz por quê; quem decide é o servidor. */
+function SemIa() {
+  return <span className="text-xs text-muted-foreground">Sem IA disponível neste mês.</span>;
+}
+
 /** Embaixo do nome do arquivo na ficha da OS. */
 export function TextoDaArte({ osId, arquivoId, nome, revisada, podeMudar }: { osId: number; arquivoId: number; nome: string; revisada?: ArteRevisada; podeMudar: boolean }) {
+  const { parada } = useLimiteDaIa();
   const [r, setR] = useState<ArteRevisada | undefined>(revisada);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -108,10 +115,11 @@ export function TextoDaArte({ osId, arquivoId, nome, revisada, podeMudar }: { os
     if (!podeMudar || !/\.(jpe?g|png|webp|pdf)$/i.test(nome)) return null;
     return (
       <Inline wrap gap={2}>
-        <Button type="button" size="sm" variant="ghost" disabled={lendo} onClick={() => {
+        <Button type="button" size="sm" variant="ghost" disabled={lendo || parada} onClick={() => {
           setLendo(true); setErro(null);
           chamar('POST', `os/${osId}/arquivos/${arquivoId}/revisar`).then((x) => setR(x as ArteRevisada)).catch((e: Error) => setErro(e.message)).finally(() => setLendo(false));
         }}><Sparkles className="mr-1 h-4 w-4" aria-hidden="true" /> {lendo ? 'Lendo a arte…' : 'Revisar o texto com IA'}</Button>
+        {parada && <SemIa />}
         {erro && <span role="alert" className="text-xs text-destructive">{erro}</span>}
       </Inline>
     );
@@ -143,12 +151,20 @@ export function PrecoParecido({ materialId, area }: { materialId: number | null;
 
 /** Cola o pedido ou manda foto; a calculadora recebe as peças para a pessoa conferir. */
 export function LerPedido({ receber }: { receber: (pecas: PecaLida[], prazo: string | null) => void }) {
+  const { parada } = useLimiteDaIa();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  if (!aberto) return <Button type="button" size="sm" variant="outline" onClick={() => setAberto(true)}><Sparkles className="mr-1 h-4 w-4" aria-hidden="true" /> Ler o pedido do cliente</Button>;
+  if (!aberto) {
+    return (
+      <Inline wrap gap={2}>
+        <Button type="button" size="sm" variant="outline" disabled={parada} onClick={() => setAberto(true)}><Sparkles className="mr-1 h-4 w-4" aria-hidden="true" /> Ler o pedido do cliente</Button>
+        {parada && <SemIa />}
+      </Inline>
+    );
+  }
 
   function ler() {
     const corpo = new FormData();

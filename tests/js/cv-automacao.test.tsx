@@ -10,7 +10,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@inertiajs/react', () => ({ Link: ({ children, href }: { children?: ReactNode; href?: string }) => <a href={href}>{children}</a> }));
+let uso: { respostas: number; franquia: number; parada: boolean } | null = { respostas: 1, franquia: 100, parada: false };
+vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { jana: { uso } } }), Link: ({ children, href }: { children?: ReactNode; href?: string }) => <a href={href}>{children}</a> }));
 
 import { LerPedido, PrecisaDeAtencao, PrecoParecido, TextoDaArte, type DadosDaAutomacao } from '@/Pages/ComunicacaoVisual/_components/Automacao';
 
@@ -74,6 +75,14 @@ describe('ajudas', () => {
     responde({ legivel: true, erros: [{ trecho: 'Promossão', sugestao: 'Promoção', motivo: 'ortografia' }] });
     fireEvent.click(screen.getByRole('button', { name: /Revisar o texto com IA/ }));
     await waitFor(() => expect(contrato('texto-da-arte')?.textContent).toContain('“Promossão” deveria ser “Promoção” (ortografia)'));
+  });
+
+  it('UC-CVAUT-07/08 · sem IA disponível, os dois botões ficam apagados e dizem por quê', () => {
+    uso = null;
+    render(<><TextoDaArte osId={1} arquivoId={2} nome="arte.png" podeMudar /><LerPedido receber={vi.fn()} /></>);
+    for (const b of screen.getAllByRole('button')) expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText('Sem IA disponível neste mês.')).toHaveLength(2);
+    uso = { respostas: 1, franquia: 100, parada: false };
   });
 
   it('UC-CVAUT-08 · o pedido colado volta como peças', async () => {
