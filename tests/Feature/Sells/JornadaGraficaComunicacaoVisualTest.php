@@ -450,3 +450,16 @@ it('UC-CVJOR-05 · com instalação em aberto a OS não é entregue', function (
     DB::table('cv_instalacoes')->where('id', $inst)->update(['status' => 'cancelada']);
     jgcEtapa($this, $this->producao, $os->os, 'concluida')->assertOk();
 });
+
+it('UC-CVJOR-06 · instalação não se marca em data passada; hoje vale', function () {
+    $os = jgcOsAceita($this, [jgcLona($this)]);
+    $equipe = [(int) $this->instalador->id];
+    $ontem = now()->subDay()->toDateString();
+    jgcAgendar($this, $os->os, "{$ontem} 09:00", "{$ontem} 11:00", $equipe)->assertStatus(422)
+        ->assertJsonPath('message', 'A data da instalação já passou. Escolha hoje ou um dia à frente.');
+    expect(DB::table('cv_instalacoes')->where('os_id', $os->os)->exists())->toBeFalse();
+
+    // Hoje, mesmo num horário que já passou: a equipe saiu cedo e a marcação veio depois.
+    $hoje = now()->toDateString();
+    jgcAgendar($this, $os->os, "{$hoje} 00:05", "{$hoje} 23:50", $equipe)->assertCreated();
+});

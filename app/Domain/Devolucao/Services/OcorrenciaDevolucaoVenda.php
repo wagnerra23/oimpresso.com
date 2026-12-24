@@ -961,6 +961,7 @@ final class OcorrenciaDevolucaoVenda
                     $pagamentos = $acumulador->payment_lines()->get();
                     foreach ($pagamentos as $pagamento) {
                         event(new TransactionPaymentDeleted($pagamento));
+                        app(\App\Services\Sells\TurnoDoCaixa::class)->desfazerReembolso($pagamento, $userId);
                     }
                     $acumulador->delete();
                 }

@@ -13,6 +13,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Http\Requests\StoreDviRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateDviRequest;
 use Modules\OficinaAuto\Http\Requests\UploadDviPhotoRequest;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\DviInspectionService;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
 
@@ -40,6 +41,7 @@ class DviInspectionController extends Controller
         private DviInspectionService $service,
         private ArquivosService $arquivos,
         private ServiceOrderItemService $serviceOrderItems,
+        private AprovacaoDosItens $aprovacao,
     ) {
     }
 
@@ -78,6 +80,7 @@ class DviInspectionController extends Controller
             $descricao .= ' — ' . $item->recomendacao;
         }
 
+        $this->aprovacao->antesDeMudar($order);
         $serviceItem = $this->serviceOrderItems->addItem(
             (int) $order->business_id,
             (int) $order->id,
@@ -89,6 +92,8 @@ class DviInspectionController extends Controller
             ]
         );
 
+        $novoSim = $this->aprovacao->depoisDeMudar($order); // UC-OBD-17
+
         // Marca o item DVI como já orçado (decisão da oficina, distinta da
         // client_decision que é a decisão do CLIENTE na aprovação).
         $item->metadata = array_merge($item->metadata ?? [], [
@@ -98,6 +103,7 @@ class DviInspectionController extends Controller
 
         return response()->json([
             'inspection_item_id' => (int) $item->id,
+            'precisa_nova_aprovacao' => $novoSim,
             'item' => [
                 'id'             => (int) $serviceItem->id,
                 'tipo'           => $serviceItem->tipo,

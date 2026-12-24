@@ -113,7 +113,9 @@ class OsRecursosController extends RecursoController
     {
         $this->abertaParaMexer($order);
 
-        return $this->ok('Serviço lançado.', ['itens' => $orcamento->lancarServico($order, (int) $r->validate(['servico_id' => ['required', 'integer']])['servico_id'])]);
+        $id = (int) $r->validate(['servico_id' => ['required', 'integer']])['servico_id'];
+
+        return $this->mudando($order, 'Serviço lançado.', fn () => ['itens' => $orcamento->lancarServico($order, $id)]);
     }
 
     public function aprovar(Request $r, ServiceOrder $order, OrcamentoDaOs $orcamento): JsonResponse
@@ -129,7 +131,7 @@ class OsRecursosController extends RecursoController
     {
         $this->abertaParaMexer($order);
 
-        return $this->ok('Serviço de volta ao orçamento.', ['item' => $orcamento->relancar($order, $recusado)]);
+        return $this->mudando($order, 'Serviço de volta ao orçamento.', fn () => ['item' => $orcamento->relancar($order, $recusado)]);
     }
 
     public function desconto(Request $r, ServiceOrder $order, OrcamentoDaOs $orcamento): JsonResponse
@@ -137,14 +139,14 @@ class OsRecursosController extends RecursoController
         $this->abertaParaMexer($order);
         $d = $r->validate(['valor' => ['required', 'numeric', 'min:0', 'max:9999999'], 'motivo' => ['required', 'string', 'max:255']]);
 
-        return $this->ok('Desconto aplicado.', ['total' => $orcamento->desconto($order, (float) $d['valor'], $d['motivo'], $this->gerente())]);
+        return $this->mudando($order, 'Desconto aplicado.', fn () => ['total' => $orcamento->desconto($order, (float) $d['valor'], $d['motivo'], $this->gerente())]);
     }
 
     public function consumo(ServiceOrder $order, OrcamentoDaOs $orcamento): JsonResponse
     {
         $this->abertaParaMexer($order);
 
-        return $this->ok('Material de consumo calculado.', ['valor' => $orcamento->consumo($order)]);
+        return $this->mudando($order, 'Material de consumo calculado.', fn () => ['valor' => $orcamento->consumo($order)]);
     }
 
     // ---- pecas ----
@@ -307,6 +309,20 @@ class OsRecursosController extends RecursoController
         $acompanhamento->prenderConversa($order, (int) $r->validate(['conversa_id' => ['required', 'integer']])['conversa_id']);
 
         return $this->ok('Conversa ligada à OS.');
+    }
+
+    /**
+     * Mudança no orçamento: o que entrar a mais depois do sim do cliente pede novo sim (UC-OBD-17), igual à tela de itens.
+     *
+     * @param callable(): array<string,mixed> $mudanca
+     */
+    private function mudando(ServiceOrder $order, string $msg, callable $mudanca): JsonResponse
+    {
+        $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoDosItens::class);
+        $aprovacao->antesDeMudar($order);
+        $extra = $mudanca();
+
+        return $this->ok($msg, $extra + ['precisa_nova_aprovacao' => $aprovacao->depoisDeMudar($order)]);
     }
 
     private function abertaParaMexer(ServiceOrder $order): void

@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-VEXC-01 a UC-VEXC-05, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 (resources/js/Pages/Sells),
+// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 (resources/js/Pages/Sells),
 // UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
 
 declare(strict_types=1);
@@ -285,6 +285,21 @@ it('UC-VEXC-04 · venda com boleto ou Pix em aberto não se exclui; cobrança ca
     qavAjax($this)->delete("/pos/{$v['id']}")->assertOk()->assertJson(['success' => true]);
     expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeFalse();
     expect(qavSaldo($this, $v['p']))->toBe(10.0); // venda sem rastro fora dela: exclui e devolve uma vez
+});
+
+it('UC-VEXC-06 · venda com pagamento lançado nela não se exclui; removido o pagamento, exclui', function () {
+    $v = qavVenda($this, 3, 20);
+    $pagamento = (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $v['id'], 'amount' => 60, 'method' => 'cash', 'is_return' => 0, 'paid_on' => now(),
+        'created_by' => $this->user->id, 'payment_for' => $this->contato, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    qavExclusaoRecusada($this, $v, 7.0, ExclusaoDaVenda::MSG_PAGAMENTO);
+    expect(DB::table('transaction_payments')->where('id', $pagamento)->exists())->toBeTrue();
+
+    DB::table('transaction_payments')->where('id', $pagamento)->delete();
+    qavAjax($this)->delete("/pos/{$v['id']}")->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeFalse()->and(qavSaldo($this, $v['p']))->toBe(10.0);
 });
 
 it('UC-VEXC-05 · pedido de venda não mexe no estoque, nem ao mudar a quantidade nem ao excluir', function () {

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
 
 /**
@@ -122,7 +123,9 @@ final class OrcamentoDaOs
             $this->ficha->evento((int) $os->business_id, 'aprovacao', ['nome' => $dados['nome'], 'meio' => $dados['meio'],
                 'contact_id' => $dados['contact_id'] ?? null, 'total' => $this->itens->recalcularTotal((int) $os->id)], (int) $os->id);
             $os->forceFill(['status' => 'aprovada', 'approval_requested_at' => $os->approval_requested_at ?? now(),
-                'approval_decided_at' => now(), 'approval_decision' => 'approved'])->save();
+                'approval_decided_at' => now(), 'approval_decision' => 'approved']);
+            app(AprovacaoDosItens::class)->fotografar($os); // UC-OBD-17: o sim vale para estes itens
+            $os->save();
         });
     }
 

@@ -178,6 +178,12 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 - **Teste:** `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` — `UC-CVJOR-05`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-CVJOR-06 · Instalação não se marca em data passada `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma OS pronta para instalar · Quando marco para ontem · Então é recusado com a mensagem para escolher hoje ou um dia à frente, e nada é gravado; para hoje, mesmo num horário que já passou, marca.
+- **Teste:** `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` — `UC-CVJOR-06`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.

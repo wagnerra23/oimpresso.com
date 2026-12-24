@@ -193,3 +193,16 @@ it('M31 · taxa de aprovação e valor médio da OS', function () {
     DB::table('service_orders')->where('id', $nao)->update(['approval_decision' => 'declined', 'approval_decided_at' => now()]);
     $this->getJson('/oficina-auto/indicadores')->assertOk()->assertJson(['decididas' => 3, 'aprovadas' => 2, 'taxa' => 66.7, 'os_cobradas' => 2, 'valor_medio' => 480]);
 });
+
+it('P13 e P39 · com as funções ligadas, o que entra depois do sim no balcão também pede novo sim', function () {
+    $this->f->ligar('orcamento');
+    [$os] = $this->f->osOrcada('aguardando_aprovacao');
+    $this->f->fazer('post', $os, 'aprovacao', ['nome' => 'Cliente', 'meio' => 'balcao'])->assertOk();
+    $this->f->acao($os, 'aprovar_executar')->assertOk();
+    $this->f->fazer('post', $os, 'desconto', ['valor' => 20, 'motivo' => 'Cortesia'])->assertOk()->assertJsonPath('precisa_nova_aprovacao', false);
+    $this->f->ajustar(['consumo_pct' => 10]);
+    $this->f->fazer('post', $os, 'consumo')->assertOk()->assertJsonPath('precisa_nova_aprovacao', true);
+    $this->f->acao($os, 'concluir_servico', false)->assertStatus(422);
+    $this->f->fazer('post', $os, 'aprovacao', ['nome' => 'Cliente', 'meio' => 'telefone'])->assertOk();
+    $this->f->acao($os, 'concluir_servico', false)->assertOk();
+});

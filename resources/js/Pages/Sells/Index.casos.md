@@ -989,6 +989,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Regressão que defende:** saldo inventado (56 ao editar, 60 ao excluir).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-VEXC-06 · Venda com pagamento lançado não se exclui `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma venda de 60,00 paga em dinheiro na própria venda · Quando mando excluir · Então é recusada, a venda e o pagamento ficam e o saldo segue 7; removido o pagamento, exclui e o saldo volta a 10.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-06`.
+- **Regressão que defende:** dinheiro recebido que some junto com a venda.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 > API do Connector (UC-VAPI): integrações externas lançam e editam vendas por `/connector/api/sell`.
 
 ## UC-VAPI-01 · Pela API valem as permissões da tela `[T0]` `[must]`

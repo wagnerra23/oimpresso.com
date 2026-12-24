@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Entities\Vehicle;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\AprovacaoOsService;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
 
@@ -48,6 +49,7 @@ class AprovacaoOsController extends Controller
     public function __construct(
         private readonly AprovacaoOsService $service,
         private readonly ServiceOrderItemService $itens,
+        private readonly AprovacaoDosItens $aprovacaoDosItens,
     ) {
     }
 
@@ -190,7 +192,9 @@ class AprovacaoOsController extends Controller
             'status'              => 'aprovada',
             'approval_decided_at' => now(),
             'approval_decision'   => 'approved',
-        ])->save();
+        ]);
+        $this->aprovacaoDosItens->fotografar($fresh); // UC-OBD-17: o sim vale para estes itens
+        $fresh->save();
 
         Log::info('[AprovacaoOsController] OS aprovada via link público + PIN', [
             'os_id'       => $fresh->id,
