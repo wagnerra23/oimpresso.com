@@ -20,7 +20,7 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC | Caso | Prioridade | Teste | Status |
 |---|---|---|---|---|
 | UC-CVOSF-01 | A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 | must `[T0]` | `OsFichaContratoTest` | 🧪 |
-| UC-CVOSF-02 | As peças trazem medida, material e o nome dos acabamentos, sem preço | must | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-02 | As peças trazem medida, material e o nome e a quantidade dos acabamentos, sem preço | must | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-03 | Quem só vê abre a ficha sem ações nem link do orçamento; sem permissão 403 | must | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-04 | Iniciar e finalizar a produção pela ficha aparece nela, com os m² produzidos | must | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-05 | A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada | should `[T0]` | `OsFichaContratoTest` | 🧪 |
@@ -59,10 +59,10 @@ etapa Produção com o próximo passo Acabamento, o cliente, o orçamento, o arq
 
 Status: 🧪
 
-## UC-CVOSF-02 · As peças trazem medida, material e o nome dos acabamentos, sem preço · `must`
+## UC-CVOSF-02 · As peças trazem medida, material e o nome e a quantidade dos acabamentos, sem preço · `must`
 
-**Dado** a peça "Faixa" de 3 × 1 m, 2 unidades, 6 m², em lona, com ilhós e bainha **Quando** a ficha abre **Então**
-a peça mostra exatamente isso, e nenhum preço, subtotal ou valor de acabamento chega à tela.
+**Dado** a peça "Faixa" de 3 × 1 m, 2 unidades, 6 m², em lona, com 32 ilhós e 16,5 m de bainha **Quando** a ficha abre **Então**
+a peça mostra exatamente isso ("Ilhós: 32 un.", "Bainha: 16,5 m"; acabamento fixo sai só com o nome), e nenhum preço, subtotal ou valor de acabamento chega à tela.
 
 Status: 🧪
 
@@ -320,3 +320,4 @@ Status: 🧪
 - 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).
 - 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
+- 2026-12-24 · [CC] UC-CVOSF-02: a ficha passa a dizer quantos ilhós e quantos metros de bainha; antes só o nome chegava à produção (ensaio na empresa de demonstração).

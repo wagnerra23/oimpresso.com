@@ -211,7 +211,7 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
         data-instalacao={i.id}
       >
       <span className="font-mono text-xs font-semibold">{horaDe(i.inicio)}–{horaDe(i.fim)}</span>
-      <span className="text-xs">{i.os_numero ? `OS ${i.os_numero}` : `Instalação #${i.id}`}</span>
+      <span className="text-xs">{i.os_numero ?? `Instalação #${i.id}`}</span>
       {i.veiculo && (
         <Inline gap={1} className="text-xs text-muted-foreground">
           <Truck className="h-3 w-3" aria-hidden="true" /> {i.veiculo}
@@ -324,7 +324,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '' }
               <SelectContent>
                 {os.map((o) => (
                   <SelectItem key={o.id} value={String(o.id)}>
-                    {o.numero ? `OS ${o.numero}` : `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
+                    {o.numero ?? `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
                     {o.prazo ? ` · prazo ${ddmm(o.prazo)}` : ''}
                   </SelectItem>
                 ))}

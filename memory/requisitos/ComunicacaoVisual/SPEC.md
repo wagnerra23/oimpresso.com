@@ -160,7 +160,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 > `OrdemController::show` + `Services/FichaDaOs`, tela `ComunicacaoVisual/Ordem`) tem o cartão Produção: iniciar
 > (peça e máquina opcionais), finalizar com os m² produzidos e cancelar com motivo, pela API acima; um apontamento
 > aberto por pessoa, e com ele aberto noutra OS a tela leva até lá. A mesma ficha mostra as peças da OS (medida,
-> material, nome dos acabamentos, sem preço), os arquivos, as instalações e a venda gerada (UC-CVOSF-01..07).
+> material, acabamentos com a quantidade, sem preço), os arquivos, as instalações e a venda gerada (UC-CVOSF-01..07).
 > O hub deixou de dizer "Apontamentos — em breve". O item de menu passou a aparecer para quem abre ao menos uma aba
 > e a levar à primeira delas (UC-CVMENU-02). Ainda falta: consumo de tinta/mídia e o dashboard da máquina.
 
