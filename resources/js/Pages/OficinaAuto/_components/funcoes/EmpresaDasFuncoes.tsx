@@ -3,7 +3,6 @@ import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
-import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { pedir } from '../recursos/api';
 import type { Recurso } from '../recursos/tipos';
@@ -42,8 +41,8 @@ export default function EmpresaDasFuncoes({ inicial }: { inicial: Empresa }) {
   }
 
   return (
-    <Card data-testid={`empresa-${empresa.id}`}>
-      <CardContent className="py-4">
+    <Card className="py-0" data-testid={`empresa-${empresa.id}`}>
+      <CardContent className="p-5">
         <Stack gap={3}>
           <Inline gap={3} align="start" justify="between" wrap>
             <Stack gap={1} className="min-w-0">
@@ -81,7 +80,7 @@ export default function EmpresaDasFuncoes({ inicial }: { inicial: Empresa }) {
                 <Inline asChild key={f.chave} align="start" justify="between" gap={4}>
                   <li className="py-3">
                     <Stack gap={1} className="min-w-0 flex-1">
-                      <Label htmlFor={`f-${empresa.id}-${f.chave}`} className="text-sm font-medium text-foreground">{NOMES[f.chave]}</Label>
+                      <label htmlFor={`f-${empresa.id}-${f.chave}`} className="text-sm font-medium text-foreground">{NOMES[f.chave]}</label>
                       <span className="text-sm text-muted-foreground">{f.efeito}</span>
                       {f.motivo && !f.ligada && <span className="text-sm text-warning-fg">{f.motivo}</span>}
                     </Stack>

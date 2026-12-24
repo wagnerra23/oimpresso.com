@@ -25,12 +25,12 @@ export default function FuncoesDaOficina({ busca, empresas }: { busca: string; e
         <Box className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4 max-md:px-4">
           <Stack gap={5} className="max-w-4xl">
             <p className="text-sm text-muted-foreground">
-              Ligue uma empresa por vez e confira. A função que prenderia uma OS em andamento, ou sem o cadastro de que precisa, fica desligada e diz por quê.
+              Ligue uma empresa por vez e confira. O que prenderia uma OS em andamento fica desligado e diz o motivo.
             </p>
             <Inline asChild gap={2} align="center">
               <form onSubmit={procurar} role="search">
                 <Input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Nome ou número da empresa" placeholder="Nome ou número da empresa" className="max-w-xs" />
-                <Button type="submit" variant="outline">Procurar</Button>
+                <Button type="submit" size="sm" variant="outline">Procurar</Button>
               </form>
             </Inline>
             {empresas.length === 0
