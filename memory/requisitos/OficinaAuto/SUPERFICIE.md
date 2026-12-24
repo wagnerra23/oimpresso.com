@@ -269,7 +269,7 @@ module: OficinaAuto
 - [PaginaDoFormulario.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/PaginaDoFormulario.tsx)
 - [QuemEPrazo.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/QuemEPrazo.tsx)
 - [Quilometragem.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/Quilometragem.tsx)
-- [Relato.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/Relato.tsx)
+- [RelatoDoCliente.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/RelatoDoCliente.tsx)
 - [partes.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/partes.tsx)
 - [RetornoConsultaPlaca.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/RetornoConsultaPlaca.tsx)
 - [TabelaDeVeiculos.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/TabelaDeVeiculos.tsx)
