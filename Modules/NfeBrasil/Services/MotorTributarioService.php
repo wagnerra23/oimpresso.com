@@ -11,6 +11,7 @@ use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 
@@ -235,7 +236,7 @@ class MotorTributarioService
             }
 
             if ($regra) {
-                return $this->aplicarRegra($regra, $produto, nivel: 1, destino: $destino);
+                return $this->aplicarRegra($regra, $produto, nivel: 1, destino: $destino, data: $data);
             }
             // Override inválido: cai pro cascade normal (defensivo)
         }
@@ -251,13 +252,13 @@ class MotorTributarioService
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
         $regra = $this->buscarRegra($businessId, $produto->ncm, $ufOrigem, $ufDestino, $operacao, $versionado ? $data : null, $crt);
         if ($regra) {
-            return $this->aplicarRegra($regra, $produto, nivel: 2, destino: $destino);
+            return $this->aplicarRegra($regra, $produto, nivel: 2, destino: $destino, data: $data);
         }
 
         // Nível 3 — regra padrão NCM (uf_destino NULL)
         $regra = $this->buscarRegra($businessId, $produto->ncm, $ufOrigem, null, $operacao, $versionado ? $data : null, $crt);
         if ($regra) {
-            return $this->aplicarRegra($regra, $produto, nivel: 3, destino: $destino);
+            return $this->aplicarRegra($regra, $produto, nivel: 3, destino: $destino, data: $data);
         }
 
         // Nível 4 — regra geral da operação. Fora da padrão, NÃO cai no default de venda: a
@@ -276,17 +277,17 @@ class MotorTributarioService
                 );
             }
 
-            return $this->aplicarDefaults($operacao->regra_geral, $produto, $operacao->cfop, $businessId, $destino);
+            return $this->aplicarDefaults($operacao->regra_geral, $produto, $operacao->cfop, $businessId, $destino, $data);
         }
 
         if ($operacao && ! empty($operacao->regra_geral)) {
-            return $this->aplicarDefaults($operacao->regra_geral, $produto, $operacao->cfop, $businessId, $destino);
+            return $this->aplicarDefaults($operacao->regra_geral, $produto, $operacao->cfop, $businessId, $destino, $data);
         }
 
         // Padrão sem regra geral própria = o tributacao_default da empresa (R-NFE-020).
         $config = $this->buscarConfig($businessId);
         if ($config && ! empty($config->tributacao_default)) {
-            return $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino);
+            return $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
         }
 
         throw new TributacaoNaoConfiguradaException(
@@ -391,6 +392,7 @@ class MotorTributarioService
         ProdutoFiscalContext $produto,
         int $nivel,
         array $destino = [],
+        ?string $data = null,
     ): TributoCalculado {
         $extra = $this->calcularStFcpDifal([
             'business_id'   => (int) $regra->business_id,
@@ -415,6 +417,13 @@ class MotorTributarioService
             ? $this->fmt($baseIcms * (float) $regra->aliquota_icms)
             : $this->fmt($produto->valor * (float) $regra->aliquota_icms);
         $cBenef    = trim((string) ($regra->c_benef ?? ''));
+        $valorPis    = $this->fmt($produto->valor * (float) $regra->aliquota_pis);
+        $valorCofins = $this->fmt($produto->valor * (float) $regra->aliquota_cofins);
+        $ibsCbs = $this->ibsCbsDigitado(
+            $regra->cst_ibs, (float) $regra->aliquota_ibs, (float) $regra->aliquota_cbs, $data,
+            $this->baseIbsCbs($produto->valor, (int) $regra->business_id, $regra->csosn, $regra->cst, $valorIcms,
+                $regra->cst_pis ?? null, $valorPis, $regra->cst_cofins ?? null, $valorCofins, $extra, $destino, $data),
+        );
 
         return new TributoCalculado(
             cfop:            $regra->cfop,
@@ -425,8 +434,8 @@ class MotorTributarioService
             aliquota_cofins: (float) $regra->aliquota_cofins,
             aliquota_ipi:    (float) $regra->aliquota_ipi,
             valor_icms:      $valorIcms,
-            valor_pis:       $this->fmt($produto->valor * (float) $regra->aliquota_pis),
-            valor_cofins:    $this->fmt($produto->valor * (float) $regra->aliquota_cofins),
+            valor_pis:       $valorPis,
+            valor_cofins:    $valorCofins,
             valor_ipi:       $this->fmt($produto->valor * (float) $regra->aliquota_ipi),
             nivel_usado:     $nivel,
             regra_id:        $regra->id,
@@ -437,10 +446,11 @@ class MotorTributarioService
             c_class_trib:    $regra->c_class_trib,
             cst_ibs:         $regra->cst_ibs,
             cst_cbs:         $regra->cst_cbs,
-            aliquota_ibs:    (float) $regra->aliquota_ibs,
-            aliquota_cbs:    (float) $regra->aliquota_cbs,
-            valor_ibs:       $this->fmt($produto->valor * (float) $regra->aliquota_ibs),
-            valor_cbs:       $this->fmt($produto->valor * (float) $regra->aliquota_cbs),
+            aliquota_ibs:    $ibsCbs['aliquota_ibs'],
+            aliquota_cbs:    $ibsCbs['aliquota_cbs'],
+            valor_ibs:       $ibsCbs['valor_ibs'],
+            valor_cbs:       $ibsCbs['valor_cbs'],
+            ibs_cbs:         $ibsCbs['ibs_cbs'],
             base_st:         $extra['base_st'],
             valor_st:        $extra['valor_st'],
             valor_fcp:       $extra['valor_fcp'],
@@ -694,7 +704,14 @@ class MotorTributarioService
 
         // IBS e CBS.
         $ibsLigado = (bool) ($ibs['on'] ?? false);
-        [$aliqIbs, $aliqCbs] = $ibsLigado ? $this->ibsCbsDaNatureza($ibs, $data, $recusa) : [0.0, 0.0];
+        $valorPis = $this->fmt(($pc['pis']['base'] ?? $produto->valor) * $pc['pis']['aliq']);
+        $valorCofins = $this->fmt(($pc['cofins']['base'] ?? $produto->valor) * $pc['cofins']['aliq']);
+        $ibsCbs = $ibsLigado
+            ? IbsCbsDoItem::campos((string) ($ibs['cst'] ?? ''), $this->baseIbsCbs(
+                $produto->valor, $businessId, $simples ? $codigo : null, $simples ? null : $codigo, $valorIcms,
+                $pc['pis']['cst'], $valorPis, $pc['cofins']['cst'], $valorCofins, $extra, $destinoSt, $data,
+            ), $this->ibsCbsDaNatureza($ibs, $data, $recusa))
+            : self::SEM_IBS_CBS;
 
         return new TributoCalculado(
             cfop:            $cfop,
@@ -705,8 +722,8 @@ class MotorTributarioService
             aliquota_cofins: $pc['cofins']['aliq'],
             aliquota_ipi:    $aliqIpi,
             valor_icms:      $valorIcms,
-            valor_pis:       $this->fmt(($pc['pis']['base'] ?? $produto->valor) * $pc['pis']['aliq']),
-            valor_cofins:    $this->fmt(($pc['cofins']['base'] ?? $produto->valor) * $pc['cofins']['aliq']),
+            valor_pis:       $valorPis,
+            valor_cofins:    $valorCofins,
             valor_ipi:       $this->fmt($produto->valor * $aliqIpi),
             nivel_usado:     4,
             regra_id:        null,
@@ -715,10 +732,11 @@ class MotorTributarioService
             c_class_trib:    $ibsLigado ? (string) ($ibs['cClass'] ?? '') : null,
             cst_ibs:         $ibsLigado ? (string) ($ibs['cst'] ?? '') : null,
             cst_cbs:         $ibsLigado ? (string) ($ibs['cst'] ?? '') : null,
-            aliquota_ibs:    $aliqIbs,
-            aliquota_cbs:    $aliqCbs,
-            valor_ibs:       $this->fmt($produto->valor * $aliqIbs),
-            valor_cbs:       $this->fmt($produto->valor * $aliqCbs),
+            aliquota_ibs:    $ibsCbs['aliquota_ibs'],
+            aliquota_cbs:    $ibsCbs['aliquota_cbs'],
+            valor_ibs:       $ibsCbs['valor_ibs'],
+            valor_cbs:       $ibsCbs['valor_cbs'],
+            ibs_cbs:         $ibsCbs['ibs_cbs'],
             base_st:         $extra['base_st'],
             valor_st:        $extra['valor_st'],
             valor_fcp:       $extra['valor_fcp'],
@@ -735,39 +753,82 @@ class MotorTributarioService
         );
     }
 
+    /** Item sem IBS/CBS: tudo zero e nenhum grupo na nota. */
+    private const SEM_IBS_CBS = ['aliquota_ibs' => 0.0, 'aliquota_cbs' => 0.0, 'valor_ibs' => 0.0, 'valor_cbs' => 0.0, 'ibs_cbs' => null];
+
     /**
-     * IBS e CBS da natureza (decimal): fixos, ou o padrão do ano da emissão; CST 200 reduz pelo pRed.
+     * IBS e CBS da natureza (decimal): fixos, ou o padrão do ano da emissão; no CST 200 o pRed vai à
+     * parte, porque a nota leva a alíquota cheia e a redução no grupo gRed.
      *
      * @param array<string,mixed> $ibs
-     * @return array{0:float,1:float}
+     * @return array{uf:float,mun:float,cbs:float,red:float}
      */
     private function ibsCbsDaNatureza(array $ibs, string $data, \Closure $recusa): array
     {
         $ano = (int) substr($data, 0, 4);
-        [$aliqIbs, $aliqCbs] = ($ibs['origem'] ?? 'padrao') === 'fixa'
-            ? [((float) ($ibs['pUF'] ?? 0) + (float) ($ibs['pMun'] ?? 0)) / 100, (float) ($ibs['pCBS'] ?? 0) / 100]
-            : $this->ibsCbsDoAno($ano, $recusa);
-        $fator = ($ibs['cst'] ?? '') === '200' ? 1 - (float) ($ibs['pRed'] ?? 0) / 100 : 1.0;
+        $cst = (string) ($ibs['cst'] ?? '');
+        if (in_array($cst, IbsCbsDoItem::CST_SEM_VALOR, true)) {
+            return ['uf' => 0.0, 'mun' => 0.0, 'cbs' => 0.0, 'red' => 0.0];
+        }
+        $pMun = (float) ($ibs['pMun'] ?? 0) / 100;
+        // Alíquota fixa com a redução à parte: o que foi digitado é a cheia, por isso entra como CST 000.
+        $a = ($ibs['origem'] ?? 'padrao') === 'fixa'
+            ? IbsCbsDoItem::digitada('000', (float) ($ibs['pUF'] ?? 0) / 100 + $pMun, (float) ($ibs['pCBS'] ?? 0) / 100, $ano, $recusa, $pMun)
+            : IbsCbsDoItem::doAno($ano, $recusa);
 
-        return [(float) $aliqIbs * $fator, (float) $aliqCbs * $fator];
+        return ['red' => $cst === '200' ? (float) ($ibs['pRed'] ?? 0) / 100 : 0.0] + $a;
     }
 
     /**
-     * IBS e CBS "pelo padrão do ano", de `nfebrasil.ibs_cbs_por_ano`. Ano fora da tabela, ou com a CBS
-     * ainda sem alíquota (null, até a resolução do Senado), recusa com o motivo — nunca calcula com zero.
+     * IBS e CBS da regra por NCM ou do padrão da empresa. Sem CST e sem alíquota, tudo zero, como antes.
      *
-     * @return array{0:float,1:float}
+     * @return array<string,mixed>
      */
-    private function ibsCbsDoAno(int $ano, \Closure $recusa): array
+    private function ibsCbsDigitado(?string $cst, float $ibs, float $cbs, ?string $data, float $base): array
     {
-        $linha = config('nfebrasil.ibs_cbs_por_ano', [])[$ano]
-            ?? throw $recusa("IBS/CBS pelo padrão do ano, mas {$ano} não tem padrão cadastrado.");
-        $cbs = $linha['cbs'] ?? throw $recusa(
-            "a CBS de {$ano} ainda não tem alíquota: ela depende da resolução do Senado. Até ser cadastrada, "
-            . 'use IBS/CBS com alíquota fixa nesta natureza.'
-        );
+        $cst = trim((string) $cst);
+        if ($cst === '' && $ibs <= 0 && $cbs <= 0) {
+            return self::SEM_IBS_CBS;
+        }
+        $ano = (int) substr($data ?? now()->toDateString(), 0, 4);
+        $recusa = fn (string $motivo) => new TributacaoNaoConfiguradaException("Regra de tributação: {$motivo}");
 
-        return [(float) ($linha['ibs'] ?? 0), (float) $cbs];
+        return IbsCbsDoItem::campos($cst, $base, IbsCbsDoItem::digitada($cst, $ibs, $cbs, $ano, $recusa));
+    }
+
+    /**
+     * Base do IBS/CBS com o que a nota destaca por dentro do preço (LC 214/2025, art. 12, § 2º, V). Só sai
+     * o que vai destacado: ICMS de código com ICMS próprio (no Simples, só o CSOSN 900), PIS e COFINS com
+     * CST tributado, DIFAL e FCP da venda a não contribuinte de outra UF. Ano com `base_cheia` na
+     * configuração (2026) segue no valor cheio.
+     *
+     * @param array{valor_fcp:float,valor_difal:float} $extra
+     * @param array{uf_origem?:string,uf_destino?:string,interna?:float|null,contribuinte?:bool|null,crt?:int|null} $destino
+     */
+    private function baseIbsCbs(
+        float $valor, int $businessId, ?string $csosn, ?string $cst, float $icms,
+        ?string $cstPis, float $pis, ?string $cstCofins, float $cofins, array $extra, array $destino, ?string $data,
+    ): float {
+        $ano = (int) substr($data ?? now()->toDateString(), 0, 4);
+        if (config('nfebrasil.ibs_cbs_por_ano', [])[$ano]['base_cheia'] ?? false) {
+            return $valor;
+        }
+        $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
+        $codigo = (string) ($crt === 3 ? ($cst ?? $csosn) : ($csosn ?? $cst));
+        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
+        $temIcms = $simples ? $codigo === '900' : ! in_array($codigo, self::SEM_ICMS_PROPRIO, true);
+        $tributado = fn (?string $c) => ($c = $this->cstPisCofins($c)) !== null
+            && ! in_array($c, ['04', '05', '06', '07', '08', '09'], true);
+        $temDifal = isset($destino['interna']) && ($destino['contribuinte'] ?? null) === false
+            && ($destino['uf_origem'] ?? '') !== ($destino['uf_destino'] ?? '');
+
+        return IbsCbsDoItem::base(
+            $valor,
+            $temIcms ? $icms : 0.0,
+            $tributado($cstPis) ? $pis : 0.0,
+            $tributado($cstCofins) ? $cofins : 0.0,
+            $temDifal ? $extra['valor_difal'] + $extra['valor_fcp'] : 0.0,
+        );
     }
 
     /** ICMS "pela UF": interna da origem dentro do estado; interestadual (ou 4% de importado) fora. */
@@ -821,6 +882,7 @@ class MotorTributarioService
         ?string $cfopOperacao,
         int $businessId,
         array $destino = [],
+        ?string $data = null,
     ): TributoCalculado {
         // A operação com CFOP próprio decide o CFOP da regra geral (o "?" é resolvido no fim).
         $cfop          = $cfopOperacao !== null && $cfopOperacao !== ''
@@ -851,6 +913,13 @@ class MotorTributarioService
             'csosn'         => $csosn,
             'cst'           => $cst,
         ], $produto, $destino);
+        $valorIcms   = $this->fmt($produto->valor * $aliqIcms);
+        $valorPis    = $this->fmt($produto->valor * $aliqPis);
+        $valorCofins = $this->fmt($produto->valor * $aliqCofins);
+        $ibsCbs = $this->ibsCbsDigitado($cstIbs, $aliqIbs, $aliqCbs, $data, $this->baseIbsCbs(
+            $produto->valor, $businessId, $csosn, $cst, $valorIcms,
+            $defaults['cst_pis'] ?? null, $valorPis, $defaults['cst_cofins'] ?? null, $valorCofins, $extra, $destino, $data,
+        ));
 
         return new TributoCalculado(
             cfop:            $cfop,
@@ -860,9 +929,9 @@ class MotorTributarioService
             aliquota_pis:    $aliqPis,
             aliquota_cofins: $aliqCofins,
             aliquota_ipi:    $aliqIpi,
-            valor_icms:      $this->fmt($produto->valor * $aliqIcms),
-            valor_pis:       $this->fmt($produto->valor * $aliqPis),
-            valor_cofins:    $this->fmt($produto->valor * $aliqCofins),
+            valor_icms:      $valorIcms,
+            valor_pis:       $valorPis,
+            valor_cofins:    $valorCofins,
             valor_ipi:       $this->fmt($produto->valor * $aliqIpi),
             nivel_usado:     4,
             regra_id:        null,
@@ -871,10 +940,11 @@ class MotorTributarioService
             c_class_trib:    $cClassTrib,
             cst_ibs:         $cstIbs,
             cst_cbs:         $cstCbs,
-            aliquota_ibs:    $aliqIbs,
-            aliquota_cbs:    $aliqCbs,
-            valor_ibs:       $this->fmt($produto->valor * $aliqIbs),
-            valor_cbs:       $this->fmt($produto->valor * $aliqCbs),
+            aliquota_ibs:    $ibsCbs['aliquota_ibs'],
+            aliquota_cbs:    $ibsCbs['aliquota_cbs'],
+            valor_ibs:       $ibsCbs['valor_ibs'],
+            valor_cbs:       $ibsCbs['valor_cbs'],
+            ibs_cbs:         $ibsCbs['ibs_cbs'],
             base_st:         $extra['base_st'],
             valor_st:        $extra['valor_st'],
             valor_fcp:       $extra['valor_fcp'],

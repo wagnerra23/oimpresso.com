@@ -36,6 +36,7 @@ import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
+import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -451,10 +452,9 @@ function PurchaseCreate({
       ...dados,
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
       // a chave precisa existir em TODA linha (manual + grade), senão o warning vira 500.
-      purchases: linhas.map((l) => ({ ...l, purchase_line_tax_id: l.tax_id ?? '' })),
-      total_before_tax: totais.subtotal,
-      final_total: totais.final,
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
+      purchases: linhas.map((l) => ({ ...linhaDaCompraParaServidor(l), purchase_line_tax_id: l.tax_id ?? '' })),
+      ...valoresDaCompraParaServidor(dados, totais),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
       ...(jana ? { rascunho: jana.id } : {}),
     }));
@@ -750,7 +750,7 @@ function PurchaseCreate({
                     <td className="px-2 text-right">
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         className="h-8 text-[12.5px] text-right tabular-nums"
                         value={linha.quantity}
                         onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}

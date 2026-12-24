@@ -65,7 +65,7 @@ it('UC-VLOJ-20 · chave ligada: quem só tem a loja A não grava venda, compra, 
     if ($oque === 'venda') {
         $resposta->assertRedirect()->assertSessionHasErrors('venda');   // a tela da venda mostra o motivo e mantém o carrinho
     } else {
-        $resposta->assertForbidden();
+        $resposta->assertRedirect()->assertSessionHasErrors('location_id');   // a tela de estoque e compra mostra o motivo no campo
     }
 
     // Na loja dela, grava.
@@ -79,8 +79,8 @@ it('UC-VLOJ-21 · chave desligada: grava na loja B como antes e deixa aviso no r
     ($this->gravar)($oque, $this->b);
 
     expect(($this->saldo)($this->b))->toBe(VLOJ_GRAVOU_EM_B[$oque]);
-    Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $dados = []) => str_contains((string) $msg, 'loja sem permissão')
-        && $dados == ['business_id' => $this->biz, 'user_id' => (int) $this->daA->id, 'location_id' => $this->b, 'operacao' => $dados['operacao'] ?? null])->once();
+    Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $dados = []) => preg_match('/(loja|filial) sem permissão/', (string) $msg) === 1
+        && array_diff_key($dados, ['operacao' => 1]) == ['business_id' => $this->biz, 'user_id' => (int) $this->daA->id, 'location_id' => $this->b])->once();
 })->with(array_keys(VLOJ_GRAVOU_EM_B));
 
 it('UC-VLOJ-22 · chave ligada: não edita nem devolve lançamento da loja B; na loja A, segue', function () {
@@ -116,7 +116,7 @@ it('UC-VLOJ-22 · chave ligada: não edita nem devolve lançamento da loja B; na
     expect(session('status.msg'))->toBe(\App\Services\Loja\LojaDoUsuario::MENSAGEM);
     $editarVenda($feitos[$this->a]['sell'], $this->b);
     expect(session('status.msg'))->toBe(\App\Services\Loja\LojaDoUsuario::MENSAGEM);
-    $this->put('/purchases/'.$feitos[$this->b]['purchase'], Lojas::compra($this->peca, 0, $this->b, $this->fornecedor, 9))->assertForbidden();
+    $this->put('/purchases/'.$feitos[$this->b]['purchase'], Lojas::compra($this->peca, 0, $this->b, $this->fornecedor, 9))->assertRedirect()->assertSessionHasErrors('location_id');
     $devolverVenda($feitos[$this->b]['sell'])->assertForbidden();
     $devolverCompra($feitos[$this->b]['purchase'])->assertForbidden();
     expect(($this->saldo)($this->b))->toBe(13.0)->and(($this->lancamentos)())->toBe($antes);
@@ -162,9 +162,9 @@ it('UC-VLOJ-24 · [T0] nenhum lançamento cai em loja de outra empresa, com a ch
     Lojas::entrar($this, $dona);
     $antes = [($this->lancamentos)(), DB::table('transactions')->where('location_id', $alheia)->count()];
 
-    $this->post('/purchases', Lojas::compra($this->peca, 0, $alheia, $this->fornecedor, 5))->assertForbidden();
-    $this->post('/stock-transfers', Lojas::transferencia($this->peca, [0 => 4], $this->a, $alheia, 'completed'))->assertForbidden();
-    $this->post('/stock-transfers', Lojas::transferencia($this->peca, [0 => 4], $alheia, $this->a, 'pending'))->assertForbidden();
+    $this->post('/purchases', Lojas::compra($this->peca, 0, $alheia, $this->fornecedor, 5))->assertRedirect()->assertSessionHasErrors('location_id');
+    $this->post('/stock-transfers', Lojas::transferencia($this->peca, [0 => 4], $this->a, $alheia, 'completed'))->assertRedirect()->assertSessionHasErrors('transfer_location_id');
+    $this->post('/stock-transfers', Lojas::transferencia($this->peca, [0 => 4], $alheia, $this->a, 'pending'))->assertRedirect()->assertSessionHasErrors('location_id');
 
     expect([($this->lancamentos)(), DB::table('transactions')->where('location_id', $alheia)->count()])->toBe($antes)
         ->and(($this->saldo)($this->a))->toBe(10.0)->and(($this->saldo)($alheia))->toBe(0.0);

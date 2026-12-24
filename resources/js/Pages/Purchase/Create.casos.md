@@ -13,6 +13,8 @@ last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram
 
 > ℹ️ **2026-12-24 (G-6): compra em parcelas.** Com a chave `parcelas_na_compra`, a compra é dividida em 30/60/90 ou em datas e valores, uma conta a pagar por parcela (UC-VLOJ-145 e 146). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
+> ℹ️ **`last_run` 2026-12-17 → 2026-12-24 (US-ESTOQUE-006): entrou o UC-PURCRE-23.** Os números da compra vão ao servidor com vírgula decimal, e a quantidade aceita mais de duas casas. Nenhum UC antigo mudou nem foi reexecutado.
+
 > ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (UC-JUNICA-36): entrou o UC-PURCRE-22.** A tela recebe `?rascunho={id}` com a compra que a Jana preencheu na conversa e o Salvar manda o `rascunho` para fechá-lo. Nenhum UC antigo mudou nem foi reexecutado.
 
 > ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3): entrou o UC-PURCRE-20.** O botão "Receber" da lista de pedidos abre `/purchases/create?pedido={id}`: a tela entra com o fornecedor e a filial do pedido e traz as linhas pelo mesmo caminho do UC-PURCRE-13. Nenhum UC antigo mudou nem foi reexecutado.
@@ -727,6 +729,20 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
   entrega, o colega e a outra empresa não veem, e o POST fecha o rascunho).
 - **Contrato:** ADR 0093; rascunho sem valor: o preço é sempre o do cadastro, na tela.
 - **Origem:** UC-JUNICA-36 (protótipo `jana-unica-page.jsx`, decisão "Comprar 2 rolos de lona").
+- **Status: 🧪 comportamento**
+
+---
+
+## UC-PURCRE-23 · Quantidade, custo e total com três casas chegam ao servidor iguais à tela · `must` `[V0]`
+
+- **Persona:** quem lança a compra com desconto em porcentagem ou quantidade quebrada (2,125 kg).
+- **Aceite:** Dado custo 22,50 com 5% de desconto (21,375) ou quantidade 2,125 · Quando a pessoa salva · Então o
+  servidor recebe "21,375" e "2,125", com vírgula, e grava esses números. Antes ia com ponto, e o servidor lia
+  "ponto e três dígitos" como milhar: 21375 e 2125.
+- **Teste:** [`purchase-numeros-da-compra.test.ts`](../../../../tests/purchase-numeros-da-compra.test.ts) (o que a
+  tela manda, lido com a regra do servidor) · [`PortaDoMovimentoTest.php`](../../../../tests/Feature/Estoque/PortaDoMovimentoTest.php)
+  (o saldo e o lote gravados).
+- **Contrato:** US-ESTOQUE-006.
 - **Status: 🧪 comportamento**
 
 ---

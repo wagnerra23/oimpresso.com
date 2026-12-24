@@ -78,7 +78,8 @@ class PurchaseReturnController extends Controller
             if ($quantidade < 0) {
                 return 'A quantidade devolvida não pode ser negativa.';
             }
-            $limite = (float) $purchase_line->quantity - (float) $purchase_line->quantity_sold - (float) $purchase_line->quantity_adjusted;
+            $limite = (float) $purchase_line->quantity - (float) $purchase_line->quantity_sold
+                - (float) $purchase_line->quantity_adjusted - (float) $purchase_line->mfg_quantity_used;
             if ($quantidade > $limite + 0.00001) {
                 $legivel = fn ($n) => rtrim(rtrim(number_format((float) $n, 4, ',', '.'), '0'), ',');
 

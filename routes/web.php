@@ -667,7 +667,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // senão `purchase-requisition/{id}` (show) captura a rota.
     Route::get('purchase-requisition/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'estoque'])
         ->name('purchase-requisition.cartoes-do-gerente');
-    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update']);
+    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update'])->middlewareFor('store', 'envio.unico');
     Route::post('/get-requisition-products', [PurchaseRequisitionController::class, 'getRequisitionProducts'])->name('get-requisition-products');
     Route::get('get-purchase-requisitions/{location_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitions']);
     Route::get('get-purchase-requisition-lines/{purchase_requisition_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitionLines']);
@@ -1117,7 +1117,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/purchases/grade-matrix', [PurchaseController::class, 'gradeMatrix'])->name('purchases.grade-matrix');
     // US-COM-013 — pedidos de compra abertos do fornecedor, para receber em partes.
     Route::get('/purchases/pedidos-abertos', [PurchaseController::class, 'pedidosAbertos'])->name('purchases.pedidos-abertos');
-    Route::resource('purchases', PurchaseController::class)->except(['show']);
+    // envio.unico: o clique duplo em Salvar grava uma vez só (US-ESTOQUE-006).
+    Route::resource('purchases', PurchaseController::class)->except(['show'])->middlewareFor('store', 'envio.unico');
 
     // As rotas /sells (subscriptions, drafts, quotations, duplicate, convert-to-draft,
     // convert-to-proforma, draft-dt, get-types-of-service-details, toggle-subscription)
@@ -1247,7 +1248,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
-    Route::resource('stock-adjustments', StockAdjustmentController::class);
+    Route::resource('stock-adjustments', StockAdjustmentController::class)->middlewareFor('store', 'envio.unico');
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);
@@ -1271,7 +1272,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('loja/minimo-maximo', [\App\Http\Controllers\Loja\MinimoMaximoController::class, 'store'])->name('loja.minimo-maximo.store');
     // Antes do resource: senão `stock-transfers/{id}` (show) captura a rota.
     Route::get('stock-transfers/produto-linha', [StockTransferController::class, 'linhaDoProduto']);
-    Route::resource('stock-transfers', StockTransferController::class);
+    Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', 'envio.unico');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
     Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);
@@ -1772,7 +1773,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
     Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
         ->name('purchase-order.cartoes-do-gerente');
-    Route::resource('purchase-order', PurchaseOrderController::class);
+    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', 'envio.unico');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);
     Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines']);
     Route::get('edit-purchase-orders/{id}/status', [PurchaseOrderController::class, 'getEditPurchaseOrderStatus']);
