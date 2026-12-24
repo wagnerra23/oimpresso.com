@@ -21,6 +21,7 @@ export interface FuncoesFiscais {
   spedAtividade: string;
   spedCodReceita: string;
   spedSaldoCredor: number;
+  aviso: { url: string; segredo: string };
 }
 
 const CAMPOS: Record<string, string> = {
@@ -42,6 +43,7 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     sped_atividade: funcoes.spedAtividade,
     sped_cod_receita: funcoes.spedCodReceita,
     sped_saldo_credor: String(funcoes.spedSaldoCredor || ''),
+    aviso_url: funcoes.aviso.url,
   });
   const ligada = (chave: string) => form.data.ligadas.includes(chave);
   const salvar = (e: FormEvent) => {
@@ -131,6 +133,20 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                   <Input id="sped_saldo_credor" type="number" step="0.01" min={0} value={form.data.sped_saldo_credor}
                     onChange={(e) => form.setData('sped_saldo_credor', e.target.value)} />
                 </div>
+              </Stack>
+            )}
+            {f.chave === 'aviso_nota' && ligada('aviso_nota') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="aviso_url" className="text-xs">Endereço que recebe o aviso (https)</Label>
+                  <Input id="aviso_url" value={form.data.aviso_url} onChange={(e) => form.setData('aviso_url', e.target.value)} />
+                  {form.errors.aviso_url && <p role="alert" className="text-xs text-destructive-fg">{form.errors.aviso_url}</p>}
+                </div>
+                {funcoes.aviso.segredo && (
+                  <p className="text-xs text-muted-foreground">
+                    Segredo para o outro sistema conferir a assinatura: <code>{funcoes.aviso.segredo}</code>
+                  </p>
+                )}
               </Stack>
             )}
             {f.chave === 'autorizados' && ligada('autorizados') && (

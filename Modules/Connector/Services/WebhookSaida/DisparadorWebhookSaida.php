@@ -41,8 +41,11 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
+    /** Quem dispara é o Fiscal (`AvisoDeNota`), a cada nota que muda de situação. */
+    public const NOTAS = ['nota.autorizada', 'nota.recusada', 'nota.cancelada', 'nfse.autorizada', 'nfse.recusada', 'nfse.cancelada'];
+
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
-    public const EVENTOS = [self::VENDA_FINALIZADA];
+    public const EVENTOS = [self::VENDA_FINALIZADA, ...self::NOTAS];
 
     /**
      * @param  array<string, mixed>  $dados
