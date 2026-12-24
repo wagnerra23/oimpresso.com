@@ -22,7 +22,7 @@ async function gravar(recurso: string, ligado: boolean): Promise<Funcao[]> {
   return data.recursos;
 }
 
-export function FuncoesDaGraficaCard({ iniciais }: { iniciais: Funcao[] }) {
+export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]; aoMudar?: () => void }) {
   const [funcoes, setFuncoes] = useState<Funcao[]>(iniciais);
   const [mudando, setMudando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function FuncoesDaGraficaCard({ iniciais }: { iniciais: Funcao[] }) {
     setErro(null);
     try {
       setFuncoes(await gravar(f.recurso, ligado));
+      aoMudar?.();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao gravar.');
     } finally {

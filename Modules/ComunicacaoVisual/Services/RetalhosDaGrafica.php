@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Retalho;
+
+/**
+ * Retalho de bobina ou chapa guardado com a medida e usado depois (US-COMVIS-036).
+ * Não mexe no estoque de insumos nem no custo: o material já foi baixado quando a bobina ou a chapa foi aberta.
+ * Tier 0 (ADR 0093): material e OS têm de ser do `$businessId`.
+ */
+final class RetalhosDaGrafica
+{
+    public function guardar(int $businessId, int $materialId, float $largura, float $altura, ?string $onde, ?int $osId, ?int $userId): Retalho
+    {
+        if ($largura <= 0 || $altura <= 0) {
+            throw new \DomainException('Informe a largura e a altura do retalho.');
+        }
+        $this->existe('comvis_materiais', $businessId, $materialId);
+        if ($osId !== null) {
+            $this->existe('comvis_os', $businessId, $osId);
+        }
+
+        return Retalho::create(['business_id' => $businessId, 'material_id' => $materialId, 'largura_m' => round($largura, 3), 'altura_m' => round($altura, 3),
+            'onde' => trim((string) $onde) !== '' ? mb_substr(trim((string) $onde), 0, 40) : null, 'os_origem_id' => $osId, 'user_id' => $userId]);
+    }
+
+    /** Usa numa OS, ou descarta quando `$osId` é nulo. */
+    public function baixar(int $businessId, int $id, ?int $osId): Retalho
+    {
+        if ($osId !== null) {
+            $this->existe('comvis_os', $businessId, $osId);
+        }
+
+        return DB::transaction(function () use ($businessId, $id, $osId) {
+            $r = Retalho::query()->where('comvis_retalhos.business_id', $businessId)->whereKey($id)->lockForUpdate()->first()
+                ?? throw (new ModelNotFoundException)->setModel(Retalho::class, [$id]);
+            if ($r->baixado_em !== null) {
+                throw new \DomainException('Este retalho já saiu.');
+            }
+            $r->forceFill(['os_uso_id' => $osId, 'baixado_em' => now()])->save();
+
+            return $r;
+        });
+    }
+
+    /**
+     * Retalhos guardados em que cabe ao menos uma peça da OS (girando se precisar), o menor primeiro.
+     *
+     * @return list<array{id: int, material: string, largura_m: float, altura_m: float, onde: string|null, serve_para: string}>
+     */
+    public function paraAOs(int $businessId, int $osId): array
+    {
+        $pecas = DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('material_id')
+            ->where('largura_m', '>', 0)->where('altura_m', '>', 0)->get(['descricao', 'material_id', 'largura_m', 'altura_m']);
+        if ($pecas->isEmpty()) {
+            return [];
+        }
+
+        return DB::table('comvis_retalhos as r')->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'r.material_id')->on('m.business_id', '=', 'r.business_id'))
+            ->where('r.business_id', $businessId)->whereNull('r.baixado_em')->whereIn('r.material_id', $pecas->pluck('material_id')->unique()->all())
+            ->orderByRaw('r.largura_m * r.altura_m')->orderBy('r.id')->get(['r.id', 'r.material_id', 'm.nome', 'r.largura_m', 'r.altura_m', 'r.onde'])
+            ->map(function ($r) use ($pecas) {
+                [$rMenor, $rMaior] = [min($r->largura_m, $r->altura_m), max($r->largura_m, $r->altura_m)];
+                $peca = $pecas->first(fn ($p) => $p->material_id === $r->material_id && (float) min($p->largura_m, $p->altura_m) <= (float) $rMenor
+                    && (float) max($p->largura_m, $p->altura_m) <= (float) $rMaior);
+
+                return $peca === null ? null : ['id' => (int) $r->id, 'material' => (string) $r->nome, 'largura_m' => (float) $r->largura_m,
+                    'altura_m' => (float) $r->altura_m, 'onde' => $r->onde, 'serve_para' => (string) $peca->descricao];
+            })->filter()->values()->all();
+    }
+
+    private function existe(string $tabela, int $businessId, int $id): void
+    {
+        DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->whereNull('deleted_at')->exists()
+            || throw (new ModelNotFoundException)->setModel($tabela, [$id]);
+    }
+}

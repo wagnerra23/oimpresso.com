@@ -64,6 +64,7 @@ class CatalogoController extends Controller
                 ->where('cv_acabamentos.business_id', $biz)
                 ->orderByDesc('ativo')->orderBy('nome')
                 ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
+            'regrasDePreco' => RegraDePrecoController::paraTela($biz, false),
             'funcoes' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->paraTela($biz),
             'sugestao' => Inertia::defer(fn () => $this->catalogoPronto->sugestao($biz) + ['podeCriarProduto' => $this->podeCriarProduto()]),
         ]);
@@ -149,6 +150,11 @@ class CatalogoController extends Controller
             'perda_pct' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
             'largura_bobina_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999'],
             'preco_solda_m' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            // US-COMVIS-032 e 034: só têm efeito com a função ligada na empresa.
+            'chapa_largura_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999', 'required_with:chapa_altura_m'],
+            'chapa_altura_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999', 'required_with:chapa_largura_m'],
+            'preco_aplicacao_m2' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'garantia_meses' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:240'],
             'product_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
             'observacoes' => ['sometimes', 'nullable', 'string', 'max:2000'],
@@ -286,6 +292,10 @@ class CatalogoController extends Controller
             'perda_pct' => $num($m->perda_pct),
             'largura_bobina_m' => $num($m->largura_bobina_m),
             'preco_solda_m' => $num($m->preco_solda_m),
+            'chapa_largura_m' => $num($m->chapa_largura_m),
+            'chapa_altura_m' => $num($m->chapa_altura_m),
+            'preco_aplicacao_m2' => $num($m->preco_aplicacao_m2),
+            'garantia_meses' => $m->garantia_meses === null ? null : (int) $m->garantia_meses,
             'product_id' => $produtoId,
             'produto' => $produtoId === null ? null : ($produtos[$produtoId] ?? null),
             'ativo' => (bool) $m->ativo,
