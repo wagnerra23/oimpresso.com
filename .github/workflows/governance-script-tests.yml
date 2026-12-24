@@ -402,6 +402,9 @@ jobs:
       - name: Git history guard (raso morde · completo solta · finura da órfã)
         if: always() && steps.setup.outcome == 'success'
         run: node --test scripts/governance/git-history.test.mjs
+      - name: Índice de citação de UC (mesma resposta do includes no corpus inteiro)
+        if: always() && steps.setup.outcome == 'success'
+        run: node --test scripts/governance/indice-de-citacao.test.mjs
       - name: Função-scorecard blind pack (IDs opacos + docblocks sem tells + scorer compatível)
         if: always() && steps.setup.outcome == 'success'
         run: node --test scripts/governance/funcao-scorecard-calibracao.test.mjs
