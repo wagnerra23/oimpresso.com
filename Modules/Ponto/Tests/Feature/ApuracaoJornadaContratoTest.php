@@ -468,3 +468,29 @@ it('UC-APUR-28: a planilha da folha traz a hora noturna reduzida e o que o banco
         ->and($linha('he')['HE 50% diurna'])->toBe('01:00')->and($linha('he')['Extra no banco de horas (não pagar)'])->toBe('01:00')
         ->and($linha('atrasos')['Faltas (dias)'])->toBe('1')->and($linha('atrasos')['Já debitado no banco de horas'])->toBe('08:00');
 });
+
+it('UC-APUR-29: a loja com acordo próprio usa a regra dela; o que ela não mudou segue a empresa', function () {
+    $c = apurPessoa(APUR_COMERCIAL);
+    $biz = (int) $c->business_id;
+    $modelo = (array) DB::table('business_locations')->where('business_id', $biz)->first();
+    unset($modelo['id']);
+    DB::statement('SET FOREIGN_KEY_CHECKS=0'); // a loja-modelo do banco de teste aponta para numeração que não existe
+    $loja = (int) DB::table('business_locations')->insertGetId(['name' => 'Loja do acordo'] + ['location_id' => 'LJ' . random_int(1000, 9999)] + $modelo);
+    DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    $outra = apurPessoa(APUR_COMERCIAL);
+    DB::table('users')->where('id', $c->user_id)->update(['location_id' => $loja]);
+    foreach ([$c, $outra] as $p) {
+        apurBate($p, '2026-11-03', ['08:15' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA']);
+    }
+    $regras = app(ParametrosDaEmpresa::class);
+    $regras->naLoja($loja, fn () => $regras->salvar($biz, ['clt.tolerancia_minutos_por_marcacao' => 20, 'clt.tolerancia_maxima_diaria_minutos' => 20], (int) $c->user_id));
+
+    expect(apurDia($c, '2026-11-03')->atraso_minutos)->toBe(0)
+        ->and(apurDia($outra, '2026-11-03')->atraso_minutos)->toBe(15)
+        ->and($regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao'))->not->toBe(20)
+        ->and($regras->ajustadas($biz))->not->toContain('clt.tolerancia_minutos_por_marcacao');
+    // Mudou a da empresa: a loja continua com a dela, e o que ela não mudou acompanha.
+    $regras->salvar($biz, ['clt.interjornada_minima_horas' => 12], (int) $c->user_id);
+    expect((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.interjornada_minima_horas')))->toBe(12)
+        ->and((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao')))->toBe(20);
+});

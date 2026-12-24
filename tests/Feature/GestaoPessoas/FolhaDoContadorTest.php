@@ -128,3 +128,43 @@ it('UC-FOLC-10: quem saiu aparece no mês da saída e some no seguinte', functio
     $this->nov = CarbonImmutable::parse('2026-12-01');
     expect(folhaDe($this))->toBeNull();
 });
+
+it('UC-FOLC-11: a folha final vira uma conta a pagar só, baixa quando é paga e some se a folha é apagada', function () {
+    $dono = $this->usuarioComPermissoes(['essentials.view_all_payroll'], $this->t);
+    $pessoa = G::pessoa($this->biz, 'Folha', null, 2000);
+    $folha = fn () => App\Transaction::create(['business_id' => $this->biz, 'type' => 'payroll', 'status' => 'final', 'payment_status' => 'due', 'expense_for' => $pessoa->id, 'ref_no' => 'PR' . uniqid(), 'transaction_date' => '2026-11-01', 'total_before_tax' => 2000, 'final_total' => 1800, 'created_by' => $dono->id]);
+    $titulos = fn ($tx) => DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'folha')->where('origem_id', $tx->id)->whereNull('deleted_at')->get();
+    $servico = app(Modules\Financeiro\Services\TituloAutoService::class);
+
+    app(App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['folha' => false]);
+    $sem = $folha();
+    $servico->sincronizarDeTransacao($sem);
+    expect($titulos($sem))->toHaveCount(0); // função desligada: Financeiro igual a hoje
+
+    G::ligar($this->biz, 'folha');
+    $tx = $folha();
+    $servico->sincronizarDeTransacao($tx->fresh());
+    $servico->sincronizarDeTransacao($tx->fresh());
+    $t = $titulos($tx);
+    expect($t)->toHaveCount(1)->and($t[0]->tipo)->toBe('pagar')->and((float) $t[0]->valor_aberto)->toEqual(1800.0);
+
+    App\TransactionPayment::create(['transaction_id' => $tx->id, 'business_id' => $this->biz, 'amount' => 1800, 'method' => 'cash', 'paid_on' => '2026-11-05', 'created_by' => $dono->id]);
+    $tx->update(['payment_status' => 'paid']);
+    $servico->sincronizarDeTransacao($tx->fresh());
+    $t = $titulos($tx);
+    expect($t)->toHaveCount(1)->and($t[0]->status)->toBe('quitado')->and((float) $t[0]->valor_aberto)->toEqual(0.0);
+
+    $outra = $folha();
+    $servico->sincronizarDeTransacao($outra->fresh());
+    $servico->cancelarSeExistir($outra);
+    expect($titulos($outra)->where('status', '!=', 'cancelado'))->toHaveCount(0);
+});
+
+it('UC-FOLC-12: o resumo traz o saldo do banco de horas de cada pessoa', function () {
+    G::ligar($this->biz, 'folha');
+    $p = G::pessoa($this->biz, 'Saldo', null, 2000, '2024-01-01');
+    $c = DB::table('ponto_colaborador_config')->where('user_id', $p->id)->value('id');
+    DB::table('ponto_banco_horas_saldo')->insert(['business_id' => $this->biz, 'colaborador_config_id' => $c, 'saldo_minutos' => -90, 'created_at' => now(), 'updated_at' => now()]);
+    $r = app(App\Services\Gestao\FolhaDoContador::class)->resumo($this->biz, Carbon\CarbonImmutable::parse('2026-11-01'));
+    expect(collect($r['pessoas'] ?? $r)->firstWhere('user_id', $p->id)['saldo_banco'])->toBe(-90);
+});

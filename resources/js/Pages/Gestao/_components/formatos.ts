@@ -7,7 +7,7 @@ export const num = (v: number, casas = 0) => v.toLocaleString('pt-BR', { minimum
 export const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${num(v, 1)}%`);
 /** 2026-11-05 → 05/11/2026 */
 export const dia = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
-export const horas = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+export const horas = (min: number) => `${min < 0 ? '-' : ''}${String(Math.floor(Math.abs(min) / 60)).padStart(2, '0')}:${String(Math.abs(min) % 60).padStart(2, '0')}`;
 export const nomeDoMes = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 
 export const enviar = (url: string, dados: Record<string, unknown> = {}) => router.post(url, dados as never, { preserveScroll: true });

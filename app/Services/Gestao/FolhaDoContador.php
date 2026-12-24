@@ -24,7 +24,7 @@ final class FolhaDoContador
     /** campo => [cabeçalho, unidade] ; a ordem é a da planilha. */
     public const CAMPOS = [
         'salario' => ['Salário', 'valor'], 'trabalhado' => ['Trabalhado', 'min'], 'extra' => ['Extra', 'min'], 'extra_noturna' => ['Extra noturna', 'min'],
-        'extra_feriado' => ['Extra em feriado ou folga', 'min'], 'noturno' => ['Adicional noturno', 'min'], 'banco' => ['Foi para o banco de horas', 'min'], 'atraso' => ['Atraso e saída antecipada', 'min'],
+        'extra_feriado' => ['Extra em feriado ou folga', 'min'], 'noturno' => ['Adicional noturno', 'min'], 'banco' => ['Foi para o banco de horas', 'min'], 'saldo_banco' => ['Saldo do banco de horas', 'min'], 'atraso' => ['Atraso e saída antecipada', 'min'],
         'faltas' => ['Faltas (dias)', 'dias'], 'ferias' => ['Férias (dias)', 'dias'], 'ferias_vendidas' => ['Férias vendidas (dias)', 'dias'], 'licencas' => ['Licenças (dias)', 'dias'],
         'comissao' => ['Comissão', 'valor'], 'proventos' => ['Outros proventos', 'valor'], 'descontos' => ['Descontos', 'valor'], 'adiantamentos' => ['Adiantamentos', 'valor'],
     ];
@@ -185,6 +185,7 @@ final class FolhaDoContador
         $licencas = $this->licencas($biz, $mes, $fim);
         $comissoes = $this->funcoes->ligada($biz, 'comissao') ? collect($this->comissao->doMes($biz, $mes)['pessoas'])->pluck('total', 'user_id') : collect();
         $abonos = DB::table('gestao_abonos')->where('business_id', $biz)->whereBetween('created_at', [$mes, $fim])->groupBy('user_id')->selectRaw('user_id, SUM(dias) as d')->pluck('d', 'user_id');
+        $saldos = DB::table('ponto_banco_horas_saldo as b')->join('ponto_colaborador_config as c', 'c.id', '=', 'b.colaborador_config_id')->where('b.business_id', $biz)->where('c.business_id', $biz)->pluck('b.saldo_minutos', 'c.user_id');
         $adiant = DB::table('gestao_pessoa_registros')->where('business_id', $biz)->where('tipo', 'adiantamento')->where('situacao', 'aceito')->whereNull('deleted_at')
             ->whereBetween('data', [$mes->toDateString(), $fim->toDateString()])->get(['user_id', 'dados'])
             ->groupBy('user_id')->map(fn ($rs) => $rs->sum(fn ($r) => (float) (json_decode(Crypt::decryptString($r->dados), true)['valor'] ?? 0)));
@@ -202,7 +203,7 @@ final class FolhaDoContador
             ->where(fn ($q) => $q->where('p.desligamento', '>=', $mes->toDateString())->orWhere(fn ($w) => $w->whereNull('p.desligamento')->where('u.status', 'active')))
             ->orderBy('p.matricula')->orderBy('u.first_name')->orderBy('u.id')
             ->get(['u.id', 'u.first_name', 'u.last_name', 'u.essentials_salary', 'u.essentials_pay_period', 'p.matricula', 'p.admissao', 'p.desligamento', 's.name as setor'])
-            ->map(function ($u) use ($ponto, $licencas, $comissoes, $abonos, $adiant, $verbas) {
+            ->map(function ($u) use ($ponto, $licencas, $comissoes, $abonos, $adiant, $verbas, $saldos) {
                 $salario = round(CustoDaPessoa::mensal((float) $u->essentials_salary, $u->essentials_pay_period), 2);
                 $soma = fn (string $tipo) => round((float) $verbas->get($u->id, collect())->where('type', $tipo)->sum(fn ($v) => $v->amount_type === 'percent' ? $salario * (float) $v->amount / 100 : (float) $v->amount), 2);
 
@@ -210,6 +211,7 @@ final class FolhaDoContador
                     'user_id' => (int) $u->id, 'nome' => trim("{$u->first_name} {$u->last_name}"), 'matricula' => (string) $u->matricula, 'setor' => $u->setor, 'admissao' => $u->admissao, 'desligamento' => $u->desligamento,
                     'salario' => $salario,
                 ] + $ponto->get($u->id, ['trabalhado' => 0, 'extra' => 0, 'extra_noturna' => 0, 'extra_feriado' => 0, 'banco' => 0, 'noturno' => 0, 'atraso' => 0, 'faltas' => 0]) + [
+                    'saldo_banco' => (int) ($saldos[$u->id] ?? 0),
                     'ferias' => (int) ($licencas[$u->id]['ferias'] ?? 0), 'ferias_vendidas' => (int) ($abonos[$u->id] ?? 0), 'licencas' => (int) ($licencas[$u->id]['licencas'] ?? 0),
                     'comissao' => round((float) ($comissoes[$u->id] ?? 0), 2), 'proventos' => $soma('allowance'), 'descontos' => $soma('deduction'), 'adiantamentos' => round((float) ($adiant[$u->id] ?? 0), 2),
                 ];
@@ -242,6 +244,6 @@ final class FolhaDoContador
 
     private static function hm(int $m): string
     {
-        return sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+        return ($m < 0 ? '-' : '') . sprintf('%02d:%02d', intdiv(abs($m), 60), abs($m) % 60);
     }
 }

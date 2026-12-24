@@ -16,6 +16,7 @@ use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool;
 use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
@@ -217,6 +218,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $mensalidades;
         }
 
+        $gestao = $this->toolDaGestao($businessId);
+        if ($gestao !== null) {
+            $tools[] = $gestao;
+        }
+
         return $tools;
     }
 
@@ -347,6 +353,25 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
+     * Lucro, o que mudou no mês, metas e ponto esquecido, com a conta das telas de Gestão. Só na empresa que
+     * ligou alguma dessas funções; a permissão de cada assunto é conferida para a pessoa da conversa.
+     */
+    protected function toolDaGestao(int $businessId): ?GestaoNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return GestaoNaConversaTool::disponivel($businessId) ? new GestaoNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * UC-MOTOR-179 — a pergunta ao motor de decisão da Forja, só leitura e só para o DONO.
      *
      * Independe de `copiloto.chat_tools.enabled`: tem flag própria (`copiloto.chat_motor.enabled`,
@@ -418,6 +443,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCaixa = false;
         $temCompra = false;
         $temMensalidades = false;
+        $temGestao = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -433,6 +459,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temCompra = true;
             } elseif ($tool instanceof MensalidadesNaConversaTool) {
                 $temMensalidades = true;
+            } elseif ($tool instanceof GestaoNaConversaTool) {
+                $temGestao = true;
             } else {
                 $temConsulta = true;
             }
@@ -506,6 +534,18 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
             prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
             ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-PDON-11 — só quando a tool da gestão foi de fato declarada (usuário + função ligada na empresa).
+        if ($temGestao) {
+            $partes[] = <<<PROMPT
+            A GESTÃO DA EMPRESA (responda na conversa, só leitura):
+            Quando a pessoa perguntar quanto lucrou, com que cliente ganha ou perde, por que o mês está diferente do
+            anterior, como estão as vendas ou as metas, ou quem esqueceu de bater o ponto, use a ferramenta da gestão e
+            responda com os números que ela devolver, sem refazer a conta. Ao explicar o que mudou no mês, cite os
+            lançamentos que vieram; não invente motivo. No ponto esquecido, mostre a justificativa sugerida: quem pede
+            o ajuste é a pessoa e quem aprova é o gestor. Se a ferramenta disser que não consegue ver, repasse isso.
             PROMPT;
         }
 

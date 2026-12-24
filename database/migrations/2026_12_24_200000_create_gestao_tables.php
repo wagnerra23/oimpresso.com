@@ -42,7 +42,7 @@ return new class extends Migration
             $t->unsignedBigInteger('fechamento_id');
             $t->unsignedInteger('user_id');
             $t->unsignedInteger('venda_id')->nullable();
-            $t->string('tipo', 20); // venda | acerto | atrasada | equipe | parceiro | ajuste
+            $t->string('tipo', 20); // venda | acerto | atrasada | equipe | parceiro | mensalidade | ajuste
             $t->string('descricao', 191)->nullable();
             $t->decimal('base', 22, 4)->default(0);
             $t->decimal('percentual', 9, 4)->nullable();

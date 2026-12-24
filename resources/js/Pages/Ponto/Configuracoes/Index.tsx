@@ -9,12 +9,14 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { CalendarCheck, Clock, FileSpreadsheet, PiggyBank, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { EditarParametros, type Faixa } from './_components/EditarParametros';
 
 // Nomes = os de `Modules/Ponto/Config/config.php` (publicado como `config/pontowr2.php`).
@@ -60,6 +62,7 @@ interface MarcacaoConfig {
   janela_correcao_minutos?: number;
   forcar_append_only?: boolean;
   hash_algoritmo?: string;
+  aceita_offline?: boolean;
 }
 
 interface AfdConfig {
@@ -76,6 +79,9 @@ interface EsocialConfig {
 }
 
 interface Props {
+  /** Loja cuja regra está na tela; null = a da empresa. */
+  loja?: number | null;
+  lojas?: { id: number; name: string }[];
   editavel?: { pode_editar: boolean; ajustadas: string[]; faixas: Record<string, Faixa> };
   config: {
     clt?: CltConfig;
@@ -129,7 +135,10 @@ const CAMPOS_BH = [
 ];
 const CAMPOS_APURACAO = [
   { chave: 'apuracao.automatica', rotulo: 'Calcular o dia sozinho' },
+  { chave: 'marcacao.aceita_offline', rotulo: 'Aceitar ponto batido sem internet' },
 ];
+// O que do banco de horas pode mudar por loja (ParametrosDaEmpresa::POR_LOJA).
+const POR_LOJA_BH = ['banco_horas.habilitado', 'banco_horas.multiplicador_credito', 'banco_horas.multiplicador_debito', 'banco_horas.converter_he_em_bh_default', 'banco_horas.feriado_vira_folga'];
 
 /** 3150 s → "52min30s" (Art. 73 §1º: a hora noturna é contada como 52 min 30 s). */
 function duracaoSegundos(s?: number): string {
@@ -139,7 +148,8 @@ function duracaoSegundos(s?: number): string {
   return seg ? `${min}min${String(seg).padStart(2, '0')}s` : `${min}min`;
 }
 
-export default function ConfiguracoesIndex({ config, editavel }: Props) {
+export default function ConfiguracoesIndex({ config, editavel, loja, lojas = [] }: Props) {
+  const lojaAtual = lojas.find((l) => l.id === loja);
   const pode = !!editavel?.pode_editar;
   const faixas = editavel?.faixas ?? {};
   const ajustada = (chave: string) => (editavel?.ajustadas ?? []).includes(chave);
@@ -163,6 +173,20 @@ export default function ConfiguracoesIndex({ config, editavel }: Props) {
           </Button>
         </Inline>
 
+        {lojas.length > 1 && (
+          <Inline gap={2} align="center">
+            <Label htmlFor="cfg-loja" className="text-sm">Regra de</Label>
+            <Select value={String(loja ?? 0)} onValueChange={(v) => router.get('/ponto/configuracoes', v === '0' ? {} : { loja: v }, { preserveScroll: true })}>
+              <SelectTrigger id="cfg-loja" className="w-64"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">Toda a empresa</SelectItem>
+                {lojas.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {lojaAtual && <span className="text-xs text-muted-foreground">O que esta loja não mudar segue a empresa.</span>}
+          </Inline>
+        )}
+
         <Inline asChild gap={2} wrap className="text-xs"><nav aria-label="Blocos da configuração">
           {BLOCOS.map((b) => (
             <a
@@ -184,7 +208,7 @@ export default function ConfiguracoesIndex({ config, editavel }: Props) {
               <CardDescription className="text-xs">Art. 58, 59, 66, 71, 73 · CF/88 · Lei 605/49</CardDescription>
               {pode && (
                 <Inline justify="end">
-                  <EditarParametros titulo="CLT — tolerâncias e limites" bloco="clt" faixas={faixas} valores={config.clt ?? {}} campos={CAMPOS_CLT} />
+                  <EditarParametros titulo="CLT — tolerâncias e limites" bloco="clt" loja={lojaAtual} faixas={faixas} valores={config.clt ?? {}} campos={CAMPOS_CLT} />
                 </Inline>
               )}
             </CardHeader>
@@ -208,7 +232,7 @@ export default function ConfiguracoesIndex({ config, editavel }: Props) {
               </CardTitle>
               {pode && (
                 <Inline justify="end">
-                  <EditarParametros titulo="Banco de horas" bloco="banco_horas" faixas={faixas} valores={config.banco_horas ?? {}} campos={CAMPOS_BH} />
+                  <EditarParametros titulo="Banco de horas" bloco="banco_horas" loja={lojaAtual} faixas={faixas} valores={config.banco_horas ?? {}} campos={lojaAtual ? CAMPOS_BH.filter((c) => POR_LOJA_BH.includes(c.chave)) : CAMPOS_BH} />
                 </Inline>
               )}
             </CardHeader>
@@ -231,14 +255,15 @@ export default function ConfiguracoesIndex({ config, editavel }: Props) {
                 <CalendarCheck size={16} aria-hidden /> Cálculo do dia
               </CardTitle>
               <CardDescription className="text-xs">Horas, atraso, falta e extra de cada pessoa</CardDescription>
-              {pode && (
+              {pode && !lojaAtual && (
                 <Inline justify="end">
-                  <EditarParametros titulo="Cálculo do dia" bloco="apuracao" faixas={faixas} valores={config.apuracao ?? {}} campos={CAMPOS_APURACAO} />
+                  <EditarParametros titulo="Cálculo do dia" bloco="apuracao" faixas={faixas} valores={{ ...config.apuracao, aceita_offline: config.marcacao?.aceita_offline }} campos={CAMPOS_APURACAO} />
                 </Inline>
               )}
             </CardHeader>
             <CardContent className="text-xs"><dl className="space-y-1.5">
               <Row label="Calcular o dia sozinho" ajustada={ajustada('apuracao.automatica')}>{simNao(config.apuracao?.automatica)} <small>(a cada batida, e a falta na madrugada seguinte)</small></Row>
+              <Row label="Aceitar ponto batido sem internet" ajustada={ajustada('marcacao.aceita_offline')}>{simNao(config.marcacao?.aceita_offline)} <small>(sobe depois e vai para o gestor conferir)</small></Row>
             </dl></CardContent>
           </Card>
 

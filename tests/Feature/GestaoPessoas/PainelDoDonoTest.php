@@ -133,3 +133,32 @@ it('UC-PDON-10: venda da empresa vizinha não entra em cartão nenhum', function
     $depois = $this->p->montar($this->dono);
     expect($depois['vendas'])->toEqual($antes['vendas'])->and($depois['dinheiro'])->toEqual($antes['dinheiro'])->and($depois['mudou'])->toEqual($antes['mudou']);
 });
+
+it('UC-PDON-11: na conversa, a Jana responde com os mesmos números das telas e só o que a pessoa pode ver', function () {
+    G::ligar($this->biz, 'lucro_cliente');
+    $cliente = G::cliente($this->biz, 'Cliente Conversa');
+    G::venda($this->biz, 1000, '2026-11-05', null, ['contact_id' => $cliente]);
+    $tool = new Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool($this->biz, $this->dono->id);
+    $tela = app(App\Services\Gestao\LucroPorCliente::class)->noPeriodo($this->biz, $this->hoje->startOfMonth(), $this->hoje);
+
+    expect($tool->ver('lucro', null))->toMatchArray(['ok' => true, 'receita' => $tela['receita'], 'lucro' => $tela['lucro']])
+        ->and($tool->ver('vendas', null)['vendido'])->toEqual($this->p->vendas($this->biz, $this->hoje, null)['vendido'])
+        ->and($tool->ver('o_que_mudou', '2026-11')['mudou'])->toEqual($this->p->oQueMudou($this->biz, $this->hoje, null))
+        ->and($tool->ver('inventado', null)['ok'])->toBeFalse();
+
+    // Quem não vê o lucro na tela não vê na conversa; a pessoa de outra empresa não vê nada.
+    $ana = new Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool($this->biz, $this->ana->id);
+    $vizinha = G::pessoa(99, 'Vizinha');
+    expect($ana->ver('lucro', null)['ok'])->toBeFalse()->and($ana->ver('o_que_mudou', null)['ok'])->toBeFalse()
+        ->and((new Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool($this->biz, $vizinha->id))->ver('lucro', null)['ok'])->toBeFalse();
+
+    app(App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['lucro_cliente' => false, 'painel' => false, 'metas' => false]);
+    expect($tool->ver('lucro', null)['ok'])->toBeFalse()->and(Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool::disponivel($this->biz))->toBeFalse();
+});
+
+it('UC-PDON-12: a Jana mostra quem esqueceu de bater o ponto, com a justificativa pronta para a pessoa mandar', function () {
+    DB::table('users')->where('id', $this->dono->id)->update(['essentials_department_id' => null]);
+    painelMarca($this->biz, $this->ana->id, '2026-11-09 08:00:00');
+    $dias = (new Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool($this->biz, $this->gestor->id))->ver('ponto_esquecido', null);
+    expect($dias['ok'])->toBeTrue()->and(json_encode($dias['dias'], JSON_UNESCAPED_UNICODE))->toContain('Ana');
+});

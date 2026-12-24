@@ -27,7 +27,7 @@ const mostra = (v: number | string | null | undefined, u: Unidade) => (!v ? '—
 export default function Folha({ mes, resumo, campos, rubricas, custo, config, ausencias, simulacao, pode_fechar, errors }: Props) {
   const { pedir, dialogo } = useConfirmarAcao();
   // Só as colunas que têm algum valor no mês: a planilha leva todas.
-  const usados = Object.entries(campos).filter(([k]) => resumo.pessoas.some((p) => Number(p[k]) > 0));
+  const usados = Object.entries(campos).filter(([k]) => resumo.pessoas.some((p) => Number(p[k]) !== 0));
   const semCodigo = usados.filter(([k]) => !rubricas[k]).map(([, c]) => c[0]);
 
   return (

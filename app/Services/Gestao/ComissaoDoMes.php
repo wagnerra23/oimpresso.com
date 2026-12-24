@@ -216,6 +216,7 @@ final class ComissaoDoMes
         return $linhas
             ->concat($porRegra ? $this->daEquipe($biz, $catalogo, $basePorPessoa) : [])
             ->concat($porRegra ? $this->doParceiro($catalogo, $vendas) : [])
+            ->concat($porRegra ? $this->daMensalidade($biz, $mes, $catalogo) : [])
             ->concat($this->acertosDeDevolucao($biz, $mes, $regras))
             ->concat($this->lancadasDepois($biz, $mes, $regras, $pct))
             ->concat($this->saldoNegativo($biz, $mes))
@@ -340,6 +341,22 @@ final class ComissaoDoMes
             'user_id' => (int) $r->user_id, 'venda_id' => $v['id'], 'tipo' => 'parceiro', 'descricao' => 'Cliente indicado', 'base' => $v['base'],
             'percentual' => (float) $r->valor, 'comissao' => round($v['base'] * (float) $r->valor / 100, 2),
         ]))->filter(fn ($l) => $l['comissao'] != 0.0)->values();
+    }
+
+    /** Mensalidade paga no mês: ganha quem tem regra para aquele cliente, enquanto o cliente pagar. */
+    private function daMensalidade(int $biz, CarbonImmutable $mes, Collection $catalogo): Collection
+    {
+        $regras = $catalogo->where('papel', 'parceiro')->whereNotNull('user_id')->whereNotNull('contact_id')->groupBy('contact_id');
+        if ($regras->isEmpty()) {
+            return collect();
+        }
+
+        return DB::table('rb_invoices')->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'paid')->whereIn('contact_id', $regras->keys())
+            ->whereBetween('pago_em', [$mes->startOfMonth(), $mes->endOfMonth()])->orderBy('id')->get(['contact_id', 'numero_documento', 'valor'])
+            ->flatMap(fn ($f) => $regras[$f->contact_id]->map(fn ($r) => [
+                'user_id' => (int) $r->user_id, 'venda_id' => null, 'tipo' => 'mensalidade', 'descricao' => "Mensalidade {$f->numero_documento}", 'base' => round((float) $f->valor, 2),
+                'percentual' => (float) $r->valor, 'comissao' => round((float) $f->valor * (float) $r->valor / 100, 2),
+            ]))->values();
     }
 
     /**

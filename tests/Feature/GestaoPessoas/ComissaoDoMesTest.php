@@ -208,3 +208,19 @@ it('UC-COMI-12: com a venda dividida, a soma das partes fecha no centavo com a v
     $linhas = collect($m['pessoas'])->flatMap(fn ($p) => $p['linhas'])->where('venda_id', $v->id);
     expect($linhas)->toHaveCount(2)->and(round((float) $linhas->sum('base'), 2))->toEqual(100.01);
 });
+
+it('UC-COMI-13: mensalidade paga dá comissão a quem tem regra para o cliente, no mês em que ele pagou', function () {
+    app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => true]);
+    $cliente = Tests\Support\GestaoFixture::cliente($this->biz, 'Cliente Mensal');
+    $this->post('/gestao/comissao/regras', ['papel' => 'parceiro', 'user_id' => $this->bia->id, 'contact_id' => $cliente, 'valor' => 10])->assertSessionHasNoErrors();
+    $antes = comissaoDe($this, $this->bia->id, '2026-11')['total'] ?? 0;
+    $sub = DB::table('rb_invoices')->where('business_id', $this->biz)->value('subscription_id');
+    $fatura = fn (string $n, string $st, ?string $pago) => DB::table('rb_invoices')->insert(['business_id' => $this->biz, 'contact_id' => $cliente, 'subscription_id' => $sub, 'numero_documento' => $n, 'valor' => 200, 'vencimento' => '2026-10-10', 'status' => $st, 'pago_em' => $pago, 'created_at' => now(), 'updated_at' => now()]);
+    $fatura('T-1', 'paid', '2026-11-04 10:00:00');
+    $fatura('T-2', 'open', null);
+    $fatura('T-3', 'paid', '2026-10-30 10:00:00');
+
+    expect(round(comissaoDe($this, $this->bia->id, '2026-11')['total'] - $antes, 2))->toEqual(20.0);
+    app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => false]);
+    expect(comissaoDe($this, $this->bia->id, '2026-11')['total'] ?? 0)->toEqual($antes);
+});

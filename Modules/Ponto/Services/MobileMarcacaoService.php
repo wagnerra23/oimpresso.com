@@ -54,6 +54,12 @@ class MobileMarcacaoService
 
     public const GPS_ACCURACY_MAX_METROS = 500.0;
 
+    /** Batida guardada sem internet sobe em até três dias; depois disso é ajuste com o gestor. */
+    public const OFFLINE_ATE_HORAS = 72;
+
+    /** Marca no `dispositivo_id` da batida que subiu depois: ela vai para a fila do gestor. */
+    public const MARCA_OFFLINE = 'mobile:off:';
+
     /** Drift maximo permitido entre timestamp_device e server now (segundos). */
     public const TIMESTAMP_DRIFT_MAX_SEG = 30;
 
@@ -104,7 +110,10 @@ class MobileMarcacaoService
         // Anti-cheat #2: timestamp_device alinhado com server now (clock-skew)
         $tsDevice = $this->parseTimestampDevice((string) ($payload['timestamp_device'] ?? ''));
         $drift = abs(now()->diffInSeconds($tsDevice));
-        if ($drift > self::TIMESTAMP_DRIFT_MAX_SEG) {
+        $offline = ! empty($payload['offline']);
+        if ($offline) {
+            $this->conferirOffline($businessId, $tsDevice);
+        } elseif ($drift > self::TIMESTAMP_DRIFT_MAX_SEG) {
             throw new RuntimeException(sprintf(
                 'Timestamp device fora de sincronia (drift %ds > %ds). Ajustar relogio.',
                 $drift,
@@ -123,22 +132,26 @@ class MobileMarcacaoService
         // SHA-256 da selfie — derivado de dado sensivel, e PERSISTIDO na
         // marcacao via dispositivo_id. Saiu com a captura.
         $dispositivoId = sprintf(
-            'mobile:%s',
+            '%s%s',
+            $offline ? self::MARCA_OFFLINE : 'mobile:',
             substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
         );
 
         // Dois toques seguidos são a mesma batida: devolve a que já entrou. A trava no cadastro faz o
         // segundo pedido esperar o primeiro gravar, então os dois não passam juntos pela conferência.
-        $marcacao = DB::transaction(function () use ($businessId, $funcionarioId, $payload, $dispositivoId) {
+        $marcacao = DB::transaction(function () use ($businessId, $funcionarioId, $payload, $dispositivoId, $offline, $tsDevice) {
             DB::table('ponto_colaborador_config')->where('business_id', $businessId)->where('id', $funcionarioId)->lockForUpdate()->first();
 
-            return $this->repetida($businessId, $funcionarioId, (string) $payload['tipo'])
+            return ($offline
+                    ? $this->jaSubiu($businessId, $funcionarioId, (string) $payload['tipo'], $tsDevice)
+                    : $this->repetida($businessId, $funcionarioId, (string) $payload['tipo']))
                 // Delega ao Service canonico — mantem append-only + hash + NSR + multi-tenant
                 ?? $this->marcacaoService->registrar([
                     'business_id'           => $businessId,
                     'colaborador_config_id' => $funcionarioId,
                     'rep_id'                => null, // REP-P mobile sem hardware fisico
-                    'momento'               => now(), // server-authoritative (anti-cheat)
+                    // Hora do servidor; na batida sem internet, a do aparelho, e o gestor confere.
+                    'momento'               => $offline ? $tsDevice->copy()->setTimezone(config('app.timezone')) : now(),
                     'origem'                => Marcacao::ORIGEM_REP_P,
                     'tipo'                  => (string) $payload['tipo'],
                     'dispositivo_id'        => $dispositivoId,
@@ -160,6 +173,28 @@ class MobileMarcacaoService
         ]);
 
         return $marcacao;
+    }
+
+    /** Só com a escolha da empresa, com hora que já passou e dentro do prazo. */
+    private function conferirOffline(int $businessId, Carbon $quando): void
+    {
+        if (! app(ParametrosDaEmpresa::class)->valor($businessId, 'marcacao.aceita_offline', false)) {
+            throw new RuntimeException('Sua empresa não aceita ponto batido sem internet. Peça o ajuste ao gestor.');
+        }
+        if ($quando->gt(now()->addSeconds(self::TIMESTAMP_DRIFT_MAX_SEG)) || $quando->lt(now()->subHours(self::OFFLINE_ATE_HORAS))) {
+            throw new RuntimeException('A hora guardada no aparelho está fora do prazo de ' . self::OFFLINE_ATE_HORAS . ' horas. Peça o ajuste ao gestor.');
+        }
+    }
+
+    /** O aparelho reenvia quando não recebeu a resposta: a mesma batida não entra duas vezes. */
+    private function jaSubiu(int $businessId, int $colaboradorId, string $tipo, Carbon $quando): ?Marcacao
+    {
+        $momento = $quando->copy()->setTimezone(config('app.timezone'));
+
+        return Marcacao::where('business_id', $businessId)->where('colaborador_config_id', $colaboradorId)
+            ->where('dispositivo_id', 'like', self::MARCA_OFFLINE . '%')->where('tipo', $tipo)
+            ->whereBetween('momento', [$momento->copy()->startOfSecond(), $momento->copy()->endOfSecond()])
+            ->first();
     }
 
     /** Batida do mesmo tipo, da mesma pessoa, há menos de um minuto e não anulada. */

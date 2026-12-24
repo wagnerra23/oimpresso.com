@@ -26,7 +26,7 @@ interface Props {
   errors?: Record<string, string>;
 }
 
-const TIPOS: Record<string, string> = { venda: 'Venda', acerto: 'Devolução', atrasada: 'Venda atrasada', equipe: 'Equipe', parceiro: 'Indicação', ajuste: 'Ajuste' };
+const TIPOS: Record<string, string> = { venda: 'Venda', acerto: 'Devolução', atrasada: 'Venda atrasada', equipe: 'Equipe', parceiro: 'Indicação', mensalidade: 'Mensalidade', ajuste: 'Ajuste' };
 const paraQuem = (r: Regra) => (r.papel === 'gerente' ? `${r.pessoa}, sobre a equipe` : r.papel === 'parceiro' ? `${r.pessoa}, pelo cliente ${r.cliente}` : (r.pessoa ?? 'Todos'));
 
 export default function Comissao({ comissao, mes, pode, contestacoes, regras, errors }: Props) {

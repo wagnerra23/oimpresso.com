@@ -107,6 +107,7 @@ return [
         'janela_correcao_minutos' => 5,   // após, só via anulação + nova marcação
         'forcar_append_only'      => true,
         'hash_algoritmo'          => 'sha256',
+        'aceita_offline'          => false, // a empresa liga; a batida vai para a fila do gestor
     ],
 
     /*

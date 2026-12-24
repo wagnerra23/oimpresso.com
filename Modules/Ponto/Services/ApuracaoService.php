@@ -72,7 +72,10 @@ class ApuracaoService
             'employee_id' => (int) $colaborador->id,
             'data'        => $data->toDateString(),
         ], function () use ($colaborador, $data, $self) {
-        return DB::transaction(function () use ($colaborador, $data, $self) {
+        // Regra da loja onde a pessoa trabalha; sem ajuste da loja, vale a da empresa.
+        $loja = DB::table('users')->where('business_id', $colaborador->business_id)->where('id', $colaborador->user_id)->value('location_id');
+
+        return app(ParametrosDaEmpresa::class)->naLoja($loja ? (int) $loja : null, fn () => DB::transaction(function () use ($colaborador, $data, $self) {
             $apuracao = ApuracaoDia::firstOrNew([
                 'colaborador_config_id' => $colaborador->id,
                 'data'                  => $data->toDateString(),
@@ -160,7 +163,7 @@ class ApuracaoService
             $self->jornada = null;
 
             return $apuracao;
-        });
+        }));
         }); // fecha OtelHelper::span outer
     }
 
