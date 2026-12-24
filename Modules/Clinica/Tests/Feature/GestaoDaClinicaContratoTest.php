@@ -382,7 +382,7 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
     config(['clinica.ia.provider' => 'anthropic']);
     RascunhoDaEvolucaoAgent::fake([['texto' => 'Rascunho pronto.']]);
     $p = ($this->paciente)('Mariana Souza Fixture', ['cpf_cnpj' => '52998224725']);
-    $corpo = ['anotacoes' => 'Mariana veio hoje, CPF 529.982.247-25, fone (48) 99000-1122, dor lombar melhorou de 7 para 4. Souza relata dormir bem.'];
+    $corpo = ['anotacoes' => 'Mariana veio hoje, CPF 529.982.247-25, fone (48) 99000-1122, dor lombar melhorou de 7 para 4. Souza relata dormir bem.']; // número fictício de teste # pii-allowlist
     $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", $corpo)->assertStatus(422);
     ($this->ligar)('ia_evolucao');
     $limite = Mockery::mock(LimiteDeIa::class);
@@ -394,7 +394,7 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
 });
 
 it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não duplica e linha ruim é apontada', function () {
-    $csv = "Nome;Celular;Nascimento;CPF\nAna Import Fixture;(48) 99111-2222;01/02/1980;529.982.247-25\nBia Import Fixture;48 99111-3333;;\nCaio Import Fixture;;31/02/1990;\n";
+    $csv = "Nome;Celular;Nascimento;CPF\nAna Import Fixture;(48) 99111-2222;01/02/1980;529.982.247-25\nBia Import Fixture;48 99111-3333;;\nCaio Import Fixture;;31/02/1990;\n"; // número fictício de teste # pii-allowlist
     $enviar = fn (bool $ok) => ($this->acao)('pacientes/importar', ['arquivo' => UploadedFile::fake()->createWithContent('p.csv', $csv), 'confirmar' => $ok]);
     $n = fn () => DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', '%Import Fixture')->count();
     $enviar(false)->assertSessionHasNoErrors();

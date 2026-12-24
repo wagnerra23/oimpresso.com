@@ -136,8 +136,8 @@ it('UC-JURG-03 · número do CNJ: dígito errado não entra, tribunal sai do nú
 });
 
 it('UC-JURG-04 · conflito de interesse: avisa pelo nome ou pelo documento, só abre depois de conferir, e não mostra o caso', function () {
-    $a = ($this->cliente)('Empresa Alfa Ltda', ['cpf_cnpj' => '11.222.333/0001-81']);
-    ($this->ok)('gestao/casos', ['contact_id' => $a, 'titulo' => 'Cobrança', 'area' => 'civel', 'contraria' => 'José Beta', 'documento_contraria' => '111.444.777-35', 'numero' => jurCnj(10)]);
+    $a = ($this->cliente)('Empresa Alfa Ltda', ['cpf_cnpj' => '11.222.333/0001-81']); // número fictício de teste # pii-allowlist
+    ($this->ok)('gestao/casos', ['contact_id' => $a, 'titulo' => 'Cobrança', 'area' => 'civel', 'contraria' => 'José Beta', 'documento_contraria' => '111.444.777-35', 'numero' => jurCnj(10)]); // número fictício de teste # pii-allowlist
     $c = Caso::query()->latest('id')->first();
     expect($c->area)->toBe('civel')->and($c->etapa)->toBe('analise')->and(DB::table('jr_partes')->where('caso_id', $c->id)->count())->toBe(2)->and(DB::table('jr_partes')->where('caso_id', $c->id)->pluck('documento')->implode(''))->not->toContain('111444777');
     // O cliente novo é a parte contrária do outro caso, escrito de outro jeito.
@@ -642,7 +642,7 @@ it('UC-JURG-33 · pré-cadastro pelo link: uma vez só, guardado cifrado, aceito
 
         return DB::table('jr_cadastros')->where('business_id', $this->b)->latest('id')->first();
     };
-    $ja = ($this->cliente)('Lia Antiga', ['cpf_cnpj' => '529.982.247-25']);
+    $ja = ($this->cliente)('Lia Antiga', ['cpf_cnpj' => '529.982.247-25']); // número fictício de teste # pii-allowlist
     $x = $envia('Lia Fixture', '52998224725');
     expect($x->dados)->not->toContain('Lia')->and(($this->linhas)('gestao/pre-cadastros', 'novos')[0]['nome'])->toBe('Lia Fixture');
     $this->get("/juridico/escritorio/gestao/pre-cadastros/{$x->id}/arquivo/0")->assertOk();
