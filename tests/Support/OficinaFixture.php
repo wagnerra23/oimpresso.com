@@ -74,7 +74,7 @@ final class OficinaFixture
         return DB::table('oficina_os_item_fichas')->where('item_id', $item)->first();
     }
 
-    /** OS orçada (R$ 480,00) e levada até a etapa. @return array{0:int,1:array{peca:int,mao_obra:int}} */
+    /** OS orçada e levada até a etapa. @return array{0:int,1:array{peca:int,mao_obra:int}} */
     public function osOrcada(string $etapa, ?int $veiculo = null, array $extra = []): array
     {
         $os = $this->os($veiculo, $extra);
