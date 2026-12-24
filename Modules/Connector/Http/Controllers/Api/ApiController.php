@@ -165,6 +165,6 @@ class ApiController extends Controller
     public function getClient()
     {
         // O guard já validou e abriu o token; ler de novo com `new Parser()` quebrava (é interface no lcobucci/jwt 5).
-        return request()->user()?->token()?->client; // @phpstan-ignore method.notFound
+        return request()->user()?->token()?->client; // @phpstan-ignore method.notFound, property.notFound
     }
 }

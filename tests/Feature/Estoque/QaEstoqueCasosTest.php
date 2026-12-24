@@ -134,7 +134,7 @@ function qaestEditar(object $test, array $v, EstoqueProduto $p, string $qtd, str
 }
 
 /**
- * Kit de R$ 100 vendido por inteiro: 1 kit = 2 A + 1 B. A comprou 6, B comprou 5; depois da venda
+ * Kit de 100,00 vendido por inteiro: 1 kit = 2 A + 1 B. A comprou 6, B comprou 5; depois da venda
  * sobram A 4 e B 4.
  */
 function qaestKitVendido(object $test, int $kits = 1): object

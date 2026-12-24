@@ -5,8 +5,11 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: a mudança de 22/12 é a que a nota de 21/12 abaixo já descreve (cliente do link vai inteiro para a busca) mais o botão Cadastrar conforme a permissão (UC-SCLI). Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou). O cliente que chega pelo link vai inteiro para a busca;
      antes ia só com id e nome, a busca o escolhia de novo sem o saldo, e o crédito dele sumia da venda
@@ -1019,7 +1022,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-VALC-01 · O total não pode ser menor que a soma dos itens `[V0]` `[must]`
 - **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
-- **Aceite:** Dado 3 itens de 20,00 · Quando o pedido chega com total 1,00 · Então é recusado e a mensagem diz a soma certa (R$ 60,00); com 60,00, grava. Frete, despesa e imposto aumentam o total e não entram na conta. A folga cobre só o arredondamento.
+- **Aceite:** Dado 3 itens de 20,00 · Quando o pedido chega com total 1,00 · Então é recusado e a mensagem diz a soma certa (60,00); com 60,00, grava. Frete, despesa e imposto aumentam o total e não entram na conta. A folga cobre só o arredondamento.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-01`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 

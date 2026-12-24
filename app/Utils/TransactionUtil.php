@@ -5123,7 +5123,7 @@ class TransactionUtil extends Util
                 $transaction->delete();
             } elseif ($transaction->getRawOriginal('type') === 'sales_order') {
                 // UC-VEXC-05: o pedido de venda nunca baixou estoque nem lote; excluir não devolve nada.
-                $this->deleteSellLines($transaction->sell_lines->pluck('id')->toArray(), $transaction->location_id, false);
+                $this->deleteSellLines($transaction->sell_lines()->pluck('id')->toArray(), $transaction->location_id, false);
                 $transaction->delete();
             } else {
                 $business = Business::findOrFail($business_id);

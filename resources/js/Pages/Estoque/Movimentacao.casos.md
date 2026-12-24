@@ -128,7 +128,7 @@ last_run: "2026-07-02"
 
 ## UC-EST-21 · Kit devolvido: as peças voltam ao estoque e só o kit tem valor
 - **Fluxo:** devolução de venda. O kit não tem saldo próprio, então as peças voltam na proporção do kit devolvido (saldo, lote e `quantity_returned`), e cancelar a devolução desfaz. A peça não é devolvida em separado.
-- **Aceite:** Dado 1 kit de R$ 100 = 2 A + 1 B, com A=4 e B=4 depois da venda · Quando devolve o kit · Então crédito=100, A=6, B=5 · Quando pede a peça em separado · Então recusa e nada muda.
+- **Aceite:** Dado 1 kit de 100,00 = 2 A + 1 B, com A=4 e B=4 depois da venda · Quando devolve o kit · Então crédito=100, A=6, B=5 · Quando pede a peça em separado · Então recusa e nada muda.
 - **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
 - **Status: 🧪**
 

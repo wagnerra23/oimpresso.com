@@ -325,7 +325,8 @@ class NfseEmissaoService
         return NfseEmissao::query()
             ->where('business_id', $businessId)
             ->where('transaction_id', $transactionId)
-            ->whereIn('status', ['rascunho', 'processando', 'emitida']);
+            // Tudo que não morreu segura a venda, nos dois vocabulários da tabela (memory/dominio/fiscal-faturamento.md).
+            ->whereNotIn('status', ['cancelada', 'erro', 'cancelled', 'rejected']);
     }
 
     /**

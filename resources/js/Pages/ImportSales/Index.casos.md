@@ -4,9 +4,12 @@ irmaos: Index.charter.md (lei) · Index.tsx · Preview.casos.md
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a importação grava venda finalizada e baixa estoque — o valor, o estoque e em que negócio isso grava não mudam num refactor visual nem por ir para a fila.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: o layout virou persistente (#13279) e o menu fica montado entre telas; o conteúdo da tela é o mesmo. Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 # Casos de Uso & Aceite — Importação de vendas
 

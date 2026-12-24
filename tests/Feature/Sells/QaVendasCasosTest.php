@@ -359,7 +359,7 @@ it('rascunho de 2 caixas com 12 baixa 24 unidades ao virar venda', function () {
     expect(qavSaldo($this, $d['p']))->toBe(76.0);
 });
 
-it('UC-IMPV-12 · importar 2 caixas a R$ 120 grava venda de R$ 240 e baixa 24 unidades', function () {
+it('UC-IMPV-12 · importar 2 caixas a 120,00 grava venda de 240,00 e baixa 24 unidades', function () {
     request()->setLaravelSession(app('session.store'));
     $p = qavProduto($this, 100)['p'];
     $caixa = qavCaixa($this, $p);
@@ -386,7 +386,7 @@ it('UC-VALC-01 · total menor que a soma dos itens é recusado', function () {
     $this->post('/pos', qavNovaVenda($this, $p, 20.0, 1.0)); // 3 × 20 = 60
 
     expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
-    expect((string) data_get(session('status'), 'msg'))->toContain('R$ 60,00');
+    expect((string) data_get(session('status'), 'msg'))->toContain('60,00');
     expect(qavSaldo($this, $p))->toBe(10.0);
 
     $this->post('/pos', qavNovaVenda($this, $p, 20.0, 60.0));

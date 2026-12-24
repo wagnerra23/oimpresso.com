@@ -231,7 +231,7 @@ class KnowledgeBaseController extends Controller
         // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas.
         $material = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
         abort_unless((int) $material->created_by === (int) auth()->user()->id
-            || $this->moduleUtil->is_admin(auth()->user(), $businessId), 403, 'Unauthorized action.');
+            || $request->user()->hasRole('Admin#'.$businessId), 403, 'Unauthorized action.');
         $material->delete();
 
         return redirect()
