@@ -13,4 +13,13 @@ return [
 
     // Empresa desativada encerra também a sessão e o acesso do aplicativo que já estavam abertos.
     'encerrar_empresa_desativada' => (bool) env('ACESSO_ENCERRAR_EMPRESA_DESATIVADA', false),
+
+    // Trocar a senha encerra os outros aparelhos abertos da mesma pessoa, no sistema e no aplicativo.
+    'encerrar_outros_ao_trocar_senha' => (bool) env('ACESSO_ENCERRAR_OUTROS_AO_TROCAR_SENHA', false),
+
+    // Minutos que uma conta aberta pelo suporte fica aberta. 0 = sem prazo.
+    'suporte_prazo_minutos' => (int) env('ACESSO_SUPORTE_PRAZO_MINUTOS', 0),
+
+    // Por quantos dias o histórico de entradas fica guardado.
+    'guardar_entradas_dias' => (int) env('ACESSO_GUARDAR_ENTRADAS_DIAS', 365),
 ];

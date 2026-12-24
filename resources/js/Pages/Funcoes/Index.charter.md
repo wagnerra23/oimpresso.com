@@ -9,7 +9,7 @@ last_validated: "2026-10-13"
 parent_module: User
 related_adrs: [93, 104, 358]
 tier: A
-charter_version: 2
+charter_version: 3
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/funcoes-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
@@ -33,6 +33,7 @@ Ver as funções do negócio, quantos usuários estão em cada uma, e chegar ao 
 - Lista das funções do negócio com nº de usuários e a marca de função padrão.
 - Excluir com confirmação, pelo endpoint de sempre, mostrando a recusa "em uso".
 - Cadastrar e editar num drawer 760 com os mesmos controles da Blade, gravando pelo `store`/`update` de sempre.
+- Começar de um modelo pronto (`ModelosDeFuncao`) ou da cópia de outra função: só marca caixas, nada grava até salvar.
 
 ## Non-Goals
 
@@ -49,6 +50,7 @@ Ver as funções do negócio, quantos usuários estão em cada uma, e chegar ao 
 | R3 | Função padrão (exceto `Cashier`) sem editar nem excluir | `funcoesDoNegocio` (`editavel`) |
 | R4 | Sem `roles.view`, 403; ações conforme `roles.create|update|delete` | `index` (`pode`) |
 | R5 | Editor só de função do negócio da sessão (404 fora dele); padrão não abre | `RoleController::editorDaFuncao` |
+| R7 | Copiar exige `roles.create`; função de administrador não se copia | `RoleController::editorDaFuncao` |
 | R6 | O corpo salvo é o do `<form>` da Blade (`permissions[]`, `spg_permissions[]`, `radio_option[]`, `is_service_staff`) | `_components/funcao-form.ts::corpoDoFormulario` |
 
 ## Refs

@@ -227,7 +227,7 @@ Revisão de 2026-11-09 das três listas a seguir: ✅ tem teste que prova, 🟡 
 - ✅ `RevertService::canRevert()` nas 5 categorias: `RevertServiceTest` chama com linha real de cada uma (cenários 3 a 3d, lane `auditoria-pest`, [#10674](https://github.com/wagnerra23/oimpresso.com/pull/10674))
 - ✅ Revert válido restaura `properties.old` e cria entry `event=reverted`: `RevertServiceTest` cenários 5c e 5f, no serviço ([#10675](https://github.com/wagnerra23/oimpresso.com/pull/10675)). Pela rota não, que respondia 501 em 2026-11-10
 - ❌ 403 sem `auditoria.revert.any` e 403 com só `auditoria.revert.own` em ação > 24h: a rota responde 501 e não há teste dos níveis de permissão
-- ✅ Redirect 301 `/reports/activity-log?...` mantém a querystring (UC-AUDI-03). `start_date` e `end_date` ficam na URL, mas `normalizeFilters` os descarta
+- ✅ Redirect 301 `/reports/activity-log?...` mantém a querystring (UC-AUDI-03). `start_date` e `end_date` viram `period_start` e `period_end`
 - ⬜ Gate F1.5 + F3 ([ADR 0107](../../decisions/0107-emendation-0104-visual-comparison-gate-f3.md)): sem recibo de aprovação de screenshot. Os dois charters seguem em `draft`
 
 ## Riscos e mitigações

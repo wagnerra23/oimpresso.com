@@ -159,6 +159,22 @@ rodou (thread 08).
 
 Status: 🧪
 
+## UC-CONN-28 · Limitar o que uma credencial pode · `T0`
+
+**Dado** uma credencial **Quando** marco só ler, escolho áreas, redes, ritmo ou validade **Então** a chamada fora disso
+recebe a recusa com o motivo (403, 401 ou 429 com `Retry-After`), a mudança fica na auditoria sem o segredo, e credencial
+sem regra segue como antes. Credencial de outro negócio responde 404. A do programa instalado nos clientes não recebe
+regra nem prazo (422).
+
+Status: 🧪
+
+## UC-CONN-29 · Trocar a credencial sem parar a integração · `should`
+
+**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" **Então** nasce outra com as mesmas regras e o segredo
+aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é recusada.
+
+Status: 🧪
+
 ## Backlog (sem teste ainda — não são UC até ganharem um)
 
 - [BACKLOG] Nome repetido avisa e não bloqueia ("depois ninguém sabe qual revogar") — implementado na tela, sem teste.

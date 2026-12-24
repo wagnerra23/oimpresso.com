@@ -57,10 +57,21 @@ last_run: "2026-11-10"
 - **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-11 · sem usuário", "UC-AUDI-11 · autor de outro business").
 - **Status: 🧪**
 
+## UC-AUDI-12 · Filtro por pessoa, período, entidade e ação da IA
+- **Persona:** administrador: "o que esta pessoa mexeu na semana passada?".
+- **Aceite:** Dado alterações de pessoas e dias diferentes · Quando filtro por pessoa, por período ou por "Transaction" · Então vejo só essas linhas · E o filtro "IA" traz o que a IA fez · E data inválida é ignorada.
+- **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-12").
+- **Status: 🧪**
+
+## UC-AUDI-13 · Baixar a planilha da trilha com motivo `[T0]`
+- **Persona:** administrador que presta conta ao contador ou a uma auditoria.
+- **Aceite:** Dado um filtro na tela · Quando baixo com motivo · Então a planilha leva só a minha empresa e o filtro, sem fórmula ativa nas células, e a exportação fica na trilha · E motivo curto é recusado, e sem `auditoria.view` responde 403.
+- **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-13").
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste)
 
 - Reverter a partir da tela: o charter promete (Goal 3, bulk panel, export), mas a tela **não tem botão** e `AuditoriaController@revert` responde **501** (placeholder). Decisão [W] pendente — ver `_saida-01.md` do playbook `lote-trio-medida`.
-- Exportar CSV/JSON (`ExportAuditEntriesRequest`) — prometido no charter Wave 25; sem rota exposta medida.
 - Badge UNREVERTIBLE por linha — depende do revert existir na tela.

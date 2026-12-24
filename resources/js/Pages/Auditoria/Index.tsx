@@ -21,6 +21,8 @@ import {
 import { PageHeader } from '@/Components/PageHeader'
 import { Icon } from '@/Components/Icon'
 import EmptyState from '@/Components/shared/EmptyState'
+import { Stack } from '@/Components/layout'
+import ExportarTrilha from './_components/ExportarTrilha'
 
 interface Activity {
   id: number
@@ -40,6 +42,9 @@ interface Filters {
   causer_kind?: string | null
   event?: string | null
   subject_type?: string | null
+  causer_id?: string | number | null
+  period_start?: string | null
+  period_end?: string | null
 }
 
 interface Paginator<T> {
@@ -53,13 +58,14 @@ interface Paginator<T> {
 interface Props {
   activities?: Activity[] | Paginator<Activity> | null
   filters?: Filters
+  autores?: { id: number; nome: string }[]
 }
 
 // Sentinel pro Radix Select (value="" é proibido pelo Radix).
 const ALL = '__all__'
 
 // Filtros REAIS aceitos pelo backend (AuditEntryService::ALLOWED_FILTERS +
-// FilterAuditEntriesRequest): causer_kind, event, subject_type. NÃO inventar
+// FilterAuditEntriesRequest): causer_kind, event, subject_type, causer_id, period_start, period_end. NÃO inventar
 // chaves — normalizeFilters() faz array_intersect_key e descarta o resto.
 const CAUSER_KIND_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'user', label: 'Usuário' },
@@ -215,12 +221,17 @@ function ActivitiesTable({ activities }: { activities: Props['activities'] }): R
   )
 }
 
-function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement {
+function AuditoriaIndex({ activities, filters = {}, autores }: Props): React.ReactElement {
   const [causerKind, setCauserKind] = useState<string>(filters.causer_kind ?? ALL)
   const [event, setEvent] = useState<string>(filters.event ?? ALL)
   const [subjectType, setSubjectType] = useState<string>(filters.subject_type ?? '')
 
-  const applyFilters = (next: { causer_kind?: string; event?: string; subject_type?: string }) => {
+  const [autor, setAutor] = useState<string>(filters.causer_id ? String(filters.causer_id) : ALL)
+  const [de, setDe] = useState<string>(filters.period_start ?? '')
+  const [ate, setAte] = useState<string>(filters.period_end ?? '')
+
+  type Mudanca = { causer_kind?: string; event?: string; subject_type?: string; causer_id?: string; period_start?: string; period_end?: string }
+  const parametros = (next: Mudanca = {}): Record<string, string> => {
     const params: Record<string, string> = {}
     const ck = next.causer_kind ?? causerKind
     const ev = next.event ?? event
@@ -229,8 +240,17 @@ function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement
     if (ck && ck !== ALL) params.causer_kind = ck
     if (ev && ev !== ALL) params.event = ev
     if (st.trim()) params.subject_type = st.trim()
+    const quem = next.causer_id ?? autor
+    const inicio = next.period_start ?? de
+    const fim = next.period_end ?? ate
+    if (quem !== ALL) params.causer_id = quem
+    if (inicio) params.period_start = inicio
+    if (fim) params.period_end = fim
+    return params
+  }
 
-    router.get('/auditoria', params, {
+  const applyFilters = (next: Mudanca) => {
+    router.get('/auditoria', parametros(next), {
       preserveScroll: true,
       preserveState: true,
       replace: true,
@@ -247,12 +267,15 @@ function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectType])
 
-  const hasActiveFilter = causerKind !== ALL || event !== ALL || subjectType.trim() !== ''
+  const hasActiveFilter = causerKind !== ALL || event !== ALL || subjectType.trim() !== '' || autor !== ALL || de !== '' || ate !== ''
 
   const clearAll = () => {
     setCauserKind(ALL)
     setEvent(ALL)
     setSubjectType('')
+    setAutor(ALL)
+    setDe('')
+    setAte('')
     router.get('/auditoria', {}, {
       preserveScroll: true,
       preserveState: true,
@@ -266,7 +289,8 @@ function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement
       <PageHeader
         title="Auditoria"
         leading={<Icon name="ShieldCheck" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
-        subtitle="Log de atividades do sistema — Constituição Art. 9 (activity_log)"
+        subtitle="Quem mudou o quê, e quando"
+        actions={<ExportarTrilha filtros={parametros()} />}
       />
 
       <Card>
@@ -322,7 +346,7 @@ function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Entidade (subject_type)</span>
+              <span className="text-xs font-medium text-muted-foreground">Entidade</span>
               <Input
                 type="text"
                 value={subjectType}
@@ -332,6 +356,26 @@ function AuditoriaIndex({ activities, filters = {} }: Props): React.ReactElement
                 aria-label="Filtrar por tipo de entidade"
               />
             </div>
+
+            <Stack gap={1}>
+              <span className="text-xs font-medium text-muted-foreground">Por</span>
+              <Select value={autor} onValueChange={(v) => { setAutor(v); applyFilters({ causer_id: v }) }}>
+                <SelectTrigger className="w-48" aria-label="Filtrar por pessoa"><SelectValue placeholder="Qualquer pessoa" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Qualquer pessoa</SelectItem>
+                  {(autores ?? []).map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Stack>
+
+            <Stack gap={1}>
+              <span className="text-xs font-medium text-muted-foreground">De</span>
+              <Input type="date" value={de} max={ate || undefined} aria-label="De" className="w-40" onChange={(e) => { setDe(e.target.value); applyFilters({ period_start: e.target.value }) }} />
+            </Stack>
+            <Stack gap={1}>
+              <span className="text-xs font-medium text-muted-foreground">Até</span>
+              <Input type="date" value={ate} min={de || undefined} aria-label="Até" className="w-40" onChange={(e) => { setAte(e.target.value); applyFilters({ period_end: e.target.value }) }} />
+            </Stack>
 
             {hasActiveFilter && (
               <button

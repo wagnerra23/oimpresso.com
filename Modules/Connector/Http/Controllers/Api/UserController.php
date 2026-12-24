@@ -3,6 +3,7 @@
 namespace Modules\Connector\Http\Controllers\Api;
 
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\Util;
 use Illuminate\Http\Request;
@@ -271,9 +272,12 @@ class UserController extends ApiController
             $user = Auth::user();
 
             if (! empty($request->input('current_password')) && ! empty($request->input('new_password'))) {
-                if (Hash::check($request->input('current_password'), $user->password)) {
+                if ($recusa = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+                } elseif (Hash::check($request->input('current_password'), $user->password)) {
                     $user->password = Hash::make($request->input('new_password'));
                     $user->save();
+                    app(TrocaDeSenha::class)->depois($user);
                     $output = ['success' => 1,
                         'msg' => __('lang_v1.password_updated_successfully'),
                     ];
@@ -457,6 +461,7 @@ class UserController extends ApiController
                     $new_password = Str::password(14, symbols: false);
                     $forgotten_user->password = Hash::make($new_password);
                     $forgotten_user->save();
+                    app(TrocaDeSenha::class)->depois($forgotten_user);
 
                     $forgotten_user->notify(new NewPassword($new_password));
                     $output = ['success' => 1,

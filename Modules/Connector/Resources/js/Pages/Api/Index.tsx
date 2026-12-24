@@ -33,16 +33,18 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { DocsAba, ModuloAba, SaudeAba, type Endpoint, type Execucao, type Modulo } from './_components/ConnectorAbas';
 import { QuemUsaDrawer } from './_components/QuemUsa';
+import { RegrasDaCredencial } from './_components/RegrasDaCredencial';
+import { resumoDasRegras, type Area, type RegrasDoClient } from './_components/regrasTexto';
 import { nomesQuePerdem, type TokenUso } from './_components/quemUsaTexto';
 
 interface Client {
   id: number; name: string; user_name: string; created_at: string | null; active_tokens_24h: number;
-  tokens: TokenUso[]; tokens_resto: number;
+  tokens: TokenUso[]; tokens_resto: number; regras: RegrasDoClient | null;
 }
 interface Credencial { id: number; name: string; secret: string }
 interface Props {
   clients: Client[]; is_demo: boolean; endpoints_count: number; credencial: Credencial | null;
-  endpoints: Endpoint[]; modulo: Modulo; saude: Execucao[];
+  areas: Area[]; endpoints: Endpoint[]; modulo: Modulo; saude: Execucao[];
 }
 
 const ABAS = [
@@ -62,7 +64,7 @@ const MSG_TETO = 'O nome do client não pode ultrapassar 191 caracteres.';
 const dataCurta = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—');
 const copiar = (txt: string) => { try { void navigator.clipboard?.writeText(txt); } catch { /* sem clipboard: o valor segue na tela */ } };
 
-function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, modulo, saude }: Props) {
+function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoints, modulo, saude }: Props) {
   const [aba, setAba] = useState<Aba>(abaDaUrl);
   const trocarAba = (k: string) => {
     setAba(k as Aba);
@@ -71,6 +73,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
   const [q, setQ] = useState('');
   const [novo, setNovo] = useState(false);
   const [excluir, setExcluir] = useState<Client | null>(null);
+  const [regras, setRegras] = useState<Client | null>(null);
   const [quemUsa, setQuemUsa] = useState<Client | null>(null);
   const [criada, setCriada] = useState<Credencial | null>(credencial);
   const busca = useRef<HTMLInputElement>(null);
@@ -155,7 +158,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
               {lista.map((c) => (
                 <tr key={c.id} className="border-b">
                   <td className="py-2 font-mono">{c.id}</td>
-                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div></td>
+                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}</td>
                   <td><span className="font-mono text-xs">•••• guardado</span> <span className="text-xs text-muted-foreground">não é exibível</span></td>
                   <td className="text-right tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
@@ -165,6 +168,8 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setQuemUsa(c)}>Ver quem usa</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => copiar(String(c.id))}>Copiar o ID do client</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setRegras(c)}>O que ela pode</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => { if (window.confirm(`Criar uma credencial nova com as mesmas regras? A atual (${c.name}) continua valendo por 7 dias, para você trocar no programa sem parar a integração.`)) router.post(`/connector/client/${c.id}/trocar`, { dias: 7 }, { preserveScroll: true }); }}>Trocar sem parar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setNovo(true)}>Emitir credencial nova</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onSelect={() => setExcluir(c)}>Excluir client</DropdownMenuItem>
@@ -192,6 +197,8 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
       </div>}
 
       <QuemUsaDrawer client={quemUsa} onClose={() => setQuemUsa(null)} />
+
+      {regras ? <RegrasDaCredencial key={regras.id} client={regras} areas={areas} onClose={() => setRegras(null)} /> : null}
 
       <NovoClient open={novo} onClose={() => setNovo(false)} nomes={clients.map((c) => c.name)} />
 

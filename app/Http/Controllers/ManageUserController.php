@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\BusinessLocation;
+use App\Services\Acesso\NomeReservado;
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
 use DB;
@@ -289,6 +292,10 @@ class ManageUserController extends Controller
         if ($request->exists('role')) {
             $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
         }
+        $ganhaLogin = ! $editado->allow_login && $request->exists('allow_login') && $this->ligado($request->input('allow_login'));
+        if ($ganhaLogin && ! $this->moduleUtil->isQuotaAvailable('users', $negocio)) {
+            return $this->recusar($json, 'O plano da empresa não permite mais usuários.');
+        }
         if ($motivo = $this->motivoParaNaoSalvar($request, $editado, $negocio)) {
             return $this->recusar($json, $motivo);
         }
@@ -366,7 +373,12 @@ class ManageUserController extends Controller
             if ($perdeOAcesso && ($motivo = $this->protecao()->ultimoAdministrador($user, $negocio))) {
                 throw new \Exception($motivo);
             }
+            $registro = app(RegistroDeAcesso::class);
+            $acessoAntes = $registro->daPessoa($user);
             $user->update($user_data);
+            if (! empty($user_data['password'])) {
+                app(TrocaDeSenha::class)->depois($user);
+            }
 
             if ($request->exists('role')) {
                 $role_id = $request->input('role');
@@ -408,6 +420,7 @@ class ManageUserController extends Controller
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
+            $registro->mudou($user, 'acesso_alterado', $acessoAntes, $registro->daPessoa($user), $negocio);
 
             event(new UserCreatedOrModified($user, 'updated'));
 
@@ -557,7 +570,7 @@ class ManageUserController extends Controller
             'first_name' => $req.'|string|max:255',
             'email' => $req.'|email|max:255',
             'role' => $req,
-            'password' => ($ganhaLogin ? 'required' : 'nullable').'|string|min:5|confirmed',
+            'password' => ($ganhaLogin ? 'required' : 'nullable').'|string|min:'.TrocaDeSenha::MINIMO.'|confirmed',
             'username' => 'nullable|string|min:5|max:100',
             'cmmsn_percent' => 'nullable',
         ], [
@@ -566,7 +579,7 @@ class ManageUserController extends Controller
             'email.email' => 'O e-mail não é válido.',
             'role.required' => 'Escolha a função.',
             'password.required' => 'Defina a senha de quem vai entrar no sistema.',
-            'password.min' => 'A senha precisa de pelo menos 5 caracteres.',
+            'password.min' => TrocaDeSenha::recusa(),
             'password.confirmed' => 'A confirmação não bate com a senha.',
             'username.min' => 'O usuário precisa de pelo menos 5 caracteres.',
         ]);
@@ -589,11 +602,12 @@ class ManageUserController extends Controller
             if ($ext !== '' && ! str_ends_with($usuario, $ext)) {
                 $usuario .= $ext;
             }
-            $existe = User::where('username', $usuario)
-                ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
-                ->exists();
+            $existe = NomeReservado::e($usuario) && $usuario !== optional($editado)->username
+                || User::where('username', $usuario)
+                    ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
+                    ->exists();
             if ($existe) {
-                return 'Este usuário de acesso já está em uso. Escolha outro.';
+                return NomeReservado::recusa();
             }
         }
 
@@ -909,6 +923,9 @@ class ManageUserController extends Controller
         $alvo = User::find($id);
         if ($alvo !== null && auth()->user()->can('superadmin') && (int) $id !== (int) session('previous_user_id')
             && (int) $alvo->business_id !== (int) auth()->user()->business_id) {
+            if (app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $alvo->business_id)) {
+                abort(403, 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.');
+            }
             app(\App\Services\Support\SupportAuditService::class)->recordImpersonation(
                 auth()->user(), (int) $alvo->business_id, (int) $alvo->id,
                 request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255),
@@ -924,7 +941,7 @@ class ManageUserController extends Controller
         // Marca SEMPRE que a conta foi aberta pela plataforma (com ou sem save_current): troca de
         // associação/empresa e aceite de convite ficam barrados nesta sessão (EmpresasDoProfissional).
         if ($eraSuperadmin && (int) $id !== (int) $user_id) {
-            session(['acesso_plataforma_por' => (int) $user_id]);
+            session(['acesso_plataforma_por' => (int) $user_id, 'acesso_plataforma_desde' => now()->getTimestamp()]);
         }
 
         Auth::loginUsingId($id);

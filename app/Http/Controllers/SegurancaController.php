@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Services\Acesso\Aparelhos;
+use App\Services\Acesso\ConferenciaDeSeguranca;
+use App\Services\Acesso\CopiaDosDados;
+use App\Services\Acesso\HistoricoDeEntradas;
+use App\Services\Acesso\LiberacaoDoSuporte;
+use App\Services\Acesso\Planilha;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\QuemPode;
+use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Acesso\SegundoFator;
+use App\Services\Acesso\TrocaDeSenha;
+use App\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** Segurança da empresa: regras de acesso, quem está conectado, histórico de entradas e nota. Só administrador. */
+final class SegurancaController extends Controller
+{
+    public function __construct(
+        private readonly RegrasDaEmpresa $regras,
+        private readonly Aparelhos $aparelhos,
+        private readonly HistoricoDeEntradas $historico,
+        private readonly LiberacaoDoSuporte $suporte,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $biz = $this->empresa($request);
+
+        return Inertia::render('Seguranca/Index', [
+            'regras' => $this->regras->de($biz),
+            'funcoes' => Role::query()->where('business_id', $biz)->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($r) => ['id' => (int) $r->id, 'nome' => (string) preg_replace('/#\d+$/', '', $r->name)])->values(),
+            'pessoas' => $this->pessoas($biz),
+            'meu_ip' => $request->ip(),
+            'filtros' => $this->filtros($request),
+            'resultados' => HistoricoDeEntradas::RESULTADOS,
+            'aparelhos' => Inertia::defer(fn () => $this->aparelhos->de($biz, null, $request->session()->getId()), 'uso'),
+            'entradas' => Inertia::defer(fn () => $this->historico->consulta($biz, $this->filtros($request))->paginate(30)->withQueryString(), 'uso'),
+            'alertas' => Inertia::defer(fn () => $this->historico->alertas($biz), 'uso'),
+            'suporte' => Inertia::defer(fn () => ['fechado' => $this->suporte->fechada($biz), 'entradas' => $this->suporte->entradas($biz)], 'uso'),
+            'copia_ligada' => CopiaDosDados::ligada(),
+            'copias' => Inertia::defer(fn () => app(CopiaDosDados::class)->de($biz), 'uso'),
+            // Quem pode o quê: só vem no partial reload que pergunta por uma pessoa ou por uma permissão.
+            'permissoes' => Inertia::optional(fn () => collect(app(QuemPode::class)->catalogo())->map(fn ($p, $nome) => ['nome' => $nome] + $p)->values()),
+            'pode' => Inertia::optional(fn () => app(QuemPode::class)->pessoa($biz, (int) $request->query('pessoa'))),
+            'quem' => Inertia::optional(fn () => app(QuemPode::class)->permissao($biz, (string) $request->query('permissao'))),
+            'conferencia' => Inertia::defer(fn () => app(ConferenciaDeSeguranca::class)->da($biz), 'uso'),
+        ]);
+    }
+
+    public function salvar(Request $request): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $dados = $request->validate([
+            'segundo_fator' => ['sometimes', Rule::in(['livre', 'todos', 'funcoes'])],
+            'segundo_fator_funcoes' => 'sometimes|array',
+            'segundo_fator_funcoes.*' => ['integer', Rule::exists('roles', 'id')->where('business_id', $biz)],
+            'horario' => 'sometimes|nullable|array',
+            'horario.dias' => 'required_with:horario|array|min:1',
+            'horario.dias.*' => 'integer|between:1,7',
+            'horario.de' => 'required_with:horario|date_format:H:i',
+            'horario.ate' => 'required_with:horario|date_format:H:i|different:horario.de',
+            'redes' => 'sometimes|array|max:50',
+            'redes.*' => ['string', function ($campo, $valor, $recusar) {
+                [$ip, $faixa] = explode('/', $valor, 2) + [1 => null];
+                $max = str_contains($ip, ':') ? 128 : 32;
+                if (! filter_var($ip, FILTER_VALIDATE_IP) || ($faixa !== null && (! ctype_digit($faixa) || (int) $faixa < 8 || (int) $faixa > $max))) {
+                    $recusar("“{$valor}” não é um endereço de rede válido.");
+                }
+            }],
+            'senha_minimo' => 'sometimes|integer|between:'.TrocaDeSenha::MINIMO.',64',
+            'senha_validade_dias' => 'sometimes|integer|between:0,730',
+            'senha_sem_repetir' => 'sometimes|integer|between:0,12',
+            'sem_uso_dias' => ['sometimes', 'integer', Rule::when(fn ($d) => (int) $d->sem_uso_dias !== 0, 'between:15,180')],
+            'suporte_pede_sim' => 'sometimes|boolean',
+        ]);
+
+        abort_if(array_key_exists('suporte_pede_sim', $dados) && $request->session()->has('acesso_plataforma_por'), 403, 'Só o administrador da empresa muda a regra do suporte.');
+
+        $antes = $this->regras->de($biz);
+        $depois = $this->regras->salvar($biz, $dados);
+        app(RegistroDeAcesso::class)->mudou(\App\Business::findOrFail($biz), 'regra_de_acesso_alterada', $antes, $depois, $biz);
+
+        return response()->json(['success' => true, 'msg' => 'Regras salvas.', 'regras' => $depois]);
+    }
+
+    /** O sim do cliente para o suporte entrar, com hora para acabar. Zero encerra já. */
+    public function liberarSuporte(Request $request): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        // Quem entrou pelo suporte não autoriza a si mesmo.
+        abort_if($request->session()->has('acesso_plataforma_por'), 403, 'Só o administrador da empresa libera o suporte.');
+        $horas = (int) $request->validate(['horas' => ['required', Rule::in([0, ...LiberacaoDoSuporte::PRAZOS_HORAS])]])['horas'];
+        $ate = $this->suporte->liberar($biz, $horas);
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'suporte_liberado', $biz, ['ate' => $ate]);
+
+        return response()->json(['success' => true, 'msg' => $ate === null ? 'Autorização encerrada.' : 'Suporte liberado.']);
+    }
+
+    /** Antes de ligar horário ou rede: quem entrou nos últimos 30 dias fora do que a regra permite. */
+    public function previa(Request $request): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $dados = $request->validate(['horario' => 'nullable|array', 'redes' => 'nullable|array']);
+
+        return response()->json(['pessoas' => $this->regras->quemFicariaDeFora($biz, $dados['horario'] ?? null, $dados['redes'] ?? [])]);
+    }
+
+    public function encerrar(Request $request, string $id): JsonResponse
+    {
+        $ok = $this->aparelhos->encerrar($this->empresa($request), $id, (int) $request->user()->id);
+
+        return response()->json(['success' => $ok, 'msg' => $ok ? 'Conexão encerrada.' : 'Esta conexão já tinha sido encerrada.'], $ok ? 200 : 404);
+    }
+
+    public function encerrarPessoa(Request $request, int $user): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $alvo = User::query()->where('business_id', $biz)->findOrFail($user);
+        $n = $this->aparelhos->encerrarTudo($biz, (int) $alvo->id, (int) $request->user()->id, $request->session()->getId());
+        app(RegistroDeAcesso::class)->aconteceu($alvo, 'conexoes_encerradas', $biz, ['quantas' => $n]);
+
+        return response()->json(['success' => true, 'msg' => $n === 0 ? 'Nenhuma conexão aberta.' : "{$n} conexões encerradas."]);
+    }
+
+    /** Prazo do acesso, e desligar o segundo fator de quem perdeu o celular e os códigos. */
+    public function pessoa(Request $request, int $user): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $alvo = User::query()->where('business_id', $biz)->findOrFail($user);
+        $dados = $request->validate(['valido_ate' => 'sometimes|nullable|date_format:Y-m-d', 'desligar_fator' => 'sometimes|boolean', 'liberar' => 'sometimes|boolean']);
+        if ($dados['liberar'] ?? false) {
+            $this->historico->anotar($alvo, 'liberado', $request);
+            app(RegistroDeAcesso::class)->aconteceu($alvo, 'conta_liberada', $biz);
+        }
+
+        if (array_key_exists('valido_ate', $dados)) {
+            if ($dados['valido_ate'] !== null && $dados['valido_ate'] < now()->toDateString()
+                && ($motivo = app(ProtecaoDeConta::class)->ultimoAdministrador($alvo, $biz))) {
+                return response()->json(['success' => false, 'msg' => $motivo], 422);
+            }
+            if ($dados['valido_ate'] !== null && $alvo->hasRole('Admin#'.$biz) && count(app(ProtecaoDeConta::class)->administradoresAtivos($biz)) < 2) {
+                return response()->json(['success' => false, 'msg' => 'A única conta de administrador não pode ter data para acabar.'], 422);
+            }
+            $antes = DB::table('acesso_contas')->where('user_id', $alvo->id)->value('valido_ate');
+            DB::table('acesso_contas')->updateOrInsert(['user_id' => $alvo->id], ['business_id' => $biz, 'valido_ate' => $dados['valido_ate'], 'updated_at' => now()]);
+            app(RegistroDeAcesso::class)->mudou($alvo, 'acesso_alterado', ['valido_ate' => $antes], ['valido_ate' => $dados['valido_ate']], $biz);
+        }
+        if ($dados['desligar_fator'] ?? false) {
+            app(SegundoFator::class)->desligar($alvo);
+            app(RegistroDeAcesso::class)->mudou($alvo, 'acesso_alterado', ['segundo_fator' => 'ligado'], ['segundo_fator' => 'desligado'], $biz);
+        }
+
+        return response()->json(['success' => true, 'msg' => 'Salvo.']);
+    }
+
+    public function exportar(Request $request): StreamedResponse
+    {
+        $biz = $this->empresa($request);
+        $consulta = $this->historico->consulta($biz, $this->filtros($request))->reorder('e.id');
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'dados_exportados', $biz, ['o_que' => 'historico de entradas']);
+        $linhas = (function () use ($consulta): iterable {
+            foreach ($consulta->cursor() as $l) {
+                yield [$l->created_at, trim($l->first_name.' '.$l->last_name), $l->usuario,
+                    HistoricoDeEntradas::RESULTADOS[$l->resultado] ?? $l->resultado, $l->canal, $l->aparelho, $l->ip];
+            }
+        })();
+
+        return Planilha::baixar('entradas', ['Quando', 'Pessoa', 'Usuário', 'Resultado', 'Canal', 'Aparelho', 'IP'], $linhas);
+    }
+
+    /** Cópia de todos os dados da empresa. Pede a senha de novo e não vale para quem entrou pelo suporte. */
+    public function pedirCopia(Request $request): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        abort_unless(CopiaDosDados::ligada(), 404);
+        abort_if($request->session()->has('acesso_plataforma_por'), 403, 'A cópia dos dados é pedida pelo administrador da empresa.');
+        $senha = (string) $request->validate(['senha' => 'required|string'], ['senha.required' => 'Digite a sua senha.'])['senha'];
+        /** @var User $eu */
+        $eu = $request->user();
+        if (! Hash::check($senha, (string) $eu->password)) {
+            return response()->json(['success' => false, 'msg' => 'A senha não confere.'], 422);
+        }
+        if ($motivo = app(CopiaDosDados::class)->pedir($biz, $eu)) {
+            return response()->json(['success' => false, 'msg' => $motivo], 422);
+        }
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'dados_exportados', $biz, ['o_que' => 'todos os dados da empresa']);
+
+        return response()->json(['success' => true, 'msg' => 'A cópia começou. Ela aparece aqui quando ficar pronta.']);
+    }
+
+    public function baixarCopia(Request $request, string $id): StreamedResponse
+    {
+        $biz = $this->empresa($request);
+        abort_unless(CopiaDosDados::ligada(), 404);
+        abort_if($request->session()->has('acesso_plataforma_por'), 403, 'A cópia dos dados é baixada pelo administrador da empresa.');
+        $caminho = app(CopiaDosDados::class)->arquivo($biz, $id) ?? abort(404, 'Esta cópia venceu. Peça outra.');
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'copia_baixada', $biz);
+
+        return CopiaDosDados::disco()->download($caminho, 'meus-dados-'.now()->format('Y-m-d').'.zip');
+    }
+
+    /** Conferência de acessos: uma linha por pessoa e permissão. */
+    public function exportarPermissoes(Request $request): StreamedResponse
+    {
+        $biz = $this->empresa($request);
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'dados_exportados', $biz, ['o_que' => 'quem pode o que']);
+
+        return Planilha::baixar('quem-pode-o-que', ['Pessoa', 'Usuário', 'Funções', 'Área', 'Permissão'], app(QuemPode::class)->linhas($biz));
+    }
+
+    private function empresa(Request $request): int
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        abort_unless(app(ProtecaoDeConta::class)->administra($request->user(), $biz), 403, 'Só o administrador da empresa abre a segurança.');
+
+        return $biz;
+    }
+
+    /** @return array<string, string|null> */
+    private function filtros(Request $request): array
+    {
+        return $request->validate([
+            'user_id' => 'nullable|integer', 'resultado' => ['nullable', Rule::in(array_keys(HistoricoDeEntradas::RESULTADOS))],
+            'de' => 'nullable|date_format:Y-m-d', 'ate' => 'nullable|date_format:Y-m-d',
+        ]) + ['user_id' => null, 'resultado' => null, 'de' => null, 'ate' => null];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function pessoas(int $biz): array
+    {
+        $dias = (int) $this->regras->de($biz)['sem_uso_dias'];
+        $paradas = $dias < 1 ? [] : User::query()->where('business_id', $biz)->where('user_type', 'user')->where('allow_login', 1)->get()
+            ->mapWithKeys(fn (User $u) => [(int) $u->id => $this->regras->contaParada($u) !== null])->all();
+
+        return DB::table('users as u')->leftJoin('acesso_contas as c', 'c.user_id', '=', 'u.id')
+            ->where('u.business_id', $biz)->where('u.user_type', 'user')->where('u.allow_login', 1)->whereNull('u.deleted_at')
+            ->orderBy('u.first_name')->get(['u.id', 'u.first_name', 'u.last_name', 'u.username', 'u.status', 'c.valido_ate', 'c.fator_ligado_em'])
+            ->map(fn ($p) => ['parada' => $paradas[(int) $p->id] ?? false, 'id' => (int) $p->id, 'nome' => trim($p->first_name.' '.$p->last_name), 'usuario' => $p->username,
+                'ativo' => $p->status === 'active', 'valido_ate' => $p->valido_ate, 'segundo_fator' => $p->fator_ligado_em !== null])->all();
+    }
+}

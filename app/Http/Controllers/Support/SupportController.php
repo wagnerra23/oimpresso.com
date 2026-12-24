@@ -144,6 +144,7 @@ class SupportController extends Controller
         /** @var \App\User $agent */
         $agent = Auth::user();
         $target = User::findOrFail($user);
+        $motivo = $request->validate(['motivo' => 'nullable|string|max:200'])['motivo'] ?? null;
 
         $route = $request->path();
         $ip = $request->ip();
@@ -156,14 +157,14 @@ class SupportController extends Controller
         }
 
         // RF3: grava a impersonação ANTES de trocar a identidade (append-only).
-        $this->audit->recordImpersonation($agent, $business, $user, $route, $ip, $userAgent);
+        $this->audit->recordImpersonation($agent, $business, $user, $route, $ip, $userAgent, $motivo);
 
         // Reusa o primitivo do core (ManageUserController::signInAsUser): guarda quem eu sou e
         // loga como o cliente. O banner "voltar pra mim" sai de `switched_from` (HandleInertiaRequests).
         $previousId = (int) $agent->id;
         $previousUsername = (string) $agent->username;
         session()->flush();
-        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername, 'acesso_plataforma_por' => $previousId]);
+        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername, 'acesso_plataforma_por' => $previousId, 'acesso_plataforma_desde' => now()->getTimestamp()]);
         Auth::loginUsingId($user);
 
         return redirect()->route('home');

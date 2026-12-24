@@ -41,6 +41,7 @@ class Kernel extends HttpKernel
             // "fail loud not silent" — fallbacks WARN/ERROR têm rastreabilidade
             // automática. Posicionado APÓS StartSession (precisa session ativa).
             \App\Http\Middleware\LogContextMiddleware::class,
+            \App\Http\Middleware\EncerraOutrosAcessos::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
@@ -89,7 +90,7 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
-        'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
+        'auth.session' => \App\Http\Middleware\EncerraOutrosAcessos::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,

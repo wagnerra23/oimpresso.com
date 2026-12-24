@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
+use App\Services\Acesso\HistoricoDeEntradas;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Acesso\SituacaoDoAcesso;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
@@ -114,6 +117,9 @@ class LoginController extends Controller
     {
         $this->businessUtil->activityLog($user, 'login', null, [], false, $user->business_id);
 
+        $motivo = app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, $request) ?? app(RegrasDaEmpresa::class)->contaParada($user);
+        app(HistoricoDeEntradas::class)->anotar($user, $motivo === null && $user->business->is_active ? 'entrou' : 'recusado', $request);
+
         if (! $user->business->is_active) {
             \Auth::logout();
 
@@ -138,6 +144,11 @@ class LoginController extends Controller
                     'status',
                     ['success' => 0, 'msg' => __('lang_v1.login_not_allowed')]
                 );
+        } elseif ($motivo !== null) {
+            // Prazo do acesso, horário ou rede que a empresa definiu.
+            \Auth::logout();
+
+            return redirect('/login')->with('status', ['success' => 0, 'msg' => $motivo]);
         } elseif (($user->user_type == 'user_customer') && ! $this->moduleUtil->hasThePermissionInSubscription($user->business_id, 'crm_module')) {
             \Auth::logout();
 

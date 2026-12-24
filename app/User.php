@@ -52,9 +52,24 @@ class User extends Authenticatable
             return false;
         }
 
+        // Quem usa segundo fator manda o código junto (`codigo`); prazo, horário e rede também valem aqui.
+        // O usuário central do programa de mesa fica de fora: ele atende todas as empresas.
+        if (! in_array((int) $this->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+            $fator = app(\App\Services\Acesso\SegundoFator::class);
+            $acesso = app(\App\Services\Acesso\SituacaoDoAcesso::class)->motivoDoBloqueio($this, request()) !== null
+                || app(\App\Services\Acesso\RegrasDaEmpresa::class)->contaParada($this) !== null ? 'recusado'
+                : (($fator->ligado($this) || $fator->exigido($this)) && ! $fator->confere($this, (string) request()->input('codigo')) ? 'codigo_errado' : null);
+            app(\App\Services\Acesso\HistoricoDeEntradas::class)->anotar($this, $acesso ?? 'entrou', canal: 'app');
+            if ($acesso !== null) {
+                \Log::info('oauth.password_grant.recusado', ['motivo' => $acesso, 'user_id' => $this->id]);
+
+                return false;
+            }
+        }
+
         // Clients de desktop Delphi (officeimpresso). Se adicionar novos,
         // listar aqui — validacao so bloqueia desktop, nao usuarios web.
-        $desktopClients = [39, 107]; // WR Server, Registro do OfficeImpresso Offliine
+        $desktopClients = (array) config('connector.desktop_client_ids', [39, 107]); // WR Server, Registro do OfficeImpresso Offliine
         $clientId = (int) request()->input('client_id');
 
         if (in_array($clientId, $desktopClients, true)) {

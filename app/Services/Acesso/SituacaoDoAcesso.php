@@ -7,6 +7,8 @@ namespace App\Services\Acesso;
 use App\Business;
 use App\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A pessoa ainda pode usar o sistema? A mesma resposta do login, para quem já estava dentro.
@@ -16,8 +18,11 @@ use Illuminate\Database\QueryException;
  */
 final class SituacaoDoAcesso
 {
-    /** Mensagem para a pessoa, ou null quando o acesso está em dia. */
-    public function motivoDoBloqueio(User $pessoa): ?string
+    /**
+     * Mensagem para a pessoa, ou null quando o acesso está em dia. Com `$request`, confere também o
+     * horário e a rede que a empresa definiu.
+     */
+    public function motivoDoBloqueio(User $pessoa, ?Request $request = null): ?string
     {
         // Conta recém-criada ou lida em parte não traz a situação: busca antes de decidir.
         if ($pessoa->getAttribute('status') === null || $pessoa->getAttribute('allow_login') === null) {
@@ -44,6 +49,20 @@ final class SituacaoDoAcesso
             return (string) __('lang_v1.business_inactive');
         }
 
-        return null;
+        $conta = $this->conta($pessoa);
+        if ($conta?->valido_ate !== null && now()->toDateString() > (string) $conta->valido_ate) {
+            return 'Seu acesso terminou em '.date('d/m/Y', strtotime((string) $conta->valido_ate)).'. Fale com o administrador da empresa.';
+        }
+
+        return app(RegrasDaEmpresa::class)->foraDeHoraOuLugar($pessoa, $request);
+    }
+
+    private function conta(User $pessoa): ?object
+    {
+        try {
+            return DB::table('acesso_contas')->where('user_id', $pessoa->id)->first(['valido_ate']);
+        } catch (\Illuminate\Database\QueryException) {
+            return null; // tabela ainda não migrada
+        }
     }
 }

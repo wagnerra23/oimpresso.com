@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Business;
 use App\Currency;
 use App\Notifications\TestEmailNotification;
+use App\Services\Acesso\NomeReservado;
+use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\TrocaDeSenha;
 use App\Support\BR\CasasDecimais;
 use App\System;
 use App\TaxRate;
@@ -140,8 +143,12 @@ class BusinessController extends Controller
                     'surname' => 'max:10',
                     'email' => 'sometimes|nullable|email|unique:users|max:255',
                     'first_name' => 'required|max:255',
-                    'username' => 'required|min:4|max:255|unique:users',
-                    'password' => 'required|min:4|max:255',
+                    'username' => ['required', 'min:4', 'max:255', 'unique:users', function ($campo, $valor, $recusar) {
+                        if (NomeReservado::e($valor)) {
+                            $recusar(NomeReservado::recusa());
+                        }
+                    }],
+                    'password' => 'required|min:'.TrocaDeSenha::MINIMO.'|max:255',
                     'fy_start_month' => 'required',
                     'accounting_method' => 'required',
                 ],
@@ -631,8 +638,10 @@ class BusinessController extends Controller
             //Enabled modules
             $enabled_modules = $request->input('enabled_modules');
             $business_details['enabled_modules'] = ! empty($enabled_modules) ? $enabled_modules : null;
+            $antes = $business->getRawOriginal();
             $business->fill($business_details);
             $business->save();
+            app(RegistroDeAcesso::class)->daEmpresa($business, $antes);
 
             //update session data
             $request->session()->put('business', $business);

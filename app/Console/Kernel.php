@@ -88,6 +88,9 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
+        $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
+
         // Devolução V3.2, onda 3 — crédito do cliente com validade: o que sobrou do crédito vencido
         // sai do saldo do cliente. Só créditos com validade (vale-troca não vence).
         $schedule->command('devolucao:vencer-creditos')

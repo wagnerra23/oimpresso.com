@@ -20,7 +20,7 @@ uses(DatabaseTransactions::class);
  * Rota nova que grava sem conferir permissão deixa este teste vermelho: confira a permissão no controller,
  * não some a rota aqui.
  */
-const TABELAS_DE_REGISTRO = ['sessions', 'cache', 'activity_log', 'oauth_access_tokens', 'users', 'licenca_log', 'error_groups', 'notifications', 'voz_sinais'];
+const TABELAS_DE_REGISTRO = ['sessions', 'cache', 'activity_log', 'oauth_access_tokens', 'users', 'licenca_log', 'error_groups', 'notifications', 'voz_sinais', 'acesso_aparelhos', 'acesso_entradas'];
 const SO_O_QUE_E_DA_PESSOA = [ // o comando filtra pelo dono (created_by, user_id, comment_by)
     'DELETE essentials/todo/{todo}',
     'DELETE essentials/todo/delete-comment/{id}',

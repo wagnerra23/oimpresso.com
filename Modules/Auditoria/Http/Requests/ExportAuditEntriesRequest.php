@@ -57,6 +57,7 @@ class ExportAuditEntriesRequest extends FormRequest
             'causer_kind'   => ['nullable', 'string', 'in:user,ia,system'],
             'subject_type'  => ['nullable', 'string', 'max:255'],
             'event'         => ['nullable', 'string', 'in:created,updated,deleted,reverted,restored'],
+            'causer_id'     => ['nullable', 'integer'],
             'period_start'  => ['nullable', 'date'],
             'period_end'    => ['nullable', 'date', 'after_or_equal:period_start'],
 

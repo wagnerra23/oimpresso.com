@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
 use App\Services\Acesso\SituacaoDoAcesso;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Auth\ResetsPasswords;
@@ -34,6 +35,12 @@ class ResetPasswordController extends Controller
      */
     protected $redirectTo = RouteServiceProvider::HOME;
 
+    public function __construct()
+    {
+        // O terceiro número separa esta conta das outras rotas com limite (todas usam a mesma chave por IP).
+        $this->middleware('throttle:10,10,senha-redefinir')->only('reset');
+    }
+
     /** Mensagem de quem redefiniu a senha com o acesso desligado; null entra direto. */
     private ?string $bloqueio = null;
 
@@ -49,6 +56,7 @@ class ResetPasswordController extends Controller
         $user->setRememberToken(Str::random(60));
         $user->save();
         event(new PasswordReset($user));
+        app(TrocaDeSenha::class)->depois($user);
 
         $this->bloqueio = app(SituacaoDoAcesso::class)->motivoDoBloqueio($user);
         if ($this->bloqueio === null) {

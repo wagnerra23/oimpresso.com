@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Media;
+use App\Services\Acesso\SegundoFator;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
 use Carbon\Carbon;
@@ -120,9 +122,12 @@ class UserController extends Controller
             $user_id = $request->session()->get('user.id');
             $user = User::where('id', $user_id)->first();
 
-            if (Hash::check($request->input('current_password'), $user->password)) {
+            if ($recusa = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                $output = ['success' => 0, 'msg' => $recusa];
+            } elseif (Hash::check($request->input('current_password'), $user->password)) {
                 $user->password = Hash::make($request->input('new_password'));
                 $user->save();
+                app(TrocaDeSenha::class)->depois($user);
                 $output = ['success' => 1,
                     'msg' => __('lang_v1.password_updated_successfully'),
                 ];
@@ -222,6 +227,7 @@ class UserController extends Controller
                 ],
                 'photo_url' => $photo_url,
             ],
+            'segundo_fator' => fn () => $this->estadoDoFator($user),
             'languages' => $languages,
             'custom_field_labels' => $custom_field_labels,
         ]);
@@ -240,8 +246,8 @@ class UserController extends Controller
 
         $request->validate([
             'first_name' => 'required|max:255',
-            'email' => 'required|email|max:255',
-        ]);
+            'email' => ['required', 'email', 'max:255', $this->emailLivre($request)],
+        ], ['email.unique' => 'Já existe um usuário com este e-mail.']);
 
         try {
             $user_id = $request->session()->get('user.id');
@@ -288,6 +294,29 @@ class UserController extends Controller
     /**
      * Troca de senha pela tela Inertia. Espelha updatePassword().
      */
+    /** @return array{ligado: bool, exigido: bool, codigos_restantes: int, codigos_novos: array<int, string>|null} */
+    private function estadoDoFator(User $user): array
+    {
+        $fator = app(SegundoFator::class);
+
+        return [
+            'ligado' => $fator->ligado($user),
+            'exigido' => $fator->exigido($user),
+            'codigos_restantes' => $fator->codigosRestantes($user),
+            'codigos_novos' => session('codigos_reserva'),
+        ];
+    }
+
+    /** O e-mail recebe a recuperação de senha: não pode ser o de outra pessoa. Manter o atual sempre passa. */
+    private function emailLivre(Request $request): \Illuminate\Validation\Rules\Unique|string
+    {
+        $eu = User::where('id', $request->session()->get('user.id'))->firstOrFail();
+
+        return strcasecmp((string) $eu->email, (string) $request->input('email')) === 0
+            ? 'max:255'
+            : \Illuminate\Validation\Rule::unique('users', 'email')->ignore($eu->id);
+    }
+
     public function perfilPassword(Request $request)
     {
         $notAllowed = $this->moduleUtil->notAllowedInDemo();
@@ -297,7 +326,7 @@ class UserController extends Controller
 
         $request->validate([
             'current_password' => 'required',
-            'new_password' => 'required|min:8|confirmed',
+            'new_password' => 'required|min:'.TrocaDeSenha::MINIMO.'|confirmed',
         ]);
 
         $user_id = $request->session()->get('user.id');
@@ -309,8 +338,12 @@ class UserController extends Controller
             ]);
         }
 
+        if ($recusa = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+            throw ValidationException::withMessages(['new_password' => $recusa]);
+        }
         $user->password = Hash::make($request->input('new_password'));
         $user->save();
+        app(TrocaDeSenha::class)->depois($user);
 
         return back()->with('status', __('lang_v1.password_updated_successfully'));
     }
