@@ -32,6 +32,7 @@ related_cu: [CU-OFI-01, CU-OFI-15]
 | UC-OVC-02 | conjunto de duas placas (cavalo + reboque) | must | CU-OFI-01 · US-AUTO-001 | `VehicleCrudTest` |
 | UC-OVC-03 | o dono do dado vem da sessão, não do formulário | must | CU-OFI-15 · US-OFICINA-001 | `VehicleMultiTenantTest` |
 | UC-OVC-04 | o cliente do veículo é da própria empresa | must | CU-OFI-15 · US-OFICINA-001 | `VehicleContactTenantContratoTest` |
+| UC-OVC-05 | o carro nasce com dono, marca e modelo | must | CU-OFI-01 · US-OFICINA-001 | `DaAgendaAoPixTest` |
 
 ---
 
@@ -69,6 +70,13 @@ related_cu: [CU-OFI-01, CU-OFI-15]
   com esse cliente · Então o cadastro é recusado no campo do cliente e nenhum veículo é gravado.
 - **Regressão que defende:** a venda derivada da OS sair em nome de um cliente de outra empresa.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/VehicleContactTenantContratoTest.php`
+- **Status: 🧪**
+
+## UC-OVC-05 · O carro nasce com dono, marca e modelo
+- **Persona:** atendente de balcão.
+- **Aceite:** Dado um cliente da empresa · Quando cadastra ou corrige o carro com dono, marca e modelo · Então os três ficam gravados, e a agenda, o pátio e a OS mostram "Chevrolet Onix" e o nome do dono · E a lista só tem cliente da própria empresa.
+- **Regressão que defende:** a tela não tinha os três campos; o carro aparecia como "Automóvel · Sem cliente".
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
 - **Status: 🧪**
 
 ---

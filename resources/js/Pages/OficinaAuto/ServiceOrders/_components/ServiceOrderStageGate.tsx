@@ -208,7 +208,9 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
     if (previsao) setAConfirmar({ override });
     else void advance(forward.key, override);
   };
-  const acao = (forward?.label ?? '').toLocaleLowerCase('pt-BR');
+  const rotulo = forward?.label ?? '';
+  // “Cliente aprovou — pedir peças” não cabe numa frase com “para”.
+  const acao = rotulo.includes('—') ? 'seguir' : rotulo.toLocaleLowerCase('pt-BR');
   const titulo = error
     ? 'Próximo passo'
     : !data?.in_pipeline

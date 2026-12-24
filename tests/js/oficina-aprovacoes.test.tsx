@@ -3,14 +3,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps, ReactNode } from 'react';
 
-type Visita = { only?: string[]; onSuccess?: (p: unknown) => void; onFinish?: () => void };
 const { post, reload, ok, erro } = vi.hoisted(() => ({ post: vi.fn(), reload: vi.fn(), ok: vi.fn(), erro: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
-  router: { post, reload, visit: vi.fn(), on: () => () => undefined },
+  router: { reload, visit: vi.fn(), on: () => () => undefined },
   usePage: () => ({ url: '/oficina-auto/aprovacoes', props: {} }),
 }));
+vi.mock('@/Pages/OficinaAuto/_components/recursos/api', () => ({ pedir: post }));
 vi.mock('sonner', () => ({ toast: { success: ok, error: erro, warning: vi.fn() } }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Components/shared/ModuleTabs', () => ({ default: () => null }));
@@ -31,10 +31,9 @@ const os = (x: Partial<Os> = {}): Os => ({
 });
 const tela = (l: Partial<Lista> = {}, pode_agir = true) => render(<Aprovacoes pode_agir={pode_agir} aprovacoes={{ esperando: [], a_enviar: [], parado: 0, ...l }} />);
 const linha = (id: number) => within(screen.getByTestId(`aprovacao-${id}`));
-const servidorResponde = (flash: Record<string, string | null>) =>
-  post.mockImplementation((_u: string, _d: unknown, v: Visita) => { v.onSuccess?.({ props: { flash } }); v.onFinish?.(); });
+const servidorResponde = (r: Record<string, unknown>) => post.mockResolvedValue({ ok: true, msg: 'na fila', em_maos: null, ...r });
 
-beforeEach(() => { vi.clearAllMocks(); servidorResponde({ success: 'na fila', error: null }); });
+beforeEach(() => { vi.clearAllMocks(); servidorResponde({}); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Aprovações', () => {
@@ -68,13 +67,13 @@ describe('Aprovações', () => {
     expect(linha(202).getByText('Cliente sem telefone')).toBeTruthy();
     fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' }));
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0]?.[0]).toBe('/oficina-auto/ordens-servico/201/enviar-aprovacao');
-    expect((post.mock.calls[0]?.[2] as Visita).only).toEqual(['aprovacoes', 'flash', 'errors']);
+    expect(post.mock.calls[0]?.[0]).toBe('ordens-servico/201/enviar-aprovacao');
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['aprovacoes'] }));
     await waitFor(() => expect((linha(201).getByRole('button', { name: 'Pedido enviado' }) as HTMLButtonElement).disabled).toBe(true));
   });
 
   it('UC-OAS-04 · se o servidor diz que o link não saiu, a tela não diz que saiu', async () => {
-    servidorResponde({ success: null, error: 'o cliente não tem celular cadastrado' });
+    servidorResponde({ ok: false, msg: 'o cliente não tem celular cadastrado' });
     tela({ esperando: [os()] });
     await act(async () => { fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' })); });
     expect((linha(201).getByRole('button', { name: 'Reenviar link' }) as HTMLButtonElement).disabled).toBe(false);
@@ -100,6 +99,17 @@ describe('Aprovações', () => {
 
     fireEvent.click(linha(1).getByRole('button', { name: 'Completar diagnóstico' }));
     expect(screen.getByRole('dialog').textContent).toContain('OS aberta 1');
+  });
+
+  it('UC-OSH-37 · sem WhatsApp, a tela mostra o link e o código para a pessoa mandar', async () => {
+    servidorResponde({ em_maos: { os: 201, link: 'https://exemplo.test/aprovar-os/abc', codigo: '0427', motivo: 'a empresa não tem número de WhatsApp', celular: '48 90000-0002' } });
+    tela({ esperando: [os()] });
+    await act(async () => { fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' })); });
+    const caixa = await screen.findByTestId('aprovacao-em-maos');
+    expect(caixa.textContent).toContain('0427');
+    const conversa = within(caixa).getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href') ?? '';
+    expect(decodeURIComponent(conversa)).toContain('https://exemplo.test/aprovar-os/abc');
+    expect(decodeURIComponent(conversa)).not.toContain('0427'); // o código vai em outra mensagem
   });
 
   it('UC-OAS-03 · etapa recusada pelo servidor não envia o link', async () => {

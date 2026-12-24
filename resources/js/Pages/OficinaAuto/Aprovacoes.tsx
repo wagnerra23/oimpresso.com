@@ -18,7 +18,9 @@ import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import DragConfirmDialog, { type PendingTransition } from './ProducaoOficina/_components/DragConfirmDialog';
 import ServiceOrderRichSheet from './ProducaoOficina/_components/ServiceOrderRichSheet';
-import { enviarLinkDeAprovacao, mudarEtapa } from './ServiceOrders/_components/acoesDaOs';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/Components/ui/dialog';
+import LinkEmMaos from './ServiceOrders/_components/LinkEmMaos';
+import { enviarLinkDeAprovacao, mudarEtapa, type AprovacaoEmMaos } from './ServiceOrders/_components/acoesDaOs';
 import { movePara } from './ServiceOrders/_components/board/etapas';
 import { TOM_TEXTO, type Tom } from './ServiceOrders/_components/board/patio';
 import PlacaVeiculo from './ServiceOrders/_components/board/PlacaVeiculo';
@@ -105,12 +107,14 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
   const [reenviados, setReenviados] = useState<ReadonlySet<number>>(new Set());
   const [pending, setPending] = useState<PendingTransition | null>(null);
   const [mudando, setMudando] = useState(false);
+  const [emMaos, setEmMaos] = useState<AprovacaoEmMaos | null>(null);
 
   const recarregar = useCallback(() => { router.reload({ only: ['aprovacoes'] }); }, []);
 
   const enviarLink = async (id: number) => {
     setEnviando(id);
-    const ok = await enviarLinkDeAprovacao(id, ['aprovacoes']);
+    const { ok, emMaos: naMao } = await enviarLinkDeAprovacao(id, ['aprovacoes']);
+    setEmMaos(naMao);
     setEnviando(null);
     if (ok) setReenviados((s) => new Set(s).add(id));
     return ok;
@@ -241,6 +245,13 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
         onOpenChange={(aberta) => { if (!aberta) setOsAberta(null); }}
         onOrderChanged={recarregar}
       />
+      <Dialog open={emMaos !== null} onOpenChange={(aberto) => { if (!aberto) setEmMaos(null); }}>
+        <DialogContent>
+          <DialogTitle>Mande o link ao cliente</DialogTitle>
+          <DialogDescription>OS #{emMaos?.os}</DialogDescription>
+          {emMaos ? <LinkEmMaos {...emMaos} /> : null}
+        </DialogContent>
+      </Dialog>
       <DragConfirmDialog pending={pending} loading={mudando} onConfirm={() => void confirmar()} onCancel={() => setPending(null)} />
     </>
   );

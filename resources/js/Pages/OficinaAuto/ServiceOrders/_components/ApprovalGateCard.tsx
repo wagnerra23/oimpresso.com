@@ -5,6 +5,8 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import type { ApprovalInfo } from '../../ProducaoOficina/_components/DviInlineEditor';
+import type { AprovacaoEmMaos } from './acoesDaOs';
+import LinkEmMaos from './LinkEmMaos';
 import Secao from './detalhe/Secao';
 import { quando, reais } from './detalhe/tipos';
 
@@ -16,9 +18,11 @@ interface Props {
   encerrada: boolean;
   enviando: boolean;
   onEnviar: () => void;
+  /** O WhatsApp não mandou: a pessoa manda o link e diz o código. */
+  emMaos?: AprovacaoEmMaos | null;
 }
 
-export default function ApprovalGateCard({ approval, cliente, temVistoria, encerrada, enviando, onEnviar }: Props) {
+export default function ApprovalGateCard({ approval, cliente, temVistoria, encerrada, enviando, onEnviar, emMaos = null }: Props) {
   const estado = approval?.state ?? 'none';
   const nome = cliente ?? 'O cliente';
   const enviada = quando(approval?.requested_at);
@@ -47,9 +51,9 @@ export default function ApprovalGateCard({ approval, cliente, temVistoria, encer
       {estado === 'pending' && (
         <>
           <p className="text-foreground">
-            Aguardando aprovação. {enviada ? `Link enviado em ${enviada}; ` : ''}{nome} ainda não respondeu.
+            Aguardando aprovação. {enviada ? `Pedida em ${enviada}; ` : ''}{nome} ainda não respondeu.
           </p>
-          {botao('Reenviar link ao cliente')}
+          {emMaos && !encerrada ? <LinkEmMaos {...emMaos} /> : botao('Reenviar link ao cliente')}
         </>
       )}
       {estado === 'approved' && (

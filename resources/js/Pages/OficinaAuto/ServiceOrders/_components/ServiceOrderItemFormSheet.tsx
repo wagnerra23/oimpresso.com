@@ -31,6 +31,7 @@ import { Input } from '@/Components/ui/input';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
+import EscolhaRemota, { type Opcao } from '../../_components/recursos/EscolhaRemota';
 import type { ItemTipo, ServiceOrderItemDto } from './ServiceOrderItemRow';
 import { AVISO_NOVO_SIM } from './avisoNovoSim';
 
@@ -46,10 +47,12 @@ interface Props {
   onSaved: (item: ServiceOrderItemDto) => void;
 }
 
+interface PecaDoEstoque extends Opcao { preco?: number | null; saldo?: number | null }
+
 const TIPO_OPTIONS: Array<{ value: ItemTipo; label: string; icon: typeof Wrench; hint: string }> = [
-  { value: 'peca', label: 'Peça', icon: Package, hint: 'Material físico (cilindro, filtro)' },
+  { value: 'peca', label: 'Peça', icon: Package, hint: 'Pastilha, filtro, óleo' },
   { value: 'mao_obra', label: 'Mão de obra', icon: Wrench, hint: 'Hora trabalhada pelo mecânico' },
-  { value: 'servico_terceiro', label: 'Serviço terceiro', icon: UserCog, hint: 'Subcontratado externo' },
+  { value: 'servico_terceiro', label: 'Serviço de terceiro', icon: UserCog, hint: 'Feito fora da oficina' },
 ];
 
 function getCsrfToken(): string {
@@ -92,6 +95,8 @@ export default function ServiceOrderItemFormSheet({
 
   const [tipo, setTipo] = useState<ItemTipo>('peca');
   const [descricao, setDescricao] = useState('');
+  /** Peça do cadastro: com ela, concluir a OS baixa o estoque. */
+  const [peca, setPeca] = useState<PecaDoEstoque | null>(null);
   // Números, não texto: a digitação pt-BR ("1.234,56") é lida pelo NumericInputPtBR do DS.
   const [quantidade, setQuantidade] = useState<number>(1);
   const [valorUnitario, setValorUnitario] = useState<number>(0);
@@ -105,18 +110,27 @@ export default function ServiceOrderItemFormSheet({
     if (item) {
       setTipo(item.tipo);
       setDescricao(item.descricao);
+      setPeca(item.product_id ? { id: item.product_id, nome: item.descricao } : null);
       setQuantidade(numeroDoServidor(item.quantidade));
       setValorUnitario(numeroDoServidor(item.valor_unitario));
       setNotes(item.notes ?? '');
     } else {
       setTipo('peca');
       setDescricao('');
+      setPeca(null);
       setQuantidade(1);
       setValorUnitario(0);
       setNotes('');
     }
     setFieldErrors({});
   }, [open, item]);
+
+  const escolherPeca = useCallback((p: PecaDoEstoque | null) => {
+    setPeca(p);
+    if (!p) return;
+    setDescricao(p.nome);
+    if (p.preco != null) setValorUnitario(p.preco);
+  }, []);
 
   const totalCalculado = useMemo(() => {
     return quantidade * valorUnitario;
@@ -132,6 +146,7 @@ export default function ServiceOrderItemFormSheet({
       const payload = {
         tipo,
         descricao: descricao.trim(),
+        product_id: tipo === 'peca' ? (peca?.id ?? null) : null,
         quantidade: arredondar(quantidade, 3),
         ...(semValores ? {} : { valor_unitario: arredondar(valorUnitario, 2) }),
         notes: notes.trim() || null,
@@ -183,7 +198,7 @@ export default function ServiceOrderItemFormSheet({
         setSaving(false);
       }
     },
-    [tipo, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
+    [tipo, peca, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
   );
 
   return (
@@ -199,7 +214,7 @@ export default function ServiceOrderItemFormSheet({
           <SheetDescription className="text-sm text-muted-foreground">
             {isEdit
               ? 'Atualiza descrição, quantidade ou valor do item lançado.'
-              : 'Lance peça, mão-de-obra ou serviço terceiro nesta OS.'}
+              : 'Peça, mão de obra ou serviço de terceiro.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -252,6 +267,28 @@ export default function ServiceOrderItemFormSheet({
               )}
             </div>
 
+            {tipo === 'peca' ? (
+              <div>
+                <Label htmlFor="item-peca" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Peça do estoque
+                </Label>
+                <EscolhaRemota<PecaDoEstoque>
+                  id="item-peca"
+                  url={`ordens-servico/${serviceOrderId}/pecas-do-estoque`}
+                  valor={peca}
+                  opcional
+                  detalhe={(p) => (p.saldo == null ? null : `${p.saldo.toLocaleString('pt-BR')} em estoque`)}
+                  onEscolher={escolherPeca}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {peca ? 'Sai do estoque quando o serviço for concluído.' : 'Opcional. Sem ela, o item entra na OS e o estoque não muda.'}
+                </p>
+                {fieldErrors.product_id && (
+                  <p className="text-xs text-destructive mt-1">{fieldErrors.product_id[0]}</p>
+                )}
+              </div>
+            ) : null}
+
             {/* Descrição */}
             <div>
               <Label htmlFor="item-descricao" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -263,9 +300,8 @@ export default function ServiceOrderItemFormSheet({
                 maxLength={150}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder="Ex: Cilindro hidráulico 6.5T"
+                placeholder="Ex.: Pastilha de freio dianteira"
                 required
-                autoFocus={!isEdit}
                 className="mt-1"
               />
               {fieldErrors.descricao && (

@@ -392,3 +392,15 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado a função ligada e a OS aberta · Quando pede serviço, causa, texto, vistoria ou foto · Então vê a sugestão marcada como de IA e nada muda na OS até clicar em cada uma · E a IA não recebe nome, placa nem telefone · E IA fora do ar não mexe na OS.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
 - **Status: 🧪**
+
+## UC-OSH-37 · Sem WhatsApp, a pessoa manda o link e o código
+- **Aceite:** Dado uma oficina sem número de saída (ou cliente que não aceita mensagem) · Quando pede a aprovação · Então a tela mostra o link para copiar ou abrir na conversa, e o código à parte · E o código abre o orçamento · E cliente de outra empresa gravado na OS não gera link.
+- **Regressão que defende:** a tela dizia "Link enviado em…" com o link nunca enviado, e não havia como mandar por outro meio.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php` + `tests/js/oficina-aprovacoes.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-38 · A entrega diz o que falta antes do clique, e a foto abre `[V0]` `[T0]`
+- **Aceite:** Dado a função `entrega` com a conta em aberto · Então "Pagamento recebido" aparece entre o que falta, com o valor, e some quando paga · E a foto da OS abre por endereço assinado, só para a empresa dona.
+- **Regressão que defende:** "Tudo certo para entregar" seguido de recusa; foto guardada no disco privado e mostrada quebrada.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
+- **Status: 🧪**
