@@ -354,6 +354,7 @@ it('UC-OBD-17 · item incluído depois do sim do cliente pede outro sim, e nada 
     $disco = (int) $this->postJson($rota, ['tipo' => 'peca', 'descricao' => 'Disco de freio', 'quantidade' => 1, 'valor_unitario' => 200])
         ->assertCreated()->assertJsonPath('precisa_nova_aprovacao', true)->json('id');
     expect($estado())->toBe('none')->and($enviados())->toBe($antes);
+    $this->getJson("/oficina-auto/service-orders/{$os}")->assertJsonPath('approval.mudou', true);
     jofAcao($this, $os, 'concluir_servico')->assertStatus(422)->assertJsonPath('gate.blocking_unmet', 1);
     expect(DB::table('transactions')->where('business_id', $this->biz)->where('os_ref', "SO-{$os}")->exists())->toBeFalse()->and(jofSaldo($this))->toBe(10.0);
 
