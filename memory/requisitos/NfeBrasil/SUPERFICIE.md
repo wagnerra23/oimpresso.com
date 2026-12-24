@@ -14,7 +14,7 @@ module: NfeBrasil
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NfeBrasil/**` + `resources/js/Pages/NfeBrasil/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 422 arquivos em 20 papéis.
+**Total mapeado:** 426 arquivos em 20 papéis.
 
 ## Controllers — 18
 
@@ -56,13 +56,14 @@ module: NfeBrasil
 
 - [PermissaoNfe.php](../../../Modules/NfeBrasil/Http/Middleware/PermissaoNfe.php)
 
-## Services — 50
+## Services — 51
 
 - [CancelamentoFiscalNfeBrasil.php](../../../Modules/NfeBrasil/Services/CancelamentoFiscalNfeBrasil.php)
 - [CertificadoService.php](../../../Modules/NfeBrasil/Services/CertificadoService.php)
 - [ResolveUfEmitente.php](../../../Modules/NfeBrasil/Services/Concerns/ResolveUfEmitente.php)
 - [ContingenciaService.php](../../../Modules/NfeBrasil/Services/ContingenciaService.php)
 - [DanfeService.php](../../../Modules/NfeBrasil/Services/DanfeService.php)
+- [EmissaoSemRepetir.php](../../../Modules/NfeBrasil/Services/Devolucao/EmissaoSemRepetir.php)
 - [LeituraDaNotaDeOrigem.php](../../../Modules/NfeBrasil/Services/Devolucao/LeituraDaNotaDeOrigem.php)
 - [DevolucaoCompraService.php](../../../Modules/NfeBrasil/Services/DevolucaoCompraService.php)
 - [DevolucaoService.php](../../../Modules/NfeBrasil/Services/DevolucaoService.php)
@@ -177,7 +178,7 @@ module: NfeBrasil
 - [api.php](../../../Modules/NfeBrasil/Routes/api.php)
 - [web.php](../../../Modules/NfeBrasil/Routes/web.php)
 
-## Migrations (schema) — 48
+## Migrations (schema) — 49
 
 - [2026_05_06_002000_create_nfe_certificados_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_05_06_002000_create_nfe_certificados_table.php)
 - [2026_05_06_002001_create_nfe_emissoes_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_05_06_002001_create_nfe_emissoes_table.php)
@@ -227,6 +228,7 @@ module: NfeBrasil
 - [2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php)
 - [2026_12_21_000001_create_nfe_transporte_tables.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_21_000001_create_nfe_transporte_tables.php)
 - [2026_12_22_000000_segura_reforma_tributaria_ate_marco.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_22_000000_segura_reforma_tributaria_ate_marco.php)
+- [2026_12_24_000000_contador_proprio_da_nfce.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_000000_contador_proprio_da_nfce.php)
 
 ## Seeders — 2
 
@@ -285,12 +287,12 @@ module: NfeBrasil
 - [Index.casos.md](../../../resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md)
 - [RegraForm.casos.md](../../../resources/js/Pages/NfeBrasil/Tributacao/RegraForm.casos.md)
 
-## Testes (Pest) — 142
+## Testes (Pest) — 143
 
-- 142 em [Modules/NfeBrasil/Tests/Feature/](../../../Modules/NfeBrasil/Tests/Feature)
+- 143 em [Modules/NfeBrasil/Tests/Feature/](../../../Modules/NfeBrasil/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 65
+## Demais arquivos (manifestos, docs, assets e misc) — 66
 
 - [.gitkeep](../../../Modules/NfeBrasil/Config/.gitkeep)
 - [.gitkeep](../../../Modules/NfeBrasil/Console/.gitkeep)
@@ -305,6 +307,7 @@ module: NfeBrasil
 - [NcmObrigatorioException.php](../../../Modules/NfeBrasil/Exceptions/NcmObrigatorioException.php)
 - [NcmPadraoAusenteException.php](../../../Modules/NfeBrasil/Exceptions/NcmPadraoAusenteException.php)
 - [TributacaoNaoConfiguradaException.php](../../../Modules/NfeBrasil/Exceptions/TributacaoNaoConfiguradaException.php)
+- [VendaNaoFechadaException.php](../../../Modules/NfeBrasil/Exceptions/VendaNaoFechadaException.php)
 - [.gitkeep](../../../Modules/NfeBrasil/Http/Controllers/.gitkeep)
 - [.gitkeep](../../../Modules/NfeBrasil/Http/Middleware/.gitkeep)
 - [.gitkeep](../../../Modules/NfeBrasil/Http/Requests/.gitkeep)

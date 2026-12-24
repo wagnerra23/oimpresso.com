@@ -88,7 +88,7 @@ beforeEach(function () {
         $this->markTestSkipped('Migração 2026_10_14_000002 não rodou.');
     }
     t26Limpar();
-    $this->bizAntes = DB::table('business')->where('id', t26Biz())->first(['ultimo_numero_nfe', 'numero_serie_nfe']);
+    $this->bizAntes = DB::table('business')->where('id', t26Biz())->first(['ultimo_numero_nfe', 'numero_serie_nfe', 'ultimo_numero_nfce', 'numero_serie_nfce']);
 });
 
 afterEach(function () {
@@ -147,7 +147,7 @@ it('R-NFE-031 · filial incompleta, com a série da matriz ou de outra empresa r
     expect(fn () => $svc->resolverEmitente($business, $semCep, '65'))->toThrow(RuntimeException::class, 'CEP');
 
     $serieDaMatriz = t26Local($biz, 'SC');
-    $padrao = (string) ($business->numero_serie_nfe ?? '1');
+    $padrao = (string) ($business->numero_serie_nfce ?? '1');
     t26Config($biz, $serieDaMatriz, ['serie_nfe' => $padrao, 'serie_nfce' => $padrao]);
     expect(fn () => $svc->resolverEmitente($business, $serieDaMatriz, '65'))->toThrow(RuntimeException::class, 'série padrão');
 
@@ -162,9 +162,10 @@ it('R-NFE-031 · filial incompleta, com a série da matriz ou de outra empresa r
 it('R-NFE-032 · série e numeração do local emissor', function () {
     $biz = t26Biz();
     $svc = t26Svc();
-    $padrao = (string) (DB::table('business')->where('id', $biz)->value('numero_serie_nfe') ?? '1');
+    // As notas daqui são NFC-e (65): série e contador próprios da NFC-e (2026-12-24), não os da NF-e.
+    $padrao = (string) (DB::table('business')->where('id', $biz)->value('numero_serie_nfce') ?? '1');
     // Contador legado da matriz em 995999: a matriz continua dele; a filial começa do 1.
-    DB::table('business')->where('id', $biz)->update(['ultimo_numero_nfe' => 995999]);
+    DB::table('business')->where('id', $biz)->update(['ultimo_numero_nfce' => 995999]);
 
     $emite = function (string $serie) use ($svc, $biz): int {
         return DB::transaction(function () use ($svc, $biz, $serie) {
@@ -191,8 +192,9 @@ it('R-NFE-032 · autorização da filial não mexe no contador da matriz; a da m
     Storage::fake('nfe_fiscal');
     $biz = t26Biz();
     $svc = t26Svc();
-    $padrao = (string) (DB::table('business')->where('id', $biz)->value('numero_serie_nfe') ?? '1');
-    DB::table('business')->where('id', $biz)->update(['ultimo_numero_nfe' => 995999]);
+    // As notas daqui são NFC-e (65): série e contador próprios da NFC-e (2026-12-24), não os da NF-e.
+    $padrao = (string) (DB::table('business')->where('id', $biz)->value('numero_serie_nfce') ?? '1');
+    DB::table('business')->where('id', $biz)->update(['ultimo_numero_nfce' => 995999]);
 
     $autoriza = function (string $serie, int $numero) use ($svc, $biz): void {
         $emissao = NfeEmissao::create(['business_id' => $biz, 'modelo' => '65', 'serie' => $serie,
@@ -208,8 +210,8 @@ it('R-NFE-032 · autorização da filial não mexe no contador da matriz; a da m
     };
 
     $autoriza(T26_SERIE_FILIAL, 1);
-    expect((int) DB::table('business')->where('id', $biz)->value('ultimo_numero_nfe'))->toBe(995999);
+    expect((int) DB::table('business')->where('id', $biz)->value('ultimo_numero_nfce'))->toBe(995999);
 
     $autoriza($padrao, 996001);
-    expect((int) DB::table('business')->where('id', $biz)->value('ultimo_numero_nfe'))->toBe(996001);
+    expect((int) DB::table('business')->where('id', $biz)->value('ultimo_numero_nfce'))->toBe(996001);
 })->group('nfe', 'R-NFE-032');

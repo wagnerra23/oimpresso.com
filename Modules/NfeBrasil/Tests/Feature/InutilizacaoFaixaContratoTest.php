@@ -24,6 +24,9 @@ beforeEach(function () {
     if (! Schema::hasTable('nfe_emissoes') || ! Schema::hasTable('nfe_inutilizacoes')) {
         $this->markTestSkipped('Schema do NfeBrasil ausente.');
     }
+    // Sem CNPJ a inutilização é recusada (2026-12-24: antes ia à SEFAZ com CNPJ vazio).
+    Illuminate\Support\Facades\DB::table('business')->where('id', $this->seededTenant()->id)
+        ->update(['cnpj' => '11.222.333/0001-81']); // pii-allowlist (CNPJ fictício de documentação)
 });
 
 function faixaEmissao(int $businessId, int $numero, string $status): NfeEmissao
