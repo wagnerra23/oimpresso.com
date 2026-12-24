@@ -6,7 +6,6 @@ namespace Modules\OficinaAuto\Ai\Agents;
 
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Promptable;
-use Stringable;
 
 /** Escreve textos curtos da oficina a partir do que está no sistema. O texto volta para a pessoa conferir. */
 final class RedatorDaOficinaAgent implements Agent
@@ -22,7 +21,7 @@ final class RedatorDaOficinaAgent implements Agent
 
     public function __construct(public string $tarefa) {}
 
-    public function instructions(): Stringable|string
+    public function instructions(): string
     {
         return self::TAREFAS[$this->tarefa]."\n\n".<<<'PROMPT'
         Regras que não se negociam:
