@@ -49,6 +49,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **A nota diz o que a venda sabe** (`DadosDaVendaNaNota`): formas de pagamento com troco e a prazo, CPF na NFC-e, transporte e
   volumes na NF-e, canal e intermediador no pedido de marketplace. Antes saía sempre dinheiro, sem CPF e sem frete.
 - Prova: `IbsCbsDaNota2027Test.php` e `VendaNaNotaTest.php`.
+- **A nota passa a ser conferida no leiaute em que foi montada** (UC-FNFE-126): a do regime normal, a devolução com o item de
+  origem e a nota de crédito eram montadas no PL_010 e conferidas no PL_009, que as recusava antes de chegar à SEFAZ.
 
 ### Casos de uso do QA — 2026-12-24
 
