@@ -171,9 +171,10 @@ class TransactionPaymentController extends Controller
         }
 
         if (request()->ajax()) {
-            $transaction = Transaction::where('id', $id)
+            // Escopo da empresa (ADR 0093), como no viewPayment().
+            $transaction = Transaction::where('business_id', request()->session()->get('user.business_id'))
                                         ->with(['contact', 'business', 'transaction_for'])
-                                        ->first();
+                                        ->findOrFail($id);
             $payments_query = TransactionPayment::where('transaction_id', $id);
 
             $accounts_enabled = false;
@@ -492,6 +493,7 @@ class TransactionPaymentController extends Controller
             if ($due_payment_type == 'sell_return') {
                 return $this->devolucaoDeVendaMudouDeLugar();
             }
+            Contact::where('business_id', $business_id)->findOrFail($contact_id);
             $query = Contact::where('contacts.id', $contact_id)
                             ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id');
             if ($due_payment_type == 'purchase') {

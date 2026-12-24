@@ -242,7 +242,7 @@ Prova: `RetryOrphanWebhookJobTest`. O comportamento está provado; o agendamento
 
 #### CU-PG-06 — Pagamento chega à venda `[must]` `[V0]` `[T0]` ✅
 1. `[V0]` o valor lançado é o recebido, uma vez.
-2. `[V0]` valor maior que o saldo não é lançado.
+2. `[V0]` valor maior que o saldo não é lançado; fica em "Pagamentos sem destino" (UC-FBT-18).
 3. `[T0]` cobrança de outra empresa nunca paga a venda.
 
 Prova: `RetornoDoBancoPagamentoNaVendaContratoTest` (UC-PCLIB-08).

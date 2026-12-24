@@ -363,6 +363,33 @@ def chave_estorno(business_id: int, legacy_id: str) -> str:
     return prefixo + hashlib.sha1(legacy_id.encode()).hexdigest()[: 36 - len(prefixo)]
 
 
+def cancelar_fora_do_delphi(con, business_id: int, legacy_ids, stats: dict) -> None:
+    """Título gravado por carga anterior cuja linha hoje o Delphi tem zerada, agrupada ou excluída: cancela.
+
+    Decisão [W] 2026-12-24 (WR2, empresa 1): na cópia de 23/12/2026 eram 903 títulos da carga de 06/2026
+    que a carga pulava e deixava como estavam, valendo nos totais. Cancelar não apaga (fica no filtro de
+    arquivados). Título com pagamento ativo de valor não zero NÃO é cancelado: conta e fica para decisão."""
+    ids = sorted(legacy_ids)
+    stats.setdefault("antigos_cancelados", 0)
+    stats.setdefault("antigos_com_pagamento", 0)
+    with con.cursor() as c:
+        for i in range(0, len(ids), 500):
+            lote = ids[i:i + 500]
+            c.execute(
+                "SELECT t.id, EXISTS (SELECT 1 FROM fin_titulo_baixas b WHERE b.titulo_id=t.id AND b.business_id=t.business_id"
+                " AND b.estorno_de_id IS NULL AND b.valor_baixa<>0 AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e"
+                " WHERE e.estorno_de_id=b.id)) pago FROM fin_titulos t WHERE t.business_id=%s AND t.status<>'cancelado'"
+                f" AND t.deleted_at IS NULL AND t.legacy_id IN ({', '.join(['%s'] * len(lote))})",
+                (business_id, *lote))
+            for r in c.fetchall():
+                if r["pago"]:
+                    stats["antigos_com_pagamento"] += 1
+                    continue
+                c.execute("UPDATE fin_titulos SET status='cancelado', updated_at=NOW() WHERE id=%s AND business_id=%s",
+                          (int(r["id"]), business_id))
+                stats["antigos_cancelados"] += 1
+
+
 def nome_da_trava(business_id: int) -> str:
     """Nome do GET_LOCK do importador por empresa (o mesmo para carga normal e separação)."""
     return f"oimpresso-import-financeiro-{int(business_id)}"
@@ -1950,6 +1977,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
+        "baixas_de_outra_carga": 0, "baixas_de_outra_carga_diferentes": 0,
         "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "baixas_na_conta_padrao": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
@@ -2219,6 +2247,8 @@ def main() -> int:
             print(f"[--so-chave] {len(gravados)} legacy_id já gravados")
 
         empresas_delphi: set[str] = set()
+        fora_no_delphi: set[str] = set()  # linha pulada (zerada, agrupada, excluída...): legacy_id
+        validas_no_delphi: set[str] = set()
         try:
             batch_count = 0
             for row_tuple in cur:
@@ -2241,12 +2271,14 @@ def main() -> int:
                 # Filter inactive (ATIVO col é vestigial em Martinho v1404)
                 ativo = (fin.get("ATIVO") or "S").upper()
                 if ativo == "N":
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_ativo_n"] += 1
                     continue
 
                 # Filter valor=0
                 if normalize_decimal(fin.get("VALOR")) == 0:
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_valor_zero"] += 1
                     continue
@@ -2255,10 +2287,12 @@ def main() -> int:
                 # ATIVO*, AGRUPADO filhos, EXCLUIDO (venda cancelada) etc = lixo/duplicação
                 status_decision, status_kind = classify_status(fin.get("STATUS"))
                 if status_decision == "skip":
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_by_status"][status_kind] = stats["skip_by_status"].get(status_kind, 0) + 1
                     continue
 
+                validas_no_delphi.add(legacy_id_financeiro(fin))
                 data, audit = map_financeiro_to_titulo(
                     fin, args.target_business, transaction_lookup, contact_lookup, args.created_by,
                     boleto_banco,
@@ -2451,6 +2485,28 @@ def main() -> int:
                                     # separação estorna a baixa de linha cancelada). Não relança: avisa.
                                     stats["baixas_ja_estornadas"] += 1
                                 if not existente:
+                                    # Baixa viva do título com OUTRA chave (outra carga, ou lançada no app):
+                                    # gravar a do Delphi pagaria o título de novo. Medido na WR2 (biz 1,
+                                    # 23/12/2026): as 35.361 baixas da carga de 06/2026 têm chave UUID.
+                                    wcur.execute(
+                                        "SELECT b.valor_baixa, b.data_baixa FROM fin_titulo_baixas b "
+                                        "WHERE b.business_id=%s AND b.titulo_id=%s AND b.estorno_de_id IS NULL "
+                                        # Estorno pela FK estorno_de_id (b já é desta empresa): com business_id
+                                        # na subconsulta o MySQL pega o índice da empresa e varre ~18 mil linhas
+                                        # por título (medido no simwr2b, 23/12/2026).
+                                        "AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.estorno_de_id=b.id)",
+                                        (args.target_business, titulo_id),
+                                    )
+                                    outras = wcur.fetchall()
+                                    if outras:
+                                        stats["baixas_de_outra_carga"] += 1
+                                        soma = sum(float(o["valor_baixa"] or 0) for o in outras)
+                                        datas = {str(o["data_baixa"])[:10] for o in outras}
+                                        if abs(soma - float(baixa["valor_baixa"] or 0)) >= 0.005 \
+                                                or datas != {str(baixa["data_baixa"])[:10]}:
+                                            stats["baixas_de_outra_carga_diferentes"] += 1
+                                        existente = True
+                                if not existente:
                                     cols_b = list(baixa.keys())
                                     placeholders_b = ", ".join(["%s"] * len(cols_b))
                                     wcur.execute(
@@ -2494,6 +2550,10 @@ def main() -> int:
                     mensalidade_desfeita = True
                     stats["errors"] += 1
                     batch_count = 0
+            if (con and carga_normal_grava_baixa(args) and not args.so_mensalidade
+                    and not stats.get("errors")):
+                cancelar_fora_do_delphi(con, args.target_business, fora_no_delphi - validas_no_delphi, stats)
+                batch_count += 1
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
@@ -2541,6 +2601,12 @@ def main() -> int:
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
     print(f"    sem conta do Delphi (foram para a conta padrão): {stats['baixas_na_conta_padrao']}")
+    if "antigos_cancelados" in stats:
+        print(f"  Títulos antigos cancelados (zerados, agrupados ou excluídos no Delphi): {stats['antigos_cancelados']}")
+        print(f"    com pagamento ativo, não cancelados: {stats['antigos_com_pagamento']}")
+    if stats.get("baixas_de_outra_carga"):
+        print(f"    já tinham baixa de outra carga (não gravou outra): {stats['baixas_de_outra_carga']}")
+        print(f"      com valor ou data diferente do Delphi: {stats['baixas_de_outra_carga_diferentes']}")
     if stats["perda_cancelada"]:
         print(f"  [AVISO] {stats['perda_cancelada']} título(s) lançado(s) como perda estão CANCELADOS no Delphi: "
               "continuam quitados pela perda (a DRE mostra a perda). Estornar a perda é decisão à parte.")

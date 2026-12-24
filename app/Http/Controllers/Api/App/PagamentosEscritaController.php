@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\App;
 use App\Contracts\Cobranca\CobrancaDoApp;
 use App\Contracts\Cobranca\FalhaCobranca;
 use App\Http\Controllers\Controller;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -44,6 +45,10 @@ class PagamentosEscritaController extends Controller
 
     private const REFERENCIAS_MAX = 30;
 
+    private const LOTE = 60;
+
+    private const PAGINAS = 5;
+
     public function __construct(private CobrancaDoApp $cobrancas)
     {
     }
@@ -61,18 +66,14 @@ class PagamentosEscritaController extends Controller
         }
 
         $pedidos = app(PedidosController::class);
-        $linha = fn ($q, string $tipo) => $q
-            ->whereNotNull('t.contact_id')
-            ->whereRaw('(' . self::SALDO_SQL . ') > 0')
-            ->orderByDesc('t.transaction_date')
-            ->limit(self::REFERENCIAS_MAX)
-            ->get(['t.id', 't.invoice_no', 'c.name as cliente', 'c.supplier_business_name as empresa', DB::raw('(' . self::SALDO_SQL . ') as saldo')])
+        $bizId = (int) $user->business_id;
+        $linha = fn ($q, string $tipo) => $this->comSaldo($q, $bizId)
             ->map(fn ($l) => [
                 'tipo' => $tipo,
                 'id' => (int) $l->id,
                 'rotulo' => ($tipo === 'pedido' ? 'Pedido #' : 'Orçamento #') . $l->invoice_no,
                 'cliente' => (string) ($l->cliente ?: $l->empresa ?: ''),
-                'valor' => round((float) $l->saldo, 2),
+                'valor' => $l->falta / 100,
             ]);
 
         return response()->json([
@@ -80,6 +81,31 @@ class PagamentosEscritaController extends Controller
                 ->concat($linha($pedidos->baseVisivel($user, 'draft'), 'orcamento'))
                 ->values(),
         ]);
+    }
+
+    /**
+     * Os documentos mais recentes que ainda têm saldo. O saldo do núcleo sai no SQL; o que foi recebido pelo
+     * Financeiro sai depois, em lote. Lê até PAGINAS páginas para completar a lista quando muitos já foram recebidos.
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function comSaldo(\Illuminate\Database\Query\Builder $q, int $bizId): \Illuminate\Support\Collection
+    {
+        $q->whereNotNull('t.contact_id')->whereRaw('(' . self::SALDO_SQL . ') > 0')
+            ->orderByDesc('t.transaction_date')->orderByDesc('t.id');
+        $achados = collect();
+        for ($pagina = 1; $pagina <= self::PAGINAS && $achados->count() < self::REFERENCIAS_MAX; $pagina++) {
+            $lote = (clone $q)->forPage($pagina, self::LOTE)->get(['t.id', 't.invoice_no', 't.final_total', 'c.name as cliente',
+                'c.supplier_business_name as empresa', DB::raw('(' . self::SALDO_SQL . ') as saldo')]);
+            $cent = fn (string $coluna) => $lote->mapWithKeys(fn ($l) => [(int) $l->id => (int) round((float) $l->{$coluna} * 100)])->all();
+            $falta = app(PagamentoDaVendaPeloFinanceiro::class)->saldos($bizId, $cent('saldo'), $cent('final_total'));
+            $achados = $achados->concat($lote->each(fn ($l) => $l->falta = $falta[(int) $l->id])->filter(fn ($l) => $l->falta > 0));
+            if ($lote->count() < self::LOTE) {
+                break;
+            }
+        }
+
+        return $achados->take(self::REFERENCIAS_MAX)->values();
     }
 
     public function store(Request $request): JsonResponse
@@ -122,7 +148,7 @@ class PagamentosEscritaController extends Controller
             return $this->validacao(['referencia' => 'Este documento não tem cliente para cobrar.']);
         }
 
-        $saldo = $this->saldoEmAberto((int) $doc->id, (float) $doc->final_total);
+        $saldo = $this->saldoEmAberto($bizId, (int) $doc->id, (float) $doc->final_total);
         $centavos = (int) round($saldo * 100);
         if ($centavos <= 0) {
             return $this->validacao(['referencia' => 'Este documento não tem saldo em aberto.']);
@@ -140,6 +166,11 @@ class PagamentosEscritaController extends Controller
                 ->whereDate('vencimento', '>=', CarbonImmutable::today()->toDateString())))
             ->orderByDesc('id')
             ->first(['id', 'status']);
+        // A mesma dívida cobrada pelo título da venda no Financeiro também conta.
+        $peloTitulo = $existente ? null : app(PagamentoDaVendaPeloFinanceiro::class)->cobrancaPeloTitulo($bizId, (int) $doc->id);
+        if ($peloTitulo !== null) {
+            $existente = (object) ['id' => $peloTitulo, 'status' => 'emitida'];
+        }
         if ($existente) {
             $paga = $existente->status === 'paga';
 
@@ -224,12 +255,17 @@ class PagamentosEscritaController extends Controller
         return response()->json(app(PagamentosController::class)->itemPorId($bizId, $id));
     }
 
-    /** Saldo em aberto: final_total − TransactionUtil::getTotalPaid (devolução subtrai). */
-    public function saldoEmAberto(int $transactionId, float $finalTotal): float
+    /**
+     * Saldo em aberto: final_total − TransactionUtil::getTotalPaid (devolução subtrai), ou − o recebido no
+     * Financeiro quando ele é maior (a baixa do título não lança pagamento na venda, UC-SH-19).
+     */
+    private function saldoEmAberto(int $businessId, int $transactionId, float $finalTotal): float
     {
         $pago = (float) app(\App\Utils\TransactionUtil::class)->getTotalPaid($transactionId);
+        $saldo = app(PagamentoDaVendaPeloFinanceiro::class)->saldos($businessId,
+            [$transactionId => (int) round(($finalTotal - $pago) * 100)], [$transactionId => (int) round($finalTotal * 100)]);
 
-        return round($finalTotal - $pago, 2);
+        return $saldo[$transactionId] / 100;
     }
 
     /** Falha de consultar/cancelar → HTTP do contrato (§10.6). */

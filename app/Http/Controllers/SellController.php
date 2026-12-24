@@ -2112,6 +2112,10 @@ class SellController extends Controller
             default                      => 'none',
         };
 
+        // UC-FBT-20: parte já recebida, ou a venda mudou de valor. A cobrança segue aberta, mas o código dela não se copia.
+        $falta = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->emAberto((int) $sale->business_id, (int) $sale->id);
+        $vale = in_array($kind, ['pending', 'overdue'], true) && ($falta === null || $falta === (int) $cob->valor_centavos);
+
         return [
             'kind' => $kind,
             'cob' => [
@@ -2124,8 +2128,8 @@ class SellController extends Controller
                 'emitida_em' => $cob->created_at?->toIso8601String(),
                 'erro_msg' => null, // payload_gateway pode ter; backlog
                 // US-SELL-055 — o código para o cliente pagar só enquanto a cobrança vale.
-                'pix_emv' => in_array($kind, ['pending', 'overdue'], true) ? $cob->pix_emv : null,
-                'linha_digitavel' => in_array($kind, ['pending', 'overdue'], true) ? $cob->linha_digitavel : null,
+                'pix_emv' => $vale ? $cob->pix_emv : null,
+                'linha_digitavel' => $vale ? $cob->linha_digitavel : null,
             ],
         ];
     }
@@ -2180,7 +2184,9 @@ class SellController extends Controller
             return response()->json(['error' => 'Venda sem saldo em aberto — não há o que cobrar.'], 422);
         }
 
-        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId);
+        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId)
+            ?? Cobranca::query()->where('business_id', $businessId)
+                ->find(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->cobrancaPeloTitulo($businessId, $sale->id), ['id', 'status']);
         if ($existente !== null) {
             return response()->json([
                 'error' => $existente->status === 'paga'
@@ -2253,19 +2259,25 @@ class SellController extends Controller
     }
 
     /**
-     * Saldo em aberto da venda em centavos — total menos o que já foi pago (devolução subtrai).
+     * Saldo em aberto da venda em centavos — total menos o que já foi pago (devolução subtrai), ou menos o recebido
+     * no Financeiro quando ele é maior (a mesma conta do link do app, `PagamentoDaVendaPeloFinanceiro::saldos`).
      * Conta em DECIMAL no MySQL, como o LancarPagamentoDaCobrancaNaVenda: nenhum float no caminho.
      */
     private function saldoEmAbertoCentavos(int $transactionId, int $businessId): int
     {
         $linha = DB::selectOne(
-            'SELECT CAST(ROUND((t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount))
+            'SELECT CAST(ROUND(t.final_total * 100) AS SIGNED) AS total, CAST(ROUND((t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount))
                 FROM transaction_payments tp WHERE tp.transaction_id = t.id AND tp.business_id = t.business_id), 0)) * 100) AS SIGNED) AS centavos
              FROM transactions t WHERE t.id = ? AND t.business_id = ?',
             [$transactionId, $businessId],
         );
 
-        return (int) ($linha->centavos ?? 0);
+        if ($linha === null) {
+            return 0;
+        }
+
+        return app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->saldos($businessId, [$transactionId => (int) $linha->centavos], [$transactionId => (int) $linha->total])[$transactionId];
     }
 
     /**

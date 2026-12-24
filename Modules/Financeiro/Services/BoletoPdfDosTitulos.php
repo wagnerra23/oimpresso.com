@@ -21,6 +21,9 @@ use Modules\PaymentGateway\Models\Cobranca;
  */
 class BoletoPdfDosTitulos
 {
+    /** `cobrancas.status` (vocabulário do PaymentGateway) do boleto que o banco não aceita mais. */
+    private const CANCELADA = ['cancelada'];
+
     /**
      * @param  iterable<Titulo>  $titulos
      * @return array<int, true> ids de cobrança com PDF
@@ -54,6 +57,35 @@ class BoletoPdfDosTitulos
         }
 
         return $comPdf;
+    }
+
+    /**
+     * Títulos cujo boleto guardado não serve mais para o cliente: foi cancelado, ou cobra outro valor porque o título
+     * mudou ou já foi recebido em parte. A tela volta a oferecer "Gerar boleto" no lugar de "Copiar".
+     *
+     * @param  iterable<Titulo>  $titulos
+     * @return array<int, true> ids de título
+     */
+    public function foraDeUso(int $businessId, iterable $titulos): array
+    {
+        $doTitulo = [];
+        foreach ($titulos as $t) {
+            $id = (int) (($t->metadata ?? [])['boleto']['cobranca_id'] ?? 0);
+            if ($id > 0 && in_array($t->status, ['aberto', 'parcial'], true)) {
+                $doTitulo[(int) $t->id] = [$id, (int) round(((float) $t->valor_aberto) * 100)];
+            }
+        }
+        if ($businessId <= 0 || $doTitulo === []) {
+            return [];
+        }
+        $cobrancas = Cobranca::query()->where('business_id', $businessId)->whereIn('id', array_column($doTitulo, 0))
+            ->get(['id', 'status', 'valor_centavos'])->keyBy('id');
+
+        return array_map(fn () => true, array_filter($doTitulo, function (array $d) use ($cobrancas): bool {
+            $c = $cobrancas->get($d[0]);
+
+            return $c !== null && (in_array($c->getAttribute('status'), self::CANCELADA, true) || (int) $c->getAttribute('valor_centavos') !== $d[1]);
+        }));
     }
 
     /**
