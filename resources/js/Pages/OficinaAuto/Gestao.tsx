@@ -10,6 +10,7 @@ import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import SubNav from '@/Components/shared/SubNav';
 import { AjustesDaOficina, Equipe, Frota, Hoje, Numeros, Pecas, type Contexto } from './_components/gestao/partes';
+import Automacao from './_components/automacao/Automacao';
 import ServicosProntos from './_components/gestao/ServicosProntos';
 import AcaoDialog from './_components/recursos/AcaoDialog';
 import type { Acao } from './_components/recursos/campos';
@@ -33,6 +34,7 @@ export default function GestaoDaOficina({ recursos, gerente, ve_valores, ve_unid
 
   const partes: Array<{ value: string; label: string; quando: boolean; conteudo: () => ReactNode }> = [
     { value: 'hoje', label: 'Hoje', quando: (['equipe', 'pecas', 'entrega', 'frota'] as const).some(on), conteudo: () => <Hoje c={c} /> },
+    { value: 'automacao', label: on('automacao') ? 'Automação' : 'Perguntar', quando: on('automacao') || on('ia'), conteudo: () => <Automacao c={c} /> },
     { value: 'pecas', label: on('pecas') ? 'Peças' : 'Descarte', quando: on('pecas') || on('entrega'), conteudo: () => <Pecas c={c} /> },
     { value: 'equipe', label: 'Equipe', quando: on('equipe'), conteudo: () => <Equipe c={c} /> },
     { value: 'frota', label: 'Frota', quando: on('frota'), conteudo: () => <Frota c={c} /> },

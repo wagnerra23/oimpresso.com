@@ -562,6 +562,15 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 
 ---
 
+## UC-SDUP-13 · Repetir a venda leva a medida e a arte de cada item `[must]`
+- **Persona:** vendedor da gráfica que repete o pedido de um cliente.
+- **Aceite:** Dado uma venda cujo item tem altura, largura, peças, tipo de impressão, acabamento, arquivo de arte e observação de produção · Quando duplico · Então o item da cópia tem os mesmos dados; prazo, prioridade, posto e responsável ficam vazios, porque são do pedido antigo. Valor e estoque não mudam (UC-SDUP-02).
+- **Âncora de contrato:** defeito achado na lista de casos da gráfica (2026-12-24): a cópia chegava à produção sem medida nem arte · `App\Services\Sells\ProducaoNaCopiaDaVenda`.
+- **Teste:** `tests/Feature/Sells/SellsDuplicarContratoTest.php` (lane `PHP / Pest (Sells · MySQL)`) — `UC-SDUP-13 …`.
+- **Status: 🧪** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
 ## Venda aberta com cliente e produto do link (US-SELL-080 · Fisio "Renovar pacote")
 
 > **Âncora:** US-SELL-080 (`memory/requisitos/Sells/SPEC.md`) · lacuna 4 do núcleo em

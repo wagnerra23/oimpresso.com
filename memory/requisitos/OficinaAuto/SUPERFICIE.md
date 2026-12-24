@@ -14,12 +14,14 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 331 arquivos em 19 papéis.
+**Total mapeado:** 352 arquivos em 19 papéis.
 
-## Controllers — 18
+## Controllers — 20
 
 - [AgendaController.php](../../../Modules/OficinaAuto/Http/Controllers/AgendaController.php)
 - [AprovacoesController.php](../../../Modules/OficinaAuto/Http/Controllers/AprovacoesController.php)
+- [AssistenteController.php](../../../Modules/OficinaAuto/Http/Controllers/Automacao/AssistenteController.php)
+- [AutomacaoController.php](../../../Modules/OficinaAuto/Http/Controllers/Automacao/AutomacaoController.php)
 - [DataController.php](../../../Modules/OficinaAuto/Http/Controllers/DataController.php)
 - [DviInspectionController.php](../../../Modules/OficinaAuto/Http/Controllers/DviInspectionController.php)
 - [InstallController.php](../../../Modules/OficinaAuto/Http/Controllers/InstallController.php)
@@ -56,7 +58,7 @@ module: OficinaAuto
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 - [RecursoLigado.php](../../../Modules/OficinaAuto/Http/Middleware/RecursoLigado.php)
 
-## Services — 52
+## Services — 58
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AgendaDaOficina.php](../../../Modules/OficinaAuto/Services/AgendaDaOficina.php)
@@ -64,6 +66,12 @@ module: OficinaAuto
 - [AprovacaoOsService.php](../../../Modules/OficinaAuto/Services/AprovacaoOsService.php)
 - [AprovacoesDaOficina.php](../../../Modules/OficinaAuto/Services/AprovacoesDaOficina.php)
 - [AssinaturaEntrega.php](../../../Modules/OficinaAuto/Services/AssinaturaEntrega.php)
+- [AssistenteDaOs.php](../../../Modules/OficinaAuto/Services/Automacao/AssistenteDaOs.php)
+- [ChamadaDeIa.php](../../../Modules/OficinaAuto/Services/Automacao/ChamadaDeIa.php)
+- [HorariosDaOficina.php](../../../Modules/OficinaAuto/Services/Automacao/HorariosDaOficina.php)
+- [MensagensProntas.php](../../../Modules/OficinaAuto/Services/Automacao/MensagensProntas.php)
+- [PrevisaoDeManutencao.php](../../../Modules/OficinaAuto/Services/Automacao/PrevisaoDeManutencao.php)
+- [VigiaDaOficina.php](../../../Modules/OficinaAuto/Services/Automacao/VigiaDaOficina.php)
 - [CatalogoDePecas.php](../../../Modules/OficinaAuto/Services/CatalogoDePecas.php)
 - [DviInspectionService.php](../../../Modules/OficinaAuto/Services/DviInspectionService.php)
 - [EtapasDaOs.php](../../../Modules/OficinaAuto/Services/EtapasDaOs.php)
@@ -198,7 +206,7 @@ module: OficinaAuto
 - [config.php](../../../Modules/OficinaAuto/Config/config.php)
 - [retention.php](../../../Modules/OficinaAuto/Config/retention.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React) — 16
 
 - [AcompanhamentoPublico.tsx](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx)
 - [Agenda.tsx](../../../resources/js/Pages/OficinaAuto/Agenda.tsx)
@@ -206,6 +214,7 @@ module: OficinaAuto
 - [Aprovacoes.tsx](../../../resources/js/Pages/OficinaAuto/Aprovacoes.tsx)
 - [FrotaPublica.tsx](../../../resources/js/Pages/OficinaAuto/FrotaPublica.tsx)
 - [Gestao.tsx](../../../resources/js/Pages/OficinaAuto/Gestao.tsx)
+- [HorarioPublico.tsx](../../../resources/js/Pages/OficinaAuto/HorarioPublico.tsx)
 - [Board.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)
 - [Create.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.tsx)
 - [Edit.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx)
@@ -216,7 +225,7 @@ module: OficinaAuto
 - [Index.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.tsx)
 
-## Componentes / apoio de tela — 40
+## Componentes / apoio de tela — 44
 
 - [DragConfirmDialog.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DragConfirmDialog.tsx)
 - [DviInlineEditor.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx)
@@ -250,6 +259,10 @@ module: OficinaAuto
 - [RetornoConsultaPlaca.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/RetornoConsultaPlaca.tsx)
 - [VehicleStatusBadge.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/VehicleStatusBadge.tsx)
 - [ConfirmarAcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/ConfirmarAcaoDialog.tsx)
+- [AssistenteDaOs.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/AssistenteDaOs.tsx)
+- [Automacao.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/Automacao.tsx)
+- [RelatorioDaFrota.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/RelatorioDaFrota.tsx)
+- [TextoSugerido.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/TextoSugerido.tsx)
 - [Lista.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/Lista.tsx)
 - [ServicosProntos.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/ServicosProntos.tsx)
 - [partes.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/partes.tsx)
@@ -259,7 +272,7 @@ module: OficinaAuto
 - [EscolhaRemota.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/EscolhaRemota.tsx)
 - [RecursosDaOs.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/RecursosDaOs.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela) — 16
 
 - [AcompanhamentoPublico.charter.md](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.charter.md)
 - [Agenda.charter.md](../../../resources/js/Pages/OficinaAuto/Agenda.charter.md)
@@ -267,6 +280,7 @@ module: OficinaAuto
 - [Aprovacoes.charter.md](../../../resources/js/Pages/OficinaAuto/Aprovacoes.charter.md)
 - [FrotaPublica.charter.md](../../../resources/js/Pages/OficinaAuto/FrotaPublica.charter.md)
 - [Gestao.charter.md](../../../resources/js/Pages/OficinaAuto/Gestao.charter.md)
+- [HorarioPublico.charter.md](../../../resources/js/Pages/OficinaAuto/HorarioPublico.charter.md)
 - [Board.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.charter.md)
 - [Edit.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.charter.md)
@@ -277,7 +291,7 @@ module: OficinaAuto
 - [Index.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC) — 16
 
 - [AcompanhamentoPublico.casos.md](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.casos.md)
 - [Agenda.casos.md](../../../resources/js/Pages/OficinaAuto/Agenda.casos.md)
@@ -285,6 +299,7 @@ module: OficinaAuto
 - [Aprovacoes.casos.md](../../../resources/js/Pages/OficinaAuto/Aprovacoes.casos.md)
 - [FrotaPublica.casos.md](../../../resources/js/Pages/OficinaAuto/FrotaPublica.casos.md)
 - [Gestao.casos.md](../../../resources/js/Pages/OficinaAuto/Gestao.casos.md)
+- [HorarioPublico.casos.md](../../../resources/js/Pages/OficinaAuto/HorarioPublico.casos.md)
 - [Board.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.casos.md)
 - [Edit.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.casos.md)
@@ -295,14 +310,16 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 75
+## Testes (Pest) — 77
 
 - 66 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
-- 9 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
+- 11 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 28
+## Demais arquivos (manifestos, docs, assets e misc) — 32
 
+- [LeitorDaOficinaAgent.php](../../../Modules/OficinaAuto/Ai/Agents/LeitorDaOficinaAgent.php)
+- [RedatorDaOficinaAgent.php](../../../Modules/OficinaAuto/Ai/Agents/RedatorDaOficinaAgent.php)
 - [AssinaturaImutavelException.php](../../../Modules/OficinaAuto/Exceptions/AssinaturaImutavelException.php)
 - [RegraDaOficina.php](../../../Modules/OficinaAuto/Exceptions/RegraDaOficina.php)
 - [ServiceOrderPolicy.php](../../../Modules/OficinaAuto/Policies/ServiceOrderPolicy.php)
@@ -323,6 +340,8 @@ module: OficinaAuto
 - [tipos.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos.ts)
 - [rotulosVeiculo.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/rotulosVeiculo.ts)
 - [useConsultaPlaca.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/useConsultaPlaca.ts)
+- [copiar.ts](../../../resources/js/Pages/OficinaAuto/_components/automacao/copiar.ts)
+- [useDitado.ts](../../../resources/js/Pages/OficinaAuto/_components/automacao/useDitado.ts)
 - [meses.ts](../../../resources/js/Pages/OficinaAuto/_components/gestao/meses.ts)
 - [useLeitura.ts](../../../resources/js/Pages/OficinaAuto/_components/gestao/useLeitura.ts)
 - [acoesDaOs.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/acoesDaOs.ts)

@@ -14,6 +14,7 @@ function motivo(status: number, json: { message?: string; errors?: Record<string
 
 export async function pedir<T = Resposta>(url: string, metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' = 'GET', corpo?: unknown): Promise<T> {
   let res: Response;
+  const arquivo = corpo instanceof FormData; // o navegador escreve o Content-Type com a divisão das partes
   try {
     res = await fetch(url.startsWith('/') ? url : `/oficina-auto/${url}`, {
       method: metodo,
@@ -22,11 +23,11 @@ export async function pedir<T = Resposta>(url: string, metodo: 'GET' | 'POST' | 
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
         ...(metodo === 'GET' ? {} : {
-          'Content-Type': 'application/json',
+          ...(arquivo ? {} : { 'Content-Type': 'application/json' }),
           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
         }),
       },
-      ...(metodo === 'GET' ? {} : { body: JSON.stringify(corpo ?? {}) }),
+      ...(metodo === 'GET' ? {} : { body: arquivo ? corpo : JSON.stringify(corpo ?? {}) }),
     });
   } catch {
     throw new Error('Sem conexão. Confira a internet e tente de novo.');

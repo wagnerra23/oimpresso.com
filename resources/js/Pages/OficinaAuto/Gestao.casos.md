@@ -53,3 +53,28 @@ related_cu: [CU-OFI-15]
 - **Aceite:** Quando monta peças e mão de obra · Então vê o total e o serviço pode ser lançado numa OS de uma vez.
 - **Teste:** `tests/js/oficina-recursos.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php`
 - **Status: 🧪**
+
+## UC-OGE-09 · Mensagem pronta, envio da pessoa
+- **Aceite:** Dado orçamento parado, carro pronto, agenda de amanhã, serviço recusado ou manutenção chegando · Então o texto aparece pronto, sem quem pediu para não receber · E nada é enviado pelo sistema · Quando marca que enviou ou dispensa · Então sai da lista.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**
+
+## UC-OGE-10 · O dia, o que fugiu do normal e o que volta
+- **Aceite:** Então mostra só o que tem alguém esperando, as OS com tempo, custo ou margem fora do normal, a manutenção prevista e o defeito que se repete · E dinheiro só a quem pode ver.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php`
+- **Status: 🧪**
+
+## UC-OGE-11 · Horário livre e pedido de horário
+- **Aceite:** Quando aceita um pedido · Então escolhe entre horários que respeitam turno, box e agenda, ou outro · E placa sem cadastro pede o cadastro antes.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**
+
+## UC-OGE-12 · Perguntar sobre as OS
+- **Aceite:** Quando pergunta em linguagem comum · Então vê como a pergunta foi entendida e a lista vem da consulta da própria empresa, não da IA.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**
+
+## UC-OGE-13 · Resumo do mês da frota
+- **Aceite:** Então a IA escreve a partir dos gastos reais, sem receber placa nem cliente, e número que não estava nos dados vem apontado.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**

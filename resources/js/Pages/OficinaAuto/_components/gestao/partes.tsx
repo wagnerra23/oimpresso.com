@@ -14,6 +14,7 @@ import type { Opcao } from '../recursos/EscolhaRemota';
 import { dia, duracao, reais, type Recurso } from '../recursos/tipos';
 import Lista, { Carregando, Parte, Tabela } from './Lista';
 import { mesesAte } from './meses';
+import RelatorioDaFrota from '../automacao/RelatorioDaFrota';
 import { useLeitura } from './useLeitura';
 
 export interface Contexto {
@@ -257,6 +258,7 @@ export function Frota({ c }: { c: Contexto }) {
                 <>
                   <Button size="sm" variant="ghost" aria-pressed={aberto?.contact_id === l.contact_id} onClick={() => setAberto(aberto?.contact_id === l.contact_id ? null : l)}>Gastos</Button>
                   <Button size="sm" variant="ghost" onClick={() => void copiar(l)}>Copiar link</Button>
+                  {c.on('ia') ? <RelatorioDaFrota contato={l.contact_id} cliente={l.cliente} hoje={c.hoje} /> : null}
                   <Button size="sm" variant="ghost" onClick={() => c.abrir({ titulo: `Fatura do mês de ${l.cliente}`, descricao: 'Junta numa conta só as OS concluídas e ainda em aberto. As contestadas ficam de fora.', confirmar: 'Criar fatura', url: `frotas/${l.contact_id}/fatura`,
                     campos: [{ nome: 'mes', rotulo: 'Mês', tipo: 'lista', obrigatorio: true, meia: true, inicial: c.hoje.slice(0, 7), opcoes: mesesAte(c.hoje) }, { nome: 'vencimento', rotulo: 'Vencimento', tipo: 'data', obrigatorio: true, meia: true }] })}>Faturar</Button>
                   {c.gerente ? <Button size="sm" variant="ghost" onClick={() => c.abrir(contratoDe(l))}>Mudar</Button> : null}

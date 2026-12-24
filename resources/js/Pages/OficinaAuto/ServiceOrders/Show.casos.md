@@ -387,3 +387,8 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado nenhuma função ligada · Então a OS é a mesma de antes · E cada seção (entrega, garantia, frota, seguradora, lucro, reabrir) só aparece com a função dela · E liberar sem receber, reabrir e glosa são do gerente · E quem não pode ver valores não recebe nenhum.
 - **Teste:** `tests/js/oficina-recursos.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php`
 - **Status: 🧪**
+
+## UC-OSH-36 · Assistente com IA só sugere (função `ia`)
+- **Aceite:** Dado a função ligada e a OS aberta · Quando pede serviço, causa, texto, vistoria ou foto · Então vê a sugestão marcada como de IA e nada muda na OS até clicar em cada uma · E a IA não recebe nome, placa nem telefone · E IA fora do ar não mexe na OS.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**

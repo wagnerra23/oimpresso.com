@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\OficinaAuto\Http\Controllers\Automacao\AssistenteController;
+use Modules\OficinaAuto\Http\Controllers\Automacao\AutomacaoController;
 use Modules\OficinaAuto\Http\Controllers\Public\AcompanhamentoController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\GestaoOficinaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\ItemRecursosController;
@@ -16,7 +18,7 @@ $recurso = fn (string $chave, Closure $rotas) => Route::middleware(RecursoLigado
 
 Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', OficinaAutoLiberado::class, 'throttle:120,1'])
     ->prefix('oficina-auto')->name('oficinaauto.recursos.')
-    ->whereNumber(['order', 'item', 'recusado', 'plano', 'servico', 'usuario', 'agendamento', 'contato', 'veiculo', 'relato'])
+    ->whereNumber(['order', 'item', 'recusado', 'plano', 'servico', 'usuario', 'agendamento', 'contato', 'veiculo', 'relato', 'pedido'])
     ->group(function () use ($recurso) {
         Route::get('gestao', [GestaoOficinaController::class, 'pagina'])->name('gestao');
         Route::get('opcoes', [GestaoOficinaController::class, 'opcoes'])->name('opcoes');
@@ -110,10 +112,36 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('ordens-servico/{order}/link', [OsRecursosController::class, 'link'])->name('os.link');
             Route::post('ordens-servico/{order}/conversa', [OsRecursosController::class, 'conversa'])->name('os.conversa');
         });
+        $recurso('automacao', function () {
+            Route::get('automacao/dia', [AutomacaoController::class, 'dia'])->name('automacao.dia');
+            Route::get('automacao/mensagens', [AutomacaoController::class, 'mensagens'])->name('automacao.mensagens');
+            Route::post('automacao/mensagens', [AutomacaoController::class, 'resolverMensagem'])->name('automacao.mensagens.resolver');
+            Route::get('automacao/fora-do-normal', [AutomacaoController::class, 'foraDoNormal'])->name('automacao.fora');
+            Route::get('automacao/repetidos', [AutomacaoController::class, 'repetidos'])->name('automacao.repetidos');
+            Route::get('automacao/previsoes', [AutomacaoController::class, 'previsoes'])->name('automacao.previsoes');
+            Route::get('automacao/horarios', [AutomacaoController::class, 'horarios'])->name('automacao.horarios');
+            Route::get('automacao/pedidos', [AutomacaoController::class, 'pedidos'])->name('automacao.pedidos');
+            Route::post('automacao/pedidos/{pedido}/aceitar', [AutomacaoController::class, 'aceitar'])->name('automacao.pedidos.aceitar');
+            Route::post('automacao/pedidos/{pedido}/recusar', [AutomacaoController::class, 'recusar'])->name('automacao.pedidos.recusar');
+            Route::get('veiculos/{veiculo}/plano-do-ano', [AutomacaoController::class, 'planoDoAno'])->name('automacao.plano');
+        });
+        $recurso('ia', fn () => Route::middleware('throttle:20,1,oficina-ia')->group(function () {
+            Route::post('assistente/ditar', [AssistenteController::class, 'ditar'])->name('ia.ditar');
+            Route::post('assistente/perguntar', [AssistenteController::class, 'perguntar'])->name('ia.perguntar');
+            Route::post('frotas/{contato}/relatorio', [AssistenteController::class, 'frota'])->name('ia.frota');
+            Route::post('ordens-servico/{order}/assistente/escrever', [AssistenteController::class, 'escrever'])->name('ia.escrever');
+            Route::post('ordens-servico/{order}/assistente/servicos', [AssistenteController::class, 'servicos'])->name('ia.servicos');
+            Route::post('ordens-servico/{order}/assistente/causas', [AssistenteController::class, 'causas'])->name('ia.causas');
+            Route::post('ordens-servico/{order}/assistente/vistoria', [AssistenteController::class, 'vistoria'])->name('ia.vistoria');
+            Route::post('ordens-servico/{order}/assistente/foto', [AssistenteController::class, 'foto'])->name('ia.foto');
+        }));
     });
 
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/acompanhar-os/{token}', [AcompanhamentoController::class, 'os'])->name('oficinaauto.acompanhar');
     Route::get('/frota/{token}', [AcompanhamentoController::class, 'frota'])->name('oficinaauto.frota');
+    Route::get('/pedir-horario/{token}', [AcompanhamentoController::class, 'horario'])->name('oficinaauto.horario');
     Route::post('/frota/{token}', [AcompanhamentoController::class, 'agir'])->name('oficinaauto.frota.agir');
 });
+// Fora do grupo: dois limites na mesma rota contam o mesmo pedido duas vezes.
+Route::post('/pedir-horario/{token}', [AcompanhamentoController::class, 'pedirHorario'])->middleware('throttle:15,1')->name('oficinaauto.horario.pedir');

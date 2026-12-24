@@ -54,8 +54,10 @@ use Modules\Whatsapp\Http\Middleware\VerifyZapiSignature;
 use Modules\Whatsapp\Listeners\DispatchToJanaBot;
 use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
 use Modules\ComunicacaoVisual\Events\InstalacaoConcluida;
+use Modules\ComunicacaoVisual\Events\OsPronta;
 use Modules\Whatsapp\Listeners\NotifyInstalacaoConcluidaCvCustomer;
 use Modules\Whatsapp\Listeners\NotifyInstalacaoCvCustomer;
+use Modules\Whatsapp\Listeners\NotifyOsProntaCvCustomer;
 use Modules\Whatsapp\Listeners\NotifyRepairCustomer;
 use Modules\Whatsapp\Listeners\TouchCustomerMemoryOnMessage;
 use Modules\Whatsapp\Listeners\PublishMessageReceivedToCentrifugo;
@@ -201,6 +203,10 @@ class WhatsappServiceProvider extends ServiceProvider
         // CV: instalação concluída → link do protocolo ao cliente, mesmas travas (US-COMVIS-007 · UC-PCV-25).
         if (class_exists(InstalacaoConcluida::class)) {
             Event::listen(InstalacaoConcluida::class, [NotifyInstalacaoConcluidaCvCustomer::class, 'handle']);
+        }
+        // CV: OS pronta → aviso ao cliente; só com a função ligada na empresa (US-COMVIS-031).
+        if (class_exists(OsPronta::class)) {
+            Event::listen(OsPronta::class, [NotifyOsProntaCvCustomer::class, 'handle']);
         }
 
         // NF-e autorizada → DANFE por WhatsApp (US-WA-321; flag whatsapp.aviso_automatico.danfe_enabled).

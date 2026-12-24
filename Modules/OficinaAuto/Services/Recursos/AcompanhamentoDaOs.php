@@ -33,6 +33,20 @@ final class AcompanhamentoDaOs
         return url('/frota/'.$this->assinar(['t' => 'frota', 'b' => $businessId, 'i' => $contactId]));
     }
 
+    /** Link que a oficina divulga para o cliente pedir horário (função `automacao`). Vale um ano. */
+    public function linkDeHorario(int $businessId): string
+    {
+        return url('/pedir-horario/'.$this->assinar(['t' => 'horario', 'b' => $businessId, 'i' => 0], 365));
+    }
+
+    /** @return ?array{b:int,oficina:string} */
+    public function oficinaDoHorario(string $token): ?array
+    {
+        $dados = $this->abrir($token, 'horario', 'automacao');
+
+        return $dados === null ? null : ['b' => (int) $dados['b'], 'oficina' => (string) DB::table('business')->where('id', $dados['b'])->value('name')];
+    }
+
     /** @return ?array<string,mixed> null = link inválido, vencido ou função desligada */
     public function da(string $token): ?array
     {
@@ -115,9 +129,9 @@ final class AcompanhamentoDaOs
         return $this->ficha->eventos((int) $os->business_id, ['service_order_id' => (int) $os->id, 'tipo' => 'conversa'])->map(fn ($e) => (int) $e->dados['conversa'])->values()->all();
     }
 
-    private function assinar(array $dados): string
+    private function assinar(array $dados, int $dias = self::DIAS): string
     {
-        $corpo = rtrim(strtr(base64_encode((string) json_encode($dados + ['e' => now()->addDays(self::DIAS)->timestamp])), '+/', '-_'), '=');
+        $corpo = rtrim(strtr(base64_encode((string) json_encode($dados + ['e' => now()->addDays($dias)->timestamp])), '+/', '-_'), '=');
 
         return $corpo.'.'.hash_hmac('sha256', 'oficina-acompanhar|'.$corpo, (string) config('app.key'));
     }

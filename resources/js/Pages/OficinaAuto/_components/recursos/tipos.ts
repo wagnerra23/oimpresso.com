@@ -2,7 +2,7 @@
 
 export type Recurso =
   | 'controle' | 'venda' | 'orcamento' | 'pecas' | 'entrega' | 'garantia'
-  | 'equipe' | 'cobranca' | 'frota' | 'unidades' | 'acompanhamento';
+  | 'equipe' | 'cobranca' | 'frota' | 'unidades' | 'acompanhamento' | 'automacao' | 'ia';
 
 type Dinheiro = number | string | null;
 

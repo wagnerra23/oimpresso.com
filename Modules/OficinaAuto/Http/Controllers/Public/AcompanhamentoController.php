@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use Modules\OficinaAuto\Services\Automacao\HorariosDaOficina;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,6 +33,24 @@ class AcompanhamentoController extends Controller
         abort_unless($this->links->agirPelaFrota($token, $d['acao'], (int) $d['id'], $d['texto'], $d['quem']), 404);
 
         return response()->json(['ok' => true, 'msg' => 'Recebido. A oficina vai responder.']);
+    }
+
+    public function horario(Request $request, string $token): JsonResponse|Response
+    {
+        $oficina = $this->links->oficinaDoHorario($token);
+
+        return $this->mostrar($request, 'OficinaAuto/HorarioPublico', 'pedido', $oficina === null ? null : ['oficina' => $oficina['oficina'], 'de' => now()->toDateString(), 'ate' => now()->addDays(60)->toDateString()]);
+    }
+
+    public function pedirHorario(Request $request, string $token, HorariosDaOficina $horarios): JsonResponse
+    {
+        $oficina = $this->links->oficinaDoHorario($token);
+        abort_if($oficina === null, 404);
+        $d = $request->validate(['nome' => ['required', 'string', 'max:120'], 'celular' => ['required', 'string', 'regex:/^[\d\s()+-]{10,20}$/'], 'placa' => ['required', 'string', 'regex:/^[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}$/'],
+            'dia' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.now()->addDays(60)->toDateString()], 'periodo' => ['required', 'in:manha,tarde'], 'motivo' => ['required', 'string', 'max:300']]);
+        $horarios->pedir($oficina['b'], $d);
+
+        return response()->json(['ok' => true, 'msg' => 'Pedido recebido. A oficina vai confirmar o horário com você.']);
     }
 
     /** Link vencido, trocado ou de empresa com a função desligada: a mesma resposta, sem dizer qual foi. */

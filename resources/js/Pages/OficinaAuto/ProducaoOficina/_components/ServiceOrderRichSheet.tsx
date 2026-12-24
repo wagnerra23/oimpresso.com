@@ -33,6 +33,7 @@ import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderS
 import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
 import AcaoDialog from '../../_components/recursos/AcaoDialog';
 import type { Acao } from '../../_components/recursos/campos';
+import AssistenteDaOs from '../../_components/automacao/AssistenteDaOs';
 import { SecoesDaCobranca, SecoesDoServico } from '../../_components/recursos/RecursosDaOs';
 import { eventoEmPalavras } from '../../_components/recursos/textos';
 import { useRecursosDaOs } from '../../_components/recursos/useRecursosDaOs';
@@ -297,6 +298,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
                 )}
               </Secao>
               <PecasEServicos os={data} onMudou={handleFsmTransition} recursos={recursos} onAcao={setAcao} />
+              {recursos?.recursos.includes('ia') && !recursos.fechada ? <AssistenteDaOs os={data} d={recursos} onMudou={handleFsmTransition} /> : null}
               {recursos ? <SecoesDoServico os={data} d={recursos} abrir={setAcao} /> : null}
               {recursosFalharam ? (
                 <Inline justify="between" gap={3} className="py-4 text-[13px] text-muted-foreground" role="alert">

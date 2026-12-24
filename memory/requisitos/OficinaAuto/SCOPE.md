@@ -21,6 +21,8 @@ contains:
   - "Recursos/ItemRecursosController — ficha do item: origem, custo, prazo, garantia, mecânico, tempo, casco e defeito."
   - "Recursos/GestaoOficinaController — listas, relatórios e ajustes: avisos da abertura, serviços prontos, encomendas, lotação, produtividade, frota e unidades."
   - "Public/AcompanhamentoController — links assinados (HMAC, 60 dias) para o cliente acompanhar a OS e para o gestor ver a frota dele. SEM login; a empresa vem da assinatura."
+  - "Automacao/AutomacaoController — função `automacao`, sem IA: mensagens prontas, resumo do dia, fora do normal, manutenção prevista, horários livres e pedidos de horário."
+  - "Automacao/AssistenteController — função `ia`: devolve sugestão para a pessoa conferir (ditado, serviços, causas, vistoria, foto, textos, pergunta e resumo da frota). Não grava na OS."
   - "ServiceOrderFsmActionController (app/Http/Controllers — shared FSM canon, espelha SaleFsmActionController)"
 not_contains:
   - "Kanban shared infra → Modules/Repair (consumido opcionalmente)"
@@ -42,6 +44,7 @@ url_prefixes:
   - /oficina-auto/*
   - /aprovar-os/* (aprovacao publica por token, sem auth)
   - /acompanhar-os/* (andamento da OS por link assinado, sem auth)
+  - /pedir-horario/* (pedido de horario por link assinado, sem auth)
   - /frota/* (pagina da frota por link assinado, sem auth)
 drift_alerts: []
 ---
