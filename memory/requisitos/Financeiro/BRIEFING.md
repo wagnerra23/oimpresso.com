@@ -21,6 +21,7 @@ Visão unificada de Contas a Receber, Contas a Pagar, Fluxo de Caixa, Cobrança 
 - Ações em lote na Visão Unificada (`POST /financeiro/unificado/bulk`) com confirmação e audit trail (até 500 títulos por chamada — limite de contrato do endpoint, US-FIN-031/#3905).
 - Baixa por perda (decisão [W] 2026-12-18): título a receber que nunca será pago é quitado por baixa `meio_pagamento = perda`, sem conta bancária. Não é dinheiro: fica fora de recebido/pago, fluxo realizado, base do DAS, exportação contábil e dos sinais da Forja (`TituloBaixa::semPerda`, ou `MEIOS_SEM_CAIXA` onde a compensação já ficava fora — a regra da compensação não mudou); entra na DRE como despesa "Perdas com clientes" no mês da baixa. Sem tela de lançamento manual — gravada por script (primeiro uso: títulos antigos da empresa 164).
 - Bridge de despesas → títulos (`financeiro:bridge-expense-to-titulos`), corrigida após quebrar em produção (US-FIN-068: filtrava `transactions.deleted_at`, coluna inexistente; o comando não é agendado, então a falha era silenciosa).
+- Conferência do dinheiro (`financeiro:conferir-dinheiro`, só leitura): compara baixas, títulos, vendas e caixa por empresa em 11 checagens; com `--avisar` grava um aviso por dia para a equipe interna, sem empresa dona. Roda todo dia às 5h40 e põe um resumo no sino da equipe da plataforma; desliga com `FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false`.
 
 ## Gaps
 - Sicoob aguarda credenciais sandbox do cliente.

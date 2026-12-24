@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 719 arquivos em 19 papéis.
+**Total mapeado:** 722 arquivos em 19 papéis.
 
 ## Controllers — 15
 
@@ -48,7 +48,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 116
+## Services — 117
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -83,6 +83,7 @@ module: Jana
 - [KbAnswerService.php](../../../Modules/Jana/Services/Kb/KbAnswerService.php)
 - [DsrEsquecimentoResult.php](../../../Modules/Jana/Services/Lgpd/DsrEsquecimentoResult.php)
 - [DsrService.php](../../../Modules/Jana/Services/Lgpd/DsrService.php)
+- [LimiteDeIaDaJana.php](../../../Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php)
 - [AuditChainService.php](../../../Modules/Jana/Services/Mcp/AuditChainService.php)
 - [AutomationRegistrySync.php](../../../Modules/Jana/Services/Mcp/AutomationRegistrySync.php)
 - [Ct100CircuitBreaker.php](../../../Modules/Jana/Services/Mcp/Ct100CircuitBreaker.php)
@@ -225,10 +226,11 @@ module: Jana
 - [JudgeTraceOnlineJob.php](../../../Modules/Jana/Jobs/Telemetry/JudgeTraceOnlineJob.php)
 - [LangfuseTraceJob.php](../../../Modules/Jana/Jobs/Telemetry/LangfuseTraceJob.php)
 
-## Events / Listeners — 4
+## Events / Listeners — 5
 
 - [CopilotoDesvioDetectado.php](../../../Modules/Jana/Events/CopilotoDesvioDetectado.php)
 - [ObservaRespostaDaIa.php](../../../Modules/Jana/Listeners/IaFora/ObservaRespostaDaIa.php)
+- [GuardaDoLimiteDeIa.php](../../../Modules/Jana/Listeners/LimiteDeIa/GuardaDoLimiteDeIa.php)
 - [NotificarDesvioListener.php](../../../Modules/Jana/Listeners/NotificarDesvioListener.php)
 - [LangfuseAgentTelemetryListener.php](../../../Modules/Jana/Listeners/Telemetry/LangfuseAgentTelemetryListener.php)
 
@@ -419,9 +421,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 234
+## Testes (Pest) — 235
 
-- 67 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 68 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)

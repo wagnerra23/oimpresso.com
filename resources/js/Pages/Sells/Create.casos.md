@@ -5,8 +5,11 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: a mudança de 22/12 é a que a nota de 21/12 abaixo já descreve (cliente do link vai inteiro para a busca) mais o botão Cadastrar conforme a permissão (UC-SCLI). Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou). O cliente que chega pelo link vai inteiro para a busca;
      antes ia só com id e nome, a busca o escolhia de novo sem o saldo, e o crédito dele sumia da venda
@@ -559,6 +562,15 @@ last_run: "2026-12-21"
 
 ---
 
+## UC-SDUP-13 · Repetir a venda leva a medida e a arte de cada item `[must]`
+- **Persona:** vendedor da gráfica que repete o pedido de um cliente.
+- **Aceite:** Dado uma venda cujo item tem altura, largura, peças, tipo de impressão, acabamento, arquivo de arte e observação de produção · Quando duplico · Então o item da cópia tem os mesmos dados; prazo, prioridade, posto e responsável ficam vazios, porque são do pedido antigo. Valor e estoque não mudam (UC-SDUP-02).
+- **Âncora de contrato:** defeito achado na lista de casos da gráfica (2026-12-24): a cópia chegava à produção sem medida nem arte · `App\Services\Sells\ProducaoNaCopiaDaVenda`.
+- **Teste:** `tests/Feature/Sells/SellsDuplicarContratoTest.php` (lane `PHP / Pest (Sells · MySQL)`) — `UC-SDUP-13 …`.
+- **Status: 🧪** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
 ## Venda aberta com cliente e produto do link (US-SELL-080 · Fisio "Renovar pacote")
 
 > **Âncora:** US-SELL-080 (`memory/requisitos/Sells/SPEC.md`) · lacuna 4 do núcleo em
@@ -1014,3 +1026,29 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
 - 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.
 - 2026-12-04 · [W+C] **UC-SADI-03**: o servidor (`TransactionUtil::createOrUpdatePaymentLines`) passa a conferir a soma das linhas "Adiantamento" contra o saldo do cliente, não cada linha sozinha.
+
+> Alçada conferida no servidor (UC-VALC): `app/Services/Sells/AlcadaDaVenda.php`, na criação e na edição. Venda feita sem internet não passa por aqui: já foi entregue ao cliente.
+
+## UC-VALC-01 · O total não pode ser menor que a soma dos itens `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado 3 itens de 20,00 · Quando o pedido chega com total 1,00 · Então é recusado e a mensagem diz a soma certa (60,00); com 60,00, grava. Frete, despesa e imposto aumentam o total e não entram na conta. A folga cobre só o arredondamento.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-01`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-02 · Desconto acima do limite do vendedor é recusado `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um vendedor com limite de 10% · Quando manda 50% de desconto · Então é recusado com o limite na mensagem; com 10%, grava.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-03 · Com a trava ligada, sem permissão ninguém vende abaixo da tabela `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado `VENDA_ALCADA_PRECO_NO_SERVIDOR` ligada e um vendedor sem permissão de mudar preço · Quando vende por 1,00 o item de 20,00 · Então é recusado; com a permissão, vende por 15,00.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-03`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-04 · Com a trava desligada a venda passa e fica registrada `[should]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado a trava desligada (padrão) · Quando a mesma venda chega · Então grava como hoje e o log guarda `venda.alcada.seria_recusada`, para medir antes de ligar.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.

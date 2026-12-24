@@ -23,6 +23,14 @@ interface ProgramacaoDaOs
     public function programar(int $businessId, string $osTipo, int $osId, int $roteiroId, int $autor): int;
 
     /**
+     * A OS foi cancelada: as etapas ainda não concluídas saem do quadro (`cancelada`). O que já foi apontado
+     * fica. Devolve quantas etapas cancelou. Recusa quando há alguém trabalhando na OS agora.
+     *
+     * @throws \DomainException etapa em andamento (apontamento de início sem fim)
+     */
+    public function cancelar(int $businessId, string $osTipo, int $osId): int;
+
+    /**
      * Roteiros ativos da empresa, para escolher o padrão: id, nome e família, por nome.
      *
      * @return list<array{id: int, nome: string, familia: string}>

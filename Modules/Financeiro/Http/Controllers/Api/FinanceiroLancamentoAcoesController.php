@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 
@@ -462,6 +463,9 @@ class FinanceiroLancamentoAcoesController extends Controller
         if ($mudancas !== []) {
             $this->historico($t, $user, 'Alterado: ' . implode('; ', $mudancas));
         }
+        if ((int) $centavos !== $antesCent) {
+            $this->avisarCobrancaAntiga($t, $user);
+        }
         if ($pedido !== null) {
             $rs = fn (int $cent) => 'R$ ' . number_format($cent / 100, 2, ',', '.');
             $this->historico($t, $user, "Valor novo pedido: {$rs($antesCent)} → {$rs($pedido)}. Espera o dono confirmar");
@@ -534,6 +538,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             ]);
             $novo->save();
             $this->historico($novo, $user, "Criado com o restante do lançamento #{$t->id} (pagamento parcial de {$rs($pago)})");
+            $this->avisarCobrancaAntiga($novo, $user);
 
             $total = (int) round(((float) $t->valor_total) * 100) - $restante;
             $meta = (array) ($t->metadata ?? []);
@@ -684,6 +689,14 @@ class FinanceiroLancamentoAcoesController extends Controller
         activity(self::LOG)->performedOn($t)->causedBy($user)
             ->tap(fn ($a) => $a->business_id = (int) $t->business_id)
             ->log($texto);
+    }
+
+    /** O Pix ou boleto emitido antes continua no banco com o valor de antes: some do detalhe, e o histórico diz por quê. */
+    private function avisarCobrancaAntiga(Titulo $t, User $user): void
+    {
+        if ($t->tipo === 'receber' && ($c = app(CobrancaAbertaDoTitulo::class)->comValorAntigo((int) $t->business_id, (int) $t->id)) !== null) {
+            $this->historico($t, $user, CobrancaAbertaDoTitulo::aviso($c));
+        }
     }
 
     /** Excluído = cancelado (o model não deixa apagar título) ou, em dado antigo, com soft delete. */

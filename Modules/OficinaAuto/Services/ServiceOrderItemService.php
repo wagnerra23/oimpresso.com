@@ -168,20 +168,33 @@ class ServiceOrderItemService
                 continue;
             }
 
-            // Resolve um VLD do produto com saldo pra debitar (prefere o maior saldo).
-            $vld = \App\VariationLocationDetails::query()
+            // UC-OBD-16: tira do depósito com mais saldo e, se não bastar, dos seguintes (1 + 1 atende 2).
+            // Antes a falta do primeiro sumia e o segundo ficava com peça que já saiu.
+            $locais = \App\VariationLocationDetails::query()
                 ->where('product_id', $item->product_id)
-                ->orderByDesc('qty_available')
-                ->first();
-
-            if ($vld === null) {
+                ->orderByDesc('qty_available')->orderBy('id')
+                ->lockForUpdate()->get();
+            if ($locais->isEmpty()) {
                 continue;
             }
 
-            // Caminho auditável (INV-1): save() no modelo dispara LogsActivity 'inventory.stock'.
-            // Clamp em 0 (DOC-RAIZ §5) — nunca deixa saldo negativo.
-            $vld->qty_available = max(0, (float) $vld->qty_available - $qty);
-            $vld->save();
+            $falta = $qty;
+            foreach ($locais as $vld) {
+                $tira = min($falta, max(0.0, (float) $vld->qty_available));
+                if ($tira <= 0) {
+                    continue;
+                }
+                // Caminho auditável (INV-1): save() no modelo dispara LogsActivity 'inventory.stock'.
+                $vld->qty_available = (float) $vld->qty_available - $tira;
+                $vld->save();
+                $falta -= $tira;
+            }
+            // Saldo nunca fica negativo (DOC-RAIZ §5); a peça que faltou fica registrada.
+            if ($falta > 0.00001) {
+                \Illuminate\Support\Facades\Log::warning('OficinaAuto: peça usada na OS sem saldo no estoque', [
+                    'business_id' => $businessId, 'service_order_id' => $osId, 'product_id' => (int) $item->product_id, 'faltou' => $falta,
+                ]);
+            }
 
             $baixados++;
         }

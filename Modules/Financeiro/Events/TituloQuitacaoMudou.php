@@ -6,6 +6,8 @@ namespace Modules\Financeiro\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\AgrupamentoDeTitulos;
 
 /**
  * O título passou a quitado, ou deixou de ser quitado sem ser cancelado (estorno da baixa).
@@ -52,6 +54,38 @@ final class TituloQuitacaoMudou
         return $this->centavos ??= (int) (string) (DB::table('fin_titulo_baixas')
             ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
             ->selectRaw('COALESCE(SUM(ROUND(valor_baixa * 100)), 0) AS c')->value('c') ?? '0');
+    }
+
+    /**
+     * Quitado sem o dinheiro ter entrado: parcela agrupada em outra que o cliente ainda deve, ou perda
+     * assumida. Quem emite nota ao receber não pode tratar isto como recebimento. Agrupamento em que o
+     * crédito do cliente cobriu tudo não deixa nada a receber e não entra aqui.
+     */
+    public function semDinheiro(): bool
+    {
+        $perda = (int) (string) (DB::table('fin_titulo_baixas')
+            ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
+            ->where('meio_pagamento', TituloBaixa::MEIO_PERDA)
+            ->selectRaw('COALESCE(SUM(ROUND(valor_baixa * 100)), 0) AS c')->value('c') ?? '0');
+
+        return $perda > 0 || AgrupamentoDeTitulos::deixouAReceber($this->businessId, $this->tituloId);
+    }
+
+    /**
+     * As parcelas que este agrupamento, agora recebido, juntou: cada uma como o próprio título diria.
+     * Vazio quando o título não é a parcela nova de um agrupamento.
+     *
+     * @return list<self>
+     */
+    public function parcelasAgrupadas(): array
+    {
+        return array_map(fn (object $t) => new self(
+            $this->businessId, (int) $t->id, (string) $t->origem,
+            $t->origem_id !== null ? (int) $t->origem_id : null,
+            $t->origem_chave !== null ? (string) $t->origem_chave : null,
+            $this->quitado,
+            data: $this->data(),
+        ), AgrupamentoDeTitulos::parcelasDe($this->businessId, $this->origemChave));
     }
 
     /** Data (Y-m-d) da última baixa que não é estorno nem foi estornada; hoje quando não há. */
