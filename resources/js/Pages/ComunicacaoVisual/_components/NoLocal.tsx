@@ -13,7 +13,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Campo, Recusa, brl, chamar, ddmm, hora, lerNumero, useAcao } from './campo';
+import { API, BotaoDeFoto, Campo, Recusa, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from './campo';
 
 interface Ocorrencia { id: number; tipo: string; descricao: string; responsavel: string | null; acerto: string | null; custo: number | null; resolvida: boolean; quando: string; dados: Record<string, unknown> | null; fotos: { id: number; url: string }[] }
 interface Extra { id: number; descricao: string; valor: number | null; situacao: string; decidido_por: string | null }
@@ -90,8 +90,8 @@ function Conto({ tipo, ocupado, onDesistir, onSalvar }: FormProps & { tipo: 'dan
   const [f, setF] = useState({ descricao: '', responsavel: '', custo: '', clima: '', avanco: '' });
   function salvar(e: FormEvent) {
     e.preventDefault();
-    onSalvar(tipo === 'dano' ? { tipo, descricao: f.descricao, responsavel: f.responsavel || null, custo: f.custo.trim() ? lerNumero(f.custo) : null }
-      : { tipo, descricao: f.descricao, dados: { clima: f.clima, avanco_pct: f.avanco.trim() ? Math.round(lerNumero(f.avanco)) : null } });
+    onSalvar(tipo === 'dano' ? { tipo, descricao: f.descricao, responsavel: f.responsavel || null, custo: f.custo.trim() ? medidaDigitada(f.custo) : null }
+      : { tipo, descricao: f.descricao, dados: { clima: f.clima, avanco_pct: f.avanco.trim() ? Math.round(medidaDigitada(f.avanco)) : null } });
   }
   return (
     <Stack asChild gap={2}><form onSubmit={salvar} aria-label={NOME[tipo]}>
@@ -130,7 +130,7 @@ function Material({ ocupado, onDesistir, onSalvar }: FormProps) {
   const [f, setF] = useState({ id: '', q: '' });
   async function procurar() { setAchados((await chamar<{ data: { id: number; nome: string }[] }>('GET', `${API}/equipe-de-rua/materiais?q=${encodeURIComponent(busca)}`).catch(() => ({ data: [] }))).data); }
   return (
-    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: lerNumero(f.q) }); }}>
+    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q) }); }}>
       <Inline gap={2}><Input aria-label="Procurar material" placeholder="Parafuso, silicone, fita" value={busca} onChange={(e) => setBusca(e.target.value)} /><Button type="button" size="sm" variant="outline" onClick={procurar}>Procurar</Button></Inline>
       {achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
       <Campo id="mt-q" rotulo="Quanto gastou"><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></Campo>
@@ -146,7 +146,7 @@ function PedirExtra({ ocupado, onDesistir, pedir, agir }: { ocupado: boolean; on
     return <Stack gap={2} data-contract="link-do-extra"><p className="text-sm">Mostre ou mande este link ao cliente. A equipe só começa depois do sim dele. Vale 48 horas e só aparece agora.</p><Input readOnly aria-label="Link do serviço a mais" value={link} onFocus={(e) => e.target.select()} /><Button type="button" size="sm" variant="ghost" className="w-fit" onClick={onDesistir}>Pronto</Button></Stack>;
   }
   return (
-    <Stack asChild gap={2}><form aria-label="Serviço a mais" onSubmit={(e) => { e.preventDefault(); void agir(async () => setLink((await pedir({ descricao: f.descricao, valor: lerNumero(f.valor) })).link)); }}>
+    <Stack asChild gap={2}><form aria-label="Serviço a mais" onSubmit={(e) => { e.preventDefault(); void agir(async () => setLink((await pedir({ descricao: f.descricao, valor: medidaDigitada(f.valor) })).link)); }}>
       <Campo id="ex-desc" rotulo="O que o cliente pediu"><Input id="ex-desc" required maxLength={255} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
       <Campo id="ex-valor" rotulo="Valor"><Input id="ex-valor" inputMode="decimal" required value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} /></Campo>
       <Botoes ocupado={ocupado} onDesistir={onDesistir} rotulo="Gerar link" />

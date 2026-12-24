@@ -25,7 +25,7 @@ import ExtraPublico from '@/Pages/ComunicacaoVisual/ExtraPublico';
 import { NoLocal, type CampoProps } from '@/Pages/ComunicacaoVisual/_components/NoLocal';
 import { FotoComCotas } from '@/Pages/ComunicacaoVisual/_components/FotoComCotas';
 import { GradeSemana } from '@/Pages/ComunicacaoVisual/Agenda';
-import { lerNumero, useFila, type Deposito, type Pendente } from '@/Pages/ComunicacaoVisual/_components/campo';
+import { medidaDigitada, useFila, type Deposito, type Pendente } from '@/Pages/ComunicacaoVisual/_components/campo';
 
 const P: PropsVisita = {
   visita: { id: 7, tipo: 'interna', tipo_nome: 'Sinalização interna', status: 'agendada', inicio: '2026-10-21T09:00:00-03:00', fim: '2026-10-21T10:00:00-03:00', endereco: 'Rua A, 10', contato: 'Portaria', telefone: '48 90000-0000', tecnico: 'Ana', relatorio: null, cliente: 'Cliente Teste', taxa: null },
@@ -182,5 +182,5 @@ describe('Equipe de rua', () => {
     expect(dias.map((d) => document.querySelector(`[data-celula="1:${d.iso}"] [data-instalacao]`) !== null)).toEqual([true, true, true, false]);
   });
 
-  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75'].map(lerNumero)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75]); });
+  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75'].map(medidaDigitada)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75]); });
 });

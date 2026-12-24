@@ -18,7 +18,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa, brl, chamar, ddmm, depositoDoNavegador, dia, hora, lerNumero, num, useAcao, useFila } from './_components/campo';
+import { API, AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa, brl, chamar, ddmm, depositoDoNavegador, dia, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_components/campo';
 import { FotoComCotas, type Foto } from './_components/FotoComCotas';
 import { ESTADO } from './Visitas';
 
@@ -115,7 +115,7 @@ function Roteiro({ perguntas, respostas, ocupado, onSalvar }: { perguntas: Pergu
       <CardHeader><CardTitle>O que olhar no local{faltam > 0 ? ` (faltam ${faltam})` : ''}</CardTitle></CardHeader>
       <CardContent>
         <Stack asChild gap={3}>
-          <form onSubmit={(e) => { e.preventDefault(); const c = { ...r }; perguntas.forEach((q) => { if (q.opcoes === 'numero' && typeof c[q.chave] === 'string' && c[q.chave] !== '') c[q.chave] = lerNumero(String(c[q.chave])); }); void onSalvar(c); }}>
+          <form onSubmit={(e) => { e.preventDefault(); const c = { ...r }; perguntas.forEach((q) => { if (q.opcoes === 'numero' && typeof c[q.chave] === 'string' && c[q.chave] !== '') c[q.chave] = medidaDigitada(String(c[q.chave])); }); void onSalvar(c); }}>
             {perguntas.map((q) => (
               <Campo key={q.chave} id={`rot-${q.chave}`} rotulo={q.pergunta}>
                 {q.opcoes === 'texto' || q.opcoes === 'numero' ? (
@@ -146,7 +146,7 @@ function Medidas({ p, pode, ocupado, onMedir, onErro }: { p: PropsVisita; pode: 
   async function salvar(e: FormEvent) {
     e.preventDefault();
     if (!f) return;
-    const [l, a] = [lerNumero(f.l), lerNumero(f.a)];
+    const [l, a] = [medidaDigitada(f.l), medidaDigitada(f.a)];
     if (!(l > 0) || !(a > 0)) { onErro('Informe largura e altura em metros.'); return; }
     if (await onMedir({ corrige: f.corrige, orcamento_item_id: f.peca ? Number(f.peca) : null, descricao: f.descricao.trim() || null, largura_m: l, altura_m: a, quantidade: Number(f.q) || 1, material_id: f.material ? Number(f.material) : null, observacoes: f.obs.trim() || null })) setF(null);
   }
@@ -161,17 +161,17 @@ function Medidas({ p, pode, ocupado, onMedir, onErro }: { p: PropsVisita; pode: 
               <li key={m.id} className="py-2 text-sm">
                 <Inline wrap gap={2}>
                   <span className="font-medium">{m.descricao}</span>
-                  <span className="tabular-nums">{num(m.largura_m)} × {num(m.altura_m)} m{m.quantidade > 1 ? ` × ${m.quantidade}` : ''}</span>
-                  {pode && <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => setF({ ...vazio, corrige: m.id, descricao: m.descricao, l: num(m.largura_m), a: num(m.altura_m), q: String(m.quantidade), material: m.material_id ? String(m.material_id) : '', obs: m.observacoes ?? '' })}>Corrigir</Button>}
+                  <span className="tabular-nums">{ate3Casas(m.largura_m)} × {ate3Casas(m.altura_m)} m{m.quantidade > 1 ? ` × ${m.quantidade}` : ''}</span>
+                  {pode && <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => setF({ ...vazio, corrige: m.id, descricao: m.descricao, l: ate3Casas(m.largura_m), a: ate3Casas(m.altura_m), q: String(m.quantidade), material: m.material_id ? String(m.material_id) : '', obs: m.observacoes ?? '' })}>Corrigir</Button>}
                 </Inline>
                 <span className="text-xs text-muted-foreground">{[nome(m.material_id), m.quem && `por ${m.quem}`, m.quando && `${ddmm(m.quando)} ${hora(m.quando)}`, m.observacoes].filter(Boolean).join(' · ')}</span>
-                {antes(m).map((x) => <span key={x.id} className="block text-xs text-muted-foreground">Antes: {num(x.largura_m)} × {num(x.altura_m)} m{x.quem ? `, por ${x.quem}` : ''}{x.quando ? `, ${ddmm(x.quando)} ${hora(x.quando)}` : ''}</span>)}
+                {antes(m).map((x) => <span key={x.id} className="block text-xs text-muted-foreground">Antes: {ate3Casas(x.largura_m)} × {ate3Casas(x.altura_m)} m{x.quem ? `, por ${x.quem}` : ''}{x.quando ? `, ${ddmm(x.quando)} ${hora(x.quando)}` : ''}</span>)}
               </li>
             ))}
           </ul>
           {pode && !f && (
             <Stack gap={2}>
-              {semMedir.map((x) => <Button key={x.id} type="button" variant="outline" size="sm" className="h-auto min-h-9 justify-start whitespace-normal text-left" onClick={() => setF({ ...vazio, peca: String(x.id), descricao: x.descricao, l: num(x.largura_m), a: num(x.altura_m), q: String(x.quantidade) })}>Conferir {x.descricao} (orçada com {num(x.largura_m)} × {num(x.altura_m)} m)</Button>)}
+              {semMedir.map((x) => <Button key={x.id} type="button" variant="outline" size="sm" className="h-auto min-h-9 justify-start whitespace-normal text-left" onClick={() => setF({ ...vazio, peca: String(x.id), descricao: x.descricao, l: ate3Casas(x.largura_m), a: ate3Casas(x.altura_m), q: String(x.quantidade) })}>Conferir {x.descricao} (orçada com {ate3Casas(x.largura_m)} × {ate3Casas(x.altura_m)} m)</Button>)}
               <Button type="button" variant="outline" size="sm" onClick={() => setF(vazio)}>Medir outra peça</Button>
             </Stack>
           )}

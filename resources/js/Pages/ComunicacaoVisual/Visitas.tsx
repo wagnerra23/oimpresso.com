@@ -20,7 +20,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Campo, Recusa, chamar, ddmm, hora, lerNumero, somaDias, useAcao } from './_components/campo';
+import { API, Campo, Recusa, chamar, ddmm, hora, medidaDigitada, somaDias, useAcao } from './_components/campo';
 
 export interface LinhaVisita { id: number; tipo: string; inicio: string; fim: string; endereco: string | null; status: string; tecnico: string; cliente: string | null; orcamento: string | null }
 interface Opcao { id: number; nome: string }
@@ -139,7 +139,7 @@ export function Marcar({ semana, tipos, tecnicos, clientes, orcamentos }: Pick<P
     if (!f.tipo || !f.tecnico) { setErro('Escolha o tipo da visita e quem vai.'); return; }
     const foi = await agir(() => chamar('POST', `${API}/visitas`, {
       tipo: f.tipo, tecnico_id: Number(f.tecnico), contato_id: f.cliente ? Number(f.cliente) : null, orcamento_id: f.orcamento ? Number(f.orcamento) : null,
-      inicio: `${f.dia} ${f.de}`, fim: `${f.dia} ${f.ate}`, endereco: f.endereco.trim() || null, taxa: f.taxa.trim() ? lerNumero(f.taxa) : null,
+      inicio: `${f.dia} ${f.de}`, fim: `${f.dia} ${f.ate}`, endereco: f.endereco.trim() || null, taxa: f.taxa.trim() ? medidaDigitada(f.taxa) : null,
     }));
     if (foi) { setF({ ...vazio, dia: f.dia }); setOk(true); }
   }

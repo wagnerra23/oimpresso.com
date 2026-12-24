@@ -12,7 +12,7 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Campo, Recusa, chamar, ddmm, dia, hora, lerNumero, num } from './campo';
+import { API, BotaoDeFoto, Campo, Recusa, chamar, ddmm, dia, hora, medidaDigitada, ate3Casas } from './campo';
 
 export interface VeiculoNaOs {
   id: number; placa: string | null; devolvida_em: string | null;
@@ -53,7 +53,7 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
       )}
       {aba === 'vistoria' && (
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
-          <form aria-label="Vistoria" onSubmit={(e) => { e.preventDefault(); fazer(async () => { await chamar('PUT', url, { km: Math.round(lerNumero(f.km)) }); await chamar('POST', `${url}/vistoria`, { nome: f.nome, png: f.png, aceite: f.aceite }); }); }}>
+          <form aria-label="Vistoria" onSubmit={(e) => { e.preventDefault(); fazer(async () => { await chamar('PUT', url, { km: Math.round(medidaDigitada(f.km)) }); await chamar('POST', `${url}/vistoria`, { nome: f.nome, png: f.png, aceite: f.aceite }); }); }}>
             <Campo id={`km-${v.id}`} rotulo="Quilometragem"><Input id={`km-${v.id}`} inputMode="numeric" required value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></Campo>
             <BotaoDeFoto rotulo="Foto de avaria" ocupado={ocupado} onEscolher={(a) => { const d = new FormData(); d.append('dono', 'peca'); d.append('dono_id', String(v.id)); d.append('momento', 'avaria'); d.append('arquivo', a); agir(async () => { await chamar('POST', `${API}/fotos`, d); }); }} />
             <QuadroAssinatura onChange={(png) => setF((x) => ({ ...x, png }))} disabled={ocupado} rotulo="Assinatura do cliente na vistoria" />
@@ -103,7 +103,7 @@ export function MapaDePaineis({ pecas }: { pecas: { id: number; descricao: strin
   async function ver(p: (typeof com)[number]) {
     try {
       setErro(null);
-      setMapa({ id: p.id, paineis: (await chamar<{ paineis: Painel[] }>('GET', `${API}/paineis?largura=${p.largura_m}&altura=${p.altura_m}&bobina=${lerNumero(bobina)}&sobreposicao=${lerNumero(sobra)}`)).paineis });
+      setMapa({ id: p.id, paineis: (await chamar<{ paineis: Painel[] }>('GET', `${API}/paineis?largura=${p.largura_m}&altura=${p.altura_m}&bobina=${medidaDigitada(bobina)}&sobreposicao=${medidaDigitada(sobra)}`)).paineis });
     } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo.'); }
   }
   const total = mapa ? mapa.paineis[mapa.paineis.length - 1]!.ate_m : 1;
@@ -120,7 +120,7 @@ export function MapaDePaineis({ pecas }: { pecas: { id: number; descricao: strin
           <div className="relative h-24 rounded border border-border" role="img" aria-label={`${mapa.paineis.length} painéis`}>
             {mapa.paineis.map((p) => <span key={p.numero} className="absolute inset-y-0 border-x border-primary bg-primary/10 text-center text-sm font-semibold" style={{ left: `${(p.de_m / total) * 100}%`, width: `${(p.largura_m / total) * 100}%` }}>{p.numero}</span>)}
           </div>
-          <ol className="text-sm">{mapa.paineis.map((p) => <li key={p.numero}>Painel {p.numero}: {num(p.largura_m)} × {num(p.altura_m)} m, começa em {num(p.de_m)} m{p.sobrepoe_m > 0 ? `, ${num(p.sobrepoe_m * 100)} cm por cima do ${p.numero - 1}` : ''}</li>)}</ol>
+          <ol className="text-sm">{mapa.paineis.map((p) => <li key={p.numero}>Painel {p.numero}: {ate3Casas(p.largura_m)} × {ate3Casas(p.altura_m)} m, começa em {ate3Casas(p.de_m)} m{p.sobrepoe_m > 0 ? `, ${ate3Casas(p.sobrepoe_m * 100)} cm por cima do ${p.numero - 1}` : ''}</li>)}</ol>
         </Stack>
       )}
     </Stack>

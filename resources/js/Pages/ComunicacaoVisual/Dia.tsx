@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Campo, ComoChegar, Recusa, chamar, dia as fmtDia, hora, num, somaDias, useAcao } from './_components/campo';
+import { API, Campo, ComoChegar, Recusa, chamar, dia as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_components/campo';
 
 export interface ItemDoDia {
   tipo: string; id: number; titulo: string; inicio: string; fim: string; cliente: string | null; telefone: string | null; endereco: string | null; pessoas: string[]; veiculo: string | null;
@@ -102,7 +102,7 @@ function Desempenho({ dia }: { dia: string }) {
         <Recusa erro={erro} />
         {linhas === null ? <Button type="button" size="sm" variant="outline" onClick={ver}>Ver o mês</Button> : linhas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma instalação concluída no período.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground">{['Pessoa', 'Feitas', 'No prazo', 'Remarcadas', 'Retornos', 'Horas', 'A pagar'].map((h) => <th key={h} scope="col" className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{linhas.map((l) => <tr key={l.user_id} className="border-t border-border tabular-nums"><th scope="row" className="py-1.5 pr-3 text-left font-medium">{l.nome}</th><td>{l.instalacoes}</td><td>{l.no_prazo}</td><td>{l.remarcadas}</td><td>{l.refacoes}</td><td>{num(l.horas)}</td><td>{Number(l.a_pagar).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>)}</tbody></table></div>
+            <tbody>{linhas.map((l) => <tr key={l.user_id} className="border-t border-border tabular-nums"><th scope="row" className="py-1.5 pr-3 text-left font-medium">{l.nome}</th><td>{l.instalacoes}</td><td>{l.no_prazo}</td><td>{l.remarcadas}</td><td>{l.refacoes}</td><td>{ate3Casas(l.horas)}</td><td>{Number(l.a_pagar).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>)}</tbody></table></div>
         )}
       </CardContent>
     </Card>
