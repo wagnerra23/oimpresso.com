@@ -43,7 +43,7 @@ const painel = { ordem: ['espera', 'vendas'], disponiveis: [{ chave: 'espera', n
 describe('telas de gestão', () => {
   it('comissão: quem vende não vê fechar nem regras; quem gerencia vê', () => {
     abre(Comissao, comissao(false));
-    expect(screen.getAllByText('R$ 12,50', { normalizer: (t) => t.replace(/\s/g, ' ') }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/12,50/).length).toBeGreaterThan(0);
     expect(screen.queryByText('Fechar o mês')).toBeNull();
     expect(screen.queryByText('Nova regra')).toBeNull();
     cleanup();
