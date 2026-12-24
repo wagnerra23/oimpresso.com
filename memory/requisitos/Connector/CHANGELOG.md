@@ -14,7 +14,13 @@
 
 ## 2026-12-23 — Testes com token de verdade
 
+- Isolamento entre empresas provado pela API, com token real de 98 e de 99: 20 leituras de lista e por id, mais `business-details`. O `MultiTenantIsolationTest` volta para a lane, reescrito. Chamada sem token passa a exigir 401 exato, e o `connector:health` é conferido nos dois resultados (0 e 1).
 - Os 3 casos do contrato do desktop que exigem token válido voltam para a lane. `Tests\Support\TokenPassport` emite token real da empresa pedida. O 401 antigo vinha da fixture: client pessoal com segredo, sem dono e com o mesmo id do usuário.
+
+## 2026-12-23 — Filial e contato só da própria empresa no cadastro de usuário
+
+- `POST user-registration` responde 422 e não grava nada quando `location_permissions` ou `selected_contact_ids` trazem id de outra empresa. A conferência vale também para `createUser`, `giveLocationPermissions` e a tela `/users`.
+- `location_permissions` aceita o id puro da filial, como a documentação da API já dizia. Antes, o número era lido como id de permissão.
 
 ## 2026-12-22 — Contratos de teste
 

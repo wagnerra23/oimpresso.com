@@ -1,8 +1,8 @@
 {
   "_meta": {
     "gerado_por": "scripts/typecheck-baseline.mjs --write",
-    "total": 333,
-    "pares": 157,
+    "total": 332,
+    "pares": 156,
     "nota": "Catraca: congela o débito atual de tsc e falha só em REGRESSÃO. Débito cai quando o arquivo for tocado — não fazer backfill em massa (proibicoes §5 2026-07-12)."
   },
   "counts": {
@@ -110,7 +110,6 @@
     "resources/js/Pages/Nfse/Show.tsx|TS6133": 1,
     "resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx|TS6133": 1,
     "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx|TS2322": 1,
-    "resources/js/Pages/OficinaAuto/Vehicles/Index.tsx|TS2561": 1,
     "resources/js/Pages/Ponto/_components/MonthHeatmap.tsx|TS18048": 1,
     "resources/js/Pages/Ponto/_components/MonthHeatmap.tsx|TS2345": 2,
     "resources/js/Pages/Ponto/Aprovacoes/Index.tsx|TS2322": 1,

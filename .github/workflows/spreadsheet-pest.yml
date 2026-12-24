@@ -118,6 +118,7 @@ jobs:
             Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php \
             --colors=always
 
       - name: Sumário JUnit por arquivo (assertions — corpus p/ LC-13)

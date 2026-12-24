@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
+use Modules\OficinaAuto\Entities\Vehicle;
 
 /**
  * A aba Ordens de serviço: todas as OS da empresa, inclusive as entregues. Só leitura.
@@ -86,6 +87,59 @@ final class ListaDeOrdens
         }
 
         return $n;
+    }
+
+    /**
+     * OS em aberto da empresa, para a aba Veículos dizer quem está na oficina.
+     *
+     * @return Builder<ServiceOrder>
+     */
+    public function abertasDaEmpresa(int $businessId): Builder
+    {
+        return $this->abertas(ServiceOrder::query(), $businessId);
+    }
+
+    /** @return array{id:int, etapa:string|null, cor:string|null} */
+    public function etapaDaOs(ServiceOrder $os, int $businessId): array
+    {
+        $etapa = $this->etapas($businessId)->firstWhere('id', $os->getAttribute('current_stage_id'));
+
+        return [
+            'id'    => (int) $os->id,
+            'etapa' => $etapa?->name ?? (ServiceOrder::ROTULOS_DE_STATUS[$os->status] ?? null),
+            'cor'   => $etapa?->color,
+        ];
+    }
+
+    /**
+     * Todas as OS de um veículo, da entrada mais recente para a mais antiga.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function doVeiculo(Vehicle $veiculo, int $businessId, bool $comValor): array
+    {
+        return array_values(ServiceOrder::query()
+            ->where('vehicle_id', $veiculo->id)
+            ->with(['contact:id,name', 'assignedUser:id,first_name,last_name,surname'])
+            ->withSum('items as itens_total', 'valor_total')
+            ->orderByDesc('entered_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (ServiceOrder $os) use ($veiculo, $businessId, $comValor): array {
+                $linha = $this->linha($os->setRelation('vehicle', $veiculo), $businessId);
+
+                return [
+                    'id'      => $linha['id'],
+                    'servico' => $linha['servico'],
+                    'etapa'   => $linha['etapa'],
+                    'cor'     => $linha['cor'],
+                    'aberta'  => $linha['aberta'],
+                    'entrada' => $os->entered_at?->toIso8601String(),
+                    'km'      => $os->mileage_at_service,
+                    'total'   => $comValor ? $linha['total'] : null,
+                ];
+            })
+            ->all());
     }
 
     /** Placa, veículo, cliente, serviço ou número (com ou sem #). Usada também pelo Pátio. */
@@ -187,6 +241,7 @@ final class ListaDeOrdens
     private function linha(ServiceOrder $os, int $businessId): array
     {
         $etapa = $this->etapas($businessId)->firstWhere('id', $os->getAttribute('current_stage_id'));
+        $daOs = $this->etapaDaOs($os, $businessId);
         $final = in_array($os->status, self::STATUS_FINAIS, true);
         $aberta = $etapa !== null ? ! $etapa->is_terminal : ! $final;
         $prazo = $os->expected_completion;
@@ -199,8 +254,8 @@ final class ListaDeOrdens
             'veiculo'             => SituacaoNoPatio::nomeDoVeiculo($os->vehicle),
             'servico'             => $os->notes,
             'cliente'             => $os->contact?->getAttribute('name'),
-            'etapa'               => $etapa?->name ?? (ServiceOrder::ROTULOS_DE_STATUS[$os->status] ?? null),
-            'cor'                 => $etapa?->color,
+            'etapa'               => $daOs['etapa'],
+            'cor'                 => $daOs['cor'],
             'aberta'              => $aberta,
             'expected_completion' => $prazo?->toIso8601String(),
             'is_overdue'          => $aberta && ! $final && $prazo !== null && $prazo->isPast(),
