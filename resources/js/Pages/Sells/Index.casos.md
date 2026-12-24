@@ -952,6 +952,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-41 · Emitir NF-e em lote emite de verdade e diz o resultado de cada venda `[V0]` `[must]`
+- **Persona:** quem fatura no fim do dia, com várias vendas prontas.
+- **Aceite:** Dado três vendas marcadas · Quando mando emitir · Então cada uma passa pela mesma emissão da nota única, uma por vez, e a lista mostra o número da nota autorizada ou o motivo de cada recusa · Quando mando parar · Então as que faltam não são emitidas · Dado uma nota sem resposta · Então ela não conta como autorizada.
+- **Regressão que defende:** até 2026-12-24 a janela sorteava o resultado e inventava o protocolo; nenhuma nota saía.
+- **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 
 ## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`
