@@ -18,6 +18,8 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
     ->prefix('oficina-auto')->name('oficinaauto.recursos.')
     ->whereNumber(['order', 'item', 'recusado', 'plano', 'servico', 'usuario', 'agendamento', 'contato', 'veiculo', 'relato'])
     ->group(function () use ($recurso) {
+        Route::get('gestao', [Gestao::class, 'pagina'])->name('gestao');
+        Route::get('opcoes', [Gestao::class, 'opcoes'])->name('opcoes');
         Route::get('recursos', [Gestao::class, 'ajustes'])->name('ajustes');
         Route::put('recursos/ajustes', [Gestao::class, 'salvarAjustes'])->name('ajustes.salvar');
         Route::get('avisos-da-abertura', [Gestao::class, 'avisos'])->name('avisos');
@@ -71,6 +73,7 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('fila', [Gestao::class, 'fila'])->name('fila');
             Route::get('tempos', [Gestao::class, 'tempos'])->name('tempos');
             Route::get('produtividade', [Gestao::class, 'produtividade'])->name('produtividade');
+            Route::get('escalas', [Gestao::class, 'escalas'])->name('escalas');
             Route::put('escala/{usuario}', [Gestao::class, 'escala'])->name('escala');
             Route::post('agenda/{agendamento}/reservar', [Gestao::class, 'reservar'])->name('agenda.reservar');
             Route::post('agenda/{agendamento}/remarcar', [Gestao::class, 'remarcar'])->name('agenda.remarcar');
@@ -85,6 +88,7 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::post('ordens-servico/{order}/glosa', [Os::class, 'glosa'])->name('os.glosa');
         });
         $recurso('frota', function () {
+            Route::get('frotas', [Gestao::class, 'frotas'])->name('frotas');
             Route::put('frotas/{contato}', [Gestao::class, 'contrato'])->name('frota.contrato');
             Route::get('frotas/{contato}/link', [Gestao::class, 'linkDaFrota'])->name('frota.link');
             Route::get('frotas/{contato}/custos', [Gestao::class, 'custoPorCarro'])->name('frota.custos');

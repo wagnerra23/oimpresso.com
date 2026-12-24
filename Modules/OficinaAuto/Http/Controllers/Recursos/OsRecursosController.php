@@ -18,6 +18,7 @@ use Modules\OficinaAuto\Services\Recursos\FichaDaOs;
 use Modules\OficinaAuto\Services\Recursos\FrotaDaOficina;
 use Modules\OficinaAuto\Services\Recursos\GarantiaDaOs;
 use Modules\OficinaAuto\Services\Recursos\OrcamentoDaOs;
+use Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\PecasDaOs;
 use Modules\OficinaAuto\Services\Recursos\PlanosDeManutencao;
 use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
@@ -52,13 +53,20 @@ class OsRecursosController extends RecursoController
         $this->authorize('view', $order);
         $on = array_flip($recursos->ligados((int) $order->business_id));
         abort_if($on === [], 404);
-        $dados = ['recursos' => array_keys($on), 'gerente' => $this->gerente(), 'versao' => app(CicloDaOs::class)->versao($order), 'ficha' => $ficha->os($order),
+        $fichaDaOs = $ficha->os($order);
+        $fichas = $ficha->itens($order)->pluck('ficha')->all();
+        $andamento = isset($on['equipe']) ? app(TemposDaOs::class)->emAndamento((int) $order->business_id, (int) $order->id) : [];
+        $eventos = $ficha->eventos((int) $order->business_id, ['service_order_id' => (int) $order->id])->where('tipo', '!=', 'estoque_baixado')->values();
+        $dados = ['recursos' => array_keys($on), 'gerente' => $this->gerente(), 'fechada' => $order->itensFechados(), 'eu' => (int) auth()->id(), 've_valores' => $valores->podeVer(),
+            'cliente_id' => $order->clienteDaCobranca(), 'andamento' => $andamento, 'padrao_garantia_dias' => (int) $recursos->ajuste((int) $order->business_id, 'garantia_dias'),
+            'nomes' => app(OpcoesDaOficina::class)->nomesDaOs((int) $order->business_id, $fichaDaOs, $fichas, array_merge(array_column($andamento, 'user_id'), $eventos->pluck('user_id')->filter()->all())), 'versao' => app(CicloDaOs::class)->versao($order), 'ficha' => $fichaDaOs,
             'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
-            'eventos' => $ficha->eventos((int) $order->business_id, ['service_order_id' => (int) $order->id])->where('tipo', '!=', 'estoque_baixado')->values()->all()];
+            'eventos' => $eventos->all()];
         isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
         isset($on['garantia']) && $dados['garantias'] = app(GarantiaDaOs::class)->daOs($order);
         isset($on['equipe']) && $dados['tempos'] = app(TemposDaOs::class)->previstoContraFeito((int) $order->business_id, (int) $order->id);
-        isset($on['frota']) && $dados += ['aprovacao' => app(FrotaDaOficina::class)->situacaoDaAprovacao($order), 'parada' => app(FrotaDaOficina::class)->parada($order)];
+        isset($on['frota']) && $dados += ['planos' => app(PlanosDeManutencao::class)->doVeiculo((int) $order->business_id, (int) $order->vehicle_id), 'contestada' => in_array((int) $order->id, app(FrotaDaOficina::class)->contestadas((int) $order->business_id), true),
+            'aprovacao' => app(FrotaDaOficina::class)->situacaoDaAprovacao($order), 'parada' => app(FrotaDaOficina::class)->parada($order)];
         isset($on['orcamento']) && $dados['recusados'] = app(OrcamentoDaOs::class)->recusados((int) $order->business_id, (int) $order->vehicle_id)->all();
         isset($on['entrega']) && $dados['falta_receber'] = $order->itensFechados() ? app(EntregaDaOs::class)->faltaReceber($order) : null;
 

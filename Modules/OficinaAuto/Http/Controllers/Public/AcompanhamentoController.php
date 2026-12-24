@@ -7,21 +7,23 @@ namespace Modules\OficinaAuto\Http\Controllers\Public;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Inertia\Inertia;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Links assinados do cliente: andamento de uma OS e página da frota. Sem login; a assinatura diz a empresa. */
 class AcompanhamentoController extends Controller
 {
     public function __construct(private readonly AcompanhamentoDaOs $links) {}
 
-    public function os(Request $request, string $token): JsonResponse
+    public function os(Request $request, string $token): JsonResponse|Response
     {
-        return $this->mostrar($request, $this->links->da($token));
+        return $this->mostrar($request, 'OficinaAuto/AcompanhamentoPublico', 'os', $this->links->da($token));
     }
 
-    public function frota(Request $request, string $token): JsonResponse
+    public function frota(Request $request, string $token): JsonResponse|Response
     {
-        return $this->mostrar($request, $this->links->frota($token));
+        return $this->mostrar($request, 'OficinaAuto/FrotaPublica', 'frota', $this->links->frota($token));
     }
 
     public function agir(Request $request, string $token): JsonResponse
@@ -32,11 +34,13 @@ class AcompanhamentoController extends Controller
         return response()->json(['ok' => true, 'msg' => 'Recebido. A oficina vai responder.']);
     }
 
-    /** Por ora só dados: a página pública entra com a prévia aprovada, e até lá o navegador recebe 404. */
-    private function mostrar(Request $request, ?array $dados): JsonResponse
+    /** Link vencido, trocado ou de empresa com a função desligada: a mesma resposta, sem dizer qual foi. */
+    private function mostrar(Request $request, string $tela, string $chave, ?array $dados): JsonResponse|Response
     {
-        abort_unless($request->expectsJson(), 404);
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return $dados === null ? response()->json(['message' => 'Este link venceu ou não vale mais.'], 404) : response()->json($dados);
+        }
 
-        return $dados === null ? response()->json(['message' => 'Este link venceu ou não vale mais.'], 404) : response()->json($dados);
+        return Inertia::render($tela, [$chave => $dados])->toResponse($request)->setStatusCode($dados === null ? 404 : 200);
     }
 }

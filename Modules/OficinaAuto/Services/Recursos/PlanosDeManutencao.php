@@ -26,6 +26,13 @@ final class PlanosDeManutencao
             + ['business_id' => $businessId, 'vehicle_id' => $vehicleId, 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    /** @return list<object> planos ativos do veículo */
+    public function doVeiculo(int $businessId, int $vehicleId): array
+    {
+        return DB::table('oficina_planos_manutencao')->where('business_id', $businessId)->where('vehicle_id', $vehicleId)->where('ativo', true)->orderBy('descricao')
+            ->get(['id', 'descricao', 'a_cada_km', 'a_cada_dias', 'a_cada_horas', 'ultimo_km', 'ultima_data', 'ultimas_horas'])->all();
+    }
+
     /** Feito nesta OS: a contagem recomeça dela. */
     public function feito(ServiceOrder $os, int $planoId): void
     {

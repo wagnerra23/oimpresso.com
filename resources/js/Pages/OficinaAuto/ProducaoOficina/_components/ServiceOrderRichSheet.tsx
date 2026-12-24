@@ -31,6 +31,9 @@ import { quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/
 import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
 import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
 import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
+import AcaoDialog, { type Acao } from '../../_components/recursos/AcaoDialog';
+import { eventoEmPalavras, SecoesDaCobranca, SecoesDoServico } from '../../_components/recursos/RecursosDaOs';
+import { useRecursosDaOs } from '../../_components/recursos/useRecursosDaOs';
 import DviInlineEditor from './DviInlineEditor';
 import LaudoPhotoSection from './LaudoPhotoSection';
 
@@ -61,6 +64,9 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const [enviando, setEnviando] = useState(false);
   // Sobe a cada mudança da OS: próximo passo, ações e histórico releem.
   const [versao, setVersao] = useState(0);
+  // Funções da oficina ligadas na empresa: sem nenhuma, nada é pedido e a tela é a de sempre.
+  const { dados: recursos, falhou: recursosFalharam, reler: relerRecursos } = useRecursosDaOs(data?.id ?? 0, enabled && (data?.recursos ?? []).length > 0, versao);
+  const [acao, setAcao] = useState<Acao | null>(null);
   // Só a última leitura pedida vale: respostas fora de ordem não voltam a OS no tempo.
   const pedido = useRef(0);
   const veioPronta = useRef(inicial !== undefined);
@@ -288,7 +294,14 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
                   <p className="text-muted-foreground">Nada anotado na abertura.</p>
                 )}
               </Secao>
-              <PecasEServicos os={data} onMudou={handleFsmTransition} />
+              <PecasEServicos os={data} onMudou={handleFsmTransition} recursos={recursos} onAcao={setAcao} />
+              {recursos ? <SecoesDoServico os={data} d={recursos} abrir={setAcao} /> : null}
+              {recursosFalharam ? (
+                <Inline justify="between" gap={3} className="py-4 text-[13px] text-muted-foreground" role="alert">
+                  Parte dos dados desta OS não carregou.
+                  <Button type="button" size="sm" variant="outline" onClick={relerRecursos}>Tentar de novo</Button>
+                </Inline>
+              ) : null}
               <EntradaDoVeiculo os={data} />
             </>
           )}
@@ -314,7 +327,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
             </>
           )}
 
-          {aba === 'aprovacao' && <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} />}
+          {aba === 'aprovacao' && (
+            <>
+              {recursos ? <SecoesDaCobranca os={data} d={recursos} abrir={setAcao} /> : null}
+              <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} />
+            </>
+          )}
 
           {aba === 'historico' && (
             <ServiceOrderTimeline
@@ -324,6 +342,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
               concluidaEm={data.completed_at}
               entregueEm={data.delivered_at}
               refreshToken={versao}
+              eventos={recursos?.eventos.map((e) => ({ id: e.id, em: e.created_at.replace(' ', 'T'), quem: e.user_id ? recursos.nomes.pessoas[e.user_id] : null, ...eventoEmPalavras(e, recursos.ve_valores) }))}
             />
           )}
         </div>
@@ -334,6 +353,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
           <footer>{acoes}</footer>
         </Inline>
       )}
+      <AcaoDialog acao={acao} onFechar={() => setAcao(null)} onFeito={handleFsmTransition} />
     </div>
   );
 }

@@ -37,6 +37,10 @@ import { AVISO_NOVO_SIM } from './avisoNovoSim';
 interface Props {
   serviceOrderId: number;
   item?: ServiceOrderItemDto | null;
+  /** Versão da OS que está na tela: com ela, o servidor recusa apagar o que outra pessoa mudou. */
+  versao?: string;
+  /** Quem está vendo não pode ver valores: o preço não aparece nem vai no pedido. */
+  semValores?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (item: ServiceOrderItemDto) => void;
@@ -78,6 +82,8 @@ function formatBRL(num: number): string {
 export default function ServiceOrderItemFormSheet({
   serviceOrderId,
   item,
+  versao,
+  semValores = false,
   open,
   onOpenChange,
   onSaved,
@@ -127,8 +133,9 @@ export default function ServiceOrderItemFormSheet({
         tipo,
         descricao: descricao.trim(),
         quantidade: arredondar(quantidade, 3),
-        valor_unitario: arredondar(valorUnitario, 2),
+        ...(semValores ? {} : { valor_unitario: arredondar(valorUnitario, 2) }),
         notes: notes.trim() || null,
+        ...(isEdit && versao ? { versao } : {}),
       };
 
       const url = isEdit
@@ -284,7 +291,7 @@ export default function ServiceOrderItemFormSheet({
                   <p className="text-xs text-destructive mt-1">{fieldErrors.quantidade[0]}</p>
                 )}
               </div>
-              <div>
+              {semValores ? null : <div>
                 <Label htmlFor="item-valor-unitario" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Valor unit. (R$) *
                 </Label>
@@ -300,18 +307,18 @@ export default function ServiceOrderItemFormSheet({
                 {fieldErrors.valor_unitario && (
                   <p className="text-xs text-destructive mt-1">{fieldErrors.valor_unitario[0]}</p>
                 )}
-              </div>
+              </div>}
             </div>
 
             {/* Total calc client-side (readonly visual) */}
-            <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center justify-between">
+            {semValores ? null : <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center justify-between">
               <span className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-800">
                 Total
               </span>
               <span className="text-base tabular-nums font-semibold text-emerald-800">
                 {formatBRL(totalCalculado)}
               </span>
-            </div>
+            </div>}
 
             {/* Notes opcional */}
             <div>

@@ -1,0 +1,66 @@
+// Escolha com busca no servidor (pessoa, fornecedor, compra…): Popover + Command, sem carregar a lista inteira.
+import { ChevronsUpDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button } from '@/Components/ui/button';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
+import { cn } from '@/Lib/utils';
+import { pedir } from './api';
+
+export interface Opcao { id: number; nome: string }
+export type TipoDeBusca = 'usuario' | 'cliente' | 'fornecedor' | 'seguradora' | 'unidade' | 'compra' | 'veiculo' | 'peca' | 'conversa';
+
+interface Props {
+  id: string;
+  tipo: TipoDeBusca;
+  valor: Opcao | null;
+  onEscolher: (v: Opcao | null) => void;
+  /** Mostra "Nenhum" no topo, para tirar a escolha. */
+  opcional?: boolean;
+  invalido?: boolean;
+}
+
+export default function EscolhaRemota({ id, tipo, valor, onEscolher, opcional = false, invalido = false }: Props) {
+  const [aberto, setAberto] = useState(false);
+  const [q, setQ] = useState('');
+  const [opcoes, setOpcoes] = useState<Opcao[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
+
+  useEffect(() => {
+    if (!aberto) return;
+    let vale = true;
+    setOpcoes(null);
+    setFalhou(false);
+    const espera = setTimeout(() => {
+      pedir<{ opcoes: Opcao[] }>(`opcoes?tipo=${tipo}&q=${encodeURIComponent(q)}`)
+        .then((r) => { if (vale) setOpcoes(r.opcoes); })
+        .catch(() => { if (vale) { setOpcoes([]); setFalhou(true); } });
+    }, q === '' ? 0 : 250);
+    return () => { vale = false; clearTimeout(espera); };
+  }, [aberto, q, tipo]);
+
+  const escolher = (v: Opcao | null) => { onEscolher(v); setAberto(false); setQ(''); };
+
+  return (
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>
+        <Button id={id} type="button" variant="outline" role="combobox" aria-expanded={aberto} aria-invalid={invalido} className="w-full justify-between font-normal">
+          <span className={cn('min-w-0 overflow-hidden text-ellipsis', !valor && 'text-muted-foreground')}>{valor?.nome ?? 'Escolha'}</span>
+          <ChevronsUpDown className="size-4 shrink-0 opacity-50" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0" align="start">
+        <Command shouldFilter={false}>
+          <CommandInput placeholder="Buscar" value={q} onValueChange={setQ} />
+          <CommandList>
+            <CommandEmpty>{opcoes === null ? 'Buscando…' : falhou ? 'A busca falhou. Tente de novo.' : 'Nada encontrado.'}</CommandEmpty>
+            <CommandGroup>
+              {opcional && valor ? <CommandItem value="nenhum" onSelect={() => escolher(null)}>Nenhum</CommandItem> : null}
+              {(opcoes ?? []).map((o) => <CommandItem key={o.id} value={String(o.id)} onSelect={() => escolher(o)}>{o.nome}</CommandItem>)}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

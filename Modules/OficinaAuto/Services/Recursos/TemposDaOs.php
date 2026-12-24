@@ -49,6 +49,13 @@ final class TemposDaOs
         return DB::table('oficina_os_tempos')->where('business_id', $businessId)->where('user_id', $userId)->whereNull('fim')->first();
     }
 
+    /** @return list<array{item:int,user_id:int,inicio:string}> relógios rodando agora nesta OS */
+    public function emAndamento(int $businessId, int $osId): array
+    {
+        return DB::table('oficina_os_tempos')->where('business_id', $businessId)->where('service_order_id', $osId)->whereNull('fim')->orderBy('inicio')->get()
+            ->map(fn (object $t) => ['item' => (int) $t->item_id, 'user_id' => (int) $t->user_id, 'inicio' => Carbon::parse($t->inicio)->toIso8601String()])->values()->all();
+    }
+
     /** Minutos trabalhados na OS (ou no item), contando o que está rodando agora. */
     public function minutos(int $businessId, int $osId, ?int $itemId = null): int
     {

@@ -7,10 +7,21 @@ import { Button } from '@/Components/ui/button';
 import { ConfirmarAcaoDialog } from '../../../_components/ConfirmarAcaoDialog';
 import ServiceOrderItemFormSheet from '../ServiceOrderItemFormSheet';
 import ServiceOrderItemRow, { type ServiceOrderItemDto } from '../ServiceOrderItemRow';
+import type { Acao } from '../../../_components/recursos/AcaoDialog';
+import { AcoesDasPecas, MenuDoItem, NotasDoItem } from '../../../_components/recursos/RecursosDaOs';
+import type { RecursosDaOs } from '../../../_components/recursos/tipos';
 import Secao from './Secao';
 import { reais, type DetalheOs } from './tipos';
 
-export default function PecasEServicos({ os, onMudou }: { os: DetalheOs; onMudou: () => void }) {
+interface Props {
+  os: DetalheOs;
+  onMudou: () => void;
+  /** Funções ligadas na empresa; sem elas a seção é a de sempre. */
+  recursos?: RecursosDaOs | null;
+  onAcao?: (a: Acao) => void;
+}
+
+export default function PecasEServicos({ os, onMudou, recursos, onAcao }: Props) {
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<ServiceOrderItemDto | null>(null);
   const [aExcluir, setAExcluir] = useState<ServiceOrderItemDto | null>(null);
@@ -65,21 +76,27 @@ export default function PecasEServicos({ os, onMudou }: { os: DetalheOs; onMudou
         <>
           <ul className="divide-y divide-border/60 overflow-hidden rounded-md border border-border bg-card">
             {itens.map((item) => (
-              <ServiceOrderItemRow key={item.id} item={item} onEdit={abrirForm} onDelete={setAExcluir} busy={ocupado === item.id} />
+              <ServiceOrderItemRow key={item.id} item={item} onEdit={abrirForm} onDelete={setAExcluir} busy={ocupado === item.id}
+                {...(recursos && onAcao ? { notas: <NotasDoItem item={item} d={recursos} />, menu: <MenuDoItem osId={os.id} item={item} d={recursos} abrir={onAcao} /> } : {})} />
             ))}
           </ul>
-          <Inline justify="between" className="mt-2 px-3">
-            <span className="text-muted-foreground">Total</span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">{reais(os.items_total)}</span>
-          </Inline>
+          {os.items_total === null ? null : (
+            <Inline justify="between" className="mt-2 px-3">
+              <span className="text-muted-foreground">Total</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">{reais(os.items_total)}</span>
+            </Inline>
+          )}
         </>
       ) : (
         <p className="text-muted-foreground">Nada lançado ainda. Adicione as peças e a mão de obra para montar o orçamento.</p>
       )}
+      {recursos && onAcao ? <AcoesDasPecas os={os} d={recursos} abrir={onAcao} /> : null}
 
       <ServiceOrderItemFormSheet
         serviceOrderId={os.id}
         item={editando}
+        semValores={os.items_total === null}
+        versao={recursos?.recursos.includes('controle') ? recursos.versao : undefined}
         open={formAberto}
         onOpenChange={setFormAberto}
         onSaved={onMudou}

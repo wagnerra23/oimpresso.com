@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\OficinaAuto\Services\Recursos;
+
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use Modules\Whatsapp\Entities\WhatsappConversation;
+
+/** Buscas curtas que preenchem as escolhas das telas (pessoa, fornecedor, compra…) e os nomes de quem já foi escolhido. */
+final class OpcoesDaOficina
+{
+    public const TIPOS = ['usuario', 'cliente', 'fornecedor', 'seguradora', 'unidade', 'compra', 'veiculo', 'peca', 'conversa'];
+
+    private const LIMITE = 20;
+
+    /** @return list<array{id:int,nome:string}> */
+    public function buscar(int $businessId, string $tipo, string $q, int $limite = self::LIMITE): array
+    {
+        $q = trim($q);
+        if ($tipo === 'conversa') {
+            $nomes = $this->nomes($businessId, 'contacts', $q === '' ? [] : DB::table('contacts')->where('business_id', $businessId)->where('name', 'like', "%{$q}%")->limit(200)->pluck('id')->all());
+            $conversas = WhatsappConversation::query()->where('business_id', $businessId)
+                ->when($q !== '', fn ($c) => $c->where(fn ($w) => $w->whereIn('contact_id', array_keys($nomes))->orWhere('customer_phone', 'like', "%{$q}%")))
+                ->orderByDesc('id')->limit($limite)->get();
+            $nomes += $this->nomes($businessId, 'contacts', $conversas->pluck('contact_id')->filter()->all());
+
+            return $conversas->map(fn ($c) => ['id' => (int) $c->getKey(), 'nome' => ($nomes[$c->getAttribute('contact_id')] ?? 'Sem nome').' · '.$c->getAttribute('customer_phone')])->values()->all();
+        }
+        [$consulta, $nome] = $this->consulta($businessId, $tipo);
+
+        return $consulta->when($q !== '', fn (Builder $c) => $c->whereRaw("{$nome} LIKE ?", ["%{$q}%"]))
+            ->orderByRaw($tipo === 'compra' ? 'id DESC' : $nome)->limit($limite)->selectRaw("id, {$nome} AS nome")->get()
+            ->map(fn (object $l) => ['id' => (int) $l->id, 'nome' => trim((string) $l->nome)])->all();
+    }
+
+    /** @return array{0:Builder,1:string} a consulta já presa à empresa e a expressão do nome (fixa, nunca vinda da tela) */
+    private function consulta(int $businessId, string $tipo): array
+    {
+        return match ($tipo) {
+            'usuario' => [DB::table('users')->where('business_id', $businessId)->where('user_type', 'user')->whereNull('deleted_at'), "TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')))"],
+            'fornecedor' => [DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at'), "COALESCE(NULLIF(supplier_business_name, ''), name)"],
+            'unidade' => [DB::table('business_locations')->where('business_id', $businessId)->whereNull('deleted_at'), 'name'],
+            'compra' => [DB::table('transactions')->where('business_id', $businessId)->where('type', 'purchase'), 'ref_no'],
+            'veiculo' => [DB::table('vehicles')->where('business_id', $businessId)->whereNull('deleted_at'), 'plate'],
+            'peca' => [DB::table('products')->where('business_id', $businessId)->where('is_inactive', 0), 'name'],
+            default => [DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at'), 'name'],
+        };
+    }
+
+    /** @return array<int,string> nome de cada pessoa da empresa */
+    public function nomes(int $businessId, string $tabela, ?array $ids = null): array
+    {
+        $nome = ['users' => "TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')))", 'contacts' => "COALESCE(NULLIF(name, ''), supplier_business_name)", 'business_locations' => 'name'][$tabela];
+
+        return DB::table($tabela)->where('business_id', $businessId)->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->selectRaw("id, {$nome} AS nome")->pluck('nome', 'id')->all();
+    }
+
+    /**
+     * Nome de quem aparece na ficha da OS e na dos itens, para a tela não mostrar número.
+     *
+     * @param object $os ficha da OS @param list<object> $itens fichas dos itens
+     * @return array{pessoas:array<int,string>,contatos:array<int,string>,unidade:?string}
+     */
+    public function nomesDaOs(int $businessId, object $os, array $itens, array $outrasPessoas = []): array
+    {
+        $junta = fn (array $deOs, array $doItem): array => array_values(array_unique(array_filter(array_merge(
+            array_map(fn (string $c) => $os->{$c}, $deOs), ...array_map(fn (object $i) => array_map(fn (string $c) => $i->{$c}, $doItem), $itens)))));
+
+        return ['pessoas' => $this->nomes($businessId, 'users', array_merge($junta(['consultor_id', 'qualidade_por', 'desconto_por'], ['mecanico_id', 'retirada_por']), $outrasPessoas)),
+            'contatos' => $this->nomes($businessId, 'contacts', $junta(['seguradora_id'], ['fornecedor_id'])),
+            'unidade' => $os->location_id === null ? null : ($this->nomes($businessId, 'business_locations', [(int) $os->location_id])[$os->location_id] ?? null)];
+    }
+}

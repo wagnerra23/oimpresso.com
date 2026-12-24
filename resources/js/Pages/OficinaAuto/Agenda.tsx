@@ -19,6 +19,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import PlacaVeiculo from './ServiceOrders/_components/board/PlacaVeiculo';
+import AcaoDialog, { type Acao } from './_components/recursos/AcaoDialog';
+import { duracao } from './_components/recursos/tipos';
 import { ConfirmarAcaoDialog } from './_components/ConfirmarAcaoDialog';
 
 interface Entrada {
@@ -32,6 +34,11 @@ interface Entrada {
   motivo: string | null;
   cliente: string | null;
   confirmado: boolean;
+  /** Só com a função `equipe` ligada. */
+  box?: string | null;
+  mecanico_id?: number | null;
+  mecanico?: string | null;
+  duracao_min?: number | null;
 }
 
 interface VeiculoOpcao { id: number; placa: string; nome: string | null }
@@ -41,6 +48,8 @@ interface Props {
   hoje: string;
   pode_agir: boolean;
   pode_ver_veiculo: boolean;
+  /** Boxes da oficina; null = função `equipe` desligada, sem box, mecânico, remarcar nem falta. */
+  boxes?: string[] | null;
   entradas?: Entrada[];
   veiculos?: VeiculoOpcao[];
 }
@@ -164,6 +173,7 @@ function Linha({ e, comDia, verVeiculo, acoes }: { e: Entrada; comDia: boolean; 
       <span className="min-w-0 break-words max-md:col-span-2">
         <b className="font-semibold underline-offset-[3px] group-hover:underline">{e.veiculo ?? 'Sem veículo'}</b>
         {e.motivo ? <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{e.motivo}</span> : null}
+        {e.box || e.mecanico ? <span className="mt-0.5 block text-xs text-foreground">{[e.box, e.mecanico, e.duracao_min ? duracao(e.duracao_min) : null].filter(Boolean).join(' · ')}</span> : null}
       </span>
       <span className="min-w-0 break-words max-md:col-span-2">{e.cliente ?? 'Sem cliente'}</span>
       <span className={cn('max-md:col-span-2', e.confirmado ? 'text-success-fg' : 'text-muted-foreground')}>{e.confirmado ? 'Confirmado' : 'Esperando confirmação'}</span>
@@ -181,11 +191,12 @@ function Linha({ e, comDia, verVeiculo, acoes }: { e: Entrada; comDia: boolean; 
   );
 }
 
-export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, entradas, veiculos }: Props) {
+export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, entradas, veiculos, boxes = null }: Props) {
   const [dia, setDia] = useState(hoje);
   const [marcando, setMarcando] = useState(false);
   const [ocupada, setOcupada] = useState<number | null>(null);
   const [cancelando, setCancelando] = useState<Entrada | null>(null);
+  const [acao, setAcao] = useState<Acao | null>(null);
 
   const todas = entradas ?? [];
   const porDia = (d: string) => todas.filter((e) => e.dia === d);
@@ -207,6 +218,25 @@ export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, ent
       onFinish: () => setOcupada(null),
     });
   };
+
+  const reservar = (e: Entrada): Acao => ({
+    titulo: 'Box e mecânico', descricao: `${e.placa ?? 'Veículo'}, ${curta(e.dia)} às ${e.hora}. Dois carros não ficam no mesmo box ou mecânico na mesma hora.`,
+    confirmar: 'Reservar', url: `agenda/${e.id}/reservar`,
+    campos: [
+      (boxes ?? []).length > 0
+        ? { nome: 'box_label', rotulo: 'Box', tipo: 'lista', meia: true, inicial: e.box ?? '', opcoes: (boxes ?? []).map((b) => ({ valor: b, nome: b })) }
+        : { nome: 'box_label', rotulo: 'Box', tipo: 'texto', max: 50, meia: true, inicial: e.box ?? '' },
+      { nome: 'duracao_min', rotulo: 'Tempo, em minutos', tipo: 'inteiro', max: 1440, meia: true, inicial: String(e.duracao_min ?? 60) },
+      { nome: 'mecanico_id', rotulo: 'Mecânico', tipo: 'busca', busca: 'usuario', inicial: e.mecanico_id ? { id: e.mecanico_id, nome: e.mecanico ?? '' } : null },
+    ],
+  });
+  const remarcar = (e: Entrada): Acao => ({
+    titulo: 'Remarcar', descricao: `${e.placa ?? 'Veículo'} estava em ${curta(e.dia)} às ${e.hora}. O cliente não é avisado.`, confirmar: 'Remarcar', url: `agenda/${e.id}/remarcar`,
+    campos: [{ nome: 'dia', rotulo: 'Novo dia', tipo: 'data', obrigatorio: true, meia: true, inicial: e.dia < hoje ? hoje : e.dia }, { nome: 'hora', rotulo: 'Hora', tipo: 'hora', obrigatorio: true, meia: true, inicial: e.hora }],
+    corpo: (v) => ({ inicio: `${String(v.dia)}T${String(v.hora)}` }),
+    aoTerminar: () => { if (escolhido === ATRASADAS) setDia(hoje); },
+  });
+  const naoVeio = (e: Entrada): Acao => ({ titulo: 'O cliente não veio?', descricao: `${e.placa ?? 'O veículo'} sai da agenda e a falta fica registrada.`, confirmar: 'Registrar falta', url: `agenda/${e.id}/falta` });
 
   return (
     <>
@@ -260,6 +290,13 @@ export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, ent
                         ) : (
                           <Button size="sm" variant="outline" disabled={e.confirmado || ocupada !== null} onClick={() => pedir(e, 'confirmar')}>Confirmar</Button>
                         )}
+                        {boxes === null ? null : (
+                          <>
+                            <Button size="sm" variant="ghost" onClick={() => setAcao(reservar(e))}>Box</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setAcao(remarcar(e))}>Remarcar</Button>
+                            {escolhido === ATRASADAS ? <Button size="sm" variant="ghost" onClick={() => setAcao(naoVeio(e))}>Não veio</Button> : null}
+                          </>
+                        )}
                         <Button size="sm" variant="ghost" disabled={ocupada !== null} onClick={() => setCancelando(e)}>Cancelar</Button>
                       </>
                     )}
@@ -276,6 +313,7 @@ export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, ent
         </Box>
       </Stack>
 
+      <AcaoDialog acao={acao} onFechar={() => setAcao(null)} onFeito={() => router.reload({ only: ['entradas'] })} />
       <ConfirmarAcaoDialog
         aberto={cancelando !== null}
         titulo="Cancelar esta entrada?"
