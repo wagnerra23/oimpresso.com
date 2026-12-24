@@ -189,14 +189,14 @@ jobs:
       - name: Build production bundle (Inertia/React pipeline)
         run: npm run build:inertia
 
+      - name: Comportamento React — Devoluções, RMA: crédito digitado com ponto ou vírgula (UC-RMA-04)
+        run: npx vitest run tests/js/devolucao-onda5-rma.test.tsx
+
       - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
         run: npx vitest run tests/js/dfib-conta-inteira.spec.tsx
 
       - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Devoluções, RMA: crédito digitado com ponto ou vírgula (UC-RMA-04)
-        run: npx vitest run tests/js/devolucao-onda5-rma.test.tsx
 
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
