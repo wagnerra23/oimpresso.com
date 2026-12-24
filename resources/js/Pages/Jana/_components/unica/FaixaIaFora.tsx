@@ -27,3 +27,14 @@ export default function FaixaIaFora({ iaFora }: { iaFora: IaFora }) {
     </Alert>
   );
 }
+
+/** A empresa chegou no limite de IA do mês (UC-IALIM-04). O texto vem do servidor, o mesmo de todas as funções com IA. */
+export function FaixaLimiteDaIa({ mensagem }: { mensagem: string }) {
+  return (
+    <Alert data-contract="unica-limite-ia" className="border-warning/40 bg-warning-soft text-foreground [&>svg]:text-warning-fg">
+      <AlertTriangle />
+      <AlertTitle>Limite de IA do mês atingido</AlertTitle>
+      <AlertDescription>{mensagem}</AlertDescription>
+    </Alert>
+  );
+}
