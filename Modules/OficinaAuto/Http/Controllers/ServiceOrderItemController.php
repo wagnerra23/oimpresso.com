@@ -61,7 +61,7 @@ class ServiceOrderItemController extends Controller
         $this->aprovacao->antesDeMudar($order);
 
         try {
-            $item = $this->service->addItem($businessId, $order->id, $request->validated());
+            $item = $this->service->addItem($businessId, $order->id, $this->semPrecoDeQuemNaoVe($request->validated()));
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -74,8 +74,8 @@ class ServiceOrderItemController extends Controller
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
             'quantidade'     => (float) $item->quantidade,
-            'valor_unitario' => (float) $item->valor_unitario,
-            'valor_total'    => (float) $item->valor_total,
+            'valor_unitario' => $this->valores()->podeVer() ? (float) $item->valor_unitario : null,
+            'valor_total'    => $this->valores()->podeVer() ? (float) $item->valor_total : null,
             'product_id'     => $item->product_id,
             'notes'          => $item->notes,
             'created_at'     => $item->created_at?->toIso8601String(),
@@ -97,9 +97,12 @@ class ServiceOrderItemController extends Controller
         // Tier 0 hardening: garante que o item pertence à OS da URL (não só ao biz).
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
         abort_unless($item->service_order_id === $order->id, 404);
+        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+        }
 
         $this->aprovacao->antesDeMudar($order);
-        $item->fill($request->validated())->save();
+        $item->fill($this->semPrecoDeQuemNaoVe($request->validated()))->save();
         $novoSim = $this->aprovacao->depoisDeMudar($order);
 
         return response()->json([
@@ -108,8 +111,8 @@ class ServiceOrderItemController extends Controller
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
             'quantidade'     => (float) $item->quantidade,
-            'valor_unitario' => (float) $item->valor_unitario,
-            'valor_total'    => (float) $item->valor_total,
+            'valor_unitario' => $this->valores()->podeVer() ? (float) $item->valor_unitario : null,
+            'valor_total'    => $this->valores()->podeVer() ? (float) $item->valor_total : null,
             'product_id'     => $item->product_id,
             'notes'          => $item->notes,
             'updated_at'     => $item->updated_at?->toIso8601String(),
@@ -131,5 +134,20 @@ class ServiceOrderItemController extends Controller
         $novoSim = $this->aprovacao->depoisDeMudar($order);
 
         return response()->json(['deleted' => true, 'id' => $item->id, 'precisa_nova_aprovacao' => $novoSim]);
+    }
+
+    /**
+     * Quem não vê valores (função `equipe`) não os grava: sem isto, o formulário sem preço zeraria o do item.
+     *
+     * @param array<string,mixed> $dados @return array<string,mixed>
+     */
+    private function semPrecoDeQuemNaoVe(array $dados): array
+    {
+        return $this->valores()->podeVer() ? $dados : array_diff_key($dados, ['valor_unitario' => 1, 'valor_total' => 1]);
+    }
+
+    private function valores(): \Modules\OficinaAuto\Services\Recursos\ValoresDaOs
+    {
+        return app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class);
     }
 }
