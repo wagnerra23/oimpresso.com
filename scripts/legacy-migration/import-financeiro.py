@@ -2458,8 +2458,10 @@ def main() -> int:
                                     wcur.execute(
                                         "SELECT b.valor_baixa, b.data_baixa FROM fin_titulo_baixas b "
                                         "WHERE b.business_id=%s AND b.titulo_id=%s AND b.estorno_de_id IS NULL "
-                                        "AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE "
-                                        "e.business_id=b.business_id AND e.estorno_de_id=b.id)",
+                                        # Estorno pela FK estorno_de_id (b já é desta empresa): com business_id
+                                        # na subconsulta o MySQL pega o índice da empresa e varre ~18 mil linhas
+                                        # por título (medido no simwr2b, 23/12/2026).
+                                        "AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.estorno_de_id=b.id)",
                                         (args.target_business, titulo_id),
                                     )
                                     outras = wcur.fetchall()
