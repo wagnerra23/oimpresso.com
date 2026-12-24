@@ -1,8 +1,8 @@
 ---
 id: resources-js-pages-crm-acompanhamentos-charter
 page: /crm/follow-ups
-component: resources/js/Pages/Crm/Acompanhamentos.tsx
-related_prototype: prototipo-ui/cowork/crm-blade.jsx, prototipo-ui/cowork/crm-blade-forms.jsx
+component: Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx
+related_prototype: prototipo-ui/cowork/Wagner/crm-blade.jsx, prototipo-ui/cowork/Wagner/crm-blade-forms.jsx
 owner: wagner
 status: draft
 last_validated: "2026-08-24"

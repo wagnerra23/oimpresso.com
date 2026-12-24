@@ -50,10 +50,7 @@ it('endpoints Connector API rejeitam acesso sem Bearer (401)', function () {
     // Medido no CI 2026-10-01; a producao com Accept: application/json ja devolvia 401.
     foreach ($endpoints as [$method, $url]) {
         $r = $this->json($method, $url);
-        // 401 Unauthenticated é o esperado. 404 indica rota não registrada (regressão).
-        expect($r->getStatusCode())->toBeIn([401, 422], "Endpoint {$method} {$url} retornou {$r->getStatusCode()}, esperado 401");
-        expect($r->getStatusCode())->not->toBe(404, "Rota {$method} {$url} não está registrada (404)");
-        expect($r->getStatusCode())->not->toBe(200, "Endpoint {$method} {$url} retornou 200 sem auth — pipeline auth:api quebrado!");
+        expect($r->getStatusCode())->toBe(401, "{$method} {$url} sem token");
     }
 });
 
@@ -84,8 +81,7 @@ it('endpoints CRM e FieldForce também exigem auth:api', function () {
 
     foreach ($endpoints as [$method, $url]) {
         $r = $this->json($method, $url);
-        expect($r->getStatusCode())->toBeIn([401, 422], "Sub-API {$method} {$url} status inesperado: {$r->getStatusCode()}");
-        expect($r->getStatusCode())->not->toBe(200, "Sub-API {$method} {$url} retornou 200 sem auth!");
+        expect($r->getStatusCode())->toBe(401, "{$method} {$url} sem token");
     }
 });
 
