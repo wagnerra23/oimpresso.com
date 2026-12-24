@@ -20,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
 - **NFS-e do Simples** leva a classificação do IBS e da CBS pela competência (`nfse.ibscbs_simples`): 01/2027, e 03/2027 em quatro
   subitens. A saúde fiscal avisa quem ainda não tem a classificação.
+- **Nota de fornecedor:** a nota completa que chega depois do resumo grava os itens (era descartada) e o cancelamento do fornecedor aparece na linha.
 - **Prévia da NF-e na venda** mostra o XML real, montado pela emissão sem gastar número (antes a tela inventava um), e avisa nota repetida e
   preço fora do comum. **Pacote do contador** acha os números pulados e baixa o relatório do mês com o imposto de cada nota.
 - **Nota sem venda** (`NotaDeOperacao`, função `operacoes`, desligada): remessa e retorno de conserto, demonstração, feira, industrialização e
