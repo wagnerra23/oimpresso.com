@@ -142,6 +142,7 @@ it('UC-RBCTR-06 · trocar o dia de vencimento não pula mês, cobra a diferença
 
 it('UC-RBCTR-07 · adiar uma fatura muda só ela, leva a conta a receber junto e não deixa mês sem cobrança', function () {
     config(['recurringbilling.titulo_no_financeiro' => true, 'app.saas_owner_business_id' => 1]);
+    foreach ([$this->biz, $this->vizinho] as $b) { $this->ligar(['adiar_fatura'], [], $b); }
     $s = $this->contrato();
     $this->gerar('2031-01-20');
     $f = (int) DB::table('rb_invoices')->where('subscription_id', $s->id)->value('id');

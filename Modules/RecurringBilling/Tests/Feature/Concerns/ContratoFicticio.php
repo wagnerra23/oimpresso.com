@@ -60,7 +60,8 @@ trait ContratoFicticio
             $x['plan_id'] = $this->plano([], $biz);
         }
 
-        return Subscription::query()->findOrFail(DB::table('rb_subscriptions')->insertGetId($x + ['business_id' => $biz, 'status' => 'active', 'payment_method' => 'boleto',
+        // SUPERADMIN: o teste cria também o contrato da empresa vizinha, fora do escopo da sessão.
+        return Subscription::withoutGlobalScopes()->findOrFail(DB::table('rb_subscriptions')->insertGetId($x + ['business_id' => $biz, 'status' => 'active', 'payment_method' => 'boleto',
             'start_date' => '2030-06-20', 'next_due_date' => '2031-01-20', 'billing_anchor_date' => '2030-06-20', 'metadata' => '{}', 'created_at' => now(), 'updated_at' => now()]));
     }
 

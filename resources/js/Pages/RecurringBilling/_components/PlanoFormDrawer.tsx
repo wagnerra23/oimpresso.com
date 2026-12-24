@@ -8,6 +8,7 @@ import { useForm } from '@inertiajs/react';
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -29,7 +30,13 @@ export interface PlanoFormData {
   fiscal_type: FiscalType;
   fiscal_cfop: string | null;
   fiscal_servico: string | null;
+  faixas?: Faixa[];
+  franquia?: number | null;
+  preco_excedente_centavos?: number | null;
 }
+
+/** Até quantas licenças vale o preço; `ate` nulo é "acima disso". */
+export interface Faixa { ate: number | null; preco_centavos: number }
 
 export interface PlanoDefaults {
   ciclo: Ciclo;
@@ -60,7 +67,7 @@ const DEFAULTS: PlanoDefaults = { ciclo: 'monthly', trial_days: 0, ativo: true, 
 const CAMPO =
   'h-8 w-full rounded-[6px] border border-border bg-card px-2.5 text-[13px] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
 
-export default function PlanoFormDrawer({ alvo, onClose }: { alvo: PlanoDrawerModo; onClose: () => void }) {
+export default function PlanoFormDrawer({ alvo, regras, onClose }: { alvo: PlanoDrawerModo; regras?: { licencas: boolean; uso: boolean }; onClose: () => void }) {
   const plan = alvo.modo === 'editar' ? alvo.plan : null;
   const d = alvo.modo === 'novo' ? (alvo.defaults ?? DEFAULTS) : DEFAULTS;
 
@@ -78,12 +85,19 @@ export default function PlanoFormDrawer({ alvo, onClose }: { alvo: PlanoDrawerMo
     fiscal_cfop: plan?.fiscal_cfop ?? '',
     fiscal_servico: plan?.fiscal_servico ?? '',
     confirmar_contratos: false,
+    faixas: plan?.faixas ?? [],
+    franquia: plan?.franquia ?? null,
+    preco_excedente_centavos: plan?.preco_excedente_centavos ?? null,
   });
 
   const formRef = useRef<HTMLFormElement>(null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // Faixas e franquia só vão de quem vê: salvar sem a função ligada não apaga o que estava gravado.
+    form.transform(({ faixas, franquia, preco_excedente_centavos, ...d }) => ({
+      ...d, ...(regras?.licencas ? { faixas } : {}), ...(regras?.uso ? { franquia, preco_excedente_centavos } : {}),
+    }));
     // preserveState só com erro: no sucesso o servidor redireciona para a lista e o drawer fecha.
     const opts = { preserveScroll: true, preserveState: 'errors' as const };
     if (plan) form.put(`/recurring-billing/planos/${plan.id}`, opts);
@@ -178,6 +192,41 @@ export default function PlanoFormDrawer({ alvo, onClose }: { alvo: PlanoDrawerMo
               </label>
               </Inline>
             </Secao>
+
+            {regras?.licencas && (
+              <Secao titulo="Preço por licença">
+                <p className="text-xs text-muted-foreground">Todas as licenças saem pelo preço da faixa em que a quantidade cai. Sem faixa, vale o valor do plano.</p>
+                {form.data.faixas.map((f, i) => {
+                  const mudar = (x: Partial<Faixa>) => form.setData('faixas', form.data.faixas.map((g, k) => (k === i ? { ...g, ...x } : g)));
+                  return (
+                    <Inline key={i} gap={2} align="end">
+                      <Campo label="Até quantas" dica={f.ate === null ? 'Vazio: acima disso.' : undefined}>
+                        <input className={`${CAMPO} font-mono tabular-nums`} inputMode="numeric" value={f.ate ?? ''} onChange={(e) => mudar({ ate: parseInt(e.target.value.replace(/\D/g, ''), 10) || null })} />
+                      </Campo>
+                      <Campo label="Preço de cada (R$)">
+                        <NumericInputPtBR className={`${CAMPO} font-mono tabular-nums`} value={f.preco_centavos / 100} onChange={(n) => mudar({ preco_centavos: Math.round(n * 100) })} />
+                      </Campo>
+                      <Button type="button" variant="ghost" size="sm" aria-label={`Tirar a faixa ${i + 1}`} onClick={() => form.setData('faixas', form.data.faixas.filter((_, k) => k !== i))}>Tirar</Button>
+                    </Inline>
+                  );
+                })}
+                <Button type="button" variant="outline" size="sm" disabled={form.data.faixas.length >= 10} onClick={() => form.setData('faixas', [...form.data.faixas, { ate: null, preco_centavos: 0 }])}>Incluir faixa</Button>
+              </Secao>
+            )}
+
+            {regras?.uso && (
+              <Secao titulo="Uso incluído">
+                <Grid cols={2} gap={3}>
+                  <Campo label="Quantidade incluída no mês" dica="Vazio: o plano não cobra por uso." erro={form.errors.franquia}>
+                    <input className={`${CAMPO} font-mono tabular-nums`} inputMode="numeric" value={form.data.franquia ?? ''}
+                      onChange={(e) => { const n = e.target.value.replace(/\D/g, ''); form.setData('franquia', n === '' ? null : parseInt(n, 10)); }} />
+                  </Campo>
+                  <Campo label="Preço de cada uma acima (R$)" erro={form.errors.preco_excedente_centavos}>
+                    <NumericInputPtBR className={`${CAMPO} font-mono tabular-nums`} value={(form.data.preco_excedente_centavos ?? 0) / 100} onChange={(n) => form.setData('preco_excedente_centavos', Math.round(n * 100) || null)} />
+                  </Campo>
+                </Grid>
+              </Secao>
+            )}
 
             {/* UC-RBPNE-04: o servidor conta quem seria afetado e só grava depois do aceite. */}
             {(form.errors.confirmar_contratos || form.data.confirmar_contratos) && (

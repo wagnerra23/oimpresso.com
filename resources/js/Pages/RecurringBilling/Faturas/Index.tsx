@@ -17,10 +17,12 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
+import AcaoDialog from '../_components/AcaoDialog';
 import {
   AlertCircle,
   Ban,
   Banknote,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Copy,
@@ -96,6 +98,7 @@ interface PageProps {
   filters: Filters;
   kpis?: Kpis;
   invoices?: InvoicesPaginated;
+  podeAdiar?: boolean;
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -389,6 +392,8 @@ export default function FaturasIndex(props: PageProps) {
   const [search, setSearch] = useState<string>(filters.busca || '');
   const [buscaAplicada, setBuscaAplicada] = useState<string>(filters.busca || '');
   const [cancelTarget, setCancelTarget] = useState<InvoiceRow | null>(null);
+  // UC-RBFAT-35: só aparece com a função `adiar_fatura` ligada na empresa.
+  const [adiar, setAdiar] = useState<InvoiceRow | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelErro, setCancelErro] = useState<string | null>(null);
   const cancelOrigem = useRef<HTMLElement | null>(null);
@@ -780,6 +785,17 @@ export default function FaturasIndex(props: PageProps) {
                               {boletoBusy === inv.id ? 'Gerando…' : 'Gerar boleto'}
                             </button>
                           )}
+                          {props.podeAdiar && inv.is_cancelavel && (
+                            <button
+                              type="button"
+                              onClick={() => setAdiar(inv)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                              aria-label={`Mudar o vencimento da fatura ${numeroDe(inv)}`}
+                            >
+                              <CalendarClock size={12} aria-hidden="true" />
+                              Mudar data
+                            </button>
+                          )}
                           {inv.is_cancelavel && (
                             <button
                               type="button"
@@ -855,6 +871,19 @@ export default function FaturasIndex(props: PageProps) {
           busy={cancelBusy}
           erro={cancelErro}
           origem={cancelOrigem.current}
+        />
+      )}
+
+      {adiar && (
+        <AcaoDialog
+          acao={{
+            chave: 'vencimento', titulo: 'Mudar o vencimento', confirmar: 'Mudar',
+            texto: `${numeroDe(adiar)} · ${adiar.cliente_nome}. Muda só esta fatura e a conta a receber dela. O contrato segue no dia de sempre.`,
+            campos: [{ nome: 'vencimento', rotulo: 'Novo vencimento', tipo: 'data', obrigatorio: true }],
+          }}
+          url={`contratos/faturas/${adiar.id}/vencimento`}
+          onClose={() => setAdiar(null)}
+          onFeito={() => router.reload({ only: ['invoices', 'kpis'] })}
         />
       )}
 

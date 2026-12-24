@@ -30,6 +30,7 @@ final class FuncoesDaMensalidade
         'acordo' => 'Faturas vencidas viram um acordo parcelado.',
         'encargos' => 'Multa e juros do atraso, no acordo e na próxima fatura.',
         'portal' => 'O cliente abre um link com contrato, faturas e segunda via, e troca a forma de pagamento.',
+        'adiar_fatura' => 'Mudar o vencimento de uma fatura em aberto, sem mudar o dia do contrato.',
         'fatura_unica' => 'Contratos do mesmo cliente com o mesmo vencimento saem numa fatura só.',
         'cupom' => 'Cupom de desconto com prazo e limite de uso.',
         'foto_do_mes' => 'No primeiro dia do mês, guarda como a carteira fechou, para comparar os meses.',

@@ -13,6 +13,8 @@ use Inertia\Response as InertiaResponse;
 use Modules\RecurringBilling\Http\Requests\StorePlanRequest;
 use Modules\RecurringBilling\Http\Requests\UpdatePlanRequest;
 use Modules\RecurringBilling\Models\Plan;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Models\Subscription;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -83,6 +85,9 @@ class PlanController extends Controller
                 'per_page' => $perPage,
             ],
 
+            // US-RB-072 — só mostra faixas e franquia na empresa que ligou a função.
+            'regras' => ['licencas' => app(FuncoesDaMensalidade::class)->ligada($businessId, 'licencas'), 'uso' => app(FuncoesDaMensalidade::class)->ligada($businessId, 'itens')],
+
             // Lista paginada — defer (paginate é caro + soma cross-joins de subscriptions_count).
             'plans' => Inertia::defer(fn () => $this->buildPlansPayload($businessId, $search, $perPage)),
 
@@ -115,7 +120,7 @@ class PlanController extends Controller
             $data['fiscal_servico'] = null;
         }
 
-        $plan = Plan::create($data);
+        $plan = Plan::create($this->comRegras($data, []));
 
         return redirect()
             ->route('recurring-billing.planos.index')
@@ -152,7 +157,7 @@ class PlanController extends Controller
                 'fiscal_type'     => $plan->fiscal_type ?? 'none',
                 'fiscal_cfop'     => $plan->fiscal_cfop,
                 'fiscal_servico'  => $plan->fiscal_servico,
-            ],
+            ] + self::regrasDoPlano($plan),
         ]);
     }
 
@@ -181,6 +186,7 @@ class PlanController extends Controller
         }
 
         // UC-RBPNE-04: o preço do plano é o da próxima fatura de quem já é cliente. Muda só com o "sim" de quem edita.
+        $data = $this->comRegras($data, (array) ($plan->getAttribute('metadata') ?? []));
         $afetados = $this->contratosQueMudariam($businessId, $plan, $data);
         if ($afetados > 0 && ! $request->boolean('confirmar_contratos')) {
             throw \Illuminate\Validation\ValidationException::withMessages(['confirmar_contratos' => sprintf(
@@ -232,13 +238,37 @@ class PlanController extends Controller
             ->with('success', "Plano \"{$name}\" excluído.");
     }
 
+    /** @return array{faixas: list<array{ate: int|null, preco_centavos: int}>, franquia: int|null, preco_excedente_centavos: int|null} */
+    private static function regrasDoPlano(Plan $p): array
+    {
+        $m = (array) ($p->getAttribute('metadata') ?? []);
+
+        return ['faixas' => array_values((array) ($m['faixas'] ?? [])), 'franquia' => $m['franquia'] ?? null, 'preco_excedente_centavos' => $m['preco_excedente_centavos'] ?? null];
+    }
+
+    /** Faixas e franquia moram em metadata; o que o formulário não mandou fica como estava. */
+    private function comRegras(array $data, array $atual): array
+    {
+        $regras = array_intersect_key($data, array_flip(['faixas', 'franquia', 'preco_excedente_centavos']));
+        $data = array_diff_key($data, $regras);
+        if ($regras === []) {
+            return $data;
+        }
+        $novo = array_filter($regras + $atual, fn ($v) => $v !== null && $v !== []);
+
+        return $data + ['metadata' => $novo];
+    }
+
     /** Contratos vivos que faturam pelo plano e sentiriam a troca de valor ou ciclo. @param array<string, mixed> $novo */
     private function contratosQueMudariam(int $businessId, Plan $plan, array $novo): int
     {
         $mudou = (isset($novo['valor']) && abs((float) $novo['valor'] - (float) $plan->valor) > 0.001)
             || (isset($novo['ciclo']) && $novo['ciclo'] !== $plan->ciclo);
+        // Faixa nova muda quem paga por licença, com ou sem o valor do contrato congelado.
+        $porLicenca = isset($novo['metadata']) && ($novo['metadata']['faixas'] ?? null) !== (((array) $plan->getAttribute('metadata'))['faixas'] ?? null)
+            && app(FuncoesDaMensalidade::class)->ligada($businessId, 'licencas');
         // Com a chave ligada a fatura já sai pelo valor do contrato: o plano novo não alcança ninguém.
-        if (! $mudou || (bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
+        if (! $porLicenca && (! $mudou || app(ContratoDaMensalidade::class)->usaValorDoContrato($businessId))) {
             return 0;
         }
 
@@ -328,6 +358,7 @@ class PlanController extends Controller
                 'fiscal_type'              => $p->fiscal_type ?? 'none',
                 'fiscal_cfop'              => $p->fiscal_cfop,
                 'fiscal_servico'           => $p->fiscal_servico,
+                ...self::regrasDoPlano($p),
                 'assinaturas_ativas_count' => (int) ($p->assinaturas_ativas_count ?? 0),
                 'created_at'               => optional($p->created_at)->toIso8601String(),
             ])->values()->toArray(),

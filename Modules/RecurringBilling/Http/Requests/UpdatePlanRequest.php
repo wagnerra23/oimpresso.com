@@ -49,6 +49,12 @@ class UpdatePlanRequest extends FormRequest
             'fiscal_type'     => ['nullable', 'string', Rule::in(['nfe', 'nfse', 'none'])],
             'fiscal_cfop'     => ['nullable', 'required_if:fiscal_type,nfe', 'string', 'max:8'],
             'fiscal_servico'  => ['nullable', 'required_if:fiscal_type,nfse', 'string', 'max:8'],
+            // US-RB-072: preço por licença em faixas e franquia de uso; ficam em metadata, gravados pelo controller.
+            'faixas'                   => ['sometimes', 'nullable', 'array', 'max:10'],
+            'faixas.*.ate'             => ['nullable', 'integer', 'min:1', 'max:999'],
+            'faixas.*.preco_centavos'  => ['required', 'integer', 'min:1', 'max:99999999'],
+            'franquia'                 => ['sometimes', 'nullable', 'integer', 'min:0', 'max:999999999'],
+            'preco_excedente_centavos' => ['nullable', 'required_with:franquia', 'integer', 'min:1', 'max:99999999'],
         ];
     }
 

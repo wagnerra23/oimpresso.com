@@ -24,6 +24,9 @@ final class FaturaEmAberto
     /** Muda só esta fatura; o contrato segue no dia dele. */
     public function mudarVencimento(int $businessId, int $faturaId, string $novo, ?int $usuario = null): Invoice
     {
+        if (! $this->funcoes->ligada($businessId, 'adiar_fatura')) {
+            throw new DomainException('Função desligada nesta empresa: mudar o vencimento de uma fatura.');
+        }
         $data = Carbon::parse($novo)->startOfDay();
         if ($data->lt(Carbon::today())) {
             throw new DomainException('O novo vencimento não pode ser no passado.');

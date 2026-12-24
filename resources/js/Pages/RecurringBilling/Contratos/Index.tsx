@@ -1,0 +1,485 @@
+// Contratos da mensalidade — o que vem aí, quem deve, os números, a conferência e as funções (US-RB-072).
+// Charter: ./Index.charter.md · Casos: ./Index.casos.md
+// Sem protótipo no Cowork: usa as peças das telas irmãs (Faturas e Planos) e os componentes do DS.
+
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { Head, Link, router } from '@inertiajs/react';
+import { useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Segmented } from '@/Components/ui/segmented';
+import { Switch } from '@/Components/ui/switch';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import EmptyState from '@/Components/shared/EmptyState';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import AcaoDialog from '../_components/AcaoDialog';
+import RecurringBillingSubNav from '../_components/RecurringBillingSubNav';
+import { chamar, dia, mesAno, reais, type Acao } from '../_components/contrato';
+
+type Aba = 'agenda' | 'atrasados' | 'numeros' | 'conferencia' | 'funcoes';
+
+interface LinhaDaAgenda { id: number; cliente: string; em: string; centavos: number }
+interface Agenda {
+  reajustes: Array<LinhaDaAgenda & { indice: string | null; percentual: number | null; periodo: [string, string] | null; sugerido: number | null }>;
+  terminando: Array<LinhaDaAgenda & { renovacao: string | null }>;
+  testes: LinhaDaAgenda[];
+  cancelamentos: Array<LinhaDaAgenda & { motivo: string | null }>;
+  licencas: Array<{ contato: number; cliente: string; contratadas: number; em_uso: number }>;
+  risco: Array<{ id: number; cliente: string; motivos: string[]; centavos: number }>;
+}
+interface Devedor { contato: number; cliente: string; desde: string; dias: number; faixa: string; centavos: number; encargos: number; faturas: Array<{ id: number; numero: string; vencimento: string; centavos: number }> }
+interface Atrasados {
+  faixas: Record<string, { clientes: number; centavos: number }>;
+  clientes: Devedor[];
+  bloqueio: Array<{ contato: number; situacao: string; bloqueia_em: string | null }>;
+  protesto: Array<{ contato: number; falta: string[] }>;
+}
+interface Numeros {
+  previsao: Record<string, number>;
+  motivos: Array<{ motivo: string; quantidade: number; centavos: number }>;
+  movimento: { inicio: number; nova: number; ampliada: number; reduzida: number; perdida: number; fim: number } | null;
+  entrada: Array<{ mes: string; entraram: number; seguem: number; recebido: number; por_cliente: number }>;
+  competencia: Record<string, number>;
+  comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number }>>;
+}
+interface Conferencia {
+  contrato_sem_fatura: Array<{ id: number; cliente: string; desde: string | null }>;
+  fatura_sem_conta: Array<{ id: number; cliente: string; numero: string }>;
+  paga_sem_nota: Array<{ id: number; cliente: string; numero: string }>;
+}
+interface Funcoes { lista: Array<{ nome: string; texto: string; ligada: boolean }>; parametros: Record<string, number> }
+
+interface Props {
+  aba: Aba;
+  podeLigar: boolean;
+  podeMexer: boolean;
+  funcoes: Funcoes;
+  agenda?: Agenda;
+  atrasados?: Atrasados;
+  numeros?: Numeros;
+  conferencia?: Conferencia;
+}
+
+const PARAMETROS: Record<string, string> = {
+  dias_para_bloquear: 'Dias de atraso até bloquear',
+  dias_de_confianca: 'Dias do desbloqueio de confiança',
+  multa_percentual: 'Multa por atraso, em %',
+  juros_ao_mes: 'Juros ao mês, em %',
+  dias_para_quebrar_acordo: 'Dias de atraso até quebrar o acordo',
+  desconto_sem_aprovacao: 'Desconto sem segunda aprovação, até %',
+  avisar_dias_antes: 'Avisar com quantos dias de antecedência',
+};
+const SITUACAO: Record<string, string> = {
+  bloqueado: 'bloqueado', vai_bloquear: 'bloqueia', confianca: 'liberado por confiança', bloqueado_a_mao: 'bloqueado à mão', sem_empresa: 'sem empresa com esse CNPJ',
+};
+
+function Bloco({ titulo, vazio, children }: { titulo: string; vazio?: string | false; children: ReactNode }) {
+  return (
+    <section className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border" aria-label={titulo}>
+      <h2 className="mb-3 text-sm font-semibold text-foreground">{titulo}</h2>
+      {vazio ? <p className="text-sm text-muted-foreground">{vazio}</p> : children}
+    </section>
+  );
+}
+
+function Tabela({ colunas, linhas }: { colunas: string[]; linhas: Array<{ chave: string | number; celulas: ReactNode[] }> }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-xs text-muted-foreground">
+            {colunas.map((c, i) => <th key={c} scope="col" className={`py-2 pr-3 font-medium ${i > 0 ? 'whitespace-nowrap' : ''}`}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((l) => (
+            <tr key={l.chave} className="border-b border-border/60 last:border-0">
+              {l.celulas.map((c, i) => <td key={i} className="py-2 pr-3 align-top text-foreground">{c}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Contrato = ({ id, children }: { id: number; children: ReactNode }) => (
+  <Link href={`/recurring-billing?q=${encodeURIComponent(String(children))}`} className="text-primary underline" title={`Contrato ${id}`}>{children}</Link>
+);
+const Num = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap font-mono tabular-nums">{children}</span>;
+
+function AbaAgenda({ a }: { a: Agenda }) {
+  const nada = Object.values(a).every((l) => l.length === 0);
+  if (nada) return <EmptyState title="Nada vencendo por agora" description="Reajuste, fim de contrato, teste grátis e cancelamento marcado aparecem aqui antes da data." />;
+  return (
+    <Stack gap={4}>
+      {a.reajustes.length > 0 && (
+        <Bloco titulo="Reajustes chegando">
+          <Tabela colunas={['Cliente', 'Data', 'Hoje', 'Índice de 12 meses', 'Fica']} linhas={a.reajustes.map((r) => ({ chave: r.id, celulas: [
+            <Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="h">{reais(r.centavos)}</Num>,
+            r.percentual === null ? (r.indice === 'fixo' ? 'percentual combinado' : 'sem índice guardado') : `${String(r.percentual).replace('.', ',')}% de ${mesAno(r.periodo![0])} a ${mesAno(r.periodo![1])}`,
+            <Num key="f">{r.sugerido === null ? '' : r.percentual! < 0 ? `${reais(r.sugerido)} (índice negativo)` : reais(r.sugerido)}</Num>] }))} />
+        </Bloco>
+      )}
+      {a.terminando.length > 0 && (
+        <Bloco titulo="Contratos terminando">
+          <Tabela colunas={['Cliente', 'Vai até', 'Mensalidade', 'No fim']} linhas={a.terminando.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>,
+            r.renovacao === 'automatica' ? 'renova sozinho' : r.renovacao === 'encerra' ? 'para de cobrar' : 'sem renovação definida'] }))} />
+        </Bloco>
+      )}
+      {a.testes.length > 0 && (
+        <Bloco titulo="Testes grátis acabando">
+          <Tabela colunas={['Cliente', 'Acaba em', 'Depois paga']} linhas={a.testes.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>] }))} />
+        </Bloco>
+      )}
+      {a.cancelamentos.length > 0 && (
+        <Bloco titulo="Cancelamentos marcados">
+          <Tabela colunas={['Cliente', 'Sai em', 'Mensalidade', 'Motivo']} linhas={a.cancelamentos.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>, r.motivo ?? ''] }))} />
+        </Bloco>
+      )}
+      {a.risco.length > 0 && (
+        <Bloco titulo="Quem pode sair">
+          <Tabela colunas={['Cliente', 'Por mês', 'Por quê']} linhas={a.risco.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, <Num key="m">{reais(r.centavos)}</Num>, r.motivos.join('; ')] }))} />
+        </Bloco>
+      )}
+      {a.licencas.length > 0 && (
+        <Bloco titulo="Usam mais licenças do que contrataram">
+          <Tabela colunas={['Cliente', 'Contratou', 'Usa']} linhas={a.licencas.map((r) => ({ chave: r.contato, celulas: [r.cliente, r.contratadas, r.em_uso] }))} />
+        </Bloco>
+      )}
+    </Stack>
+  );
+}
+
+const ACORDO: Acao = {
+  chave: 'acordo', titulo: 'Fazer acordo', confirmar: 'Fechar acordo', previa: true, texto: 'As faturas escolhidas são canceladas e viram parcelas novas.', campos: [],
+};
+
+/** O acordo tem prévia própria (parcelas), por isso não passa pelo AcaoDialog genérico. */
+function Acordo({ d, onFeito, onClose }: { d: Devedor; onFeito: () => void; onClose: () => void }) {
+  const [ids, setIds] = useState<number[]>(d.faturas.map((f) => f.id));
+  const [parcelas, setParcelas] = useState('3');
+  const [primeira, setPrimeira] = useState('');
+  const [desconto, setDesconto] = useState('');
+  const [previa, setPrevia] = useState<{ divida: number; encargos: number; desconto: number; total: number; parcelas: Array<{ vencimento: string; centavos: number }> } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const mudar = (f: () => void) => { f(); setPrevia(null); };
+
+  async function enviar() {
+    setBusy(true);
+    setErro(null);
+    const corpo = { faturas: ids, parcelas: Number(parcelas), primeira, desconto: Number(desconto.replace(',', '.')) || 0 };
+    const r = await chamar<{ acordo?: NonNullable<typeof previa> }>('contratos/acordo', previa ? corpo : { ...corpo, simular: true });
+    setBusy(false);
+    if (!r.ok) setErro(r.msg);
+    else if (!previa) setPrevia(r.dados?.acordo ?? null);
+    else { toast.success(r.dados?.msg ?? 'Acordo fechado.'); onFeito(); }
+  }
+
+  return (
+    <form aria-label={`Acordo com ${d.cliente}`} className="mt-2 rounded-md border border-border p-3" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
+      <Stack gap={3}>
+        <p className="text-sm text-muted-foreground">{ACORDO.texto}</p>
+        <Stack gap={1}>
+          {d.faturas.map((f) => (
+            <Inline key={f.id} gap={2}>
+              <Checkbox id={`ac-${f.id}`} checked={ids.includes(f.id)} onCheckedChange={(c) => mudar(() => setIds(c === true ? [...ids, f.id] : ids.filter((i) => i !== f.id)))} />
+              <Label htmlFor={`ac-${f.id}`} className="text-sm font-normal">{f.numero}, venceu em {dia(f.vencimento)}, {reais(f.centavos)}</Label>
+            </Inline>
+          ))}
+        </Stack>
+        <Grid cols={3} gap={3}>
+          <div><Label htmlFor="ac-n" className="text-xs">Parcelas</Label><Input id="ac-n" inputMode="numeric" value={parcelas} onChange={(e) => mudar(() => setParcelas(e.target.value.replace(/\D/g, '')))} /></div>
+          <div><Label htmlFor="ac-d" className="text-xs">Primeira em</Label><Input id="ac-d" type="date" value={primeira} onChange={(e) => mudar(() => setPrimeira(e.target.value))} /></div>
+          <div><Label htmlFor="ac-p" className="text-xs">Desconto, em %</Label><Input id="ac-p" inputMode="decimal" value={desconto} onChange={(e) => mudar(() => setDesconto(e.target.value))} /></div>
+        </Grid>
+        {previa && (
+          <div role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+            <p>Dívida de {reais(previa.divida)}{previa.encargos > 0 ? `, mais ${reais(previa.encargos)} de multa e juros` : ''}{previa.desconto > 0 ? `, menos ${reais(previa.desconto)}` : ''}: {reais(previa.total)}.</p>
+            <ul className="mt-1">{previa.parcelas.map((p) => <li key={p.vencimento}>{dia(p.vencimento)}: {reais(p.centavos)}</li>)}</ul>
+          </div>
+        )}
+        {erro && <p role="alert" className="text-sm text-destructive-fg">{erro}</p>}
+        <Inline gap={2}>
+          <Button type="submit" size="sm" disabled={busy || ids.length === 0 || !primeira || !parcelas}>{busy ? 'Aguarde…' : previa ? ACORDO.confirmar : 'Ver parcelas'}</Button>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose}>Voltar</Button>
+        </Inline>
+      </Stack>
+    </form>
+  );
+}
+
+function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record<string, boolean>; podeMexer: boolean }) {
+  const [acordo, setAcordo] = useState<number | null>(null);
+  const recarregar = () => { setAcordo(null); router.reload({ only: ['atrasados'] }); };
+  const bloqueio = new Map(a.bloqueio.map((b) => [b.contato, b]));
+  const protesto = new Map(a.protesto.map((p) => [p.contato, p]));
+
+  async function confiar(contato: number) {
+    const r = await chamar(`contratos/confiar/${contato}`, {});
+    if (r.ok) { toast.success(r.dados?.msg ?? 'Liberado.'); recarregar(); } else toast.error(r.msg);
+  }
+
+  if (a.clientes.length === 0) return <EmptyState title="Ninguém em atraso" description="Fatura vencida e não paga aparece aqui, da mais antiga para a mais nova." variant="success" />;
+  return (
+    <Stack gap={4}>
+      <Grid cols={4} gap={3}>
+        {Object.entries(a.faixas).map(([faixa, f]) => (
+          <div key={faixa} className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
+            <div className="text-xs text-muted-foreground">{faixa} dias</div>
+            <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">{reais(f.centavos)}</div>
+            <div className="text-xs text-muted-foreground">{f.clientes} {f.clientes === 1 ? 'cliente' : 'clientes'}</div>
+          </div>
+        ))}
+      </Grid>
+      <Bloco titulo="Quem deve">
+        <ul className="divide-y divide-border">
+          {a.clientes.map((c) => {
+            const b = bloqueio.get(c.contato);
+            const p = protesto.get(c.contato);
+            return (
+              <li key={c.contato} className="py-3">
+                <Inline gap={3} className="flex-wrap justify-between">
+                  <div>
+                    <div className="text-sm font-medium text-foreground">{c.cliente}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {c.faturas.length} {c.faturas.length === 1 ? 'fatura' : 'faturas'}, desde {dia(c.desde)}, {c.dias} {c.dias === 1 ? 'dia' : 'dias'}
+                      {b && ` · ${SITUACAO[b.situacao] ?? b.situacao}${b.situacao === 'vai_bloquear' && b.bloqueia_em ? ` em ${dia(b.bloqueia_em)}` : ''}`}
+                      {p && (p.falta.length === 0 ? ' · cadastro pronto para protesto' : ` · para protesto falta ${p.falta.join(', ')}`)}
+                    </div>
+                  </div>
+                  <Inline gap={2}>
+                    <div className="text-right">
+                      <Num>{reais(c.centavos)}</Num>
+                      {c.encargos > 0 && <div className="text-xs text-muted-foreground">com multa e juros, {reais(c.centavos + c.encargos)}</div>}
+                    </div>
+                    {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="outline" onClick={() => void confiar(c.contato)}>Liberar por confiança</Button>}
+                    {podeMexer && ligadas.acordo && acordo !== c.contato && <Button size="sm" variant="outline" onClick={() => setAcordo(c.contato)}>Fazer acordo</Button>}
+                  </Inline>
+                </Inline>
+                {acordo === c.contato && <Acordo d={c} onFeito={recarregar} onClose={() => setAcordo(null)} />}
+              </li>
+            );
+          })}
+        </ul>
+      </Bloco>
+    </Stack>
+  );
+}
+
+function Barras({ dados }: { dados: Record<string, number> }) {
+  const max = Math.max(1, ...Object.values(dados));
+  return (
+    <ul className="space-y-1.5 text-xs">
+      {Object.entries(dados).map(([m, v]) => (
+        <li key={m} className="flex items-center gap-2">
+          <span className="w-14 text-muted-foreground">{mesAno(m)}</span>
+          <span className="h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${(v / max) * 100}%` }} /></span>
+          <span className="w-28 text-right font-mono tabular-nums text-foreground">{reais(v)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AbaNumeros({ n }: { n: Numeros }) {
+  const comissoes = [...n.comissoes.vendedores.map((c) => ({ ...c, papel: 'vendedor' })), ...n.comissoes.revendas.map((c) => ({ ...c, papel: 'revenda' }))];
+  return (
+    <Grid cols={2} gap={4}>
+      <Bloco titulo="O que deve faturar nos próximos 12 meses"><Barras dados={n.previsao} /></Bloco>
+      <Bloco titulo="Recebido separado pelo mês a que pertence"><Barras dados={n.competencia} /></Bloco>
+      <Bloco titulo="Movimento do mês passado" vazio={n.movimento === null && 'Precisa de duas fotos do mês. Ligue "foto do mês" em Funções.'}>
+        {n.movimento && (
+          <Tabela colunas={['', 'Por mês']} linhas={([['Começou com', n.movimento.inicio], ['Clientes novos', n.movimento.nova], ['Aumentou', n.movimento.ampliada], ['Diminuiu', -n.movimento.reduzida], ['Saiu', -n.movimento.perdida], ['Terminou com', n.movimento.fim]] as const)
+            .map(([r, v]) => ({ chave: r, celulas: [r, <Num key="v">{reais(v)}</Num>] }))} />
+        )}
+      </Bloco>
+      <Bloco titulo="Por que saíram, em 12 meses" vazio={n.motivos.length === 0 && 'Nenhum cancelamento.'}>
+        <Tabela colunas={['Motivo', 'Clientes', 'Por mês']} linhas={n.motivos.map((m) => ({ chave: m.motivo, celulas: [m.motivo, m.quantidade, <Num key="v">{reais(m.centavos)}</Num>] }))} />
+      </Bloco>
+      <Bloco titulo="Clientes por mês de entrada" vazio={n.entrada.length === 0 && 'Nenhum contrato ainda.'}>
+        <Tabela colunas={['Entrou em', 'Clientes', 'Seguem', 'Pagou por cliente']} linhas={n.entrada.slice(-24).reverse().map((e) => ({ chave: e.mes, celulas: [mesAno(e.mes), e.entraram, `${e.seguem} (${Math.round((e.seguem / e.entraram) * 100)}%)`, <Num key="v">{reais(e.por_cliente)}</Num>] }))} />
+      </Bloco>
+      <Bloco titulo="Comissão e repasse deste mês" vazio={comissoes.length === 0 && 'Nenhum contrato com vendedor ou revenda teve pagamento neste mês.'}>
+        <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}`, c.faturas, <Num key="b">{reais(c.base)}</Num>, <Num key="v">{reais(c.centavos)}</Num>] }))} />
+      </Bloco>
+    </Grid>
+  );
+}
+
+function AbaConferencia({ c }: { c: Conferencia }) {
+  const blocos: Array<[string, string, Array<{ id: number; cliente: string; detalhe: string }>]> = [
+    ['Contrato que devia ter gerado fatura', 'A data já passou e a fatura não saiu.', c.contrato_sem_fatura.map((l) => ({ ...l, detalhe: l.desde ? `desde ${dia(l.desde)}` : 'sem data de cobrança' }))],
+    ['Fatura sem conta a receber', 'A fatura existe, mas não está no financeiro.', c.fatura_sem_conta.map((l) => ({ ...l, detalhe: l.numero }))],
+    ['Fatura paga sem nota', 'O contrato emite NFS-e e a nota não saiu, nos últimos 60 dias.', c.paga_sem_nota.map((l) => ({ ...l, detalhe: l.numero }))],
+  ];
+  if (blocos.every(([, , l]) => l.length === 0)) return <EmptyState title="Tudo confere" description="Contrato, fatura, conta a receber e nota batem." variant="success" />;
+  return (
+    <Stack gap={4}>
+      {blocos.filter(([, , l]) => l.length > 0).map(([titulo, texto, linhas]) => (
+        <Bloco key={titulo} titulo={`${titulo}: ${linhas.length}`}>
+          <p className="mb-2 text-sm text-muted-foreground">{texto}</p>
+          <Tabela colunas={['Cliente', '']} linhas={linhas.map((l) => ({ chave: l.id, celulas: [l.cliente, l.detalhe] }))} />
+        </Bloco>
+      ))}
+    </Stack>
+  );
+}
+
+const NOME: Record<string, string> = {
+  valor_do_contrato: 'Valor do contrato', teste_gratis: 'Teste grátis', itens: 'Itens, descontos e créditos', proporcional: 'Troca no meio do mês', licencas: 'Preço por licença',
+  vigencia: 'Fim, renovação e reabertura', bloqueio: 'Bloqueio por atraso', acordo: 'Acordo de dívida', encargos: 'Multa e juros', portal: 'Página do cliente', adiar_fatura: 'Adiar uma fatura',
+  fatura_unica: 'Fatura única', cupom: 'Cupom', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
+};
+
+function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
+  const [parametros, setParametros] = useState<Record<string, string>>(Object.fromEntries(Object.entries(f.parametros).map(([k, v]) => [k, String(v).replace('.', ',')])));
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function enviar(chave: string, corpo: Record<string, unknown>) {
+    setBusy(chave);
+    const r = await chamar('contratos/funcoes', corpo);
+    setBusy(null);
+    if (r.ok) { toast.success(r.dados?.msg ?? 'Gravado.'); router.reload({ only: ['funcoes'] }); } else toast.error(r.msg);
+  }
+
+  return (
+    <Stack gap={4}>
+      <Bloco titulo="Funções desta empresa">
+        <p className="mb-3 text-sm text-muted-foreground">Tudo nasce desligado. Ligar vale só para esta empresa e só daqui para a frente.</p>
+        <ul className="divide-y divide-border">
+          {f.lista.map((x) => (
+            <li key={x.nome} className="py-2.5">
+              <Inline gap={3} className="justify-between">
+                <Label htmlFor={`fn-${x.nome}`} className="block text-sm font-normal">
+                  <span className="font-medium text-foreground">{NOME[x.nome] ?? x.nome}</span>
+                  <span className="block text-xs text-muted-foreground">{x.texto}</span>
+                </Label>
+                <Switch id={`fn-${x.nome}`} checked={x.ligada} disabled={!podeLigar || busy !== null} onCheckedChange={(l) => void enviar(x.nome, { funcao: x.nome, ligar: l })} />
+              </Inline>
+            </li>
+          ))}
+        </ul>
+        {!podeLigar && <p className="mt-2 text-xs text-muted-foreground">Seu usuário vê, mas não liga. Peça a quem administra as configurações da cobrança.</p>}
+      </Bloco>
+      <Bloco titulo="Prazos e limites">
+        <form onSubmit={(e) => { e.preventDefault(); void enviar('parametros', { parametros: Object.fromEntries(Object.entries(parametros).map(([k, v]) => [k, Number(v.replace(',', '.')) || 0])) }); }}>
+          <Grid cols={3} gap={3}>
+            {Object.entries(parametros).map(([k, v]) => (
+              <div key={k}>
+                <Label htmlFor={`p-${k}`} className="text-xs">{PARAMETROS[k] ?? k}</Label>
+                <Input id={`p-${k}`} inputMode="decimal" value={v} disabled={!podeLigar} onChange={(e) => setParametros({ ...parametros, [k]: e.target.value })} />
+              </div>
+            ))}
+          </Grid>
+          {podeLigar && <Button type="submit" size="sm" className="mt-3" disabled={busy !== null}>Gravar</Button>}
+        </form>
+      </Bloco>
+    </Stack>
+  );
+}
+
+interface Planilha { linhas: Array<{ linha: number; cliente: string; valor: string; vencimento: string; situacao: 'ok' | 'erro' | 'repetida'; motivo: string | null }>; validas: number; com_erro: number; repetidas: number; criadas: number }
+
+function Importar() {
+  const entrada = useRef<HTMLInputElement>(null);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [r, setR] = useState<Planilha | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function enviar(f: File, gravar: boolean) {
+    setBusy(true);
+    const corpo = new FormData();
+    corpo.append('arquivo', f);
+    if (gravar) corpo.append('gravar', '1');
+    const x = await chamar<{ planilha: Planilha }>('contratos/importar', corpo);
+    setBusy(false);
+    if (!x.ok) { toast.error(x.msg); return; }
+    if (gravar) { toast.success(x.dados?.msg ?? 'Gravado.'); setR(null); setArquivo(null); return; }
+    setR(x.dados?.planilha ?? null);
+  }
+
+  return (
+    <>
+      <input ref={entrada} type="file" accept=".csv" className="sr-only" aria-label="Planilha de contratos"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setArquivo(f); void enviar(f, false); } }} />
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => entrada.current?.click()}>{busy ? 'Conferindo…' : 'Importar planilha'}</Button>
+      {r && arquivo && (
+        <div className="mt-3 w-full basis-full rounded-lg bg-card p-4 shadow-sm ring-1 ring-border" role="region" aria-label="Conferência da planilha">
+          <p className="mb-2 text-sm text-foreground">{r.validas} prontos para criar, {r.com_erro} com erro, {r.repetidas} já importados. Nada foi gravado ainda.</p>
+          {r.linhas.some((l) => l.situacao !== 'ok') && (
+            <Tabela colunas={['Linha', 'Cliente', 'Problema']} linhas={r.linhas.filter((l) => l.situacao !== 'ok').slice(0, 100).map((l) => ({ chave: l.linha, celulas: [l.linha, l.cliente, l.motivo ?? ''] }))} />
+          )}
+          <Inline gap={2} className="mt-3">
+            <Button size="sm" disabled={busy || r.validas === 0} onClick={() => void enviar(arquivo, true)}>Criar {r.validas} contratos</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setR(null); setArquivo(null); }}>Descartar</Button>
+          </Inline>
+        </div>
+      )}
+    </>
+  );
+}
+
+const CUPOM: Acao = {
+  chave: 'cupom-novo', titulo: 'Criar cupom', confirmar: 'Criar', texto: 'Vale para os contratos em que alguém aplicar o código.',
+  campos: [
+    { nome: 'codigo', rotulo: 'Código', tipo: 'texto', obrigatorio: true },
+    { nome: 'percentual', rotulo: 'Desconto em %', tipo: 'percentual' },
+    { nome: 'valor_centavos', rotulo: 'Ou desconto em reais', tipo: 'dinheiro', quando: (v) => !v.percentual },
+    { nome: 'vezes', rotulo: 'Em quantas faturas', tipo: 'numero', dica: 'Vazio vale em todas.' },
+    { nome: 'valido_ate', rotulo: 'Pode ser usado até', tipo: 'data' },
+    { nome: 'limite', rotulo: 'Quantos contratos podem usar', tipo: 'numero' },
+  ],
+};
+
+const Carregando = () => <div className="h-40 animate-pulse rounded-lg bg-card ring-1 ring-border" aria-label="Carregando" />;
+
+export default function ContratosIndex(props: Props) {
+  const [aba, setAba] = useState<Aba>(props.aba);
+  const [cupom, setCupom] = useState(false);
+  const ligadas = Object.fromEntries(props.funcoes.lista.map((f) => [f.nome, f.ligada]));
+
+  function trocar(nova: string) {
+    setAba(nova as Aba);
+    window.history.replaceState(window.history.state, '', `?aba=${nova}`);
+  }
+
+  return (
+    <>
+      <Head title="Contratos · cobrança recorrente" />
+      <div className="min-h-screen bg-muted p-4 md:p-6">
+        <header className="mb-4" data-contract="cabecalho">
+          <Inline gap={4} className="flex-wrap justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">Contratos</h1>
+              <p className="mt-1 text-sm text-muted-foreground">O que vem aí, quem deve e o que está combinado com cada cliente.</p>
+            </div>
+            <Inline gap={2} className="flex-wrap">
+              {props.podeMexer && ligadas.cupom && <Button size="sm" variant="outline" onClick={() => setCupom(true)}>Criar cupom</Button>}
+              <Button size="sm" variant="outline" asChild><a href="/recurring-billing/contratos/exportar/contratos">Exportar contratos</a></Button>
+              <Button size="sm" variant="outline" asChild><a href="/recurring-billing/contratos/exportar/faturas">Exportar faturas</a></Button>
+              {props.podeMexer && <Importar />}
+            </Inline>
+          </Inline>
+        </header>
+        <RecurringBillingSubNav ativa="contratos" />
+        <div className="mb-4 overflow-x-auto" data-contract="abas">
+          <Segmented value={aba} onValueChange={trocar} options={[{ value: 'agenda', label: 'O que vem aí' }, { value: 'atrasados', label: 'Atrasados' }, { value: 'numeros', label: 'Números' },
+            { value: 'conferencia', label: 'Conferência' }, { value: 'funcoes', label: 'Funções' }]} />
+        </div>
+        {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} />}</DeferredComErro>}
+        {aba === 'atrasados' && <DeferredComErro data="atrasados" fallback={<Carregando />}>{props.atrasados && <AbaAtrasados a={props.atrasados} ligadas={ligadas} podeMexer={props.podeMexer} />}</DeferredComErro>}
+        {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} />}</DeferredComErro>}
+        {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} />}</DeferredComErro>}
+        {aba === 'funcoes' && <AbaFuncoes f={props.funcoes} podeLigar={props.podeLigar} />}
+      </div>
+      {cupom && <AcaoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => undefined} />}
+    </>
+  );
+}
+
+ContratosIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

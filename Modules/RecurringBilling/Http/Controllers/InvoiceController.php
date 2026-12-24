@@ -62,6 +62,8 @@ class InvoiceController extends Controller
 
         return Inertia::render('RecurringBilling/Faturas/Index', [
             'filters' => $filters,
+            // UC-RBFAT-35 — mudar o vencimento de uma fatura em aberto, função por empresa.
+            'podeAdiar' => (bool) auth()->user()?->can('recurringbilling.invoices.charge') && app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->ligada($businessId, 'adiar_fatura'),
 
             'kpis' => Inertia::defer(function () use ($businessId) {
                 return $this->invoices->kpisForIndex($businessId);
