@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-24"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -135,6 +135,41 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-15 as agregações do dia não vêm no 1º load: chegam deferidas no grupo dia`. Os UC-SCAIXA-01/02/04/05/06 passam a ler as 4 props pelo pedido deferido, com os valores esperados inalterados. O fallback é do front, sem teste de render.
 - **Regressão que defende:** voltar a calcular as 4 agregações no 1º load (RUNBOOK-caixa §3, regra `Inertia::defer`).
 - **Status: 🧪**
+
+## UC-SCAIXA-16 · A venda da tela entra no turno de quem vendeu `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado o turno aberto com 100,00 · Quando vendo 160,00 (100 em dinheiro e 60 no cartão) e 80,00 em dinheiro · Então o turno espera 280,00 em dinheiro e 60,00 no cartão. Venda a prazo, orçamento e venda lançada com data de antes do turno não entram.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-SCAIXA-16`.
+- **Regressão que defende:** "esperado em dinheiro" só com a abertura, e o fechamento nunca bater.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SCAIXA-17 · Sem turno aberto a venda grava igual `[T0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado que não abri o caixa, um colega abriu o dele e a mesma pessoa tem turno na empresa vizinha · Quando vendo · Então a venda grava paga e nenhum turno recebe o valor.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-SCAIXA-17`.
+- **Regressão que defende:** venda de uma pessoa ou de uma empresa caindo no turno de outra.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SCAIXA-18 · O troco sai do dinheiro recebido `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma venda de 80,00 · Quando recebo 100,00 em dinheiro · Então ficam 80,00 na venda e no turno, com "Recebido 100,00, troco 20,00" na observação do pagamento. Com cartão no meio, o troco sai só do dinheiro; cartão a mais não vira troco.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-SCAIXA-18`.
+- **Regressão que defende:** gaveta esperando o dinheiro que voltou para o cliente.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SCAIXA-19 · O reembolso sai do turno de quem pagou `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado o turno com 100,00 · Quando pago 80,00 em dinheiro pela devolução · Então o turno espera 20,00 e mostra 80,00 em devoluções; apagado o pagamento da devolução, volta a 100,00.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-SCAIXA-19`.
+- **Regressão que defende:** dinheiro devolvido ao cliente e ainda contado na gaveta.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SCAIXA-20 · Pagamento trocado ou removido acerta o turno; turno fechado não muda `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma venda de 80,00 lançada em dinheiro · Quando corrijo para cartão · Então o turno passa os 80,00 para o cartão · Quando fecho, abro outro e removo o pagamento · Então o fechado fica como foi e a saída entra no aberto.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-SCAIXA-20`.
+- **Regressão que defende:** turno contar mais do que a venda recebeu, ou fechamento antigo mudar sozinho.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.
 - `[BACKLOG]` Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].

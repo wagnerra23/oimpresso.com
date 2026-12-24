@@ -209,6 +209,10 @@ on:
       - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
       - 'Modules/Financeiro/Observers/TransactionObserver.php'
       - 'app/Contracts/Fiscal/NotaDaVenda.php'
+      - 'app/Http/Controllers/TransactionPaymentController.php'
+      - 'app/TransactionPayment.php'
+      - 'app/Services/AppLojas/RegistrarVendaRapida.php'
+      - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
       - 'app/Services/Sells/**'
       - 'app/Http/Controllers/SellIcmsStController.php'  # US-SELL-078 ST na venda
       - 'app/Http/Controllers/SellComissaoPorRegraController.php'  # US-COMM-015
@@ -275,6 +279,10 @@ jobs:
               - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
               - 'Modules/Financeiro/Observers/TransactionObserver.php'
               - 'app/Contracts/Fiscal/NotaDaVenda.php'
+              - 'app/Http/Controllers/TransactionPaymentController.php'
+              - 'app/TransactionPayment.php'
+              - 'app/Services/AppLojas/RegistrarVendaRapida.php'
+              - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
               - 'tests/Feature/Sells/**'
               - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
               - 'tests/Feature/Calculo/CalculoValorSellsTest.php'  # UC-S02 dente de cálculo
@@ -693,6 +701,7 @@ jobs:
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/QaVendasCasosTest.php \
+            tests/Feature/Sells/TurnoDoCaixaTest.php \
             tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php \
             tests/Feature/Sells/JornadaLojaDeRoupaTest.php \
             tests/Feature/Sells/JornadaOficinaTest.php \

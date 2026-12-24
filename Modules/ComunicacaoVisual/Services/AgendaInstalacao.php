@@ -56,6 +56,10 @@ final class AgendaInstalacao
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');
         }
+        // UC-CVJOR-06: o dia de hoje vale (registrar a que começou de manhã); o que passou, não.
+        if ($inicio->lt(Carbon::today())) {
+            throw new \DomainException('A data da instalação já passou. Escolha hoje ou um dia à frente.');
+        }
         $equipe = array_values(array_unique(array_map('intval', $equipe)));
         if ($equipe === []) {
             throw new \DomainException('Informe ao menos uma pessoa da equipe.');

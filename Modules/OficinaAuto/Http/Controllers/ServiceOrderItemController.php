@@ -12,6 +12,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderItemRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderItemRequest;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
 
 /**
@@ -39,7 +40,10 @@ class ServiceOrderItemController extends Controller
 {
     private const MSG_FECHADA = 'Esta OS já foi concluída ou cancelada: a venda e o estoque dela já foram lançados. Abra outra OS para o serviço a mais.';
 
-    public function __construct(private readonly ServiceOrderItemService $service) {}
+    public function __construct(
+        private readonly ServiceOrderItemService $service,
+        private readonly AprovacaoDosItens $aprovacao,
+    ) {}
 
     /**
      * Cria item na OS (peça / mão-de-obra / serviço terceiro).
@@ -54,14 +58,18 @@ class ServiceOrderItemController extends Controller
         abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
 
         $businessId = (int) ($request->user()->business_id ?? 0);
+        $this->aprovacao->antesDeMudar($order);
 
         try {
             $item = $this->service->addItem($businessId, $order->id, $request->validated());
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
+        // UC-OBD-17: item novo depois do sim do cliente pede outro sim. O envio segue no botão da tela.
+        $novoSim = $this->aprovacao->depoisDeMudar($order);
 
         return response()->json([
+            'precisa_nova_aprovacao' => $novoSim,
             'id'             => $item->id,
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
@@ -90,9 +98,12 @@ class ServiceOrderItemController extends Controller
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
         abort_unless($item->service_order_id === $order->id, 404);
 
+        $this->aprovacao->antesDeMudar($order);
         $item->fill($request->validated())->save();
+        $novoSim = $this->aprovacao->depoisDeMudar($order);
 
         return response()->json([
+            'precisa_nova_aprovacao' => $novoSim,
             'id'             => $item->id,
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
@@ -115,8 +126,10 @@ class ServiceOrderItemController extends Controller
 
         abort_unless($item->service_order_id === $order->id, 404);
 
+        $this->aprovacao->antesDeMudar($order);
         $item->delete();
+        $novoSim = $this->aprovacao->depoisDeMudar($order);
 
-        return response()->json(['deleted' => true, 'id' => $item->id]);
+        return response()->json(['deleted' => true, 'id' => $item->id, 'precisa_nova_aprovacao' => $novoSim]);
     }
 }

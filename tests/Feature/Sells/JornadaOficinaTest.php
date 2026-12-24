@@ -12,6 +12,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\OficinaAuto\Database\Seeders\OficinaAutoFsmSeeder;
+use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob;
 use Modules\OficinaAuto\Services\AprovacaoOsService;
 use Modules\OficinaAuto\Services\AssinaturaEntrega;
@@ -331,4 +333,49 @@ it('UC-OBD-16 · peça dividida em dois depósitos sai dos dois', function () {
     jofAcao($this, $os, 'concluir_servico')->assertOk();
 
     expect([EstoqueFixture::currentStock($this->peca, 0, $this->loc), EstoqueFixture::currentStock($this->peca, 0, $outro)])->toBe([0.0, 0.0]);
+});
+
+it('UC-OBD-17 · item incluído depois do sim do cliente pede outro sim, e nada é enviado sozinho', function () {
+    $os = jofOsNoOrcamento($this);
+    jofClienteAprova($this, $os);
+    jofComo($this, $this->mecanico);
+    jofAcao($this, $os, 'aprovar_executar')->assertOk();
+    $enviados = fn () => Bus::dispatched(EnviarLinkAprovacaoWhatsappJob::class)->count();
+    $antes = $enviados();
+    $estado = fn () => $this->getJson("/oficina-auto/service-orders/{$os}")->assertOk()->json('approval.state');
+    $rota = "/oficina-auto/ordens-servico/{$os}/items";
+    $maoDeObra = (int) DB::table('oficina_service_order_items')->where('service_order_id', $os)->where('descricao', 'Troca das pastilhas')->value('id');
+
+    // Baixar o preço não pede nada.
+    $this->putJson("{$rota}/{$maoDeObra}", ['valor_unitario' => 100])->assertOk()->assertJsonPath('precisa_nova_aprovacao', false);
+    expect($estado())->toBe('approved');
+
+    // Disco de 200,00 que o cliente não viu: a aprovação cai, a OS não conclui e nenhuma mensagem sai.
+    $disco = (int) $this->postJson($rota, ['tipo' => 'peca', 'descricao' => 'Disco de freio', 'quantidade' => 1, 'valor_unitario' => 200])
+        ->assertCreated()->assertJsonPath('precisa_nova_aprovacao', true)->json('id');
+    expect($estado())->toBe('none')->and($enviados())->toBe($antes);
+    jofAcao($this, $os, 'concluir_servico')->assertStatus(422)->assertJsonPath('gate.blocking_unmet', 1);
+    expect(DB::table('transactions')->where('business_id', $this->biz)->where('os_ref', "SO-{$os}")->exists())->toBeFalse()->and(jofSaldo($this))->toBe(10.0);
+
+    // Tirou o disco: volta a valer o sim que já existia.
+    $this->deleteJson("{$rota}/{$disco}")->assertOk()->assertJsonPath('precisa_nova_aprovacao', false);
+    expect($estado())->toBe('approved');
+
+    // Subiu o preço do que estava aprovado: pede de novo. A pessoa envia pelo botão, o cliente aprova e a OS conclui.
+    $this->putJson("{$rota}/{$maoDeObra}", ['valor_unitario' => 200])->assertOk()->assertJsonPath('precisa_nova_aprovacao', true);
+    jofComo($this, $this->atendente);
+    $this->post("/oficina-auto/ordens-servico/{$os}/enviar-aprovacao")->assertRedirect();
+    expect((int) session('status.success'))->toBe(1, (string) session('status.msg'))->and($enviados())->toBe($antes + 1);
+    jofComo($this, $this->mecanico);
+    expect($estado())->toBe('pending');
+    jofAcao($this, $os, 'concluir_servico')->assertStatus(422);
+
+    Cache::flush(); // o PIN novo é o que vale
+    $pin = app(AprovacaoOsService::class)->gerarTokenAprovacao(ServiceOrder::withoutGlobalScopes()->findOrFail($os));
+    jofComo($this, null);
+    $this->post('/aprovar-os/'.$pin['token'], ['decisao' => 'aprovar', 'pin' => $pin['pin']])->assertSessionHas('success');
+    jofComo($this, $this->mecanico);
+    jofAcao($this, $os, 'concluir_servico')->assertOk();
+    // 80 + 300 + 1,5 x 200 = 680,00
+    expect((float) DB::table('transactions')->where('business_id', $this->biz)->where('os_ref', "SO-{$os}")->value('final_total'))->toBe(680.0);
 });
