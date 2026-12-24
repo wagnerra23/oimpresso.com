@@ -6,6 +6,7 @@ use App\Brands;
 use App\BusinessLocation;
 use App\Category;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\TaxRate;
 use App\Transaction;
 use App\Services\FeatureFlagService;
@@ -375,6 +376,7 @@ class PurchaseRequisitionController extends Controller
         // Tier 0 (ADR 0093) — fora do try de propósito: dentro dele o 422 virava o
         // "algo deu errado" do catch genérico.
         $this->assertLocalEVariacoesDoNegocio($request);
+        $this->assertHaQuantidade($request);
 
         try {
             $business_id = request()->session()->get('user.business_id');
@@ -619,6 +621,25 @@ class PurchaseRequisitionController extends Controller
             ->get();
 
             return view('purchase_requisition.product_list')->with(compact('products'));
+        }
+    }
+
+    /** Requisição pede ao menos um item com quantidade, e nenhuma quantidade é negativa (US-ESTOQUE-006). */
+    private function assertHaQuantidade(Request $request): void
+    {
+        $porta = app(PortaDoMovimento::class);
+        $algum = false;
+        foreach ((array) $request->input('purchases', []) as $i => $item) {
+            foreach (['quantity', 'secondary_unit_quantity'] as $campo) {
+                $qtd = $porta->numero($item[$campo] ?? null);
+                if ($qtd < 0) {
+                    $porta->recusar("purchases.{$i}.{$campo}", 'A quantidade não pode ser negativa.');
+                }
+                $algum = $algum || $qtd > 0;
+            }
+        }
+        if (! $algum) {
+            $porta->recusar('purchases', 'Informe a quantidade de ao menos um item.');
         }
     }
 
