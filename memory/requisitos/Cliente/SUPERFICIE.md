@@ -15,7 +15,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 >
 > **O que isto é:** o módulo `Cliente` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Cliente/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`contacts`, `customer_groups`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 529 arquivos em 19 papéis.
+**Total mapeado:** 532 arquivos em 19 papéis.
 
 ## Controllers — 41
 
@@ -85,7 +85,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 41
+## Services — 42
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -122,6 +122,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [OfertaPdf.php](../../../Modules/Crm/Services/Vendas/OfertaPdf.php)
 - [OfertaService.php](../../../Modules/Crm/Services/Vendas/OfertaService.php)
 - [PrazoDeRetorno.php](../../../Modules/Crm/Services/Vendas/PrazoDeRetorno.php)
+- [PropostasAceitas.php](../../../Modules/Crm/Services/Vendas/PropostasAceitas.php)
 - [RecursosDeVendas.php](../../../Modules/Crm/Services/Vendas/RecursosDeVendas.php)
 - [RegrasDeVendas.php](../../../Modules/Crm/Services/Vendas/RegrasDeVendas.php)
 - [RelatoriosDeVendas.php](../../../Modules/Crm/Services/Vendas/RelatoriosDeVendas.php)
@@ -339,7 +340,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.tsx](../../../resources/js/Pages/Cliente/Map.tsx)
 - [Show.tsx](../../../resources/js/Pages/Cliente/Show.tsx)
 
-## Componentes / apoio de tela — 62
+## Componentes / apoio de tela — 63
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -361,6 +362,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [PropostaEContrato.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/PropostaEContrato.tsx)
 - [TarefasDoNegocio.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/TarefasDoNegocio.tsx)
 - [PortalContatoLayout.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/_layout/PortalContatoLayout.tsx)
+- [FormulariosDoSite.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FormulariosDoSite.tsx)
 - [FunisEPropostas.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FunisEPropostas.tsx)
 - [ImplantacaoEImportacao.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/ImplantacaoEImportacao.tsx)
 - [Vendedores.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/Vendedores.tsx)
@@ -474,10 +476,10 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.casos.md](../../../resources/js/Pages/Cliente/Map.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Cliente/Show.casos.md)
 
-## Testes (Pest) — 62
+## Testes (Pest) — 63
 
 - 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
-- 11 em [Modules/Crm/Tests/Feature/Vendas/](../../../Modules/Crm/Tests/Feature/Vendas)
+- 12 em [Modules/Crm/Tests/Feature/Vendas/](../../../Modules/Crm/Tests/Feature/Vendas)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 61

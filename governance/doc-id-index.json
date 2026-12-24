@@ -2935,6 +2935,7 @@
     "requisitos-oficina-auto-runbook-erradicacao-locacao": "memory/requisitos/OficinaAuto/RUNBOOK-erradicacao-locacao.md",
     "requisitos-oficina-auto-runbook-frota-publica": "memory/requisitos/OficinaAuto/RUNBOOK-frota-publica.md",
     "requisitos-oficina-auto-runbook-fsm-pipeline": "memory/requisitos/OficinaAuto/RUNBOOK-fsm-pipeline.md",
+    "requisitos-oficina-auto-runbook-funcoes": "memory/requisitos/OficinaAuto/RUNBOOK-funcoes.md",
     "requisitos-oficina-auto-runbook-gestao": "memory/requisitos/OficinaAuto/RUNBOOK-gestao.md",
     "requisitos-oficina-auto-runbook-horario-publico": "memory/requisitos/OficinaAuto/RUNBOOK-horario-publico.md",
     "requisitos-oficina-auto-runbook-recursos-por-empresa": "memory/requisitos/OficinaAuto/RUNBOOK-recursos-por-empresa.md",
@@ -4943,13 +4944,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4937,
-    "resolved": 3307,
+    "total": 4938,
+    "resolved": 3308,
     "unstamped": 1630,
     "collisions": 0,
     "by_source": {
       "unstamped": 1630,
-      "stamped": 1321,
+      "stamped": 1322,
       "derived-adr": 514,
       "derived-handoffs": 645,
       "derived-sessions": 827

@@ -14,7 +14,7 @@ module: Crm
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Crm/**` + `resources/js/Pages/Crm/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 446 arquivos em 19 papéis.
+**Total mapeado:** 449 arquivos em 19 papéis.
 
 ## Controllers — 40
 
@@ -83,7 +83,7 @@ module: Crm
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 41
+## Services — 42
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -120,6 +120,7 @@ module: Crm
 - [OfertaPdf.php](../../../Modules/Crm/Services/Vendas/OfertaPdf.php)
 - [OfertaService.php](../../../Modules/Crm/Services/Vendas/OfertaService.php)
 - [PrazoDeRetorno.php](../../../Modules/Crm/Services/Vendas/PrazoDeRetorno.php)
+- [PropostasAceitas.php](../../../Modules/Crm/Services/Vendas/PropostasAceitas.php)
 - [RecursosDeVendas.php](../../../Modules/Crm/Services/Vendas/RecursosDeVendas.php)
 - [RegrasDeVendas.php](../../../Modules/Crm/Services/Vendas/RegrasDeVendas.php)
 - [RelatoriosDeVendas.php](../../../Modules/Crm/Services/Vendas/RelatoriosDeVendas.php)
@@ -309,7 +310,7 @@ module: Crm
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx)
 
-## Componentes / apoio de tela — 27
+## Componentes / apoio de tela — 28
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -331,6 +332,7 @@ module: Crm
 - [PropostaEContrato.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/PropostaEContrato.tsx)
 - [TarefasDoNegocio.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/TarefasDoNegocio.tsx)
 - [PortalContatoLayout.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/_layout/PortalContatoLayout.tsx)
+- [FormulariosDoSite.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FormulariosDoSite.tsx)
 - [FunisEPropostas.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FunisEPropostas.tsx)
 - [ImplantacaoEImportacao.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/ImplantacaoEImportacao.tsx)
 - [Vendedores.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/Vendedores.tsx)
@@ -393,10 +395,10 @@ module: Crm
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.casos.md)
 
-## Testes (Pest) — 62
+## Testes (Pest) — 63
 
 - 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
-- 11 em [Modules/Crm/Tests/Feature/Vendas/](../../../Modules/Crm/Tests/Feature/Vendas)
+- 12 em [Modules/Crm/Tests/Feature/Vendas/](../../../Modules/Crm/Tests/Feature/Vendas)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 58

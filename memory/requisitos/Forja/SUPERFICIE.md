@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 705 arquivos em 17 papéis.
+**Total mapeado:** 709 arquivos em 17 papéis.
 
 ## Controllers — 32
 
@@ -359,7 +359,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 90
+## Migrations (schema) — 92
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -451,6 +451,8 @@ module: Forja
 - [2026_12_21_110000_forja_motor_tarefa_com_o_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_21_110000_forja_motor_tarefa_com_o_dono.php)
 - [2026_12_22_120000_seed_chamados_mcp_jira_project.php](../../../Modules/Forja/Database/Migrations/2026_12_22_120000_seed_chamados_mcp_jira_project.php)
 - [2026_12_24_180000_create_desenvolvimento_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_24_180000_create_desenvolvimento_tables.php)
+- [2026_12_24_181000_add_texto_antes_to_mcp_task_events.php](../../../Modules/Forja/Database/Migrations/2026_12_24_181000_add_texto_antes_to_mcp_task_events.php)
+- [2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php](../../../Modules/Forja/Database/Migrations/2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php)
 
 ## Seeders — 2
 
@@ -591,9 +593,9 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 143
+## Testes (Pest) — 145
 
-- 84 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
+- 86 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
 - 45 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 9 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
