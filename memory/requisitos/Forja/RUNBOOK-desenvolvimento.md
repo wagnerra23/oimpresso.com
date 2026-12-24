@@ -41,3 +41,7 @@ do resumo da semana. Com tudo desligado não escreve nada.
 | O código juntado parou em "Em conferência" | "Outra pessoa confere antes de terminar" está ligado: é o esperado |
 | Nenhuma versão nova apareceu | o servidor não tem `.git` legível; planeje e publique à mão |
 | O cliente não vê a novidade | publicada? a chave dele está ligada? a parte do sistema está no menu dele? |
+
+## O que é daqui e o que é do atendimento
+
+O chamado tem uma porta só, `AbrirChamado`: relato pela tela e conversa do atendimento caem na mesma Caixa. O contrato do atendimento guarda horas de suporte e prazo de resposta, por contato. Horas, aqui, guarda horas de desenvolvimento e prazo de entrega, por empresa. São números diferentes: um não soma no outro.

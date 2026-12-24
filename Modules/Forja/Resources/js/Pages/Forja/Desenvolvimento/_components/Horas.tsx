@@ -49,7 +49,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
       {dados.fechado && <Inline gap={2}><Badge variant="success" dot>Mês fechado</Badge></Inline>}
       {dados.atos.length > 0 && <Miudo>{dados.atos.map((a) => `${a.acao === 'fechado' ? 'Fechado' : 'Reaberto'} por ${a.quem ?? 'alguém que saiu'} em ${diaEHora(a.created_at)}${a.motivo ? `: ${a.motivo}` : ''}`).join(' · ')}</Miudo>}
 
-      <Cartao titulo="Por cliente" acao={pode.decidir && <Button size="sm" variant="ghost" onClick={() => mudarContrato()}>Combinar pacote e prazos</Button>}>
+      <Cartao titulo="Por cliente" acao={pode.decidir && <Button size="sm" variant="ghost" onClick={() => mudarContrato()}>Combinar horas e prazo de entrega</Button>}>
         {dados.clientes.length === 0 && <EmptyState icon="clock" title="Nenhuma hora neste mês" description="Lance as horas pela tarefa ou por aqui." />}
         <Stack gap={2} divider>
           {dados.clientes.map((c) => (
@@ -128,7 +128,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
         </Janela>
       )}
       {contrato && (
-        <Janela titulo="Combinado com o cliente" botao="Salvar" fechar={() => setContrato(null)}
+        <Janela titulo="Combinado do desenvolvimento" botao="Salvar" fechar={() => setContrato(null)}
           salvar={async () => {
             const empresa = contrato.empresa[0];
             if (!empresa) return 'Escolha o cliente.';
@@ -139,8 +139,8 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
             }, true)).erro;
           }}>
           <BuscarEmpresas um rotulo="Cliente" empresas={dados.empresas} escolhidas={contrato.empresa} mudar={(empresa) => { const c = dados.contratos.find((x) => x.id === empresa[0]); if (c) mudarContrato(c); else setContrato({ ...contrato, empresa }); }} />
-          <Escrever rotulo="Horas por mês no pacote" valor={contrato.pacote} mudar={(pacote) => setContrato({ ...contrato, pacote })} />
-          <Text size="sm" weight="medium">Horas úteis para resolver</Text>
+          <Escrever rotulo="Horas de desenvolvimento por mês" valor={contrato.pacote} mudar={(pacote) => setContrato({ ...contrato, pacote })} />
+          <Text size="sm" weight="medium">Horas úteis para entregar o que foi pedido</Text>
           <Grid cols={2} gap={3}>{GRAVIDADES.map((g) => <Escrever key={g.value} rotulo={g.label} tipo="number" valor={contrato.prazos[g.value] ?? ''} mudar={(v) => setContrato({ ...contrato, prazos: { ...contrato.prazos, [g.value]: v } })} />)}</Grid>
           <Miudo>Em branco, vale o prazo geral de Ajustes.</Miudo>
           {pode.dono && <Escrever rotulo="Valor por mês" ajuda="Só você vê. Só entra na fila se você der peso a ele em Ajustes." valor={contrato.valor} mudar={(valor) => setContrato({ ...contrato, valor })} />}
