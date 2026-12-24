@@ -365,6 +365,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
+            Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
@@ -438,6 +439,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoCamposTelaTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoTelaTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaTelaMotorTest.php \
+            Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php \
             Modules/NfeBrasil/Tests/Feature/NfceCscConfigTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeAliquotaPercentualTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBloqueioComSaidaTest.php \

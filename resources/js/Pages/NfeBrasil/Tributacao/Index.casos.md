@@ -107,6 +107,7 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-94 | A saúde fiscal aponta a regra sem o código do IBS e da CBS, só no regime normal | must `[fiscal]` | NT 2025.002 · ADR 0442 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-95 | A saúde fiscal avisa a NFS-e sem a classificação da reforma | must `[fiscal]` | Ato Conjunto RFB/CGIBS 4 e 7/2026 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-96 | No CSOSN 101 a nota leva o percentual e o valor do crédito do Simples; sem percentual, recusa com o caminho | must `[fiscal]` | LC 123/2006 art. 23 | `SimplesEReformaNaRegraTest` | 🧪 |
+| UC-NFTR-97 | A saúde fiscal aponta produto com NCM que saiu da tabela oficial, e o que vai sair em 60 dias | must `[T0]` `[fiscal]` | Siscomex, comunicado Importação 2024/020 | `NcmOficialTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1009,6 +1010,13 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 - **Aceite:** **Dado** percentual de 2,56 na empresa **Quando** a venda de 1.000,00 com 100,00 de desconto sai com CSOSN 101 **Então** a nota leva 2,56% e crédito de 23,04, válida no esquema oficial; com CSOSN 102 não leva; com 101 e sem percentual, a emissão é recusada e a mensagem diz onde preencher.
 - **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-96 …`.
 - **Contrato:** LC 123/2006, art. 23, §§ 1º e 2º · `MotorTributarioService::comCreditoDoSimples`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-97 · NCM que saiu da tabela oficial · `must` `[T0]` `[fiscal]`
+
+- **Aceite:** **Dado** a tabela do Siscomex carregada (`php artisan fiscal:ncm-atualizar`) **Quando** um produto ativo tem NCM fora dela ou com data para sair em até 60 dias **Então** a saúde fiscal mostra quantos e quais, só da empresa, sem bloquear a emissão nem trocar o NCM. Sem tabela carregada, nada aparece; arquivo cortado ou site fora do ar mantém a anterior.
+- **Teste:** [`NcmOficialTest`](../../../../../Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php) — `UC-NFTR-97 …`.
+- **Contrato:** `NcmOficial` · a busca semanal só começa depois da primeira carga, feita à mão.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-92 · O MEI sai com o código de regime dele · `must` `[fiscal]`

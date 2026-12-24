@@ -45,6 +45,7 @@ class SaudeFiscalService
             $this->emitidosComCstCfopIncoerente($businessId),
             $this->regrasSemIbsCbs($businessId),
             $this->nfseSemIbsCbs($businessId),
+            ...$this->ncmForaDaTabela($businessId),
         ]));
         $bloqueantes = count(array_filter($itens, fn (array $i) => $i['bloqueante']));
 
@@ -137,6 +138,19 @@ class SaudeFiscalService
         // o mesmo conjunto que este item conta.
         return $ids === [] ? null : $this->item('produto_sem_ncm', false, 'Produtos ativos sem NCM válido',
             count($ids), array_slice($ids, 0, self::AMOSTRA), 'products.index', ['falta_ncm' => 1, 'active_state' => 'active']);
+    }
+
+    /** Com a tabela oficial carregada (`fiscal:ncm-atualizar`): o NCM que saiu dela é recusado pela SEFAZ. @return list<array<string,mixed>> */
+    private function ncmForaDaTabela(int $biz): array
+    {
+        ['fora' => $fora, 'saindo' => $saindo] = NcmOficial::produtosForaDaTabela($biz);
+
+        return array_values(array_filter([
+            $fora === [] ? null : $this->item('ncm_fora_da_tabela', false, 'Produtos com NCM que não vale mais na tabela oficial',
+                count($fora), array_slice($fora, 0, self::AMOSTRA), 'products.index'),
+            $saindo === [] ? null : $this->item('ncm_vai_sair', false, 'Produtos com NCM que sai da tabela oficial em até ' . NcmOficial::DIAS_DE_AVISO . ' dias',
+                count($saindo), array_slice($saindo, 0, self::AMOSTRA), 'products.index'),
+        ]));
     }
 
     /** Thread 29 · R-NFE-034: produtos marcados como "natureza a decidir" (ICMS × ISS). Aviso. */

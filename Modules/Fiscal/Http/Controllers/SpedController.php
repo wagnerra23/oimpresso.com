@@ -195,7 +195,7 @@ class SpedController extends Controller
                 'ok'     => $anoOk,
                 'rotulo' => 'Ano dentro da faixa aceita',
                 'motivo' => $anoOk
-                    ? "Ano {$ano} está na faixa aceita (2020 até " . date('Y') . ')'
+                    ? "Ano {$ano} está na faixa aceita (2020 até " . now()->year . ')'
                     : "Ano {$ano} é anterior a 2020 — fora da faixa que o gerador aceita",
             ],
             [

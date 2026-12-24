@@ -24,9 +24,10 @@ final class EfdIcmsIpiLeiaute
      * pelo ano de início da obrigatoriedade. Só os anos que o gerador aceita
      * (`validar()` recusa ano < 2020).
      *
-     * 2027 fica de fora de propósito: o leiaute 021 (NT 2026.001) muda campos que
-     * este gerador não conhece. Gerar 2027 com o leiaute de 2026 seria declarar uma
-     * versão que o arquivo não cumpre.
+     * 2027 é o 021 (NT 2026.001 v1.0, §3.1.1, válido de 01/01/2027). Os campos novos dele ficam em registros
+     * que este gerador não escreve (`REGISTROS_MUDADOS_NO_021`); nos que ele escreve, CNPJ e chave só passam
+     * de número a texto, o que não muda o arquivo. Quem passar a escrever um daqueles registros tem de
+     * escrever o campo novo: `SpedEstruturaLeiauteTest` reprova sem isso. 2028 fica de fora até sair a tabela.
      */
     public const COD_VER_POR_ANO = [
         2020 => '014',
@@ -36,7 +37,11 @@ final class EfdIcmsIpiLeiaute
         2024 => '018',
         2025 => '019',
         2026 => '020',
+        2027 => '021',
     ];
+
+    /** Ganharam campo no leiaute 021: IND_BENEFICIO nos de ajuste e COD_PROD no C180. */
+    public const REGISTROS_MUDADOS_NO_021 = ['C180', 'C197', 'C597', 'D197', 'D737', 'E111', 'E220', '1921'];
 
     /**
      * Guia Prático v3.2.3, Capítulo II, Seção 1: "É obrigatória a apresentação de
@@ -49,7 +54,7 @@ final class EfdIcmsIpiLeiaute
         if (! isset(self::COD_VER_POR_ANO[$ano])) {
             throw new InvalidArgumentException(
                 "Leiaute da EFD-ICMS/IPI para {$ano} não implementado neste gerador "
-                . '(tabela 3.1.1 da NT 2025.001 cobre até 2026; 2027 usa o leiaute 021 da NT 2026.001).'
+                . '(a tabela 3.1.1 da NT 2026.001 cobre até 2027).'
             );
         }
 

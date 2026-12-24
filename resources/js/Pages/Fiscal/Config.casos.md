@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24: card Funções da nota (UC-FCFG-24). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
+last_run_ci: "2026-12-24: card Funções da nota (UC-FCFG-24) e Notas de teste na SEFAZ (UC-FCFG-25 a 28). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
 
@@ -96,6 +96,10 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 | UC-FCFG-22 | a alíquota efetiva do Simples da NFS-e (ME/EPP) grava na empresa da sessão e chega à emissão | `[must]` `[T0]` | decisão [W] 2026-12-21 | `NfseConfiguracaoContratoTest` | 🧪 |
 | UC-FCFG-23 | a configuração NFS-e antiga com série "RPS" abre com "1" e salva; erro de validação aparece no topo do card | `[must]` `[T0]` | nota de teste WR2 Cobrança 2026-12-21 | `NfseConfiguracaoContratoTest` · `fiscal-config-nfse-serie.test.ts` | 🧪 |
 | UC-FCFG-24 | as funções da nota ligam e desligam só na empresa da sessão, e nascem desligadas | `[must]` `[T0]` | CU-FISC-12 | `FuncoesDaNotaTest` | 🧪 |
+| UC-FCFG-25 | o roteiro de notas de teste vai inteiro para a homologação, com a empresa em produção, sem mexer em numeração, estoque ou cliente | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-26 | a trava recusa, antes de enviar, conexão ou XML de produção, nota de venda e série em uso | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
 
 ---
 
@@ -492,6 +496,41 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 recusados. Tudo nasce desligado. O comando `fiscal:funcoes {empresa}` mostra, liga e desliga o mesmo.
 
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php` — `UC-FCFG-24 · …` e `UC-FNFE-105 · com tudo desligado …`.
+- **Status: 🧪**
+
+## UC-FCFG-25 — O roteiro de notas de teste só vai à homologação `[must]` `[T0]`
+
+**Dado** uma empresa em **produção** com a função `notas_de_teste` ligada **Quando** os 14 passos do roteiro rodam (serviço,
+NF-e no estado, fora do estado e a prazo, carta de correção, devolução, cancelamento, inutilização, NFC-e com e sem CPF,
+cancelamento, NFC-e emitida sem internet, NFS-e na produção restrita nacional e o cancelamento dela) **Então** toda conexão e todo XML saem com ambiente 2, na série 889, válidos no
+esquema oficial; o último número da empresa, o estoque e os avisos ao cliente não mudam. A NFS-e de teste não é gravada como nota.
+
+- **Uso:** `php artisan fiscal:notas-de-teste {empresa}` ou o card da aba *Certificado e regime*.
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-25 · …`, com SEFAZ simulada.
+- **Status: 🧪**
+
+## UC-FCFG-26 — A trava segura a nota de verdade `[must]` `[T0]`
+
+**Dado** uma nota de teste **Quando** a conexão ou o XML assinado não forem de homologação, ou o endereço da NFS-e de teste for o de produção, **Então** nada é enviado. Quem
+chama não escolhe ambiente, série nem número; nota de teste não sai de venda; empresa que usa a série 889 nas notas dela é recusada.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-26 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-27 — Nota de teste não se mistura com as de verdade `[must]`
+
+**Dado** notas de teste autorizadas **Então** elas, os eventos e a faixa inutilizada delas não aparecem em lista, total do mês,
+SPED, resumo do dia nem na sequência de números.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-27 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-28 — Quem pode rodar, e o que a tela mostra `[must]` `[T0]`
+
+**Dado** a função desligada **Então** o card não aparece e a rota responde 404; sem `fiscal.config.ambiente`, 403. **Quando** o
+roteiro roda, cada passo mostra a resposta da SEFAZ; se ela não responder, os outros não são tentados.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-28 · …` · `tests/js/fiscal-notas-de-teste.test.tsx`.
 - **Status: 🧪**
 
 ## Trilha do tempo

@@ -139,6 +139,7 @@ class ConfigController extends Controller
                 'temConfig'    => (bool) $config,
             ],
             'funcoes' => $this->funcoesPayload($businessId),
+            'notasDeTeste' => NotasDeTesteController::payload($businessId),
             // Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado.
             'contador' => $this->contadorPayload($businessId),
             // NFS-e: ambiente + prestador (nfse_provider_configs), editados em
@@ -343,6 +344,7 @@ class ConfigController extends Controller
             ? DB::table('nfe_emissoes')
                 ->where('business_id', $businessId)
                 ->whereIn('modelo', ['55', '65'])
+                ->whereNull('metadata->teste')
                 ->groupBy('modelo', 'serie')
                 ->get([
                     'modelo', 'serie',

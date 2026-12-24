@@ -10,6 +10,14 @@ return [
     'ambiente_default' => 'homologacao',
 
     /**
+     * Tabela NCM pública do Siscomex (comunicado Importação 2024/020), para apontar produto com NCM fora dela.
+     * `php artisan fiscal:ncm-atualizar` carrega; depois da primeira vez, atualiza sozinha toda segunda.
+     */
+    'ncm' => [
+        'url' => 'https://portalunico.siscomex.gov.br/classif/api/publico/nomenclatura/download/json',
+    ],
+
+    /**
      * IBS e CBS "pelo padrão do ano", em fração (0,001 = 0,1%); `ibs` é o total e `ibs_mun` a parte do
      * município. LC 214/2025, transição: 2026 é o ano de teste (IBS 0,1%, todo no estado, e CBS 0,9%);
      * em 2027 e 2028 o IBS é 0,05% do estado e 0,05% do município, e a CBS é a de referência menos 0,1

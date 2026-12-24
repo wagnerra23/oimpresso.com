@@ -34,6 +34,7 @@ use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Common\Standardize;
@@ -1299,6 +1300,9 @@ class NfeService
      */
     public function emitir(int $businessId, array $dadosNfe): NfeEmissao
     {
+        if (($dadosNfe['teste'] ?? false) === true) {
+            $dadosNfe = NotaDeTeste::preparar($businessId, $dadosNfe);
+        }
         $modelo        = $dadosNfe['modelo'] ?? '55';
         $transactionId = isset($dadosNfe['transaction_id']) ? (int) $dadosNfe['transaction_id'] : null;
 
@@ -1444,7 +1448,9 @@ class NfeService
         // Lido ANTES da transaction (é SELECT curto e não precisa do lock).
         // Fora de contingência isto devolve tpEmis=1 e o fluxo abaixo é idêntico
         // ao de antes deste PR — a contingência é opt-in por tenant e nasce false.
-        $tpEmis = $this->resolverTpEmis($businessId, (string) $modelo);
+        // A nota de teste não herda a contingência da empresa: o roteiro diz quando ela é off-line.
+        $teste  = ($dadosNfe['teste'] ?? false) === true;
+        $tpEmis = $teste ? (int) ($dadosNfe['tp_emis'] ?? NfeEmissao::TP_EMIS_NORMAL) : $this->resolverTpEmis($businessId, (string) $modelo);
         // US-NFE-071: SVC (6/7) também é contingência, mas TRANSMITE na hora — para a SEFAZ
         // Virtual. Só EPEC (4) e off-line (9) guardam a nota e param antes da SEFAZ.
         $emContingencia = in_array($tpEmis, [NfeEmissao::TP_EMIS_EPEC, NfeEmissao::TP_EMIS_OFFLINE_NFCE], true);
@@ -1484,6 +1490,9 @@ class NfeService
             $xml       = $this->buildXml($business, $emissao, $dadosNfe, $emitOverride);
             $tools     = $this->criarTools($business, $certData, $emitOverride, (string) $modelo);
             $xmlSigned = $tools->signNFe($xml);
+            if ($teste) {
+                NotaDeTeste::conferir($this->montarConfigSefaz($business, $emitOverride), $xmlSigned);
+            }
 
             // US-NFE-071: com SVC/EPEC a lib precisa saber o modo — é ele que manda o lote
             // para a SEFAZ Virtual (SVC) ou permite o evento EPEC. Armado DEPOIS de assinar:
@@ -1580,7 +1589,7 @@ class NfeService
         // Lock na row de business pra serializar emissões concorrentes
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ultimo = NfeEmissao::withTrashed()
+        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
@@ -1637,11 +1646,11 @@ class NfeService
      *
      * @throws RuntimeException Quando cert ausente ou business não encontrado
      */
-    public function consultarStatusSefaz(int $businessId): array
+    public function consultarStatusSefaz(int $businessId, ?int $ambiente = null): array
     {
         // D9.a OTel — wrap HTTP SEFAZ status call (timeout cURL é hot-path crítico).
-        return OtelHelper::spanBiz('nfe.status_sefaz', function () use ($businessId): array {
-            return $this->consultarStatusSefazInterno($businessId);
+        return OtelHelper::spanBiz('nfe.status_sefaz', function () use ($businessId, $ambiente): array {
+            return $this->consultarStatusSefazInterno($businessId, $ambiente);
         }, [
             'module' => 'NfeBrasil',
         ]);
@@ -1650,7 +1659,7 @@ class NfeService
     /**
      * @internal Corpo real de consultarStatusSefaz() — separado para wrap OTel.
      */
-    private function consultarStatusSefazInterno(int $businessId): array
+    private function consultarStatusSefazInterno(int $businessId, ?int $ambiente): array
     {
         $business = DB::table('business')->where('id', $businessId)->first();
         if (! $business) {
@@ -1664,7 +1673,7 @@ class NfeService
         // pra controller poder retornar payload com UF/ambiente já populados.
         try {
             $certData    = $this->certificadoService->carregarParaSefaz($businessId);
-            $tools       = $this->criarTools($business, $certData, [], '55');
+            $tools       = $this->criarTools($business, $certData, $ambiente === null ? [] : ['ambiente' => $ambiente], '55');
             $responseXml = $tools->sefazStatus();
         } catch (\Throwable $e) {
             Log::error('NfeService: consultarStatusSefaz falhou', [
@@ -1701,7 +1710,7 @@ class NfeService
             'cstat'         => $cstat,
             'xMotivo'       => $xMotivo,
             'tempoResposta' => $tempoResposta,
-            'ambiente'      => (int) ($business->ambiente ?? 2),
+            'ambiente'      => $ambiente ?? (int) ($business->ambiente ?? 2),
             'uf'            => $this->resolverUF($business),
             'versao'        => $versao,
         ];
@@ -1844,7 +1853,7 @@ class NfeService
 
         try {
             // criarTools já trata $toolsFactory pra testes — reusa código existente
-            $tools = $this->criarTools($business, $certData, [], $modelo);
+            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao), $modelo);
             $xmlResp = $tools->sefazCancela($chave, $justificativa, $nProtocolo);
         } catch (\Throwable $e) {
             Log::error('NfeService.cancelar: falha SEFAZ', [
@@ -2157,7 +2166,10 @@ class NfeService
         }
 
         $certData = $this->certificadoService->carregarParaSefaz($businessId);
-        $tools = $this->criarTools($business, $certData, [], (string) $emissao->modelo);
+        $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao), (string) $emissao->modelo);
+        if (NotaDeTeste::eh($emissao)) {
+            NotaDeTeste::conferir($this->montarConfigSefaz($business, NotaDeTeste::emitente($emissao)), $xmlSigned);
+        }
         $idLote = str_pad((string) $emissao->id, 15, '0', STR_PAD_LEFT);
 
         try {
@@ -2257,7 +2269,7 @@ class NfeService
             'justificativa' => $justificativa,
             'status'        => $status,
             'cstat_evento'  => $cstat,
-            'payload_json'  => $payload,
+            'payload_json'  => $payload + NotaDeTeste::marca($emissao),
         ]);
     }
 
@@ -3538,6 +3550,9 @@ class NfeService
      */
     private function avisarAutorizacao(NfeEmissao $emissao): void
     {
+        if (NotaDeTeste::eh($emissao)) {
+            return; // teste não vira e-mail, WhatsApp nem expedição
+        }
         try {
             event((int) $emissao->modelo === 65 ? new NFCeAutorizada($emissao) : new NFeAutorizada($emissao));
         } catch (\Throwable $e) {
@@ -3573,7 +3588,7 @@ class NfeService
                 return 'indefinida';
             }
             $certData = $this->certificadoService->carregarParaSefaz((int) $emissao->business_id);
-            $tools = $this->criarTools($business, $certData, $emitOverride, (string) $emissao->modelo);
+            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao) + $emitOverride, (string) $emissao->modelo);
         } catch (\Throwable $e) {
             Log::warning('nfe.reconciliacao.sem_tools', ['emissao_id' => $emissao->id, 'erro' => $e::class]);
 

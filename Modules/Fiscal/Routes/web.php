@@ -12,6 +12,7 @@ use Modules\Fiscal\Http\Controllers\EventosController;
 use Modules\Fiscal\Http\Controllers\InstallController;
 use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\Fiscal\Http\Controllers\NfseCockpitController;
+use Modules\Fiscal\Http\Controllers\NotasDeTesteController;
 use Modules\Fiscal\Http\Controllers\OperacoesController;
 use Modules\Fiscal\Http\Controllers\PaletteSearchController;
 use Modules\Fiscal\Http\Controllers\SpedController;
@@ -185,6 +186,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->name('acoes.venda_devolucao.nfe');
 
         // Nota que não é venda (remessa, retorno, consignação, transferência, complemento, estorno).
+        // Função `notas_de_teste` por empresa; desligada responde 404. Só vai à homologação (NotaDeTeste).
+        Route::post('/acoes/teste/{passo}', NotasDeTesteController::class)->middleware('throttle:30,1')->name('acoes.teste');
         // Função `operacoes` por empresa; desligada responde 404.
         Route::get('/nfe/operacoes', [OperacoesController::class, 'buscar'])->middleware('throttle:60,1')->name('nfe.operacoes');
         Route::post('/acoes/operacoes/previa', [OperacoesController::class, 'previa'])->middleware('throttle:30,1')->name('acoes.operacoes.previa');

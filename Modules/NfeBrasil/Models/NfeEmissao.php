@@ -128,6 +128,12 @@ class NfeEmissao extends Model
         return $this->status === 'autorizada';
     }
 
+    /** Nota do roteiro de teste (`NotaDeTeste`) não aparece em lista, total, SPED nem numeração: só quem tira o escopo a vê. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('sem_teste', fn ($q) => $q->whereNull($q->qualifyColumn('metadata') . '->teste'));
+    }
+
     /** Minutos que a SEFAZ do estado da nota aceita para cancelar (`nfebrasil.prazo_cancelamento`). */
     public static function prazoDeCancelamento(string $modelo, ?string $chave): int
     {

@@ -132,6 +132,7 @@ class NfeBrasilServiceProvider extends ServiceProvider
             \Modules\NfeBrasil\Console\Commands\PuxarDfesRecebidosCommand::class,
             \Modules\NfeBrasil\Console\Commands\NfeHealthCommand::class,
             \Modules\NfeBrasil\Console\Commands\FuncoesDoFiscalCommand::class,
+            \Modules\NfeBrasil\Console\Commands\AtualizarNcmCommand::class,
             \Modules\NfeBrasil\Console\Commands\RetentarContingenciaCommand::class,
             \Modules\NfeBrasil\Console\Commands\EnviarXmlContadorCommand::class,
             \Modules\NfeBrasil\Console\Commands\ImportarRegrasCsvCommand::class,
@@ -186,6 +187,14 @@ class NfeBrasilServiceProvider extends ServiceProvider
                 ->withoutOverlapping()
                 ->environments(['live'])
                 ->when(fn () => (bool) config('fiscal.envio_xml_contador_enabled', false));
+
+            // Tabela NCM pública do Siscomex, toda segunda, só depois que alguém carregou a primeira vez.
+            $schedule->command('fiscal:ncm-atualizar')
+                ->weeklyOn(1, '05:20')
+                ->timezone('America/Sao_Paulo')
+                ->withoutOverlapping()
+                ->environments(['live'])
+                ->when(fn () => \Modules\NfeBrasil\Services\Tributacao\NcmOficial::carregada());
         });
     }
 
