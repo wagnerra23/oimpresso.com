@@ -1908,7 +1908,292 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
+### US-COMVIS-062 · Visita técnica com roteiro, medidas e fotos — **P1**
+
+> owner: — · priority: p1 · estimate: 14h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/VisitaTecnica.php` · `Modules/ComunicacaoVisual/Services/RoteiroDaVisita.php` · `Modules/ComunicacaoVisual/Services/FotosDeCampo.php` · `resources/js/Pages/ComunicacaoVisual/Visita.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVVIS-01..05, 10..14, 16 e 17.
+
+**Aceite:** O técnico não fica em dois lugares, a visita só conclui completa e a medida corrigida guarda a antiga.
+
+---
+
+### US-COMVIS-063 · As medidas da visita vão para o orçamento — **P1**
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/VisitaViraOrcamento.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVVIS-06..09 e 15.
+
+**Aceite:** Orçamento aberto muda com antes e depois à vista; pedido aceito vira outra versão; a taxa é abatida uma vez.
+
+---
+
+### US-COMVIS-064 · Equipe de rua: o dia, o tempo e o custo — **P1**
+
+> owner: — · priority: p1 · estimate: 20h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/EquipeDeRua.php` · `Modules/ComunicacaoVisual/Services/CustoDeCampo.php` · `Modules/ComunicacaoVisual/Services/MaterialDeCampo.php` · `Modules/ComunicacaoVisual/Services/TreinamentosDaEquipe.php` · `resources/js/Pages/ComunicacaoVisual/Dia.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRUA-01..10, 12..16, 18 e UC-CVAG-07.
+
+**Aceite:** Só instala o que ficou pronto, com segurança conferida; tempo, material e dano entram no custo real; cada um vê o que é dele.
+
+---
+
+### US-COMVIS-065 · Serviço a mais no local com o sim do cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ExtrasNoLocal.php` · `resources/js/Pages/ComunicacaoVisual/ExtraPublico.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRUA-11 e 17.
+
+**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só.
+
+---
+
+### US-COMVIS-066 · Preço de letra caixa, estrutura, luminoso e veículo — **P0**
+
+> owner: — · priority: p0 · estimate: 12h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RegrasDePreco.php` · `Modules/ComunicacaoVisual/Services/EstruturaEmBarras.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFAC-01..06 e 09..11.
+
+**Aceite:** Letra por altura, estrutura em barras inteiras, módulos e fonte do luminoso e veículo por parte entram na conta do servidor só com a função ligada.
+
+---
+
+### US-COMVIS-067 · Proposta com opções e o que fica por conta do cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/OpcoesDaProposta.php` · `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFAC-07, 08 e 12.
+
+**Aceite:** Até três opções no mesmo link; aceitar uma encerra as outras.
+
+---
+
+### US-COMVIS-068 · Envelopamento de veículo — **P1**
+
+> owner: — · priority: p1 · estimate: 10h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Envelopamento.php` · `resources/js/Pages/ComunicacaoVisual/_components/Veiculo.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EnvelopamentoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVENV-01..08.
+
+**Aceite:** Vistoria assinada antes de começar, vaga sem choque, devolução conferida, painéis e histórico pela placa.
+
+---
+
+### US-COMVIS-069 · Chamado com prazo e garantia de cada parte — **P1**
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Manutencao.php` · `Modules/ComunicacaoVisual/Services/GarantiaPorParte.php` · `resources/js/Pages/ComunicacaoVisual/Manutencao.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ManutencaoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMAN-01..04.
+
+**Aceite:** Na garantia a equipe volta sem cobrar e o custo fica no pedido; fora dela vira orçamento.
+
+---
+
+### US-COMVIS-070 · Contrato com visita e serviços do mês — **P2**
+
+> owner: — · priority: p2 · estimate: 10h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ContratosDeManutencao.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ManutencaoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMAN-05..08.
+
+**Aceite:** A visita do período nasce sozinha; o mês só vira fatura depois que o cliente confere; o preço é o do dia do serviço.
+
+---
+
+### US-COMVIS-071 · Portfólio com autorização — **P3**
+
+> owner: — · priority: p3 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Portfolio.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ManutencaoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMAN-09.
+
+**Aceite:** A foto só aparece depois do sim do cliente.
+
+---
+
+### US-COMVIS-072 · Página de quem está fora da empresa — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/LinksDoCliente.php` · `resources/js/Pages/ComunicacaoVisual/LinkPublico.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RedeDeLojasContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRED-09 e 10, UC-CVTER-03 e UC-CVPTO-03.
+
+**Aceite:** Um link abre um registro só, sem preço, vence e some quando a função é desligada.
+
+---
+
+### US-COMVIS-073 · Campanha em rede de lojas — **P1**
+
+> owner: — · priority: p1 · estimate: 18h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/CampanhaEmRede.php` · `Modules/ComunicacaoVisual/Services/PlanilhaDaRede.php` · `resources/js/Pages/ComunicacaoVisual/Rede.tsx` · `resources/js/Pages/ComunicacaoVisual/Campanha.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RedeDeLojasContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRED-01..07, 12, 14 e 15.
+
+**Aceite:** Planilha com erro por linha, uma OS por loja, piloto e troca de arte; a loja que falha não segura as outras.
+
+---
+
+### US-COMVIS-074 · Ondas, previsão e relatório da campanha — **P2**
+
+> owner: — · priority: p2 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/CampanhaEmRede.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/RedeDeLojasContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRED-08, 11 e 13.
+
+**Aceite:** Sequência por região em dia útil, fim previsto pelo ritmo real, etiquetas e relatório com fotos.
+
+---
+
+### US-COMVIS-075 · Pontos instalados com etiqueta — **P2**
+
+> owner: — · priority: p2 · estimate: 10h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/PontosInstalados.php` · `resources/js/Pages/ComunicacaoVisual/Pontos.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPTO-01..07.
+
+**Aceite:** Placa numerada na planta, conferida antes de aprovar, com histórico e QR que abre o pedido de manutenção.
+
+---
+
+### US-COMVIS-076 · Terceirizado, obra com várias equipes, frota e quem mudou — **P1**
+
+> owner: — · priority: p1 · estimate: 12h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Terceirizados.php` · `Modules/ComunicacaoVisual/Services/ObraComVariasEquipes.php` · `Modules/ComunicacaoVisual/Services/HistoricoDaOs.php` · `resources/js/Pages/ComunicacaoVisual/Terceirizados.tsx` · `resources/js/Pages/ComunicacaoVisual/Frota.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVTER-01..09, UC-CVATE-08 e 09.
+
+**Aceite:** Documento vencido não escala; ele recebe por serviço; a obra tem um responsável; toda mudança mostra quem fez.
+
+---
+
+### US-COMVIS-077 · Atenção do dia e sugestão de agenda — **P1**
+
+> owner: — · priority: p1 · estimate: 10h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/AtencaoDoDia.php` · `Modules/ComunicacaoVisual/Services/SugestaoDeAgenda.php` · `resources/js/Pages/ComunicacaoVisual/Atencao.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVATE-01..07 e 11.
+
+**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda.
+
+---
+
+### US-COMVIS-078 · Leituras com IA no limite da empresa — **P2**
+
+> owner: — · priority: p2 · estimate: 16h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Ia/IaDaRua.php` · `Modules/ComunicacaoVisual/Services/Ia/ConferenciaDaArte.php` · `Modules/Jana/Ai/Agents/LeitorDaRuaAgent.php` · `resources/js/Pages/ComunicacaoVisual/_components/LeiturasComIa.tsx` · `resources/js/Pages/ComunicacaoVisual/_components/SimularNaFoto.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/IaDaRuaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVIA-01..11 e UC-CVSIM-01.
+
+**Aceite:** Nenhuma leitura grava sozinha; medida estimada não vai para a produção; no limite a IA não é chamada.
+
+---
+
+### US-COMVIS-079 · Perguntas sobre a rua na conversa da Jana — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica.php` · `Modules/Jana/Ai/Tools/Rua/RuaNaConversaTool.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVATE-10.
+
+**Aceite:** A Jana responde com os dados da tela e a permissão da pessoa, e não envia nada.
+
+---
+
+### US-COMVIS-081 · Sinal recebido e saldo a cobrar da OS — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVSDO-01..06, UC-CVATE-12.
+
+**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só; a obra instalada com saldo aparece no dia, com o texto pronto.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 57 de dezembro = 95 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -1916,9 +2201,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 53) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 95) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 15 de dezembro (024 a 038) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 57 de dezembro (024 a 079 e 081) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1497,
-    "edges": 2031,
+    "nodes": 1510,
+    "edges": 2044,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 927,
+      "component": 940,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 936,
+      "hasComponent": 949,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -3443,6 +3443,13 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes",
+      "desc": "/comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
+    },
+    {
       "id": "component:ComunicacaoVisual/AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3527,11 +3534,32 @@
       "desc": ""
     },
     {
+      "id": "component:ComunicacaoVisual/EnvelopamentoController + Services/Envelopamento",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "EnvelopamentoController + Services/Envelopamento",
+      "desc": "US-COMVIS-068 · UC-CVENV-01..08)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "desc": "/comunicacao-visual/dia, US-COMVIS-064 · UC-CVRUA-01..16)"
+    },
+    {
       "id": "component:ComunicacaoVisual/Events/OsPronta",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "Events/OsPronta",
       "desc": "US-COMVIS-031 · UC-CVMUD-12)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/ExtraPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "ExtraPublicoController",
+      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
     },
     {
       "id": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
@@ -3546,6 +3574,13 @@
       "module": "ComunicacaoVisual",
       "name": "Http/Middleware/ComunicacaoVisualLiberado",
       "desc": "UC-CVPAC-01..03)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/IaDaRuaController + Services/Ia",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "IaDaRuaController + Services/Ia",
+      "desc": ""
     },
     {
       "id": "component:ComunicacaoVisual/InstalacaoCampoController + ProtocoloInstalacao",
@@ -3581,6 +3616,20 @@
       "module": "ComunicacaoVisual",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:ComunicacaoVisual/LinkPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "LinkPublicoController",
+      "desc": "/cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
+      "desc": "/comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
     },
     {
       "id": "component:ComunicacaoVisual/OrcamentoAceiteController",
@@ -3660,6 +3709,13 @@
       "desc": "/pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
     },
     {
+      "id": "component:ComunicacaoVisual/PontoController + Services/PontosInstalados",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PontoController + Services/PontosInstalados",
+      "desc": "/comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
+    },
+    {
       "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3688,6 +3744,13 @@
       "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
     },
     {
+      "id": "component:ComunicacaoVisual/RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
+      "desc": "/comunicacao-visual/rede, US-COMVIS-073 e 074 · UC-CVRED-01..15)"
+    },
+    {
       "id": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3707,6 +3770,20 @@
       "module": "ComunicacaoVisual",
       "name": "Services/AgendaInstalacao",
       "desc": "US-COMVIS-007 · UC-FLX-21)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Services/EstruturaEmBarras, OpcoesDaProposta",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Services/EstruturaEmBarras, OpcoesDaProposta",
+      "desc": "US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Services/Jana/RuaNaConversaDaGrafica",
+      "desc": ""
     },
     {
       "id": "component:ComunicacaoVisual/Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente",
@@ -3730,11 +3807,25 @@
       "desc": "US-COMVIS-020 · UC-FLX-01)"
     },
     {
+      "id": "component:ComunicacaoVisual/TerceirizadoController + Services/Terceirizados, HistoricoDaOs",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "TerceirizadoController + Services/Terceirizados, HistoricoDaOs",
+      "desc": "/comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"
+    },
+    {
       "id": "component:ComunicacaoVisual/TipoInstalacaoController",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "TipoInstalacaoController",
       "desc": "GET/POST /comunicacao-visual/api/tipos-instalacao, PUT /{id}, US-COMVIS-007 · UC-CVTIPO-01..05)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
+      "desc": "/comunicacao-visual/visitas, US-COMVIS-062 e 063 · UC-CVVIS-01..17)"
     },
     {
       "id": "component:Connector/Api/ApiController",
@@ -14615,6 +14706,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
       "type": "hasComponent",
       "source": "contains"
@@ -14687,7 +14784,25 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/EnvelopamentoController + Services/Envelopamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Events/OsPronta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/ExtraPublicoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14700,6 +14815,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/IaDaRuaController + Services/Ia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14730,6 +14851,18 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/LinkPublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14801,6 +14934,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PontoController + Services/PontosInstalados",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
@@ -14825,6 +14964,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
       "type": "hasComponent",
       "source": "contains"
@@ -14838,6 +14983,18 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/AgendaInstalacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Services/EstruturaEmBarras, OpcoesDaProposta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14861,7 +15018,19 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/TerceirizadoController + Services/Terceirizados, HistoricoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/TipoInstalacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
       "type": "hasComponent",
       "source": "contains"
     },

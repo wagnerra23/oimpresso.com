@@ -26,6 +26,8 @@ interface Item {
   // UC-CVACB-04: acabamentos da peça (ilhós, bainha, emenda...), já somados em valor_acabamentos.
   valor_acabamentos?: number;
   acabamentos?: Array<{ nome: string; valor: number }>;
+  /** Letra caixa ou parte de veículo: preço por peça, sem medida (US-COMVIS-066). */
+  por_peca?: boolean;
 }
 
 interface Orcamento {
@@ -44,6 +46,10 @@ interface Orcamento {
   situacao: 'aberto' | 'decidido' | 'vencido' | 'fora_da_validade' | 'indisponivel';
   decisao: 'aceito' | 'ajuste' | null;
   aceita_parte?: boolean;
+  /** US-COMVIS-067 */
+  por_conta_cliente?: string | null;
+  opcoes?: { id: number; nome: string; total: number }[];
+  opcao_id?: number | null;
   /** US-COMVIS-043: a empresa do cliente cadastrou quem pode aprovar. */
   pede_nome?: boolean;
   entregar_a?: string | null;
@@ -135,6 +141,20 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           </Alert>
         )}
 
+        {aberto && (orcamento.opcoes?.length ?? 0) > 1 && (
+          <section aria-label="Opções da proposta" data-contract="opcoes" className="space-y-2">
+            <p className="text-sm text-muted-foreground">Esta proposta tem {orcamento.opcoes!.length} opções. Toque para comparar.</p>
+            <Grid cols={1} gap={2} className="sm:grid-cols-3">
+              {orcamento.opcoes!.map((o) => (
+                <Button key={o.id} type="button" variant={o.id === orcamento.opcao_id ? 'default' : 'outline'} aria-pressed={o.id === orcamento.opcao_id} disabled={ocupado} className="h-auto flex-col items-start whitespace-normal py-3 text-left"
+                  onClick={() => { if (o.id !== orcamento.opcao_id) { aceite.transform(() => ({ opcao: o.id })); aceite.post(`/orcamento-cv/${token}/opcao`, { preserveScroll: true, preserveState: false }); } }}>
+                  <span className="font-semibold">{o.nome}</span><span className="tabular-nums">{brl(o.total)}</span>
+                </Button>
+              ))}
+            </Grid>
+          </section>
+        )}
+
         <section className="bg-card rounded-lg border shadow-sm p-5" aria-labelledby="itens-titulo" data-contract="itens">
           <h2 id="itens-titulo" className="font-semibold text-sm uppercase text-muted-foreground tracking-wide mb-3">
             Itens
@@ -160,7 +180,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
                 <div className={escolhe ? 'min-w-0 flex-1' : 'min-w-0'}>
                   <p className="font-medium break-words">{item.descricao}</p>
                   <p className="text-muted-foreground tabular-nums">
-                    {medida(item.largura_m)} × {medida(item.altura_m)} m · {item.quantidade} un.
+                    {item.por_peca ? '' : `${medida(item.largura_m)} × ${medida(item.altura_m)} m · `}{item.quantidade} un.
                   </p>
                   {(item.acabamentos ?? []).map((a, j) => (
                     <p key={j} className="text-muted-foreground tabular-nums" data-contract="acabamento-item">
@@ -187,6 +207,13 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             </Inline>
           </dl>
         </section>
+
+        {orcamento.por_conta_cliente && (
+          <section className="bg-card rounded-lg border shadow-sm p-5" aria-labelledby="conta-titulo" data-contract="por-conta-do-cliente">
+            <h2 id="conta-titulo" className="mb-1 text-sm font-semibold">Fica por sua conta</h2>
+            <p className="whitespace-pre-wrap text-sm">{orcamento.por_conta_cliente}</p>
+          </section>
+        )}
 
         {aberto && !pedindoAjuste && orcamento.pede_nome && (
           <div className="space-y-1" data-contract="quem-aprova">

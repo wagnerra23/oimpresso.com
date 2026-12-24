@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
+export interface FuncoesDoOrcamento { repetir: boolean; opcoes?: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
 export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
@@ -39,6 +39,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
   const [repetido, setRepetido] = useState<Repetido | null>(null);
   const [perdendo, setPerdendo] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [opcao, setOpcao] = useState<string | null>(null);
   const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string } | null>(null);
 
   const doCliente = (funcoes.empenhos ?? []).filter((e) => e.contato_id === clienteId);
@@ -58,6 +59,16 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
         </Button>
       )}
       {aberto && funcoes.perder && <Button type="button" variant="ghost" size="sm" onClick={() => setPerdendo(true)}>Perdido</Button>}
+      {aberto && funcoes.opcoes && opcao === null && <Button type="button" variant="ghost" size="sm" onClick={() => setOpcao('')}>Mais uma opção</Button>}
+      {opcao !== null && (
+        <Inline asChild wrap gap={2} className="basis-full">
+          <form data-contract="nova-opcao" onSubmit={(e) => { e.preventDefault(); void agir(async () => { const r = (await enviar(`/comunicacao-visual/api/orcamentos/${id}/opcoes`, { nome: opcao })) as { id: number }; router.visit(`/comunicacao-visual?orcamento=${r.id}`); }); }}>
+            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
+            <Button type="submit" size="sm" disabled={ocupado || opcao.trim() === ''}>Criar opção</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpcao(null)}>Voltar</Button>
+          </form>
+        </Inline>
+      )}
       {faltam.length > 0 && <Badge variant="warning">Falta aprovar: {faltam.join(' e ')}</Badge>}
       {faltam.filter((p) => funcoes.aprovar?.includes(p)).map((papel) => (
         <Button key={papel} type="button" variant="outline" size="sm" disabled={ocupado}

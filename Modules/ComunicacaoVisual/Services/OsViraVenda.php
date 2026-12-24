@@ -57,6 +57,9 @@ final class OsViraVenda
 {
     public const SOURCE = 'comunicacao_visual';
 
+    /** O que se soma ao orçamento aceito, já com o valor combinado (US-COMVIS-025, 035 e 065). */
+    public const COBRADOS_NA_VENDA = ['visita_improdutiva', 'instalacao_incompleta', 'alteracao_arte', 'extra_no_local'];
+
     public function __construct(
         private readonly TransactionUtil $transactionUtil,
         private readonly ContactUtil $contactUtil,
@@ -216,6 +219,9 @@ final class OsViraVenda
         // Sem pagamento lançado: o próprio núcleo deixa a venda "a receber" e o Financeiro cria o título.
         $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
 
+        // US-COMVIS-081: o sinal que o cliente já pagou entra como pagamento, e só o saldo fica a receber.
+        app(SaldoDaOs::class)->lancarNaVenda($businessId, (int) $os->id, $venda, $autor);
+
         // Só aponta o caso para o contador; nunca decide nem desfaz decisão (D-NATUREZA).
         if (NaturezaFiscalService::disponivel()) {
             $natureza = app(NaturezaFiscalService::class);
@@ -309,8 +315,8 @@ final class OsViraVenda
     private function visitasACobrar(int $businessId, int $osId): array
     {
         return DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)
-            ->whereIn('tipo', ['visita_improdutiva', 'instalacao_incompleta', 'alteracao_arte'])->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'created_at'])
-            ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => ($m->tipo === 'alteracao_arte' ? 'Alteração de arte em ' : 'Visita de instalação sem conclusão em ').\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
+            ->whereIn('tipo', self::COBRADOS_NA_VENDA)->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'motivo', 'created_at'])
+            ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => (['alteracao_arte' => 'Alteração de arte em ', 'extra_no_local' => $m->motivo.', aceito em '][$m->tipo] ?? 'Visita de instalação sem conclusão em ').\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
     }
 
     /** Valor decimal gravado (string "123.45") em centavos, sem passar por float. */

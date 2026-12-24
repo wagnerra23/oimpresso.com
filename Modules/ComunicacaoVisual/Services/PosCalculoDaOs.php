@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
  *   real.maquina   = horas de máquina apontadas nas etapas do roteiro (contrato CustoRealDaOs)
  *   real.pessoa    = horas de pessoa idem
  *   real.terceiros = custo do serviço ou equipamento de fora (US-COMVIS-027; zero sem lançamento)
+ *   real.campo     = horas da equipe no local, material gasto lá e danos da gráfica (só com "equipe_de_rua" ligada)
  *   margem         = preço − custo ; margem_pct = margem ÷ preço × 100 (1 casa)
  *
  * Conta em inteiros: m² impresso (milésimos) × Σ custo (centavos) ÷ Σ m² (milésimos), arredonda UMA
@@ -76,6 +77,10 @@ final class PosCalculoDaOs
             'pessoa'   => self::centavos($horas['pessoa']),
             'terceiros' => ServicoDeTerceiro::custoEmCentavos($businessId, $osId),
         ];
+        $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
+        if ($ligado['equipe_de_rua'] || $ligado['terceirizados']) { // US-COMVIS-064 e 076
+            $real['campo'] = self::centavos(app(CustoDeCampo::class)->daOs($businessId, $osId)['total']);
+        }
         $real['total'] = $material === null ? null : array_sum($real);
         $orcado = $orcadoCompleto ? ['material' => $orcadoMaterial, 'maquina' => $orcadoMaquina, 'total' => $orcadoMaterial + $orcadoMaquina] : null;
 

@@ -396,6 +396,9 @@ jobs:
             tests/js/cv-cliente-orcamento.test.tsx \
             tests/js/cv-mudancas-do-combinado.test.tsx \
             tests/js/cv-regras-de-preco.test.tsx \
+            tests/js/cv-visita-e-rua.test.tsx \
+            tests/js/cv-fachada-e-veiculo.test.tsx \
+            tests/js/cv-rede-e-atencao.test.tsx \
             tests/js/cv-media-e-grande.test.tsx \
             tests/js/cv-grafica-grande.test.tsx \
             tests/js/cv-automacao.test.tsx \

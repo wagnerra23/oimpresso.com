@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Entities\Terceiro;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\CancelarOs;
 use Modules\ComunicacaoVisual\Services\EntregasDaOs;
+use Modules\ComunicacaoVisual\Services\FotosDeCampo;
 use Modules\ComunicacaoVisual\Services\PendenciasDaOs;
 use Modules\ComunicacaoVisual\Services\ServicoDeTerceiro;
 
@@ -31,6 +32,8 @@ use Modules\ComunicacaoVisual\Services\ServicoDeTerceiro;
 class OsMudancaController extends Controller
 {
     use ExigeRecurso;
+
+    private const DOCUMENTO = ['numero' => ['nullable', 'string', 'max:60'], 'responsavel' => ['nullable', 'string', 'max:120'], 'hora_de' => ['nullable', 'date_format:H:i'], 'hora_ate' => ['nullable', 'date_format:H:i']];
 
     private const MUDAR = ['comvis.os.update_status'];
 
@@ -112,18 +115,38 @@ class OsMudancaController extends Controller
     public function pendencia(Request $request, int $os, PendenciasDaOs $pendencias): JsonResponse
     {
         $biz = $this->entrar('pendencias', self::MUDAR);
-        $d = $request->validate(['tipo' => ['required', Rule::in(PendenciaDaOs::TIPOS)], 'descricao' => ['required', 'string', 'max:255'], 'validade' => ['nullable', 'date']],
+        $d = $request->validate(['tipo' => ['required', Rule::in(PendenciaDaOs::TIPOS)], 'descricao' => ['required', 'string', 'max:255'], 'validade' => ['nullable', 'date']] + self::DOCUMENTO,
             ['descricao.required' => 'Diga o que falta.']);
 
-        return $this->tentar(fn () => ['id' => $pendencias->criar($biz, $os, $d['tipo'], $d['descricao'], $d['validade'] ?? null, (int) auth()->id())->id], 201);
+        return $this->tentar(fn () => ['id' => $pendencias->criar($biz, $os, $d['tipo'], $d['descricao'], $d['validade'] ?? null, (int) auth()->id(), $d)->id], 201);
     }
 
     public function resolverPendencia(Request $request, int $id, PendenciasDaOs $pendencias): JsonResponse
     {
         $biz = $this->entrar('pendencias', self::MUDAR);
-        $d = $request->validate(['resolvida' => ['required', 'boolean'], 'validade' => ['nullable', 'date']]);
+        $d = $request->validate(['resolvida' => ['required', 'boolean'], 'validade' => ['nullable', 'date']] + self::DOCUMENTO);
 
-        return $this->tentar(fn () => ['id' => $id, 'resolvida' => $pendencias->resolver($biz, $id, (bool) $d['resolvida'], (int) auth()->id(), $d['validade'] ?? null)->resolvida_em !== null]);
+        return $this->tentar(fn () => ['id' => $id, 'resolvida' => $pendencias->resolver($biz, $id, (bool) $d['resolvida'], (int) auth()->id(), $d['validade'] ?? null, $d)->resolvida_em !== null]);
+    }
+
+    /** O arquivo da licença, da ART ou da autorização (US-COMVIS-064). */
+    public function arquivoDoDocumento(Request $request, int $id, FotosDeCampo $fotos): JsonResponse
+    {
+        $biz = $this->entrar('pendencias', self::MUDAR);
+        $d = $request->validate(['arquivo' => ['required', 'file', 'max:20480', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf']], ['arquivo.mimetypes' => 'Mande PDF ou imagem.']);
+        DB::table('comvis_os_pendencias')->where('business_id', $biz)->where('id', $id)->where('tipo', 'documento')->exists() || abort(404);
+
+        return $this->tentar(fn () => ['id' => $fotos->anexar($biz, 'documento', $id, $d['arquivo'], null, null, null, (int) auth()->id())->id], 201);
+    }
+
+    public function verDocumento(int $id, FotosDeCampo $fotos): Response
+    {
+        $biz = $this->entrar('pendencias', ['comvis.os.view', 'comvis.os.update_status']);
+        DB::table('comvis_os_pendencias')->where('business_id', $biz)->where('id', $id)->exists() || abort(404);
+        $ultimo = DB::table('comvis_fotos')->where('business_id', $biz)->where('dono', 'documento')->where('dono_id', $id)->max('id') ?? abort(404);
+        $c = $fotos->conteudo($biz, (int) $ultimo) ?? abort(404);
+
+        return response($c['corpo'], 200, ['Content-Type' => $c['tipo'], 'Content-Disposition' => 'inline', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
     private function entrarParaCancelar(): int

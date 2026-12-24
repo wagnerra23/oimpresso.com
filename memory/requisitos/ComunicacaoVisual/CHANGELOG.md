@@ -6,6 +6,44 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — consertos da avaliação independente (tudo desligado por empresa)
+
+### Added
+
+- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..06.
+- **Endereço da obra** no agendamento e **quem está livre** na semana. UC-CVAG-08 e 09.
+- **Retirada da campanha** por onda, e aviso da OS instalada que ficou aberta. UC-CVRED-17, UC-CVATE-12.
+- **Roteiro do envelopamento** num toque; mensalidade no contrato; conta a pagar do terceirizado. UC-CVENV-09 e 10, UC-CVMAN-14, UC-CVTER-09.
+
+### Fixed
+
+- Taxa da visita abatida de novo quando as medidas mudam. UC-CVVIS-18 e 19.
+- Terceirizado, ida perdida e saída esquecida no custo; baixa por engano volta ao estoque. UC-CVTER-07 e 08, UC-CVRUA-19..22.
+- Sessão vencida não descarta a foto; o instalador vê o que instalar, sem preço. UC-CVRUA-23, UC-CVCEL-13.
+- Contrato com serviço incluso fecha o mês; a onda em sequência respeita a jornada. UC-CVMAN-13, UC-CVRED-16.
+
+## [Unreleased] - 2026-12-24 — manutenção, rede de lojas e atenção do dia (tudo desligado por empresa)
+
+### Added
+
+- **Depois da entrega**: chamado com prazo, garantia de cada parte, contrato com visita e lista do mês, portfólio autorizado. US-COMVIS-069 a 071 · UC-CVMAN-01..12.
+- **Rede de lojas**: planilha, uma OS por loja, piloto, ondas, previsão, link do cliente e relatório. US-COMVIS-072 a 074 · UC-CVRED-01..15.
+- **Pontos instalados** com planta, conferência e QR. US-COMVIS-075 · UC-CVPTO-01..07.
+- **Terceirizado, obra com várias equipes, frota e quem mudou o quê**. US-COMVIS-076 · UC-CVTER-01..06, UC-CVATE-08 e 09.
+- **Atenção do dia**: ameaça, vencimento, atraso, lembrete pronto, sugestão de equipe e resumo no sino. US-COMVIS-077 · UC-CVATE-01..07.
+- **Leituras com IA** dentro do limite da empresa, e simulação da arte na foto. US-COMVIS-078 · UC-CVIA-01..11, UC-CVSIM-01.
+- **Jana** responde o que tem para instalar, o que atrasou e onde está o pedido. US-COMVIS-079 · UC-CVATE-10.
+
+## [Unreleased] - 2026-12-24 — fachada, visita e equipe de rua (tudo desligado por empresa)
+
+### Added
+
+- **Visita técnica**: agenda por técnico, roteiro, medidas com histórico, foto com cotas e as medidas no orçamento. US-COMVIS-062 e 063 · UC-CVVIS-01..17.
+- **Equipe de rua**: o dia de cada um, chegada e saída, segurança, ocorrência, diário, material gasto, treinamento, custo e fila sem internet. US-COMVIS-064 · UC-CVRUA-01..16.
+- **Serviço a mais no local** com o sim do cliente pelo link. US-COMVIS-065.
+- **Orçamento da fachada**: letra caixa, estrutura em barras, luminoso, veículo, munck, noite e viagem; proposta com até três opções. US-COMVIS-066 e 067 · UC-CVFAC-01..12.
+- **Envelopamento**: vistoria assinada, vaga, painéis, devolução conferida e histórico pela placa. US-COMVIS-068 · UC-CVENV-01..08.
+
 ## [Unreleased] - 2026-12-24 — quando o combinado muda (tudo desligado por empresa)
 
 ### Added

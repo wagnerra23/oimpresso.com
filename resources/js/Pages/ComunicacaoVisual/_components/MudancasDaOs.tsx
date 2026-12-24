@@ -19,6 +19,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { chamar } from '../_lib/campo';
 
 const API = '/comunicacao-visual/api';
 
@@ -44,7 +45,12 @@ export interface Mudancas {
   pecas_do_cliente?: {
     id: number; descricao: string; placa: string | null; estado: string; conferido_com: string; dano: string | null;
     devolvida_em: string | null; devolvida_a: string | null; recebida_em: string | null;
+    km?: number | null; vistoria_por?: string | null; vistoria_em?: string | null; devolver_em?: string | null; atrasado?: boolean;
+    vaga?: string | null; vaga_de?: string | null; vaga_ate?: string | null; cuidados?: string | null; fotos?: { id: number; url: string; legenda: string | null }[];
   }[];
+  /** US-COMVIS-068: o que conferir ao devolver o veículo e os cuidados sugeridos. */
+  conferir_devolucao?: Record<string, string>;
+  cuidados?: string | null;
   garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
   artes_revisadas?: Record<string, { legivel: boolean; erros: { trecho: string; sugestao: string; motivo: string }[] }> | null;
   arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
@@ -60,7 +66,7 @@ export interface Mudancas {
   dados_variaveis?: { id: number; descricao: string; total: number; falhou: { linha: number; valor: string }[] }[] | null;
   unidades?: { atual: number | null; opcoes: { id: number; nome: string }[] } | null;
   faturado?: { entrega_id: number; venda_id: number; valor: number }[] | null;
-  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
+  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean; numero?: string | null; responsavel?: string | null; horario?: string | null; arquivo?: boolean }[];
 }
 export type Agir = (fn: () => Promise<unknown>) => void;
 export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: string) => Promise<unknown>;
@@ -383,6 +389,8 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
   const [tipo, setTipo] = useState('local');
   const [texto, setTexto] = useState('');
   const [validade, setValidade] = useState('');
+  const [doc, setDoc] = useState({ numero: '', responsavel: '', hora_de: '', hora_ate: '' });
+  const campoDoc = (k: keyof typeof doc, rotulo: string, x: { type?: string; className: string; maxLength?: number }) => <Input aria-label={rotulo} placeholder={rotulo} value={doc[k]} onChange={(e) => setDoc({ ...doc, [k]: e.target.value })} {...x} />;
   return (
     <Card data-contract="pendencias">
       <CardHeader>
@@ -400,6 +408,13 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
                     <Label htmlFor={`p-${p.id}`} className={p.resolvida ? 'text-muted-foreground line-through' : 'text-foreground'}>{p.descricao}</Label>
                     <Badge variant="outline">{TIPO_PENDENCIA[p.tipo]}</Badge>
                     {p.validade && <span className="text-xs text-muted-foreground">vale até {dia(p.validade)}</span>}
+                    {[p.numero && `nº ${p.numero}`, p.responsavel, p.horario && `das ${p.horario}`].filter(Boolean).map((t) => <span key={String(t)} className="text-xs text-muted-foreground">{t}</span>)}
+                    {p.arquivo && <a className="text-xs underline" href={`${API}/pendencias/${p.id}/arquivo`} target="_blank" rel="noreferrer">Abrir o arquivo</a>}
+                    {podeMudar && p.tipo === 'documento' && (
+                      <Label className="cursor-pointer text-xs underline">{p.arquivo ? 'Trocar o arquivo' : 'Anexar o arquivo'}
+                        <Input type="file" accept="application/pdf,image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const corpo = new FormData(); corpo.append('arquivo', f); agir(async () => { await chamar('POST', `${API}/pendencias/${p.id}/arquivo`, corpo); }); }} />
+                      </Label>
+                    )}
                   </li>
                 </Inline>
               ))}
@@ -407,7 +422,7 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
           )}
           {podeMudar && (
             <Inline asChild wrap gap={2}>
-              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null }); setTexto(''); setValidade(''); }); }}>
+              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null, ...(tipo === 'documento' ? doc : {}) }); setTexto(''); setValidade(''); setDoc({ numero: '', responsavel: '', hora_de: '', hora_ate: '' }); }); }}>
                 <Select value={tipo} onValueChange={setTipo}>
                   <SelectTrigger aria-label="Tipo de pendência" className="w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -416,6 +431,7 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
                 </Select>
                 <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1" onChange={(e) => setTexto(e.target.value)} />
                 {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40" onChange={(e) => setValidade(e.target.value)} />}
+                {tipo === 'documento' && <>{campoDoc('numero', 'Número', { className: 'w-36', maxLength: 60 })}{campoDoc('responsavel', 'Responsável técnico', { className: 'w-48', maxLength: 120 })}{campoDoc('hora_de', 'Permitido das', { className: 'w-28', type: 'time' })}{campoDoc('hora_ate', 'Permitido até', { className: 'w-28', type: 'time' })}</>}
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button>
               </form>
             </Inline>
@@ -562,13 +578,15 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
   const [parte, setParte] = useState(false);
   const [avisar, setAvisar] = useState(false);
   const [valor, setValor] = useState('');
-  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setAvisar(false); setAcao(a); };
+  const [endereco, setEndereco] = useState('');
+  const [minutos, setMinutos] = useState('');
+  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setAvisar(false); setEndereco(''); setMinutos(''); setAcao(a); };
   const TITULO = { remarcar: 'Remarcar a instalação', 'nao-deu': 'Não deu para instalar', cancelar: 'Cancelar a instalação' };
 
   function gravar() {
     const corpo: Record<string, unknown> = { motivo, responsavel: causa };
-    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}`, avisar_cliente: avisar });
-    if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0 });
+    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}`, avisar_cliente: avisar, ...(endereco.trim() ? { endereco: endereco.trim() } : {}) });
+    if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0, ...(Number(minutos) > 0 ? { minutos: Math.round(Number(minutos)) } : {}) });
     agir(async () => { await enviar(`${API}/instalacoes/${inst.id}/${acao}`, corpo); setAcao(null); });
   }
 
@@ -595,11 +613,15 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
                 <Stack gap={1}><Label htmlFor={`f-${inst.id}`}>Termina</Label><Input id={`f-${inst.id}`} type="time" value={ate} onChange={(e) => setAte(e.target.value)} /></Stack>
               </Grid>
             )}
+            {acao === 'remarcar' && <Stack gap={1}><Label htmlFor={`e-${inst.id}`}>Outro endereço (opcional)</Label><Input id={`e-${inst.id}`} value={endereco} maxLength={255} placeholder="Em branco, continua o de antes" onChange={(e) => setEndereco(e.target.value)} /></Stack>}
             {acao === 'remarcar' && (
               <Inline gap={2}>
                 <Checkbox id={`avisar-${inst.id}`} checked={avisar} onCheckedChange={(v) => setAvisar(v === true)} />
                 <Label htmlFor={`avisar-${inst.id}`}>Mandar a nova data no WhatsApp do cliente</Label>
               </Inline>
+            )}
+            {acao === 'nao-deu' && inst.status !== 'em_execucao' && (
+              <Stack gap={1}><Label htmlFor={`m-${inst.id}`}>Minutos perdidos, com o caminho (opcional)</Label><Input id={`m-${inst.id}`} type="number" min={0} max={960} inputMode="numeric" value={minutos} onChange={(e) => setMinutos(e.target.value)} /><p className="text-xs text-muted-foreground">Entra no custo da OS. Com a chegada registrada, o tempo é contado sozinho.</p></Stack>
             )}
             {acao === 'nao-deu' && (
               <Inline gap={2}>

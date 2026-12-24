@@ -52,6 +52,21 @@ final class RecursosDaGrafica
         'ia_arte' => ['IA revisa o texto da arte', 'Aponta erro de escrita, telefone ou data antes de imprimir. Usa o limite de IA do mês; custa poucos centavos por arquivo.'],
         'ia_pedido' => ['IA lê o pedido do cliente', 'Cole o texto ou mande foto ou PDF e a calculadora vem preenchida para conferir. Usa o limite de IA do mês; custa poucos centavos por pedido.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
+        'proposta_com_opcoes' => ['Proposta com opções', 'Até três opções no mesmo link: o cliente compara, escolhe uma e as outras se encerram sozinhas.'],
+        'envelopamento' => ['Envelopamento de veículo', 'Vistoria com fotos e assinatura antes de começar, vaga sem choque, data de devolver, mapa dos painéis e histórico pela placa.'],
+        'visitas' => ['Visita técnica', 'Agenda por técnico, roteiro de perguntas, medidas e fotos no local. As medidas vão para o orçamento sem digitar de novo.'],
+        'equipe_de_rua' => ['Equipe de rua', 'O dia de cada instalador no celular, hora de chegada e de saída, ocorrência, diário e material gasto no local.'],
+        'extras_no_local' => ['Serviço a mais no local', 'O cliente aceita pelo link antes de a equipe fazer, e o valor entra na venda da OS.'],
+        'manutencao' => ['Manutenção e contratos', 'Chamado com prazo, garantia de cada parte, contrato que gera a visita do período e os serviços do mês conferidos pelo cliente.'],
+        'rede_de_lojas' => ['Rede de lojas', 'Uma campanha em muitas lojas: planilha, medida e endereço de cada uma, loja piloto, ondas, andamento por link e relatório com fotos.'],
+        'pontos_instalados' => ['Pontos instalados', 'Cada placa com número, planta, conferência, histórico e etiqueta com QR que abre o pedido de manutenção.'],
+        'terceirizados' => ['Instalador terceirizado', 'Instalador de outra cidade, com documento em dia, que abre só o serviço dele por um link e recebe por serviço.'],
+        'saldo_da_os' => ['Sinal e saldo da OS', 'Registra o sinal e as parcelas que o cliente já pagou, mostra quanto falta e avisa quando a obra instalada ainda tem saldo.'],
+        'portfolio' => ['Portfólio com o sim do cliente', 'A foto do trabalho só entra no portfólio depois que o cliente autoriza pelo link.'],
+        'atencao_do_dia' => ['Atenção do dia', 'O que a equipe tem hoje, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera com o texto pronto e a sugestão de dia e equipe.'],
+        'simular_arte' => ['Simular a arte na foto', 'Põe a arte em cima da foto da fachada, só para mostrar ao cliente.'],
+        'ia_da_rua' => ['IA na visita, na arte e na campanha', 'Estima medida pela foto, confere os textos da arte, monta o relatório da visita, compara a foto da instalação e lê planilha e edital. Usa o limite de IA da empresa.'],
+        'treinamentos' => ['Treinamento da equipe', 'Trabalho em altura ou elétrica só aceita quem está com o treinamento em dia.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

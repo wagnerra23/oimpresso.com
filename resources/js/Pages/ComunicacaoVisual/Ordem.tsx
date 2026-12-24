@@ -33,6 +33,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { TextoDaArte } from './_components/Automacao';
 import { comPrefixo } from './_components/rotulos';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { ConferirArte } from './_components/LeiturasComIa';
+import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
 import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
 
@@ -412,11 +414,14 @@ export default function Ordem({
         />
 
         {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.retalhos && (!encerrada || (os.etapa === 'cancelada' && (mudancas.retalhos_usados ?? []).length > 0)) && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar && os.etapa !== 'concluida'} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <DadosVariaveis osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Laudos osId={os.id} m={mudancas} podeMudar={podeAvancar && os.etapa !== 'arte' && os.etapa !== 'cancelada'} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Garantia m={mudancas} />}
+        {mudancas?.ligado.saldo_da_os && <SaldoDaOs osId={os.id} />}
+        {mudancas?.ligado.manutencao && os.etapa === 'concluida' && <GarantiaPorParte osId={os.id} />}
+        {mudancas?.ligado.ia_da_rua && podeAvancar && !encerrada && <ConferirArte osId={os.id} />}
         {mudancas?.ligado.terceiros && (
           <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
@@ -470,14 +475,18 @@ export default function Ordem({
                   </Button>
                 </div>
               )}
+              {mudancas?.ligado.atencao_do_dia && podeAgendar && !encerrada && <SugerirAgenda osId={os.id} />}
             </Stack>
           </CardContent>
         </Card>
+        {mudancas?.ligado.equipe_de_rua && instalacoes.length > 1 && <ObraDaOs osId={os.id} podeMudar={podeAgendar} />}
+        {mudancas?.ligado.portfolio && podeAvancar && instalacoes.some((i) => i.status === 'concluida') && <PedirPortfolio osId={os.id} sugestao={itens[0]?.descricao ?? ''} />}
 
         {mudancas?.ligado.entregas && itens.length > 0 && (
           <Entregas osId={os.id} m={mudancas} podeFaturar={podeMudarPedido} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
         {mudancas && <Historico m={mudancas} />}
+        {mudancas && podeAvancar && <QuemMudou osId={os.id} />}
       </div>
     </>
   );

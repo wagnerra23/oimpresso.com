@@ -54,6 +54,12 @@ final class OrcamentoViraOs
                 throw new \DomainException("Orçamento {$orc->status} não pode virar OS.");
             }
 
+            // US-COMVIS-078: medida tirada de foto é estimativa; a produção só começa com a medida do local.
+            $estimada = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->where('medida_estimada', true)->orderBy('ordem')->value('descricao');
+            if ($estimada !== null) {
+                throw new \DomainException("A medida de \"{$estimada}\" foi estimada pela foto e ainda precisa ser conferida no local.");
+            }
+
             app(DuasAprovacoes::class)->conferir($businessId, $orc); // US-COMVIS-044, só com a função ligada
             app(EmpenhoDoGoverno::class)->conferir($businessId, $orc); // US-COMVIS-052, idem
             app(LimiteDoCliente::class)->conferir($businessId, $orc, $userId); // US-COMVIS-055, idem
@@ -61,6 +67,7 @@ final class OrcamentoViraOs
                 $orc->status = 'aprovado';
                 $orc->save();
             }
+            app(OpcoesDaProposta::class)->encerrarAsOutras($businessId, (int) $orc->id); // US-COMVIS-067
             // US-COMVIS-030: versão nova de um pedido já aceito muda a OS que existe, sem criar outra.
             if ($orc->os_alterada_id !== null) {
                 $os = app(VersoesDoOrcamento::class)->aplicarNaOs($businessId, $orc, $userId);

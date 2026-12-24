@@ -36,6 +36,10 @@ class AgendarInstalacaoRequest extends FormRequest
             'equipe.*' => ['integer', 'min:1', 'distinct'],
             'veiculo' => ['nullable', 'string', 'max:60'],
             'observacoes' => ['nullable', 'string', 'max:1000'],
+            'exige' => ['nullable', 'array'], // US-COMVIS-064
+            'exige.*' => [\Illuminate\Validation\Rule::in(\Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe::EXIGENCIAS)],
+            'ida' => ['nullable', 'in:instalacao,garantia,manutencao,retirada'],
+            'endereco' => ['nullable', 'string', 'max:255'], // UC-CVAG-08: a obra pode não ser no endereço do cadastro
         ];
     }
 
@@ -49,6 +53,7 @@ class AgendarInstalacaoRequest extends FormRequest
             'equipe.min' => 'Informe ao menos uma pessoa da equipe.',
             'equipe.max' => 'A equipe tem no máximo 10 pessoas.',
             'equipe.*.distinct' => 'A mesma pessoa aparece duas vezes na equipe.',
+            'endereco.max' => 'O endereço tem no máximo 255 caracteres.',
             'veiculo.max' => 'O veículo tem no máximo 60 caracteres.',
         ];
     }

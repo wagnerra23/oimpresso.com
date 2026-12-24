@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceit
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
 # Casos de Uso & Aceite — Ficha da OS (`/comunicacao-visual/ordens/{id}`)
@@ -368,6 +368,71 @@ Status: 🧪
 - 2026-12-24 · [CC] UC-CVMUD-17, 18, UC-CVDIA-09, 10: consertos do primeiro uso numa empresa de demonstração.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 
+### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
+
+**Dado** a autorização que só permite das 22h às 6h **Quando** marco de manhã **Então** é recusado; número, responsável e o arquivo ficam na OS.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+## Envelopamento de veículo (US-COMVIS-068)
+
+### UC-CVENV-01 · Vistoria assinada · `must`
+
+**Quando** registro quilometragem, avaria com foto e assinatura **Então** a vistoria fica guardada e não muda mais.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-02 · Sem vistoria não começa · `must`
+
+**Dado** um veículo sem a assinatura **Quando** avanço para a aplicação **Então** é recusado.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-03 · Vaga sem choque · `must`
+
+**Quando** ponho dois veículos na mesma vaga e hora **Então** a recusa diz qual está lá.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-04 · Data de devolver e conferência · `must`
+
+**Dado** a data vencida **Então** aparece o atraso; devolver pede tudo conferido e guarda os cuidados.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-05 · Painéis numerados · `should`
+
+**Dado** uma peça mais larga que a bobina **Quando** peço o mapa **Então** vejo cada painel, a sobreposição e onde começa.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-06 · Histórico pela placa · `must` `[T0]`
+
+**Quando** busco a placa **Então** vejo tudo o que já foi feito nela, só nesta empresa.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-07 · Vistoria e devolução na tela · `must`
+
+**Quando** falta quilometragem, desenho, nome ou aceite **Então** o botão não libera; a devolução pede todos os itens.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+### UC-CVENV-08 · Mapa de montagem na tela · `should`
+
+**Quando** toco em painéis **Então** vejo o desenho numerado e a posição de cada um.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
 ## Gráfica média e grande (US-COMVIS-043 a 048), cada parte com a sua função ligada
 
 ### UC-CVMGR-01 · Só quem o cliente autorizou aprova · `must`
@@ -451,5 +516,49 @@ Status: 🧪
 
 **Dado** uma arte em imagem ou PDF na OS **Quando** peço a revisão **Então** a IA aponta o trecho, a correção e o motivo; o mesmo arquivo não é pago duas vezes, e no limite de IA do mês a tela diz isso. Arquivo de outra empresa responde 404.
 Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## Sinal e saldo da OS (US-COMVIS-081)
+
+### UC-CVSDO-01 · O saldo certo · `must` `[V0]`
+
+**Dado** o sinal pago e um serviço combinado depois **Quando** abro a OS **Então** vejo o total, o recebido e quanto falta; receber mais que o saldo é recusado.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-02 · Registro por engano · `must`
+
+**Quando** desfaço o pagamento registrado **Então** o saldo volta; valor, forma e dia são conferidos.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-03 · Instalada com saldo · `must`
+
+**Dado** a obra instalada com saldo **Quando** abro a atenção do dia **Então** aparece com o texto pronto para o cliente, sem o valor, e nada é enviado.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-04 · A venda leva o sinal · `must` `[V0]`
+
+**Dado** o sinal registrado **Quando** a OS vira venda **Então** ele entra como pagamento uma vez, e só o saldo fica a receber.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-05 · De outra empresa, desligada e sem ver valor · `must` `[T0]`
+
+**Então** 404 para outra empresa e com a função desligada; 403 para quem não vê valor.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-06 · O cartão na ficha · `must`
+
+**Quando** registro o que o cliente pagou **Então** a tela pede valor e forma; depois da venda, não dá para mexer.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪

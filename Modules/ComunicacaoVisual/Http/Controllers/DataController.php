@@ -74,6 +74,11 @@ class DataController extends Controller
                 'label'   => 'Com. Visual: registrar apontamentos',
                 'default' => false,
             ],
+            [
+                'value'   => 'comvis.campo',
+                'label'   => 'Com. Visual: equipe de rua (vê e registra só o que é dela, sem preço)',
+                'default' => false,
+            ],
         ];
     }
 
@@ -92,6 +97,22 @@ class DataController extends Controller
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
      */
+    /** O resumo da manhã no sino (US-COMVIS-077). */
+    public function parse_notification($notification): array
+    {
+        [$icone, $rota] = match ($notification->type) {
+            \Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification::class => ['fa-truck', 'atencao'],
+            \Modules\ComunicacaoVisual\Notifications\AvisoDoDiaNotification::class => ['fa-print', 'painel'],
+            default => [null, null],
+        };
+        if ($icone === null) {
+            return [];
+        }
+
+        return ['msg' => e((string) (((array) $notification->data)['texto'] ?? '')), 'icon_class' => "fas {$icone} bg-yellow", 'link' => url("/comunicacao-visual/{$rota}"),
+            'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
+    }
+
     /**
      * Abas que o usuário pode abrir, na ordem do trabalho da gráfica. Só entra a aba cuja tela o
      * usuário passa no gate (a mesma permissão que o controller confere).
@@ -112,6 +133,26 @@ class DataController extends Controller
             $abas[] = ['key' => 'ordens', 'label' => 'Ordens de serviço', 'href' => '/comunicacao-visual/ordens', 'icon' => 'clipboard-list'];
             $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
         }
+        $ligado = $user === null ? [] : app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa((int) (session('user.business_id') ?? session('business.id')));
+        if (($ligado['atencao_do_dia'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status')) {
+            array_unshift($abas, ['key' => 'atencao', 'label' => 'Atenção do dia', 'href' => '/comunicacao-visual/atencao', 'icon' => 'bell-ring']);
+        }
+        if (($ligado['visitas'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.orcamento.create', 'comvis.campo')) {
+            $abas[] = ['key' => 'visitas', 'label' => 'Visitas', 'href' => '/comunicacao-visual/visitas', 'icon' => 'ruler'];
+        }
+        if (($ligado['equipe_de_rua'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.campo')) {
+            $abas[] = ['key' => 'meu-dia', 'label' => 'Dia da equipe', 'href' => '/comunicacao-visual/dia', 'icon' => 'map-pin'];
+        }
+        if ($pode('comvis.os.view', 'comvis.os.update_status')) {
+            foreach (['manutencao' => ['Manutenção', 'manutencao', 'wrench'], 'rede_de_lojas' => ['Rede de lojas', 'rede', 'store'], 'pontos_instalados' => ['Pontos instalados', 'pontos', 'map-pinned'], 'envelopamento' => ['Frota', 'frota', 'truck']] as $chave => [$rotulo, $rota, $icone]) {
+                if ($ligado[$chave] ?? false) {
+                    $abas[] = ['key' => $rota, 'label' => $rotulo, 'href' => "/comunicacao-visual/{$rota}", 'icon' => $icone];
+                }
+            }
+        }
+        if (($ligado['terceirizados'] ?? false) && $pode('comvis.os.update_status')) {
+            $abas[] = ['key' => 'terceirizados', 'label' => 'Terceirizados', 'href' => '/comunicacao-visual/terceirizados', 'icon' => 'handshake'];
+        }
         if ($pode('comvis.os.view', 'comvis.os.update_status') && self::temPainel()) {
             $abas[] = ['key' => 'painel', 'label' => 'Painel', 'href' => '/comunicacao-visual/painel', 'icon' => 'gauge'];
         }
@@ -120,17 +161,6 @@ class DataController extends Controller
         }
 
         return $abas;
-    }
-
-    /** O aviso do dia no sino (US-COMVIS-057). @return array<string, mixed> */
-    public function parse_notification($notification): array
-    {
-        if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AvisoDoDiaNotification::class) {
-            return [];
-        }
-
-        return ['msg' => (string) ($notification->data['texto'] ?? ''), 'icon_class' => 'fas fa-print bg-yellow', 'link' => url('/comunicacao-visual/painel'),
-            'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
     }
 
     /** A aba do painel só aparece na empresa que ligou algum bloco dele (US-COMVIS-039). */

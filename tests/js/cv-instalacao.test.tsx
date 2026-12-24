@@ -55,6 +55,21 @@ afterEach(() => {
   reload.mockReset();
 });
 
+describe('Instalação CV · o que instalar', () => {
+  const servico = { observacoes: 'Levar escada de 6 m', itens: [{ descricao: 'Fachada em ACM', material: 'ACM 3 mm', largura_m: 4.5, altura_m: 1.2, quantidade: 2, observacoes: null }], arquivos: [{ id: 3, nome: 'arte-final.pdf', url: '/uploads/media/arte-final.pdf' }] };
+
+  it('UC-CVCEL-13 · o instalador vê peça, medida, material e arte, e o atalho da OS só aparece para quem abre a OS', () => {
+    const { rerender } = render(<Instalacao instalacao={{ ...INST, os_id: 9 }} comprovante={VAZIO} podeRegistrar servico={servico} podeVerOs={false} />);
+    expect(screen.getByText('2 × Fachada em ACM')).not.toBeNull();
+    expect(screen.getByText('4,5 × 1,2 m · ACM 3 mm')).not.toBeNull();
+    expect(screen.getByText('Levar escada de 6 m')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'arte-final.pdf' }).getAttribute('href')).toBe('/uploads/media/arte-final.pdf');
+    expect(document.querySelector('[data-contract="ver-os"]')).toBeNull();
+    rerender(<Instalacao instalacao={{ ...INST, os_id: 9 }} comprovante={VAZIO} podeRegistrar servico={servico} podeVerOs />);
+    expect(document.querySelector('[data-contract="ver-os"]')).not.toBeNull();
+  });
+});
+
 describe('Instalação CV · foto do comprovante', () => {
   it('UC-CVCEL-04 · a foto antes vai para a API com o tipo e, com 201, recarrega só o comprovante', async () => {
     responde(201, VAZIO);

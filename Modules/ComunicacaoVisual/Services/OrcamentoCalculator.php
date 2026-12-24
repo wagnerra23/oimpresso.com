@@ -148,7 +148,7 @@ class OrcamentoCalculator
             'custo_entrega'   => $custoEntrega,
             'total'           => $total,
             'itens'           => $itensCalculados,
-        ] + ($regras === null ? [] : [
+        ] + (array_key_exists('por_conta_cliente', $payload) ? ['por_conta_cliente' => $payload['por_conta_cliente']] : []) + ($regras === null ? [] : [
             'regra_urgencia_id' => $urgenciaId,
             'instalacao'        => $instalacao,
             'margem_minima'     => $regras->margemMinima(),
@@ -199,9 +199,11 @@ class OrcamentoCalculator
             unset($item['preco_unitario_m2']);
         }
         $doCliente = $regrasDePreco !== null && ! empty($item['material_do_cliente']) && ! empty($item['material_id']);
-        $precoUnitario = $doCliente ? $this->precoDeAplicacao($item, $indice, $businessId) : $this->resolverPreco($item, $indice);
-        $daRegra = $automatico && ! $doCliente
-            ? $regrasDePreco->preco((int) $item['material_id'], $contatoId, $areaMeta, $qtd, $precoUnitario) : null;
+        // US-COMVIS-066: letra caixa e parte de veículo têm preço por peça, sem m².
+        $porPeca = $regrasDePreco !== null && ! empty($item['regra_peca_id']) ? $regrasDePreco->porPeca($indice, (int) $item['regra_peca_id'], $altura, $qtd) : null;
+        $precoUnitario = $porPeca !== null ? 0.0 : ($doCliente ? $this->precoDeAplicacao($item, $indice, $businessId) : $this->resolverPreco($item, $indice));
+        $daRegra = $porPeca ?? ($automatico && ! $doCliente
+            ? $regrasDePreco->preco((int) $item['material_id'], $contatoId, $areaMeta, $qtd, $precoUnitario) : null);
         $precoUnitario = $daRegra['preco'] ?? $precoUnitario;
 
         // US-COMVIS-001: mínimo cobrado POR PEÇA (`comvis_materiais.minimo_m2`). A peça menor que o
@@ -220,11 +222,11 @@ class OrcamentoCalculator
 
         // Material vendido em chapa cobra as chapas inteiras que a peça gasta (US-COMVIS-032); o cliente que traz o
         // material paga a área da peça, sem mínimo, perda nem chapa.
-        $chapas = $regrasDePreco !== null && ! $doCliente && $regras['chapa_l'] !== null && $regras['chapa_a'] !== null
+        $chapas = $regrasDePreco !== null && $porPeca === null && ! $doCliente && $regras['chapa_l'] !== null && $regras['chapa_a'] !== null
             ? RegrasDePreco::chapas($largura, $altura, $qtd, $regras['chapa_l'], $regras['chapa_a']) : null;
         if ($chapas !== null) {
             $areaCobrada = round($chapas * $regras['chapa_l'] * $regras['chapa_a'], 3, PHP_ROUND_HALF_UP);
-        } elseif ($doCliente) {
+        } elseif ($doCliente || $porPeca !== null) {
             $areaCobrada = $areaMeta;
         }
 
@@ -236,13 +238,13 @@ class OrcamentoCalculator
         }
 
         $acabamentos = $this->acabamentosDoItem($businessId, $item, $indice, $largura, $altura, $qtd, $areaMeta);
-        $emenda = $doCliente ? null : $this->emendaDoItem($regras, $largura, $altura, $qtd);
+        $emenda = $doCliente || $porPeca !== null ? null : $this->emendaDoItem($regras, $largura, $altura, $qtd);
         if ($emenda !== null) {
             $acabamentos[] = $emenda;
         }
         if ($regrasDePreco !== null) {
             $escolhidas = array_map('intval', is_array($item['regras'] ?? null) ? $item['regras'] : []);
-            $acabamentos = array_merge($acabamentos, $regrasDePreco->linhasDaPeca($indice, isset($item['material_id']) ? (int) $item['material_id'] : null, $escolhidas, $areaMeta, $subtotalItem));
+            $acabamentos = array_merge($acabamentos, $regrasDePreco->linhasDaPeca($indice, isset($item['material_id']) ? (int) $item['material_id'] : null, $escolhidas, $areaMeta, $subtotalItem, $largura, $altura, $qtd));
             $urgencia = $regrasDePreco->urgencia($urgenciaId, round($subtotalItem + array_sum(array_column($acabamentos, 'valor')), 2, PHP_ROUND_HALF_UP));
             if ($urgencia !== null) {
                 $acabamentos[] = $urgencia;
@@ -271,10 +273,11 @@ class OrcamentoCalculator
             // preço, no subtotal nem no total do cliente.
             'posto_id'         => isset($item['posto_id']) ? (int) $item['posto_id'] : null,
             'horas_maquina'    => isset($item['horas_maquina']) ? round((float) $item['horas_maquina'], 2, PHP_ROUND_HALF_UP) : null,
-        ] + ($regrasDePreco === null ? [] : [
+        ] + (empty($item['medida_estimada']) ? [] : ['medida_estimada' => true]) + ($regrasDePreco === null ? [] : [
             'preco_origem'        => $daRegra['origem'] ?? ($automatico ? 'tabela' : 'manual'),
             'regra_do_preco'      => $daRegra['regra'] ?? null,
             'material_do_cliente' => $doCliente,
+            'regra_peca_id'       => $porPeca === null ? null : (int) $item['regra_peca_id'],
             'chapas'              => $chapas,
             'sobra_m2'            => $chapas === null ? null : round($areaCobrada - $areaMeta, 3, PHP_ROUND_HALF_UP),
         ]);

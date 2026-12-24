@@ -61,7 +61,7 @@ class ComprovanteInstalacao
      * Cabeçalho da instalação para a tela e o protocolo: OS, cliente e endereço do cliente (pelo orçamento
      * que virou a OS), horários, equipe, veículo e estado. Instalação de outra empresa → ModelNotFoundException.
      *
-     * @return array{id: int, os_numero: ?string, cliente: ?string, endereco: ?string, inicio: ?string, fim: ?string,
+     * @return array{id: int, os_numero: ?string, cliente: ?string, telefone: ?string, endereco: ?string, inicio: ?string, fim: ?string,
      *               realizada: ?string, equipe: list<string>, veiculo: ?string, status: string}
      */
     public function cabecalho(int $businessId, int $instalacaoId): array
@@ -73,9 +73,9 @@ class ComprovanteInstalacao
             ->where('i.business_id', $businessId)
             ->whereNull('i.deleted_at')
             ->where('i.id', $instalacaoId)
-            ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.address_line_1', 'c.address_line_2',
+            ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.address_line_2',
                 'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
-                'i.veiculo', 'i.status']);
+                'i.veiculo', 'i.status', 'i.endereco_json', 'i.parceiro_id']);
         if ($linha === null) {
             throw (new ModelNotFoundException)->setModel(Instalacao::class, [$instalacaoId]);
         }
@@ -87,6 +87,11 @@ class ComprovanteInstalacao
             implode(', ', array_filter([$linha->address_line_1, $linha->address_line_2])),
             implode('/', array_filter([$linha->city, $linha->state])),
         ]));
+        $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-073: loja da campanha tem o endereço dela
+        $endereco = trim((string) ($daLoja['texto'] ?? '')) !== '' ? (string) $daLoja['texto'] : $endereco;
+        if ($linha->parceiro_id !== null) {
+            $nomes = array_filter([DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $linha->parceiro_id)->value('nome')]);
+        }
         $iso = fn ($v) => $v !== null ? Carbon::parse($v)->toIso8601String() : null;
 
         return [
@@ -94,7 +99,8 @@ class ComprovanteInstalacao
             // UC-CVOSF-06: a tela do instalador leva à ficha da OS (só OS desta empresa; o join já filtra).
             'os_id' => $linha->os_id !== null ? (int) $linha->os_id : null,
             'os_numero' => $linha->os_numero,
-            'cliente' => $linha->cliente,
+            'cliente' => ($daLoja['loja'] ?? null) ? $linha->cliente.' · '.$daLoja['loja'] : $linha->cliente,
+            'telefone' => ($daLoja['telefone'] ?? null) ?: ($linha->mobile ?: null),
             'endereco' => $endereco !== '' ? $endereco : null,
             'inicio' => $iso($linha->data_agendada),
             'fim' => $iso($linha->data_fim),
@@ -135,6 +141,7 @@ class ComprovanteInstalacao
         if (! $consentimento) {
             throw new \DomainException('Sem o aceite do cliente para guardar a assinatura, ela não é gravada (LGPD).');
         }
+        $this->exigirAssinaturaDoCliente($businessId, $instalacaoId, $nome);
         $png = AssinaturaPng::decodificar($dataUrl);
         if ($png === null) {
             throw new \DomainException('Assinatura inválida: envie o desenho em PNG de até 200 KB.');
@@ -157,11 +164,20 @@ class ComprovanteInstalacao
             $this->exigirAberta($instalacao);
             if ($instalacao->os_id !== null) {
                 app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
+                if ($instalacao->parceiro_id !== null && $instalacao->data_agendada !== null && $instalacao->data_agendada->copy()->startOfDay()->gt(Carbon::today())) {
+                    throw new \DomainException('Este serviço está marcado para '.$instalacao->data_agendada->format('d/m').'. Só dá para concluir a partir desse dia.');
+                }
+                if ($instalacao->ida === 'instalacao') {
+                    app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id, $instalacao->parceiro_id !== null);
+                }
             }
             $falta = array_diff(InstalacaoComprovante::TIPOS, array_keys($this->presentes($businessId, $instalacao->id)));
             if ($falta !== []) {
                 $nomes = ['foto_antes' => 'foto antes', 'foto_depois' => 'foto depois', 'assinatura' => 'assinatura do cliente'];
                 throw new \DomainException('Para concluir falta: '.implode(', ', array_map(fn ($t) => $nomes[$t], $falta)).'.');
+            }
+            if ($instalacao->chegada_em !== null && $instalacao->saida_em === null) { // US-COMVIS-064: concluir encerra a ida
+                app(EquipeDeRua::class)->encerrarIda($businessId, $instalacao);
             }
             $instalacao->forceFill(['status' => 'concluida', 'data_realizada' => now()])->save();
         });
@@ -176,6 +192,19 @@ class ComprovanteInstalacao
             Log::warning('[comvis.instalacao_concluida] aviso ao cliente não saiu', [
                 'business_id' => $businessId, 'instalacao_id' => $instalacaoId, 'erro' => $e::class,
             ]);
+        }
+    }
+
+    /** No serviço do terceirizado quem assina é o cliente: o nome de quem instalou não vale. */
+    private function exigirAssinaturaDoCliente(int $businessId, int $instalacaoId, string $nome): void
+    {
+        $parceiro = $this->instalacao($businessId, $instalacaoId)->parceiro_id;
+        if ($parceiro === null) {
+            return;
+        }
+        $chave = fn (?string $v) => (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower(\Illuminate\Support\Str::ascii((string) $v)));
+        if ($chave($nome) === $chave(DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $parceiro)->value('nome'))) {
+            throw new \DomainException('Quem assina é o cliente que recebeu o serviço, não quem instalou.');
         }
     }
 
