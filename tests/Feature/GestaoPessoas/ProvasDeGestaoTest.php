@@ -58,6 +58,7 @@ it('UC-PROV-01: a pessoa nova entra com cargo, setor, contato e data de entrada,
     foreach (DB::table('business_locations')->where('business_id', $this->biz)->pluck('id') as $l) {
         \Spatie\Permission\Models\Permission::findOrCreate("location.{$l}", 'web');
     }
+    DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']); // módulo instalado, como na empresa que usa
     $papel = Role::create(['name' => 'Papel' . uniqid() . '#' . $this->biz, 'business_id' => $this->biz, 'guard_name' => 'web']);
     $setor = G::categoria($this->biz, 'Suporte');
     $cargo = G::categoria($this->biz, 'Analista', 'hrm_designation');
