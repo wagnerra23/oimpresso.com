@@ -74,7 +74,8 @@ parte, qtd, total, desde, itens:[{id, descricao, vencimento, valor}]}], clientes
 
 - Todo item ganha `aprovacao: pendente|aprovado|rejeitado|null` (só a pagar); o detalhe ganha `aprovacao_motivo` e
   `meio_de_pagar: {pix_copia_cola, linha_digitavel, boleto_url}|null` (título a receber em aberto com cobrança pagável,
-  `MeioDePagarDoTitulo`). Copiar é no aparelho: nada é enviado ao cliente.
+  `MeioDePagarDoTitulo`). Copiar é no aparelho: nada é enviado ao cliente. Cobrança com valor antigo (título alterado
+  ou recebido em parte depois da emissão) vem `null`, e o `historico` diz que ela segue aberta no banco.
 - `POST .../{id}/pedir-aprovacao` (Idempotency-Key) → o detalhe. Só a pagar em aberto; pendente devolve como está,
   rejeitado volta a pendente, aprovado `409 estado`. Aprovar segue na Visão Unificada e na conversa com a Jana.
 - `GET .../{id}/anexos` → `{itens, pode_enviar}` e `POST .../{id}/anexos` (multipart `arquivo`, Idempotency-Key; jpg, png

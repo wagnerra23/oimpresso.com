@@ -127,7 +127,8 @@ class Titulo extends Model
      */
     public function bloqueioDeBaixaParcial(): ?string
     {
-        return $this->getAttribute('origem_chave') === null ? null
+        // `origem_chave` nasceu em 2026-12-01: a mensalidade lançada antes é reconhecida pela origem.
+        return $this->getAttribute('origem_chave') === null && $this->getAttribute('origem') !== 'recurring' ? null
             : 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.';
     }
 

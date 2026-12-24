@@ -59,6 +59,7 @@ const MOTIVO: Record<string, string> = {
   titulo_cancelado: 'Título cancelado',
   titulo_nao_encontrado: 'Título não encontrado',
   sem_conta: 'Sem conta bancária',
+  pago_a_mais: 'Pago a mais que o que faltava',
 };
 
 type Acao = { id: number; tipo: 'baixar' | 'devolver' } | null;

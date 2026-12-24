@@ -128,6 +128,9 @@ final class LinkDePagamentoDoTitulo
         if ($existente !== null) {
             return $existente;
         }
+        if (app(CobrancaAbertaDoTitulo::class)->comValorAntigo($biz, (int) $titulo->id) !== null) {
+            throw new \DomainException('A cobrança deste título está com o valor antigo. Peça à empresa uma nova.');
+        }
 
         $valorCentavos = (int) round(((float) $titulo->valor_aberto) * 100);
         if ($valorCentavos < self::VALOR_MINIMO_CENTAVOS) {
@@ -153,7 +156,7 @@ final class LinkDePagamentoDoTitulo
             valorCentavos: $valorCentavos,
             vencimento: new \DateTimeImmutable($venc->toDateString()),
             descricao: 'Título ' . $titulo->numero,
-            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}",
+            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}".app(CobrancaAbertaDoTitulo::class)->sufixoDaChave($biz, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [
