@@ -6,6 +6,7 @@ namespace App\Services\Acesso;
 
 use App\Business;
 use App\User;
+use Illuminate\Database\QueryException;
 
 /**
  * A pessoa ainda pode usar o sistema? A mesma resposta do login, para quem já estava dentro.
@@ -20,9 +21,15 @@ final class SituacaoDoAcesso
     {
         // Conta recém-criada ou lida em parte não traz a situação: busca antes de decidir.
         if ($pessoa->getAttribute('status') === null || $pessoa->getAttribute('allow_login') === null) {
-            $pessoa = User::query()->find($pessoa->id);
+            // Quem autentica de verdade vem do banco com a situação; sem linha ou sem tabela, a conta só
+            // existe em memória e não há o que conferir.
+            try {
+                $pessoa = User::query()->find($pessoa->id);
+            } catch (QueryException) {
+                return null;
+            }
             if ($pessoa === null) {
-                return null; // só existe em memória; quem autentica de verdade vem do banco
+                return null;
             }
         }
         if ($pessoa->status !== 'active') {
