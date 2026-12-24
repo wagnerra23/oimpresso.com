@@ -23,7 +23,7 @@ import { brl, fmtDate } from '../_lib/cobranca-shared';
 
 export interface PagamentoSemDestinoItem {
   id: number;
-  cobranca_id: number;
+  cobranca_id: number | null;
   titulo_id: number | null;
   titulo_numero: string | null;
   titulo_href: string | null;
