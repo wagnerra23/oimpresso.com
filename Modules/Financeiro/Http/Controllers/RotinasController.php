@@ -28,7 +28,7 @@ final class RotinasController extends Controller
         $aberta = (string) $request->query('r', '');
 
         return Inertia::render('Financeiro/Rotinas/Index', [
-            'rotinas' => collect($todas)->map(fn (Rotina $r, string $nome) => ['nome' => $nome, 'titulo' => $r->nome(), 'descricao' => $r->descricao()])->values(),
+            'rotinas' => collect($todas)->map(fn (Rotina $r, string $nome) => ['nome' => $nome, 'titulo' => $r->nome(), 'descricao' => $r->descricao(), 'consulta' => $r->soConsulta()])->values(),
             'aberta' => isset($todas[$aberta]) ? ['nome' => $aberta, 'titulo' => $todas[$aberta]->nome(), 'descricao' => $todas[$aberta]->descricao(), 'consulta' => $todas[$aberta]->soConsulta(),
                 'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta)] : null,
         ]);

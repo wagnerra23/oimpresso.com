@@ -28,7 +28,7 @@ beforeEach(function () {
 });
 afterEach(fn () => $this->travelBack());
 
-it('US-FIN-100 · nasce desligada: a tela e cada rotina respondem 404, e só aparece a que foi ligada', function () {
+it('UC-FROT-01 · US-FIN-100 · nasce desligada: a tela e cada rotina respondem 404, e só aparece a que foi ligada', function () {
     $this->como()->get('/financeiro/rotinas')->assertNotFound();
     rfPrevia($this, 'renegociar', [])->assertNotFound();
     $this->como()->post('/financeiro/rotinas/renegociar', ['dados' => []])->assertNotFound();
@@ -40,7 +40,7 @@ it('US-FIN-100 · nasce desligada: a tela e cada rotina respondem 404, e só apa
     rfPrevia($this, 'promessa', [], $sem)->assertNotFound();
 });
 
-it('US-FIN-100 · a prévia não grava, o envio repetido grava uma vez, e o que mudou depois da prévia para', function () {
+it('UC-FROT-02 · UC-FROT-05 · US-FIN-100 · a prévia não grava, o envio repetido grava uma vez, e o que mudou depois da prévia para', function () {
     rfLigar($this, 'promessas');
     $t = rfTitulo($this, 'receber', 50);
     $dados = ['titulos' => [$t], 'para' => '2031-04-20', 'conversa' => 'Paga na sexta'];

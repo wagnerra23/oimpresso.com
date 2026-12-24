@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 268 arquivos em 9 papéis.
+**Total mapeado:** 269 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -149,9 +149,10 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [shipments.blade.php](../../../resources/views/sell/shipments.blade.php)
 - [view_media.blade.php](../../../resources/views/sell/view_media.blade.php)
 
-## Telas (Inertia/React) — 13
+## Telas (Inertia/React) — 14
 
 - [Index.tsx](../../../resources/js/Pages/Sells/Caixa/Index.tsx)
+- [_MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_MovimentoDoCaixa.tsx)
 - [Acerto.tsx](../../../resources/js/Pages/Sells/Consignacao/Acerto.tsx)
 - [Index.tsx](../../../resources/js/Pages/Sells/Consignacao/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/Sells/Create.tsx)

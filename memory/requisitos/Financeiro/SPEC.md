@@ -2632,3 +2632,69 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Desfazer a conciliação estorna a baixa uma vez só.
 - [x] Estorno de baixa com juros devolve também os juros.
 - [x] Multi-tenant Tier 0: conta, linha, plano de contas e caixa de outra empresa não abrem.
+
+### US-FIN-100 · Rotinas com prévia para a empresa média, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Http/Controllers/RotinasController.php` · `Modules/Financeiro/Services/Rotinas/Rotina.php` · `Modules/Financeiro/Services/Rotinas/RotinasDoFinanceiro.php` · `Modules/Financeiro/Services/Rotinas/MovimentoDeConta.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/AgrupamentoDeTitulos.php` · `Modules/Financeiro/Services/DreService.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` · `resources/js/Pages/Financeiro/Rotinas/Index.tsx`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDoFinanceiroContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
+
+**Como funciona:** uma tela só, em Financeiro › Rotinas. A pessoa preenche, vê a prévia e confirma. A gravação refaz a prévia: se os números mudaram, para. O mesmo envio repetido grava uma vez.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): nenhum valor gravado muda sozinho. Com a função ligada e a pessoa confirmando:
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `renegociar` | agrupa numa conta só | 3 contas de 100,00 com 10,00 de acréscimo viram 4 parcelas que somam 310,00 |
+| `importar_planilha` | digitar uma a uma | mostra os erros por linha antes; com erro, não grava nada |
+| `reter_imposto` | não há | conta de 1.000,00 com 1,5% fica em 985,00 a pagar e nasce a guia de 15,00 |
+| `reembolso` | não há | conta a pagar ao funcionário, presa até aprovar |
+| `centros_de_custo` | não há tela | a soma das partes fecha com a conta |
+| `cheques` | só forma de pagamento | cheque com data, depósito baixa a conta, devolução reabre |
+| `promessas` | só comentário | promessa com data e aviso das que furaram |
+| `reajuste` | uma a uma | percentual sobre as assinaturas, com antes e depois; vale da próxima fatura em diante |
+| `comissao_do_mes` | não há | uma conta a pagar por vendedor, uma vez por mês |
+| `orcamento` | não há | previsto contra realizado por conta |
+| `fechar_mes` | nada impede lançamento antigo | grava, muda ou apaga com data do mês fechado: recusado. Aviso do banco passa |
+| `emprestimos` | não há | entra o dinheiro sem virar receita; parcelas com principal e juros separados |
+| `aplicacoes` | não há | aplica e resgata; só o rendimento é receita |
+| `antecipar` | não há | baixa as contas e lança a taxa como despesa |
+
+**Aceite:**
+- [x] Tudo nasce desligado: a tela e cada rotina respondem 404.
+- [x] A prévia não grava; o envio repetido grava uma vez; o que mudou depois da prévia para a gravação.
+- [x] Multi-tenant Tier 0: conta, pessoa, plano e assinatura de outra empresa não aparecem nem são aceitos.
+
+### US-FIN-101 · Rotinas e consultas para a empresa grande, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/EmissaoDeBoletoDoTitulo.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `Modules/Financeiro/Jobs/EmitirBoletoDoTituloJob.php` · `Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDaEmpresaGrandeContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `alcada` | qualquer valor é pago sem aprovação | conta a partir do limite nasce pendente; quem lançou não aprova; pagar pela compra ou despesa também pede |
+| `dados_bancarios` | troca direta | a chave nova só vale depois de outra pessoa conferir |
+| `lote_pagamentos` | uma conta por vez | um pedido por conta, só para chave conferida; a baixa sai quando o banco confirma |
+| `boletos_em_lote` | um por vez | em fila, pela conta escolhida; dívida com cobrança aberta fica fora |
+| `cartao` | não há | venda de 100,00 no débito a 1,5% deve cair 98,50, contra o extrato |
+| `regras_extrato` | a linha espera a pessoa | tarifa com o texto escolhido nasce lançada e paga |
+| `moeda` | só em reais | USD 100 a 5,00 e depois 5,50: a conta de 500,00 fica e nasce outra de 50,00 |
+| `contratos` | não há | medição de 600,00 com 5% de garantia: 570,00 agora e 30,00 no fim |
+| `protesto` | não há | separa e outra pessoa aprova; nada é enviado ao cartório |
+| `bloqueio_atraso` | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
+| `cobradores` · `devedores` | lista sem soma por pessoa | carteira, meta, dias de atraso e índice por pessoa, loja, vendedor ou cobrador |
+| `grupo` | uma empresa por vez | soma só quem aceitou por código e tira o que uma cobra da outra |
+| `saldo_diario` · `resultado_recebido` · `resultado_por_centro` · `provisao` · `cenarios` · `gasto_fora` · `indicios` · `dados_da_pessoa` · `trilha` | não há | só leitura, com planilha |
+
+**Aceite:**
+- [x] A consulta não tem gravação: confirmar responde 404.
+- [x] Pagamento e boleto em lote só entram em fila depois de gravar; repetir não paga nem emite de novo.
+- [x] A trilha acusa linha mudada ou apagada direto no banco de dados.
+- [x] Multi-tenant Tier 0: a empresa do grupo é lida só com o aceite dela e a função ligada nela, e só o total do mês.

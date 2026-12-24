@@ -1,9 +1,9 @@
-// Financeiro · Rotinas (US-FIN-100) — uma tela para todas: escolher a rotina, preencher, ver a prévia e confirmar.
+// Financeiro · Rotinas (US-FIN-100 e US-FIN-101) — uma tela para todas: escolher a rotina, preencher, ver a prévia e confirmar.
 // A prévia e a gravação são do servidor; a tela não calcula valor. Mudou um campo, a prévia some: só se confirma o que se viu.
 
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader } from '@/Components/PageHeader';
@@ -11,16 +11,26 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
+import { planilha, type Quadro } from './_lib/planilha';
 import { CampoDaRotina, type Campo } from './_components/CampoDaRotina';
 
-interface Previa { colunas: string[]; linhas: string[][]; resumo: [string, string][]; avisos: string[]; marca: string }
+interface Previa extends Quadro { avisos: string[]; marca: string }
 
 interface Props {
-  rotinas: { nome: string; titulo: string; descricao: string }[];
-  aberta: { nome: string; titulo: string; descricao: string; campos: Campo[]; historico: { resumo: string; quem: string; quando: string }[] } | null;
+  rotinas: { nome: string; titulo: string; descricao: string; consulta: boolean }[];
+  aberta: { nome: string; titulo: string; descricao: string; consulta: boolean; campos: Campo[]; historico: { resumo: string; quem: string; quando: string }[] } | null;
 }
 
 const FALHOU = 'Não foi possível montar a prévia. Tente de novo.';
+
+function baixar(nome: string, p: Previa) {
+  const url = URL.createObjectURL(new Blob([planilha(p)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${nome}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const abrir = (r?: string) => router.get('/financeiro/rotinas', r ? { r } : {}, { preserveScroll: true });
 
@@ -29,19 +39,29 @@ export default function FinanceiroRotinas({ rotinas, aberta }: Props) {
     <Stack gap={4} className="mx-auto w-full max-w-5xl p-6">
       <PageHeader title="Financeiro" suffix=" · Rotinas" subtitle="Escolha a rotina, confira a prévia e confirme. Nada é gravado antes disso." below={<FinanceiroAbas active="rotinas" />} />
       {aberta ? <Rotina key={aberta.nome} rotina={aberta} /> : (
-        <Grid cols={3} gap={3} className="max-lg:grid-cols-2 max-sm:grid-cols-1">
-          {rotinas.map((r) => (
-            <Card key={r.nome}>
-              <CardHeader>
-                <CardTitle className="text-base">{r.titulo}</CardTitle>
-                <CardDescription>{r.descricao}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button size="sm" variant="outline" onClick={() => abrir(r.nome)} aria-label={`Abrir ${r.titulo}`}>Abrir</Button>
-              </CardContent>
-            </Card>
-          ))}
-        </Grid>
+        [{ titulo: 'Fazer', consulta: false }, { titulo: 'Consultar', consulta: true }].map((g) => {
+          const doGrupo = rotinas.filter((r) => r.consulta === g.consulta);
+          return doGrupo.length > 0 && (
+            <Stack key={g.titulo} gap={2} asChild>
+              <section aria-label={g.titulo}>
+                <h2 className="m-0 text-sm font-medium text-muted-foreground">{g.titulo}</h2>
+                <Grid cols={3} gap={3} className="max-lg:grid-cols-2 max-sm:grid-cols-1">
+                  {doGrupo.map((r) => (
+                    <Card key={r.nome}>
+                      <CardHeader>
+                        <CardTitle className="text-base">{r.titulo}</CardTitle>
+                        <CardDescription>{r.descricao}</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <Button size="sm" variant="outline" onClick={() => abrir(r.nome)} aria-label={`Abrir ${r.titulo}`}>Abrir</Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </Grid>
+              </section>
+            </Stack>
+          );
+        })
       )}
     </Stack>
   );
@@ -117,7 +137,7 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
               </Grid>
               {erro && <p role="alert" className="m-0 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive-fg">{erro}</p>}
               <Inline gap={2} justify="end">
-                <Button type="submit" variant={previa ? 'outline' : 'default'} disabled={ocupada}>{ocupada && !previa ? 'Montando…' : 'Ver a prévia'}</Button>
+                <Button type="submit" variant={previa ? 'outline' : 'default'} disabled={ocupada}>{ocupada && !previa ? 'Montando…' : rotina.consulta ? 'Consultar' : 'Ver a prévia'}</Button>
               </Inline>
             </form>
           </Stack>
@@ -125,10 +145,10 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
       </Card>
 
       {previa && (
-        <Card ref={quadro} tabIndex={-1} aria-label="Prévia" className="outline-none">
+        <Card ref={quadro} tabIndex={-1} aria-label={rotina.consulta ? 'Resultado' : 'Prévia'} className="outline-none">
           <CardHeader>
-            <CardTitle className="text-base">Prévia</CardTitle>
-            <CardDescription>Ainda não foi gravado.</CardDescription>
+            <CardTitle className="text-base">{rotina.consulta ? 'Resultado' : 'Prévia'}</CardTitle>
+            {!rotina.consulta && <CardDescription>Ainda não foi gravado.</CardDescription>}
           </CardHeader>
           <CardContent>
             <Stack gap={4}>
@@ -152,7 +172,8 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
                 </Inline>
               ))}
               <Inline gap={2} justify="end">
-                <Button onClick={confirmar} disabled={ocupada}>{ocupada ? 'Gravando…' : 'Confirmar e gravar'}</Button>
+                <Button variant="outline" onClick={() => baixar(rotina.nome, previa)}><Download aria-hidden /> Baixar planilha</Button>
+                {!rotina.consulta && <Button onClick={confirmar} disabled={ocupada}>{ocupada ? 'Gravando…' : 'Confirmar e gravar'}</Button>}
               </Inline>
             </Stack>
           </CardContent>

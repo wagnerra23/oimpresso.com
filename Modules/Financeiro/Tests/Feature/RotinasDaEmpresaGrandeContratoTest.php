@@ -63,7 +63,7 @@ function rgLinhas(object $t, string $rotina, array $dados = [], $quem = null): a
     return rfPrevia($t, $rotina, $dados, $quem)->assertOk()->json('linhas');
 }
 
-it('US-FIN-101 · a consulta mostra e não confirma; desligada, 404', function () {
+it('UC-FROT-04 · US-FIN-101 · a consulta mostra e não confirma; desligada, 404', function () {
     rfPrevia($this, 'devedores', ['por' => 'pessoa'])->assertNotFound();
     rfLigar($this, 'devedores');
     expect($this->como()->get('/financeiro/rotinas?r=devedores')->assertOk()->viewData('page')['props']['aberta']['consulta'])->toBeTrue();
@@ -173,7 +173,7 @@ it('US-FIN-101 · dados de uma pessoa: só dela, e só desta empresa', function 
     rfPrevia($this, 'dados-da-pessoa', ['pessoa' => rgContato($this, 'customer', 'V', ['business_id' => $this->viz])])->assertStatus(422);
 });
 
-it('US-FIN-101 · alçada: acima do limite nasce pendente, quem lançou não aprova, outra pessoa aprova', function () {
+it('UC-FROT-06 · US-FIN-101 · alçada: acima do limite nasce pendente, quem lançou não aprova, outra pessoa aprova', function () {
     $lancar = fn (float $v) => app(LancamentoDeTitulo::class)->criar(['business_id' => $this->biz, 'tipo' => 'pagar', 'valor_total' => $v, 'cliente_descricao' => 'RG', 'vencimento' => '2031-04-30', 'created_by' => $this->eu->id]);
     expect($lancar(5000)->getAttribute('aprovacao_status'))->toBeNull(); // função desligada
     rfLigar($this, 'alcada');
