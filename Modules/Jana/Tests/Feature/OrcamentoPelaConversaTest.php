@@ -118,6 +118,14 @@ function opcMontar(): void
         $t->timestamps();
         $t->softDeletes();
     });
+    // US-COMVIS-024: as chaves das funções da gráfica. Vazia = tudo desligado, como na empresa que nunca ligou nada.
+    Schema::create('comvis_recursos', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('recurso', 40);
+        $t->boolean('ligado')->default(false);
+        $t->text('config_json')->nullable();
+    });
     Schema::create('cv_acabamentos', function ($t) {
         $t->bigIncrements('id');
         $t->unsignedInteger('business_id');
