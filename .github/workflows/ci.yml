@@ -201,6 +201,9 @@ jobs:
       - name: Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
         run: npx vitest run tests/js/captacao-etapa-responsavel.test.tsx
 
+      - name: Comportamento React — Tela de gestão, valor em branco não vira zero (US-CLIN-010, US-ASSOC-060, US-JURIDICO-030)
+        run: npx vitest run tests/js/gestao-painel.test.tsx
+
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 

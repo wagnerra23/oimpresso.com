@@ -14,10 +14,11 @@ module: Nutricao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Nutricao/**` + `resources/js/Pages/Nutricao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 40 arquivos em 14 papéis.
+**Total mapeado:** 44 arquivos em 14 papéis.
 
-## Controllers — 5
+## Controllers — 6
 
+- [AlimentosController.php](../../../Modules/Nutricao/Http/Controllers/AlimentosController.php)
 - [DataController.php](../../../Modules/Nutricao/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Nutricao/Http/Controllers/InstallController.php)
 - [PlanoAlimentarController.php](../../../Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php)
@@ -28,8 +29,9 @@ module: Nutricao
 
 - [NutricaoLiberado.php](../../../Modules/Nutricao/Http/Middleware/NutricaoLiberado.php)
 
-## Services — 3
+## Services — 4
 
+- [CalculoDoPlano.php](../../../Modules/Nutricao/Services/CalculoDoPlano.php)
 - [NutricaoAcesso.php](../../../Modules/Nutricao/Services/NutricaoAcesso.php)
 - [PrescricaoAssinavel.php](../../../Modules/Nutricao/Services/PrescricaoAssinavel.php)
 - [RegistroAssinavel.php](../../../Modules/Nutricao/Services/RegistroAssinavel.php)
@@ -52,11 +54,12 @@ module: Nutricao
 
 - [web.php](../../../Modules/Nutricao/Routes/web.php)
 
-## Migrations (schema) — 3
+## Migrations (schema) — 4
 
 - [2026_12_01_000001_create_nutricao_tables.php](../../../Modules/Nutricao/Database/Migrations/2026_12_01_000001_create_nutricao_tables.php)
 - [2026_12_08_000001_create_nut_planos_recordatorios.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000001_create_nut_planos_recordatorios.php)
 - [2026_12_08_000002_create_nut_telenutricao_suplementos.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000002_create_nut_telenutricao_suplementos.php)
+- [2026_12_24_300020_create_nut_alimentos_table.php](../../../Modules/Nutricao/Database/Migrations/2026_12_24_300020_create_nut_alimentos_table.php)
 
 ## Config — 1
 
@@ -82,9 +85,9 @@ module: Nutricao
 - [Index.casos.md](../../../resources/js/Pages/Nutricao/Index.casos.md)
 - [Prontuario.casos.md](../../../resources/js/Pages/Nutricao/Prontuario.casos.md)
 
-## Testes (Pest) — 5
+## Testes (Pest) — 6
 
-- 4 em [Modules/Nutricao/Tests/Feature/](../../../Modules/Nutricao/Tests/Feature)
+- 5 em [Modules/Nutricao/Tests/Feature/](../../../Modules/Nutricao/Tests/Feature)
 - 1 em [Modules/Nutricao/Tests/Support/](../../../Modules/Nutricao/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

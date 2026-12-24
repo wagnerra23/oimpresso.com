@@ -52,7 +52,14 @@ class EscritorioController extends Controller
     public function index(Request $request): Response
     {
         $biz = (int) $request->session()->get('user.business_id');
-        $casos = $this->acesso->casosDoEscritorio()->orderByDesc('id')->get();
+        // Página e busca no servidor: a lista não carrega a carteira inteira.
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 80);
+        $like = '%'.addcslashes($q, '%_\\').'%';
+        $num = (string) preg_replace('/\D/', '', $q);
+        $pagina = $this->acesso->casosDoEscritorio()->when($q !== '', fn ($s) => $s->where(fn ($w) => $w->whereIn('jr_casos.contact_id', Contact::query()->where('business_id', $biz)->where('name', 'like', $like)->select('id'))
+            ->orWhere('jr_casos.titulo', 'like', $like)->when(strlen($num) >= 7, fn ($x) => $x->orWhereIn('jr_casos.id', \Illuminate\Support\Facades\DB::table('jr_processos')->where('business_id', $biz)->where('numero', 'like', $num.'%')->select('caso_id')))))
+            ->orderByDesc('jr_casos.id')->paginate(50, ['jr_casos.*'], 'pagina');
+        $casos = collect($pagina->items());
         $nomes = $this->nomesDosClientes($biz, $casos->pluck('contact_id')->filter()->all());
         $prazos = Prazo::query()->whereIn('caso_id', $casos->pluck('id'))->whereNull('cumprido_em')->orderBy('vence_em')->get()->groupBy('caso_id');
         $alerta = now()->startOfDay()->addDays((int) config('juridico.dias_alerta', 5));
@@ -61,22 +68,26 @@ class EscritorioController extends Controller
             'aviso' => (string) config('juridico.aviso_oab'),
             'beneficios' => collect((array) config('juridico.beneficios_alvo'))->map(fn ($rotulo, $chave) => ['valor' => $chave, 'rotulo' => $rotulo])->values(),
             'tem_perfil_oab' => $this->acesso->advogadoDo($request->user()) !== null,
+            'q' => $q,
+            'paginacao' => ['pagina' => $pagina->currentPage(), 'paginas' => $pagina->lastPage(), 'total' => $pagina->total()],
             'casos' => $casos->map(function (Caso $c) use ($nomes, $prazos, $alerta) {
                 $proximo = $prazos->get($c->id)?->first();
 
                 return [
                     'id' => $c->id,
                     'cliente' => $nomes[$c->contact_id] ?? '—',
-                    'beneficio' => (string) (config('juridico.beneficios_alvo')[$c->beneficio_alvo] ?? '—'),
+                    'beneficio' => (string) (config('juridico.beneficios_alvo')[$c->beneficio_alvo] ?? $c->titulo ?? '—'),
                     'situacao' => (string) (config('juridico.situacoes_caso')[$c->situacao] ?? $c->situacao),
                     'aberto_em' => $c->created_at?->toDateString(),
                     'proximo_prazo' => $proximo?->vence_em->toDateString(),
                     'prazo_alerta' => $proximo !== null && $proximo->vence_em->lessThanOrEqualTo($alerta),
                 ];
             })->values(),
-            // Lista de clientes só quando o formulário de novo caso abre (partial reload `only: ['clientes']`).
+            // Clientes só quando o formulário de novo caso abre (partial reload `only: ['clientes']`), pela busca `cliente`:
+            // com muita gente no cadastro, qualquer uma é achada pelo nome.
             'clientes' => Inertia::optional(fn () => Contact::query()->where('business_id', $biz)->whereIn('type', ['customer', 'both'])
-                ->orderBy('name')->limit(500)->get(['id', 'name'])->map(fn (Contact $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()),
+                ->when(trim((string) $request->query('cliente', '')) !== '', fn ($s) => $s->where('name', 'like', '%'.addcslashes(trim((string) $request->query('cliente')), '%_\\').'%'))
+                ->orderBy('name')->limit(50)->get(['id', 'name'])->map(fn (Contact $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()),
         ]);
     }
 

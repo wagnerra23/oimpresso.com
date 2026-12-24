@@ -35,7 +35,12 @@ return [
         'responsavel_tecnico' => [
             'rotulo' => 'Responsável técnico',
             'permissoes' => ['clinica.acesso', 'clinica.pacientes.ver', 'clinica.agenda', 'clinica.financeiro', 'clinica.clinico.ver',
-                'clinica.clinico.escrever', 'clinica.clinico.supervisionar', 'clinica.compartilhado.ver', 'clinica.equipe', 'clinica.plano'],
+                'clinica.clinico.escrever', 'clinica.clinico.supervisionar', 'clinica.compartilhado.ver', 'clinica.equipe', 'clinica.plano', 'clinica.gestao'],
+        ],
+        // Gestor: números, agenda e dinheiro. Nunca abre prontuário.
+        'gestor' => [
+            'rotulo' => 'Gestor (sem prontuário)',
+            'permissoes' => ['clinica.acesso', 'clinica.pacientes.ver', 'clinica.agenda', 'clinica.financeiro', 'clinica.gestao'],
         ],
         'profissional' => [
             'rotulo' => 'Profissional',
@@ -54,6 +59,48 @@ return [
             'rotulo' => 'Leitura',
             'permissoes' => ['clinica.acesso', 'clinica.pacientes.ver', 'clinica.clinico.ver'],
         ],
+    ],
+
+    /*
+     * Funções que cada clínica liga em Gestão › Funções ({@see \App\Services\Funcoes\FuncoesDaEmpresa}).
+     * Todas nascem desligadas. Nenhuma cobra, avisa paciente ou bloqueia a agenda sem alguém ligar.
+     */
+    'funcoes' => [
+        'horarios' => ['grupo' => 'Agenda', 'rotulo' => 'Horário de trabalho, feriado e férias', 'ajuda' => 'A agenda só aceita consulta dentro do horário de cada profissional e fora de feriado, férias e intervalo.',
+            'ajustes' => ['feriados_nacionais' => ['rotulo' => 'Fechar nos feriados nacionais', 'tipo' => 'sim_nao', 'padrao' => true]]],
+        'series' => ['grupo' => 'Agenda', 'rotulo' => 'Marcar várias sessões de uma vez', 'ajuda' => 'Marca toda semana no mesmo dia e hora, pulando feriado e horário ocupado, e mostra o que ficou de fora.'],
+        'salas' => ['grupo' => 'Agenda', 'rotulo' => 'Salas e equipamentos', 'ajuda' => 'Cada consulta pode ocupar uma sala, e a mesma sala não recebe duas consultas juntas.'],
+        'unidades' => ['grupo' => 'Agenda', 'rotulo' => 'Várias unidades', 'ajuda' => 'Agenda e números separados por unidade, com o cadastro do paciente único.'],
+        'responsavel' => ['grupo' => 'Agenda', 'rotulo' => 'Responsável de menor ou dependente', 'ajuda' => 'Paciente com menos de 18 anos só é marcado com um responsável identificado.'],
+        'faltas' => ['grupo' => 'Agenda', 'rotulo' => 'Regra de falta', 'ajuda' => 'Conta as faltas e, se você quiser, cobra a falta sem aviso.',
+            'ajustes' => [
+                'cobrar' => ['rotulo' => 'Falta sem aviso', 'tipo' => 'opcao', 'padrao' => 'nao', 'opcoes' => ['nao' => 'não cobra', 'metade' => 'cobra metade da consulta', 'inteira' => 'cobra a consulta inteira']],
+                'horas_aviso' => ['rotulo' => 'Horas de antecedência para valer como aviso', 'tipo' => 'inteiro', 'padrao' => 24, 'min' => 0, 'max' => 168],
+                'alerta' => ['rotulo' => 'Mostrar na agenda a partir de quantas faltas em 90 dias', 'tipo' => 'inteiro', 'padrao' => 2, 'min' => 1, 'max' => 20],
+            ]],
+        'espera' => ['grupo' => 'Agenda', 'rotulo' => 'Lista de espera', 'ajuda' => 'Quando abre uma vaga, prepara o convite para o próximo da lista. A vaga fica com o primeiro que aceitar.',
+            'ajustes' => ['minutos' => ['rotulo' => 'Minutos para responder', 'tipo' => 'inteiro', 'padrao' => 120, 'min' => 10, 'max' => 2880]]],
+        'marcacoes' => ['grupo' => 'Agenda', 'rotulo' => 'Central de marcação', 'ajuda' => 'Fila de quem pediu consulta, com quem está atendendo e o tempo de resposta.'],
+        'financeiro' => ['grupo' => 'Dinheiro', 'rotulo' => 'Consulta atendida vira conta a receber', 'ajuda' => 'Ao marcar como atendida, o valor do serviço entra no Financeiro uma vez só. Receber baixa a consulta.',
+            'ajustes' => ['vencimento_dias' => ['rotulo' => 'Dias para vencer', 'tipo' => 'inteiro', 'padrao' => 0, 'min' => 0, 'max' => 90]]],
+        'repasse' => ['grupo' => 'Dinheiro', 'rotulo' => 'Repasse ao profissional', 'ajuda' => 'Calcula a parte de cada profissional sobre o que foi recebido, consulta por consulta, para você conferir e pagar.'],
+        'convenios' => ['grupo' => 'Dinheiro', 'rotulo' => 'Convênios', 'ajuda' => 'Tabela, autorização, guia e lote no padrão TISS, com glosa e recurso. O envio à operadora continua sendo seu.'],
+        'materiais' => ['grupo' => 'Dinheiro', 'rotulo' => 'Material usado no atendimento', 'ajuda' => 'Baixa o material do serviço pelo lote que vence primeiro e avisa validade e estoque baixo.',
+            'ajustes' => ['dias_validade' => ['rotulo' => 'Avisar quantos dias antes de vencer', 'tipo' => 'inteiro', 'padrao' => 60, 'min' => 1, 'max' => 365]]],
+        'satisfacao' => ['grupo' => 'Relacionamento', 'rotulo' => 'Pesquisa de satisfação', 'ajuda' => 'Prepara o link da pesquisa depois do atendimento. Você envia; a resposta chega sem mostrar dado clínico.'],
+        'sumidos' => ['grupo' => 'Relacionamento', 'rotulo' => 'Pacientes que sumiram', 'ajuda' => 'Lista quem parou de vir, com a mensagem pronta para você enviar a quem aceitou receber.',
+            'ajustes' => ['dias' => ['rotulo' => 'Dias sem vir', 'tipo' => 'inteiro', 'padrao' => 45, 'min' => 7, 'max' => 365]]],
+        'teleconsulta' => ['grupo' => 'Atendimento', 'rotulo' => 'Consulta por vídeo', 'ajuda' => 'O paciente aceita o termo antes de abrir a sala de vídeo, e o aceite fica guardado com a consulta.'],
+        'modelos' => ['grupo' => 'Atendimento', 'rotulo' => 'Modelos de anamnese e evolução', 'ajuda' => 'Textos da própria clínica para começar o registro. Mudar o modelo não muda o que já foi escrito.'],
+        'ia_evolucao' => ['grupo' => 'Atendimento', 'rotulo' => 'Rascunho da evolução por IA', 'ajuda' => 'Transforma o ditado ou as anotações em rascunho. Só vale depois que o profissional revisa. Nome, CPF e telefone não saem do sistema.'],
+    ],
+
+    // IA do rascunho. Sem provedor aqui, vale o padrão da plataforma, e ele precisa estar na lista.
+    'ia' => ['provider' => null, 'model' => null, 'provedores_sem_treino' => ['anthropic', 'openai']],
+
+    'teleconsulta_termo' => [
+        'versao' => '2026-12',
+        'texto' => 'Aceito ser atendido por vídeo. Sei que posso pedir o atendimento presencial a qualquer momento, que a consulta não será gravada sem o meu acordo e que o registro do atendimento fica no meu prontuário.',
     ],
 
     'planos' => [

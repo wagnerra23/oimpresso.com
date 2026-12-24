@@ -23,6 +23,8 @@ class PrazosController extends Controller
         private readonly JuridicoAcesso $acesso,
         private readonly CalculadoraDePrazo $calculadora,
         private readonly RegistroDeAcesso $registro,
+        private readonly \Modules\Juridico\Services\Escritorio\PrazosDoEscritorio $prazos,
+        private readonly \Modules\Juridico\Services\Escritorio\EquipeDoEscritorio $equipe,
     ) {}
 
     public function store(Request $request, int $id): RedirectResponse
@@ -41,7 +43,7 @@ class PrazosController extends Controller
         $aviso = $caso->origem === \Modules\Juridico\Entities\Caso::ORIGEM_ASSOCIACAO ? ($dados['aviso_associado'] ?? null) : null;
         $levar = $aviso !== null ? trim((string) ($dados['levar'] ?? '')) : '';
         $contagem = (string) config("juridico.tipos_prazo.{$dados['tipo']}.contagem");
-        $vence = $this->calculadora->vencimento(CarbonImmutable::parse($dados['inicio']), (int) $dados['dias'], $contagem);
+        $vence = $this->calculadora->vencimento(CarbonImmutable::parse($dados['inicio']), (int) $dados['dias'], $contagem, $this->prazos->feriados((int) $caso->business_id, $this->prazos->tribunalDo($caso)));
 
         $prazo = Prazo::query()->create([
             'business_id' => $caso->business_id,
@@ -56,6 +58,9 @@ class PrazosController extends Controller
             'levar' => $levar !== '' ? $levar : null,
             'created_by' => (int) $user->getAuthIdentifier(),
         ]);
+        if ($caso->origem === \Modules\Juridico\Entities\Caso::ORIGEM_ESCRITORIO) {
+            $prazo->forceFill(['responsavel_id' => $this->equipe->hoje((int) $caso->business_id, $this->equipe->responsavel($caso))])->save();
+        }
         $this->registro->doCaso($caso, $user, 'prazo_criado', ['prazo_id' => $prazo->id] + ($aviso !== null ? ['aviso_associado' => $aviso] : []));
 
         return back()->with('status', ['success' => true, 'msg' => 'Prazo criado: vence em '.$vence->format('d/m/Y').'. Confira feriado local e suspensões.']);
@@ -66,11 +71,19 @@ class PrazosController extends Controller
         $user = $request->user();
         $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $p = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($prazo);
-        if ($p->cumprido_em === null) {
-            $p->forceFill(['cumprido_em' => now(), 'cumprido_por' => (int) $user->getAuthIdentifier()])->save();
-            $this->registro->doCaso($caso, $user, 'prazo_cumprido', ['prazo_id' => $p->id]);
-        }
+        $request->validate(['protocolo' => ['nullable', 'string', 'max:80'], 'arquivo' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']], ['arquivo.*' => 'O comprovante é PDF, JPG ou PNG de até 10 MB.']);
+        \App\Support\Telas\TelaDeGestao::tentar(fn () => $this->prazos->cumprir($caso, $p, $user, $request->string('protocolo')->trim()->toString() ?: null, $request->file('arquivo')), 'prazo');
 
         return back()->with('status', ['success' => true, 'msg' => 'Prazo marcado como cumprido.']);
+    }
+
+    /** Prazo lançado errado: sai da lista e dos avisos, com o motivo guardado. */
+    public function cancelar(Request $request, int $id, int $prazo): RedirectResponse
+    {
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $request->user());
+        $p = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($prazo);
+        \App\Support\Telas\TelaDeGestao::tentar(fn () => $this->prazos->cancelar($caso, $p, $request->user(), (string) $request->string('motivo')), 'motivo');
+
+        return back()->with('status', ['success' => true, 'msg' => 'Prazo cancelado. O motivo ficou registrado.']);
     }
 }

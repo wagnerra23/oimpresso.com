@@ -34,8 +34,12 @@ interface Props {
   compartilhado: Compartilhado | null;
   escrita: { pode: boolean; motivo: string | null; supervisionado: boolean; nota_privada: boolean };
   pode_aceitar: boolean;
-  rascunho?: { evolucao: string; nota_privada: string; salvo_em: string } | null;
+  rascunho?: Rascunho | null;
+  modelos?: { id: number; titulo: string; corpo: string }[];
+  ia?: boolean;
 }
+
+interface Rascunho { evolucao: string; nota_privada: string; salvo_em: string; versao?: string }
 
 /** Espera uma pausa na digitação antes de salvar o rascunho. */
 const PAUSA_MS = 1200;
@@ -65,7 +69,7 @@ function Secao({ titulo, itens }: { titulo: string; itens: Fhir[] | null }) {
   );
 }
 
-export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar, rascunho = null }: Props) {
+export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar, rascunho = null, modelos = [], ia = false }: Props) {
   const [atendimentos, setAtendimentos] = useState(iniciais);
   const [evolucao, setEvolucao] = useState(rascunho?.evolucao ?? '');
   const [nota, setNota] = useState(rascunho?.nota_privada ?? '');
@@ -73,16 +77,43 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
   const [enviando, setEnviando] = useState(false);
   const [salvo, setSalvo] = useState<string | null>(rascunho ? `Rascunho de ${rascunho.salvo_em.slice(8, 10)}/${rascunho.salvo_em.slice(5, 7)} às ${rascunho.salvo_em.slice(11, 16)} recuperado.` : null);
   const tocado = useRef(false);
+  // Versão do rascunho que esta janela conhece: outra janela com o mesmo paciente não é apagada em silêncio.
+  const versao = useRef(rascunho?.versao ?? '');
+  const [outro, setOutro] = useState<{ texto: string } | null>(null);
+  const [anotacoes, setAnotacoes] = useState<string | null>(null);
+  const [pensando, setPensando] = useState(false);
+  const [deIa, setDeIa] = useState(false);
+  const usarModelo = (corpo: string) => { tocado.current = true; setEvolucao((e) => (e.trim() === '' ? corpo : `${e.trimEnd()}\n\n${corpo}`)); };
+  // A IA só organiza o que já está no campo. As anotações ficam guardadas para voltar atrás.
+  const organizar = async () => {
+    setPensando(true);
+    const antes = evolucao;
+    const r = await chamar<{ texto: string }>('POST', `/clinica/pacientes/${paciente.id}/rascunho-ia`, { anotacoes: antes });
+    setPensando(false);
+    if (!r.ok) return setMsg(mensagemDeErro(r.json));
+    tocado.current = true;
+    setAnotacoes(antes);
+    setEvolucao(r.json.texto);
+    setDeIa(true);
+    setMsg(null);
+  };
 
   // Rascunho salvo sozinho: cada pausa na digitação grava (PUT). Nada de "salvar rascunho".
   useEffect(() => {
-    if (!escrita.pode || !tocado.current) return;
+    if (!escrita.pode || !tocado.current || outro) return;
     const t = window.setTimeout(async () => {
-      const r = await chamar<{ salvo_em: string }>('PUT', `/clinica/pacientes/${paciente.id}/rascunho`, { evolucao, nota_privada: nota || null });
+      const r = await chamar<{ salvo_em: string; versao: string; outro?: Rascunho | null }>('PUT', `/clinica/pacientes/${paciente.id}/rascunho`, { evolucao, nota_privada: nota || null, base: versao.current });
+      if (r.status === 409) {
+        versao.current = r.json.outro?.versao ?? '';
+        setOutro({ texto: [r.json.outro?.evolucao, r.json.outro?.nota_privada].filter(Boolean).join('\n\n') });
+        setSalvo(null);
+        return;
+      }
+      if (r.ok) versao.current = r.json.versao;
       setSalvo(r.ok ? `Rascunho salvo às ${r.json.salvo_em}. Pode fechar e voltar depois.` : 'Não deu para salvar o rascunho agora. O texto continua aqui.');
     }, PAUSA_MS);
     return () => window.clearTimeout(t);
-  }, [evolucao, nota, escrita.pode, paciente.id]);
+  }, [evolucao, nota, escrita.pode, paciente.id, outro]);
 
   const registrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,6 +123,9 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
     if (!r.ok) return setMsg(mensagemDeErro(r.json));
     setAtendimentos(r.json.atendimentos);
     tocado.current = false;
+    versao.current = '';
+    setDeIa(false);
+    setAnotacoes(null);
     setEvolucao('');
     setNota('');
     setSalvo(null);
@@ -134,14 +168,41 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
                 <Textarea id="evolucao" rows={5} className="text-base md:text-base" value={evolucao} aria-describedby="rascunho-estado"
                   onChange={(e) => { tocado.current = true; setEvolucao(e.target.value); }} />
               </div>
+              {modelos.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Modelos de texto">
+                  {modelos.map((m) => <Button key={m.id} type="button" variant="outline" size="sm" className="min-h-11" onClick={() => usarModelo(m.corpo)}>{m.titulo}</Button>)}
+                </div>
+              )}
+              {ia && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" className="min-h-11" disabled={pensando || evolucao.trim().length < 15} onClick={organizar}>{pensando ? 'Organizando…' : 'Organizar as anotações'}</Button>
+                  {anotacoes !== null && <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setEvolucao(anotacoes); setAnotacoes(null); setDeIa(false); }}>Voltar às minhas anotações</Button>}
+                </div>
+              )}
+              {deIa && (
+                <div role="status" className="rounded-md border border-border bg-muted p-3">
+                  <p>Rascunho de IA. Leia, corrija e só então confirme.</p>
+                  <Button type="button" size="sm" className="mt-2 min-h-11" onClick={() => setDeIa(false)}><Check className="size-4" aria-hidden="true" /> Revisei o texto</Button>
+                </div>
+              )}
               {escrita.nota_privada && (
                 <div>
                   <Label variant="shadcn" htmlFor="nota" className="text-base">Nota privada (só você lê)</Label>
                   <Textarea id="nota" rows={3} className="text-base md:text-base" value={nota} onChange={(e) => { tocado.current = true; setNota(e.target.value); }} />
                 </div>
               )}
+              {outro && (
+                <div role="alert" className="rounded-lg border border-border bg-muted p-3" data-contract="rascunho-outra-janela">
+                  <p className="font-medium">Este paciente está aberto em outra janela. Nada foi apagado.</p>
+                  {outro.texto ? <p className="mt-1 whitespace-pre-wrap">Lá está escrito: {outro.texto}</p> : <p className="mt-1">Lá o texto já foi registrado ou apagado.</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {outro.texto && <Button type="button" variant="outline" className={BOTAO} onClick={() => { setEvolucao((e) => `${outro.texto}\n\n${e}`.trim()); setOutro(null); }}>Juntar os dois</Button>}
+                    <Button type="button" variant="outline" className={BOTAO} onClick={() => setOutro(null)}>Ficar com o texto daqui</Button>
+                  </div>
+                </div>
+              )}
               <p id="rascunho-estado" role="status" className="min-h-6 text-muted-foreground" data-contract="rascunho-estado">{salvo ?? 'O que você escrever fica salvo sozinho.'}</p>
-              <Button type="submit" disabled={enviando || evolucao.trim() === ''} className={BOTAO}>{enviando ? 'Salvando…' : 'Registrar atendimento'}</Button>
+              <Button type="submit" disabled={enviando || deIa || evolucao.trim() === ''} className={BOTAO}>{enviando ? 'Salvando…' : 'Registrar atendimento'}</Button>
             </form>
           )}
         </section>

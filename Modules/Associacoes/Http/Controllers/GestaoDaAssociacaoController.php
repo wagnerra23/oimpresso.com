@@ -121,11 +121,15 @@ class GestaoDaAssociacaoController extends Controller
             'membros.*.cargo' => ['required', 'string', 'max:60'],
             'membros.*.nome' => ['required', 'string', 'min:2', 'max:191'],
         ], ['membros.required' => 'Informe ao menos um membro da diretoria.', 'membros.*.nome.required' => 'Informe o nome.']);
+        $antes = (array) $a->diretoria;
         $a->forceFill([
             'diretoria' => array_values(array_map(static fn ($m) => ['cargo' => trim((string) $m['cargo']), 'nome' => trim((string) $m['nome'])], $dados['membros'])),
         ])->save();
 
-        return back()->with('success', 'Diretoria atualizada.');
+        $saiu = app(\Modules\Associacoes\Services\PerfisDaAssociacao::class)->aoTrocarDiretoria($a, $antes, (int) $request->user()->id);
+
+        return back()->with('success', 'Diretoria atualizada.'.($saiu['cortados'] !== [] ? ' Sem acesso agora: '.implode(', ', $saiu['cortados']).'.' : ''))
+            ->with('warning', $saiu['ficaram'] !== [] ? 'Saíram da diretoria e ainda entram no sistema: '.implode(', ', $saiu['ficaram']).'. Confira em Usuários.' : null);
     }
 
     /**

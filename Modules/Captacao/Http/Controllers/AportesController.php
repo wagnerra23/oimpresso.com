@@ -16,7 +16,9 @@ use Modules\Captacao\Entities\Aporte;
 use Modules\Captacao\Entities\Fonte;
 use Modules\Captacao\Entities\Projeto;
 use Modules\Captacao\Events\AporteLancado;
+use Modules\Captacao\Listeners\AporteViraTitulo;
 use Modules\Captacao\Services\CaptacaoAcesso;
+use Modules\Financeiro\Contracts\CancelaTituloDaOrigem;
 
 /**
  * Aportes dos projetos (US-CAPT-003 · ADR 0452 D4/D8, onda 3).
@@ -85,15 +87,29 @@ class AportesController extends Controller
             ['motivo.required' => 'Diga por que o aporte sai da lista.', 'motivo.min' => 'Diga por que o aporte sai da lista.']
         );
 
+        $titulo = null;
         if ($aporte->removido_em === null) {
-            $aporte->forceFill([
-                'removido_em' => now(),
-                'removido_motivo' => $dados['motivo'],
-                'removido_por' => (int) $request->user()->id,
-            ])->save();
-        }
+            $titulo = DB::transaction(function () use ($aporte, $dados, $request) {
+                $aporte->forceFill([
+                    'removido_em' => now(),
+                    'removido_motivo' => $dados['motivo'],
+                    'removido_por' => (int) $request->user()->id,
+                ])->save();
 
-        return redirect()->to('/captacao/aportes?projeto='.(int) $aporte->projeto_id)->with('success', 'Aporte retirado da lista.');
+                // O título que este aporte lançou sai junto. Com recebimento, ele fica e a tela avisa.
+                return app()->bound(CancelaTituloDaOrigem::class)
+                    ? app(CancelaTituloDaOrigem::class)->cancelarDaOrigem((int) $aporte->business_id, AporteViraTitulo::ORIGEM, (int) $aporte->id,
+                        'aporte retirado da Captação ('.$dados['motivo'].')', (int) $request->user()->id)
+                    : null;
+            });
+        }
+        $resposta = redirect()->to('/captacao/aportes?projeto='.(int) $aporte->projeto_id)->with('success', $titulo === CancelaTituloDaOrigem::CANCELADO
+            ? 'Aporte retirado da lista e conta a receber cancelada no Financeiro.'
+            : 'Aporte retirado da lista.');
+
+        return $titulo === CancelaTituloDaOrigem::RECEBIDO
+            ? $resposta->with('warning', 'O Financeiro já registrou o recebimento deste aporte. Se o dinheiro não entrou, estorne por lá.')
+            : $resposta;
     }
 
     /**

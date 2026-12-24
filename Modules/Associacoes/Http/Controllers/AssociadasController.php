@@ -67,6 +67,9 @@ class AssociadasController extends Controller
             'termos' => $this->consentimentos->textos(),
             'associacoes' => Inertia::defer(fn () => $this->associacoesVisiveis($request)),
             'associadas' => Inertia::defer(fn () => $this->filtrarPeloInicio($request, $this->listar($request, $associacaoId, $situacao, $mensalidade), $atalho)),
+            // A tela mostra 500 de cada vez: acima disso ela diz quantos são e leva à lista por página.
+            'total_no_filtro' => Inertia::defer(fn () => $this->acesso->restringir(Associada::query()->where('assoc_associadas.business_id', $this->businessId($request)), $request->user())
+                ->when($associacaoId !== null, fn ($q) => $q->where('associacao_id', $associacaoId))->when($situacao !== '', fn ($q) => $q->where('situacao', $situacao))->count()),
             // ADR 0470: os 4 KPIs da tela contam a lista sem o filtro de mensalidade.
             'contagem_mensalidade' => Inertia::defer(function () use ($request, $associacaoId, $situacao) {
                 $todas = collect($this->listar($request, $associacaoId, $situacao));
@@ -157,6 +160,7 @@ class AssociadasController extends Controller
             ->whereIn('contacts.type', ['customer', 'both'])
             ->whereNotExists(fn ($s) => $s->from('assoc_associadas')
                 ->whereColumn('assoc_associadas.contact_id', 'contacts.id')
+                ->where('assoc_associadas.situacao', '!=', 'desligada')
                 ->where('assoc_associadas.business_id', $biz))
             ->when($q !== '', fn ($w) => FiltroDePessoa::aplicar($w, $q))
             // Decisão 2026-12-04: a busca mostra só contatos da PRÓPRIA associação. Na empresa de uma
@@ -190,7 +194,8 @@ class AssociadasController extends Controller
             'contact_id' => [
                 'nullable', 'required_without:novo_contato', 'integer',
                 Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at'),
-                Rule::unique('assoc_associadas', 'contact_id')->where('business_id', $biz),
+                // Quem saiu pode voltar: a volta reabre o mesmo cadastro.
+                Rule::unique('assoc_associadas', 'contact_id')->where('business_id', $biz)->where(fn ($q) => $q->where('situacao', '!=', 'desligada')),
             ],
             'novo_contato' => ['nullable', 'array', 'required_without:contact_id'],
             'novo_contato.nome' => ['required_with:novo_contato', 'nullable', 'string', 'max:191'],
@@ -229,6 +234,20 @@ class AssociadasController extends Controller
 
         $associada = DB::transaction(function () use ($dados, $biz, $novo, $user, $contactUtil, $aceites) {
             $contactId = $novo === null ? (int) $dados['contact_id'] : $this->criarContato($contactUtil, $biz, (int) $user->id, $novo);
+
+            $saiu = Associada::query()->where('business_id', $biz)->where('contact_id', $contactId)->where('situacao', 'desligada')->lockForUpdate()->first();
+            if ($saiu !== null) {
+                try {
+                    $associada = app(\Modules\Associacoes\Services\VidaDoAssociado::class)->voltar($saiu, \Illuminate\Support\Carbon::parse($dados['entrou_em']), (int) $dados['associacao_id']);
+                } catch (\DomainException $e) {
+                    throw ValidationException::withMessages(['entrou_em' => $e->getMessage()]);
+                }
+                foreach ($aceites as $f) {
+                    $this->consentimentos->conceder($associada, $f, 'cadastro');
+                }
+
+                return $associada;
+            }
 
             $associada = Associada::query()->create([
                 'business_id' => $biz,
@@ -282,14 +301,28 @@ class AssociadasController extends Controller
         /** @var Associada $associada */
         $associada = $query->findOrFail($id);
 
-        if ($associada->situacao !== 'desligada') {
-            $associada->fill(['situacao' => 'desligada', 'desligada_em' => $dados['desligada_em']])->save();
-        }
+        // Sair encerra a cobrança junto: ou os dois acontecem, ou nenhum. Repetir o desligamento
+        // também encerra, para quem foi desligada antes de a cobrança parar sozinha.
+        $cobranca = DB::transaction(function () use ($associada, $dados) {
+            if ($associada->situacao !== 'desligada') {
+                $associada->fill(['situacao' => 'desligada', 'desligada_em' => $dados['desligada_em']])->save();
+            }
+
+            return app(MensalidadesDaAssociada::class)->encerrar($associada);
+        });
         // O link já não abre para desligada (PortalAssociadaService::resolver); o aparelho lembrado
         // cai junto, para não voltar sozinho se ela for religada (UC-AMB-21).
         app(\Modules\Associacoes\Services\AparelhosDaAssociada::class)->revogarDaAssociada((int) $associada->business_id, (int) $associada->id);
 
-        return back()->with('success', 'Associado desligado. O cadastro continua guardado.');
+        $resposta = back()->with('success', $cobranca['assinaturas'] > 0
+            ? 'Associado desligado e mensalidade encerrada. O cadastro continua guardado.'
+            : 'Associado desligado. O cadastro continua guardado.');
+
+        return $cobranca['em_aberto'] > 0
+            ? $resposta->with('warning', $cobranca['em_aberto'] === 1
+                ? 'Ficou 1 mensalidade em aberto no Financeiro. Receba ou cancele por lá.'
+                : "Ficaram {$cobranca['em_aberto']} mensalidades em aberto no Financeiro. Receba ou cancele por lá.")
+            : $resposta;
     }
 
     /**

@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 564 arquivos em 21 papéis.
+**Total mapeado:** 568 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -64,7 +64,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 57
+## Services — 59
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -72,6 +72,7 @@ module: Financeiro
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
 - [BoletoPdfDosTitulos.php](../../../Modules/Financeiro/Services/BoletoPdfDosTitulos.php)
 - [CanaisDeCobranca.php](../../../Modules/Financeiro/Services/CanaisDeCobranca.php)
+- [CancelamentoDaOrigem.php](../../../Modules/Financeiro/Services/CancelamentoDaOrigem.php)
 - [CobrancaAbertaDoTitulo.php](../../../Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php)
 - [CobrancaDasVendas.php](../../../Modules/Financeiro/Services/CobrancaDasVendas.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
@@ -113,6 +114,7 @@ module: Financeiro
 - [ParcelaDeDevolucaoAPagar.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAPagar.php)
 - [ParcelaDeDevolucaoAReceber.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAReceber.php)
 - [RateioService.php](../../../Modules/Financeiro/Services/RateioService.php)
+- [RecebimentoDaOrigem.php](../../../Modules/Financeiro/Services/RecebimentoDaOrigem.php)
 - [ReemissaoBoletoDoTitulo.php](../../../Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php)
 - [RegrasDreDaEmpresa.php](../../../Modules/Financeiro/Services/RegrasDreDaEmpresa.php)
 - [ReguaCobrancaConfig.php](../../../Modules/Financeiro/Services/ReguaCobrancaConfig.php)
@@ -424,14 +426,16 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 63
+## Demais arquivos (manifestos, docs, assets e misc) — 65
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
+- [CancelaTituloDaOrigem.php](../../../Modules/Financeiro/Contracts/CancelaTituloDaOrigem.php)
 - [CriaTituloAReceber.php](../../../Modules/Financeiro/Contracts/CriaTituloAReceber.php)
 - [FonteDda.php](../../../Modules/Financeiro/Contracts/FonteDda.php)
 - [MesesCobradosNoLegado.php](../../../Modules/Financeiro/Contracts/MesesCobradosNoLegado.php)
 - [PagadorBanco.php](../../../Modules/Financeiro/Contracts/PagadorBanco.php)
+- [RecebeTituloDaOrigem.php](../../../Modules/Financeiro/Contracts/RecebeTituloDaOrigem.php)
 - [.gitkeep](../../../Modules/Financeiro/Database/Migrations/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Database/Seeders/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Database/factories/.gitkeep)

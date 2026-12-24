@@ -5,7 +5,7 @@ irmaos: Escritorio.charter.md (lei) · Escritorio.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-24"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
 related_us: [US-JURIDICO-013, US-JURIDICO-014]
 ---
@@ -50,3 +50,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-ESCRIT-03 (abrir caso) e UC-ESCRIT-04 (próximo prazo), US-JURIDICO-014.
+- 2026-12-24 · [CC] busca e página no servidor, por cliente, caso ou processo; cliente buscado ao abrir caso (UC-JURG-37). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

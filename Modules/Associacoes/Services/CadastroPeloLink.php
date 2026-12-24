@@ -457,7 +457,9 @@ final class CadastroPeloLink
         // SUPERADMIN: grava na empresa da associação (sem sessão).
         $associada = Associada::withoutGlobalScopes()->create([
             'business_id' => (int) $a->business_id, 'associacao_id' => (int) $a->id, 'contact_id' => $contato,
-            'entrou_em' => now()->toDateString(), 'situacao' => 'ativa',
+            'entrou_em' => now()->toDateString(),
+            // Com a aprovação ligada, a pessoa confirma o número e espera a diretoria: ainda não é associada.
+            'situacao' => app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada((int) $a->business_id, 'associacoes', 'aprovar_cadastro') ? 'aguardando' : 'ativa',
         ]);
         foreach ($this->consentimentos->finalidades() as $f) {
             if (filter_var($aceites[$f] ?? false, FILTER_VALIDATE_BOOLEAN)) {

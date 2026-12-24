@@ -220,3 +220,4 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-01
 - **Status: 🧪**
 
 - **Status: 🧪**
+- 2026-12-24 · [CC] acima de 500 a tela diz quantos são e leva à lista por página (UC-ASSOCV-16 e 36). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

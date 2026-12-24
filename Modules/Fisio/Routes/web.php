@@ -144,6 +144,11 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::put('pacientes/{id}', [PacientesController::class, 'update'])->whereNumber('id')->name('pacientes.update');
         Route::delete('pacientes/{id}', [PacientesController::class, 'destroy'])->whereNumber('id')->name('pacientes.destroy');
 
+        // Gestão: funções da clínica, pacotes que pedem atenção e troca de quem atende.
+        Route::get('gestao', [\Modules\Fisio\Http\Controllers\GestaoFisioController::class, 'index'])->name('gestao');
+        Route::post('gestao/funcoes/{funcao}', [\Modules\Fisio\Http\Controllers\GestaoFisioController::class, 'funcao'])->where('funcao', '[a-z_]+')->name('gestao.funcao');
+        Route::post('gestao/passar-consultas', [\Modules\Fisio\Http\Controllers\GestaoFisioController::class, 'passarConsultas'])->name('gestao.passar');
+        Route::post('gestao/pacotes/{id}/encerrar', [\Modules\Fisio\Http\Controllers\GestaoFisioController::class, 'encerrarPacote'])->whereNumber('id')->name('gestao.pacote.encerrar');
         // Fisioterapeuta responsável: transferir o paciente (UC-FPS-31). Exige `fisio.editar`.
         // Dados sociais (US-FISIO-061): opcionais, dado sensível; gravar exige fisio.editar (no controller).
         Route::put('pacientes/{id}/dados-sociais', [DadosSociaisController::class, 'update'])->whereNumber('id')->name('pacientes.dados-sociais.update');

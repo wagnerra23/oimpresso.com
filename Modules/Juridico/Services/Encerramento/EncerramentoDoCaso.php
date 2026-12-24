@@ -39,6 +39,11 @@ final class EncerramentoDoCaso
         if ($caso->situacao === 'encerrado') {
             throw ValidationException::withMessages(['resultado' => 'Este caso já está encerrado.']);
         }
+        app(\Modules\Juridico\Services\Escritorio\EquipeDoEscritorio::class)->recusarEstagiario($user);
+        $guardado = app(\Modules\Juridico\Services\Escritorio\HonorariosDoCaso::class)->saldoDoCliente((int) $caso->id);
+        if ($guardado > 0) {
+            throw ValidationException::withMessages(['resultado' => 'Ainda há '.number_format($guardado, 2, ',', '.').' do cliente guardado neste caso. Repasse e preste contas antes de encerrar.']);
+        }
         $caso->fill(['situacao' => 'encerrado', 'resultado' => $resultado])->save();
         $this->registro->doCaso($caso, $user, 'caso_encerrado', ['resultado' => $resultado]);
 
@@ -83,6 +88,16 @@ final class EncerramentoDoCaso
             $matriz[] = [$l->prova_id, $quesitos[$l->quesito_id] ?? $l->quesito_id, $l->forca];
         }
         $zip->addFromString('matriz.csv', $this->csv($matriz));
+
+        // Gestão do escritório (US-JURIDICO-030): processo, partes, andamento, agenda, dinheiro e peça vão junto.
+        foreach (['jr_processos' => ['numero', 'tipo', 'tribunal', 'vara', 'classe'], 'jr_partes' => ['nome', 'lado'], 'jr_andamentos' => ['quando', 'origem', 'texto', 'para_cliente'], 'jr_compromissos' => ['inicio', 'tipo', 'titulo', 'local', 'feito_em', 'cancelado_em'], 'jr_contratos' => ['tipo', 'valor', 'parcelas', 'percentual', 'teto', 'dia', 'inicio', 'fim'],
+            'jr_cobrancas' => ['descricao', 'tipo', 'valor', 'vence_em'], 'jr_despesas' => ['dia', 'descricao', 'valor', 'reembolsavel'], 'jr_horas' => ['dia', 'user_id', 'minutos', 'o_que', 'cobravel'], 'jr_custodia' => ['dia', 'tipo', 'descricao', 'valor'], 'jr_diligencias' => ['correspondente', 'pedido', 'ate', 'valor', 'despesas', 'situacao', 'relato']] as $tabela => $colunas) {
+            $l = \Illuminate\Support\Facades\DB::table($tabela)->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderBy('id')->get($colunas);
+            $l->isNotEmpty() && $zip->addFromString(substr($tabela, 3).'.csv', $this->csv([$colunas, ...$l->map(fn ($x) => array_values((array) $x))->all()]));
+        }
+        foreach (\Illuminate\Support\Facades\DB::table('jr_pecas as p')->join('jr_peca_versoes as v', 'v.peca_id', '=', 'p.id')->where('p.business_id', $caso->business_id)->where('p.caso_id', $caso->id)->orderBy('v.id')->get(['p.id', 'p.titulo', 'v.versao', 'v.texto']) as $v) {
+            $zip->addFromString('pecas/'.$v->id.'-'.(\Illuminate\Support\Str::slug($v->titulo) ?: 'peca').'-v'.$v->versao.'.txt', \Illuminate\Support\Facades\Crypt::decryptString($v->texto));
+        }
 
         foreach (Dossie::query()->where('caso_id', $caso->id)->orderBy('versao')->get() as $d) {
             $caminho = GeradorDoDossie::caminho($caso, (int) $d->versao);

@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $execucao_fim
  * @property \Illuminate\Support\Carbon|null $prestacao_contas_ate
  * @property \Illuminate\Support\Carbon|null $prestacao_entregue_em
+ * @property int|null $conta_id
  * @property int|null $created_by
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at

@@ -87,3 +87,4 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 ## Histórico
 
 - 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": só forma e acessibilidade: KPIs de filtro no `KpiCard` do DS (UC-ASSOCM-00 também em `tests/js/associacoes-falhas-visiveis.test.tsx`) e cabeçalhos com `scope`. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
+- 2026-12-24 · [CC] "Retomar suspensa" na barra de seleção (UC-ASSOCV-06 e 36). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

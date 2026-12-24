@@ -15,6 +15,7 @@ use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\ScheduleBlock;
 use Modules\Fisio\Entities\WaitlistEntry;
+use Modules\Fisio\Services\Pacotes\PacoteDaConsulta;
 use Modules\Fisio\Services\ResponsavelPaciente;
 
 /**
@@ -38,12 +39,12 @@ class AgendaService
     public function __construct(private readonly ResponsavelPaciente $profissionais) {}
 
     /** Atendimentos e bloqueios que ocupam o horário do profissional (A1, A5). */
-    public function conflitos(int $biz, int $profissionalId, CarbonInterface $ini, CarbonInterface $fim, ?int $ignorar = null): Collection
+    public function conflitos(int $biz, int $profissionalId, CarbonInterface $ini, CarbonInterface $fim, ?int $ignorar = null, bool $travar = false): Collection
     {
         // SUPERADMIN: escopo explícito por $biz (o portal não tem sessão).
         $atend = Appointment::withoutGlobalScopes()->where('business_id', $biz)->where('professional_id', $profissionalId)
             ->whereIn('status', Appointment::OCUPAM)->where('starts_at', '<', $fim)->where('ends_at', '>', $ini)
-            ->when($ignorar, fn ($q) => $q->whereKeyNot($ignorar))->get();
+            ->when($ignorar, fn ($q) => $q->whereKeyNot($ignorar))->when($travar, fn ($q) => $q->lockForUpdate())->get();
         // SUPERADMIN: idem.
         $bloq = ScheduleBlock::withoutGlobalScopes()->where('business_id', $biz)->where('professional_id', $profissionalId)
             ->where('starts_at', '<', $fim)->where('ends_at', '>', $ini)->get();
@@ -72,7 +73,10 @@ class AgendaService
         $fim = $ini->copy()->addMinutes((int) $tipo->duration_min);
 
         return DB::transaction(function () use ($biz, $d, $pac, $tipo, $ini, $fim, $encaixe) {
-            $conf = $this->conflitos($biz, (int) $d['professional_id'], $ini, $fim);
+            // Uma marcação por vez para cada profissional: sem isso dois cliques juntos leem o horário
+            // livre e os dois entram. A leitura dos conflitos também trava, para ver o que o outro gravou.
+            DB::table('users')->where('id', (int) $d['professional_id'])->lockForUpdate()->value('id');
+            $conf = $this->conflitos($biz, (int) $d['professional_id'], $ini, $fim, null, true);
             if ($conf->contains(fn ($c) => $c instanceof ScheduleBlock)) {
                 throw ValidationException::withMessages(['starts_at' => 'Horário bloqueado na agenda.']);
             }
@@ -118,6 +122,7 @@ class AgendaService
             $campos['arrived_at'] = $agora;
         }
         $a->forceFill($campos)->save();
+        app(PacoteDaConsulta::class)->aoMudar($a);
         if ($novo === 'realizado') {
             // E1-07 (ADR 0478): consulta feita anda sozinha — linha do tempo e etapa do laudo.
             event(new \Modules\Fisio\Events\ConsultaRealizada((int) $a->business_id, (int) $a->id));
@@ -145,6 +150,7 @@ class AgendaService
             'status' => 'cancelado', 'cancelled_at' => $agora, 'cancelled_by' => $por, 'cancel_reason' => $motivo,
             'late_cancel' => $agora->diffInMinutes($a->starts_at, false) < $prazoMin,
         ])->save();
+        app(PacoteDaConsulta::class)->aoMudar($a);
 
         return $this->candidatosDaEspera($a);
     }

@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Clinica\Services\PedidosDoTitular;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
@@ -75,7 +76,8 @@ class PacientesController extends Controller
             'plano_gratis' => $this->usoDoPlano($biz),
             // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
             'dossie' => $this->dossieLiberado($request),
-            'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
+            'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId, max(1, (int) $request->query('pagina', 1)))),
+            'paginacao' => Inertia::defer(fn () => $this->paginas($q, $respId, max(1, (int) $request->query('pagina', 1)))),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
     }
@@ -140,6 +142,9 @@ class PacientesController extends Controller
     {
         $paciente = $this->paciente($id)->loadMissing(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username']);
         $evolucao = null;
+        if (class_exists(PedidosDoTitular::class)) {
+            PedidosDoTitular::registrarAcesso((int) $paciente->business_id, (int) $paciente->contact_id, (int) $request->user()->id, 'abriu a ficha', 'fisio');
+        }
 
         // Comum a todas as abas: o cabeçalho e a coluna fixa (perfil, responsável, link do portal).
         $props = [
@@ -301,15 +306,12 @@ class PacientesController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function listarPacientes(string $q, ?int $responsavelId): array
+    private function listarPacientes(string $q, ?int $responsavelId, int $pagina = 1): array
     {
-        return Patient::query()
-            ->whereNull('blocked_at')
+        return $this->filtrados($q, $responsavelId)
             ->with(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username'])
-            ->when($q !== '', fn ($query) => $query->whereHas('contact', fn ($c) => $c->where('name', 'like', '%'.$q.'%')))
-            ->when($responsavelId !== null, fn ($query) => $query->where('responsible_user_id', $responsavelId))
             ->orderByDesc('id')
-            ->limit(200)
+            ->forPage($pagina, self::POR_PAGINA)
             ->get()
             ->map(fn (Patient $p) => [
                 'id' => $p->id,
@@ -321,6 +323,25 @@ class PacientesController extends Controller
                 'responsavel' => $this->responsavelResumo($p),
             ])
             ->all();
+    }
+
+    private const POR_PAGINA = 100;
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Patient> */
+    private function filtrados(string $q, ?int $responsavelId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Patient::query()
+            ->whereNull('blocked_at')
+            ->when($q !== '', fn ($query) => $query->whereHas('contact', fn ($c) => $c->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')))
+            ->when($responsavelId !== null, fn ($query) => $query->where('responsible_user_id', $responsavelId));
+    }
+
+    /** @return array{pagina: int, paginas: int, total: int} a lista não para em silêncio: diz quantos são */
+    private function paginas(string $q, ?int $responsavelId, int $pagina): array
+    {
+        $total = $this->filtrados($q, $responsavelId)->count();
+
+        return ['pagina' => $pagina, 'paginas' => max(1, (int) ceil($total / self::POR_PAGINA)), 'total' => $total];
     }
 
     /** @return array{id: int, nome: string}|null */

@@ -11,6 +11,7 @@ class ClinicaServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'clinica');
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'clinica');
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         // ADR 0485 D4 (etapa 2): as consultas da recepção aparecem em "Minhas consultas" do app do paciente.
         $this->app->booted(static function () {

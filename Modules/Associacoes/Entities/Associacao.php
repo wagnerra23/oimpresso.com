@@ -36,6 +36,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $mensalidade_conta_id
  * @property bool $mensalidade_auto
  * @property array<int, array{cargo: string, nome: string}>|null $diretoria
+ * @property string|null $mandato_ate
+ * @property string|null $transparencia_codigo
  */
 class Associacao extends Model
 {

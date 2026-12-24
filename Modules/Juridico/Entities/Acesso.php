@@ -41,6 +41,8 @@ class Acesso extends Model
         'aviso_pedido', 'aviso_cancelado', 'aviso_prazo',
         // Encerramento do caso do escritório (US-JURIDICO-021). Exportar o caso completo usa `exportado`.
         'caso_encerrado',
+        // Gestão do escritório (US-JURIDICO-030).
+        'andamento_explicado', 'caso_transferido', 'contrato_criado', 'diligencia_pedida', 'dinheiro_do_cliente', 'equipe_mudou', 'etapa_mudou', 'exito_cobrado', 'peca_aprovada', 'peca_devolvida', 'peca_para_aprovar', 'peca_protocolada', 'peca_versao', 'prazo_cancelado', 'prazo_conferido', 'sigilo_desligado', 'sigilo_ligado',
     ];
 
     public const UPDATED_AT = null;

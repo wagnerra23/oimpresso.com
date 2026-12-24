@@ -59,7 +59,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
   const alternar = (id: number, sim: boolean) => setSelecionadas((s) => (sim ? [...s, id] : s.filter((x) => x !== id)));
   const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
   const [erroAcao, setErroAcao] = useState<string | null>(null);
-  const enviarLote = (acao: 'segunda_via' | 'pagar' | 'suspender') => {
+  const enviarLote = (acao: 'segunda_via' | 'pagar' | 'suspender' | 'retomar') => {
     setErroAcao(null);
     router.post('/associacoes/mensalidades/lote', { acao, associadas: selecionadas }, {
       preserveScroll: true,
@@ -67,7 +67,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
       onError: (e) => setErroAcao(primeiroErro(e)),
     });
   };
-  const lote = (acao: 'segunda_via' | 'pagar' | 'suspender') => {
+  const lote = (acao: 'segunda_via' | 'pagar' | 'suspender' | 'retomar') => {
     if (acao !== 'suspender') return enviarLote(acao);
     const n = selecionadas.length;
     pedirConfirmacao({
@@ -207,6 +207,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
           <Button size="sm" variant="ghost" onClick={() => lote('pagar')}>Marcar como pago</Button>
           <Button size="sm" variant="ghost" asChild><a href={exportarUrl}>Exportar</a></Button>
           <Button size="sm" variant="destructive" onClick={() => lote('suspender')}>Suspender</Button>
+          <Button size="sm" variant="ghost" onClick={() => lote('retomar')}>Retomar suspensa</Button>
         </BulkActionBar>
       )}
     </div>

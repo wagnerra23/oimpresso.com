@@ -2,7 +2,7 @@
 id: requisitos-clinica-spec
 module: Clinica
 version: "0.2.0"
-last_updated: "2026-12-03"
+last_updated: "2026-12-24"
 owners: [W]
 status: rascunho
 status_nota: "PR C4: US-CLIN-001 a 006 construídas; o conselho conferido usa o serviço do C3 (#11838, já no main)."
@@ -19,6 +19,7 @@ us_list:
   - US-CLIN-005
   - US-CLIN-006
   - US-CLIN-007
+  - US-CLIN-010
 related_adrs:
   - 0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -126,7 +127,28 @@ mensagem de erro com nome técnico de campo; toda tela vazia com próximo passo;
 celular; axe sem violação séria nos dois temas. Casos: `Pacientes.casos.md` (UC-CLILIS-*), `Consultas.casos.md`
 (UC-CLICON-*), `Hoje.casos.md` (UC-CLIHOJ-05..09), `Paciente.casos.md` (UC-CLIPAC-07..08).
 
+### US-CLIN-010 · Gestão da clínica: agenda completa, cobrança, repasse, convênio, espera, material e privacidade — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/GestaoController.php` · `Modules/Clinica/Http/Controllers/GestaoAcoesController.php` · `Modules/Clinica/Services/` · `resources/js/Pages/Gestao/Painel.tsx`
+
+**Testado em:** `Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php`
+
+**Objetivo:** a clínica marca, atende, cobra, paga o profissional e responde ao paciente sem planilha ao lado.
+
+**DoD:**
+- consulta atendida cobra uma vez, mesmo com clique repetido, e desfazer cancela a cobrança;
+- abertura de prontuário fica gravada em tabela só de inclusão;
+- o mesmo paciente aberto em duas janelas não perde o texto de nenhuma;
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
+
 ## Histórico
 
 - 2026-12-03 · v0.1.0 — criada com o PR C4 (ADR 0474): US-CLIN-001 a 006.
 - 2026-12-03 · v0.2.0 — PR U2 (ADR 0479, proposta): US-CLIN-007, usabilidade da clínica.
+- 2026-12-24 · v0.3.0 — US-CLIN-010, gestão da clínica.

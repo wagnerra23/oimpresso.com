@@ -14,9 +14,9 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 508 arquivos em 20 papéis.
+**Total mapeado:** 513 arquivos em 20 papéis.
 
-## Controllers — 48
+## Controllers — 49
 
 - [AgendaController.php](../../../Modules/Fisio/Http/Controllers/AgendaController.php)
 - [BibliotecaController.php](../../../Modules/Fisio/Http/Controllers/BibliotecaController.php)
@@ -34,6 +34,7 @@ module: Fisio
 - [EscalasPreConsultaController.php](../../../Modules/Fisio/Http/Controllers/EscalasPreConsultaController.php)
 - [FiscalController.php](../../../Modules/Fisio/Http/Controllers/FiscalController.php)
 - [FolhaProgramaController.php](../../../Modules/Fisio/Http/Controllers/FolhaProgramaController.php)
+- [GestaoFisioController.php](../../../Modules/Fisio/Http/Controllers/GestaoFisioController.php)
 - [InstallController.php](../../../Modules/Fisio/Http/Controllers/InstallController.php)
 - [LaudoBiopsicossocialController.php](../../../Modules/Fisio/Http/Controllers/LaudoBiopsicossocialController.php)
 - [MedicamentosPacienteController.php](../../../Modules/Fisio/Http/Controllers/MedicamentosPacienteController.php)
@@ -72,7 +73,7 @@ module: Fisio
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 - [FisioRecepcaoLiberada.php](../../../Modules/Fisio/Http/Middleware/FisioRecepcaoLiberada.php)
 
-## Services — 92
+## Services — 94
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -81,6 +82,7 @@ module: Fisio
 - [AgendaService.php](../../../Modules/Fisio/Services/Agenda/AgendaService.php)
 - [CompatibilidadeEspera.php](../../../Modules/Fisio/Services/Agenda/CompatibilidadeEspera.php)
 - [ConfirmacaoDaConsulta.php](../../../Modules/Fisio/Services/Agenda/ConfirmacaoDaConsulta.php)
+- [TrocaDeProfissional.php](../../../Modules/Fisio/Services/Agenda/TrocaDeProfissional.php)
 - [AparelhosDoPortal.php](../../../Modules/Fisio/Services/AparelhosDoPortal.php)
 - [AtencaoDetector.php](../../../Modules/Fisio/Services/AtencaoDetector.php)
 - [BibliotecaFacetas.php](../../../Modules/Fisio/Services/BibliotecaFacetas.php)
@@ -134,6 +136,7 @@ module: Fisio
 - [MissoesCalculator.php](../../../Modules/Fisio/Services/MissoesCalculator.php)
 - [NivelCalculator.php](../../../Modules/Fisio/Services/NivelCalculator.php)
 - [ComprovantePacote.php](../../../Modules/Fisio/Services/Pacotes/ComprovantePacote.php)
+- [PacoteDaConsulta.php](../../../Modules/Fisio/Services/Pacotes/PacoteDaConsulta.php)
 - [SaldoDoPacote.php](../../../Modules/Fisio/Services/Pacotes/SaldoDoPacote.php)
 - [VendaDoPacote.php](../../../Modules/Fisio/Services/Pacotes/VendaDoPacote.php)
 - [PainelFisio.php](../../../Modules/Fisio/Services/PainelFisio.php)
@@ -435,17 +438,18 @@ module: Fisio
 - [Comparecimento.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Recepcao/Comparecimento.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
-## Testes (Pest) — 113
+## Testes (Pest) — 114
 
-- 87 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
+- 88 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
 - 3 em [Modules/Fisio/Tests/Support/](../../../Modules/Fisio/Tests/Support)
 - 23 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 30
+## Demais arquivos (manifestos, docs, assets e misc) — 31
 
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
+- [CorpoClinico.php](../../../Modules/Fisio/Casts/CorpoClinico.php)
 - [CertificadoDaEmpresa.php](../../../Modules/Fisio/Contracts/CertificadoDaEmpresa.php)
 - [CertificadoDoProfissional.php](../../../Modules/Fisio/Contracts/CertificadoDoProfissional.php)
 - [LinkDoPortal.php](../../../Modules/Fisio/Contracts/LinkDoPortal.php)

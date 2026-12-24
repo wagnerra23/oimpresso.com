@@ -187,3 +187,24 @@ it('UC-FPS-18 · paciente bloqueado não aceita edição do perfil clínico', fu
         ->and($f->condition_flags)->toBe(['pos_lca'])
         ->and($f->blocked_at)->not->toBeNull();
 });
+
+it('UC-FPI-23 · a lista tem página: o paciente mais antigo não some depois do limite, e a busca não aceita curinga', function () {
+    $velho = F::paciente($this->b98, $this->u98->id);
+    $base = (array) DB::table('fisio_patients')->where('id', $velho->id)->first();
+    unset($base['id']);
+    $linhas = [];
+    foreach (range(1, 130) as $i) {
+        $c = (int) DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'Lista Fixture '.$i, 'mobile' => '', 'contact_status' => 'active', 'created_by' => $this->u98->id, 'created_at' => now(), 'updated_at' => now()]);
+        $linhas[] = ['contact_id' => $c] + (array_key_exists('uuid', $base) ? ['uuid' => (string) \Illuminate\Support\Str::uuid()] : []) + $base;
+    }
+    DB::table('fisio_patients')->insert($linhas);
+    $p = F::props($this, $this->u98, '/fisio/pacientes', 'Fisio/Pacientes/Index', 'paginacao');
+    expect($p['total'])->toBeGreaterThanOrEqual(131)->and($p['paginas'])->toBeGreaterThanOrEqual(2)
+        ->and(F::props($this, $this->u98, '/fisio/pacientes', 'Fisio/Pacientes/Index', 'pacientes'))->toHaveCount(100);
+    $ids = [];
+    foreach (range(1, $p['paginas']) as $n) {
+        $ids = array_merge($ids, array_column(F::props($this, $this->u98, '/fisio/pacientes?pagina='.$n, 'Fisio/Pacientes/Index', 'pacientes'), 'id'));
+    }
+    expect($ids)->toContain($velho->id)->and(count(array_unique($ids)))->toBe($p['total']);
+    expect(F::props($this, $this->u98, '/fisio/pacientes?q='.urlencode('%'), 'Fisio/Pacientes/Index', 'pacientes'))->toBe([]);
+});
