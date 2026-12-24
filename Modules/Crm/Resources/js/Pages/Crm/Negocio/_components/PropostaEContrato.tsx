@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { Copy, FileText, Plus, Send } from 'lucide-react';
+import { Copy, Download, FileText, Plus, Send } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
@@ -94,10 +94,12 @@ function DecidirDesconto({ p, onFechar }: { p: Proposta; onFechar: () => void })
   );
 }
 
-export function ContratoDoNegocio({ negocioId, c, podeGerir, comMensalidade }: { negocioId: number; c: Contrato; podeGerir: boolean; comMensalidade: boolean }) {
+export function ContratoDoNegocio({ negocioId, c, podeEditar, podeGerir, comMensalidade }: { negocioId: number; c: Contrato; podeEditar: boolean; podeGerir: boolean; comMensalidade: boolean }) {
   const { ocupado, erros, enviar } = useEnviar();
   const [criando, setCriando] = useState(false);
   const [dia, setDia] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   return (
     <CrmCartao data-contract="negocio-contrato" titulo={c.aditivo ? 'Contrato (acréscimo)' : 'Contrato'}
       acao={<Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={`/crm/negocios/${negocioId}/contrato/pdf`} target="_blank" rel="noreferrer"><FileText aria-hidden /> PDF para assinar</a></Button>}>
@@ -105,9 +107,27 @@ export function ContratoDoNegocio({ negocioId, c, podeGerir, comMensalidade }: {
         ['Por mês', brl(c.valor_mensal)], ['Uma vez', brl(c.valor_unico)],
         ...(c.aditivos.length || c.aditivo ? [['Por mês, com os acréscimos', brl(c.mensal_com_aditivos)]] : []),
         ...(c.aceito_por ? [['Aceito por', `${c.aceito_por}, ${c.aceito_em}`]] : []),
+        ...(c.assinado ? [['Assinado por', c.assinado.por.map((a) => a.nome).join(', ')]] : []),
         ...(c.cobra_hoje !== null ? [['Mensalidade cobrada hoje', brl(c.cobra_hoje)]] : []),
       ]} />
       {c.prometido && <p className="m-0 mt-3 whitespace-pre-line rounded-md bg-muted p-3 text-sm"><strong className="font-medium">Prometido ao cliente:</strong> {c.prometido}</p>}
+      <Inline justify="between" gap={3} wrap className="mt-3" data-contract="contrato-assinado">
+        <span className="text-sm text-muted-foreground">{c.assinado ? `Guardado em ${c.assinado.em}. Certificado: ${[...new Set(c.assinado.por.map((a) => a.emissor))].join(', ')}.` : 'Ainda sem assinatura digital.'}</span>
+        <Inline gap={2}>
+          {c.assinado && <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={`/crm/negocios/${negocioId}/contrato/assinado`}><Download aria-hidden /> Baixar assinado</a></Button>}
+          {podeEditar && <Button variant="outline" size="sm" className={CRM_BOTAO} onClick={() => setGuardando(true)}>{c.assinado ? 'Trocar' : 'Guardar assinado'}</Button>}
+        </Inline>
+      </Inline>
+      {guardando && (
+        <CrmGaveta titulo="Guardar contrato assinado" subtitulo="O sistema confere se é este contrato e se nada mudou depois da assinatura." onFechar={() => setGuardando(false)}
+          rodape={<><Button variant="outline" onClick={() => setGuardando(false)}>Cancelar</Button><Button disabled={ocupado || !arquivo} onClick={() => enviar('post', `/crm/negocios/${negocioId}/contrato/assinado`, { arquivo }, () => { setGuardando(false); setArquivo(null); })}>{ocupado ? 'Conferindo…' : 'Conferir e guardar'}</Button></>}>
+          <Stack gap={4} className="px-[18px] pb-4">
+            <ol className="m-0 list-decimal pl-5 text-sm"><li>Baixe o PDF para assinar.</li><li>Cada parte assina no gov.br ou com o certificado digital.</li><li>Envie aqui o arquivo com todas as assinaturas.</li></ol>
+            <Campo id="c-arq" rotulo="PDF assinado" erro={erros.arquivo ?? erros.geral}><Input id="c-arq" type="file" accept="application/pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></Campo>
+            <p className="m-0 text-xs text-muted-foreground">Para conferir quem emitiu o certificado, use o <a className="underline underline-offset-4" href="https://validar.iti.gov.br" target="_blank" rel="noreferrer">validador do governo</a>.</p>
+          </Stack>
+        </CrmGaveta>
+      )}
       {comMensalidade && podeGerir && c.mensal_com_aditivos > 0 && (
         c.assinatura_id === null ? (
           <Inline justify="between" gap={3} wrap className="mt-3">

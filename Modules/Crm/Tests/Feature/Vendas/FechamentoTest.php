@@ -120,3 +120,51 @@ it('UC-VDFEC-06 · contrato e mensalidade de outra empresa dão 404 [T0]', funct
     $this->actingAs($g)->get("/crm/negocios/{$n}/contrato/pdf")->assertNotFound();
     $this->actingAs($g)->post("/crm/negocios/{$n}/mensalidade", ['primeira_cobranca' => today()->addDay()->toDateString()])->assertNotFound();
 });
+
+/** O PDF assinado como um assinador faz: atualização no fim do arquivo, com a assinatura no espaço reservado. */
+function vdAssinar(string $pdf, string $nome): string
+{
+    $chave = openssl_pkey_new(['private_key_bits' => 2048]);
+    $cert = openssl_csr_sign(openssl_csr_new(['commonName' => $nome], $chave), null, $chave, 1);
+    $buraco = str_repeat('0', 12000);
+    $antes = $pdf."\n9000 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange [0 0000000000 0000000000 0000000000] /Contents ";
+    $depois = " >>\nendobj\n%%EOF\n";
+    [$b, $c] = [strlen($antes), strlen($antes) + strlen($buraco) + 2];
+    $antes = str_replace('[0 0000000000 0000000000 0000000000]', sprintf('[0 %010d %010d %010d]', $b, $c, strlen($depois)), $antes);
+    [$e, $s] = [tempnam(sys_get_temp_dir(), 'e'), tempnam(sys_get_temp_dir(), 's')];
+    file_put_contents($e, $antes.$depois);
+    openssl_cms_sign($e, $s, $cert, $chave, [], OPENSSL_CMS_DETACHED | OPENSSL_CMS_BINARY, OPENSSL_ENCODING_DER);
+    $hex = bin2hex((string) file_get_contents($s));
+
+    return $antes.'<'.str_pad($hex, 12000, '0').'>'.$depois;
+}
+
+it('UC-VDFEC-07 · contrato assinado no gov.br ou com certificado: guarda o deste negócio, com quem assinou, e recusa o que foi mudado', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $u = vdPessoa('ana');
+    $n = vdAceito($u);
+    $this->actingAs($u)->post("/crm/negocios/{$n}/etapa", ['etapa' => 'ganho', 'prometido' => 'Treinar no sábado'])->assertSessionHasNoErrors();
+    $url = "/crm/negocios/{$n}/contrato/assinado";
+    $pdf = (string) $this->actingAs($u)->get("/crm/negocios/{$n}/contrato/pdf")->getContent();
+    $manda = fn (string $x) => $this->actingAs($u)->post($url, ['arquivo' => \Illuminate\Http\UploadedFile::fake()->createWithContent('contrato.pdf', $x)]);
+
+    $manda($pdf)->assertSessionHasErrors('geral');                                             // sem assinatura
+    $bom = vdAssinar(vdAssinar($pdf, 'JOANA LIMA:00000000000'), 'ANA VENDAS');
+    $manda(str_replace('/Producer', '/Produzer', $bom))->assertSessionHasErrors('geral');       // mudado no meio
+    $manda($bom."\n1 0 obj << >> endobj")->assertSessionHasErrors('geral');                     // mudado no fim
+    $outro = vdAceito($u);
+    $this->actingAs($u)->post("/crm/negocios/{$outro}/etapa", ['etapa' => 'ganho']);
+    $manda(vdAssinar((string) $this->actingAs($u)->get("/crm/negocios/{$outro}/contrato/pdf")->getContent(), 'JOANA LIMA'))->assertSessionHasErrors('geral'); // de outro negócio
+    expect(DB::table('crm_fechamentos')->where('deal_id', $n)->value('assinado_em'))->toBeNull();
+
+    $manda($bom)->assertSessionHasNoErrors();
+    $manda($bom)->assertSessionHasNoErrors();
+    $c = app(FechamentoService::class)->contrato(98, $n);
+    expect(array_column($c['assinado']['por'], 'nome'))->toBe(['JOANA LIMA', 'ANA VENDAS'])
+        ->and(DB::table('crm_negocio_eventos')->where('deal_id', $n)->where('texto', 'like', 'Contrato assinado%')->count())->toBe(1);
+    expect($this->actingAs($u)->get($url)->assertOk()->streamedContent())->toBe($bom);
+    $this->actingAs($u)->post("/crm/negocios/{$n}/reabrir", ['etapa' => 'negociacao', 'motivo' => 'Engano'])->assertSessionHasErrors('geral');
+    vdLigar(['negocio_completo', 'fechamento'], 99);
+    $this->flushSession();
+    $this->actingAs(vdPessoa('bia', ['crm.funil.ver', 'crm.funil.editar'], 99))->get($url)->assertNotFound();
+});

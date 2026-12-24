@@ -5,7 +5,7 @@ export interface NegocioCompleto {
   responsavel_id: string; motivo_perda: string | null; qualificacao: Record<string, string>; indicado_por_id: number | null; indicado_por: string | null;
   contato: { id: number; nome: string; telefone: string | null; email: string | null } | null;
 }
-export interface Tarefa { id: number; tipo: string; titulo: string; vence_em: string; atrasada: boolean; feita_em: string | null; resultado: string | null; responsavel: string | null }
+export interface Tarefa { id: number; tipo: string; demonstracao: boolean; titulo: string; link: string | null; vence_em: string; atrasada: boolean; feita_em: string | null; resultado: string | null; responsavel: string | null }
 export interface Pessoa { id?: number; nome: string; papel: string; email: string | null; telefone: string | null }
 export interface Evento { tipo: string; texto: string; dados: Record<string, unknown> | null; quem: string | null; quando: string }
 export interface OpcaoDaProposta { opcao: number; nome: string; mensal: number; unico: number; desconto: number }
@@ -16,9 +16,12 @@ export interface Proposta {
 export interface Contrato {
   id: number; aditivo: boolean; itens: Array<{ descricao: string; tipo: string; quantidade: number; preco: number; total: number; loja?: string | null }>; valor_mensal: number; valor_unico: number; mensal_com_aditivos: number;
   aditivos: Array<{ id: number; mensal: number; em: string }>; aceito_por: string | null; aceito_em: string | null; inicio: string | null; prometido: string | null; assinatura_id: number | null; cobra_hoje: number | null; mensalidade_diferente: boolean;
+  assinado: { em: string; por: Array<{ nome: string; emissor: string }> } | null;
 }
 export interface Ajuda { nota: { nota: number; motivos: string[] }; mensagem: string; chance: { casos: number; chance_pct: number } | null }
 export type EtapaDoNegocio = Etapa;
+/** O que mostrar e o que não prometer na demonstração do ramo (Ajustes de venda). */
+export interface Roteiro { ramo: string; mostrar: string[]; nao_prometer: string[] }
 export const PAPEIS: Record<string, string> = { decide: 'Quem decide', usa: 'Quem usa', paga: 'Quem paga', influencia: 'Quem influencia' };
 export const PORTES: Record<string, string> = { micro: 'Até 5 pessoas', pequena: 'De 6 a 20', media: 'De 21 a 100', grande: 'Mais de 100' };
 export const URGENCIAS: Record<string, string> = { agora: 'Agora', este_mes: 'Este mês', trimestre: 'Até três meses', sem_pressa: 'Sem pressa' };

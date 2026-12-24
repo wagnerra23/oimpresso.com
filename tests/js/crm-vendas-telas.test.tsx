@@ -188,3 +188,49 @@ describe('migração', () => {
     expect(screen.queryByRole('button', { name: 'Marcar a virada' })).toBeNull();
   });
 });
+
+describe('demonstração, contrato assinado e aulas', () => {
+  const p = retrato.negocio_aberto.props;
+  const demo = { id: 77, tipo: 'Demonstração', demonstracao: true, titulo: 'Mostrar', link: 'https://sala.teste/a', vence_em: '2027-01-05T10:00:00-03:00', atrasada: false, feita_em: null, resultado: null, responsavel: 'Ana', automatica: false };
+
+  it('o roteiro só aparece com demonstração marcada, e fechar a tarefa manda o que o cliente viu e o próximo passo', () => {
+    const roteiro = { ramo: 'grafica', mostrar: ['Orçamento'], nao_prometer: ['Data'] };
+    abrir('negocio_aberto', { roteiro, tarefas: [] });
+    expect(screen.queryByText('Roteiro da demonstração')).toBeNull();
+    cleanup();
+    abrir('negocio_aberto', { ...p, roteiro, tarefas: [{ ...(p.tarefas as object[])[0], ...demo }] });
+    expect(screen.getByText('Roteiro da demonstração')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abrir a sala' }).getAttribute('href')).toBe('https://sala.teste/a');
+    fireEvent.click(screen.getByRole('button', { name: /Feita|Feito|Concluir/ }));
+    fireEvent.change(screen.getByLabelText(/O que o cliente viu/), { target: { value: 'Orçamento' } });
+    fireEvent.change(screen.getByLabelText(/O que faltou/), { target: { value: 'Etiqueta' } });
+    fireEvent.change(screen.getByLabelText(/Próximo passo/), { target: { value: 'Mandar proposta' } });
+    const ok = screen.getByRole('button', { name: 'Marcar como feita' }) as HTMLButtonElement;
+    expect(ok.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Quando'), { target: { value: '2027-01-06T09:00' } });
+    fireEvent.click(ok);
+    expect(enviado().data).toEqual({ feita: true, resultado: 'Viu: Orçamento. Faltou: Etiqueta', proxima: { titulo: 'Mandar proposta', vence_em: '2027-01-06T09:00' } });
+  });
+
+  it('contrato: sem assinatura oferece guardar e manda o arquivo; assinado mostra quem e o emissor', () => {
+    abrir('negocio_ganho');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar assinado' }));
+    const arquivo = new File(['x'], 'contrato.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('PDF assinado'), { target: { files: [arquivo] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir e guardar' }));
+    expect(enviado().url).toMatch(/\/contrato\/assinado$/);
+    expect(enviado().data.arquivo).toBe(arquivo);
+    cleanup();
+    abrir('negocio_ganho', { contrato: { ...(retrato.negocio_ganho.props.contrato as object), assinado: { em: '24/12/2026 10:00', por: [{ nome: 'Joana Lima', emissor: 'AC Teste' }] } } });
+    expect(screen.getAllByText('Joana Lima').length).toBeGreaterThan(0);
+    expect(screen.getByText(/AC Teste/)).toBeTruthy();
+  });
+
+  it('aulas do cliente: vídeo e resposta, sem erro grave de acessibilidade', async () => {
+    const i = retrato.implantacao_publica.props.implantacao as object;
+    const { container } = abrir('implantacao_publica', { implantacao: { ...i, aulas: [{ funcao: 'Caixa', aulas: [{ titulo: 'Abrir o caixa', ajuda: 'https://aulas.teste/c', perguntas: [{ pergunta: 'Como estorno?', resposta: 'Abra a venda.' }] }] }] } });
+    expect(screen.getByRole('link', { name: 'Abrir o caixa' })).toBeTruthy();
+    expect(screen.getByText('Abra a venda.')).toBeTruthy();
+    expect(await graves(container)).toEqual([]);
+  });
+});

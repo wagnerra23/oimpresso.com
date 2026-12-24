@@ -59,7 +59,7 @@ class ImplantacaoController extends VendasController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
         $x = $request->validate(['contact_id' => ['required', 'integer'], 'titulo' => ['required', 'string', 'max:191'], 'ramo' => ['required', Rule::in(array_keys(ModelosDeImplantacao::RAMOS))], 'modelo_id' => ['nullable', 'integer'], 'inicio' => ['required', 'date'], 'responsavel_id' => ['required', 'integer'],
@@ -72,7 +72,7 @@ class ImplantacaoController extends VendasController
         return $this->tentar(fn () => redirect('/crm/implantacoes/'.$this->implantacao->criar($biz, $x, (int) $this->pessoa()->id))->with('success', 'Implantação criada.'), '');
     }
 
-    public function tarefa(Request $request, int $id, ?int $tarefa = null): RedirectResponse
+    public function tarefa(Request $request, int $id, ?int $tarefa = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
         $x = $request->validate(['feita' => ['nullable', 'boolean'], 'titulo' => [$tarefa === null ? 'required' : 'nullable', 'string', 'max:191'], 'fase' => ['nullable', 'string', 'max:60'], 'de_quem' => ['nullable', Rule::in(['equipe', 'cliente'])], 'dias' => ['nullable', 'integer', 'between:1,120'], 'depende_de' => ['nullable', 'string', 'max:40']]);
@@ -87,7 +87,7 @@ class ImplantacaoController extends VendasController
     }
 
     /** Pausar, retomar, mudar o início, começar a usar, aceitar fase, encerrar, cancelar e ligar à empresa do cliente. */
-    public function acao(Request $request, int $id): RedirectResponse
+    public function acao(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
         $x = $request->validate(['acao' => ['required', Rule::in(['pausar', 'retomar', 'inicio', 'em_uso', 'aceitar_fase', 'encerrar', 'cancelar', 'ligar_empresa'])], 'de' => ['nullable', 'string'], 'motivo' => ['nullable', 'string', 'max:500'], 'data' => ['nullable', 'date'],
@@ -113,7 +113,7 @@ class ImplantacaoController extends VendasController
         }, 'Implantação atualizada.');
     }
 
-    public function registro(Request $request, int $id, ?int $registro = null): RedirectResponse
+    public function registro(Request $request, int $id, ?int $registro = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
         $x = $request->validate(['tipo' => [$registro === null ? 'required' : 'nullable', Rule::in(ImplantacaoService::TIPOS)], 'titulo' => [$registro === null ? 'required' : 'nullable', 'string', 'max:191'], 'texto' => ['nullable', 'string', 'max:5000'], 'data' => ['nullable', 'date'], 'minutos' => ['nullable', 'integer'],

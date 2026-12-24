@@ -13,7 +13,7 @@ use Modules\Crm\Entities\Deal;
  *
  * Contrato = retrato do que o cliente aceitou, com valor, início e quem aceitou. A mensalidade nasce só
  * quando alguém pede, com a data da primeira cobrança escolhida: fechar a venda não cobra ninguém.
- * Assinatura eletrônica com validade jurídica depende de um serviço contratado e não é feita aqui.
+ * O PDF assinado (gov.br ou certificado) é conferido e guardado em AssinaturaDoContrato.
  */
 final class FechamentoService
 {
@@ -75,6 +75,9 @@ final class FechamentoService
         }
         if ($f->assinatura_id !== null) {
             throw new \DomainException('Este contrato já tem mensalidade. Cancele a mensalidade antes de reabrir.');
+        }
+        if ($f->assinado_em !== null) {
+            throw new \DomainException('Este contrato já está assinado. Faça um aditivo ou cancele o contrato com o cliente antes de reabrir.');
         }
         $feitas = DB::table('crm_implantacoes as i')->join('crm_implantacao_tarefas as t', 't.implantacao_id', '=', 'i.id')->where('i.business_id', $businessId)->where('i.fechamento_id', $f->id)->whereNotNull('t.feita_em')->count();
         if ($feitas > 0) {
@@ -143,7 +146,7 @@ final class FechamentoService
         return ['id' => (int) $f->id, 'principal_id' => (int) $principal->id, 'aditivo' => $f->aditivo_de_id !== null, 'itens' => json_decode($f->itens, true) ?: [], 'valor_mensal' => (float) $f->valor_mensal, 'valor_unico' => (float) $f->valor_unico,
             'mensal_com_aditivos' => $total, 'aditivos' => $aditivos->map(fn ($x) => ['id' => (int) $x->id, 'mensal' => (float) $x->valor_mensal, 'em' => Carbon::parse($x->created_at)->format('d/m/Y')])->all(),
             'aceito_por' => $f->aceito_por, 'aceito_em' => $f->aceito_em ? Carbon::parse($f->aceito_em)->format('d/m/Y H:i') : null, 'inicio' => $principal->inicio ? Carbon::parse($principal->inicio)->format('d/m/Y') : null, 'prometido' => $f->prometido,
-            'assinatura_id' => $principal->assinatura_id !== null ? (int) $principal->assinatura_id : null, 'cobra_hoje' => $cobra, 'mensalidade_diferente' => $cobra !== null && abs($cobra - $total) >= 0.01];
+            'assinatura_id' => $principal->assinatura_id !== null ? (int) $principal->assinatura_id : null, 'cobra_hoje' => $cobra, 'assinado' => $f->assinado_em !== null ? ['em' => Carbon::parse($f->assinado_em)->format('d/m/Y H:i'), 'por' => json_decode((string) $f->assinantes, true) ?: []] : null, 'mensalidade_diferente' => $cobra !== null && abs($cobra - $total) >= 0.01];
     }
 
     /** O aditivo entra na mensalidade: o valor novo vale da próxima cobrança em diante; fatura já gerada não muda. */

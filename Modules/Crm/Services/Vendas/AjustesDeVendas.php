@@ -31,6 +31,8 @@ final class AjustesDeVendas
         'mensagens' => ['por_etapa' => []],
         // ramos: [{ramo, perguntas: [{chave, texto}]}]
         'perguntas' => ['ramos' => []],
+        // ramos: [{ramo, mostrar: [], nao_prometer: []}]
+        'roteiros' => ['ramos' => []],
     ];
 
     /** @return array<string, mixed> */
@@ -143,12 +145,17 @@ final class AjustesDeVendas
                     throw new \DomainException('Cada ramo entra uma vez só.');
                 }
                 break;
+            case 'roteiros':
+                $v['ramos'] = array_values(array_filter(array_map(fn ($r) => ['ramo' => isset(ModelosDeImplantacao::RAMOS[$r['ramo'] ?? '']) ? $r['ramo'] : throw new \DomainException('Escolha o ramo do roteiro.'),
+                    'mostrar' => array_map(fn ($t) => mb_substr($t, 0, 300), array_slice($lista($r['mostrar'] ?? []), 0, 40)), 'nao_prometer' => array_map(fn ($t) => mb_substr($t, 0, 300), array_slice($lista($r['nao_prometer'] ?? []), 0, 40))], (array) $v['ramos']), fn ($r) => $r['mostrar'] !== [] || $r['nao_prometer'] !== []));
+                break;
             case 'mensagens':
                 $v['por_etapa'] = array_filter(array_map(fn ($t) => mb_substr(trim((string) $t), 0, 1000), (array) $v['por_etapa']), fn ($t) => $t !== '');
                 break;
             case 'trilhas':
                 $v['trilhas'] = array_map(fn ($t) => ['funcao' => mb_substr(trim((string) ($t['funcao'] ?? '')) ?: throw new \DomainException('Diga a função da trilha.'), 0, 60),
-                    'aulas' => array_map(fn ($a) => ['titulo' => mb_substr(trim((string) ($a['titulo'] ?? '')), 0, 160), 'ajuda' => $this->ajuda($a['ajuda'] ?? null)], array_values((array) ($t['aulas'] ?? [])))], array_values((array) $v['trilhas']));
+                    'aulas' => array_map(fn ($a) => ['titulo' => mb_substr(trim((string) ($a['titulo'] ?? '')), 0, 160), 'ajuda' => $this->ajuda($a['ajuda'] ?? null),
+                        'perguntas' => array_values(array_filter(array_map(fn ($q) => ['pergunta' => mb_substr(trim((string) ($q['pergunta'] ?? '')), 0, 200), 'resposta' => mb_substr(trim((string) ($q['resposta'] ?? '')), 0, 1000)], array_slice(array_values((array) ($a['perguntas'] ?? [])), 0, 40)), fn ($q) => $q['pergunta'] !== '' && $q['resposta'] !== ''))], array_values((array) ($t['aulas'] ?? [])))], array_values((array) $v['trilhas']));
                 break;
         }
 

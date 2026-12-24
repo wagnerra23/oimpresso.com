@@ -105,3 +105,53 @@ Indicação fica gravada e a soma por quem indicou aparece no relatório.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-VDCON-09 · indicação fica gravada e a soma por quem indicou aparece no relatório`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-01 · Integração faz o que a tela faz · `must`
+
+Outro sistema cria, lê, corrige e move o negócio, com as mesmas regras da tela.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-01 · outro sistema cria, lê, corrige e move o negócio, com as mesmas regras da tela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-02 · Integração respeita permissão, função e visão · `must`
+
+Sem permissão 403, função desligada 404, e o vendedor só alcança os seus.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-02 · sem permissão 403, função desligada 404, e o vendedor só alcança os seus`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-03 · Integração não atravessa empresa · `must` [T0]
+
+O token de uma empresa não lê, não muda e não usa cliente da outra [T0].
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-03 · o token de uma empresa não lê, não muda e não usa cliente da outra [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-04 · Tarefas por integração · `must`
+
+Tarefas do negócio e da implantação por integração.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-04 · tarefas do negócio e da implantação por integração`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-05 · Proposta, contrato e implantação por integração · `must`
+
+Proposta, contrato e ficha da implantação por integração, com as recusas da tela.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-05 · proposta, contrato e ficha da implantação por integração, com as recusas da tela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

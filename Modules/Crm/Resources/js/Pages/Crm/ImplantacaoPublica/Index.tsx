@@ -10,9 +10,10 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
+import { Aulas, type Trilhas } from '../_components/Aulas';
 
 interface Tarefa { id: number; fase: string; titulo: string; de_quem: 'equipe' | 'cliente'; prazo: string | null; feita: boolean; liberada: boolean }
-interface Props { token: string; feito: string | null; implantacao: { empresa: string; titulo: string; situacao: string; inicio: string; prazo: string | null; feitas: number; total: number; tarefas: Tarefa[] } }
+interface Props { token: string; feito: string | null; implantacao: { empresa: string; titulo: string; situacao: string; inicio: string; prazo: string | null; feitas: number; total: number; aulas?: Trilhas; tarefas: Tarefa[] } }
 
 const SITUACAO: Record<string, string> = { andamento: 'Em andamento', pausada: 'Pausada', concluida: 'Concluída', cancelada: 'Cancelada' };
 
@@ -83,6 +84,13 @@ export default function ImplantacaoPublica({ token, implantacao: i, feito }: Pro
               ))}
             </Stack>
           </section>
+
+          {(i.aulas ?? []).length > 0 && (
+            <section className="rounded-lg border bg-card p-5 shadow-sm" data-contract="aulas-do-cliente" aria-labelledby="aulas-titulo">
+              <h2 id="aulas-titulo" className="m-0 mb-3 text-base font-semibold">Aulas e perguntas comuns</h2>
+              <Aulas trilhas={i.aulas ?? []} />
+            </section>
+          )}
         </Stack>
       </main>
     </div>

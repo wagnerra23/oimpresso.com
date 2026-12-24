@@ -195,3 +195,23 @@ A IA só roda ligada e dentro do limite, sem telefone nem e-mail, e o texto é r
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDAUT-03 · a IA só roda ligada e dentro do limite, sem telefone nem e-mail, e o texto é rascunho`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-13 · Demonstração com link, resultado e próximo passo · `must`
+
+Demonstração: marca com link, guarda o que o cliente viu e já deixa o próximo passo; o segundo clique não repete.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-13 · demonstração: marca com link, guarda o que o cliente viu e já deixa o próximo passo; o segundo clique não repete`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-07 · Contrato assinado conferido e guardado · `must`
+
+Contrato assinado no gov.br ou com certificado: guarda o deste negócio, com quem assinou, e recusa o que foi mudado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php` — `UC-VDFEC-07 · contrato assinado no gov.br ou com certificado: guarda o deste negócio, com quem assinou, e recusa o que foi mudado`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

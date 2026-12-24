@@ -95,3 +95,13 @@ Proposta de outra empresa: abrir, mudar, mandar, aprovar e PDF dão 404.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` — `UC-VDPRO-15 · proposta de outra empresa: abrir, mudar, mandar, aprovar e PDF dão 404 [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-16 · Repetir uma proposta já feita · `must` [T0]
+
+Repete uma proposta já feita noutro negócio; a de colega que não vejo e a da vizinha não aparecem nem abrem [T0].
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` — `UC-VDPRO-16 · repete uma proposta já feita noutro negócio; a de colega que não vejo e a da vizinha não aparecem nem abrem [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

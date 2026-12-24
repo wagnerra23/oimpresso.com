@@ -1,10 +1,11 @@
 {
   "_nota": "Contrato de tela (US-CRM-109, US-CRM-110, US-CRM-111). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
   "tela": "Crm/Implantacoes/Ficha",
-  "fonte": "n/a — herda PT-03 Detalhe",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md",
   "alvo": [
     "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.tsx",
-    "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/_components/Registros.tsx"
+    "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/_components/Registros.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/_components/Aulas.tsx"
   ],
   "secoes": [
     {
@@ -37,6 +38,14 @@
     },
     {
       "id": "ficha-registros",
+      "copy": []
+    },
+    {
+      "id": "ficha-aulas",
+      "copy": []
+    },
+    {
+      "id": "aulas",
       "copy": []
     }
   ],

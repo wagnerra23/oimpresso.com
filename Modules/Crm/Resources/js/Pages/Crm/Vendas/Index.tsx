@@ -40,7 +40,7 @@ interface Props { periodo: { de: string; ate: string }; tem_relatorios: boolean;
 const tempo = (min: number | null) => (min === null ? 'Sem retorno ainda' : min < 60 ? `${min} min` : min < 1440 ? `${(min / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : `${(min / 1440).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dias`);
 const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')}%`);
 
-function Lista({ contrato, titulo, vazio, itens }: { contrato: string; titulo: string; vazio: string; itens: Array<{ id: string; href: string; nome: string; nota: string; selo?: ReactNode }> }) {
+function Lista({ 'data-contract': contrato, titulo, vazio, itens }: { 'data-contract': string; titulo: string; vazio: string; itens: Array<{ id: string; href: string; nome: string; nota: string; selo?: ReactNode }> }) {
   return (
     <CrmCartao data-contract={contrato} titulo={titulo} nota={itens.length ? String(itens.length) : undefined}>
       {itens.length === 0 ? <p className="m-0 py-2 text-sm text-muted-foreground">{vazio}</p> : (
@@ -68,11 +68,11 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
 
       <DeferredComErro data="hoje" titulo="Não foi possível carregar o que pede atenção." fallback={<Skeleton className="h-56 w-full" />}>
         <Grid fit="md" gap={4} className="items-start">
-          <Lista contrato="vendas-tarefas" titulo="Fazer hoje" vazio="Nada para hoje. Que tal marcar o próximo passo dos negócios abertos?" itens={(hoje?.tarefas ?? []).map((t) => ({
+          <Lista data-contract="vendas-tarefas" titulo="Fazer hoje" vazio="Nada para hoje. Que tal marcar o próximo passo dos negócios abertos?" itens={(hoje?.tarefas ?? []).map((t) => ({
             id: `t${t.id}`, href: `/crm/negocios/${t.negocio_id}`, nome: t.titulo, nota: `${t.negocio}${so_os_meus ? '' : ` · ${t.responsavel}`}`, selo: <CrmPilula tom={t.atrasada ? 'neg' : 'mute'}>{dataHora(t.vence_em).slice(0, 5)} {dataHora(t.vence_em).slice(11)}</CrmPilula>,
           }))} />
-          <Lista contrato="vendas-propostas" titulo="Propostas para dar retorno" vazio="Nenhuma proposta esperando você." itens={(hoje?.propostas ?? []).map((o) => ({ id: `o${o.id}`, href: `/crm/negocios/${o.negocio_id}`, nome: o.titulo, nota: o.motivo }))} />
-          <Lista contrato="vendas-parados" titulo="Negócios sem próximo passo" vazio="Todo negócio aberto tem tarefa e está no prazo." itens={(hoje?.parados ?? []).map((d) => ({
+          <Lista data-contract="vendas-propostas" titulo="Propostas para dar retorno" vazio="Nenhuma proposta esperando você." itens={(hoje?.propostas ?? []).map((o) => ({ id: `o${o.id}`, href: `/crm/negocios/${o.negocio_id}`, nome: o.titulo, nota: o.motivo }))} />
+          <Lista data-contract="vendas-parados" titulo="Negócios sem próximo passo" vazio="Todo negócio aberto tem tarefa e está no prazo." itens={(hoje?.parados ?? []).map((d) => ({
             id: `d${d.id}`, href: `/crm/negocios/${d.id}`, nome: d.titulo, nota: `${d.etapa} · ${brl(d.valor)}. ${d.sugestao}`, selo: <CrmPilula tom={d.parado ? 'warn' : 'mute'}>{d.parado ? `parado há ${d.dias} dias` : 'sem tarefa'}</CrmPilula>,
           }))} />
         </Grid>

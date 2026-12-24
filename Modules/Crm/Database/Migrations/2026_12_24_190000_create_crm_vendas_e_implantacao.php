@@ -78,6 +78,7 @@ return new class extends Migration {
             $t->unsignedBigInteger('deal_id');
             $t->string('tipo', 20)->default('retorno')->comment('retorno, ligacao, reuniao, demonstracao, proposta ou aviso');
             $t->string('titulo', 191);
+            $t->string('link', 500)->nullable()->comment('sala da demonstração ou da reunião');
             $t->dateTime('vence_em');
             $t->unsignedInteger('responsavel_id');
             $t->dateTime('feita_em')->nullable();
@@ -192,6 +193,9 @@ return new class extends Migration {
             $t->dateTime('aceito_em')->nullable();
             $t->text('prometido')->nullable()->comment('o que o vendedor prometeu, por escrito');
             $t->unsignedBigInteger('assinatura_id')->nullable()->comment('rb_subscriptions.id');
+            $t->dateTime('assinado_em')->nullable()->comment('quando o PDF assinado foi guardado');
+            $t->json('assinantes')->nullable()->comment('nome e emissor de cada assinatura digital conferida');
+            $t->string('assinado_arquivo', 191)->nullable();
             $t->unsignedInteger('created_by')->nullable();
             $t->unique('deal_id', 'uq_crm_fech_deal');
             $t->index(['business_id', 'contact_id'], 'idx_crm_fech_contato');

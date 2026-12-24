@@ -2,7 +2,7 @@
 id: modules-crm-pages-crm-vendasajustes-index-charter
 page: /crm/vendas/ajustes
 component: Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx
-related_prototype: n/a (herda PT-02 Form)
+related_prototype: n/a (configuração por assunto; mesma lista de liga e desliga de FuncoesDaGraficaCard)
 owner: wagner
 status: draft
 last_validated: "2026-12-24"
@@ -48,5 +48,5 @@ Ligar só o que a empresa vai usar e deixar cada função do jeito dela.
 
 ## Refs
 
-- Padrão de Tela: PT-02 Form. Peças: `Crm/_components/CrmBlocos.tsx` e `Crm/_components/vendas.tsx`.
+- Peça de referência: `FuncoesDaGraficaCard.tsx` (lista de liga e desliga). Peças: `Crm/_components/CrmBlocos.tsx` e `Crm/_components/vendas.tsx`.
 - Constituição UI v2: UI-0013.

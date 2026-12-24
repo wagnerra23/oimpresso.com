@@ -333,6 +333,7 @@ final class ImplantacaoService
 
         return ['empresa' => (string) DB::table('business')->where('id', $i->business_id)->value('name'), 'titulo' => (string) $i->titulo, 'situacao' => (string) $i->situacao, 'inicio' => Carbon::parse($i->inicio)->format('d/m/Y'),
             'prazo' => $i->prazo ? Carbon::parse($i->prazo)->format('d/m/Y') : null, 'feitas' => count(array_filter($t, fn ($x) => $x['feita'])), 'total' => count($t),
+            'aulas' => app(AjustesDeVendas::class)->ler((int) $i->business_id, 'trilhas')['trilhas'],
             'tarefas' => array_map(fn ($x) => array_intersect_key($x, array_flip(['id', 'fase', 'titulo', 'de_quem', 'prazo', 'feita', 'liberada'])), $t)];
     }
 

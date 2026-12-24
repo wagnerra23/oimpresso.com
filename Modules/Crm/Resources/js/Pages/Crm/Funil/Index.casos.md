@@ -167,3 +167,23 @@ Conversa do WhatsApp vira negócio com o contato certo, e o segundo clique abre 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-VDCON-04 · conversa do WhatsApp vira negócio com o contato certo, e o segundo clique abre o mesmo; a da vizinha dá 404 [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CAP-08 · O mesmo formulário enviado duas vezes fica um negócio só · `must`
+
+O mesmo formulário enviado duas vezes fica um negócio só, e a mensagem nova entra nele.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CAP-08 · o mesmo formulário enviado duas vezes fica um negócio só, e a mensagem nova entra nele`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CAP-09 · Reconhece quem já está no cadastro com o telefone escrito de outro jeito · `must` [T0]
+
+Reconhece quem já está no cadastro com o telefone escrito de outro jeito, mesmo como lead, e nunca o da vizinha.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CAP-09 · reconhece quem já está no cadastro com o telefone escrito de outro jeito, mesmo como lead, e nunca o da vizinha [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

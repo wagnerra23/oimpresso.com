@@ -70,6 +70,7 @@ function vdTodasAsTelas(): array
     vdAjuste('equipes', ['equipes' => [['nome' => 'Vendas', 'gerente_id' => $g->id, 'membros' => [$ana->id]]]]);
     vdAjuste('rodizio', ['quem' => [['user_id' => $ana->id, 'ramos' => ['grafica'], 'regioes' => ['SC'], 'portes' => ['pequena']]]]);
     vdAjuste('perguntas', ['ramos' => [['ramo' => 'grafica', 'perguntas' => ['Quantas máquinas de impressão?', 'Usa outro sistema hoje?']]]]);
+    vdAjuste('roteiros', ['ramos' => [['ramo' => 'grafica', 'mostrar' => ['Orçamento com o preço da tabela', 'Da ordem de serviço à entrega'], 'nao_prometer' => ['Data para função que ainda não existe']]]]);
     vdAjuste('regras', ['regras' => [['quando' => 'etapa', 'etapa' => 'proposta', 'fazer' => 'tarefa', 'titulo' => 'Ligar para tirar dúvida', 'dias' => 2]]]);
     vdAjuste('trilhas', ['trilhas' => [['funcao' => 'Balcão', 'aulas' => [['titulo' => 'Fazer uma venda', 'ajuda' => null]]]]]);
     vdAjuste('mensagens', ['por_etapa' => ['proposta' => 'Oi, {nome}! Conseguiu ver a proposta?']]);

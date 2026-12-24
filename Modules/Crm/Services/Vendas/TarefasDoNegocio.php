@@ -12,15 +12,19 @@ final class TarefasDoNegocio
 {
     public const TIPOS = ['retorno' => 'Retorno', 'ligacao' => 'Ligação', 'reuniao' => 'Reunião', 'demonstracao' => 'Demonstração', 'proposta' => 'Proposta', 'aviso' => 'Aviso'];
 
-    public function criar(int $businessId, int $dealId, string $tipo, string $titulo, Carbon $venceEm, int $responsavelId, ?string $regra = null): int
+    public function criar(int $businessId, int $dealId, string $tipo, string $titulo, Carbon $venceEm, int $responsavelId, ?string $regra = null, ?string $link = null): int
     {
         if (! isset(self::TIPOS[$tipo]) || trim($titulo) === '') {
             throw new \DomainException('Diga o que é para fazer.');
         }
+        $link = trim((string) $link);
+        if ($link !== '' && ! preg_match('#^https://[^\s<>"\']+$#', $link)) {
+            throw new \DomainException('O link precisa começar com https://.');
+        }
         abort_unless(DB::table('users')->where('business_id', $businessId)->where('id', $responsavelId)->exists(), 404);
 
         return (int) DB::table('crm_negocio_tarefas')->insertGetId([
-            'business_id' => $businessId, 'deal_id' => $dealId, 'tipo' => $tipo, 'titulo' => mb_substr(trim($titulo), 0, 191),
+            'business_id' => $businessId, 'deal_id' => $dealId, 'tipo' => $tipo, 'titulo' => mb_substr(trim($titulo), 0, 191), 'link' => $link !== '' ? mb_substr($link, 0, 500) : null,
             'vence_em' => $venceEm, 'responsavel_id' => $responsavelId, 'regra' => $regra, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
@@ -77,8 +81,8 @@ final class TarefasDoNegocio
             ->where('t.vence_em', '<=', $ate)
             ->when($responsaveis !== null, fn ($q) => $q->whereIn('t.responsavel_id', $responsaveis ?: [0]))
             ->orderBy('t.vence_em')->limit(200)
-            ->get(['t.id', 't.deal_id', 't.tipo', 't.titulo', 't.vence_em', 'd.titulo as negocio', 'u.first_name as responsavel'])
-            ->map(fn ($t) => ['id' => (int) $t->id, 'negocio_id' => (int) $t->deal_id, 'negocio' => (string) $t->negocio, 'tipo' => (string) $t->tipo, 'titulo' => (string) $t->titulo,
+            ->get(['t.id', 't.deal_id', 't.tipo', 't.titulo', 't.vence_em', 't.link', 'd.titulo as negocio', 'u.first_name as responsavel'])
+            ->map(fn ($t) => ['id' => (int) $t->id, 'negocio_id' => (int) $t->deal_id, 'negocio' => (string) $t->negocio, 'tipo' => (string) $t->tipo, 'titulo' => (string) $t->titulo, 'link' => $t->link,
                 'vence_em' => Carbon::parse($t->vence_em)->toIso8601String(), 'atrasada' => Carbon::parse($t->vence_em)->isPast(), 'responsavel' => (string) $t->responsavel])->all();
     }
 }

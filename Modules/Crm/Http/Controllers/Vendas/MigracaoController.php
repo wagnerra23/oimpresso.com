@@ -26,7 +26,7 @@ class MigracaoController extends VendasController
         return Inertia::render('Crm/Migracao/Index', ['painel' => $this->migracao->painel($biz), 'fila' => Inertia::defer(fn () => $this->migracao->fila($biz)), 'situacoes' => MigracaoService::SITUACOES, 'equipe' => $this->equipe($biz)]);
     }
 
-    public function preencher(): RedirectResponse
+    public function preencher(): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
         $n = $this->migracao->preencher($biz);
@@ -34,7 +34,7 @@ class MigracaoController extends VendasController
         return back()->with('success', $n === 0 ? 'A fila já tem todos.' : "{$n} cliente(s) entraram na fila.");
     }
 
-    public function organizar(Request $request, int $id): RedirectResponse
+    public function organizar(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
         $x = $request->validate(['onda' => ['nullable', 'integer', 'between:1,999'], 'prioridade' => ['nullable', 'integer', 'between:-100,100'], 'responsavel_id' => ['nullable', 'integer']]);
@@ -44,7 +44,7 @@ class MigracaoController extends VendasController
         }, 'Fila atualizada.');
     }
 
-    public function mudar(Request $request, int $id): RedirectResponse
+    public function mudar(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
         $x = $request->validate(['para' => ['required', Rule::in(array_keys(MigracaoService::SITUACOES))], 'virada_em' => ['nullable', 'date'], 'juntos_ate' => ['nullable', 'date'], 'motivo' => ['nullable', 'string', 'max:500'], 'totais' => ['nullable', 'array', 'max:20'], 'totais.*.antigo' => ['required', 'numeric'], 'totais.*.novo' => ['required', 'numeric']]);
@@ -64,7 +64,7 @@ class MigracaoController extends VendasController
         }
     }
 
-    public function liberar(): RedirectResponse
+    public function liberar(): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
         $this->migracao->liberar($biz, (int) $this->pessoa()->id);

@@ -55,6 +55,7 @@ class NegocioController extends VendasController
             'motivos' => NegocioService::MOTIVOS,
             'tipos_de_tarefa' => TarefasDoNegocio::TIPOS,
             'perguntas' => app(\Modules\Crm\Services\Vendas\AjustesDeVendas::class)->ler($biz, 'perguntas')['ramos'],
+            'roteiro' => collect(app(\Modules\Crm\Services\Vendas\AjustesDeVendas::class)->ler($biz, 'roteiros')['ramos'])->firstWhere('ramo', ((array) json_decode((string) $d->qualificacao, true))['ramo'] ?? 'geral'),
             'ramos' => \Modules\Crm\Services\Vendas\ModelosDeImplantacao::RAMOS,
             'equipe' => $this->equipe($biz),
             'pode_editar' => $this->pessoa()->can('crm.funil.editar'),
@@ -71,7 +72,7 @@ class NegocioController extends VendasController
         ]);
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $d = $this->negocio($biz, $id);
@@ -88,7 +89,7 @@ class NegocioController extends VendasController
         return $this->tentar(fn () => $this->negocios->editar($biz, $id, array_diff_key($dados, ['versao' => 1]), (int) $dados['versao'], (int) $this->pessoa()->id), 'Negócio atualizado.');
     }
 
-    public function etapa(Request $request, int $id): RedirectResponse
+    public function etapa(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $this->negocio($biz, $id);
@@ -99,7 +100,7 @@ class NegocioController extends VendasController
         }, 'Negócio atualizado.');
     }
 
-    public function reabrir(Request $request, int $id): RedirectResponse
+    public function reabrir(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $this->negocio($biz, $id);
@@ -110,31 +111,42 @@ class NegocioController extends VendasController
         }, 'Negócio reaberto.');
     }
 
-    public function tarefa(Request $request, int $id): RedirectResponse
+    public function tarefa(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $d = $this->negocio($biz, $id);
-        $x = $request->validate(['tipo' => ['required', Rule::in(array_keys(TarefasDoNegocio::TIPOS))], 'titulo' => ['required', 'string', 'max:191'], 'vence_em' => ['required', 'date'], 'responsavel_id' => ['nullable', 'integer']]);
+        $x = $request->validate(['tipo' => ['required', Rule::in(array_keys(TarefasDoNegocio::TIPOS))], 'titulo' => ['required', 'string', 'max:191'], 'vence_em' => ['required', 'date'], 'responsavel_id' => ['nullable', 'integer'], 'link' => ['nullable', 'string', 'max:500']]);
 
         return $this->tentar(function () use ($biz, $id, $x, $d) {
-            $this->tarefas->criar($biz, $id, $x['tipo'], $x['titulo'], Carbon::parse($x['vence_em']), (int) ($x['responsavel_id'] ?? $d->owner_user_id));
+            $this->tarefas->criar($biz, $id, $x['tipo'], $x['titulo'], Carbon::parse($x['vence_em']), (int) ($x['responsavel_id'] ?? $d->owner_user_id), null, $x['link'] ?? null);
         }, 'Tarefa marcada.');
     }
 
-    public function mudarTarefa(Request $request, int $id, int $tarefa): RedirectResponse
+    public function mudarTarefa(Request $request, int $id, int $tarefa): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
-        $this->negocio($biz, $id);
-        $x = $request->validate(['feita' => ['nullable', 'boolean'], 'resultado' => ['nullable', 'string', 'max:1000'], 'vence_em' => ['required_without:feita', 'nullable', 'date']]);
+        $d = $this->negocio($biz, $id);
+        $x = $request->validate(['feita' => ['nullable', 'boolean'], 'resultado' => ['nullable', 'string', 'max:1000'], 'vence_em' => ['required_without:feita', 'nullable', 'date'],
+            'proxima' => ['nullable', 'array'], 'proxima.titulo' => ['required_with:proxima', 'string', 'max:191'], 'proxima.vence_em' => ['required_with:proxima', 'date']]);
 
-        return $this->tentar(function () use ($biz, $id, $tarefa, $x) {
-            empty($x['feita'])
-                ? $this->tarefas->remarcar($biz, $id, $tarefa, Carbon::parse($x['vence_em']), (int) $this->pessoa()->id)
-                : $this->tarefas->concluir($biz, $id, $tarefa, $x['resultado'] ?? null, (int) $this->pessoa()->id);
+        return $this->tentar(function () use ($biz, $id, $tarefa, $x, $d) {
+            if (empty($x['feita'])) {
+                $this->tarefas->remarcar($biz, $id, $tarefa, Carbon::parse($x['vence_em']), (int) $this->pessoa()->id);
+
+                return;
+            }
+            // O próximo passo nasce junto: o negócio não fica sem tarefa depois de uma demonstração.
+            DB::transaction(function () use ($biz, $id, $tarefa, $x, $d) {
+                $aberta = DB::table('crm_negocio_tarefas')->where('business_id', $biz)->where('deal_id', $id)->where('id', $tarefa)->whereNull('feita_em')->lockForUpdate()->exists();
+                $this->tarefas->concluir($biz, $id, $tarefa, $x['resultado'] ?? null, (int) $this->pessoa()->id);
+                if ($aberta && ! empty($x['proxima'])) {
+                    $this->tarefas->criar($biz, $id, 'retorno', $x['proxima']['titulo'], Carbon::parse($x['proxima']['vence_em']), (int) $d->owner_user_id);
+                }
+            });
         }, empty($x['feita']) ? 'Tarefa remarcada.' : 'Tarefa feita.');
     }
 
-    public function pessoas(Request $request, int $id): RedirectResponse
+    public function pessoas(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $this->negocio($biz, $id);
@@ -145,7 +157,7 @@ class NegocioController extends VendasController
     }
 
     /** Um vendedor saiu, ou uma seleção muda de mãos. Só quem gerencia vendas. */
-    public function transferir(Request $request): RedirectResponse
+    public function transferir(Request $request): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'negocio_completo');
         $x = $request->validate(['ids' => ['required_without:de', 'array', 'max:500'], 'ids.*' => ['integer'], 'de' => ['nullable', 'integer'], 'para' => ['required', 'integer']]);
@@ -157,7 +169,7 @@ class NegocioController extends VendasController
         }, '');
     }
 
-    public function moverVarios(Request $request): RedirectResponse
+    public function moverVarios(Request $request): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $x = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer'], 'etapa' => ['required', 'string', 'max:40'], 'motivo' => ['nullable', 'string', 'max:40'], 'texto' => ['nullable', 'string', 'max:500']]);
@@ -181,7 +193,7 @@ class NegocioController extends VendasController
     }
 
     /** A conversa vira negócio com o contato certo, sem digitar de novo. Clicar duas vezes abre o mesmo. */
-    public function daConversa(int $conversa, ContatoRepetido $repetido, ContatoNovo $novo): RedirectResponse
+    public function daConversa(int $conversa, ContatoRepetido $repetido, ContatoNovo $novo): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $eu = (int) $this->pessoa()->id;
@@ -249,7 +261,7 @@ class NegocioController extends VendasController
     private function listaDeTarefas(int $biz, int $id): array
     {
         return DB::table('crm_negocio_tarefas as t')->leftJoin('users as u', 'u.id', '=', 't.responsavel_id')->where('t.business_id', $biz)->where('t.deal_id', $id)->orderByRaw('t.feita_em IS NOT NULL, t.vence_em')->limit(200)->get(['t.*', 'u.first_name'])
-            ->map(fn ($t) => ['id' => (int) $t->id, 'tipo' => TarefasDoNegocio::TIPOS[$t->tipo] ?? $t->tipo, 'titulo' => $t->titulo, 'vence_em' => Carbon::parse($t->vence_em)->toIso8601String(), 'atrasada' => $t->feita_em === null && Carbon::parse($t->vence_em)->isPast(), 'feita_em' => $t->feita_em ? Carbon::parse($t->feita_em)->format('d/m/Y H:i') : null,
+            ->map(fn ($t) => ['id' => (int) $t->id, 'tipo' => TarefasDoNegocio::TIPOS[$t->tipo] ?? $t->tipo, 'demonstracao' => $t->tipo === 'demonstracao', 'titulo' => $t->titulo, 'link' => $t->link, 'vence_em' => Carbon::parse($t->vence_em)->toIso8601String(), 'atrasada' => $t->feita_em === null && Carbon::parse($t->vence_em)->isPast(), 'feita_em' => $t->feita_em ? Carbon::parse($t->feita_em)->format('d/m/Y H:i') : null,
                 'resultado' => $t->resultado, 'responsavel' => $t->first_name])->all();
     }
 }

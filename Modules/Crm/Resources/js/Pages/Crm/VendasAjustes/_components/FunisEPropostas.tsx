@@ -140,6 +140,25 @@ export function PerguntasPorRamo({ ajustes, ramos }: { ajustes: Ajustes; ramos: 
   );
 }
 
+export function RoteirosDeDemonstracao({ ajustes, ramos }: { ajustes: Ajustes; ramos: Record<string, string> }) {
+  const [ramo, setRamo] = useState('geral');
+  const [t, setT] = useState<Record<string, { mostrar: string; nao_prometer: string }>>(Object.fromEntries(ajustes.roteiros.ramos.map((r) => [r.ramo, { mostrar: r.mostrar.join('\n'), nao_prometer: r.nao_prometer.join('\n') }])));
+  const atual = t[ramo] ?? { mostrar: '', nao_prometer: '' };
+  return (
+    <CrmCartao data-contract="ajustes-roteiros" titulo="Roteiro da demonstração">
+      <Stack gap={3}>
+        <p className="m-0 text-sm text-muted-foreground">Aparece no negócio quando há demonstração marcada. Uma linha para cada ponto.</p>
+        <div className="max-w-xs"><Campo id="rd-ramo" rotulo="Ramo"><Escolha id="rd-ramo" valor={ramo} opcoes={opcoesDe(ramos)} aoMudar={setRamo} /></Campo></div>
+        <Grid fit="md" gap={3}>
+          <Campo id="rd-mostrar" rotulo="Mostrar, nesta ordem"><Textarea id="rd-mostrar" rows={6} value={atual.mostrar} onChange={(e) => setT({ ...t, [ramo]: { ...atual, mostrar: e.target.value } })} /></Campo>
+          <Campo id="rd-nao" rotulo="Não prometer"><Textarea id="rd-nao" rows={6} value={atual.nao_prometer} onChange={(e) => setT({ ...t, [ramo]: { ...atual, nao_prometer: e.target.value } })} /></Campo>
+        </Grid>
+        <Salvar chave="roteiros" valor={{ ramos: Object.entries(t).map(([r, x]) => ({ ramo: r, mostrar: x.mostrar.split('\n'), nao_prometer: x.nao_prometer.split('\n') })) }} />
+      </Stack>
+    </CrmCartao>
+  );
+}
+
 export function RegrasAutomaticas({ ajustes, funis, quando, fazer }: { ajustes: Ajustes; funis: Funil[]; quando: Record<string, string>; fazer: Record<string, string> }) {
   const [l, setL] = useState(ajustes.regras.regras);
   const muda = (i: number, x: Partial<(typeof l)[number]>) => setL(l.map((r, j) => (j === i ? { ...r, ...x } : r)));

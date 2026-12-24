@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de tela (US-CRM-112). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
   "tela": "Crm/Migracao/Index",
-  "fonte": "n/a — herda PT-01 Lista",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
   "alvo": [
     "Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.tsx"
   ],

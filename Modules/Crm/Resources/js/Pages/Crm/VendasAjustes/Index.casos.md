@@ -155,3 +155,13 @@ Regra automática: chegou à etapa, cria a tarefa; perdeu, avisa o gerente; não
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDAUT-01 · regra automática: chegou à etapa, cria a tarefa; perdeu, avisa o gerente; não repete enquanto aberta`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDAJU-06 · Perguntas e roteiro por ramo · `must`
+
+Perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardada pela pergunta.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDAJU-06 · perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardada pela pergunta`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

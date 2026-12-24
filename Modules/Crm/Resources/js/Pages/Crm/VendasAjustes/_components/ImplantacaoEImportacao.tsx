@@ -6,6 +6,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmPilula, type TomPilula } from '../../_components/CrmBlocos';
@@ -75,6 +76,9 @@ function EditarModelo({ m, ramos, onFechar }: { m: Modelo; ramos: Record<string,
   );
 }
 
+/** "Pergunta? Resposta" em cada linha. */
+const perguntasDe = (texto: string) => texto.split('\n').flatMap((l) => { const n = l.indexOf('?'); const resposta = l.slice(n + 1).trim(); return n > 0 && resposta ? [{ pergunta: l.slice(0, n + 1).trim(), resposta }] : []; });
+
 export function TrilhasDeTreino({ ajustes }: { ajustes: Ajustes }) {
   const [l, setL] = useState(ajustes.trilhas.trilhas);
   type Trilha = (typeof l)[number];
@@ -92,6 +96,7 @@ export function TrilhasDeTreino({ ajustes }: { ajustes: Ajustes }) {
                 <Campo id={`au-${i}-${k}`} rotulo={`Aula ${k + 1}`}><Input id={`au-${i}-${k}`} maxLength={160} value={a.titulo} onChange={(e) => aula(i, k, { titulo: e.target.value })} /></Campo>
                 <Campo id={`al-${i}-${k}`} rotulo="Vídeo ou página (opcional)"><Input id={`al-${i}-${k}`} inputMode="url" placeholder="https://" value={a.ajuda ?? ''} onChange={(e) => aula(i, k, { ajuda: e.target.value })} /></Campo>
                 <Button variant="ghost" size="icon" aria-label="Tirar aula" onClick={() => muda(i, { aulas: t.aulas.filter((_, j) => j !== k) })}><Trash2 aria-hidden /></Button>
+                <div className="sm:col-span-3"><Campo id={`ap-${i}-${k}`} rotulo="Perguntas comuns (opcional)" ajuda="Uma por linha: a pergunta, a interrogação e a resposta."><Textarea id={`ap-${i}-${k}`} rows={2} placeholder="Como estorno uma venda? Abra a venda e toque em Devolver." defaultValue={(a.perguntas ?? []).map((q) => `${q.pergunta} ${q.resposta}`).join('\n')} onChange={(e) => aula(i, k, { perguntas: perguntasDe(e.target.value) })} /></Campo></div>
               </div>
             ))}
             <Button variant="outline" size="sm" className={`${CRM_BOTAO} self-start`} onClick={() => muda(i, { aulas: [...t.aulas, { titulo: '', ajuda: '' }] })}><Plus aria-hidden /> Aula</Button>

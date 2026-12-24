@@ -8,7 +8,7 @@
 // Salvar uma proposta que já foi ao cliente cria a próxima versão; a antiga fica guardada como foi mandada.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
@@ -22,7 +22,7 @@ import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmCartao } from '../_components/CrmBlocos';
 import { crmJson } from '../_components/crmJson';
 import { Campo, Escolha } from '../_components/vendas';
-import { brl, useEnviar } from '../_components/vendasUtil';
+import { brl, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { contaDaOpcao, totalDaLinha, type Item, type OpcaoEditada } from './_components/conta';
 
 interface PrecoDaTabela { id: number; nome: string; tipo: 'mensal' | 'unico'; preco: number; horas: number | null }
@@ -30,6 +30,9 @@ interface Comparativo { item: string; hoje: string | null; depois: string | null
 interface Props {
   negocio: { id: number; titulo: string; contato: string | null; uso: string };
   proposta: { id: number; numero: number; versao: number; situacao: string; titulo: string; texto: string | null; valida_ate: string; comparativo: Comparativo[]; opcoes: OpcaoEditada[] } | null;
+  /** Proposta já feita, usada como ponto de partida (`?de=`). */
+  modelo?: { de: number; texto: string | null; comparativo: Comparativo[]; opcoes: OpcaoEditada[] } | null;
+  anteriores?: Opcao[];
   tabela: PrecoDaTabela[]; so_tabela: boolean; limite_desconto: number | null; ia: boolean;
 }
 
@@ -37,11 +40,12 @@ const ITEM: Item = { tabela_id: null, descricao: '', tipo: 'mensal', loja: '', q
 const daquiA = (dias: number) => { const d = new Date(); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const TIPOS = [{ value: 'mensal', label: 'Por mês' }, { value: 'unico', label: 'Uma vez' }];
 
-export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, limite_desconto, ia }: Props) {
+export default function PropostaIndex({ negocio, proposta, modelo = null, anteriores = [], tabela, so_tabela, limite_desconto, ia }: Props) {
   const { ocupado, erros, enviar } = useEnviar();
-  const [f, setF] = useState({ titulo: proposta?.titulo ?? negocio.titulo, texto: proposta?.texto ?? '', valida_ate: proposta?.valida_ate.slice(0, 10) ?? daquiA(15) });
-  const [opcoes, setOpcoes] = useState<OpcaoEditada[]>(proposta?.opcoes.length ? proposta.opcoes.map((o) => ({ ...o, itens: o.itens.map((i) => ({ ...i, loja: i.loja ?? '' })) })) : [{ nome: 'Opção 1', itens: [ITEM] }]);
-  const [comparativo, setComparativo] = useState<Comparativo[]>(proposta?.comparativo ?? (negocio.uso === 'migracao' ? [{ item: '', hoje: '', depois: '' }] : []));
+  const base = proposta ?? modelo;
+  const [f, setF] = useState({ titulo: proposta?.titulo ?? negocio.titulo, texto: base?.texto ?? '', valida_ate: proposta?.valida_ate.slice(0, 10) ?? daquiA(15) });
+  const [opcoes, setOpcoes] = useState<OpcaoEditada[]>(base?.opcoes.length ? base.opcoes.map((o) => ({ ...o, itens: o.itens.map((i) => ({ ...i, loja: i.loja ?? '' })) })) : [{ nome: 'Opção 1', itens: [ITEM] }]);
+  const [comparativo, setComparativo] = useState<Comparativo[]>(base?.comparativo ?? (negocio.uso === 'migracao' ? [{ item: '', hoje: '', depois: '' }] : []));
   const [escrevendo, setEscrevendo] = useState(false);
 
   const mudaOpcao = (n: number, x: Partial<OpcaoEditada>) => setOpcoes((l) => l.map((o, i) => (i === n ? { ...o, ...x } : o)));
@@ -64,13 +68,15 @@ export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, li
   const salvar = () => enviar('post', `/crm/negocios/${negocio.id}/proposta${proposta ? `/${proposta.id}` : ''}`, { ...f, texto: f.texto.trim() || null, opcoes, comparativo: comparativo.filter((c) => c.item.trim()) });
 
   return (
-    <Stack gap={4}>
+    <Stack asChild gap={4}>
+      <form noValidate onSubmit={(e) => e.preventDefault() /* Enter num campo não salva pela metade; só o botão salva */}>
       <CrmCabecalho aba={proposta ? `Proposta nº ${proposta.numero}` : 'Nova proposta'}
         acoes={<Button asChild variant="outline" size="sm"><Link href={`/crm/negocios/${negocio.id}`}><ArrowLeft aria-hidden /> Voltar ao negócio</Link></Button>} />
       {proposta && !['rascunho', 'aprovacao', 'liberada'].includes(proposta.situacao) && <Alert><AlertDescription>Esta proposta já foi ao cliente. Ao salvar, nasce a versão {proposta.versao + 1} e o link antigo deixa de valer.</AlertDescription></Alert>}
 
       <CrmCartao data-contract="proposta-dados" titulo="Proposta" nota={negocio.contato ?? undefined}>
         <Stack gap={4}>
+          {anteriores.length > 0 && <Campo id="o-de" rotulo="Começar de uma proposta já feita (opcional)" ajuda="Traz o texto e os itens. Os preços da tabela vêm atualizados ao salvar."><Escolha id="o-de" className="max-w-md" valor={modelo ? String(modelo.de) : ''} vazio="Começar do zero" opcoes={anteriores} aoMudar={(v) => router.get(`/crm/negocios/${negocio.id}/proposta`, v ? { de: v } : {}, { preserveScroll: true })} /></Campo>}
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
             <Campo id="o-titulo" rotulo="Título" erro={erros.titulo}><Input id="o-titulo" maxLength={191} value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Campo>
             <Campo id="o-validade" rotulo="Válida até" erro={erros.valida_ate}><Input id="o-validade" type="date" value={f.valida_ate} onChange={(e) => setF({ ...f, valida_ate: e.target.value })} /></Campo>
@@ -84,7 +90,7 @@ export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, li
 
       {opcoes.map((o, n) => (
         <CrmCartao key={n} data-contract="proposta-opcao" titulo={opcoes.length > 1 ? `Opção ${n + 1}` : 'Itens'}
-          acao={opcoes.length > 1 ? <Button variant="ghost" size="sm" className={CRM_BOTAO} onClick={() => setOpcoes(opcoes.filter((_, i) => i !== n))}><Trash2 aria-hidden /> Tirar opção</Button> : undefined}>
+          acao={opcoes.length > 1 ? <Button type="button" variant="ghost" size="sm" className={CRM_BOTAO} onClick={() => setOpcoes(opcoes.filter((_, i) => i !== n))}><Trash2 aria-hidden /> Tirar opção</Button> : undefined}>
           <Stack gap={3}>
             {opcoes.length > 1 && <Campo id={`op-${n}`} rotulo="Nome da opção"><Input id={`op-${n}`} className="max-w-xs" maxLength={80} value={o.nome} onChange={(e) => mudaOpcao(n, { nome: e.target.value })} /></Campo>}
             {o.itens.map((i, k) => (
@@ -101,15 +107,15 @@ export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, li
                 </Grid>
                 <Inline justify="between" gap={3} className="mt-2">
                   <Inline gap={1}>
-                    <Button variant="ghost" size="sm" className={CRM_BOTAO} aria-label={`Repetir ${i.descricao || 'item'}`} onClick={() => mudaOpcao(n, { itens: [...o.itens.slice(0, k + 1), { ...i }, ...o.itens.slice(k + 1)] })}><Copy aria-hidden /> Repetir</Button>
-                    <Button variant="ghost" size="sm" className={CRM_BOTAO} aria-label={`Tirar ${i.descricao || 'item'}`} disabled={o.itens.length === 1} onClick={() => mudaOpcao(n, { itens: o.itens.filter((_, j) => j !== k) })}><Trash2 aria-hidden /> Tirar</Button>
+                    <Button type="button" variant="ghost" size="sm" className={CRM_BOTAO} aria-label={`Repetir ${i.descricao || 'item'}`} onClick={() => mudaOpcao(n, { itens: [...o.itens.slice(0, k + 1), { ...i }, ...o.itens.slice(k + 1)] })}><Copy aria-hidden /> Repetir</Button>
+                    <Button type="button" variant="ghost" size="sm" className={CRM_BOTAO} aria-label={`Tirar ${i.descricao || 'item'}`} disabled={o.itens.length === 1} onClick={() => mudaOpcao(n, { itens: o.itens.filter((_, j) => j !== k) })}><Trash2 aria-hidden /> Tirar</Button>
                   </Inline>
                   <span className="text-sm font-medium tabular-nums">{brl(totalDaLinha(i))}{i.tipo === 'mensal' ? ' por mês' : ''}</span>
                 </Inline>
               </div>
             ))}
             <Inline justify="between" gap={3} wrap>
-              <Button variant="outline" size="sm" disabled={o.itens.length >= 60} onClick={() => mudaOpcao(n, { itens: [...o.itens, ITEM] })}><Plus aria-hidden /> Outro item</Button>
+              <Button type="button" variant="outline" size="sm" disabled={o.itens.length >= 60} onClick={() => mudaOpcao(n, { itens: [...o.itens, ITEM] })}><Plus aria-hidden /> Outro item</Button>
               <span className="text-right text-sm" aria-live="polite">
                 <strong className="font-semibold tabular-nums">{brl(contas[n]!.mensal)}</strong> por mês e <strong className="font-semibold tabular-nums">{brl(contas[n]!.unico)}</strong> uma vez
                 {contas[n]!.desconto > 0 && <span className="block text-xs text-muted-foreground">Desconto de {brl(contas[n]!.desconto)} ({contas[n]!.desconto_pct.toLocaleString('pt-BR')}%)</span>}
@@ -118,16 +124,16 @@ export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, li
           </Stack>
         </CrmCartao>
       ))}
-      {opcoes.length < 3 && <Button variant="outline" size="sm" className="self-start" onClick={() => setOpcoes([...opcoes, { nome: `Opção ${opcoes.length + 1}`, itens: (opcoes.at(-1)?.itens ?? [ITEM]).map((i) => ({ ...i })) }])}><Plus aria-hidden /> Oferecer outra opção</Button>}
+      {opcoes.length < 3 && <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setOpcoes([...opcoes, { nome: `Opção ${opcoes.length + 1}`, itens: (opcoes.at(-1)?.itens ?? [ITEM]).map((i) => ({ ...i })) }])}><Plus aria-hidden /> Oferecer outra opção</Button>}
 
       <CrmCartao data-contract="proposta-comparativo" titulo="Hoje e depois" nota="opcional"
-        acao={<Button variant="outline" size="sm" className={CRM_BOTAO} disabled={comparativo.length >= 20} onClick={() => setComparativo([...comparativo, { item: '', hoje: '', depois: '' }])}><Plus aria-hidden /> Linha</Button>}>
+        acao={<Button type="button" variant="outline" size="sm" className={CRM_BOTAO} disabled={comparativo.length >= 20} onClick={() => setComparativo([...comparativo, { item: '', hoje: '', depois: '' }])}><Plus aria-hidden /> Linha</Button>}>
         {comparativo.length === 0 ? <p className="m-0 text-sm text-muted-foreground">Mostre ao cliente o que muda do sistema de hoje para o novo.</p> : (
           <Stack gap={3}>
             {comparativo.map((c, i) => (
               <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
                 {(['item', 'hoje', 'depois'] as const).map((k) => <Campo key={k} id={`c-${k}-${i}`} rotulo={{ item: 'O quê', hoje: 'Hoje', depois: 'Depois' }[k]}><Input id={`c-${k}-${i}`} maxLength={k === 'item' ? 120 : 200} value={c[k] ?? ''} onChange={(e) => setComparativo(comparativo.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></Campo>)}
-                <Button variant="ghost" size="icon" aria-label="Tirar linha" onClick={() => setComparativo(comparativo.filter((_, j) => j !== i))}><Trash2 aria-hidden /></Button>
+                <Button type="button" variant="ghost" size="icon" aria-label="Tirar linha" onClick={() => setComparativo(comparativo.filter((_, j) => j !== i))}><Trash2 aria-hidden /></Button>
               </div>
             ))}
           </Stack>
@@ -137,8 +143,9 @@ export default function PropostaIndex({ negocio, proposta, tabela, so_tabela, li
       <Inline justify="end" gap={3} wrap className="sticky bottom-0 border-t bg-background/95 py-3" data-contract="proposta-acoes">
         {(falta ?? espera) && <span id="proposta-aviso" className="text-sm text-muted-foreground">{falta ?? `Desconto acima de ${limite_desconto?.toLocaleString('pt-BR')}%: a proposta espera aprovação antes de ir ao cliente.`}</span>}
         <Button asChild variant="outline"><Link href={`/crm/negocios/${negocio.id}`}>Cancelar</Link></Button>
-        <Button disabled={ocupado || falta !== null} aria-describedby={falta ? 'proposta-aviso' : undefined} onClick={salvar}>{ocupado ? 'Salvando…' : 'Salvar proposta'}</Button>
+        <Button disabled={ocupado || falta !== null} aria-describedby={falta ? 'proposta-aviso' : undefined} type="button" onClick={salvar}>{ocupado ? 'Salvando…' : 'Salvar proposta'}</Button>
       </Inline>
+      </form>
     </Stack>
   );
 }

@@ -24,7 +24,8 @@ import { crmJson } from '../_components/crmJson';
 import { Campo, Escolha } from '../_components/vendas';
 import { brl, copiar, dataHora, inteiro, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { SITUACAO_DA_IMPLANTACAO as SITUACAO } from './_components/situacao';
-import { Registros, type Registro, type Trilhas } from './_components/Registros';
+import { Registros, type Registro } from './_components/Registros';
+import { Aulas, type Trilhas } from '../_components/Aulas';
 
 interface Tarefa { id: number; chave: string; fase: string; titulo: string; de_quem: 'equipe' | 'cliente'; dias: number; depende_de: string | null; prazo: string | null; atrasada: boolean; feita: boolean; feita_em: string | null; feita_por_nome: string | null; responsavel: string | null; liberada: boolean }
 interface Saude { nivel: 'bem' | 'atencao' | 'risco' | 'sem_dados'; motivos: string[]; primeiro_uso: string | null; ultimo_uso: string | null; vendas_30: number; vendas_30_antes: number; chamados_abertos: number; pagamento: string; dias_ate_usar: number | null }
@@ -67,7 +68,12 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
           <div className="min-w-0">
             <Inline gap={2} wrap><h2 className="m-0 text-xl font-semibold leading-tight [text-wrap:balance]">{i.titulo}</h2><CrmPilula tom={tom}>{rotulo}</CrmPilula></Inline>
             <p className="m-0 mt-1 text-sm text-muted-foreground">{[i.cliente.nome, i.ramo, i.cliente.telefone].filter(Boolean).join(' · ')}</p>
-            <p className="m-0 mt-1 text-sm text-muted-foreground">Começou em {dataHora(i.inicio).slice(0, 10)}{i.prazo ? `, termina em ${i.prazo}` : ''}{i.dias_pausada_cliente > 0 ? `. ${i.dias_pausada_cliente} dias úteis parada pelo cliente` : ''}{i.concluida_em ? `. Encerrada em ${i.concluida_em}, aceita por ${i.aceita_por}` : ''}</p>
+            <dl className="m-0 mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:text-xs [&_dt]:text-muted-foreground">
+              <div><dt>Começou em</dt><dd>{dataHora(i.inicio).slice(0, 10)}</dd></div>
+              <div><dt>{i.concluida_em ? 'Encerrada em' : 'Termina em'}</dt><dd>{i.concluida_em ? `${i.concluida_em}, aceita por ${i.aceita_por}` : i.prazo ?? 'Sem prazo'}</dd></div>
+              {i.dias_pausada_cliente > 0 && <div><dt>Parada pelo cliente</dt><dd>{i.dias_pausada_cliente} dias úteis</dd></div>}
+              {i.entrou_em_uso && <div><dt>Em uso desde</dt><dd>{i.entrou_em_uso}</dd></div>}
+            </dl>
           </div>
           {pode_editar && (
             <Inline gap={2} wrap data-contract="ficha-acoes">
@@ -116,6 +122,7 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
             </Stack>
           </CrmCartao>
           <Registros implantacaoId={i.id} registros={registros} trilhas={trilhas} equipe={equipe} podeEditar={pode_editar} />
+          {trilhas.length > 0 && <CrmCartao data-contract="ficha-aulas" titulo="Aulas e perguntas comuns"><Aulas trilhas={trilhas} /></CrmCartao>}
         </Stack>
 
         <Stack gap={4} className="min-w-0">

@@ -195,6 +195,9 @@ jobs:
       - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
 
+      - name: Telas de venda e implantação do CRM (vitest)
+        run: npx vitest run tests/js/crm-vendas-telas.test.tsx
+
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 

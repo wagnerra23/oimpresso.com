@@ -19,17 +19,17 @@ import { Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmGaveta, CrmPilula } from '../_components/CrmBlocos';
 import { Campo, Escolha } from '../_components/vendas';
-import { brl, useEnviar, type Opcao } from '../_components/vendasUtil';
+import { brl, dataHora, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { FecharNegocio } from '../Funil/_components/FecharNegocio';
 import { TarefasDoNegocio } from './_components/TarefasDoNegocio';
 import { DadosDoNegocio, PerguntasDoNegocio, PessoasDoNegocio, type PerguntasDoRamo } from './_components/DadosDoNegocio';
 import { ContratoDoNegocio, PropostasDoNegocio } from './_components/PropostaEContrato';
-import { AjudaParaVender, HistoriaDoNegocio } from './_components/AjudaEHistoria';
-import type { Ajuda, Contrato, EtapaDoNegocio, Evento, NegocioCompleto, Pessoa, Proposta, Tarefa } from './_components/tipos';
+import { AjudaParaVender, HistoriaDoNegocio, RoteiroDaDemonstracao } from './_components/AjudaEHistoria';
+import type { Ajuda, Contrato, EtapaDoNegocio, Evento, NegocioCompleto, Pessoa, Proposta, Roteiro, Tarefa } from './_components/tipos';
 
 interface Props {
   negocio: NegocioCompleto; etapas: EtapaDoNegocio[]; motivos: Record<string, string>; tipos_de_tarefa: Record<string, string>; perguntas: PerguntasDoRamo; ramos: Record<string, string>; equipe: Opcao[];
-  pode_editar: boolean; pode_gerir: boolean; funcoes: Record<string, boolean>; historia?: Evento[]; tarefas?: Tarefa[]; pessoas: Pessoa[]; propostas: Proposta[]; contrato: Contrato | null; implantacao_id: number | null; ajuda: Ajuda;
+  pode_editar: boolean; pode_gerir: boolean; funcoes: Record<string, boolean>; historia?: Evento[]; tarefas?: Tarefa[]; pessoas: Pessoa[]; propostas: Proposta[]; contrato: Contrato | null; implantacao_id: number | null; ajuda: Ajuda; roteiro: Roteiro | null;
 }
 
 export default function NegocioIndex(p: Props) {
@@ -51,7 +51,10 @@ export default function NegocioIndex(p: Props) {
             <h2 className="m-0 text-xl font-semibold leading-tight [text-wrap:balance]">{n.titulo}</h2>
             <p className="m-0 mt-1 text-sm text-muted-foreground">{n.contato?.nome ?? 'Sem cliente'}</p>
           </div>
-          <span className="font-mono text-2xl tabular-nums">{brl(n.valor)}</span>
+          <dl className="m-0 grid grid-cols-[auto_auto] gap-x-6 text-right">
+            <div><dt className="text-xs text-muted-foreground">Fecha em</dt><dd className="m-0 text-base tabular-nums">{n.fechamento_previsto ? dataHora(n.fechamento_previsto).slice(0, 10) : 'Sem data'}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{n.valor_confirmado ? 'Valor confirmado' : 'Valor estimado'}</dt><dd className="m-0 font-mono text-2xl leading-tight tabular-nums">{brl(n.valor)}</dd></div>
+          </dl>
         </Inline>
         <Inline gap={2} wrap className="mt-4" role="group" aria-label="Etapa do negócio" data-contract="negocio-etapas">
           {etapas.map((e) => (
@@ -75,7 +78,7 @@ export default function NegocioIndex(p: Props) {
             <TarefasDoNegocio negocioId={n.id} tarefas={p.tarefas ?? []} tipos={p.tipos_de_tarefa} equipe={p.equipe} responsavelId={n.responsavel_id} podeEditar={p.pode_editar} />
           </DeferredComErro>
           {funcoes.proposta_com_itens && <PropostasDoNegocio negocioId={n.id} propostas={p.propostas} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} aberto={!terminado} />}
-          {p.contrato && <ContratoDoNegocio negocioId={n.id} c={p.contrato} podeGerir={p.pode_gerir} comMensalidade={!!funcoes.mensalidade_do_contrato} />}
+          {p.contrato && <ContratoDoNegocio negocioId={n.id} c={p.contrato} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} comMensalidade={!!funcoes.mensalidade_do_contrato} />}
           <DeferredComErro data="historia" titulo="Não foi possível carregar a história." fallback={<Skeleton className="h-48 w-full" />}>
             <HistoriaDoNegocio historia={p.historia ?? []} etapas={etapas} />
           </DeferredComErro>
@@ -83,6 +86,7 @@ export default function NegocioIndex(p: Props) {
         <Stack gap={4} className="min-w-0">
           <DadosDoNegocio n={n} equipe={p.equipe} podeEditar={p.pode_editar} />
           <AjudaParaVender key={`${n.etapa}-${n.versao}`} negocioId={n.id} ajuda={p.ajuda} comIa={!!funcoes.ajuda_da_ia} podeEditar={p.pode_editar} />
+          {p.roteiro && (p.tarefas ?? []).some((t) => t.demonstracao && !t.feita_em) && <RoteiroDaDemonstracao r={p.roteiro} />}
           <PerguntasDoNegocio n={n} ramos={p.ramos} perguntas={p.perguntas} podeEditar={p.pode_editar} />
           <PessoasDoNegocio negocioId={n.id} pessoas={p.pessoas} podeEditar={p.pode_editar} />
         </Stack>

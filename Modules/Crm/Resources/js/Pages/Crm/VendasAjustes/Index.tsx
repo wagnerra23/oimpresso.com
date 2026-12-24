@@ -4,7 +4,7 @@
 //   stories: US-CRM-099 (AjustesDeVendasController) e os ajustes de US-CRM-101 a US-CRM-111
 //   permissao: crm.vendas.gerir
 //
-// Liga as funções de venda e implantação da empresa e ajusta cada uma (PT-02 Form). Charter: ./Index.charter.md · Casos: ./Index.casos.md
+// Liga as funções de venda e implantação da empresa e ajusta cada uma. Charter: ./Index.charter.md · Casos: ./Index.casos.md
 // Tudo nasce desligado. O assunto de uma função desligada não aparece na lista ao lado.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -16,7 +16,7 @@ import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao } from '../_components/CrmBlocos';
 import { useEnviar } from '../_components/vendasUtil';
 import { ContatosNovos, EquipesDeVenda, MetasEComissao } from './_components/Vendedores';
-import { Funis, LimiteDeDesconto, MensagensPorEtapa, PerguntasPorRamo, RegrasAutomaticas, TabelaDePrecos } from './_components/FunisEPropostas';
+import { Funis, LimiteDeDesconto, MensagensPorEtapa, PerguntasPorRamo, RegrasAutomaticas, RoteirosDeDemonstracao, TabelaDePrecos } from './_components/FunisEPropostas';
 import { Capacidade, Importacao, Modelos, TrilhasDeTreino } from './_components/ImplantacaoEImportacao';
 import type { PropsDosAjustes } from './_components/tipos';
 
@@ -48,7 +48,7 @@ export default function VendasAjustesIndex(p: PropsDosAjustes) {
     { id: 'funis', nome: 'Funis e etapas', tem: !!on.funis_proprios, tela: () => <Funis funis={funis} campos={p.campos} usos={p.usos} /> },
     { id: 'contatos', nome: 'Contatos novos', tem: !!on.distribuir_contatos, tela: () => <ContatosNovos ajustes={ajustes} equipe={equipe} ramos={ramos} /> },
     { id: 'importar', nome: 'Importar planilha', tem: !!on.importar_contatos, tela: () => <Importacao lotes={p.lotes} colunas={p.colunas} /> },
-    { id: 'perguntas', nome: 'Perguntas e mensagens', tem: !!on.negocio_completo, tela: () => <Stack gap={4}><PerguntasPorRamo ajustes={ajustes} ramos={ramos} /><MensagensPorEtapa ajustes={ajustes} funis={funis} /></Stack> },
+    { id: 'perguntas', nome: 'Perguntas e textos', tem: !!on.negocio_completo, tela: () => <Stack gap={4}><PerguntasPorRamo ajustes={ajustes} ramos={ramos} /><RoteirosDeDemonstracao ajustes={ajustes} ramos={ramos} /><MensagensPorEtapa ajustes={ajustes} funis={funis} /></Stack> },
     { id: 'proposta', nome: 'Preços e desconto', tem: !!on.proposta_com_itens, tela: () => <Stack gap={4}><TabelaDePrecos tabela={p.tabela} />{on.aprovar_desconto && <LimiteDeDesconto ajustes={ajustes} equipe={equipe} />}</Stack> },
     { id: 'equipes', nome: 'Equipes', tem: !!(on.visao_por_vendedor || on.metas_e_relatorios), tela: () => <EquipesDeVenda ajustes={ajustes} equipe={equipe} /> },
     { id: 'metas', nome: 'Metas e comissão', tem: !!on.metas_e_relatorios, tela: () => <MetasEComissao ajustes={ajustes} equipe={equipe} mesAtual={p.mes} /> },

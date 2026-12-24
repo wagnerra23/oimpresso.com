@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Crm\Http\Controllers\Vendas;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class AjustesDeVendasController extends VendasController
         ]);
     }
 
-    public function funcao(Request $request): RedirectResponse
+    public function funcao(Request $request): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir');
         $x = $request->validate(['recurso' => ['required', Rule::in(array_keys(RecursosDeVendas::CATALOGO))], 'ligado' => ['required', 'boolean']]);
@@ -48,7 +49,7 @@ class AjustesDeVendasController extends VendasController
         }, RecursosDeVendas::CATALOGO[$x['recurso']][0].($x['ligado'] ? ': ligada.' : ': desligada.'));
     }
 
-    public function ajuste(Request $request, string $chave): RedirectResponse
+    public function ajuste(Request $request, string $chave): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir');
         abort_unless(isset(AjustesDeVendas::PADRAO[$chave]), 404);
@@ -59,7 +60,7 @@ class AjustesDeVendasController extends VendasController
         }, 'Ajuste salvo.');
     }
 
-    public function funil(Request $request, ?int $id = null): RedirectResponse
+    public function funil(Request $request, ?int $id = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'funis_proprios');
         $x = $request->validate(['nome' => ['required', 'string', 'max:80'], 'uso' => ['required', Rule::in(array_keys(FunilDaEmpresa::USOS))], 'etapas' => ['required', 'array', 'min:1', 'max:12'], 'etapas.*' => ['array']]);
@@ -69,7 +70,7 @@ class AjustesDeVendasController extends VendasController
         }, 'Funil salvo.');
     }
 
-    public function encerrarFunil(int $id): RedirectResponse
+    public function encerrarFunil(int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'funis_proprios');
 
@@ -79,7 +80,7 @@ class AjustesDeVendasController extends VendasController
     }
 
     /** Muda o preço para as propostas novas; proposta já feita guarda o preço dela. */
-    public function preco(Request $request, ?int $id = null): RedirectResponse
+    public function preco(Request $request, ?int $id = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'proposta_com_itens');
         $x = $request->validate(['nome' => ['required', 'string', 'max:120'], 'tipo' => ['required', Rule::in(['mensal', 'unico'])], 'preco' => ['required', 'numeric', 'min:0', 'max:99999999'], 'horas' => ['nullable', 'integer', 'min:0', 'max:9999'], 'ativo' => ['nullable', 'boolean']]);
@@ -96,7 +97,7 @@ class AjustesDeVendasController extends VendasController
         return back()->with('success', 'Tabela de preços salva.');
     }
 
-    public function modelo(Request $request, ?int $id = null): RedirectResponse
+    public function modelo(Request $request, ?int $id = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'implantacao');
         $x = $request->validate(['nome' => ['required', 'string', 'max:120'], 'ramo' => ['required', Rule::in(array_keys(ModelosDeImplantacao::RAMOS))], 'tarefas' => ['required', 'array', 'min:1', 'max:100'], 'tarefas.*' => ['array']]);
@@ -106,7 +107,7 @@ class AjustesDeVendasController extends VendasController
         }, 'Modelo salvo.');
     }
 
-    public function importar(Request $request): RedirectResponse
+    public function importar(Request $request): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'importar_contatos');
         $x = $request->validate(['tipo' => ['required', Rule::in(array_keys(ImportacaoDeLista::COLUNAS))], 'origem' => ['required', 'string', 'max:80'], 'arquivo' => ['required', 'file', 'max:20480', 'extensions:csv,txt']]);
@@ -118,7 +119,7 @@ class AjustesDeVendasController extends VendasController
         }, 'Planilha recebida. O andamento aparece aqui embaixo.');
     }
 
-    public function desfazerImportacao(int $lote): RedirectResponse
+    public function desfazerImportacao(int $lote): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.vendas.gerir', 'importar_contatos');
 

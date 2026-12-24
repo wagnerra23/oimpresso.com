@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmPilula } from '../../_components/CrmBlocos';
 import { Campo, Escolha } from '../../_components/vendas';
@@ -31,6 +32,7 @@ export function TarefasDoNegocio({ negocioId, tarefas, tipos, equipe, responsave
                 <Inline gap={2} wrap className="mt-1 text-xs text-muted-foreground">
                   <CrmPilula tom={t.atrasada ? 'neg' : 'mute'}>{t.atrasada ? 'atrasada · ' : ''}{dataHora(t.vence_em)}</CrmPilula>
                   <span>{t.tipo}{t.responsavel ? ` · ${t.responsavel}` : ''}</span>
+                  {t.link && <a className="text-primary underline-offset-4 hover:underline" href={t.link} target="_blank" rel="noreferrer">Abrir a sala</a>}
                 </Inline>
               </span>
               {podeEditar && (
@@ -62,17 +64,19 @@ export function TarefasDoNegocio({ negocioId, tarefas, tipos, equipe, responsave
 
 function NovaTarefa({ negocioId, tipos, equipe, responsavelId, onFechar }: { negocioId: number; tipos: Record<string, string>; equipe: Opcao[]; responsavelId: string; onFechar: () => void }) {
   const { ocupado, erros, enviar } = useEnviar();
-  const [f, setF] = useState({ tipo: 'retorno', titulo: '', vence_em: '', responsavel_id: responsavelId });
+  const [f, setF] = useState({ tipo: 'retorno', titulo: '', vence_em: '', responsavel_id: responsavelId, link: '' });
+  const comSala = f.tipo === 'demonstracao' || f.tipo === 'reuniao';
   const falta = !f.titulo.trim() || !f.vence_em;
   return (
     <CrmGaveta titulo="Marcar tarefa" subtitulo="O próximo passo, com dia e responsável." onFechar={onFechar}
-      rodape={<><Button variant="outline" onClick={onFechar}>Cancelar</Button><Button disabled={ocupado || falta} onClick={() => enviar('post', `/crm/negocios/${negocioId}/tarefas`, { ...f, responsavel_id: Number(f.responsavel_id) }, onFechar)}>{ocupado ? 'Salvando…' : 'Marcar'}</Button></>}>
+      rodape={<><Button variant="outline" onClick={onFechar}>Cancelar</Button><Button disabled={ocupado || falta} onClick={() => enviar('post', `/crm/negocios/${negocioId}/tarefas`, { ...f, link: comSala && f.link.trim() ? f.link.trim() : null, responsavel_id: Number(f.responsavel_id) }, onFechar)}>{ocupado ? 'Salvando…' : 'Marcar'}</Button></>}>
       <Stack gap={4} className="px-[18px] pb-4">
         <Campo id="t-titulo" rotulo="O que fazer" erro={erros.titulo}><Input id="t-titulo" value={f.titulo} maxLength={191} placeholder="Ex.: ligar para tirar dúvida do prazo" onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Campo>
         <Grid cols={2} gap={3}>
           <Campo id="t-tipo" rotulo="Tipo"><Escolha id="t-tipo" valor={f.tipo} opcoes={opcoesDe(tipos).filter((o) => o.value !== 'aviso')} aoMudar={(v) => setF({ ...f, tipo: v })} /></Campo>
           <Campo id="t-quando" rotulo="Quando" erro={erros.vence_em}><Input id="t-quando" type="datetime-local" value={f.vence_em} onChange={(e) => setF({ ...f, vence_em: e.target.value })} /></Campo>
         </Grid>
+        {comSala && <Campo id="t-link" rotulo="Link da sala (opcional)" erro={erros.link}><Input id="t-link" inputMode="url" maxLength={500} placeholder="https://" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></Campo>}
         <Campo id="t-quem" rotulo="Responsável"><Escolha id="t-quem" valor={f.responsavel_id} opcoes={equipe} aoMudar={(v) => setF({ ...f, responsavel_id: v })} /></Campo>
       </Stack>
     </CrmGaveta>
@@ -82,10 +86,24 @@ function NovaTarefa({ negocioId, tipos, equipe, responsavelId, onFechar }: { neg
 function Concluir({ negocioId, tarefa, onFechar }: { negocioId: number; tarefa: Tarefa; onFechar: () => void }) {
   const { ocupado, enviar } = useEnviar();
   const [resultado, setResultado] = useState('');
+  const [viu, setViu] = useState('');
+  const [faltou, setFaltou] = useState('');
+  const [proxima, setProxima] = useState({ titulo: '', vence_em: '' });
+  const texto = tarefa.demonstracao ? [viu.trim() && `Viu: ${viu.trim()}`, faltou.trim() && `Faltou: ${faltou.trim()}`].filter(Boolean).join('. ') : resultado.trim();
+  const meio = !!proxima.titulo.trim() !== !!proxima.vence_em;
   return (
     <CrmGaveta titulo="Tarefa feita" subtitulo={tarefa.titulo} onFechar={onFechar}
-      rodape={<><Button variant="outline" onClick={onFechar}>Cancelar</Button><Button disabled={ocupado} onClick={() => enviar('patch', `/crm/negocios/${negocioId}/tarefas/${tarefa.id}`, { feita: true, resultado: resultado.trim() || null }, onFechar)}>{ocupado ? 'Salvando…' : 'Marcar como feita'}</Button></>}>
-      <div className="px-[18px] pb-4"><Campo id="t-resultado" rotulo="Como foi? (opcional)" ajuda="Fica na história do negócio."><Input id="t-resultado" value={resultado} maxLength={1000} onChange={(e) => setResultado(e.target.value)} /></Campo></div>
+      rodape={<><Button variant="outline" onClick={onFechar}>Cancelar</Button><Button disabled={ocupado || meio} onClick={() => enviar('patch', `/crm/negocios/${negocioId}/tarefas/${tarefa.id}`, { feita: true, resultado: texto || null, ...(proxima.titulo.trim() ? { proxima } : {}) }, onFechar)}>{ocupado ? 'Salvando…' : 'Marcar como feita'}</Button></>}>
+      <Stack gap={4} className="px-[18px] pb-4">
+        {tarefa.demonstracao ? (
+          <>
+            <Campo id="t-viu" rotulo="O que o cliente viu"><Textarea id="t-viu" rows={2} maxLength={450} value={viu} onChange={(e) => setViu(e.target.value)} /></Campo>
+            <Campo id="t-faltou" rotulo="O que faltou ou ele pediu" ajuda="Fica na história do negócio."><Textarea id="t-faltou" rows={2} maxLength={450} value={faltou} onChange={(e) => setFaltou(e.target.value)} /></Campo>
+          </>
+        ) : <Campo id="t-resultado" rotulo="Como foi? (opcional)" ajuda="Fica na história do negócio."><Input id="t-resultado" value={resultado} maxLength={1000} onChange={(e) => setResultado(e.target.value)} /></Campo>}
+        <Campo id="t-prox" rotulo="Próximo passo (opcional)"><Input id="t-prox" maxLength={191} value={proxima.titulo} onChange={(e) => setProxima({ ...proxima, titulo: e.target.value })} /></Campo>
+        <Campo id="t-prox-em" rotulo="Quando" ajuda={meio ? 'O próximo passo precisa do texto e da data.' : undefined}><Input id="t-prox-em" type="datetime-local" value={proxima.vence_em} onChange={(e) => setProxima({ ...proxima, vence_em: e.target.value })} /></Campo>
+      </Stack>
     </CrmGaveta>
   );
 }

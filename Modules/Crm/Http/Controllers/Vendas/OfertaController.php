@@ -21,17 +21,24 @@ class OfertaController extends VendasController
 {
     public function __construct(private readonly OfertaService $ofertas, private readonly RecursosDeVendas $recursos) {}
 
-    public function form(int $id, ?int $oferta = null): Response
+    public function form(Request $request, int $id, ?int $oferta = null): Response
     {
         $biz = $this->empresa('crm.funil.editar', 'proposta_com_itens');
         $d = $this->negocio($biz, $id);
         $o = $oferta !== null ? $this->ofertas->paraEditar($biz, $id, $oferta) : null;
         abort_if($oferta !== null && $o === null, 404);
         $l = app(AjustesDeVendas::class)->ler($biz, 'desconto');
+        // Começar de uma proposta que já foi feita: só as dos negócios que esta pessoa pode ver.
+        $donos = $this->donos($biz);
+        $feitas = DB::table('crm_ofertas as o')->join('crm_deals as n', 'n.id', '=', 'o.deal_id')->where('o.business_id', $biz)->where('n.business_id', $biz)->whereNull('n.deleted_at')->where('o.situacao', '!=', 'substituida')
+            ->when($donos !== null, fn ($q) => $q->whereIn('n.owner_user_id', $donos ?: [0]));
+        $de = $o === null && ctype_digit((string) $request->input('de')) ? (clone $feitas)->where('o.id', (int) $request->input('de'))->first(['o.id', 'o.deal_id']) : null;
+        $modelo = $de !== null ? $this->ofertas->paraEditar($biz, (int) $de->deal_id, (int) $de->id) : null;
 
         return Inertia::render('Crm/Proposta/Index', [
             'negocio' => ['id' => $id, 'titulo' => (string) $d->titulo, 'contato' => DB::table('contacts')->where('business_id', $biz)->where('id', $d->contact_id)->value('name'), 'uso' => DB::table('crm_funis')->where('business_id', $biz)->where('id', $d->funil_id)->value('uso') ?? 'venda'],
-            'proposta' => $o,
+            'proposta' => $o, 'modelo' => $modelo !== null ? ['de' => (int) $de->id, 'texto' => $modelo['texto'], 'comparativo' => $modelo['comparativo'], 'opcoes' => $modelo['opcoes']] : null,
+            'anteriores' => $o === null ? $feitas->orderByDesc('o.id')->limit(30)->get(['o.id', 'o.numero', 'o.titulo'])->map(fn ($a) => ['value' => (string) $a->id, 'label' => "{$a->titulo} (nº {$a->numero})"])->all() : [],
             'tabela' => DB::table('crm_tabela_precos')->where('business_id', $biz)->where('ativo', true)->orderBy('tipo')->orderBy('nome')->get(['id', 'nome', 'tipo', 'preco', 'horas'])->map(fn ($t) => ['id' => (int) $t->id, 'nome' => $t->nome, 'tipo' => $t->tipo, 'preco' => (float) $t->preco, 'horas' => $t->horas !== null ? (int) $t->horas : null])->all(),
             'so_tabela' => $this->recursos->ligado($biz, 'tabela_de_precos'),
             'limite_desconto' => $this->recursos->ligado($biz, 'aprovar_desconto') ? (float) $l['limite'] : null,
@@ -39,7 +46,7 @@ class OfertaController extends VendasController
         ]);
     }
 
-    public function salvar(Request $request, int $id, ?int $oferta = null): RedirectResponse
+    public function salvar(Request $request, int $id, ?int $oferta = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.funil.editar', 'proposta_com_itens');
         $this->negocio($biz, $id);
@@ -69,7 +76,7 @@ class OfertaController extends VendasController
         }
     }
 
-    public function aprovar(Request $request, int $id): RedirectResponse
+    public function aprovar(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->daOferta($id, 'crm.vendas.gerir');
         $x = $request->validate(['aprova' => ['required', 'boolean'], 'comentario' => ['nullable', 'string', 'max:500']]);

@@ -239,3 +239,25 @@ it('UC-VDCLI-02 · satisfação de 0 a 10 com comentário', function () {
 it('UC-VDCLI-03 · dias úteis', function () {
     expect(DiasUteis::terminaEm(Carbon::parse('2027-01-08'), 2)->toDateString())->toBe('2027-01-11')->and(DiasUteis::entre(Carbon::parse('2027-01-08'), Carbon::parse('2027-01-12')))->toBe(2)->and(DiasUteis::proximo(Carbon::parse('2027-01-09'))->toDateString())->toBe('2027-01-11');
 });
+
+it('UC-VDCLI-07 · pedido de saída guarda o motivo, o que foi oferecido e como terminou', function () {
+    $id = vdImplantacao();
+    $g = vdGerente();
+    $this->actingAs($g)->post("/crm/implantacoes/{$id}/registros", ['tipo' => 'retencao', 'titulo' => 'Quer sair', 'texto' => 'Achou caro. Oferecemos treino.', 'responsavel_id' => $g->id])->assertSessionHasNoErrors();
+    $r = DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('tipo', 'retencao')->first();
+    expect($r->feito_em)->toBeNull();
+    $this->actingAs($g)->post("/crm/implantacoes/{$id}/registros/{$r->id}", ['feito' => true, 'texto' => 'Aceitou o treino', 'dados' => ['decisao' => 'ficou']])->assertSessionHasNoErrors();
+    $v = collect(vdPagina($g, "/crm/implantacoes/{$id}")['registros'])->firstWhere('id', $r->id);
+    expect($v['feito'])->toBeTrue()->and($v['dados']['decisao'])->toBe('ficou')->and($v['texto'])->toContain('Oferecemos treino')->toContain('Aceitou');
+});
+
+it('UC-VDIMP-14 · aula gravada com perguntas comuns aparece para a equipe e para o cliente no link', function () {
+    vdLigar('link_da_implantacao');
+    $id = vdImplantacao();
+    $g = vdGerente();
+    $this->actingAs($g)->put('/crm/vendas/ajustes/valor/trilhas', ['valor' => ['trilhas' => [['funcao' => 'Caixa', 'aulas' => [['titulo' => 'Abrir o caixa', 'ajuda' => 'https://aulas.teste/caixa', 'perguntas' => [['pergunta' => 'Como estorno?', 'resposta' => 'Abra a venda.'], ['pergunta' => 'Sem resposta?', 'resposta' => ' ']]]]]]]])->assertSessionHasNoErrors();
+    $aula = vdPagina($g, "/crm/implantacoes/{$id}")['trilhas'][0]['aulas'][0];
+    expect($aula['ajuda'])->toBe('https://aulas.teste/caixa')->and($aula['perguntas'])->toBe([['pergunta' => 'Como estorno?', 'resposta' => 'Abra a venda.']]);
+    $url = parse_url($this->actingAs($g)->postJson("/crm/implantacoes/{$id}/link")->assertOk()->json('url'), PHP_URL_PATH);
+    expect(vdPagina($g, $url)['implantacao']['aulas'][0]['aulas'][0]['perguntas'][0]['resposta'])->toBe('Abra a venda.');
+});

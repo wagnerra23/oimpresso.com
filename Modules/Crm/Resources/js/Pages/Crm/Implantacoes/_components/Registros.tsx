@@ -7,6 +7,7 @@ import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmPilula } from '../../_components/CrmBlocos';
+import type { Trilhas } from '../../_components/Aulas';
 import { Campo, Escolha } from '../../_components/vendas';
 import { opcoesDe, useEnviar, type Opcao } from '../../_components/vendasUtil';
 
@@ -14,7 +15,7 @@ export interface Registro {
   id: number; tipo: string; titulo: string; texto: string | null; data: string | null; minutos: number | null; nota: number | null; dados: { participantes?: string[]; funcao?: string; decisao?: string };
   responsavel: string | null; autor: string | null; feito: boolean; atrasado: boolean;
 }
-export type Trilhas = Array<{ funcao: string; aulas: Array<{ titulo: string; ajuda: string | null }> }>;
+export type { Trilhas } from '../../_components/Aulas';
 
 const TIPOS: Record<string, string> = { treino: 'Treinamento', contato: 'Contato', reuniao: 'Reunião', risco: 'Risco', hora: 'Horas de trabalho', satisfacao: 'Satisfação do cliente', retencao: 'Pedido de saída', nota: 'Anotação', aceite: 'Aceite' };
 const DECISOES: Record<string, string> = { ficou: 'O cliente ficou', saiu: 'O cliente saiu', pensando: 'Está pensando' };

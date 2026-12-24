@@ -7,7 +7,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmPilula } from '../../_components/CrmBlocos';
 import { crmJson } from '../../_components/crmJson';
 import { copiar, dataHora } from '../../_components/vendasUtil';
-import type { Ajuda, EtapaDoNegocio, Evento } from './tipos';
+import type { Ajuda, EtapaDoNegocio, Evento, Roteiro } from './tipos';
 
 const PEDIDOS = [['resumo', 'Resumir'], ['mensagem', 'Escrever mensagem'], ['proposta', 'Rascunhar proposta']] as const;
 
@@ -39,6 +39,16 @@ export function AjudaParaVender({ negocioId, ajuda, comIa, podeEditar }: { negoc
         </Inline>
         {comIa && <p className="m-0 text-xs text-muted-foreground">A IA escreve rascunho. Confira antes de mandar.</p>}
       </Stack>
+    </CrmCartao>
+  );
+}
+
+/** Aparece enquanto há demonstração marcada: o que mostrar e o que não prometer para o ramo deste cliente. */
+export function RoteiroDaDemonstracao({ r }: { r: Roteiro }) {
+  return (
+    <CrmCartao data-contract="negocio-roteiro" titulo="Roteiro da demonstração">
+      {r.mostrar.length > 0 && <><h4 className="m-0 mb-1 text-sm font-semibold">Mostrar</h4><ol className="m-0 mb-3 list-decimal pl-5 text-sm">{r.mostrar.map((t) => <li key={t} className="py-0.5">{t}</li>)}</ol></>}
+      {r.nao_prometer.length > 0 && <><h4 className="m-0 mb-1 text-sm font-semibold">Não prometer</h4><ul className="m-0 list-disc pl-5 text-sm">{r.nao_prometer.map((t) => <li key={t} className="py-0.5">{t}</li>)}</ul></>}
     </CrmCartao>
   );
 }

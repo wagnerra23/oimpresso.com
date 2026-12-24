@@ -217,3 +217,15 @@ it('UC-VDPRO-15 · proposta de outra empresa: abrir, mudar, mandar, aprovar e PD
     $this->actingAs($g)->get("/crm/ofertas/{$id}/pdf")->assertNotFound();
     $this->actingAs($g)->post('/crm/negocios/'.vdNegocio($g)."/proposta/{$id}", vdProposta())->assertNotFound();
 });
+
+it('UC-VDPRO-16 · repete uma proposta já feita noutro negócio; a de colega que não vejo e a da vizinha não aparecem nem abrem [T0]', function () {
+    vdLigar(['negocio_completo', 'visao_por_vendedor']);
+    [$ana, $rui] = [vdPessoa('ana'), vdPessoa('rui')];
+    $n1 = vdNegocio($ana);
+    [$o] = vdPropostaEnviada($ana, $n1);
+    $n2 = vdNegocio($ana);
+    $p = vdPagina($ana, "/crm/negocios/{$n2}/proposta?de={$o}");
+    expect($p['proposta'])->toBeNull()->and($p['modelo']['opcoes'][0]['itens'])->toHaveCount(2)->and($p['modelo']['texto'])->toBe('Tudo o que combinamos.')->and(array_column($p['anteriores'], 'value'))->toContain((string) $o);
+    $r = vdPagina($rui, '/crm/negocios/'.vdNegocio($rui)."/proposta?de={$o}");
+    expect($r['modelo'])->toBeNull()->and($r['anteriores'])->toBe([]);
+});

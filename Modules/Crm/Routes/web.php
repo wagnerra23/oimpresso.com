@@ -93,6 +93,8 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     });
     Route::controller(V\ContratoController::class)->name('crm.contratos.')->group(function () {
         Route::get('negocios/{id}/contrato/pdf', 'pdf')->whereNumber('id')->name('pdf');
+        Route::post('negocios/{id}/contrato/assinado', 'assinado')->whereNumber('id')->middleware('throttle:20,1')->name('assinado');
+        Route::get('negocios/{id}/contrato/assinado', 'baixarAssinado')->whereNumber('id')->name('assinado.baixar');
         Route::post('negocios/{id}/mensalidade', 'mensalidade')->whereNumber('id')->name('mensalidade');
         Route::patch('negocios/{id}/mensalidade', 'atualizarMensalidade')->whereNumber('id')->name('mensalidade.atualizar');
     });

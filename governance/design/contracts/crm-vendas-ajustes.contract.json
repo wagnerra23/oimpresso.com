@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de tela (US-CRM-099, US-CRM-101, US-CRM-102, US-CRM-103, US-CRM-106, US-CRM-108, US-CRM-109, US-CRM-111). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
   "tela": "Crm/VendasAjustes/Index",
-  "fonte": "n/a — herda PT-02 Form",
+  "fonte": "resources/js/Pages/ComunicacaoVisual/_components/FuncoesDaGraficaCard.tsx",
   "alvo": [
     "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx",
     "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/Vendedores.tsx",
@@ -75,6 +75,10 @@
     },
     {
       "id": "ajustes-importar",
+      "copy": []
+    },
+    {
+      "id": "ajustes-roteiros",
       "copy": []
     }
   ],

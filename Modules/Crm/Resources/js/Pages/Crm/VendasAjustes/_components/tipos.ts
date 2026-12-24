@@ -16,8 +16,9 @@ export interface Ajustes {
   comissao: { pct: number };
   capacidade: { por_mes: number; custo_hora: number };
   migracao: { por_semana: number; parada: boolean; motivo: string | null };
-  trilhas: { trilhas: Array<{ funcao: string; aulas: Array<{ titulo: string; ajuda: string | null }> }> };
+  trilhas: { trilhas: Array<{ funcao: string; aulas: Array<{ titulo: string; ajuda: string | null; perguntas?: Array<{ pergunta: string; resposta: string }> }> }> };
   mensagens: { por_etapa: Record<string, string> | [] };
+  roteiros: { ramos: Array<{ ramo: string; mostrar: string[]; nao_prometer: string[] }> };
   perguntas: { ramos: Array<{ ramo: string; perguntas: Array<{ chave: string; texto: string }> }> };
 }
 export interface PropsDosAjustes {

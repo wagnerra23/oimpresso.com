@@ -32,6 +32,6 @@
     </table>
     @if ($c['prometido'])<h2>O que foi combinado</h2><p>{!! nl2br(e($c['prometido'])) !!}</p>@endif
     <table class="assinar"><tr><td><span>{{ $empresa }}</span></td><td><span>{{ $cliente }}</span></td></tr></table>
-    <p class="rodape">Gerado em {{ $gerado_em }}.</p>
+    <p class="rodape">Gerado em {{ $gerado_em }}. Código do contrato: {{ $codigo }}</p>
 </body>
 </html>

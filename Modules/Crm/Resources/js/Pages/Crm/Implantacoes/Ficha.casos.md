@@ -155,3 +155,23 @@ Tempo da venda ao primeiro uso real, e só gente da operadora liga a implantaç�
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php` — `UC-VDCLI-06 · tempo da venda ao primeiro uso real, e só gente da operadora liga a implantação à empresa`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCLI-07 · Pedido de saída com motivo e retenção · `must`
+
+Pedido de saída guarda o motivo, o que foi oferecido e como terminou.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` — `UC-VDCLI-07 · pedido de saída guarda o motivo, o que foi oferecido e como terminou`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-14 · Aula gravada com perguntas comuns · `must`
+
+Aula gravada com perguntas comuns aparece para a equipe e para o cliente no link.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` — `UC-VDIMP-14 · aula gravada com perguntas comuns aparece para a equipe e para o cliente no link`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

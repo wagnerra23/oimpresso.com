@@ -95,3 +95,11 @@ function vdPropostaEnviada(User $u, int $negocio, ?array $dados = null): array
 
     return [$id, substr($s->link(VD_BIZ, $id, (int) $u->id)['url'], -48)];
 }
+
+/** As props da primeira resposta da página. @return array<string, mixed> */
+function vdPagina(User $u, string $url): array
+{
+    $v = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+    return test()->actingAs($u)->get($url, ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => $v])->assertOk()->json('props');
+}

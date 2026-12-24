@@ -229,3 +229,31 @@ it('UC-CRMFN-08 · repetir a etapa não grava passagem falsa, e quem mudou fica 
     $t = json_decode(vdD($n)->metadata, true)['transitions'];
     expect($t)->toHaveCount(1)->and($t[0]['user_id'])->toBe($u->id);
 });
+
+it('UC-VDNEG-13 · demonstração: marca com link, guarda o que o cliente viu e já deixa o próximo passo; o segundo clique não repete', function () {
+    vdLigar('negocio_completo');
+    $u = vdPessoa('ana');
+    $n = vdNegocio($u);
+    $this->actingAs($u)->post("/crm/negocios/{$n}/tarefas", ['tipo' => 'demonstracao', 'titulo' => 'Mostrar', 'vence_em' => '2027-01-05 10:00', 'link' => 'javascript:alert(1)'])->assertSessionHasErrors('geral');
+    $this->actingAs($u)->post("/crm/negocios/{$n}/tarefas", ['tipo' => 'demonstracao', 'titulo' => 'Mostrar', 'vence_em' => '2027-01-05 10:00', 'link' => 'https://sala.teste/abc'])->assertSessionHasNoErrors();
+    $t = DB::table('crm_negocio_tarefas')->where('deal_id', $n)->first();
+    expect($t->link)->toBe('https://sala.teste/abc');
+    foreach ([1, 2] as $i) {
+        $this->actingAs($u)->patch("/crm/negocios/{$n}/tarefas/{$t->id}", ['feita' => true, 'resultado' => 'Viu: orçamento. Faltou: etiqueta', 'proxima' => ['titulo' => 'Mandar proposta', 'vence_em' => '2027-01-06 09:00']])->assertSessionHasNoErrors();
+    }
+    $l = DB::table('crm_negocio_tarefas')->where('deal_id', $n)->orderBy('id')->get();
+    expect($l)->toHaveCount(2)->and($l[0]->resultado)->toContain('etiqueta')->and($l[1]->titulo)->toBe('Mandar proposta')->and($l[1]->feita_em)->toBeNull();
+});
+
+it('UC-VDAJU-06 · perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardada pela pergunta', function () {
+    vdLigar('negocio_completo');
+    $g = vdGerente();
+    $this->actingAs($g)->put('/crm/vendas/ajustes/valor/perguntas', ['valor' => ['ramos' => [['ramo' => 'grafica', 'perguntas' => ['Quantas máquinas?', ' ', 'Usa outro sistema?']]]]])->assertSessionHasNoErrors();
+    $this->actingAs($g)->put('/crm/vendas/ajustes/valor/roteiros', ['valor' => ['ramos' => [['ramo' => 'grafica', 'mostrar' => ['Orçamento'], 'nao_prometer' => ['Data de função que não existe']], ['ramo' => 'oficina', 'mostrar' => ['Ordem de serviço'], 'nao_prometer' => []]]]])->assertSessionHasNoErrors();
+    $this->actingAs($g)->put('/crm/vendas/ajustes/valor/roteiros', ['valor' => ['ramos' => [['ramo' => 'inventado', 'mostrar' => ['x']]]]])->assertSessionHasErrors('geral');
+    $n = vdNegocio($g, ['qualificacao' => json_encode(['ramo' => 'grafica'])]);
+    $p = vdPagina($g, "/crm/negocios/{$n}");
+    expect($p['roteiro']['mostrar'])->toBe(['Orçamento'])->and($p['perguntas'][0]['perguntas'])->toBe([['chave' => 'p_quantas_maquinas', 'texto' => 'Quantas máquinas?'], ['chave' => 'p_usa_outro_sistema', 'texto' => 'Usa outro sistema?']]);
+    $this->actingAs($g)->patch("/crm/negocios/{$n}", ['versao' => 0, 'qualificacao' => ['ramo' => 'grafica', 'p_quantas_maquinas' => 'Quatro']])->assertSessionHasNoErrors();
+    expect(vdPagina($g, "/crm/negocios/{$n}")['negocio']['qualificacao']['p_quantas_maquinas'])->toBe('Quatro');
+});

@@ -7,25 +7,34 @@ namespace Modules\Crm\Http\Controllers\Vendas;
 use App\Exceptions\LimiteDeIaAtingido;
 use App\Http\Controllers\Controller;
 use App\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Modules\Crm\Services\Vendas\RecursosDeVendas;
 use Modules\Crm\Services\Vendas\VisaoDoVendedor;
 
-/** O que toda tela de venda e implantação confere: empresa da sessão, permissão, função ligada e de quem é o negócio. */
+/**
+ * O que toda tela de venda e implantação confere: empresa, permissão, função ligada e de quem é o negócio.
+ * As mesmas ações servem a tela e a integração (`/connector/api/crm/*`). Na tela a empresa é a da sessão; na integração, a do usuário do token.
+ */
 abstract class VendasController extends Controller
 {
     protected function empresa(string $permissao, ?string $recurso = null): int
     {
         $user = $this->pessoa();
         abort_unless($user->can($permissao), 403);
-        $biz = (int) request()->session()->get('user.business_id');
+        $biz = $this->porIntegracao() ? (int) $user->business_id : (int) request()->session()->get('user.business_id');
         abort_if($biz <= 0, 403);
         if ($recurso !== null) {
             app(RecursosDeVendas::class)->exigir($biz, $recurso);
         }
 
         return $biz;
+    }
+
+    protected function porIntegracao(): bool
+    {
+        return request()->is('connector/api/*');
     }
 
     protected function pessoa(): User
@@ -54,12 +63,15 @@ abstract class VendasController extends Controller
     }
 
     /** Regra recusada vira aviso na tela; o resto é erro de verdade e sobe. */
-    protected function tentar(callable $fazer, string $feito): RedirectResponse
+    protected function tentar(callable $fazer, string $feito): RedirectResponse|JsonResponse
     {
         try {
             $r = $fazer();
         } catch (\DomainException|LimiteDeIaAtingido $e) {
-            return back()->withErrors(['geral' => $e->getMessage()])->withInput();
+            return $this->porIntegracao() ? response()->json(['message' => $e->getMessage()], 422) : back()->withErrors(['geral' => $e->getMessage()])->withInput();
+        }
+        if ($this->porIntegracao()) {
+            return response()->json(['message' => is_string($r) ? $r : $feito]);
         }
 
         return $r instanceof RedirectResponse ? $r : back()->with('success', is_string($r) ? $r : $feito);
