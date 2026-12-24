@@ -126,13 +126,17 @@ Como dono, quero ver quanto cada bem já perdeu de valor e quanto vale hoje, cal
 - Até esta data o painel devolvia `null` para o valor residual ("depreciação nunca é calculada", RESÍDUO 6 em `AssetController::dashboard`).
 - Regra do protótipo do Patrimônio (`prototipo-ui/cowork/Wagner/patrimonio-data.jsx`, `depreciacao()`): meses desde a compra ÷ (prazo em anos × 12), limitado a 100%; residual = valor × quantidade × (1 − fração). Mexe em valor exibido: regra mestre (dupla prova).
 
-### US-ASSET-010 · Manutenção preventiva com próxima data por bem — **P2**
+### US-ASSET-010 · Manutenção preventiva com próxima data por bem — **P2** `✅ done`
 
-> owner: — · priority: p2 · status: todo · type: story
+> owner: — · priority: p2 · status: done · type: story
 
 Como responsável pelo patrimônio, quero cadastrar a cada quantos dias um bem precisa de manutenção e ver os que estão vencendo, para não descobrir a falha só quando o bem para.
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx`
+
+**Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php`
+
+- Desligada por empresa: regra `vida_do_bem`. O plano conta por dias, horas ou quilômetros.
 
 - Origem: lacunas de 2026-10-25 (P2 "depreciação e manutenção preventiva"). Não depende da US-ASSET-009.
 - Hoje só existe o registro de manutenção feita (US-ASSET-004) e o aviso por e-mail dela (US-ASSET-006).
@@ -148,11 +152,30 @@ Como dono, quero definir nas Configurações um prazo padrão de vida útil por 
 - Origem: a parte "prazo padrão por categoria" da decisão [W] de 2026-10-26 registrada na US-ASSET-009, que foi entregue só com a vida útil do próprio bem.
 - Mexe em valor exibido (valor residual do painel): regra mestre — dupla prova e antes→depois no PR.
 
+### US-ASSET-012 · Vida do bem: baixa, mudança de filial, custo de manutenção e conferência pela etiqueta — **P2** `✅ done`
+
+> owner: wagner · priority: p2 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+
+Como responsável pelo patrimônio, quero dar baixa no que saiu, mudar o bem de filial, saber quanto ele custa para manter e conferir pela etiqueta quem ainda está no lugar.
+
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Services/PainelDaVidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx`
+
+**Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php` · `tests/js/patrimonio-vida.test.tsx`
+
+**Antes → depois**, com a regra `vida_do_bem` ligada (desligada, nada muda):
+
+| Situação (dados fictícios) | Antes | Depois |
+|---|---|---|
+| 3 de 10 unidades vendidas | editar a quantidade à mão, sem registro | ficam 7, com motivo, recebido e resultado; dá para desfazer |
+| 10 unidades de 120, vida de 10 anos, no 5º ano, 3 baixadas | residual do painel 600 | residual 420 (7 × 60) |
+
+Resultado da baixa = recebido − residual gerencial do dia. Não lança no financeiro.
+
 ## Backlog (feature wish — sem sinal qualificado ADR 0105)
 
 - ~~🔒 US-ASSET-W01: Depreciação automática linear/SAC (depreciation_rate + book_value)~~ → parte linear ativa como US-ASSET-009 (decisão [W] 2026-10-26)
-- 🔒 US-ASSET-W02: Transferência entre filiais (transfer between BusinessLocations)
-- 🔒 US-ASSET-W03: Disposal/baixa contábil com motivo + data
+- ~~🔒 US-ASSET-W02: Transferência entre filiais (transfer between BusinessLocations)~~ → US-ASSET-012
+- ~~🔒 US-ASSET-W03: Disposal/baixa contábil com motivo + data~~ → baixa gerencial na US-ASSET-012; a contábil segue fora
 - 🔒 US-ASSET-W04: QR code físico no ativo + scan mobile pra check-in/out
 - ~~🔒 US-ASSET-W05: Migração Blade → Inertia/React (skill `mwart-process`)~~ → feita: as 5 telas são Inertia em `resources/js/Pages/Patrimonio/` (ADR 0394 e ADR 0414). Em 2026-11-05 restavam arquivos Blade em `Modules/AssetManagement/Resources/views/` que nenhum controller renderiza.
 

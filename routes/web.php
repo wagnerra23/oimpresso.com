@@ -1108,7 +1108,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         ->name('sells.faturar-receber');
 
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
-    Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
+    Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus'])->middleware('periodo.fechado');
     Route::get('/purchases/get_products', [PurchaseController::class, 'getProducts']);
     Route::get('/purchases/get_suppliers', [PurchaseController::class, 'getSuppliers']);
     Route::post('/purchases/get_purchase_entry_row', [PurchaseController::class, 'getPurchaseEntryRow']);
@@ -1118,7 +1118,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // US-COM-013 — pedidos de compra abertos do fornecedor, para receber em partes.
     Route::get('/purchases/pedidos-abertos', [PurchaseController::class, 'pedidosAbertos'])->name('purchases.pedidos-abertos');
     // envio.unico: o clique duplo em Salvar grava uma vez só (US-ESTOQUE-006).
-    Route::resource('purchases', PurchaseController::class)->except(['show'])->middlewareFor('store', 'envio.unico');
+    Route::resource('purchases', PurchaseController::class)->except(['show'])->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], 'periodo.fechado')->middlewareFor('index', 'filtro.simples');
 
     // As rotas /sells (subscriptions, drafts, quotations, duplicate, convert-to-draft,
     // convert-to-proforma, draft-dt, get-types-of-service-details, toggle-subscription)
@@ -1246,9 +1246,18 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     //Printers...
     Route::resource('printers', PrinterController::class)->except(['create', 'show', 'edit']);
 
+    // US-ESTOQUE-011: consultas de estoque, só leitura.
+    Route::get('/estoque/consultas', [\App\Http\Controllers\Estoque\ConsultasController::class, 'index'])->name('estoque.consultas');
+    // US-ESTOQUE-012: controles de compra, estoque e fabricação, cada um com a própria chave por empresa.
+    Route::prefix('suprimentos/{grupo}')->name('suprimentos.')->whereIn('grupo', array_keys(\App\Services\Suprimentos\Painel\Catalogo::GRUPOS))
+        ->controller(\App\Http\Controllers\Suprimentos\PainelController::class)->group(function () {
+            Route::get('/{assunto?}', 'show')->where('assunto', '[a-z\-]+')->name('show');
+            Route::post('/{assunto}', 'store')->where('assunto', '[a-z\-]+')->middleware('envio.unico')->name('store');
+            Route::post('/{assunto}/{id}/{acao}', 'agir')->where(['assunto' => '[a-z\-]+', 'id' => '[0-9A-Za-z\-]+', 'acao' => '[a-z_]+'])->middleware('envio.unico')->name('agir');
+        });
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
-    Route::resource('stock-adjustments', StockAdjustmentController::class)->middlewareFor('store', 'envio.unico');
+    Route::resource('stock-adjustments', StockAdjustmentController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor('destroy', 'periodo.fechado')->middlewareFor('index', 'filtro.simples');
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);
@@ -1264,7 +1273,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Stock Transfer
     Route::get('stock-transfers/print/{id}', [StockTransferController::class, 'printInvoice']);
-    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus']);
+    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus'])->middleware('periodo.fechado');
     // UC-VLOJ-163 a 169: desempenho da coleção, remanejamento e recolhimento (chaves `colecao` e `remanejamento`); desligadas: 404.
     Route::get('loja/colecao', [\App\Http\Controllers\Loja\ColecaoController::class, 'index'])->name('loja.colecao');
     // UC-VLOJ-175 a 178: mínimo e máximo por loja, tamanho e cor (chave `minimo_maximo`); desligada: 404.
@@ -1272,7 +1281,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('loja/minimo-maximo', [\App\Http\Controllers\Loja\MinimoMaximoController::class, 'store'])->name('loja.minimo-maximo.store');
     // Antes do resource: senão `stock-transfers/{id}` (show) captura a rota.
     Route::get('stock-transfers/produto-linha', [StockTransferController::class, 'linhaDoProduto']);
-    Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', 'envio.unico');
+    Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], 'periodo.fechado')->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
     Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);
@@ -1692,7 +1701,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/purchase-return/get_product_row', [CombinedPurchaseReturnController::class, 'getProductRow']);
     Route::get('/purchase-return/create', [CombinedPurchaseReturnController::class, 'create']);
     Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add']);
-    Route::resource('/purchase-return', PurchaseReturnController::class)->except('create');
+    Route::resource('/purchase-return', PurchaseReturnController::class)->except('create')->middlewareFor(['update', 'destroy'], 'periodo.fechado');
 
     Route::get('/discount/activate/{id}', [DiscountController::class, 'activate']);
     Route::post('/discount/mass-deactivate', [DiscountController::class, 'massDeactivate']);
@@ -1773,7 +1782,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
     Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
         ->name('purchase-order.cartoes-do-gerente');
-    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', 'envio.unico');
+    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', 'envio.unico')->middlewareFor('index', 'filtro.simples');
+    Route::post('purchase-order/{id}/encerrar', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'encerrar'])->whereNumber('id')->name('purchase-order.encerrar');
+    Route::post('purchase-order/{id}/reabrir', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'reabrir'])->whereNumber('id')->name('purchase-order.reabrir');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);
     Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines']);
     Route::get('edit-purchase-orders/{id}/status', [PurchaseOrderController::class, 'getEditPurchaseOrderStatus']);

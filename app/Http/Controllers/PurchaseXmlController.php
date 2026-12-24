@@ -489,8 +489,7 @@ class PurchaseXmlController extends Controller
 							$request->location_id, $variacao->id, $produtoVariacao->id);
 
 					}else{
-						$current_stock->qty_available += $quantidade;
-						$current_stock->save();
+						$current_stock->increment('qty_available', $quantidade);
 					}
 				}
 

@@ -86,6 +86,8 @@ class Kernel extends HttpKernel
      */
     protected $routeMiddleware = [
         'envio.unico' => \App\Http\Middleware\EnvioUnico::class,
+        'filtro.simples' => \App\Http\Middleware\FiltroSimples::class,
+        'periodo.fechado' => \App\Http\Middleware\PeriodoFechado::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,

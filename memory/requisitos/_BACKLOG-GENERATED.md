@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1314 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1313 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -72,10 +72,10 @@
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
-| [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
+| [`AssetManagement`](#assetmanagement) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
@@ -1853,14 +1853,6 @@
 - **US-ADS-001** — Audit Tier 0 — escopar os ~85 DB::table('mcp_*') crus por business_id _(`p1`)_
 - **US-ADS-002** — Elevar tela Admin/Graph a ≥70 (extrair HEX inline p/ tokens + a11y) _(`p3`)_
 
-## AssetManagement
-
-
-### todo
-
-- **US-ASSET-010** — Manutenção preventiva com próxima data por bem — **P2** _(`p2`)_
-- **US-ASSET-011** — Prazo padrão de vida útil por categoria — **P2** _(`p2`)_
-
 ## Documentacao
 
 
@@ -1883,6 +1875,13 @@
 ### todo
 
 - **US-ADM-001** — ..010
+
+## AssetManagement
+
+
+### todo
+
+- **US-ASSET-011** — Prazo padrão de vida útil por categoria — **P2** _(`p2`)_
 
 ## Backup
 

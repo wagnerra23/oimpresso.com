@@ -99,11 +99,12 @@ final class CotacaoDeCompra
     }
 
     /**
-     * Preço e prazo que um fornecedor respondeu, por item. Repetir substitui a resposta anterior.
+     * Preço e prazo que um fornecedor respondeu, por item, e o frete dele. Repetir substitui a resposta anterior; frete
+     * nulo mantém o que já estava.
      *
      * @param  array<int, array{preco_unitario:string|int|float, prazo_dias?:int|null}>  $porItem  item_id → resposta
      */
-    public function responder(int $businessId, int $cotacaoId, int $contactId, array $porItem): void
+    public function responder(int $businessId, int $cotacaoId, int $contactId, array $porItem, ?string $frete = null): void
     {
         $cotacao = $this->aberta($businessId, $cotacaoId);
         if (! DB::table('compras_cotacao_fornecedores')->where('cotacao_id', $cotacao->id)->where('contact_id', $contactId)->exists()) {
@@ -111,6 +112,9 @@ final class CotacaoDeCompra
         }
         $itensDaCotacao = DB::table('compras_cotacao_itens')->where('cotacao_id', $cotacao->id)->pluck('id')->all();
         $agora = now();
+        if ($frete !== null) {
+            DB::table('compras_cotacao_fornecedores')->where('cotacao_id', $cotacao->id)->where('contact_id', $contactId)->update(['frete' => $frete, 'updated_at' => $agora]);
+        }
         foreach ($porItem as $itemId => $r) {
             if (! in_array((int) $itemId, array_map('intval', $itensDaCotacao), true) || (float) $r['preco_unitario'] < 0) {
                 throw new InvalidArgumentException('Resposta para item que não é desta cotação.');
@@ -158,7 +162,7 @@ final class CotacaoDeCompra
      * Fecha a cotação e gera UM pedido de compra (`transactions.type = purchase_order`, status
      * `ordered`) por fornecedor vencedor, com as linhas que ele ganhou. Mexe em VALOR (regra mestre):
      *   linha  = quantidade × preço respondido (sem imposto nem desconto — a cotação não os tem)
-     *   pedido = soma das linhas, em `total_before_tax` e `final_total`
+     *   pedido = soma das linhas em `total_before_tax`; mais o frete respondido (`shipping_charges`) em `final_total`
      * `delivery_date` = hoje + o maior prazo respondido pelo fornecedor nas linhas dele.
      * Sem escolha, vale o melhor de `comparar()`; item sem resposta não entra em pedido nenhum.
      * O pedido não move estoque nem gera conta a pagar (só a compra recebida faz isso).
@@ -194,6 +198,7 @@ final class CotacaoDeCompra
             $util = app(Util::class);
             $agora = now();
             $pedidos = [];
+            $fretes = DB::table('compras_cotacao_fornecedores')->where('cotacao_id', $cotacao->id)->pluck('frete', 'contact_id');
             foreach ($porFornecedor as $contactId => $itens) {
                 $total = 0; // dez-milésimos² → convertido no fim
                 $linhas = [];
@@ -209,19 +214,22 @@ final class CotacaoDeCompra
                         'item_tax' => 0, 'created_at' => $agora, 'updated_at' => $agora,
                     ];
                 }
-                $totalTxt = self::txt(intdiv($total + 5000, 10000)); // de 10⁻⁸ para 10⁻⁴, arredondado
+                $itensDm = intdiv($total + 5000, 10000); // de 10⁻⁸ para 10⁻⁴, arredondado
+                $freteDm = self::dm((string) ($fretes[$contactId] ?? '0'));
                 $n = $util->setAndGetReferenceCount('purchase_order', $businessId);
                 $pedidoId = DB::table('transactions')->insertGetId([
                     'business_id' => $businessId, 'location_id' => (int) $cotacao->location_id, 'contact_id' => $contactId,
                     'type' => 'purchase_order', 'status' => 'ordered',
                     'ref_no' => $util->generateReferenceNumber('purchase_order', $n, $businessId),
                     'transaction_date' => $agora, 'delivery_date' => $agora->copy()->addDays($prazo),
-                    'total_before_tax' => $totalTxt, 'final_total' => $totalTxt, 'tax_amount' => 0, 'discount_amount' => 0,
+                    'total_before_tax' => self::txt($itensDm), 'shipping_charges' => self::txt($freteDm), 'final_total' => self::txt($itensDm + $freteDm), 'tax_amount' => 0, 'discount_amount' => 0,
                     'additional_notes' => 'Gerado da cotação '.$cotacao->ref_no,
                     'created_by' => $userId, 'essentials_duration' => 0, 'created_at' => $agora, 'updated_at' => $agora,
                 ]);
                 DB::table('purchase_lines')->insert(array_map(fn ($l) => $l + ['transaction_id' => $pedidoId], $linhas));
                 DB::table('compras_cotacao_itens')->whereIn('id', array_column($itens, 'item_id'))->update(['vencedor_contact_id' => $contactId]);
+                // O pedido da cotação passa pelos mesmos controles do pedido digitado (alçada inclusive, US-COM-032).
+                app(\App\Services\Suprimentos\ControleDoPedido::class)->conferir($businessId, (int) $pedidoId, $userId);
                 $pedidos[] = $pedidoId;
             }
 
@@ -229,6 +237,12 @@ final class CotacaoDeCompra
 
             return $pedidos;
         });
+    }
+
+    /** Desiste da cotação aberta; as respostas ficam guardadas. */
+    public function cancelar(int $businessId, int $cotacaoId): void
+    {
+        DB::table('compras_cotacoes')->where('id', $this->aberta($businessId, $cotacaoId)->id)->update(['status' => 'cancelada', 'updated_at' => now()]);
     }
 
     private function aberta(int $businessId, int $cotacaoId): object

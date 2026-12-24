@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Manufacturing\Services;
+
+use App\Transaction;
+use App\Utils\TransactionUtil;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Modules\Manufacturing\Utils\ManufacturingUtil;
+
+/**
+ * Cria a ordem de fabricação em rascunho pela receita, sem ninguém digitar (US-ESTOQUE-012). Não mexe no saldo: o insumo só
+ * sai ao finalizar. Os insumos saem na proporção da receita e o custo é o de `AndamentoDaOrdem::recalcular`, o mesmo da tela.
+ */
+final class OrdemEmRascunho
+{
+    public function __construct(private readonly TransactionUtil $documentos, private readonly ManufacturingUtil $mfg, private readonly VersaoDaReceita $versao, private readonly AndamentoDaOrdem $andamento) {}
+
+    public function criar(int $empresa, int $local, int $variacao, float $quantidade, string $nota, int $usuario): Transaction
+    {
+        $receita = DB::table('mfg_recipes as r')->join('variations as v', 'v.id', '=', 'r.variation_id')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', 'u.id', '=', 'r.sub_unit_id')
+            ->where('p.business_id', $empresa)->where('r.variation_id', $variacao)->where('r.total_quantity', '>', 0)->orderBy('r.id')
+            ->first(['r.*', 'v.product_id as pronto', DB::raw('r.total_quantity * COALESCE(u.base_unit_multiplier, 1) as rende')]) ?? throw new DomainException('Este produto não tem receita.');
+        $insumos = DB::table('mfg_recipe_ingredients as i')->join('variations as v', 'v.id', '=', 'i.variation_id')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', 'u.id', '=', 'i.sub_unit_id')
+            ->where('i.mfg_recipe_id', $receita->id)->where('p.business_id', $empresa)->orderBy('i.sort_order')->orderBy('i.id')
+            ->get(['i.variation_id', 'v.product_id', 'v.dpp_inc_tax', 'i.waste_percent', 'i.mfg_ingredient_group_id', DB::raw('i.quantity * COALESCE(u.base_unit_multiplier, 1) as q')]);
+        if ($insumos->isEmpty() || $quantidade <= 0) {
+            throw new DomainException('A receita não tem insumo ou a quantidade está vazia.');
+        }
+        $prefixo = $this->mfg->getSettings($empresa)['ref_no_prefix'] ?? null;
+        $base = ['business_id' => $empresa, 'location_id' => $local, 'transaction_date' => now(), 'payment_status' => 'due', 'final_total' => 0, 'created_by' => $usuario];
+        $ordem = Transaction::create($base + ['type' => 'production_purchase', 'status' => 'pending', 'mfg_is_final' => 0, 'mfg_wasted_units' => 0, 'additional_notes' => $nota,
+            'mfg_production_cost' => $receita->extra_cost ?? 0, 'mfg_production_cost_type' => $receita->production_cost_type ?: 'fixed',
+            'ref_no' => $this->documentos->generateReferenceNumber('production_purchase', $this->documentos->setAndGetReferenceCount('production_purchase', $empresa), $empresa, $prefixo ?: null)]);
+        $ordem->purchase_lines()->create(['product_id' => $receita->pronto, 'variation_id' => $variacao, 'quantity' => $quantidade, 'pp_without_discount' => 0, 'purchase_price' => 0, 'purchase_price_inc_tax' => 0, 'item_tax' => 0]);
+        $consumo = Transaction::create($base + ['type' => 'production_sell', 'status' => 'draft', 'mfg_parent_production_purchase_id' => $ordem->id]);
+        $consumo->sell_lines()->createMany($insumos->map(fn ($i) => ['product_id' => $i->product_id, 'variation_id' => $i->variation_id, 'quantity' => round($i->q * $quantidade / $receita->rende, 4), 'item_tax' => 0,
+            'unit_price_before_discount' => $i->dpp_inc_tax, 'unit_price' => $i->dpp_inc_tax, 'unit_price_inc_tax' => $i->dpp_inc_tax, 'mfg_waste_percent' => $i->waste_percent ?? 0, 'mfg_ingredient_group_id' => $i->mfg_ingredient_group_id])->all());
+        $this->versao->daOrdem($empresa, (int) $ordem->id, (int) $receita->id);
+        $this->andamento->recalcular($ordem, $consumo);
+
+        return $ordem->refresh();
+    }
+}

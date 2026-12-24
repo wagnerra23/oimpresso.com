@@ -416,7 +416,7 @@ function PurchaseEdit({
                     <td className="px-2 text-right">
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         className="h-8 text-[12.5px] text-right tabular-nums"
                         value={linha.pp_without_discount}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}

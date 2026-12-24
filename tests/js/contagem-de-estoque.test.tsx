@@ -1,7 +1,7 @@
 /**
  * Contagem de estoque na tela: leitor, falha de rede, diferenças e aprovação.
  *
- * Cobre UC-VLOJ-129. O servidor está em tests/Feature/Domain/Loja/ContagemDeEstoqueTest.php (UC-VLOJ-116 a 128).
+ * Cobre UC-VLOJ-129 e UC-SUPRI-54. O servidor está em tests/Feature/Domain/Loja/ContagemDeEstoqueTest.php (UC-VLOJ-116 a 128).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -129,5 +129,29 @@ describe('Contagem rotativa (UC-VLOJ-468)', () => {
     render(<ContagemIndex {...base} />);
     expect(screen.queryByText(/Contagem rotativa/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Sugestão do dia' })).toBeTruthy();
+  });
+});
+
+describe('UC-SUPRI-54 · a câmera do celular lê o código', () => {
+  it('o código visto soma uma peça; sem leitor no navegador, a tela diz e o campo continua valendo', async () => {
+    const janela = window as unknown as { BarcodeDetector?: unknown };
+    const parar = vi.fn();
+    janela.BarcodeDetector = class { detect = async () => [{ rawValue: 'BL-P' }]; };
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: parar }] }) } });
+    const tocar = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    enviar.mockResolvedValue(lida(1));
+    render(<ContagemShow {...aberta} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a câmera' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalled(), { timeout: 2000 });
+    expect(enviar.mock.calls[0]![2]).toMatchObject({ codigo: 'BL-P', quantidade: 1 });
+    await new Promise((r) => setTimeout(r, 700));
+    expect(enviar).toHaveBeenCalledTimes(1); // a mesma etiqueta parada na frente da câmera não soma de novo
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar câmera' }));
+    expect(parar).toHaveBeenCalled();
+    delete janela.BarcodeDetector;
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a câmera' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('não lê código pela câmera');
+    tocar.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

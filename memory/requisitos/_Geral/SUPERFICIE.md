@@ -17,6 +17,7 @@ module: _Geral
 ## Componentes compartilhados (React)
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
+- [EscolherVariacao.tsx](../../../resources/js/Components/EscolherVariacao.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
 - [FiscalStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/FiscalStatusBadge.tsx)
 - [NfceStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/NfceStatusBadge.tsx)

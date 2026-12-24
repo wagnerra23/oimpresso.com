@@ -124,7 +124,7 @@ class ManufacturingServiceProvider extends ServiceProvider
     {
         // ADR 0448, etapa 2: comando manual, sem agendamento. Simula por padrão.
         if ($this->app->runningInConsole()) {
-            $this->commands([\Modules\Manufacturing\Console\ReceitasParaProductBomCommand::class]);
+            $this->commands([\Modules\Manufacturing\Console\ReceitasParaProductBomCommand::class, \Modules\Manufacturing\Console\PreviaDoCustoPeloLoteCommand::class]);
         }
     }
 }

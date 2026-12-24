@@ -114,9 +114,12 @@ Como user com permission `purchase.create`, quero clicar "+ Nova compra" no cock
 
 ### US-COM-003 — Importar XML DF-e como compra (GAP NOVO)
 
-**Status:** pending (Wave 6 — maior risco)
-**Persona:** user com permission `compras.import_xml`
-**Implementado em:** _pendente_ — bridge `ImportarDfeComoCompraService` + migration `add_transaction_id_to_nfe_dfe_recebidos` + rota `importar-dfe` ainda não criados (GAP NOVO Wave 6; routes/web.php só cita no comentário)
+**Status:** done, desligada por empresa (`php artisan suprimentos:regras`, regra `compra_pela_nota`)
+**Persona:** user com permission `purchase.create`
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` · `Modules/Compras/Http/Controllers/CompraPelaNotaController.php` · `resources/js/Pages/Purchase/_components/NotaDoFornecedor.tsx`
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
+
+Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). Fica fora: tirar do custo o ICMS recuperável, que depende do regime e do contador; e as parcelas da nota viram um prazo só, o do primeiro vencimento, com as demais escritas na observação.
 
 Como user com permission `compras.import_xml`, quero abrir modal "Importar XML" e ver lista de DF-e pendentes do meu business (puxadas pela rotina SEFAZ NSU), selecionar uma e auto-criar compra com lines pré-populadas + fornecedor auto-matchado por CNPJ, pra não digitar nada.
 
@@ -342,7 +345,9 @@ Como time, quero um teste E2E que submete uma compra (com grade + frete + descon
 > owner: — · priority: p0 · estimate: M · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: US-COM-003
 
-**Implementado em:** _pendente_ — depende do import do XML (US-COM-003), que ainda não existe.
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` (código de barras e nome só sugerem; a pessoa confirma e a ligação fica lembrada por fornecedor, com a conversão). A aprovação na tela de Movimentação segue na US-ESTOQUE-005.
+
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php`
 
 Como user importando DF-e, quero que cada item do XML seja auto-matchado ao produto do catálogo por EAN (`cEAN`) e, no fallback, por similaridade de `xProd`, com resolução manual pro que não casar, pra não mapear item a item.
 
@@ -733,7 +738,7 @@ Como comprador, quero ver por fornecedor quantas entregas chegaram no prazo e co
 
 Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e marcar quanto foi aprovado e quanto foi reprovado, para que o reprovado não fique no estoque disponível e volte ao fornecedor como devolução.
 
-**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). Falta a tela, que vem depois do protótipo (ADR 0438).
+**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). A tela é `resources/js/Pages/Compras/Conferencia.tsx` (`ConferenciaController`), aberta por "Conferir mercadoria" no detalhe da compra, com a opção de conferência cega.
 
 **Testado em:** `Modules/Compras/Tests/Feature/InspecaoDoRecebimentoTest.php`
 
@@ -748,7 +753,22 @@ Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e m
 - [x] Tudo aprovado não mexe no estoque nem cria devolução
 - [x] Soma diferente do recebido, reprovado sem motivo e segunda inspeção da mesma linha são recusados
 - [x] Desligada, a inspeção é recusada; compra de outra empresa é recusada e nada muda
-- [ ] Tela: inspecionar no detalhe da compra recebida (depois do protótipo)
+- [x] Tela: conferir a compra recebida, com o que faltou e o que veio com defeito (UC-CONF-01 a 03)
+
+### US-COM-036 · Tela de cotação entre fornecedores, com frete e o que já foi pago: **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: US-COM-031
+
+**Implementado em:** `resources/js/Pages/Compras/Cotacoes.tsx` · `Modules/Compras/Http/Controllers/CotacoesController.php` · `Modules/Compras/Services/PainelDaCotacao.php` · `Modules/Compras/Services/PrecosPorFornecedor.php` · `Modules/Compras/Services/CotacaoDeCompra.php`
+
+**Testado em:** `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/js/compras-cotacao-e-conferencia.test.tsx`
+
+A tela usa o serviço da US-COM-031. O frete respondido entra no pedido gerado (`shipping_charges` e `final_total`); sem frete, o pedido é o mesmo de antes. Desligada por empresa (`cotacao_de_compra`).
+
+**Aceite:**
+- [x] Compara preço, prazo e frete, deixa trocar o vencedor e gera um pedido por fornecedor.
+- [x] Mostra o último preço, o menor e quantas compras, por fornecedor.
 
 ### US-COM-028 · Aprovar ou recusar o preço proposto no detalhe da compra (UC-FLX-17) — **P1**
 

@@ -3422,6 +3422,11 @@ class TransactionUtil extends Util
             }
         }
 
+        $vencePrimeiro = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
+        // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
+        if ($mapping_type !== 'stock_adjustment') {
+            app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
+        }
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
             //Check if stock is not enabled then no need to assign purchase & sell.
@@ -3464,6 +3469,10 @@ class TransactionUtil extends Util
                 $query->where('PL.id', $purchase_line_id);
             }
 
+            // US-ESTOQUE-009: com a regra da empresa, o lote que vence antes sai antes; sem validade, por último.
+            if ($vencePrimeiro) {
+                $query->orderByRaw('PL.exp_date IS NULL')->orderBy('PL.exp_date');
+            }
             //Sort according to LIFO or FIFO
             if ($business['accounting_method'] == 'lifo') {
                 $query = $query->orderBy('transaction_date', 'desc');
@@ -6808,10 +6817,11 @@ class TransactionUtil extends Util
             // ficava parcial para sempre.
             $total_received = $purchase_order->purchase_lines->sum('po_quantity_purchased');
             $falta = $purchase_order->purchase_lines
-                ->contains(fn ($linha) => (float) $linha->po_quantity_purchased < (float) $linha->quantity);
+                ->contains(fn ($linha) => (float) $linha->po_quantity_purchased < (float) $linha->quantity - 0.00005);
 
+            // UC-EST-41: encerrado com saldo a receber continua encerrado (US-ESTOQUE-009).
             $status = $total_received == 0 ? 'ordered' : 'partial';
-            if (! $falta) {
+            if (! $falta || $purchase_order->getAttribute('pedido_encerrado_em') !== null) {
                 $status = 'completed';
             }
             $purchase_order->status = $status;

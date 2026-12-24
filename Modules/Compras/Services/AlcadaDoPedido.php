@@ -56,14 +56,45 @@ final class AlcadaDoPedido
     }
 
     /** Nível exigido para um total; null quando não precisa de aprovação (ou a alçada está desligada). */
-    public function nivelExigido(int $businessId, string $total): ?string
+    public function nivelExigido(int $businessId, string $total, ?int $pedidoId = null): ?string
     {
-        $c = $this->config($businessId);
+        $c = $this->limitesDoPedido($businessId, $pedidoId) + $this->config($businessId);
         if (! $c['ativo'] || self::dm($total) <= self::dm($c['comprador_ate'])) {
             return null;
         }
 
         return self::dm($total) <= self::dm($c['gerente_ate']) ? 'gerente' : 'diretoria';
+    }
+
+    /**
+     * Os limites do centro de custo e da filial do pedido (US-ESTOQUE-012, regra `alcada_por_centro`, desligada por padrão).
+     * Pedido com mais de um centro usa o menor limite entre eles. Vazio = vale o limite geral da empresa.
+     *
+     * @return array{comprador_ate?: string, gerente_ate?: string}
+     */
+    private function limitesDoPedido(int $businessId, ?int $pedidoId): array
+    {
+        if ($pedidoId === null || ! app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'alcada_por_centro')) {
+            return [];
+        }
+        $filial = (int) DB::table('transactions')->where('business_id', $businessId)->where('id', $pedidoId)->value('location_id');
+        $todas = DB::table('compras_alcadas')->where('business_id', $businessId)->where(fn ($q) => $q->whereNull('location_id')->orWhere('location_id', $filial))
+            ->get(['centro_custo_id', 'location_id', 'comprador_ate', 'gerente_ate']);
+        $limites = [];
+        foreach (array_keys(app(\App\Services\Suprimentos\CentroDeCustoDaCompra::class)->doPedido($businessId, $pedidoId)) ?: [0] as $centro) {
+            // A mais específica vence: centro e filial, só centro, só filial.
+            $a = $todas->filter(fn ($x) => $x->centro_custo_id === null || (int) $x->centro_custo_id === $centro)
+                ->sortByDesc(fn ($x) => ($x->centro_custo_id !== null ? 2 : 0) + ($x->location_id !== null ? 1 : 0))->first();
+            if ($a !== null) {
+                $limites[] = $a;
+            }
+        }
+        if ($limites === []) {
+            return [];
+        }
+        $menor = fn (string $campo): string => collect($limites)->sortBy(fn ($l) => self::dm((string) $l->{$campo}))->first()->{$campo};
+
+        return ['comprador_ate' => (string) $menor('comprador_ate'), 'gerente_ate' => (string) $menor('gerente_ate')];
     }
 
     /** Chamado quando o pedido nasce. Devolve o status gravado, ou null se não precisou. */
@@ -74,12 +105,12 @@ final class AlcadaDoPedido
         if ($pedido === null) {
             return null;
         }
-        $nivel = $this->nivelExigido($businessId, (string) $pedido->final_total);
+        $nivel = $this->nivelExigido($businessId, (string) $pedido->final_total, $pedidoId);
         if ($nivel === null) {
             return null;
         }
         $autor = User::where('business_id', $businessId)->find($userId);
-        $jaPode = $autor !== null && $this->podeAprovar($autor, $nivel);
+        $jaPode = $autor !== null && $this->podeDecidir($autor, $nivel);
         $agora = now();
         // A linha de compras_aprovacoes_pedido guarda o estado ATUAL (uma por pedido). Quem guarda
         // o histórico é o activity_log: a decisão anterior vai junto, antes de ser sobrescrita.
@@ -105,7 +136,7 @@ final class AlcadaDoPedido
         if ($linha === null || $linha->status !== 'pendente') {
             throw new InvalidArgumentException('Este pedido não está aguardando aprovação.');
         }
-        if ((int) $quem->business_id !== $businessId || ! $this->podeAprovar($quem, (string) $linha->nivel)) {
+        if ((int) $quem->business_id !== $businessId || ! $this->podeDecidir($quem, (string) $linha->nivel)) {
             throw new InvalidArgumentException('Você não tem alçada para este valor.');
         }
         if (! $aprovar && trim((string) $motivo) === '') {
@@ -147,9 +178,24 @@ final class AlcadaDoPedido
             ->pluck('transaction_id')->map(fn ($id) => (int) $id)->all();
     }
 
-    private function podeAprovar(User $u, string $nivel): bool
+    public function podeDecidir(User $u, string $nivel): bool
     {
-        return $u->can(self::PERM_DIRETORIA) || ($nivel === 'gerente' && $u->can(self::PERM_GERENTE));
+        $tem = fn (User $x): bool => $x->can(self::PERM_DIRETORIA) || ($nivel === 'gerente' && $x->can(self::PERM_GERENTE));
+
+        return $tem($u) || $this->titulares($u)->contains($tem);
+    }
+
+    /** De quem esta pessoa é substituta hoje. @return \Illuminate\Support\Collection<int, User> */
+    private function titulares(User $u): \Illuminate\Support\Collection
+    {
+        $empresa = (int) $u->business_id;
+        if (! app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($empresa, 'alcada_por_centro')) {
+            return collect();
+        }
+        $hoje = now()->toDateString();
+
+        return User::where('business_id', $empresa)->whereIn('id', DB::table('compras_alcada_substitutos')->where('business_id', $empresa)
+            ->where('substituto_id', $u->id)->where('de', '<=', $hoje)->where('ate', '>=', $hoje)->pluck('titular_id'))->get();
     }
 
     private function settings(int $businessId): array
