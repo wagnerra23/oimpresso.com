@@ -32,6 +32,7 @@ last_run_ci: "2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) �
 | UC-RBPNE-02 | Editar plano de outro business é 404 | must `[T0]` | `CU-RB-01` 5 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPNE-03 | `/planos/{id}/editar` é a lista com o drawer de edição aberto | must | `CU-RB-01` 2 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPNE-04 | Trocar valor ou ciclo diz quantos contratos muda e só grava com o aceite | must `[V0]` | `CU-RB-01` 2 | `CancelarAssinaturaFaturasContratoTest` | 🧪 |
+| UC-RBPNE-05 | Faixa de licença e uso incluído gravam pela tela, com aceite, e não somem | must `[V0]` | US-RB-072 | `CarteiraDeContratosContratoTest` | 🧪 |
 
 ---
 
@@ -91,6 +92,17 @@ só grava depois de marcar "Mudar também quem já é cliente". Nome, descriçã
 
 - **Teste:** [`CancelarAssinaturaFaturasContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php) — `UC-RBPNE-04`.
 - **Contrato:** US-RB-070 · REGRA MESTRE (apresentar o impacto antes de aplicar).
+- **Status: 🧪**
+
+## UC-RBPNE-05 · Faixa de licença e uso incluído do plano · `must` `[V0]`
+
+**Dado** a função Licenças ligada e contratos vivos no plano
+**Quando** gravo faixas de preço por licença
+**Então** o drawer diz quantos contratos mudam e só grava com o aceite; salvar depois só o nome não apaga as faixas; uso
+incluído sem o preço do excedente é recusado. Sem a função, os campos não aparecem e o plano segue como antes.
+
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBPNE-05`.
+- **Contrato:** US-RB-072.
 - **Status: 🧪**
 
 ---

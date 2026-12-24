@@ -142,6 +142,20 @@ it('UC-RBCTR-34 · contrato assinado guardado em disco privado, baixado só por 
     $this->get("/recurring-billing/{$dela->id}/contrato/arquivo")->assertNotFound();
 });
 
+it('UC-RBFAT-35 · mudar a data de uma fatura: só com a função, só a própria empresa, só aquela fatura', function () {
+    ($this->entrar)($this->tudo);
+    $s = $this->contrato();
+    [$a, $b] = [$this->fatura($s, '2031-01-20'), $this->fatura($s, '2031-02-20')];
+    $viz = $this->fatura($this->contrato([], $this->vizinho), '2031-01-20', ['business_id' => $this->vizinho]);
+    $mudar = fn (int $f) => $this->postJson("/recurring-billing/contratos/faturas/{$f}/vencimento", ['vencimento' => '2031-01-28'])->getStatusCode();
+    $datas = fn () => array_map(fn ($i) => substr((string) DB::table('rb_invoices')->where('id', $i)->value('vencimento'), 0, 10), [$a, $b, $viz]);
+    $this->get('/recurring-billing/faturas')->assertInertia(fn ($p) => $p->where('podeAdiar', false));
+    expect($mudar($a))->toBe(422)->and($datas())->toBe(['2031-01-20', '2031-02-20', '2031-01-20']);
+    $this->ligar(['adiar_fatura']);
+    $this->get('/recurring-billing/faturas')->assertInertia(fn ($p) => $p->where('podeAdiar', true));
+    expect($mudar($a))->toBe(200)->and($mudar($viz))->toBe(422)->and($datas())->toBe(['2031-01-28', '2031-02-20', '2031-01-20']);
+});
+
 it('UC-RBPOR-01 · sem a função, sem assinatura, com número trocado ou vencido, o link não mostra nada', function () {
     $s = $this->contrato();
     $outro = $this->contrato();

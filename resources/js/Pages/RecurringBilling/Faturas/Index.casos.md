@@ -485,6 +485,36 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 - **Contrato:** `CU-RB-11` + protótipo `Faturas()` (os dois vazios e o prazo só em pendente/atrasada).
 - **Status: 🧪**
 
+## UC-RBFAT-35 · Mudar a data de uma fatura · `must` `[V0]` `[T0]`
+- **Aceite:** Dado a função Adiar fatura ligada, Quando mudo a data pela tela, Então só aquela fatura muda e a conta a receber acompanha. Sem a função, o botão não aparece.
+- **Teste:** [`ContratosTelaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php) — `UC-RBFAT-35`.
+- **Regressão que defende:** data diferente na fatura e na conta a receber.
+- **Status: 🧪**
+
+## UC-RBFAT-36 · O filtro Atrasada acha a vencida · `must` `[V0]`
+- **Aceite:** Então a fatura em aberto com vencimento passado sai em Atrasada, e não se repete em Pendente.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBFAT-36`.
+- **Regressão que defende:** filtro vazio com cliente devendo.
+- **Status: 🧪**
+
+## UC-RBFAT-37 · Cada prazo sai na data certa · `must` `[V0]`
+- **Aceite:** Então mensal, trimestral, semestral, anual e de tantos dias geram três ciclos seguidos nas datas certas.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBFAT-37`.
+- **Regressão que defende:** plano semestral cobrado todo mês.
+- **Status: 🧪**
+
+## UC-RBFAT-38 · Fatura cancelada não trava o mês · `must` `[V0]`
+- **Aceite:** Quando a fatura do ciclo foi cancelada e o contrato volta àquele vencimento, Então sai outra, com número próprio.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBFAT-38`.
+- **Regressão que defende:** mês sem cobrança depois de um cancelamento.
+- **Status: 🧪**
+
+## UC-RBFAT-39 · Muitos contratos, uma vez cada · `must` `[V0]`
+- **Aceite:** Dado dois contratos do mesmo cliente e uma carteira de centenas, Quando a rotina para no meio e roda de novo, Então cada contrato tem uma fatura do mês, sem falta e sem repetição.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBFAT-39`.
+- **Regressão que defende:** fatura em dobro depois de uma queda.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

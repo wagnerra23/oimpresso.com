@@ -513,6 +513,12 @@ fatura guarda o `txid` da cobrança em `gateway_ref` (o mesmo `gateway_external_
 Pix do Inter com esse `txid` deixa só aquela fatura `paid` e dispara 1 `InvoicePaid` com o `numero_documento` dela.
 Status: 🧪
 
+## UC-RBPA-16 · Depois de três recusas seguidas, para de tentar · `must` `[V0]`
+Fonte: US-RB-073. Teste: `CobrarPixAutomaticoContratoTest`.
+**Dado** uma fatura recusada três vezes pelo banco **Quando** o motor roda de novo **Então** não chama o banco, não cria outra
+cobrança e devolve `limite_de_tentativas`. O limite é `recurringbilling.tentativas_maximas`.
+Status: 🧪
+
 ## Cartão recorrente — cartão salvo como token (US-RB-011 · reaberta por [W] 2026-10-27)
 
 > **Tela (2026-11-23, b5 [W] 2026-11-19 "Entra"):** o drawer ganhou o bloco *Cartão recorrente*
@@ -609,6 +615,48 @@ Status: 🧪
   e `tests/js/recurring-cancelar-assinatura.test.tsx` — `UC-RBSUB-24`.
 - **Contrato:** US-RB-070 · US-RB-005.
 - **Regressão que defende:** contrato cancelado continuar cobrando o cliente sem ninguém ser avisado.
+- **Status: 🧪**
+
+## UC-RBSUB-25 · Contrato com fatura vencida não está em dia · `must` `[V0]`
+- **Aceite:** Dado uma fatura em aberto com vencimento passado, Então o contrato aparece como Em atraso na lista e no contador; fatura paga, cancelada ou a vencer não conta.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-25`.
+- **Regressão que defende:** carteira toda verde com cliente devendo.
+- **Status: 🧪**
+
+## UC-RBSUB-26 · Clique duplo não cria dois contratos · `must` `[V0]`
+- **Aceite:** Quando o mesmo formulário chega duas vezes, Então existe um contrato; outro formulário cria outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-26`.
+- **Regressão que defende:** cliente cobrado em dobro.
+- **Status: 🧪**
+
+## UC-RBSUB-27 · Dias grátis do plano · `must` `[V0]`
+- **Aceite:** Dado a função Teste grátis ligada na empresa, Quando crio contrato de um plano com dias grátis, Então nasce em teste e a primeira cobrança é no fim dele. Sem a função, nasce ativo, como antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-27`.
+- **Regressão que defende:** cobrar durante o teste prometido.
+- **Status: 🧪**
+
+## UC-RBSUB-28 · Valor combinado não gruda em plano desativado · `must` `[V0]`
+- **Aceite:** Quando o valor digitado é igual ao de um plano desativado, Então o contrato fica no valor combinado, sem plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-28`.
+- **Regressão que defende:** contrato preso a um plano que saiu de venda.
+- **Status: 🧪**
+
+## UC-RBSUB-29 · Receita mensal sem quem está em teste e com o prazo certo · `must` `[V0]`
+- **Aceite:** Então contrato em teste não soma, e trimestral, semestral, anual e de dias somam a parte de um mês.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-29`.
+- **Regressão que defende:** receita inflada.
+- **Status: 🧪**
+
+## UC-RBSUB-30 · Cancelamento do mês sobre quem estava ativo · `must` `[V0]`
+- **Aceite:** Então o percentual divide quem saiu no mês por quem estava ativo no começo dele, sem contar quem já tinha saído antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-30`.
+- **Regressão que defende:** percentual que cai sozinho com o tempo.
+- **Status: 🧪**
+
+## UC-RBSUB-31 · Criado no dia 31 · `must` `[V0]`
+- **Aceite:** Então o próximo vencimento é o último dia do mês seguinte, não o começo do outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-31`.
+- **Regressão que defende:** fevereiro sem fatura.
 - **Status: 🧪**
 
 ---

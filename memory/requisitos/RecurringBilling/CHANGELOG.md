@@ -8,6 +8,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Dezembro 2026 — contrato da mensalidade
+
+- Cancelar decide a fatura que já saiu; mudar o preço do plano diz quantos contratos muda (US-RB-070). Pagou, desbloqueou (US-RB-071).
+- Contrato da mensalidade: itens, troca com acerto, licença por faixa, vigência, cancelamento no fim, volta, cupom, bloqueio por atraso, encargos, acordo, fatura única, números e conferência. Tudo desligado, por empresa (US-RB-072).
+- Limite de tentativas no Pix Automático (US-RB-073) e página do cliente por link assinado (US-RB-074).
+- Defeitos: fatura vencida contava como em dia; clique duplo criava dois contratos; valor combinado grudava em plano desativado; receita mensal somava teste; cancelamento do mês dividia pela história toda; criado no dia 31 pulava fevereiro; filtro Atrasada vinha vazio; semestral e customizado saíam todo mês; fatura cancelada travava o mês.
+
 ### Novembro 2026 — auditoria do módulo (lotes L0 a L5)
 
 Auditoria de 2026-11-19. Decisões b1–b8 registradas pelo coordenador em 2026-11-23 a pedido do [W].
