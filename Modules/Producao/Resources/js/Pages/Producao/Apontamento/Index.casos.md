@@ -855,8 +855,8 @@ Status: ✅
 `paymentgateway.lancar_pagamento_na_venda` ligada **Quando** o banco avisa que a cobrança foi paga com
 30.000 centavos **Então** a venda ganha um pagamento de 300,00 (`transaction_no = PG-COB-<id>`), o status vai
 para parcial e o sinal de 30% passa a constar como pago; o mesmo retorno de novo não duplica. Pago o total, a
-venda fica paga. **E** se o valor não cabe no saldo em aberto (já registrado à mão), nada é lançado e fica no
-log. Cobrança não paga ou que não é de venda é ignorada. Cobrança ou evento de outra empresa nunca paga a venda
+venda fica paga. **E** se o valor não cabe no saldo em aberto (já registrado à mão), nada é lançado e fica em
+"Pagamentos sem destino" (UC-FBT-18). Cobrança não paga ou que não é de venda é ignorada. Cobrança ou evento de outra empresa nunca paga a venda
 da 98. O business dono do SaaS fica de fora. Desligada a config, nada muda.
 
 Teste: `tests/Feature/PaymentGateway/RetornoDoBancoPagamentoNaVendaContratoTest.php`.

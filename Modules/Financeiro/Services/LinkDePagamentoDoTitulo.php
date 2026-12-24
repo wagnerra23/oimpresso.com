@@ -13,7 +13,6 @@ use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
-use Modules\PaymentGateway\Models\Cobranca;
 
 /**
  * Link para o cliente pagar um título a receber (US-FIN-081).
@@ -152,7 +151,7 @@ final class LinkDePagamentoDoTitulo
             ? DB::table('contacts')->where('business_id', $biz)->where('id', $titulo->cliente_id)->first(['name', 'tax_number', 'email'])
             : null;
         // Cobrança cancelada ou paga não volta: a nova precisa de outra chave.
-        $encerradas = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->where('origem_type', 'fin_titulo') // SUPERADMIN: página sem sessão, empresa do link
+        $encerradas = \Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->where('business_id', $biz)->where('origem_type', 'fin_titulo') // SUPERADMIN: página sem sessão, empresa do link
             ->where('origem_id', $titulo->id)->whereIn('status', ['cancelada', 'paga'])->count();
         $input = new EmitirCobrancaInput(
             businessId: $biz,

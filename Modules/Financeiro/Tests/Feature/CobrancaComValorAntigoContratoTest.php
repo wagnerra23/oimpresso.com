@@ -159,7 +159,7 @@ function cvaGateway($t): void
     $gw = Mockery::mock(PaymentGatewayContract::class);
     $gw->shouldReceive('for')->andReturnSelf();
     $gw->shouldReceive('emitirBoleto')->andReturnUsing(function ($i) use ($t) {
-        $id = cvaCobranca($t, $i->origemType, $i->origemId, $i->valorCentavos, ['idempotency_key' => $i->idempotencyKey]);
+        $id = cvaCobranca($t, $i->origemType, $i->origemId, $i->valorCentavos, ['idempotency_key' => $i->idempotencyKey, 'linha_digitavel' => "NOVO-{$i->valorCentavos}"]);
 
         return new CobrancaEmitidaResult(cobrancaId: $id, gatewayExternalId: "g{$id}", tipo: 'boleto', emitidaEm: new DateTimeImmutable(),
             linhaDigitavel: "NOVO-{$i->valorCentavos}");

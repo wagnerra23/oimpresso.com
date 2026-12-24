@@ -1202,6 +1202,35 @@ nasce só na 99, sem título, "título não encontrado"; a 98 não ganha pendên
 
 Status: 🧪
 
+## UC-FBT-18 · Boleto cheio pago depois de uma parte recebida `[V0]` `[must]`
+**Dado** uma dívida de 1.000,00 com boleto de 1.000,00 e 400,00 já recebidos **Quando** o banco avisa 1.000,00 pagos
+**Então** entram os 600,00 que faltam, sem juros, e 400,00 ficam em "Pagamentos sem destino" (pago a mais). Com
+1.020,00, os 20,00 acima do valor do boleto do título são juros. Vale para a parte recebida no celular (o restante é
+outro título) e no computador, e para o boleto gerado pelo título ou pela venda. Boleto da venda que não cabe no saldo
+dela continua sem ser lançado (UC-PCLIB-08), mas agora aparece nos pagamentos sem destino. Mensalidade só aceita o
+valor inteiro, também a lançada antes de existir a chave de origem.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
+## UC-FBT-19 · Uma dívida, uma cobrança `[V0]` `[must]`
+**Dado** uma venda cujo título (ou o restante dele) já tem cobrança aberta **Quando** alguém cobra pela venda, no app ou
+no computador **Então** recebe "já existe" e nada é emitido. **Quando** alguém clica em "Gerar boleto" no título já
+cobrado pela venda ou pelo link **Então** vê o que existe. Se a cobrança aberta tem outro valor, a tela pede para
+cancelar antes; depois de cancelada, a nova sai pelo que falta. Segue como estava: cobrança da venda já vencida não
+impede outra.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
+## UC-FBT-20 · O cliente nunca recebe Pix ou boleto com valor antigo `[V0]` `[must]`
+**Dado** um título que mudou de valor, ou foi recebido em parte, depois da cobrança **Quando** o app, a régua, o link do
+cliente, o e-mail da nota ou a Visão Unificada procuram como pagar **Então** a cobrança antiga não é oferecida, e o
+histórico do título diz que ela segue aberta no banco. A da mensalidade sai pelo líquido e continua valendo.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
 ---
 
 ## Cancelar título com pagamento (decisão [W] 2026-12-10)
@@ -1638,3 +1667,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. O replay só baixa pagamento que cabe no aberto (UC-FJV-05), para não contar em dobro o que já foi baixado por compensação de devolução. As vendas antigas se regularizam pelo comando `financeiro:baixar-pagamentos-sem-baixa` (UC-FJV-06, simula por padrão). Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.
+- 2026-12-24 · [W+C] UC-FBT-18..20: cobrança com valor antigo. O boleto cheio pago depois de uma parte recebida baixa só o que falta, a mesma dívida não ganha duas cobranças e o Pix ou boleto com outro valor não vai ao cliente. Prova: `CobrancaComValorAntigoContratoTest`.
