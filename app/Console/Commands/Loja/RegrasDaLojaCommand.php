@@ -15,6 +15,7 @@ use InvalidArgumentException;
  *   php artisan loja:regras 98                                   # o que está ligado
  *   php artisan loja:regras 98 --ligar=promocao_no_caixa
  *   php artisan loja:regras 98 --ligar=bloqueio_por_atraso --valor=30
+ *   php artisan loja:regras 98 --ligar=crediario_juros_mes_pct --valor=1.99
  *   php artisan loja:regras 98 --desligar=promocao_no_caixa
  */
 class RegrasDaLojaCommand extends Command
@@ -23,7 +24,7 @@ class RegrasDaLojaCommand extends Command
         {empresa : ID da empresa}
         {--ligar= : Regra a ligar}
         {--desligar= : Regra a desligar}
-        {--valor= : Número da regra que pede um (dias, por exemplo)}';
+        {--valor= : Número da regra que pede um (dias ou percentual, com ponto ou vírgula)}';
 
     protected $description = 'Mostra, liga e desliga as regras de loja de uma empresa. Sem opção, só mostra.';
 
@@ -37,8 +38,13 @@ class RegrasDaLojaCommand extends Command
         }
         try {
             if ($ligar = $this->option('ligar')) {
-                $valor = $this->option('valor');
-                $regras->definir($empresa, (string) $ligar, is_numeric($valor) ? (int) $valor : true);
+                $valor = str_replace(',', '.', (string) $this->option('valor'));
+                // Dias seguem inteiros; só o que tem casa decimal vira percentual quebrado.
+                $regras->definir($empresa, (string) $ligar, match (true) {
+                    ! is_numeric($valor) => true,
+                    (float) $valor === floor((float) $valor) => (int) $valor,
+                    default => (float) $valor,
+                });
             }
             if ($desligar = $this->option('desligar')) {
                 $regras->definir($empresa, (string) $desligar, null);
@@ -51,7 +57,7 @@ class RegrasDaLojaCommand extends Command
         $gravadas = $regras->todas($empresa);
         foreach (RegrasDaLoja::REGRAS as $regra => $texto) {
             $valor = $gravadas[$regra] ?? null;
-            $this->line(sprintf('%-32s %-10s %s', $regra, $valor === null ? 'desligada' : (is_int($valor) ? (string) $valor : 'ligada'), $texto));
+            $this->line(sprintf('%-32s %-10s %s', $regra, $valor === null ? 'desligada' : (is_int($valor) || is_float($valor) ? (string) $valor : 'ligada'), $texto));
         }
 
         return self::SUCCESS;

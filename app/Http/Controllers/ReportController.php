@@ -1617,12 +1617,15 @@ class ReportController extends Controller
                 $query->where('location_id', $location_id);
             }
 
+            $por_motivo = app(\App\Services\Loja\MotivoDoAjuste::class)->totais($query); // UC-VLOJ-237
+
             $stock_adjustment_details = $query->select(
                 DB::raw('SUM(final_total) as total_amount'),
                 DB::raw('SUM(total_amount_recovered) as total_recovered'),
                 DB::raw("SUM(IF(adjustment_type = 'normal', final_total, 0)) as total_normal"),
                 DB::raw("SUM(IF(adjustment_type = 'abnormal', final_total, 0)) as total_abnormal")
             )->first();
+            $stock_adjustment_details->setAttribute('por_motivo', $por_motivo);
 
             return $stock_adjustment_details;
         }

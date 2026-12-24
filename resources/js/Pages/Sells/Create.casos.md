@@ -8,6 +8,14 @@ owner: wagner
 last_run: "2026-12-24"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
+     (UC-VLOJ-130 a 132, 136 e 137). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), 2ª: leve e pague, cupom, vale-presente e a liberação da gerente. As três primeiras só
+     aparecem quando o servidor manda `descontosDaLoja` ou `valePresente` (chaves por empresa); sem elas a tela, o total e o envio
+     são os de antes. A quarta só aparece quando a recusa traz `precisa_da_gerente`. Nenhum UC antigo muda de texto ou de status.
+     Novos: UC-SDLJ-01 a 07, UC-VALEP-04 e 05. -->
+
 <!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: a mudança de 22/12 é a que a nota de 21/12 abaixo já descreve (cliente do link vai inteiro para a busca) mais o botão Cadastrar conforme a permissão (UC-SCLI). Nenhum UC desta tela muda
 de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
@@ -1043,3 +1051,68 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado a trava desligada (padrão) · Quando a mesma venda chega · Então grava como hoje e o log guarda `venda.alcada.seria_recusada`, para medir antes de ligar.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+> Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
+
+## UC-SDLJ-01 · Chaves desligadas, venda de sempre
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado `leve_pague` e `cupom` desligadas · Quando monta e salva a venda · Então nada é pedido ao servidor e nada a mais vai no envio
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** mudança em loja que não ligou a função
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-02 · A tela mostra e manda a mesma conta
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado uma campanha · Quando muda o carrinho · Então pede a conta uma vez por mudança, segura o salvar enquanto espera e manda o que mostrou
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** cliente ouvir um total e pagar outro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-03 · Sem resposta, sem desconto inventado
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado que o servidor não respondeu · Quando olha o resumo · Então lê o aviso e nenhum desconto aparece
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** desconto antigo preso na tela
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-04 · O resumo explica o desconto
+- **Persona:** cliente no balcão
+- **Aceite:** Dado campanha e cupom · Quando olha o resumo · Então lê quantas peças saem de graça e quanto o cupom desconta
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** total menor sem explicação
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-05 · Campo do cupom
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado um código · Quando tecla Enter · Então aplica sem salvar a venda; a recusa vem em palavras e "Tirar" limpa
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** Enter no cupom salvando a venda
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-06 · A gerente libera e a venda salva sozinha
+- **Persona:** vendedora e gerente
+- **Aceite:** Dado a venda recusada pelo limite de desconto · Quando a gerente digita usuário e senha no aviso · Então a venda é salva de novo do jeito que foi pedida; sem o pedido do servidor, o aviso não aparece
+- **Teste:** `tests/js/sells-liberar-desconto.test.tsx`
+- **Regressão que defende:** digitar a venda outra vez depois de liberada
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-07 · Senha errada
+- **Persona:** gerente
+- **Aceite:** Dado a senha errada · Quando envia · Então lê o motivo, o campo da senha volta vazio, a venda não é salva e o navegador não oferece guardar a senha
+- **Teste:** `tests/js/sells-liberar-desconto.test.tsx`
+- **Regressão que defende:** senha da gerente salva no navegador da vendedora
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VALEP-04 · Cada vale paga até onde dá
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado dois vales numa venda · Quando fecha · Então cada um paga até o que falta e só o usado vai para o servidor
+- **Teste:** `tests/js/loja-vale-presente.test.tsx`
+- **Regressão que defende:** vale gasto sem precisar
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VALEP-05 · Campo do vale na venda
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado o código do vale · Quando tecla Enter · Então confere o saldo; repetido é recusado e "Tirar" tira
+- **Teste:** `tests/js/loja-vale-presente.test.tsx`
+- **Regressão que defende:** o mesmo vale lançado duas vezes
+- **Status: ⬜** (contrato nasce neste PR)

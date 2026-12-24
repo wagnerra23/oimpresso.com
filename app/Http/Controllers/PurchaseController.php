@@ -444,6 +444,8 @@ class PurchaseController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Purchase/Create', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id),
             'business_locations' => $business_locations,
             'taxes' => $taxes->map(fn ($t) => [
                 'id' => $t->id,
@@ -725,6 +727,8 @@ class PurchaseController extends Controller
 
             //update payment status
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            // Uma conta a pagar por parcela (chave `parcelas_na_compra`; desligada, não faz nada).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naCriacao($transaction, $request->input('parcelas_compra'));
 
             if (! empty($transaction->purchase_order_ids)) {
                 $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids);
@@ -757,6 +761,10 @@ class PurchaseController extends Controller
             $output = ['success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+            // Parcelas que não fecham: a pessoa volta para a compra que digitou, com o motivo.
+            if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
+                return back()->withErrors(['parcelas_compra' => $e->getMessage()])->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
         }
 
         return redirect('purchases')->with('status', $output);
@@ -1200,6 +1208,8 @@ class PurchaseController extends Controller
         })->values();
 
         return Inertia::render('Purchase/Edit', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id, (int) $purchase->id),
             'purchase' => [
                 'id' => $purchase->id,
                 'ref_no' => $purchase->ref_no ?? '',
@@ -1364,6 +1374,8 @@ class PurchaseController extends Controller
             //Update transaction payment status
             $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id);
             $transaction->payment_status = $payment_status;
+            // Parcelas da compra: sem parcela paga, refaz; com parcela paga, recusa mudar (chave `parcelas_na_compra`).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naEdicao($transaction, $request->has('parcelas_compra'), $request->input('parcelas_compra'));
 
             $purchases = $request->input('purchases');
 
@@ -1400,8 +1412,9 @@ class PurchaseController extends Controller
             $output = ['success' => 0,
                 'msg' => $e->getMessage(),
             ];
+            $erros = $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido ? ['parcelas_compra' => $e->getMessage()] : [];
 
-            return back()->with('status', $output);
+            return back()->withErrors($erros)->with('status', $output);
         }
 
         return redirect('purchases')->with('status', $output);

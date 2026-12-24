@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
+
+> ℹ️ **2026-12-24 (G-6): quem pode comprar.** Com a chave `crediario`, a ficha guarda quem pode comprar em nome da cliente: nome, parentesco e os 4 últimos dígitos do documento (UC-VLOJ-136 a 138). Desligada, a ficha é a de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a gaveta abre pelo link.** `/cliente?contact_id={id}` passa a abrir
 > a ficha pedida (UC-CIDX-54). Lista, filtros, abas e gravação não mudaram.
@@ -649,7 +651,15 @@ last_run: "2026-12-23"
 - **Teste:** `tests/js/cliente-abre-pelo-link.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteAbrePeloLinkTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-54 …`.
 - **Status: 🧪** — roda na CI.
 
+## UC-CIDX-55 · Tamanhos que a cliente veste
+- **Persona:** vendedora de loja de roupa
+- **Aceite:** Dado a ficha de uma pessoa física · Quando preenche blusa, calça ou calçado · Então grava só o campo que mudou, ao sair dele; vazio, o bloco fica fechado; empresa não tem o bloco
+- **Teste:** `tests/js/cliente-tamanhos.test.tsx` · `tests/Feature/Domain/Loja/TamanhosDaClienteTest.php`
+- **Regressão que defende:** tamanho digitado que some ao reabrir a ficha
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## Trilha do tempo
+- 2026-12-24 · [W+C] **UC-CIDX-55**: tamanhos de blusa, calça e calçado na aba Identificação (`_drawer/TamanhosDaCliente.tsx`), só pessoa física e opcionais. `Index.tsx` só ganhou os três campos no tipo; lista, filtros e gravação dos outros campos não mudam. `last_run` 2026-12-23 → 2026-12-24.
 - 2026-12-23 · [W+C] **UC-CIDX-54**: o link do cliente abre a gaveta. O redirecionamento já existia, mas a tela não lia o `contact_id`; achado no diagnóstico do teste "cliente ao lado" (UC-CIDX-52).
 - 2026-12-20 · [C] screen-qa da lista: **UC-CIDX-53** (axe na lista, nos filtros e na busca rápida; tokens do DS na situação; rodapé da gaveta sem o "1 pendência" fixo) e o id duplicado `UC-CIDX-48` do "cliente ao lado" vira **UC-CIDX-52**. `last_run` 2026-12-16 → 2026-12-20: mudou ARIA, cor e o rodapé da gaveta em `Index.tsx`; nenhuma rota, prop, filtro nem gravação mudou. Saíram também 4 componentes mortos (`KpiCard`, `SheetKpi`, `DrawerTabPlaceholder`, avatar cinza) e as 3 cores oklch sem uso.
 - 2026-12-18 · [W+C] **UC-CIDX-51** (G-24): a aba Assinaturas da gaveta mostra a mensalidade da Cobrança Recorrente (assinatura, faturas e NFS-e) acima da recorrência antiga, que fica rotulada. Não mexe em `Index.tsx`; `last_run` não muda.

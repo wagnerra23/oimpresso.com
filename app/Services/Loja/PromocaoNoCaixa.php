@@ -71,7 +71,7 @@ final class PromocaoNoCaixa
      * Promoção de cada peça do pedido de venda, com o preço dela. Vazio com a regra desligada.
      *
      * @param  array<string, mixed>  $input  o pedido da tela, com `products`, `location_id`, `price_group` e `contact_id`
-     * @return array<int, array{id: int, nome: string, tipo: string, valor: float, preco: float}> por variação
+     * @return array<int, array{id: int, nome: string, tipo: string, valor: float, preco: float, cheio: float}> por variação
      */
     public function naVenda(int $businessId, array $input): array
     {
@@ -100,7 +100,7 @@ final class PromocaoNoCaixa
             $deLoja = (float) $v->sell_price_inc_tax;
             $naTabela = $v->price_inc_tax === null ? null
                 : ($v->price_type === 'fixed' ? (float) $v->price_inc_tax : ((float) $v->price_inc_tax * $deLoja / 100 ?: null));
-            $saida[$variacao] = $promocao + ['preco' => $this->preco($promocao, $naTabela ?? $deLoja)];
+            $saida[$variacao] = $promocao + ['preco' => $this->preco($promocao, $naTabela ?? $deLoja), 'cheio' => round($naTabela ?? $deLoja, 2)];
         }
 
         return $saida;

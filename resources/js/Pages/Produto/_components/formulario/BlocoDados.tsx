@@ -22,6 +22,7 @@ import { Grid, Inline } from '@/Components/layout';
 import { CampoLocais } from './BlocoLocais';
 import { CampoSubcategoria, CampoSubUnidades } from './BlocoSubcampos';
 import { CadastroAuxiliar } from './CadastroAuxiliar';
+import { CampoColecao } from './CampoColecao';
 import { CampoMidia } from './CampoMidia';
 import type { Folheto } from './envioMidia';
 import type { TipoAuxiliar } from './envioCadastroAuxiliar';
@@ -277,6 +278,7 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
         {temSubcategoria && (
           <CampoSubcategoria data={data} definir={definir} porCategoria={opcoes.subcategoriasPorCategoria ?? {}} />
         )}
+        {opcoes.colecaoDaPeca && <CampoColecao data={data} definir={definir} errors={errors} opcoes={opcoes.colecaoDaPeca} />}
         {/* UC-PEDIT-34: no Editar também (o update() já sincroniza product_locations). */}
         {opcoes.businessLocations && (
           <CampoLocais data={data} definir={definir} locais={opcoes.businessLocations} />

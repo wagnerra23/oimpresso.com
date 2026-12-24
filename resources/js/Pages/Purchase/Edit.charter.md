@@ -29,6 +29,7 @@ Maiara/Felipe corrigem campos de compra dentro de `transaction_edit_days`.
 - R-PUR-005: `canBeEdited` time-gate
 - R-PUR-006: bloqueado se devolução já criada
 - R-PUR-007: `purchase.update` obrigatória
+- Compra em parcelas (chave `parcelas_na_compra`): sem parcela paga, o plano é refeito e acompanha o total; com parcela paga, plano e total ficam travados (UC-VLOJ-147/148)
 
 ## Reuso
 ~80% UI igual ao Create.tsx. Diferença: pré-população + PUT.

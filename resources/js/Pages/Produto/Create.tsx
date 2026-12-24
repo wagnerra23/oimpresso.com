@@ -15,8 +15,8 @@ import { Button } from '@/Components/ui/button';
 import { ProdutoFormulario } from './_components/formulario/ProdutoFormulario';
 import { AcoesDoCadastro } from './_components/formulario/AcoesDoCadastro';
 import { tipoDeEnvio } from './_components/formulario/envio';
-import { camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
-import type { CampoDaEmpresa, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
+import { camposDaColecao, camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
+import type { CampoDaEmpresa, ColecaoDaPeca, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
 import { aliquotaDoImposto, camposDePreco, precoInicial } from './_components/formulario/precos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
@@ -27,7 +27,7 @@ import type { EnderecoNoEstoque } from './_components/formulario/armazenagem';
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { apagarRascunho, gravarRascunho, lerRascunho, semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
 import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeDaCopia, gradeSemArquivos } from './_components/formulario/grade';
-import type { GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
+import type { GradeCruzada, GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
 
 function localUnico(locais: OptionMap): number[] {
   const ids = opcoesDe(locais).map(([id]) => Number(id));
@@ -100,6 +100,10 @@ export interface ProdutoCreatePageProps {
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
   /** UC-PCAD-32: modelos de variação da empresa, com os valores. */
   modelosVariacao?: ModeloVariacao[];
+  /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */
+  colecaoDaPeca?: ColecaoDaPeca;
+  /** UC-VLOJ-170: gerador de grade cor × tamanho; ausente quando a empresa não usa. */
+  gradeCruzada?: GradeCruzada;
   /** UC-PCAD-30: a chave do rascunho no navegador, por empresa e usuário (o servidor manda). */
   rascunho?: string;
 }
@@ -163,6 +167,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     product_brochure: null as File | null,
     // UC-PCAD-24: os 20 campos personalizados; a tela mostra os que a empresa nomeou.
     ...camposPersonalizadosGravados(null),
+    // UC-VLOJ-160: só existem com a chave `colecao` da empresa ligada.
+    ...camposDaColecao(props.colecaoDaPeca),
   });
 
   // CU-PROD-20: locais de armazenagem. Começa no local único (ou no primeiro), que é o padrão;

@@ -231,6 +231,10 @@ class ClienteAutosaveController extends Controller
             'rg' => ['nullable', 'string', 'max:20'],
             'nascimento' => ['nullable', 'date', 'before:today'],
             'cargo' => ['nullable', 'string', 'max:80'],
+            // UC-VLOJ-238 — tamanhos que a cliente veste. Texto livre: "M", "40", "38/39".
+            'tamanho_blusa' => ['nullable', 'string', 'max:10'],
+            'tamanho_calca' => ['nullable', 'string', 'max:10'],
+            'tamanho_calcado' => ['nullable', 'string', 'max:10'],
             // Daniela 2026-05-27 -- nome do responsavel principal (PJ). Coluna
             // criada nesta sessao via migration 2026_05_27_180000.
             'contato' => ['nullable', 'string', 'max:100'],
@@ -769,6 +773,9 @@ class ClienteAutosaveController extends Controller
             'rg' => $contact->rg ?? null,
             'nascimento' => $contact->nascimento ?? null,
             'cargo' => $contact->cargo ?? null,
+            'tamanho_blusa' => $contact->tamanho_blusa ?? null,
+            'tamanho_calca' => $contact->tamanho_calca ?? null,
+            'tamanho_calcado' => $contact->tamanho_calcado ?? null,
             // Daniela 2026-05-27 — Nome do responsavel principal. Coluna
             // criada via migration 2026_05_27_180000_add_contato_to_contacts.
             'contato' => $contact->contato ?? null,

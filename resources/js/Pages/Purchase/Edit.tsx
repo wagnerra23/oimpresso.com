@@ -12,6 +12,8 @@
 // Diferença: prop `purchase` pré-popula form + método PUT em vez de POST.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
+import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
 import { router, useForm } from '@inertiajs/react';
@@ -102,6 +104,8 @@ export interface PurchaseEditPageProps {
   order_statuses: Record<string, string>;
   currency: CurrencyDetails;
   permissions: Permissions;
+  /** Compra em parcelas (chave `parcelas_na_compra`); null = desligada. */
+  parcelas_compra?: ParcelasDaCompraProps | null;
 }
 
 // ---------- Helpers ----------
@@ -118,6 +122,7 @@ function PurchaseEdit({
   order_statuses,
   currency,
   permissions,
+  parcelas_compra = null,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
   const [erroItens, setErroItens] = useState<string | null>(null);
@@ -166,6 +171,11 @@ function PurchaseEdit({
     form.data.shipping_charges,
     totalDespesas,
   ]);
+
+  // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
+  const [parcelas, setParcelas] = useState(() => estadoInicial(parcelas_compra));
+  const [erroParcelas, setErroParcelas] = useState<string | null>(null);
+  const aParcelar = totais.final - (parcelas_compra?.pago ?? 0);
 
   const adicionarLinhaVazia = () => {
     setLinhas((prev) => [
@@ -222,6 +232,9 @@ function PurchaseEdit({
       return;
     }
     setErroItens(null);
+    const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
+    setErroParcelas(problema);
+    if (problema) return;
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines só ATUALIZA a linha que vem com `purchase_line_id` — sem ele
@@ -235,6 +248,7 @@ function PurchaseEdit({
       ...camposDespesasAdicionais(despesas),
       total_before_tax: totais.subtotal,
       final_total: totais.final,
+      ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
@@ -524,6 +538,17 @@ function PurchaseEdit({
           </CardContent>
         </Card>
       </div>
+
+      {parcelas_compra && (
+        <ParcelasDaCompra
+          total={aParcelar}
+          dataCompra={form.data.transaction_date}
+          valor={parcelas}
+          onChange={setParcelas}
+          temPaga={parcelas_compra.tem_paga}
+          erro={erroParcelas ?? (form.errors as Record<string, string | undefined>).parcelas_compra}
+        />
+      )}
 
       <Card className="mt-3">
         <CardHeader className="pb-2 pt-3 px-4">

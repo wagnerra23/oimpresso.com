@@ -32,6 +32,8 @@ import type { SugestaoNaGrade } from '@/Pages/Purchase/_components/curvaDeCompra
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
+import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
+import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 
 // ---------- Tipos ----------
 
@@ -109,6 +111,8 @@ export interface PurchaseCreatePageProps {
    * quantidade, sem valor. O produto entra pelo caminho da busca (custo da tela); o Salvar manda o `rascunho`.
    */
   rascunho_jana?: RascunhoCompraJana | null;
+  /** Compra em parcelas (chave `parcelas_na_compra`); null = desligada. */
+  parcelas_compra?: ParcelasDaCompraProps | null;
 }
 
 export interface RascunhoCompraJana {
@@ -150,6 +154,7 @@ function PurchaseCreate({
   curva_compra_disponivel = false,
   pedido_inicial = null,
   rascunho_jana = null,
+  parcelas_compra = null,
 }: PurchaseCreatePageProps) {
   // UC-PURCRE-22: só sem pedido a receber; o fornecedor da Jana entra como se a pessoa o tivesse escolhido.
   const jana = pedido_inicial ? null : rascunho_jana;
@@ -214,6 +219,11 @@ function PurchaseCreate({
     form.data.tax_amount,
     form.data.shipping_charges,
   ]);
+
+  // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
+  const [parcelas, setParcelas] = useState(() => estadoInicial(parcelas_compra));
+  const [erroParcelas, setErroParcelas] = useState<string | null>(null);
+  const aParcelar = totais.final - (parcelas_compra?.pago ?? 0);
 
   const adicionarLinhaVazia = () => {
     setLinhas((prev) => [
@@ -429,6 +439,9 @@ function PurchaseCreate({
       return;
     }
     setErroItens(null);
+    const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
+    setErroParcelas(problema);
+    if (problema) return;
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
@@ -436,6 +449,7 @@ function PurchaseCreate({
       purchases: linhas.map((l) => ({ ...l, purchase_line_tax_id: l.tax_id ?? '' })),
       total_before_tax: totais.subtotal,
       final_total: totais.final,
+      ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
       ...(jana ? { rascunho: jana.id } : {}),
     }));
@@ -858,6 +872,17 @@ function PurchaseCreate({
           </CardContent>
         </Card>
       </div>
+
+      {parcelas_compra && (
+        <ParcelasDaCompra
+          total={aParcelar}
+          dataCompra={form.data.transaction_date}
+          valor={parcelas}
+          onChange={setParcelas}
+          temPaga={parcelas_compra.tem_paga}
+          erro={erroParcelas ?? (form.errors as Record<string, string | undefined>).parcelas_compra}
+        />
+      )}
 
       {/* Card 4: notas */}
       <Card className="mt-3" data-contract="purchase-notas">

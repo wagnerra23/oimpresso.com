@@ -18,7 +18,7 @@ import { EditarSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProdutoSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProducaoDoProduto } from './_components/formulario/BlocoProducao';
 import { tipoDeEnvio } from './_components/formulario/envio';
-import { camposPersonalizadosGravados, definidorDe } from './_components/formulario/tipos';
+import { camposDaColecao, camposPersonalizadosGravados, definidorDe } from './_components/formulario/tipos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
 import { camposDoMetodoCusto, valorInicialDoMetodo } from './_components/formulario/metodoCusto';
@@ -40,6 +40,7 @@ import type {
   OptionMap,
   OptionStringMap,
   CampoDaEmpresa,
+  ColecaoDaPeca,
   SubUnidade,
 } from './_components/formulario/tipos';
 
@@ -141,6 +142,8 @@ export interface ProdutoEditPageProps {
   subcategoriasPorCategoria?: Record<string, Record<string, string>>;
   /** UC-PEDIT-26: unidade => sub-unidades; vazio sem sub-unidades na empresa. */
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
+  /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */
+  colecaoDaPeca?: ColecaoDaPeca;
 }
 
 function ProdutoEdit(props: ProdutoEditPageProps) {
@@ -226,6 +229,8 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     ...camposPersonalizadosGravados(p.camposPersonalizados),
     expiry_period: p.expiryPeriod != null ? String(p.expiryPeriod) : '',
     expiry_period_type: p.expiryPeriodType ?? '',
+    // UC-VLOJ-160: só existem com a chave `colecao` da empresa ligada.
+    ...camposDaColecao(props.colecaoDaPeca),
   });
 
   // UC-PEDIT-30: aviso ao sair com alterações não salvas (o Editar não guarda rascunho).

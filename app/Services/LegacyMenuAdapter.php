@@ -446,6 +446,9 @@ class LegacyMenuAdapter
             '/vendas/devolucoes',
             // Vendas › Consignações: remessa ao revendedor e acerto (roteiro Devolução V3.2, onda 8).
             '/vendas/consignacoes',
+            // Vendas › Condicionais e Contagem de estoque (chaves da loja, UC-VLOJ-100 a 129).
+            '/vendas/condicionais',
+            '/estoque/contagens',
             // Adicione aqui conforme migrar telas.
         ];
         // Dashboard do Ponto é `/ponto` exato (não prefixo) — o startsWith pegaria

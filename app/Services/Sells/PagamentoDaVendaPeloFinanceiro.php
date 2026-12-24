@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\AcordosDaVenda;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -66,9 +67,18 @@ final class PagamentoDaVendaPeloFinanceiro
         $id = $tituloId;
         for ($nivel = 0; $nivel <= self::NIVEIS; $nivel++) {
             $t = DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $id)
-                ->first(['origem', 'origem_id', 'tipo', 'titulo_pai_id']);
+                ->first(['origem', 'origem_id', 'tipo', 'titulo_pai_id', 'origem_chave']);
             if ($t === null) {
                 return null;
+            }
+            // Parcela de um acordo: quem muda de situação são as vendas que ele renegociou.
+            if ($t->origem_chave !== null && str_starts_with((string) $t->origem_chave, 'agrupamento:')) {
+                $situacao = null;
+                foreach (app(AcordosDaVenda::class)->vendasDaParcela($businessId, (string) $t->origem_chave) as $venda) {
+                    $situacao = $this->sincronizar($businessId, $venda);
+                }
+
+                return $situacao;
             }
             if ($t->origem === 'venda' && $t->tipo === 'receber' && $t->origem_id) {
                 return $this->sincronizar($businessId, (int) $t->origem_id);
@@ -190,6 +200,12 @@ final class PagamentoDaVendaPeloFinanceiro
         $recebido = array_fill_keys(array_values($vendaDe), 0);
         foreach ($porTitulo as $titulo => $soma) {
             $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);
+        }
+        // Renegociada: a compensação não é dinheiro, mas vale como recebida quando o acordo inteiro foi pago.
+        if (in_array('compensacao', $semDinheiro, true)) {
+            foreach (app(AcordosDaVenda::class)->quitadoPorAcordo($businessId, array_keys($vendaDe)) as $titulo => $centavos) {
+                $recebido[$vendaDe[$titulo]] += $centavos;
+            }
         }
 
         return $recebido;

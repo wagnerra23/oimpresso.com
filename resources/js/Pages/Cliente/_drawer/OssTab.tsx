@@ -28,6 +28,7 @@ import SalesTab from '../_show/SalesTab';
 import PaymentsTab from '../_show/PaymentsTab';
 import DocumentsTab from '../_show/DocumentsTab';
 import PessoasContatoTab from '../_show/PessoasContatoTab';
+import AutorizadosCrediario from '../_show/AutorizadosCrediario';
 import SubscriptionsTab from '../_show/SubscriptionsTab';
 import RewardPointsTab from '../_show/RewardPointsTab';
 import AuditoriaTab from './AuditoriaTab';
@@ -199,7 +200,11 @@ export default function OssTab({
         {/* Wagner 2026-05-27 iteracao 2: `placas` virou tab principal acessada
             via botao header; `activities` consolidada com tab principal `Auditoria`. */}
         {active === 'persons' && (
-          <PessoasContatoTab contactId={contact.id} />
+          <>
+            {/* Crediário da loja: some sozinho com a chave `crediario` desligada. */}
+            <AutorizadosCrediario contactId={contact.id} />
+            <PessoasContatoTab contactId={contact.id} />
+          </>
         )}
         {/* Fix 2026-06-08: passa contactId pro self-fetch (sem prop = busca o endpoint JSON,
             em vez de ficar preso no skeleton "Carregando…"). */}

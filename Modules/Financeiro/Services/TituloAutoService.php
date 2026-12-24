@@ -218,8 +218,11 @@ class TituloAutoService
                 );
         });
 
-        // UC-FUNI-26: a compra mudou de valor depois do sim — a aprovação antiga não vale.
-        if ($titulo->wasChanged('valor_total')) {
+        // UC-FUNI-26: a compra mudou de valor depois do sim — a aprovação antiga não vale. Na compra em parcelas o
+        // valor cheio é só um passo até o da 1ª parcela: quem compara é o plano, logo abaixo.
+        $comParcelas = $tx->type === 'purchase' && $this->temParcelasDaCompra($tx);
+        $valorAntes = $comParcelas && ! $titulo->wasRecentlyCreated ? ($titulo->getPrevious()['valor_total'] ?? $titulo->valor_total) : null;
+        if (! $comParcelas && $titulo->wasChanged('valor_total')) {
             $titulo->derrubarAprovacao();
             $titulo->save();
         }
@@ -249,11 +252,24 @@ class TituloAutoService
         // Depois do replay acima, de propósito: o pago da hora tem de caber no bruto do título
         // (UC-FJV-04) e só então o plano reparte o resto. Antes dele, o pai já reduzido à 1ª
         // parcela recusaria um pagamento maior que ela ("não cabe") e o dinheiro ficaria fora.
-        if ($tx->type === 'sell') {
+        if ($tx->type === 'sell' || $comParcelas) {
             $titulo = $this->aplicarPlanoDeParcelas($tx, $titulo);
+        }
+        if ($valorAntes !== null && abs((float) $valorAntes - (float) $titulo->valor_total) > 0.005) {
+            $titulo->derrubarAprovacao();
+            $titulo->save();
         }
 
         return $titulo;
+    }
+
+    /** A compra tem plano de parcelas gravado, ou parcelas que sobraram de um plano apagado. */
+    private function temParcelasDaCompra(Transaction $tx): bool
+    {
+        // SUPERADMIN: Observer sem session — parcelas pelo business_id da Transaction
+        return \App\Services\Sells\PlanoDeParcelasDaVenda::daVenda((int) $tx->business_id, (int) $tx->id) !== []
+            || Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $tx->business_id)
+                ->where('origem', 'compra')->where('origem_id', $tx->id)->whereNotNull('parcela_numero')->where('status', '!=', 'cancelado')->exists();
     }
 
     /** Título vivo da venda, só se nem ele nem as parcelas têm baixa. */
@@ -323,13 +339,13 @@ class TituloAutoService
         $titulo->observacoes = trim(($titulo->observacoes ?? '')."\nCancelado: {$motivo}");
         $titulo->save();
 
-        // UC-V436: as parcelas 2..N do plano da venda seguem o título da venda (mesma regra, mesmo motivo).
-        if ($origem === 'venda') {
+        // UC-V436: as parcelas 2..N do plano da venda (e da compra) seguem o título dela (mesma regra, mesmo motivo).
+        if ($origem !== 'despesa') {
             // SUPERADMIN: Observer sem session — parcelas do plano pelo business_id da Transaction
             Titulo::query()
                 ->withoutGlobalScope(BusinessScopeImpl::class)
                 ->where('business_id', $tx->business_id)
-                ->where('origem', 'venda')
+                ->where('origem', $origem)
                 ->where('origem_id', $tx->id)
                 ->whereNotNull('parcela_numero')
                 ->where('titulo_pai_id', $titulo->id)
@@ -362,7 +378,11 @@ class TituloAutoService
      *  - parcela que já recebeu baixa é fixa: não é reescrita, não é cancelada, não recebe abate;
      *  - se o TOTAL da venda mudar (`total_da_venda` do plano ≠ `final_total`), o plano deixa de
      *    valer: as parcelas sem baixa são canceladas e o título da venda fica com o total menos o
-     *    que as parcelas com baixa já levam.
+     *    que as parcelas com baixa já levam;
+     *  - a parte já recebida que o Financeiro separou em outro lançamento (baixa em partes) conta na parcela
+     *    de onde saiu: sem isso o pedaço voltava ao aberto e era cobrado de novo (UC-VLOJ-134 e 135).
+     *
+     * A compra em parcelas (chave `parcelas_na_compra`) usa a mesma conta, com títulos a pagar.
      */
     private function aplicarPlanoDeParcelas(Transaction $tx, ?Titulo $titulo): ?Titulo
     {
@@ -372,18 +392,20 @@ class TituloAutoService
         }
         $bizId = (int) $tx->business_id;
         $plano = \App\Services\Sells\PlanoDeParcelasDaVenda::daVenda($bizId, (int) $tx->id);
-        if ($plano === []) {
+        if ($plano === [] && $tx->type !== 'purchase') {
             return $titulo;
         }
 
         $cent = fn (mixed $v) => (int) round(((float) $v) * 100);
         $reais = fn (int $c) => sprintf('%d.%02d', intdiv($c, 100), $c % 100);
 
+        [$origem, $tipo] = $tx->type === 'purchase' ? ['compra', 'pagar'] : ['venda', 'receber'];
+
         // SUPERADMIN: Observer sem session — filhos do plano pelo business_id da Transaction
         $filhos = Titulo::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
             ->where('business_id', $bizId)
-            ->where('origem', 'venda')
+            ->where('origem', $origem)
             ->where('origem_id', $tx->id)
             ->whereNotNull('parcela_numero')
             ->where('titulo_pai_id', $titulo->id)
@@ -392,10 +414,14 @@ class TituloAutoService
         // SUPERADMIN: Observer sem session — baixas pelo titulo_id (biz preservado pela FK Titulo)
         $baixas = fn (Titulo $t) => TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('titulo_id', $t->id);
         $temBaixa = fn (Titulo $t) => $baixas($t)->exists();
-        $fixos = $filhos->filter(fn (Titulo $t) => $t->status !== 'cancelado' && $temBaixa($t));
-        $somaFixos = $fixos->sum(fn (Titulo $t) => $cent($t->valor_total));
-        $cancelar = function (Titulo $t, string $motivo) use ($temBaixa): void {
-            if ($t->status !== 'cancelado' && ! $temBaixa($t)) {
+        // O que a baixa em partes separou deste título (outro lançamento, `origem = manual`).
+        $separado = fn (Titulo $t) => (int) $this->nascidosDe($bizId, (int) $t->id)->sum(fn (Titulo $f) => $cent($f->valor_total));
+        $separados = $filhos->map($separado);
+        $separadoDoPai = $separado($titulo);
+        $fixos = $filhos->filter(fn (Titulo $t, int $k) => $t->status !== 'cancelado' && ($separados[$k] > 0 || $temBaixa($t)));
+        $somaFixos = $fixos->sum(fn (Titulo $t) => $cent($t->valor_total) + $separados[(int) $t->parcela_numero]);
+        $cancelar = function (Titulo $t, string $motivo) use ($fixos): void {
+            if ($t->status !== 'cancelado' && ! $fixos->has((int) $t->parcela_numero)) {
                 $t->status = 'cancelado';
                 $t->observacoes = trim(($t->observacoes ?? '') . "\nCancelado: {$motivo}");
                 $t->save();
@@ -404,22 +430,23 @@ class TituloAutoService
 
         $total = $cent($tx->final_total);
         $n = count($plano);
-        $primeira = $plano[0];
+        $primeira = $plano[0] ?? null;
 
-        if ($total !== (int) $primeira['total']) {
+        if ($primeira === null || $total !== (int) $primeira['total']) {
             Log::warning('financeiro.plano_parcelas.total_mudou', [
                 'business_id' => $bizId, 'transaction_id' => (int) $tx->id,
-                'total' => $total, 'total_do_plano' => (int) $primeira['total'], 'parcelas_com_baixa' => $somaFixos,
+                'total' => $total, 'total_do_plano' => (int) ($primeira['total'] ?? 0), 'parcelas_com_baixa' => $somaFixos,
             ]);
-            $filhos->each(fn (Titulo $t) => $cancelar($t, 'o total da venda mudou depois do plano de parcelas'));
-            $titulo->valor_total = $reais(max(0, $total - $somaFixos));
+            $filhos->each(fn (Titulo $t) => $cancelar($t, $primeira === null ? 'a compra deixou de ter parcelas'
+                : "o total da {$origem} mudou depois do plano de parcelas"));
+            $titulo->valor_total = $reais(max(0, $total - $somaFixos - $separadoDoPai));
             $this->recalcularTitulo($titulo);
 
             return $titulo->fresh() ?? $titulo;
         }
 
         // Pago na hora da venda = total − plano (o PlanoDeParcelasDaVenda só grava plano que fecha).
-        $alvoDoPai = ($total - array_sum(array_column($plano, 'centavos'))) + (int) $primeira['centavos'];
+        $alvoDoPai = ($total - array_sum(array_column($plano, 'centavos'))) + (int) $primeira['centavos'] - $separadoDoPai;
         $excesso = max(0, $cent($baixas($titulo)->sum('valor_baixa')) - $alvoDoPai);
 
         $abertas = [];
@@ -435,7 +462,7 @@ class TituloAutoService
 
         // O título da venda fica com o que as parcelas não levam: soma dos vivos = total da venda.
         $titulo->fill([
-            'valor_total' => $reais(max(0, $total - $somaFixos - array_sum(array_column($abertas, 'valor')))),
+            'valor_total' => $reais(max(0, $total - $somaFixos - $separadoDoPai - array_sum(array_column($abertas, 'valor')))),
             'vencimento' => $primeira['vencimento'],
             'forma_pagamento' => $primeira['forma'],
             'conta_bancaria_id' => $primeira['conta'],
@@ -446,7 +473,7 @@ class TituloAutoService
             $filho = $filhos->get($k);
             if ($valor === 0) {
                 if ($filho !== null) {
-                    $cancelar($filho, 'parcela paga pela venda');
+                    $cancelar($filho, "parcela paga pela {$origem}");
                 }
 
                 continue;
@@ -462,8 +489,8 @@ class TituloAutoService
                 $filho = new Titulo();
                 $filho->fill($dados + [
                     'business_id' => $bizId,
-                    'numero' => $this->proximoNumero($bizId, 'receber'),
-                    'tipo' => 'receber',
+                    'numero' => $this->proximoNumero($bizId, $tipo),
+                    'tipo' => $tipo,
                     'status' => 'aberto',
                     'cliente_id' => $titulo->cliente_id,
                     'cliente_descricao' => $titulo->cliente_descricao,
@@ -471,7 +498,7 @@ class TituloAutoService
                     'moeda' => 'BRL',
                     'emissao' => $titulo->emissao,
                     'competencia_mes' => $titulo->competencia_mes,
-                    'origem' => 'venda',
+                    'origem' => $origem,
                     'origem_id' => (int) $tx->id,
                     'parcela_numero' => $k,
                     'titulo_pai_id' => (int) $titulo->id,
@@ -483,13 +510,16 @@ class TituloAutoService
 
                 continue;
             }
+            if ($cent($filho->valor_total) !== $valor) {
+                $filho->derrubarAprovacao(); // UC-FUNI-26: o sim era para o outro valor
+            }
             $filho->fill($dados + ['status' => 'aberto']);
             $this->recalcularTitulo($filho);
         }
 
         // Plano encolheu: a parcela que saiu do plano não fica devendo.
         $filhos->filter(fn (Titulo $t, int $k) => $k > $n)
-            ->each(fn (Titulo $t) => $cancelar($t, 'parcela saiu do plano da venda'));
+            ->each(fn (Titulo $t) => $cancelar($t, "parcela saiu do plano da {$origem}"));
 
         return $titulo->fresh() ?? $titulo;
     }
@@ -501,11 +531,11 @@ class TituloAutoService
      */
     private function reaplicarPlanoDepoisDaBaixa(?Titulo $titulo): void
     {
-        if ($titulo === null || $titulo->origem !== 'venda' || $titulo->parcela_numero !== null) {
+        if ($titulo === null || ! in_array($titulo->origem, ['venda', 'compra'], true) || $titulo->parcela_numero !== null) {
             return;
         }
         $tx = Transaction::find((int) $titulo->origem_id);
-        if ($tx !== null && $tx->type === 'sell' && (int) $tx->business_id === (int) $titulo->business_id) {
+        if ($tx !== null && ($tx->type === 'sell' || ($tx->type === 'purchase' && $this->temParcelasDaCompra($tx))) && (int) $tx->business_id === (int) $titulo->business_id) {
             $this->aplicarPlanoDeParcelas($tx, $titulo);
         }
     }

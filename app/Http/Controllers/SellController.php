@@ -1155,6 +1155,10 @@ class SellController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
+            'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            // Venda em parcelas com carnê (null com a chave `crediario` desligada).
+            'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
             'shippingStatuses'     => $shipping_statuses,
             // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
             // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
@@ -2073,6 +2077,10 @@ class SellController extends Controller
             // P-031 — vínculo de duplicação nos dois sentidos, escopado pela empresa.
             'duplicated_from' => $this->origensDaDuplicacao($business_id, [$sale->id])->get($sale->id),
             'duplicated_into' => $this->copiasDaDuplicacao($business_id, $sale->id),
+            // Carnê, promissória e quem retirou (null com a chave `crediario` desligada ou sem parcelas).
+            'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $sale->id),
+            // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
+            'cupom_de_presente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $sale->id, (string) $sale->status),
             // F3 PaymentGateway UI Tela 3 — cobrança vinculada à venda (ADR 0144 + 0170).
             // null = não emitida ainda; UI mostra chip "Emitir cobrança" no footer drawer.
             'cobranca' => $this->buildCobrancaState($sale),
@@ -2986,6 +2994,10 @@ class SellController extends Controller
                     'sheet_data' => '/sells/' . $id . '/sheet-data',
                     'back' => '/sells',
                 ],
+                // Carnê, promissória e quem retirou (null com a chave `crediario` desligada ou sem parcelas).
+                'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $id),
+                // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
+                'cupomDePresente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $id),
             ]);
         }
 

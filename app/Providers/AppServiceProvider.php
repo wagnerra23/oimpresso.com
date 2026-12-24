@@ -309,6 +309,9 @@ class AppServiceProvider extends ServiceProvider
         // reservado da venda, sem baixar de novo. Ver ReservaDaVendaObserver.
         \App\Transaction::observe(\App\Observers\ReservaDaVendaObserver::class);
 
+        // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
+        \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
+
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
         // do save, self-transition não-dirty, Titulo sem guard) vaze autorização

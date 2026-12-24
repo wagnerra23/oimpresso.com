@@ -49,6 +49,8 @@ import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
 import CriarOsButton from './CriarOsButton';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import ImprimirCupomDePresente from './ImprimirCupomDePresente';
+import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './VendaNoCrediario';
 // US-SELL-COWORK-R2-IA — painel ✦ IA do drawer (Cowork KB-9.75 Onda 2).
 // Toggle ON via botão ✦ no header; chama POST /sells/{id}/ai-ask (3 modos).
 import SaleAiPanel from './SaleAiPanel';
@@ -125,6 +127,10 @@ interface SaleDetail {
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
+  /** Crediário (chave `crediario`): papel das parcelas e quem retirou. null = desligada ou sem parcelas. */
+  crediario?: VendaNoCrediario | null;
+  /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
+  cupom_de_presente?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
   fiscal_liberado?: boolean;
   /** P-031 — venda de onde esta foi duplicada (null = não duplicada). */
@@ -395,6 +401,7 @@ export default function SaleSheet({
                     {formatDataHora(data.transaction_date)}
                     {data.location && ` · ${data.location.name}`}
                   </SheetDescription>
+                  <QuemRetirou crediario={data.crediario} />
                   {(data.customer?.mobile || data.customer?.email) && (
                     <Inline gap={3} wrap className="text-xs text-muted-foreground">
                       {data.customer?.mobile && (
@@ -964,6 +971,8 @@ export default function SaleSheet({
                       {mode === 'delivery_note' && 'Nota de entrega'}
                     </DropdownMenuItem>
                   ))}
+                  <ImprimirCrediario crediario={data.crediario} />
+                  <ImprimirCupomDePresente url={data.cupom_de_presente} />
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">

@@ -120,6 +120,7 @@ class SellReturnController extends Controller
         $query = \Illuminate\Support\Facades\DB::table('consignacao_remessas as r')
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $business_id))
             ->where('r.business_id', $business_id)
+            ->where('r.tipo', 'consignacao') // a condicional da loja tem tela própria
             ->where('r.estado', 'aberta');
         $permitidos = auth()->user()->permitted_locations($business_id);
         if ($permitidos !== 'all') {

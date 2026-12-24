@@ -41,6 +41,9 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - 8 campos sempre visíveis: Cliente / Data / Status / Local + Produtos + Pagamentos + Desconto + Notas
 - Cliente novo cadastrado sem sair da venda (painel lateral; botão ou Enter) e já escolhido; a opção some para quem não pode cadastrar, quando o servidor informa (`permissions.criarCliente`) (UC-SCLI-01/02)
 - Cliente que chega pelo link traz crédito, prazo e tabela de preço, como o escolhido na busca (UC-SADI-02)
+- Leve N pague M, cupom por código e vale-presente, cada um só com a chave da empresa ligada (`leve_pague`, `cupom`, `vale_presente`). A conta é do servidor; a tela mostra e manda o que mostrou (UC-SDLJ-01 a 05, UC-VALEP-04/05)
+- Venda recusada pelo limite de desconto: a gerente libera só aquela venda, com usuário e senha, no próprio aviso (chave `desconto_do_item_no_limite`). A senha não entra no rascunho nem no log (UC-SDLJ-06/07)
+- Crediário (chave `crediario`): venda a prazo em N parcelas, com a lista de vencimentos e valores e quem retirou; a última fecha o centavo e o servidor recusa plano que não soma (`_components/CrediarioParcelas`, UC-VLOJ-130 a 132)
 - 11 campos colapsáveis em `<details>` "Mais opções" (o 11º é o sinal para liberar a produção, P-026, que vem do cliente) com persist localStorage `oimpresso.sells.create.advanced.open`
 - ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols)
 - PaymentRow split de pagamento + indicador saldo (falta/troco/exato)

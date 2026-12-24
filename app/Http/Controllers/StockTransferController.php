@@ -684,6 +684,11 @@ class StockTransferController extends Controller
                 'msg' => $e->getMessage(),
             ];
         }
+        // UC-VLOJ-166: a tela de remanejamento grava várias, uma por par de lojas, e precisa saber de cada uma.
+        if ($request->expectsJson()) {
+            // @phpstan-ignore return.type (o docblock legado diz Response; as duas saídas são respostas HTTP)
+            return response()->json($output + (isset($sell_transfer) ? ['ref_no' => $sell_transfer->ref_no] : []), $output['success'] ? 200 : 422);
+        }
 
         return redirect('stock-transfers')->with('status', $output);
     }

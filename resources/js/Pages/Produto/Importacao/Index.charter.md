@@ -43,6 +43,8 @@ acontecer antes de acontecer**.
   lista por linha SKU, produto, local, quantidade, custo, saldo do local e total do lançamento como
   ficaram gravados antes do rollback. `?classico=1` mantém a Blade.
 
+- Com a chave de loja `colecao`: duas colunas opcionais no fim, Coleção e Estação (`UC-VLOJ-162`).
+
 ## Non-Goals (nesta fase)
 
 - ❌ Leitura do .csv no navegador (R2/R4/R5 do trio proposto): a conferência do servidor substitui.

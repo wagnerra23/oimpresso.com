@@ -45,6 +45,8 @@ import CustomerSearchAutocomplete, {
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
 import PagarRestanteEm from './_components/PagarRestanteEm';
+import CrediarioParcelas from './_components/CrediarioParcelas';
+import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { dropdownEntries } from './_components/dropdownEntries';
 import { camposDeSubtipo } from './_components/subtipoVenda';
@@ -74,6 +76,11 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosDaLojaNaVenda';
+import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
+import ValesPresente from './_components/ValesPresente';
+import LiberarDesconto from './_components/LiberarDesconto';
+import { camposDosVales, pagoComVales, type ValeNaVenda } from './_components/valesPresente';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
 import { adiantamentoSugerido, creditoAbatido, creditoDoCliente, linhaDoCredito } from './_components/adiantamentoSugerido';
 import {
@@ -119,6 +126,12 @@ export interface SellsCreatePageProps {
   defaultPriceGroupId: number | null;
   /** Regras da loja `tabela_por_loja` e `promocao_no_caixa`; null = desligadas (tela de sempre). */
   precoDaLoja?: PrecoDaLojaProps | null;
+  /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
+  crediario?: { maxParcelas: number } | null;
+  /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
+  descontosDaLoja?: DescontosDaLojaProps | null;
+  /** Chave `vale_presente` (UC-VLOJ-221): o pagamento aceita vale-presente. */
+  valePresente?: boolean;
   shippingStatuses: Record<string, string>;
   defaultDatetime: string;
   commissionAgents: OptionMap;
@@ -281,6 +294,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     ] as Payment[],
     discount_type: 'percentage' as 'percentage' | 'fixed',
     discount_amount: 0,
+    // UC-VLOJ-209 — cupom aplicado; some do pedido com a chave desligada (ver camposDosDescontosDaLoja).
+    cupom_codigo: '',
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
     rp_redeemed: 0,
     rp_redeemed_amount: '0.00',
@@ -362,12 +377,16 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     [data.products],
   );
 
+  // UC-VLOJ-200 a 214 — leve N pague M e cupom, calculados pelo servidor (zeros com as chaves desligadas).
+  const descontosDaLoja = props.descontosDaLoja ?? null;
+  const daLoja = useDescontosDaLoja(descontosDaLoja, data);
+
   const descontoPedido = useMemo(() => {
     if (data.discount_type === 'percentage') {
-      return (subtotalProdutos * data.discount_amount) / 100;
+      return ((subtotalProdutos - daLoja.levePague) * data.discount_amount) / 100;
     }
     return data.discount_amount;
-  }, [subtotalProdutos, data.discount_amount, data.discount_type]);
+  }, [subtotalProdutos, daLoja.levePague, data.discount_amount, data.discount_type]);
 
   // max_discount: null/undefined = sem limite.
   const [discountError, setDiscountError] = useState<string | null>(null);
@@ -381,10 +400,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   const totalGeral = useMemo(
     () =>
       Math.max(
-        subtotalProdutos - descontoPedido - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal,
+        subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal,
         0,
       ),
-    [subtotalProdutos, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal],
+    [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal],
   );
 
   const formatBRL = (value: number) =>
@@ -690,11 +709,16 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // Pagamentos
   // P-011 — crédito do cliente abatido sozinho: menor entre o crédito e o total, acompanha o total.
   const valorCreditoAbatido = creditoAbatido(creditoCliente, totalGeral, usarCredito);
+  // UC-VLOJ-221 — vale-presente: paga o que falta depois do crédito. Fora do rascunho salvo no navegador: o código vale dinheiro.
+  const [vales, setVales] = useState<ValeNaVenda[]>([]);
+  const pagosComVale = useMemo(() => pagoComVales(vales, totalGeral - valorCreditoAbatido), [vales, totalGeral, valorCreditoAbatido]);
+  const valorDosVales = pagosComVale.reduce((acc, v) => acc + v, 0);
   const totalPago = useMemo(
-    () => valorCreditoAbatido + data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
-    [data.payments, valorCreditoAbatido],
+    () => valorCreditoAbatido + valorDosVales + data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
+    [data.payments, valorCreditoAbatido, valorDosVales],
   );
   const saldoPagamento = totalPago - totalGeral;
+  const [crediario, setCrediario] = useState(CREDIARIO_INICIAL);
   const pagamentoStatus =
     Math.abs(saldoPagamento) < 0.01
       ? 'exato'
@@ -714,7 +738,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     // alterar; o servidor confere o saldo.
     if (field === 'method' && value === 'advance' && creditoCliente > 0) {
       const pagoEmOutras =
-        valorCreditoAbatido + next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
+        valorCreditoAbatido + valorDosVales + next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
       next[idx] = {
         ...next[idx],
         amount: adiantamentoSugerido(creditoCliente - valorCreditoAbatido, totalGeral, pagoEmOutras),
@@ -771,11 +795,14 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     data.products.length > 0 &&
     data.location_id !== null &&
     !discountError &&
+    !daLoja.calculando &&
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
     (!isReparo || reparoValido(data.reparo));
 
+  const comImpressao = useRef(false); // liberada pela gerente, salva do mesmo jeito que foi pedida
   const handleSubmit = (withPrint = false) => {
     if (!canSubmit) return;
+    comImpressao.current = withPrint;
 
     // R9 (2026-05-28) — guard transaction_date drift +2h47.
     //
@@ -830,6 +857,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         : {}),
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
+      cupom_codigo: undefined,
+      ...camposDosDescontosDaLoja(descontosDaLoja, daLoja.conta),
+      ...camposDosVales(vales, pagosComVale),
       is_save_and_print: withPrint ? 1 : 0,
       // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
       // "Adiantamento" na frente; o servidor baixa o saldo do cliente e recusa se passar dele.
@@ -837,6 +867,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         const credito = linhaDoCredito(valorCreditoAbatido, d.payments[0]?.paid_on ?? '');
         return credito ? [credito, ...d.payments] : d.payments;
       })(),
+      ...camposDoCrediario(!!props.crediario, d.status, crediario, totalPago, totalGeral, d.transaction_date, props.crediario?.maxParcelas),
       commission_agent: d.commission_agent_id,
       price_group: d.price_group_id,
       // P-026 — "50,5" → 50.5 (2 casas); vazio → null (segue cliente/empresa).
@@ -1756,11 +1787,22 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               config={props.pontosFidelidade}
               contactId={data.contact_id !== props.walkInCustomer.id ? data.contact_id : null}
               pontos={data.rp_redeemed}
-              totalAntes={subtotalProdutos - descontoPedido}
+              totalAntes={subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom}
               onChange={(pontos, valor) => {
                 setData('rp_redeemed', pontos);
                 setData('rp_redeemed_amount', valor);
               }}
+            />
+          )}
+
+          {descontosDaLoja && (
+            <CampoDoCupom
+              props={descontosDaLoja}
+              codigo={data.cupom_codigo ?? ''}
+              conta={daLoja.conta}
+              calculando={daLoja.calculando}
+              finalizada={data.status === 'final'}
+              onChange={(codigo) => setData('cupom_codigo', codigo)}
             />
           )}
 
@@ -1770,6 +1812,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               <span>Subtotal produtos</span>
               <span className="tabular-nums">{formatBRL(subtotalProdutos)}</span>
             </div>
+            {descontosDaLoja && <LinhasDosDescontosDaLoja conta={daLoja.conta} erro={daLoja.erro} />}
             {descontoPedido > 0 && (
               <div className="flex justify-between text-muted-foreground">
                 <span>
@@ -1842,6 +1885,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               </Button>
             </Inline>
           )}
+          {props.valePresente && (
+            <ValesPresente vales={vales} pagos={pagosComVale} finalizada={data.status === 'final'} onChange={setVales} />
+          )}
           {data.payments.map((p, idx) => (
             <PaymentRow
               key={idx}
@@ -1889,6 +1935,18 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                 />
               )}
             </div>
+          )}
+          {props.crediario && data.status === 'final' && (
+            <CrediarioParcelas
+              maxParcelas={props.crediario.maxParcelas}
+              clienteId={data.contact_id !== props.walkInCustomer.id ? data.contact_id : null}
+              total={totalGeral}
+              totalPago={totalPago}
+              dataVenda={data.transaction_date}
+              valor={crediario}
+              onChange={setCrediario}
+              formatBRL={formatBRL}
+            />
           )}
         </CardContent>
       </Card>
@@ -2300,6 +2358,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <LiberarDesconto
+        pedido={(errors as Record<string, string | undefined>).precisa_da_gerente}
+        motivo={(errors as Record<string, string | undefined>).venda}
+        salvarDeNovo={() => handleSubmit(comImpressao.current)}
+      />
 
       {/* ADR 0251 — cadastro rápido de veículo sem perder a venda (drawer lateral) */}
       {hasOficinaAuto && (

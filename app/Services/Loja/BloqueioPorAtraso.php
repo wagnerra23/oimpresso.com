@@ -30,8 +30,9 @@ final class BloqueioPorAtraso
      * Mensagem de recusa, ou null se pode vender.
      *
      * @param  array<string, mixed>  $input  o pedido da tela
+     * @param  string  $recusada  o que foi recusado (a condicional usa a mesma regra com o nome dela)
      */
-    public function recusa(int $businessId, array $input, bool $formatado = true): ?string
+    public function recusa(int $businessId, array $input, bool $formatado = true, string $recusada = 'Venda a prazo recusada'): ?string
     {
         $tolerancia = (int) $this->regras->valor($businessId, 'bloqueio_por_atraso');
         if ($tolerancia < 1
@@ -53,7 +54,7 @@ final class BloqueioPorAtraso
         }
         $dias = (int) Carbon::parse($vencido['desde'])->diffInDays($hoje);
 
-        return 'Venda a prazo recusada: este cliente tem R$ '.number_format($vencido['valor'] / 100, 2, ',', '.')
+        return $recusada.': este cliente tem R$ '.number_format($vencido['valor'] / 100, 2, ',', '.')
             ." vencido, a parcela mais antiga há {$dias} dias. A loja aceita até {$tolerancia} ".($tolerancia === 1 ? 'dia' : 'dias')
             .' de atraso. Receba o que está vencido, venda à vista ou peça a liberação ao administrador da empresa.';
     }

@@ -62,9 +62,10 @@ final class VendaDoAcerto
 
     /**
      * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco:float}>  $linhas  preço com imposto
+     * @param  int|null  $vendedoraId  quem atendeu a condicional: é a comissionada, se a empresa usa comissão
      * @return array{venda: Transaction, pagamentos: list<int>, recebido: float, a_receber: float, no_caixa: bool}
      */
-    public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId): array
+    public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId, string $quem = 'revendedor', ?int $vendedoraId = null): array
     {
         if (! in_array($forma, self::FORMAS, true)) {
             throw new ConsignacaoRecusada('Escolha a forma de pagamento do acerto.');
@@ -86,7 +87,8 @@ final class VendaDoAcerto
             'is_direct_sale' => 1,
             'sale_note' => $nota,
             'customer_group_id' => ! empty($cg->id) ? (int) $cg->id : null,
-            'commission_agent' => $business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null,
+            'commission_agent' => $vendedoraId !== null && ! empty($business->sales_cmsn_agnt) ? $vendedoraId
+                : ($business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null),
         ];
         if ($vence !== null) {
             // O Financeiro calcula o vencimento do título pelo prazo (TituloAutoService::vencimento).
@@ -111,7 +113,7 @@ final class VendaDoAcerto
             try {
                 $this->transactionUtil->createOrUpdatePaymentLines($venda, $pagamentos, $businessId, $userId, false);
             } catch (AdvanceBalanceNotAvailable $e) {
-                throw new ConsignacaoRecusada('O crédito do revendedor mudou enquanto o acerto era feito. Confira o saldo e tente de novo.');
+                throw new ConsignacaoRecusada('O crédito do '.$quem.' mudou enquanto o acerto era feito. Confira o saldo e tente de novo.');
             }
         }
 

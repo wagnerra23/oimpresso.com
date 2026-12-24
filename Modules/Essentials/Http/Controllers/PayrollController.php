@@ -374,6 +374,14 @@ class PayrollController extends Controller
 
                 $total_sales_target_commission = $this->transactionUtil->calc_percentage($total_sales, $total_sales_target_commission_percent);
 
+                // UC-VLOJ-229 (chave `metas_da_loja`): a folha paga o que o painel de metas mostra, líquido de devolução.
+                $metas_da_loja = app(\App\Services\Loja\MetasDaLoja::class);
+                if ($metas_da_loja->ligada((int) $business_id)) {
+                    $vendido = $metas_da_loja->vendidoPor((int) $business_id, (int) $employee->id, \Illuminate\Support\Carbon::parse($start_date),
+                        \Illuminate\Support\Carbon::parse($end_date), ! empty($settings['calculate_sales_target_commission_without_tax']));
+                    $total_sales_target_commission = $metas_da_loja->comissaoPor((int) $employee->id, $vendido)['valor'];
+                }
+
                 if ($total_sales_target_commission > 0) {
                     $payrolls[$employee->id]['allowances']['allowance_names'][] = __('essentials::lang.sales_target_commission');
                     $payrolls[$employee->id]['allowances']['allowance_amounts'][] = $total_sales_target_commission;

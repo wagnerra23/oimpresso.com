@@ -2321,7 +2321,8 @@ class ProductController extends Controller
         $temValor = false;
         foreach ($linhas as $linha) {
             $modelo = is_array($linha) ? (int) ($linha['variation_template_id'] ?? 0) : 0;
-            if ($modelo <= 0) {
+            // UC-VLOJ-170: a grade gerada pode vir só com o nome do modelo "Tamanho e cor".
+            if ($modelo <= 0 && ! app(\App\Services\Loja\GradeCruzada::class)->aceitaSemModelo($business_id, $linha)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'Escolha o modelo da variação.']);
             }
             $valores = is_array($linha['variations'] ?? null) ? $linha['variations'] : [];
@@ -2627,6 +2628,10 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // O botão "Salvar e adicionar estoque inicial" do rodapé, como o @can do create.blade.php.
                 'podeEstoqueInicial' => (bool) auth()->user()?->can('product.opening_stock'),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $duplicate_product),
+                // UC-VLOJ-170: gerador de grade cor × tamanho (chave `grade_cruzada`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\GradeCruzada::class)->paraOCadastro((int) $business_id),
             ]);
         }
 
@@ -3196,6 +3201,7 @@ class ProductController extends Controller
         $this->validarPoliticaDePreco($request);
         $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, $business_id);
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, $business_id); // UC-VLOJ-160
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -3244,6 +3250,8 @@ class ProductController extends Controller
             if ($request->filled('politica_preco')) {
                 $product_details = array_merge($product_details, $this->politicaDePrecoDoEnvio($request));
             }
+            // UC-VLOJ-160: coleção e estação, só com a chave ligada e só o que veio.
+            $product_details = array_merge($product_details, app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id));
 
             if (! empty($request->input('sub_category_id'))) {
                 $product_details['sub_category_id'] = $request->input('sub_category_id');
@@ -3748,6 +3756,8 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // CU-PROD-22 (opção A): card "Produção", só leitura. Lê o banco, então vem depois.
                 'producao' => Inertia::defer(fn () => $this->producaoDoProduto((int) $business_id, $product, $naturezaFiscal)),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $product),
             ]);
         }
 
@@ -3803,6 +3813,7 @@ class ProductController extends Controller
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
             $this->validarSkuDigitado($request, (int) $business_id, (int) $id);
         }
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, (int) $business_id); // UC-VLOJ-160
         // CU-PROD-20 (#10765): o retrato dos locais antes da edição, para o histórico.
         $armazenagemAntes = $this->armazenagemAtual((int) $business_id, (int) $id);
 
@@ -3869,6 +3880,10 @@ class ProductController extends Controller
                 foreach ($this->politicaDePrecoDoEnvio($request) as $coluna => $valor) {
                     $product->setAttribute($coluna, $valor);
                 }
+            }
+            // UC-VLOJ-160: coleção e estação só mudam quando vêm (e com a chave ligada).
+            foreach (app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id) as $coluna => $valor) {
+                $product->setAttribute($coluna, $valor);
             }
             $product->product_custom_field1 = $product_details['product_custom_field1'] ?? '';
             $product->product_custom_field2 = $product_details['product_custom_field2'] ?? '';

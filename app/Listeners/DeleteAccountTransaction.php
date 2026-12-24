@@ -32,6 +32,13 @@ class DeleteAccountTransaction
      */
     public function handle($event)
     {
+        // UC-VLOJ-223: pagamento feito com vale-presente devolve o saldo ao vale, e não à cliente.
+        if (\App\Services\Loja\ValePresente::ehUso($event->transactionPayment)) {
+            app(\App\Services\Loja\ValePresente::class)->pagamentoRemovido($event->transactionPayment);
+
+            return true;
+        }
+
         //Add contact advance if exists
         if ($event->transactionPayment->method == 'advance') {
             // Espelho do AddAccountTransaction: apagar o vale-troca tira do saldo o que ele pôs.

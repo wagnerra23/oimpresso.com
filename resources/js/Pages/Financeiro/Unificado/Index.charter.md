@@ -155,6 +155,9 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
 - Empty state com CTA "+ Adicionar primeiro lançamento" → /unificado/novo
 - Header dinâmico: período PT-BR + nome do business logado (sem hardcode)
 - Multi-tenant: query scoped por `business_id` (Tier 0 ADR 0093)
+- **Multa e juros na baixa** (2026-12-24, chave `juros_no_crediario`, UC-VLOJ-139 a 144): a parcela vencida abre com o valor já somado e a conta à vista; acima do devido é recusado, nunca cortado; dispensar pede `financeiro.juros.dispensar`; o lote deixa essas parcelas de fora
+- **Desfazer recebimento** (2026-12-24, UC-VLOJ-150 a 153): com motivo e confirmação, mesma regra e permissão do celular; a baixa original fica no histórico
+- **Renegociar** (2026-12-24, chave `crediario`, UC-VLOJ-154 a 158): saldo antigo + acréscimo − desconto − entrada = parcelas novas; desfaz enquanto nada foi pago
 
 ---
 
@@ -163,7 +166,7 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
 > Anti-alucinação. Cada item vira Pest GUARD test (Non-Goal violado = CI quebra).
 
 - ❌ ~~Form unificado de novo lançamento inline~~ — **RESOLVIDO Onda 25** (TituloCreateSheet via DropdownMenu "+ Novo título")
-- ❌ Cancelamento/estorno — vai por rotas dedicadas (`status='cancelado'` via append-only, não delete). ⚠️ **Emendado v17 (US-FIN-031):** o **cancelar em lote** EXISTE via rota dedicada `POST /unificado/bulk action=cancelar` (append-only, quitado pulado, confirmação destrutiva com total) — o que segue Non-Goal é **estorno** de título quitado (desfazer baixa), que continua fora desta tela
+- ❌ Cancelamento/estorno — vai por rotas dedicadas (`status='cancelado'` via append-only, não delete). ⚠️ **Emendado v17 (US-FIN-031):** o **cancelar em lote** EXISTE via rota dedicada `POST /unificado/bulk action=cancelar` (append-only, quitado pulado, confirmação destrutiva com total) — o que segue Non-Goal é **estorno** de título quitado (desfazer baixa), que continua fora desta tela ⚠️ **Emendado 2026-12-24:** desfazer um recebimento EXISTE na gaveta do título, por rota dedicada e com baixa inversa (append-only).
 - ❌ Edição de `tipo`, `origem`, `origem_id`, `status`, `emissao` — imutáveis (anti-corrupção contábil; alterar requer cancelar+criar novo). Onda Edit edita só campos seguros + valor pré-baixa.
 - ❌ Pagination explícita (default `limit(200)` no controller) — paginar quando 1000+ títulos virar dor
 - ❌ Aging buckets <30 / 30-60 / 60-90 / 90+ — ADR ui/0002 previa, F1 simplifica pra status `atrasado` único

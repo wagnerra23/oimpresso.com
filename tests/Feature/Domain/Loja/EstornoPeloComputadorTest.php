@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\Loja\RegrasDaLoja;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\ClienteDaLojaFixture;
+use Tests\Support\EstoqueFixture;
+
+/**
+ * Desfazer o recebimento pela Visão Unificada (POST /financeiro/unificado/{id}/estornar), com a regra do app.
+ *
+ * CONTA À MÃO
+ *   UC-150  100 recebidos e desfeitos → baixas 100 − 100 = 0; em aberto 100; venda volta a `due`
+ *   UC-151  100 vencida com 110 recebidos (2% + 8%): o Recebido do mês sobe 110 e volta ao que era
+ *   UC-152  recebe 60 da mesma (50 de principal): desfeito, faltam 50 + 50 = 100, e a multa volta a valer (110)
+ */
+uses(DatabaseTransactions::class);
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady() || ! Schema::hasTable('fin_titulos')) {
+        $this->markTestSkipped('Schema UltimatePOS MySQL com Financeiro ausente.');
+    }
+    $this->loja = new ClienteDaLojaFixture($this);
+    $this->loja->como($this->loja->vendedora);
+    $this->cliente = $this->loja->cliente('Cliente Fictícia Estorno');
+    $this->estornar = function (int $titulo, string $motivo = 'recebido na conta errada') {
+        $this->loja->como($this->loja->gerente);
+
+        return $this->post("/financeiro/unificado/{$titulo}/estornar", ['motivo' => $motivo]);
+    };
+    /** [principal, multa + juros] líquidos de estorno, em todos os títulos da cliente. */
+    $this->liquido = fn () => array_map('floatval', (array) DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')
+        ->where('t.cliente_id', $this->cliente)->selectRaw('SUM(b.valor_baixa) AS principal, SUM(b.multa + b.juros) AS acrescimo')->first());
+    $this->recebidoNoMes = function (): float {
+        $this->loja->como($this->loja->gerente);
+        $v = null;
+        $this->get('/financeiro/unificado?data_campo=pagamento')->assertInertia(function ($p) use (&$v) { $v = $p->toArray()['props']['kpis']['recebido']['valor']; });
+
+        return (float) $v;
+    };
+});
+
+it('UC-VLOJ-150 · desfaz o recebimento com motivo: volta a receber, a venda volta a dever e nada é apagado', function () {
+    $venda = $this->loja->vender($this->cliente, 100);
+    $id = $this->loja->titulo($venda)->id;
+    $this->loja->receberNoFinanceiro($venda, 100);
+    expect($this->loja->situacao($venda))->toBe('paid');
+
+    ($this->estornar)($id, 'x')->assertSessionHasErrors('motivo');
+    ($this->estornar)($id)->assertSessionHas('success', 'Recebimento desfeito: o lançamento voltou a receber.');
+    expect([$this->loja->titulo($venda)->status, $this->loja->aberto($venda), $this->loja->situacao($venda)])->toBe(['aberto', 100.0, 'due']);
+    // Segundo caminho: as duas linhas continuam no livro e somam zero; o histórico guarda o motivo.
+    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->count())->toBe(2)->and(($this->liquido)())->toBe(['principal' => 0.0, 'acrescimo' => 0.0]);
+    expect((string) DB::table('activity_log')->where('log_name', 'financeiro.app')->where('subject_id', $id)->orderByDesc('id')->value('description'))->toContain('Motivo: recebido na conta errada');
+
+    ($this->estornar)($id)->assertSessionHasErrors(['motivo' => 'Este lançamento ainda não foi recebido.']); // repetir não estorna de novo
+    expect(($this->liquido)()['principal'])->toBe(0.0);
+    $this->loja->receberNoFinanceiro($venda, 100); // e dá para receber de novo
+    expect($this->loja->situacao($venda))->toBe('paid');
+});
+
+it('UC-VLOJ-151 · desfazer um recebimento com multa e juros tira os 110 do Recebido, não só os 100', function () {
+    foreach (['juros_no_crediario' => true, 'crediario_multa_pct' => 2, 'crediario_juros_mes_pct' => 8] as $regra => $v) {
+        app(RegrasDaLoja::class)->definir($this->loja->biz, $regra, $v);
+    }
+    $venda = $this->loja->venderVencida($this->cliente, 100, 30);
+    $antes = ($this->recebidoNoMes)();
+    $this->loja->receberNoFinanceiro($venda, 110);
+    expect(round(($this->recebidoNoMes)() - $antes, 2))->toBe(110.0);
+
+    ($this->estornar)($this->loja->titulo($venda)->id)->assertSessionHasNoErrors();
+    expect(round(($this->recebidoNoMes)() - $antes, 2))->toBe(0.0)->and(($this->liquido)())->toBe(['principal' => 0.0, 'acrescimo' => 0.0]);
+});
+
+it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta a dever e a multa da parcela volta a valer', function () {
+    foreach (['juros_no_crediario' => true, 'crediario_multa_pct' => 2, 'crediario_juros_mes_pct' => 8] as $regra => $v) {
+        app(RegrasDaLoja::class)->definir($this->loja->biz, $regra, $v);
+    }
+    $venda = $this->loja->venderVencida($this->cliente, 100, 30);
+    $pai = $this->loja->titulo($venda)->id;
+    $this->loja->receberNoFinanceiro($venda, 60);
+    $pedaco = (int) DB::table('fin_titulos')->where('titulo_pai_id', $pai)->value('id');
+
+    ($this->estornar)($pedaco)->assertSessionHasNoErrors();
+    $abertos = DB::table('fin_titulos')->where('cliente_id', $this->cliente)->where('status', 'aberto')->pluck('valor_aberto')->map(fn ($v) => (float) $v)->all();
+    expect($abertos)->toBe([50.0, 50.0])->and($this->loja->situacao($venda))->toBe('due');
+    // Devido de novo: cada metade com 1,00 de multa e 4,00 de juros → 55 + 55 = os 110 do começo.
+    foreach ([$pai, $pedaco] as $id) {
+        $this->loja->como($this->loja->gerente);
+        $this->post("/financeiro/unificado/{$id}/baixar", ['valor_baixa' => 55, 'conta_bancaria_id' => $this->loja->contaBancaria()])->assertSessionHasNoErrors();
+    }
+    expect(($this->liquido)())->toBe(['principal' => 100.0, 'acrescimo' => 10.0])->and($this->loja->situacao($venda))->toBe('paid');
+});
+
+it('UC-VLOJ-153 · [T0] sem permissão, de outra empresa, paga na venda ou agrupada: não desfaz por aqui', function () {
+    $venda = $this->loja->vender($this->cliente, 100);
+    $id = $this->loja->titulo($venda)->id;
+    $this->loja->receberNoFinanceiro($venda, 100);
+
+    $this->loja->como($this->usuarioComPermissoes(['financeiro.dashboard.view'], $this->loja->empresa));
+    $this->post("/financeiro/unificado/{$id}/estornar", ['motivo' => 'sem permissão'])->assertForbidden();
+    $this->loja->como($this->usuarioComPermissoes(['financeiro.contas_receber.view', 'financeiro.contas_receber.baixar'], $this->loja->vizinha));
+    $this->post("/financeiro/unificado/{$id}/estornar", ['motivo' => 'vizinha'])->assertNotFound();
+    expect($this->loja->situacao($venda))->toBe('paid');
+
+    // Parcelas agrupadas: reabrir a de origem deixaria a dívida duas vezes, nela e na parcela nova.
+    $this->loja->como($this->loja->vendedora);
+    [$a, $b] = [$this->loja->titulo($this->loja->vender($this->cliente, 30))->id, $this->loja->titulo($this->loja->vender($this->cliente, 40))->id];
+    app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->loja->biz, [$a, $b], (int) $this->loja->gerente->id);
+    ($this->estornar)($a)->assertSessionHasErrors('motivo');
+    expect((float) DB::table('fin_titulos')->where('cliente_id', $this->cliente)->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'))->toBe(70.0);
+});

@@ -433,6 +433,11 @@ class PurchaseRequisitionController extends Controller
                 'msg' => __('messages.something_went_wrong'),
             ];
         }
+        // UC-VLOJ-177: a tela de mínimo e máximo grava uma por loja e precisa saber de cada uma.
+        if ($request->expectsJson()) {
+            // @phpstan-ignore return.type (o docblock legado diz Response; as duas saídas são respostas HTTP)
+            return response()->json($output + (isset($purchase_requisition) ? ['ref_no' => $purchase_requisition->ref_no] : []), $output['success'] ? 200 : 422);
+        }
 
         return redirect()->action([\App\Http\Controllers\PurchaseRequisitionController::class, 'index'])->with('status', $output);
     }

@@ -42,10 +42,46 @@ final class PrecoPagoDaLinha
         return $this->memo[$vendaId][(int) $linha->id] ?? 1.0;
     }
 
-    /** @return array<int, float> por linha; vazio quando o preço gravado já é o pago ou nenhuma leitura fecha */
-    private function fatores(Transaction $venda): array
+    /**
+     * Para o relatório (UC-VLOJ-163): por quanto multiplicar o preço gravado de cada linha para chegar ao que foi pago
+     * por ela, já com o desconto geral e os pontos rateados. Sem chave, porque só lê e não muda crédito de ninguém.
+     *
+     * @param  list<int>  $vendas
+     * @return array<int, float> por linha
+     */
+    public function fatoresDasVendas(int $businessId, array $vendas): array
     {
-        $linhas = TransactionSellLine::query()->where('transaction_id', $venda->id)->whereNull('parent_sell_line_id')->get();
+        $saida = [];
+        foreach (array_chunk(array_values(array_unique($vendas)), 500) as $lote) {
+            $porVenda = TransactionSellLine::query()->whereIn('transaction_id', $lote)->get()->groupBy('transaction_id');
+            foreach (Transaction::query()->where('business_id', $businessId)->whereKey($lote)->get() as $venda) {
+                $linhas = $porVenda->get($venda->id, collect());
+                $proprias = $linhas->whereNull('parent_sell_line_id');
+                $fatores = $this->fatores($venda, $proprias);
+                $soma = $proprias->sum(fn ($l) => (float) $l->quantity * (float) $l->unit_price_inc_tax * ($fatores[(int) $l->id] ?? 1.0));
+                $geral = 1.0;
+                if ($soma > 0) {
+                    $desconto = (float) $venda->getAttribute('discount_amount');
+                    $emReais = ($venda->getAttribute('discount_type') === 'percentage' ? $soma * $desconto / 100 : $desconto)
+                        + (float) $venda->getAttribute('rp_redeemed_amount');
+                    $geral = min(1.0, max(0.0, 1 - $emReais / $soma));
+                }
+                foreach ($linhas as $l) {
+                    $saida[(int) $l->id] = ($fatores[(int) $l->id] ?? 1.0) * $geral;
+                }
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * @param  Collection<int, TransactionSellLine>|null  $linhas
+     * @return array<int, float> por linha; vazio quando o preço gravado já é o pago ou nenhuma leitura fecha
+     */
+    private function fatores(Transaction $venda, ?Collection $linhas = null): array
+    {
+        $linhas ??= TransactionSellLine::query()->where('transaction_id', $venda->id)->whereNull('parent_sell_line_id')->get();
         if ($this->fecha($venda, $linhas, [])) {
             return [];
         }

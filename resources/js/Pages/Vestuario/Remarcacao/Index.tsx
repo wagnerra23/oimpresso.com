@@ -31,7 +31,9 @@ interface Opcao { id: number; name: string; parent_id?: number }
 interface Lote { id: number; nome: string; modo: string; valor: string; qtd_itens: number; status: string; created_at: string; conflitos?: number }
 interface Linha { variation_id: number; produto: string; variacao: string; sku: string; preco_antes: number; preco_depois: number }
 interface Previa { linhas: Linha[]; ignoradas: number; assinatura: string; grupos: { fixos: number; percentuais: number } }
-interface Props { categorias: Opcao[]; marcas: Opcao[]; lotes?: Lote[] }
+/** UC-VLOJ-161: só vem com a chave `colecao` da empresa ligada. `escolhida` e `produtos` chegam do relatório da coleção. */
+interface Colecao { colecoes: string[]; estacoes: { valor: string; nome: string }[]; escolhida: string; produtos: { id: number; name: string }[] }
+interface Props { categorias: Opcao[]; marcas: Opcao[]; lotes?: Lote[]; colecao?: Colecao }
 
 const TODAS = '__todas__';
 const ETIQUETAS_POR_ARQUIVO = 500; // teto de POST /vestuario/etiquetas/lote/pdf
@@ -40,6 +42,8 @@ const variacoes = (n: number) => (n === 1 ? '1 variação tem' : `${n} variaçõ
 // Preço que baixa em verde, que sobe em âmbar (protótipo). O sinal do número continua dizendo o mesmo sem a cor.
 const corDaDiferenca = (d: number) => (d < 0 ? 'text-success-fg' : 'text-warning-fg');
 const situacao = (l: Lote) => (l.conflitos ? `${l.status} · ${l.conflitos} ${l.conflitos === 1 ? 'conflito' : 'conflitos'}` : l.status);
+// A coleção que veio do relatório aparece mesmo se já saiu da lista das usadas.
+const colecoesNaLista = (c: Colecao) => (c.escolhida && !c.colecoes.includes(c.escolhida) ? [c.escolhida, ...c.colecoes] : c.colecoes);
 const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
 
 async function api(url: string, method: 'GET' | 'POST', body?: unknown) {
@@ -55,11 +59,14 @@ async function api(url: string, method: 'GET' | 'POST', body?: unknown) {
 
 interface ItemEtiqueta { product_id: number; variation_id: number; nome: string; tamanho: string | null; preco: number; sku: string }
 
-export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
+export default function RemarcacaoIndex({ categorias, marcas, lotes, colecao }: Props) {
   const [categoria, setCategoria] = useState(TODAS);
   const [subcategoria, setSubcategoria] = useState(TODAS);
   const [marca, setMarca] = useState(TODAS);
   const [nomeFiltro, setNomeFiltro] = useState('');
+  const [nomeColecao, setNomeColecao] = useState(colecao?.escolhida || TODAS);
+  const [estacao, setEstacao] = useState(TODAS);
+  const [produtos, setProdutos] = useState(colecao?.produtos ?? []);
   const [modo, setModo] = useState<'percentual' | 'valor'>('percentual');
   const [valor, setValor] = useState('-30');
   const [nome, setNome] = useState('');
@@ -85,7 +92,10 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
   };
   const corpo = () => ({
     modo, valor: valorDigitado(), nome,
-    filtro: { category_id: id(categoria), sub_category_id: id(subcategoria), brand_id: id(marca), nome: nomeFiltro.trim() || null },
+    filtro: {
+      category_id: id(categoria), sub_category_id: id(subcategoria), brand_id: id(marca), nome: nomeFiltro.trim() || null,
+      ...(colecao ? { colecao: nomeColecao === TODAS ? null : nomeColecao, estacao: estacao === TODAS ? null : estacao, produtos: produtos.map((p) => p.id) } : {}),
+    },
   });
   const linhasLote = lista ?? lotes ?? [];
 
@@ -147,6 +157,19 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
     </div>
   );
 
+  const selectDeTexto = (rotulo: string, v: string, set: (v: string) => void, ops: { valor: string; nome: string }[]) => (
+    <div className="space-y-1">
+      <Label className="text-xs">{rotulo}</Label>
+      <Select value={v} onValueChange={set}>
+        <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={TODAS}>Todas</SelectItem>
+          {ops.map((o) => <SafeSelectItem key={o.valor} value={o.valor}>{o.nome}</SafeSelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
   return (
     <>
       <Head title="Remarcação — Vestuário" />
@@ -182,10 +205,25 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
               {selectDe('Subcategoria', subcategoria, setSubcategoria, filhas)}
               {selectDe('Marca', marca, setMarca, marcas)}
               <div className="space-y-1">
-                <Label htmlFor="rem-nome" className="text-xs">Coleção (nome contém)</Label>
+                <Label htmlFor="rem-nome" className="text-xs">{colecao ? 'Nome contém' : 'Coleção (nome contém)'}</Label>
                 <Input id="rem-nome" value={nomeFiltro} placeholder="ex.: Verão24" onChange={(e) => setNomeFiltro(e.target.value)} />
               </div>
             </Grid>
+            {colecao && (
+              <Grid cols={4} gap={3}>
+                {selectDeTexto('Coleção', nomeColecao, setNomeColecao, colecoesNaLista(colecao).map((c) => ({ valor: c, nome: c })))}
+                {selectDeTexto('Estação', estacao, setEstacao, colecao.estacoes)}
+              </Grid>
+            )}
+            {produtos.length > 0 && (
+              <Inline wrap gap={2} className="rounded-md border p-3 text-sm" role="status">
+                <span>
+                  Só {produtos.length === 1 ? 'a peça escolhida' : `as ${produtos.length} peças escolhidas`} no relatório da coleção: {produtos.slice(0, 5).map((p) => p.name).join(', ')}
+                  {produtos.length > 5 ? ` e mais ${produtos.length - 5}` : ''}.
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setProdutos([])}>Tirar este filtro</Button>
+              </Inline>
+            )}
             <Inline wrap align="end" gap={3}>
               <div className="space-y-1">
                 <Label className="text-xs">Novo preço</Label>

@@ -56,6 +56,20 @@ final class LojaDoUsuario
         }
     }
 
+    /**
+     * As lojas da empresa que o usuário pode usar, para as telas que somam ou comparam lojas.
+     *
+     * @return array<int, string> id => nome, em ordem de nome
+     */
+    public function lojas(int $businessId, bool $soAtivas = true): array
+    {
+        $permitidas = auth()->user()->permitted_locations($businessId);
+
+        return BusinessLocation::query()->where('business_id', $businessId)->when($soAtivas, fn ($q) => $q->where('is_active', 1))
+            ->when($permitidas !== 'all', fn ($q) => $q->whereIn('id', (array) $permitidas))
+            ->orderBy('name')->pluck('name', 'id')->map(fn ($n) => (string) $n)->all();
+    }
+
     /** @param  list<int>  $lojas */
     public function daEmpresa(int $businessId, array $lojas): bool
     {

@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Log;
  */
 final class AlcadaDaVenda
 {
+    private const LIMITE = 'Desconto acima do seu limite de ';
+
     private const EDITA_PRECO = ['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'];
 
     private const EDITA_DESCONTO = ['edit_product_discount_from_sale_screen', 'edit_product_discount_from_pos_screen'];
@@ -36,6 +38,12 @@ final class AlcadaDaVenda
         private readonly RegrasDaLoja $regras,
         private readonly PromocaoNoCaixa $promocao,
     ) {}
+
+    /** A recusa é a do limite de desconto? É a única que a gerente pode liberar (App\Services\Loja\LiberacaoDaGerente). */
+    public static function ehLimiteDeDesconto(string $recusa): bool
+    {
+        return str_starts_with($recusa, self::LIMITE);
+    }
 
     /**
      * Mensagem de recusa, ou null se pode gravar.
@@ -70,7 +78,7 @@ final class AlcadaDaVenda
                 && $this->descontoAcimaDoTeto($itens, $input, $promocoes, $teto, $antes === null)
             : $teto > 0 && ! $igualAoGravado && $desconto > $subtotal * $teto / 100 + 0.01;
         if ($passou) {
-            return 'Desconto acima do seu limite de '.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
+            return self::LIMITE.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
         }
 
         $motivo = $this->semPermissao($usuario, $businessId, $itens, $input, $promocoes);
