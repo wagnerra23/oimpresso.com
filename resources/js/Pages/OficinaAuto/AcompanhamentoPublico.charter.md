@@ -3,7 +3,7 @@ id: resources-js-pages-oficina-auto-acompanhamento-publico-charter
 page: /acompanhar-os/{token}
 component: resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx
 related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-acompanhamento-publico.md
-visual_source: n/a (sem protótipo; segue a AprovacaoPublica)
+related_prototype: n/a (sem protótipo; segue a AprovacaoPublica)
 related_us: [US-OFICINA-050]
 owner: wagner
 status: draft

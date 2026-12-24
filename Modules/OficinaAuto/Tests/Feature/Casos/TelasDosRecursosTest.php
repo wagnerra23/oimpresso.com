@@ -12,7 +12,11 @@ use Tests\TestCase;
 
 uses(TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
 
-/** O que as telas das funções por empresa recebem do servidor: ligada, desligada, sem permissão e de outra empresa. */
+/**
+ * O que as telas das funções por empresa recebem do servidor: ligada, desligada, sem permissão e de outra empresa.
+ *
+ * @covers-us US-OFICINA-050
+ */
 beforeEach(function () {
     if (! OficinaFixture::pronto()) {
         $this->markTestSkipped('Precisa do MySQL com o schema do UltimatePOS (lane oficinaauto-pest).');

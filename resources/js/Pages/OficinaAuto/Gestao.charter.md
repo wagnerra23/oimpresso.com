@@ -3,7 +3,7 @@ id: resources-js-pages-oficina-auto-gestao-charter
 page: /oficina-auto/gestao
 component: resources/js/Pages/OficinaAuto/Gestao.tsx
 related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-gestao.md
-visual_source: n/a (sem protótipo; segue a forma das outras abas da Oficina)
+related_prototype: n/a (sem protótipo; segue a forma das outras abas da Oficina)
 related_us: [US-OFICINA-050]
 owner: wagner
 status: draft

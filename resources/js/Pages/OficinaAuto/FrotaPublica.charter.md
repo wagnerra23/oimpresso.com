@@ -3,7 +3,7 @@ id: resources-js-pages-oficina-auto-frota-publica-charter
 page: /frota/{token}
 component: resources/js/Pages/OficinaAuto/FrotaPublica.tsx
 related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-frota-publica.md
-visual_source: n/a (sem protótipo; segue a AprovacaoPublica)
+related_prototype: n/a (sem protótipo; segue a AprovacaoPublica)
 related_us: [US-OFICINA-050]
 owner: wagner
 status: draft
