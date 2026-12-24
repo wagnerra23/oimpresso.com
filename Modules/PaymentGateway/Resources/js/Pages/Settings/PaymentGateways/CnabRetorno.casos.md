@@ -161,7 +161,7 @@ last_run: "2026-12-24"
 2. **Cadência:** rodar ao fim de toda mexida. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
-- 2026-12-24 · [W+C] Tela guiada "Arquivos do Inter" ([W]: "Construir a tela"): `UC-PGCNAB-22..25` e `UC-PGCNAB-21` reescrito. O quadro do arquivo de envio virou o primeiro passo.
+- 2026-12-24 · [W+C] Tela guiada "Arquivos do Inter" ([W]: "Construir a tela"): `UC-PGCNAB-22..25` e `UC-PGCNAB-21` reescrito. O quadro do arquivo de envio (`ArquivoDeEnvioInter`) virou o primeiro passo, em `ArquivosDoInter`.
 - 2026-12-24 · [W+C] Inter por arquivo: `UC-PGCNAB-13..21` (arquivo de envio com o lote, retorno que traz a linha digitável, baixa e a tela).
 - 2026-12-23 · [CC] Cabeçalho da tela passa ao `@/Components/PageHeader` (ADR 0409: tela tocada quita a dívida). Só apresentação; nenhum UC mudou.
 - 2026-12-22 · [CC] Lote 4.3, parte 1: `UC-PGCNAB-11` (cálculo da prévia, com a mesma regra do processador).
