@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { Box, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import AcaoDialog, { type Acao } from './_components/recursos/AcaoDialog';
+import AcaoDialog from './_components/recursos/AcaoDialog';
+import type { Acao } from './_components/recursos/campos';
 import { dia, reais } from './_components/recursos/tipos';
 
 export interface FrotaDoCliente {

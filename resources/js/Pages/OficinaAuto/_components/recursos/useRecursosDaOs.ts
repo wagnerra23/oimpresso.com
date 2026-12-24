@@ -16,7 +16,8 @@ export function useRecursosDaOs(osId: number, ligado: boolean, versao: number): 
       .catch(() => { if (meu === pedido.current) setFalhou(true); });
   }, [osId, ligado]);
 
-  useEffect(() => { reler(); return () => { pedido.current++; }; }, [reler, versao]);
+  const abandonar = useCallback(() => { pedido.current++; }, []);
+  useEffect(() => { reler(); return abandonar; }, [reler, abandonar, versao]);
 
   return { dados, falhou, reler };
 }

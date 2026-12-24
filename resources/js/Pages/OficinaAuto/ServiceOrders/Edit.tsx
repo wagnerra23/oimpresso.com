@@ -132,7 +132,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
 
   // Os itens são gravados um a um, aqui mesmo: cada um muda a versão, e quem salva é a mesma pessoa.
   const versaoAtual = useRef(versao);
-  transform((d) => (versaoAtual.current ? { ...d, versao: versaoAtual.current } : d));
+  if (versao !== null) transform((d) => ({ ...d, versao: versaoAtual.current }));
   const relerVersao = useCallback(() => {
     if (versaoAtual.current === null) return;
     pedir<{ versao: string }>(`ordens-servico/${order.id}/recursos`).then((r) => { versaoAtual.current = r.versao; }).catch(() => undefined);

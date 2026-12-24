@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 304 arquivos em 19 papéis.
+**Total mapeado:** 331 arquivos em 19 papéis.
 
 ## Controllers — 18
 
@@ -56,7 +56,7 @@ module: OficinaAuto
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 - [RecursoLigado.php](../../../Modules/OficinaAuto/Http/Middleware/RecursoLigado.php)
 
-## Services — 51
+## Services — 52
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AgendaDaOficina.php](../../../Modules/OficinaAuto/Services/AgendaDaOficina.php)
@@ -94,6 +94,7 @@ module: OficinaAuto
 - [FrotaDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/FrotaDaOficina.php)
 - [GanchosDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/GanchosDaOs.php)
 - [GarantiaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/GarantiaDaOs.php)
+- [OpcoesDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/OpcoesDaOficina.php)
 - [OrcamentoDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/OrcamentoDaOs.php)
 - [PecasDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/PecasDaOs.php)
 - [PlanosDeManutencao.php](../../../Modules/OficinaAuto/Services/Recursos/PlanosDeManutencao.php)
@@ -197,11 +198,14 @@ module: OficinaAuto
 - [config.php](../../../Modules/OficinaAuto/Config/config.php)
 - [retention.php](../../../Modules/OficinaAuto/Config/retention.php)
 
-## Telas (Inertia/React) — 12
+## Telas (Inertia/React) — 15
 
+- [AcompanhamentoPublico.tsx](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx)
 - [Agenda.tsx](../../../resources/js/Pages/OficinaAuto/Agenda.tsx)
 - [AprovacaoPublica.tsx](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.tsx)
 - [Aprovacoes.tsx](../../../resources/js/Pages/OficinaAuto/Aprovacoes.tsx)
+- [FrotaPublica.tsx](../../../resources/js/Pages/OficinaAuto/FrotaPublica.tsx)
+- [Gestao.tsx](../../../resources/js/Pages/OficinaAuto/Gestao.tsx)
 - [Board.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)
 - [Create.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.tsx)
 - [Edit.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx)
@@ -212,7 +216,7 @@ module: OficinaAuto
 - [Index.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.tsx)
 
-## Componentes / apoio de tela — 32
+## Componentes / apoio de tela — 40
 
 - [DragConfirmDialog.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DragConfirmDialog.tsx)
 - [DviInlineEditor.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx)
@@ -246,12 +250,23 @@ module: OficinaAuto
 - [RetornoConsultaPlaca.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/RetornoConsultaPlaca.tsx)
 - [VehicleStatusBadge.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/VehicleStatusBadge.tsx)
 - [ConfirmarAcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/ConfirmarAcaoDialog.tsx)
+- [Lista.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/Lista.tsx)
+- [ServicosProntos.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/ServicosProntos.tsx)
+- [partes.tsx](../../../resources/js/Pages/OficinaAuto/_components/gestao/partes.tsx)
+- [AcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/AcaoDialog.tsx)
+- [AvisosDaAbertura.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/AvisosDaAbertura.tsx)
+- [ConfirmarKm.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/ConfirmarKm.tsx)
+- [EscolhaRemota.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/EscolhaRemota.tsx)
+- [RecursosDaOs.tsx](../../../resources/js/Pages/OficinaAuto/_components/recursos/RecursosDaOs.tsx)
 
-## Charters (lei da tela) — 12
+## Charters (lei da tela) — 15
 
+- [AcompanhamentoPublico.charter.md](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.charter.md)
 - [Agenda.charter.md](../../../resources/js/Pages/OficinaAuto/Agenda.charter.md)
 - [AprovacaoPublica.charter.md](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.charter.md)
 - [Aprovacoes.charter.md](../../../resources/js/Pages/OficinaAuto/Aprovacoes.charter.md)
+- [FrotaPublica.charter.md](../../../resources/js/Pages/OficinaAuto/FrotaPublica.charter.md)
+- [Gestao.charter.md](../../../resources/js/Pages/OficinaAuto/Gestao.charter.md)
 - [Board.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.charter.md)
 - [Edit.charter.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.charter.md)
@@ -262,11 +277,14 @@ module: OficinaAuto
 - [Index.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.charter.md)
 
-## Casos (contrato UC) — 12
+## Casos (contrato UC) — 15
 
+- [AcompanhamentoPublico.casos.md](../../../resources/js/Pages/OficinaAuto/AcompanhamentoPublico.casos.md)
 - [Agenda.casos.md](../../../resources/js/Pages/OficinaAuto/Agenda.casos.md)
 - [AprovacaoPublica.casos.md](../../../resources/js/Pages/OficinaAuto/AprovacaoPublica.casos.md)
 - [Aprovacoes.casos.md](../../../resources/js/Pages/OficinaAuto/Aprovacoes.casos.md)
+- [FrotaPublica.casos.md](../../../resources/js/Pages/OficinaAuto/FrotaPublica.casos.md)
+- [Gestao.casos.md](../../../resources/js/Pages/OficinaAuto/Gestao.casos.md)
 - [Board.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Create.casos.md)
 - [Edit.casos.md](../../../resources/js/Pages/OficinaAuto/ServiceOrders/Edit.casos.md)
@@ -277,13 +295,13 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 74
+## Testes (Pest) — 75
 
 - 66 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
-- 8 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
+- 9 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 20
+## Demais arquivos (manifestos, docs, assets e misc) — 28
 
 - [AssinaturaImutavelException.php](../../../Modules/OficinaAuto/Exceptions/AssinaturaImutavelException.php)
 - [RegraDaOficina.php](../../../Modules/OficinaAuto/Exceptions/RegraDaOficina.php)
@@ -305,3 +323,11 @@ module: OficinaAuto
 - [tipos.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos.ts)
 - [rotulosVeiculo.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/rotulosVeiculo.ts)
 - [useConsultaPlaca.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/useConsultaPlaca.ts)
+- [meses.ts](../../../resources/js/Pages/OficinaAuto/_components/gestao/meses.ts)
+- [useLeitura.ts](../../../resources/js/Pages/OficinaAuto/_components/gestao/useLeitura.ts)
+- [acoesDaOs.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/acoesDaOs.ts)
+- [api.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/api.ts)
+- [campos.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/campos.ts)
+- [textos.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/textos.ts)
+- [tipos.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/tipos.ts)
+- [useRecursosDaOs.ts](../../../resources/js/Pages/OficinaAuto/_components/recursos/useRecursosDaOs.ts)

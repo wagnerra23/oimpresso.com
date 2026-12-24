@@ -19,7 +19,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import PlacaVeiculo from './ServiceOrders/_components/board/PlacaVeiculo';
-import AcaoDialog, { type Acao } from './_components/recursos/AcaoDialog';
+import AcaoDialog from './_components/recursos/AcaoDialog';
+import type { Acao } from './_components/recursos/campos';
 import { duracao } from './_components/recursos/tipos';
 import { ConfirmarAcaoDialog } from './_components/ConfirmarAcaoDialog';
 

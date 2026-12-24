@@ -7,7 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { ConfirmarAcaoDialog } from '../../../_components/ConfirmarAcaoDialog';
 import ServiceOrderItemFormSheet from '../ServiceOrderItemFormSheet';
 import ServiceOrderItemRow, { type ServiceOrderItemDto } from '../ServiceOrderItemRow';
-import type { Acao } from '../../../_components/recursos/AcaoDialog';
+import type { Acao } from '../../../_components/recursos/campos';
 import { AcoesDasPecas, MenuDoItem, NotasDoItem } from '../../../_components/recursos/RecursosDaOs';
 import type { RecursosDaOs } from '../../../_components/recursos/tipos';
 import Secao from './Secao';

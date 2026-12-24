@@ -2,7 +2,7 @@
 // Só monta a pergunta; quem confere permissão, estoque e dinheiro é o servidor.
 import type { DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
 import type { ServiceOrderItemDto } from '../../ServiceOrders/_components/ServiceOrderItemRow';
-import { paraEnviar, type Acao, type Campo, type Valores } from './AcaoDialog';
+import { paraEnviar, type Acao, type Campo, type Valores } from './campos';
 import type { Opcao } from './EscolhaRemota';
 import { reais, sim, type FichaDoItem, type RecursosDaOs } from './tipos';
 

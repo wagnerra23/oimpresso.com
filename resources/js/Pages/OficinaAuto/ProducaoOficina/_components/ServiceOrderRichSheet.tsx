@@ -31,8 +31,10 @@ import { quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/
 import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
 import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
 import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
-import AcaoDialog, { type Acao } from '../../_components/recursos/AcaoDialog';
-import { eventoEmPalavras, SecoesDaCobranca, SecoesDoServico } from '../../_components/recursos/RecursosDaOs';
+import AcaoDialog from '../../_components/recursos/AcaoDialog';
+import type { Acao } from '../../_components/recursos/campos';
+import { SecoesDaCobranca, SecoesDoServico } from '../../_components/recursos/RecursosDaOs';
+import { eventoEmPalavras } from '../../_components/recursos/textos';
 import { useRecursosDaOs } from '../../_components/recursos/useRecursosDaOs';
 import DviInlineEditor from './DviInlineEditor';
 import LaudoPhotoSection from './LaudoPhotoSection';

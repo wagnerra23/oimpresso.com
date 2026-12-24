@@ -7,7 +7,7 @@ visual_source: oficina-page.jsx
 related_us: [US-OFICINA-049]
 owner: wagner
 status: draft
-last_validated: "2026-12-22"
+last_validated: "2026-12-24"
 parent_module: OficinaAuto
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
@@ -34,7 +34,7 @@ Mostrar que veículos chegam em cada dia e transformar a chegada em OS sem digit
 ## Non-Goals
 - NÃO avisa o cliente: marcar, confirmar e cancelar só mudam a agenda.
 - NÃO é agendamento feito pelo cliente na internet (`OficinaAuto.charter.md`).
-- NÃO reserva box nem mecânico; dois veículos no mesmo horário valem.
+- NÃO reserva box nem mecânico sem a função `equipe` ligada na empresa; sem ela, dois veículos no mesmo horário valem.
 
 ## UX targets
 - A 1280 px a linha cabe sem rolagem horizontal, com o menu lateral aberto. No celular vira um bloco.

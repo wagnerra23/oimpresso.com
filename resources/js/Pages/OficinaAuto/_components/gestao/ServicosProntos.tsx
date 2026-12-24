@@ -12,7 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { pedir } from '../recursos/api';
 import EscolhaRemota, { type Opcao } from '../recursos/EscolhaRemota';
 import { duracao, reais } from '../recursos/tipos';
-import { Carregando, Parte, Tabela, useLeitura } from './Lista';
+import { Carregando, Parte, Tabela } from './Lista';
+import { useLeitura } from './useLeitura';
 
 interface ItemPronto { tipo: string; descricao: string; quantidade: number | string; valor_unitario: number | string | null; product_id: number | null }
 interface Servico { id: number; nome: string; minutos: number | null; garantia_dias: number | null; garantia_km: number | null; total: number | null; itens: ItemPronto[] }

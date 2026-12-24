@@ -8,11 +8,13 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { cn } from '@/Lib/utils';
-import type { Acao, Campo, Valores } from '../recursos/AcaoDialog';
 import { pedir } from '../recursos/api';
+import type { Acao, Campo, Valores } from '../recursos/campos';
 import type { Opcao } from '../recursos/EscolhaRemota';
 import { dia, duracao, reais, type Recurso } from '../recursos/tipos';
-import Lista, { Carregando, Parte, Tabela, useLeitura } from './Lista';
+import Lista, { Carregando, Parte, Tabela } from './Lista';
+import { mesesAte } from './meses';
+import { useLeitura } from './useLeitura';
 
 export interface Contexto {
   on: (r: Recurso) => boolean;
@@ -268,17 +270,6 @@ export function Frota({ c }: { c: Contexto }) {
       <Button type="button" size="sm" variant="outline" className="-mt-5 mb-9" onClick={() => c.abrir({ ...plano, urlDe: (v) => `veiculos/${(v.veiculo as Opcao).id}/planos` })}>Novo plano de manutenção</Button>
     </>
   );
-}
-
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-/** Os seis últimos meses, do atual para trás. */
-export function mesesAte(hoje: string): Array<{ valor: string; nome: string }> {
-  const [a = 0, m = 1] = hoje.split('-').map(Number);
-  return Array.from({ length: 6 }, (_, i) => {
-    const total = a * 12 + (m - 1) - i;
-    const mes = total % 12;
-    return { valor: `${Math.floor(total / 12)}-${String(mes + 1).padStart(2, '0')}`, nome: `${MESES[mes]} de ${Math.floor(total / 12)}` };
-  });
 }
 
 // ---- Números ---------------------------------------------------------------------------------------------

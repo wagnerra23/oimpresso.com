@@ -11,7 +11,8 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import SubNav from '@/Components/shared/SubNav';
 import { AjustesDaOficina, Equipe, Frota, Hoje, Numeros, Pecas, type Contexto } from './_components/gestao/partes';
 import ServicosProntos from './_components/gestao/ServicosProntos';
-import AcaoDialog, { type Acao } from './_components/recursos/AcaoDialog';
+import AcaoDialog from './_components/recursos/AcaoDialog';
+import type { Acao } from './_components/recursos/campos';
 import type { Recurso } from './_components/recursos/tipos';
 
 interface Props {

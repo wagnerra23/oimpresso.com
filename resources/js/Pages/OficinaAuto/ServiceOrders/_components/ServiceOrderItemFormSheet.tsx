@@ -183,7 +183,7 @@ export default function ServiceOrderItemFormSheet({
         setSaving(false);
       }
     },
-    [tipo, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange],
+    [tipo, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
   );
 
   return (
