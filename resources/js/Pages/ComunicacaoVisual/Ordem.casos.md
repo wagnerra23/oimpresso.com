@@ -629,7 +629,7 @@ Status: 🧪
 
 ### UC-CVFEC-02 · Cancelada com valor vira venda · `must` `[V0]`
 
-**Quando** cancelo cobrando parte **Então** a venda é só desse valor, o que foi pago entra até ele e a ficha mostra quanto devolver.
+**Quando** cancelo cobrando parte **Então** a venda é desse valor mais a visita perdida e a arte extra já feitas, igual ao saldo da OS; o que foi pago entra até ele, e a ficha mostra quanto devolver e registra a devolução.
 Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
 
 Status: 🧪
