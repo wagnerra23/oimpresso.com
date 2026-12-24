@@ -1,0 +1,296 @@
+<?php
+// @covers-us US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-031
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
+use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
+use Modules\ComunicacaoVisual\Events\OsPronta;
+use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
+use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
+use Modules\ComunicacaoVisual\Services\OsViraVenda;
+use Modules\ComunicacaoVisual\Services\PosCalculoDaOs;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
+use Tests\Support\WithSeededTenant;
+
+/**
+ * Quando o combinado muda na OS da gráfica: remarcar, cancelar, visita perdida, terceiro, entrega em partes,
+ * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..12.
+ *
+ * Âncora: casos da lista de referência da gráfica (2026-12-24, pedido do [W]) — não o código. Tudo pela rota de
+ * verdade, com sessão, permissão e chave da empresa. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
+ *
+ * Conta à mão da OS: 2 faixas de 5,00 × 1,00 m a 50,00 = 500,00 (10 m²) + instalação 100,00 = 600,00.
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('comvis_recursos')) {
+        $this->markTestSkipped('Requer MySQL com a migration das mudanças do combinado.');
+    }
+    try {
+        $this->biz = $this->seededTenant();
+        $this->outra = $this->seededSupportClientTenant();
+    } catch (\Throwable $e) {
+        $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
+    }
+    Carbon::setTestNow('2026-10-20 08:00:00');
+    $this->user = $this->usuarioComPermissoes(['comvis.os.update_status', 'comvis.os.view', 'comvis.orcamento.create', 'comvis.material.manage'], $this->biz);
+    $this->instalador = \App\User::factory()->create(['business_id' => $this->biz->id, 'first_name' => 'Instalador', 'last_name' => 'Alfa']);
+
+    $this->ligar = fn (string ...$r) => array_map(fn ($x) => app(RecursosDaGrafica::class)->definir($this->biz->id, $x, true, null), $r);
+    $this->api = fn (string $metodo, string $rota, array $dados = []) => $this->actingAs($this->user)
+        ->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $this->user->id])
+        ->json($metodo, "/comunicacao-visual/api/{$rota}", $dados);
+
+    $this->nova = function (int $biz) {
+        $orc = app(OrcamentoGravador::class)->gravar($biz, app(OrcamentoCalculator::class)->calcular([
+            'data_emissao' => '2026-10-20', 'custo_instalacao' => 100,
+            'itens' => [['descricao' => 'Faixa lona', 'largura_m' => 5, 'altura_m' => 1, 'quantidade' => 2, 'preco_unitario_m2' => 50]],
+        ], $biz), 'enviado');
+
+        return app(OrcamentoViraOs::class)->aprovar($biz, $orc->id)[0];
+    };
+    $this->os = ($this->nova)($this->biz->id);
+    $this->instalar = fn (int $biz, int $os, string $inicio, string $fim, string $status = 'agendada') => (int) DB::table('cv_instalacoes')->insertGetId([
+        'business_id' => $biz, 'os_id' => $os, 'equipe_user_ids_json' => json_encode([$this->instalador->id]), 'veiculo' => 'Fiorino',
+        'data_agendada' => $inicio, 'data_fim' => $fim, 'status' => $status, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->etapa = fn (string $e) => DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => $e]);
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+it('UC-CVMUD-01 toda função nasce desligada: a rota responde 404 e nada muda; só quem cuida do cadastro liga', function () {
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
+    expect(array_filter(app(RecursosDaGrafica::class)->daEmpresa($this->biz->id)))->toBe([]);
+
+    foreach ([["instalacoes/{$i}/cancelar", ['motivo' => 'chuva', 'responsavel' => 'clima']], ["os/{$this->os->id}/cancelar", ['motivo' => 'x', 'responsavel' => 'cliente', 'valor_cobrar' => 0]],
+        ["os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Laser']], ["os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'itens' => [['id' => 1, 'quantidade' => 1]]]],
+        ["os/{$this->os->id}/pendencias", ['tipo' => 'local', 'descricao' => 'Parede']], ["os/{$this->os->id}/mudar-pedido", []],
+        ["orcamentos/{$this->os->orcamento_id}/repetir", []], ["orcamentos/{$this->os->orcamento_id}/perder", ['motivo' => 'preco']]] as [$rota, $dados]) {
+        ($this->api)('POST', $rota, $dados)->assertNotFound();
+    }
+    expect(DB::table('cv_instalacoes')->where('id', $i)->value('status'))->toBe('agendada')
+        ->and(DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'))->toBe('arte');
+
+    ($this->api)('PUT', 'recursos/cancelar_os', ['ligado' => true])->assertOk();
+    expect(app(RecursosDaGrafica::class)->ligado($this->biz->id, 'cancelar_os'))->toBeTrue()
+        ->and(app(RecursosDaGrafica::class)->ligado($this->outra->id, 'cancelar_os'))->toBeFalse();
+    ($this->api)('PUT', 'recursos/inventado', ['ligado' => true])->assertStatus(422);
+
+    $this->user = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
+    ($this->api)('PUT', 'recursos/cancelar_os', ['ligado' => false])->assertForbidden();
+});
+
+it('UC-CVMUD-02 remarcar guarda o motivo, avisa como no agendamento e recusa data passada ou equipe ocupada', function () {
+    ($this->ligar)('mudar_instalacao');
+    Event::fake([InstalacaoAgendada::class]);
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
+    ($this->instalar)($this->biz->id, $this->os->id, '2026-10-22 09:00:00', '2026-10-22 11:00:00');
+    $base = ['motivo' => 'Chuva', 'responsavel' => 'clima'];
+
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", $base + ['inicio' => '2026-10-19 09:00', 'fim' => '2026-10-19 11:00'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", $base + ['inicio' => '2026-10-22 10:00', 'fim' => '2026-10-22 12:00'])->assertStatus(422);
+    expect((string) DB::table('cv_instalacoes')->where('id', $i)->value('data_agendada'))->toBe('2026-10-21 09:00:00');
+
+    // Mesmo dia, uma hora depois: a própria janela antiga não conta como conflito.
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", $base + ['inicio' => '2026-10-21 10:00', 'fim' => '2026-10-21 12:00'])->assertOk();
+    $m = DB::table('comvis_os_mudancas')->where('instalacao_id', $i)->first();
+    expect((string) DB::table('cv_instalacoes')->where('id', $i)->value('data_agendada'))->toBe('2026-10-21 10:00:00')
+        ->and([$m->tipo, $m->motivo, $m->responsavel, (int) $m->business_id])->toBe(['instalacao_remarcada', 'Chuva', 'clima', $this->biz->id])
+        ->and(json_decode($m->dados_json, true)['de']['inicio'])->toContain('2026-10-21T09:00');
+    Event::assertDispatchedTimes(InstalacaoAgendada::class, 1);
+});
+
+it('UC-CVMUD-03 cancelar a instalação libera a equipe e o horário', function () {
+    ($this->ligar)('mudar_instalacao');
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
+    ($this->api)('POST', "instalacoes/{$i}/cancelar", ['motivo' => '', 'responsavel' => 'cliente'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$i}/cancelar", ['motivo' => 'Cliente desistiu da fachada', 'responsavel' => 'cliente'])->assertOk()->assertJson(['status' => 'cancelada']);
+    ($this->api)('POST', "os/{$this->os->id}/instalacao", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 11:00', 'equipe' => [$this->instalador->id], 'veiculo' => 'Fiorino'])->assertCreated();
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", ['inicio' => '2026-10-25 09:00', 'fim' => '2026-10-25 11:00', 'motivo' => 'x', 'responsavel' => 'cliente'])->assertStatus(422);
+});
+
+it('UC-CVMUD-04 equipe foi e não instalou: só cobra quando a causa foi do cliente, e segura a entrega da OS', function () {
+    ($this->ligar)('mudar_instalacao');
+    ($this->etapa)('instalacao');
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-20 07:00:00', '2026-10-20 09:00:00');
+    $futura = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-23 07:00:00', '2026-10-23 09:00:00');
+    $dados = ['instalou_parte' => false, 'motivo' => 'Loja fechada', 'valor_cobrar' => 80];
+
+    ($this->api)('POST', "instalacoes/{$i}/nao-deu", $dados + ['responsavel' => 'clima'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$futura}/nao-deu", $dados + ['responsavel' => 'cliente'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$i}/nao-deu", $dados + ['responsavel' => 'cliente'])->assertOk()->assertJson(['status' => 'aguardando_reagendamento']);
+    $m = DB::table('comvis_os_mudancas')->where('instalacao_id', $i)->first();
+    expect([$m->tipo, (float) $m->valor_cobrar])->toBe(['visita_improdutiva', 80.0]);
+
+    DB::table('cv_instalacoes')->where('id', $futura)->update(['status' => 'cancelada']);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 11:00', 'motivo' => 'Nova data', 'responsavel' => 'cliente'])->assertOk()->assertJson(['status' => 'agendada']);
+});
+
+it('UC-CVMUD-05 instalação incompleta guarda o que faltou', function () {
+    ($this->ligar)('mudar_instalacao');
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-20 07:00:00', '2026-10-20 09:00:00');
+    ($this->api)('POST', "instalacoes/{$i}/nao-deu", ['instalou_parte' => true, 'motivo' => 'Faltou a letra M', 'responsavel' => 'grafica'])->assertOk();
+    expect(DB::table('comvis_os_mudancas')->where('instalacao_id', $i)->first(['tipo', 'motivo', 'valor_cobrar']))->toMatchArray(['tipo' => 'instalacao_incompleta', 'motivo' => 'Faltou a letra M', 'valor_cobrar' => '0.00']);
+});
+
+it('UC-CVMUD-06 [V0] a visita cobrada entra na venda como serviço; sem visita, a venda é a mesma de antes (dupla prova)', function () {
+    $itens = [['descricao' => 'Faixa lona', 'largura_m' => '5.000', 'altura_m' => '1.000', 'quantidade' => 2, 'area_m2' => '10.000', 'subtotal' => '500.00', 'valor_acabamentos' => '0.00']];
+    $cab = ['extras' => '0', 'custo_instalacao' => '100.00', 'custo_entrega' => '0', 'desconto' => '0', 'total' => '600.00'];
+    $antes = OsViraVenda::montar($itens, $cab);
+    $depois = OsViraVenda::montar($itens, $cab, [['valor' => '80.00', 'nota' => 'Visita']]);
+
+    expect(OsViraVenda::montar($itens, $cab, []))->toBe($antes)
+        ->and($antes['final_total'])->toBe(600.0)
+        // caminho 1: conta à mão; caminho 2: soma das linhas
+        ->and($depois['final_total'])->toBe(500.0 + 100.0 + 80.0)
+        ->and(array_sum(array_column($depois['linhas'], 'valor')))->toBe(680.0)
+        ->and(collect($depois['linhas'])->firstWhere('natureza', 'servico')['valor'])->toBe(180.0);
+});
+
+it('UC-CVMUD-07 [V0] cancelar com a produção começada mostra o gasto, sugere a parte feita e encerra tudo o que estava aberto', function () {
+    ($this->ligar)('cancelar_os');
+    ($this->etapa)('producao');
+    $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-23 07:00:00', '2026-10-23 09:00:00');
+    $posto = (int) DB::table('pcp_postos')->insertGetId(['business_id' => $this->biz->id, 'codigo' => 'MUD-'.uniqid(), 'nome' => 'Plotter', 'tipo_custo' => 'maquina', 'custo_hora' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $prog = (int) DB::table('pcp_programacoes')->insertGetId(['business_id' => $this->biz->id, 'os_tipo' => 'comvis_os', 'os_id' => $this->os->id, 'posto_id' => $posto, 'bloco' => 1, 'trilha' => 1, 'ordem' => 1,
+        'nome' => 'Impressão', 'status' => 'concluida', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    $aberta = (int) DB::table('pcp_programacoes')->insertGetId(['business_id' => $this->biz->id, 'os_tipo' => 'comvis_os', 'os_id' => $this->os->id, 'posto_id' => $posto, 'bloco' => 2, 'trilha' => 1, 'ordem' => 1,
+        'nome' => 'Acabamento', 'status' => 'pendente', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('pcp_apontamentos')->insert(['business_id' => $this->biz->id, 'os_tipo' => 'comvis_os', 'os_id' => $this->os->id, 'programacao_id' => $prog, 'user_id' => $this->user->id,
+        'tipo' => 'fim', 'posto_id' => $posto, 'tipo_custo' => 'maquina', 'custo_hora' => 0, 'iniciado_por' => $this->user->id, 'momento' => now(), 'm2_impresso' => 4, 'origem' => 'manual', 'chave_idempotencia' => uniqid('t'), 'created_at' => now()]);
+
+    // 4 de 10 m² impressos → 40% de 600,00 = 240,00.
+    ($this->api)('GET', "os/{$this->os->id}/cancelamento")->assertOk()
+        ->assertJson(['valor_os' => '600.00', 'm2_vendido' => '10.000', 'm2_impresso' => '4.000', 'feito' => '240.00', 'sugestao' => '240.00', 'gasto_completo' => false, 'instalacoes' => 1]);
+    ($this->api)('POST', "os/{$this->os->id}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 600.01])->assertStatus(422);
+    ($this->api)('POST', "os/{$this->os->id}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 240])->assertOk()->assertJson(['etapa' => 'cancelada']);
+
+    $os = DB::table('comvis_os')->where('id', $this->os->id)->first();
+    $m = DB::table('comvis_os_mudancas')->where('os_id', $this->os->id)->where('tipo', 'os_cancelada')->first();
+    expect($os->status_etapa)->toBe('cancelada')->and((float) $os->valor_total)->toBe(600.0)->and($os->transaction_id)->toBeNull()
+        ->and((float) $m->valor_cobrar)->toBe(240.0)
+        ->and(DB::table('cv_instalacoes')->where('id', $i)->value('status'))->toBe('cancelada')
+        ->and(DB::table('pcp_programacoes')->where('id', $aberta)->value('status'))->toBe('cancelada')
+        ->and(DB::table('pcp_programacoes')->where('id', $prog)->value('status'))->toBe('concluida');
+    ($this->api)('POST', "os/{$this->os->id}/cancelar", ['motivo' => 'De novo', 'responsavel' => 'cliente', 'valor_cobrar' => 0])->assertStatus(422);
+});
+
+it('UC-CVMUD-08 com impressão em andamento, OS entregue ou já faturada, não cancela', function () {
+    ($this->ligar)('cancelar_os');
+    $corpo = ['motivo' => 'x', 'responsavel' => 'grafica', 'valor_cobrar' => 0];
+    $a = DB::table('comvis_apontamentos')->insertGetId(['business_id' => $this->biz->id, 'os_id' => $this->os->id, 'operador_id' => $this->user->id, 'maquina' => 'Plotter', 'iniciado_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    ($this->api)('POST', "os/{$this->os->id}/cancelar", $corpo)->assertStatus(422);
+    DB::table('comvis_apontamentos')->where('id', $a)->update(['finalizado_em' => now()]);
+    ($this->etapa)('concluida');
+    ($this->api)('POST', "os/{$this->os->id}/cancelar", $corpo)->assertStatus(422);
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $this->os->id)->exists())->toBeFalse();
+});
+
+it('UC-CVMUD-09 [V0] serviço de terceiro entra no custo real, segura a saída e, com defeito, tem de ser refeito', function () {
+    ($this->ligar)('terceiros');
+    ($this->etapa)('finalizando');
+    $fornecedor = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'supplier', 'name' => 'Laser Sul', 'mobile' => '', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    $alheio = (int) DB::table('contacts')->insertGetId(['business_id' => $this->outra->id, 'type' => 'supplier', 'name' => 'De fora', 'mobile' => '', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    $corpo = ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'custo' => 120.5, 'prometido_para' => '2026-10-19'];
+
+    ($this->api)('POST', "os/{$this->os->id}/terceiros", $corpo + ['fornecedor_id' => $alheio])->assertStatus(422);
+    $t = ($this->api)('POST', "os/{$this->os->id}/terceiros", $corpo + ['fornecedor_id' => $fornecedor])->assertCreated()->json('id');
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertStatus(422);
+    ($this->api)('POST', "terceiros/{$t}/volta", ['situacao' => 'com_defeito'])->assertStatus(422); // sem dizer o defeito
+    ($this->api)('POST', "terceiros/{$t}/volta", ['situacao' => 'com_defeito', 'motivo' => 'Queimou a borda'])->assertOk();
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertStatus(422);
+    $r = ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'custo' => 0, 'refaz_id' => $t])->assertCreated()->json('id');
+    ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'refaz_id' => $t])->assertStatus(422);
+    ($this->api)('POST', "terceiros/{$r}/volta", ['situacao' => 'recebido'])->assertOk();
+    // Equipamento alugado custa, mas não segura a saída.
+    ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'equipamento', 'descricao' => 'Munck', 'custo' => 300, 'prometido_para' => '2026-10-23'])->assertCreated();
+
+    expect(app(PosCalculoDaOs::class)->daOs($this->biz->id, $this->os->id)['real']['terceiros'])->toBe('420.50') // 120,50 + 0 + 300,00
+        ->and((float) DB::table('comvis_os')->where('id', $this->os->id)->value('valor_total'))->toBe(600.0);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
+});
+
+it('UC-CVMUD-10 entrega em partes: nunca mais do que falta, a avaria volta a faltar, e só conclui com tudo entregue', function () {
+    ($this->ligar)('entregas');
+    ($this->etapa)('entrega');
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id');
+    $mov = fn (string $tipo, int $q, array $mais = []) => ($this->api)('POST', "os/{$this->os->id}/entregas", $mais + ['tipo' => $tipo, 'itens' => [['id' => $item, 'quantidade' => $q]], 'recebido_por' => 'Portaria', 'volumes' => 3]);
+
+    $mov('entrega', 3)->assertStatus(422);
+    $e = $mov('entrega', 1)->assertCreated()->assertJsonPath('saldo.0.falta', 1)->json('id');
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida'])->assertStatus(422);
+    $mov('entrega', 1)->assertCreated()->assertJsonPath('saldo.0.falta', 0);
+    $mov('avaria', 1, ['observacoes' => 'Amassou no caminho'])->assertCreated()->assertJsonPath('saldo.0.falta', 1);
+    $mov('avaria', 2, ['observacoes' => 'x'])->assertStatus(422);
+    $mov('entrega', 1)->assertCreated();
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida'])->assertOk();
+
+    $pdf = ($this->api)('GET', "entregas/{$e}/etiquetas")->assertOk();
+    expect(substr($pdf->getContent(), 0, 4))->toBe('%PDF');
+    $html = view('comunicacao-visual::pdf.etiquetas-volume', ['e' => (object) ['volumes' => 3, 'numero' => 'OS-1', 'cliente' => 'Loja', 'created_at' => now(), 'prateleira' => 'B2'], 'empresa' => 'Gráfica'])->render();
+    expect($html)->toContain('1 de 3')->toContain('2 de 3')->toContain('3 de 3')->toContain('Prateleira B2')->not->toContain('4 de 3');
+});
+
+it('UC-CVMUD-11 pendência do local ou documento vencido trava o agendamento; segurança e carga travam a conclusão', function () {
+    ($this->ligar)('pendencias');
+    $agendar = fn () => ($this->api)('POST', "os/{$this->os->id}/instalacao", ['inicio' => '2026-10-23 09:00', 'fim' => '2026-10-23 11:00', 'equipe' => [$this->instalador->id]]);
+    $criar = fn (string $t, string $d, ?string $v = null) => ($this->api)('POST', "os/{$this->os->id}/pendencias", ['tipo' => $t, 'descricao' => $d, 'validade' => $v])->assertCreated()->json('id');
+
+    $local = $criar('local', 'Parede pintada');
+    expect($agendar()->assertStatus(422)->json('message'))->toContain('Parede pintada');
+    ($this->api)('PUT', "pendencias/{$local}", ['resolvida' => true])->assertOk();
+    $doc = $criar('documento', 'Licença da prefeitura', '2026-10-22');
+    ($this->api)('PUT', "pendencias/{$doc}", ['resolvida' => true])->assertOk();
+    expect($agendar()->assertStatus(422)->json('message'))->toContain('22/10/2026');
+    ($this->api)('PUT', "pendencias/{$doc}", ['resolvida' => true, 'validade' => '2027-01-31'])->assertOk();
+    $criar('seguranca', 'Cinto e capacete conferidos');
+    $i = $agendar()->assertCreated()->json('id'); // segurança não impede agendar
+
+    expect(($this->api)('POST', "instalacoes/{$i}/concluir")->assertStatus(422)->json('message'))->toContain('Cinto e capacete');
+    // Função desligada: a pendência não trava mais nada.
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'pendencias', false, null);
+    expect(($this->api)('POST', "instalacoes/{$i}/concluir")->json('message'))->not->toContain('Cinto e capacete');
+});
+
+it('UC-CVMUD-12 chegou à etapa Entrega: grava desde quando está pronta e só avisa o cliente com a função ligada', function () {
+    Event::fake([OsPronta::class]);
+    ($this->etapa)('finalizando');
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
+    expect((string) DB::table('comvis_os')->where('id', $this->os->id)->value('pronta_em'))->toBe('2026-10-20 08:00:00');
+    Event::assertNotDispatched(OsPronta::class);
+
+    ($this->ligar)('aviso_pronto');
+    DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => 'finalizando', 'pronta_em' => null]);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
+    Event::assertDispatchedTimes(OsPronta::class, 1);
+});
+
+it('UC-CVMUD-13 [T0] OS, instalação, terceiro e pendência de outra empresa são 404 e ficam como estavam', function () {
+    ($this->ligar)(...array_keys(RecursosDaGrafica::CATALOGO));
+    $os = ($this->nova)($this->outra->id);
+    $i = ($this->instalar)($this->outra->id, $os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
+    $t = DB::table('comvis_terceiros')->insertGetId(['business_id' => $this->outra->id, 'os_id' => $os->id, 'descricao' => 'Laser', 'created_at' => now(), 'updated_at' => now()]);
+    $p = DB::table('comvis_os_pendencias')->insertGetId(['business_id' => $this->outra->id, 'os_id' => $os->id, 'tipo' => 'local', 'descricao' => 'Parede', 'created_at' => now(), 'updated_at' => now()]);
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $os->id)->value('id');
+    foreach ([['POST', "instalacoes/{$i}/cancelar", ['motivo' => 'x', 'responsavel' => 'clima']], ['GET', "os/{$os->id}/cancelamento", []],
+        ['POST', "os/{$os->id}/cancelar", ['motivo' => 'x', 'responsavel' => 'cliente', 'valor_cobrar' => 0]], ['POST', "os/{$os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'y']],
+        ['POST', "terceiros/{$t}/volta", ['situacao' => 'recebido']], ['POST', "os/{$os->id}/entregas", ['tipo' => 'entrega', 'recebido_por' => 'z', 'itens' => [['id' => $item, 'quantidade' => 1]]]],
+        ['POST', "os/{$os->id}/pendencias", ['tipo' => 'local', 'descricao' => 'y']], ['PUT', "pendencias/{$p}", ['resolvida' => true]],
+        ['PUT', "os/{$os->id}/prateleira", ['prateleira' => 'A1']], ['POST', "os/{$os->id}/mudar-pedido", []], ['POST', "orcamentos/{$os->orcamento_id}/repetir", []],
+        ['POST', "orcamentos/{$os->orcamento_id}/perder", ['motivo' => 'preco']]] as [$m, $rota, $dados]) {
+        ($this->api)($m, $rota, $dados)->assertNotFound();
+    }
+    expect(DB::table('comvis_os')->where('id', $os->id)->value('status_etapa'))->toBe('arte')
+        ->and(DB::table('cv_instalacoes')->where('id', $i)->value('status'))->toBe('agendada')
+        ->and(DB::table('comvis_os_pendencias')->where('id', $p)->value('resolvida_em'))->toBeNull()
+        ->and(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado');
+});

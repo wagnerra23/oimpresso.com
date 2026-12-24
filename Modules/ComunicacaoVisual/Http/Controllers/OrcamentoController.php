@@ -223,14 +223,7 @@ class OrcamentoController extends Controller
                 'quantidade'        => (int) $i->quantidade,
                 'preco_unitario_m2' => (float) $i->preco_unitario_m2,
                 // US-COMVIS-001: reabrir devolve os acabamentos escolhidos (o preço é recalculado).
-                'acabamentos'       => array_map(fn (array $a) => array_filter([
-                    'acabamento_id' => (int) $a['acabamento_id'],
-                    'metros'        => $a['tipo'] === 'm_linear' ? (float) $a['base'] : null,
-                    'quantidade'    => $a['tipo'] === 'unitario' ? (float) $a['base'] : null,
-                ], fn ($v) => $v !== null), array_values(array_filter(
-                    $i->acabamentos_json ?? [],
-                    fn (array $a) => ! empty($a['acabamento_id']), // a emenda é recalculada, não escolhida
-                ))),
+                'acabamentos'       => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::acabamentosEscolhidos($i),
             ])->values()->all(),
         ];
     }

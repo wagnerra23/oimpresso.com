@@ -143,7 +143,8 @@ class OrdemController extends Controller
             'etapa.in' => 'Etapa desconhecida.',
         ]);
 
-        return DB::transaction(function () use ($biz, $os, $dados) {
+        $avisar = null;
+        $resposta = DB::transaction(function () use ($biz, $os, $dados, &$avisar) {
             $ordem = Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->lockForUpdate()->first()
                 ?? abort(404, 'OS não encontrada.');
             // Antes da regra de etapa: o colega pode ter levado a OS adiante, e a resposta certa é "mudou".
@@ -167,7 +168,15 @@ class OrdemController extends Controller
                 return response()->json(['message' => "A OS {$ordem->numero} tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar."], 422);
             }
 
+            if (($trava = $this->oQueSegura($biz, (int) $ordem->id, $dados['etapa'])) !== null) {
+                return response()->json(['message' => $trava], 422);
+            }
+
             $ordem->status_etapa = $dados['etapa'];
+            if ($dados['etapa'] === 'entrega' && $ordem->pronta_em === null) {
+                $ordem->pronta_em = now();
+                $avisar = (int) $ordem->id;
+            }
             if ($dados['etapa'] === 'concluida') {
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
@@ -179,6 +188,26 @@ class OrdemController extends Controller
 
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });
+        // Depois do commit, uma vez só: o aviso ao cliente (US-COMVIS-031) nunca sai de uma etapa que não gravou.
+        if ($avisar !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'aviso_pronto')) {
+            \Modules\ComunicacaoVisual\Events\OsPronta::dispatch($biz, $avisar);
+        }
+
+        return $resposta;
+    }
+
+    /** Serviço no terceiro segura a saída (US-COMVIS-027); entrega em partes segura o "entregue" (US-COMVIS-028). */
+    private function oQueSegura(int $biz, int $os, string $etapa): ?string
+    {
+        if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
+            && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
+            return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';
+        }
+        if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== []) {
+            return 'Falta entregar '.implode(', ', $falta).'.';
+        }
+
+        return null;
     }
 
     /**
