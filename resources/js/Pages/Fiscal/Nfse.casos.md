@@ -362,6 +362,15 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `MenuPermissaoTest` — dataset `'NFS-e' => ['fiscal.nfse.view', ['/fiscal/nfse']]` (UC-FNFSE-18).
 - **Status:** 🧪
 
+## UC-FNFSE-21 · A mão de obra da OS vai para a NFS-e `[V0]` `[must]`
+
+A venda da OS guarda mão de obra e serviço de terceiro como valor à parte, sem produto. **Quando** a venda é emitida em NF-e + NFS-e,
+**então** esse valor sai na NFS-e e a peça sem cadastro fica na mercadoria, com desconto rateado e a soma igual ao total da venda.
+Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em serviço; agora 300,00 e 180,00. Emitir só a NF-e avisa antes.
+
+- **Teste:** `EmissaoSeparadaContratoTest` — `UC-FNFSE-21 · …` (2).
+- **Status:** 🧪
+
 ## Como rodar a suíte
 
 1. **Lane required:** `PHP / Pest (NfeBrasil · MySQL)` roda `NfseCockpitMultiTenantTest`.

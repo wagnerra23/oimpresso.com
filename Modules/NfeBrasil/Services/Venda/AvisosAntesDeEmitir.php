@@ -7,6 +7,7 @@ namespace Modules\NfeBrasil\Services\Venda;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 
 /**
  * O que conferir na venda antes de emitir: nota que parece repetida e preço fora do comum.
@@ -50,6 +51,11 @@ final class AvisosAntesDeEmitir
             if ($preco > 0 && $cadastro > 0 && ($preco > $cadastro * self::VEZES || $preco * self::VEZES < $cadastro)) {
                 $avisos[] = "{$l->name}: o preço está " . ($preco > $cadastro ? 'mais de ' . self::VEZES . ' vezes acima' : 'menos de um quinto') . ' do preço do cadastro.';
             }
+        }
+
+        $servico = SeparacaoNotasDaVenda::servicoDaOs($venda);
+        if ($servico > 0) {
+            $avisos[] = 'Esta venda tem ' . number_format($servico, 2, ',', '.') . ' de serviço da OS. Para o serviço não sair como mercadoria, use Emitir NF-e + NFS-e.';
         }
 
         return $avisos;
