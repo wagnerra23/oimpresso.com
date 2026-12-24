@@ -196,7 +196,7 @@ class RecurringBillingController extends Controller
      * Cancelamento imediato: status=canceled + canceled_at=now + churn_reason.
      * AuditLog automático via LogsActivity.
      */
-    public function cancelar(CancelSubscriptionRequest $request, int $id): RedirectResponse|JsonResponse
+    public function cancelar(CancelSubscriptionRequest $request, int $id, AssinaturaCobrancaService $cobrancas): RedirectResponse|JsonResponse
     {
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('cancel', $sub);
@@ -211,9 +211,13 @@ class RecurringBillingController extends Controller
             'churn_reason' => $request->string('churn_reason')->toString(),
         ]);
 
-        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason);
+        // UC-RBSUB-24: a fatura que já saiu continuava cobrando sem ninguém saber.
+        $faturas = $cobrancas->faturasDoContratoCancelado(
+            (int) $sub->business_id, (int) $sub->id, $request->input('faturas_a_vencer') === 'cancelar',
+        );
+        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).AssinaturaCobrancaService::resumoDasFaturas($faturas);
 
-        return $this->respondOk($request, $msg, ['subscription' => $sub->fresh()]);
+        return $this->respondOk($request, $msg, ['subscription' => $sub->fresh(), 'faturas_abertas' => $faturas]);
     }
 
     /**
@@ -545,16 +549,22 @@ class RecurringBillingController extends Controller
      */
     private function respondOk(Request $request, string $message, array $payload = []): RedirectResponse|JsonResponse
     {
-        if ($request->wantsJson() || $request->header('X-Inertia')) {
+        if (self::querJson($request)) {
             return response()->json(['ok' => true, 'message' => $message] + $payload);
         }
 
         return redirect()->back()->with('success', $message);
     }
 
+    /** A visita do Inertia precisa de redirect: com JSON ela mostra a resposta crua por cima da tela. */
+    private static function querJson(Request $request): bool
+    {
+        return $request->wantsJson() && ! $request->header('X-Inertia');
+    }
+
     private function respondError(Request $request, string $message, int $status): RedirectResponse|JsonResponse
     {
-        if ($request->wantsJson() || $request->header('X-Inertia')) {
+        if (self::querJson($request)) {
             return response()->json(['ok' => false, 'message' => $message], $status);
         }
 
