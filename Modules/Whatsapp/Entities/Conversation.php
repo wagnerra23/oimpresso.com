@@ -62,7 +62,7 @@ class Conversation extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'status', 'assigned_user_id', 'bot_handling',
-                'is_blocked', 'unread_count',
+                'is_blocked', 'unread_count', 'queue_override',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -79,6 +79,20 @@ class Conversation extends Model
         self::STATUS_RESOLVED,
         self::STATUS_ARCHIVED,
     ];
+
+    /**
+     * O cliente voltou a escrever: conversa resolvida ou arquivada volta para a fila (UC-CXU-31).
+     * Reação a uma mensagem ("joinha") não é pedido novo e não reabre.
+     */
+    public static function statusQuandoOClienteEscreve(?string $atual, ?string $tipoDaMensagem = 'text'): string
+    {
+        $atual = (string) ($atual ?: self::STATUS_OPEN);
+        if ($tipoDaMensagem === 'reaction' || ! in_array($atual, [self::STATUS_RESOLVED, self::STATUS_ARCHIVED], true)) {
+            return $atual;
+        }
+
+        return self::STATUS_OPEN;
+    }
 
     protected $fillable = [
         'business_id', 'channel_id', 'contact_id',

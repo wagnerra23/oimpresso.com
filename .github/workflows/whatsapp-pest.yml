@@ -168,6 +168,7 @@ jobs:
             --log-junit test-results/pest-whatsapp-junit.xml \
             Modules/Whatsapp/Tests/Feature/AppAtendimentoApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuAtendimentoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDispararEndpointContratoTest.php \

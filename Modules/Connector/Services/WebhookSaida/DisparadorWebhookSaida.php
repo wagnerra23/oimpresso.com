@@ -41,8 +41,11 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
+    /** Conversa do atendimento aberta, resolvida ou arquivada. */
+    public const CONVERSA_SITUACAO = 'conversa.situacao';
+
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
-    public const EVENTOS = [self::VENDA_FINALIZADA];
+    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONVERSA_SITUACAO];
 
     /**
      * @param  array<string, mixed>  $dados

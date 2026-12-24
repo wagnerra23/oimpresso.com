@@ -2287,3 +2287,39 @@ próprio contato. Casos de uso: UC-CXU-27, UC-CXU-28 e UC-CXU-29 em
    vínculo à mão atualiza a memória (método `manual`).
 4. Backfill por `whatsapp:auto-link-contacts --pelo-telefone` (com `--dry-run`), idempotente; o
    agendamento semanal não usa esse modo. Rodar em produção só com o sim do [W].
+
+### US-WA-334 · O dia a dia do atendimento funciona no canal em uso
+
+**Implementado em:** `Modules/Whatsapp/Jobs/ProcessIncomingWebhookJob.php` · `Modules/Whatsapp/Entities/Conversation.php` · `Modules/Whatsapp/Services/Macros/MacroExecutor.php` · `Modules/Whatsapp/Http/Controllers/Admin/CaixaUnificadaController.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php`
+
+> owner: — · priority: p0 · **status: done** · type: story
+> origem: revisão do atendimento de 2026-12-24
+
+Partes do atendimento só funcionavam no canal anterior (Baileys, ADR 0202) e ficaram para trás na troca para o
+WhatsMeow (ADR 0204). Casos de uso: UC-CXU-31, UC-CXU-34 e UC-CXU-35 em
+`Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/Index.casos.md`.
+
+**Critérios de aceite:**
+1. Mensagem do cliente reabre conversa resolvida ou arquivada; mensagem da equipe, histórico e reação não.
+2. O filtro de fila é aplicado antes da página, com a mesma regra da etiqueta de fila mostrada na conversa.
+3. Resposta pronta sai pelo canal da conversa; se não saiu, nada muda na conversa e a tela avisa.
+
+### US-WA-335 · Atendimento e suporte completos, com cada função ligada pela empresa
+
+**Implementado em:** `Modules/Whatsapp/Services/Atendimento` · `Modules/Whatsapp/Services/Recursos/RecursosDoAtendimento.php` · `Modules/Whatsapp/Http/Controllers/Admin/ConversaAtendimentoController.php` · `Modules/Whatsapp/Http/Controllers/Admin/PainelAtendimentoController.php` · `Modules/VozDoCliente/Services/ChamadoPeloAtendimento.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` · `tests/js/caixa-unificada-atendimento-completo.test.tsx` · `tests/Feature/VozDoCliente/CaixaContratoTest.php`
+
+> owner: — · priority: p1 · **status: done** · type: story
+> origem: revisão do atendimento de 2026-12-24
+
+Casos de uso: UC-CXU-30 a UC-CXU-84, em `CaixaUnificada/Index.casos.md` e `Painel/Index.casos.md`, e UC-VOZ-41.
+
+**Critérios de aceite:**
+1. Função nova nasce desligada em toda empresa e só quem administra o atendimento liga (`business.common_settings`, chave `atendimento_recursos`).
+2. Função que manda mensagem a cliente passa também pela trava de envio (`TravaDeEnvioAoCliente`): ligada na empresa, com a trava fechada, nada sai.
+3. Conversa, número, contrato, aviso e artigo são sempre de uma empresa só; canal que a pessoa não enxerga não aceita ação.
+4. IA respeita o limite da empresa (`LimiteDeIa`), não recebe dado pessoal e só cita artigo aprovado.
+5. Nenhuma migração altera dado existente; conversa antiga continua contada pela regra anterior.

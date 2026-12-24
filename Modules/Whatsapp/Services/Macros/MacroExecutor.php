@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\Macros;
 
 use App\Util\OtelHelper;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Macro;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\Tag;
+use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 
 /**
  * MacroExecutor — aplica uma Macro a uma conversa (US-WA-048).
@@ -21,11 +18,10 @@ use Modules\Whatsapp\Entities\Tag;
  * Fluxo:
  *   1. Valida que macro + conversation pertencem ao mesmo business (Tier 0).
  *   2. Persiste Message outbound em status=queued (defesa em profundidade).
- *   3. Dispara texto via daemon Baileys (canais não-baileys: status=failed
- *      com motivo legível, mas actions JSON são aplicadas mesmo assim —
- *      tag/status valem como classificação operacional).
- *   4. Aplica cada ação em `actions_json` em ordem (add_tag, set_status,
- *      assign_user). Ações desconhecidas são silently skipped.
+ *   3. Envia o texto pelo canal da conversa ({@see EnvioDeTextoNoCanal}).
+ *   4. Se saiu, aplica cada ação em `actions_json` em ordem (add_tag, set_status,
+ *      assign_user). Não saiu: nada muda na conversa e quem atende é avisado.
+ *      Ações desconhecidas são silently skipped.
  *   5. Incrementa `used_count` da macro (analytics top-N futuro).
  *
  * **Não usa Service Container fancy** — mantém footprint baixo. Inboxes
@@ -82,7 +78,7 @@ class MacroExecutor
 
         // US-WA-049: sorteia variante ativa (null se nenhuma cadastrada).
         $variant = $this->variantPicker->pickFor($macro);
-        $bodyToSend = $variant?->body ?? $macro->body;
+        $bodyToSend = $this->preencher((string) ($variant?->body ?? $macro->body), $conversation, $userId);
 
         // 1+2. Persiste Message outbound — mesmo se driver falhar, audit fica.
         $message = Message::query()->create([
@@ -107,27 +103,20 @@ class MacroExecutor
                 ->increment('sent_count');
         }
 
-        $conversation->forceFill([
-            'last_outbound_at' => now(),
-            'last_message_at' => now(),
-        ])->save();
-
-        $sendFailed = false;
-
-        // 3. Dispatch via daemon Baileys quando aplicável. Outros canais
-        // ficam status=failed mas a macro segue (actions aplicam).
-        if ($channel && $channel->type === Channel::TYPE_WHATSAPP_BAILEYS) {
-            $sendFailed = ! $this->dispatchToBaileysDaemon($message, $channel, $conversation);
-        } else {
-            $message->forceFill([
-                'status' => Message::STATUS_FAILED,
-                'failed_reason' => 'Macros só enviam texto via Baileys nesta fase. Canal: ' . ($channel?->type ?? 'null'),
-            ])->save();
-            $sendFailed = true;
+        // 3. Sai pelo mesmo caminho da mensagem escrita à mão, em qualquer canal que envia texto.
+        $envio = $channel === null
+            ? ['ok' => false, 'erro' => 'Canal não associado à conversa.']
+            : app(EnvioDeTextoNoCanal::class)->despachar($message, $conversation, $channel, $message->body);
+        if ($channel === null) {
+            $message->forceFill(['status' => Message::STATUS_FAILED, 'failed_reason' => $envio['erro']])->save();
         }
 
-        // 4. Aplica actions_json em ordem.
-        $actionsApplied = $this->applyActions($macro, $conversation, $businessId, $userId);
+        // 4. As ações só valem se o cliente recebeu: conversa não fecha com a resposta presa (UC-CXU-35).
+        $actionsApplied = [];
+        if ($envio['ok']) {
+            $conversation->forceFill(['last_message_at' => now()])->save();
+            $actionsApplied = $this->applyActions($macro, $conversation, $businessId, $userId);
+        }
 
         // 5. Increment used_count atomically.
         DB::table('macros')
@@ -138,62 +127,27 @@ class MacroExecutor
         return [
             'message_id' => $message->id,
             'actions_applied' => $actionsApplied,
-            'send_failed' => $sendFailed,
+            'send_failed' => ! $envio['ok'],
             'macro_variant_id' => $variant?->id,
         ];
     }
 
-    /**
-     * Dispara texto via daemon Baileys (mirror do InboxController::send).
-     * Retorna true se sucesso, false se falhou (não throws — captura tudo).
-     */
-    protected function dispatchToBaileysDaemon(Message $message, Channel $channel, Conversation $conversation): bool
+    /** Troca {{nome}}, {{primeiro_nome}}, {{atendente}} e {{empresa}}. Campo sem valor some, nunca vai "{{nome}}" ao cliente. */
+    private function preencher(string $texto, Conversation $c, int $userId): string
     {
-        $daemonUrl = config('whatsapp.baileys.daemon_url');
-        $apiKey = config('whatsapp.baileys.api_key');
-        $instanceId = 'ch-' . str_replace('-', '', (string) $channel->channel_uuid);
-        $toPhone = preg_replace('/^\+/', '', (string) $conversation->customer_external_id);
-
-        try {
-            /** @var PendingRequest $http */
-            $http = Http::withToken($apiKey)
-                ->withoutVerifying() // FIXME(US-WA-058) cert LE
-                ->timeout(15);
-
-            $response = $http->post("{$daemonUrl}/instances/{$instanceId}/text", [
-                'to' => $toPhone,
-                'text' => $message->body,
-            ]);
-
-            if (! $response->successful()) {
-                $message->forceFill([
-                    'status' => Message::STATUS_FAILED,
-                    'failed_reason' => 'Daemon ' . $response->status() . ': ' . mb_substr($response->body(), 0, 200),
-                ])->save();
-                Log::warning('[macros.execute] daemon error', [
-                    'channel_id' => $channel->id,
-                    'status' => $response->status(),
-                ]);
-                return false;
-            }
-
-            $payload = $response->json();
-            $message->forceFill([
-                'status' => $payload['status'] ?? Message::STATUS_SENT,
-                'provider_message_id' => $payload['message_id'] ?? null,
-            ])->save();
-            return true;
-        } catch (\Throwable $e) {
-            $message->forceFill([
-                'status' => Message::STATUS_FAILED,
-                'failed_reason' => mb_substr($e->getMessage(), 0, 240),
-            ])->save();
-            Log::error('[macros.execute] exception', [
-                'channel_id' => $channel->id,
-                'exception' => mb_substr($e->getMessage(), 0, 200),
-            ]);
-            return false;
+        if (! str_contains($texto, '{{')) {
+            return $texto;
         }
+        $nome = trim((string) $c->contact_name);
+        $nome = preg_match('/\p{L}{2,}/u', $nome) === 1 && ! str_contains($nome, '@') ? $nome : ''; // número ou id não é nome
+        $valores = [
+            'nome' => $nome, 'primeiro_nome' => explode(' ', $nome)[0],
+            'atendente' => (string) DB::table('users')->where('business_id', $c->business_id)->where('id', $userId)->value('first_name'),
+            'empresa' => (string) DB::table('business')->where('id', $c->business_id)->value('name'),
+        ];
+        $pronto = (string) preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/i', fn (array $m) => $valores[mb_strtolower($m[1])] ?? '', $texto);
+
+        return trim((string) preg_replace(['/ +([,.!?;:])/', '/ {2,}/'], ['$1', ' '], $pronto));
     }
 
     /**

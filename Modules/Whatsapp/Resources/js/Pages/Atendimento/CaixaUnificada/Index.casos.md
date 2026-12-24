@@ -5,8 +5,16 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 ---
+
+> ⚠️ **2026-12-24, segundo toque (G-6) — mudou comportamento.** Atendimento completo (US-WA-335): UC-CXU-30, 32, 33, 36 a 50, 53 a 58,
+> 60 a 65 e 70 a 84; os do painel (52, 59, 66 a 69) estão em `../Painel/Index.casos.md`. Função nova nasce desligada por empresa.
+> Executado: MySQL local `CasosDoAtendimentoTest` e vitest local. Os UCs anteriores não foram reexecutados.
+
+> ⚠️ **2026-12-24 (G-6) — mudou comportamento.** Conversa resolvida ou arquivada reabre quando o cliente volta a escrever
+> (UC-CXU-31), o filtro de fila conta a fila inteira e não só a página (UC-CXU-34) e a resposta pronta sai no canal em uso e só
+> muda a conversa se saiu (UC-CXU-35). Executado: MySQL local `CasosDoAtendimentoTest` 8 passed. Os UCs anteriores não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -305,6 +313,342 @@ last_run: "2026-12-21"
 - **Regressão que defende:** backfill em produção só com o sim do [W] (pedido 2026-12-21). Se o modo novo entrasse no agendamento semanal, o backfill rodaria sozinho no domingo.
 - **Status: 🧪** — CT 100 MySQL 2026-12-21. **Não rodado em produção.** Estimativa só-leitura de 2026-12-21 no business 1: 39 conversas ligariam (11 delas com empate).
 
+## UC-CXU-31 · Cliente que volta a escrever reabre a conversa
+- **Persona:** atendente que resolveu a conversa de manhã; à tarde o cliente escreve que o erro voltou.
+- **Aceite:** Dado uma conversa resolvida ou arquivada · Quando o cliente manda mensagem · Então ela volta a `open` e conta como não lida; resposta da equipe pelo celular, histórico reenviado e reação ("joinha") não reabrem.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os casos `UC-CXU-31 · …`.
+- **Regressão que defende:** nenhuma entrada de mensagem mexia na situação. A arquivada sumia da lista e do app com o cliente esperando.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-34 · A fila mostra todas as conversas dela
+- **Persona:** atendente do fiscal, com muita conversa nova no comercial.
+- **Aceite:** Dado mais de 50 conversas novas em outra fila · Quando filtro pela minha fila · Então aparecem as conversas dela e o total é o dela; o filtro em SQL dá o mesmo resultado que a etiqueta de fila mostrada em cada conversa (movida à mão, etiqueta, fila apagada, fila padrão).
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 2 casos `UC-CXU-34 · …`.
+- **Regressão que defende:** o filtro rodava em memória depois de paginar; fila com conversa mais antiga aparecia vazia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-35 · Resposta pronta sai no canal em uso, e só muda a conversa se saiu
+- **Persona:** atendente que fecha a conversa com `/fechar`.
+- **Aceite:** Dado uma resposta pronta que resolve a conversa · Quando uso no WhatsMeow · Então o texto sai e a conversa fica resolvida; se o envio falha, a tela avisa, a conversa fica como estava e não conta como respondida.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 2 casos `UC-CXU-35 · …`.
+- **Regressão que defende:** só o canal anterior (Baileys, ADR 0202) enviava. No WhatsMeow nada saía e a conversa era fechada mesmo assim.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-30 · Conversa comprida abre nas mensagens mais novas
+- **Persona:** atendente de cliente antigo.
+- **Aceite:** Dado uma conversa com mais de 200 mensagens · Quando abro · Então vejo as últimas, em ordem, e "Mostrar anteriores" traz o resto.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-30 · …`.
+- **Regressão que defende:** a tela mostrava as 200 primeiras e a conversa parecia parada.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-32 · Nota interna não conta como resposta ao cliente
+- **Persona:** atendente que anota antes de responder.
+- **Aceite:** Dado um cliente esperando · Quando deixo uma nota interna · Então o relógio, a última mensagem e a posição na lista não mudam.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-32 · …`.
+- **Regressão que defende:** a nota tirava a conversa da espera com o cliente sem resposta.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-33 · Mensagem que não saiu não conta como resposta
+- **Persona:** atendente com o canal fora do ar.
+- **Aceite:** Dado uma falha de envio · Então a conversa continua esperando resposta.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-33 · …`.
+- **Regressão que defende:** falha de envio marcava a conversa como respondida.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-36 · Menu e robô só respondem na empresa que ligou
+- **Persona:** dono que ainda não ligou nada.
+- **Aceite:** Dado menu e robô configurados · Quando a função está desligada, ou a trava de envio está ligada · Então nada sai · Ligada e com a trava aberta, o menu responde pelo WhatsMeow.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-36 · …`.
+- **Regressão que defende:** o conserto do menu não pode fazer nenhuma empresa responder sozinha.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-37 · Contato bloqueado não entra na caixa
+- **Persona:** atendente que bloqueou um número de spam.
+- **Aceite:** Dado um contato bloqueado · Quando ele escreve pelo WhatsMeow · Então nada chega à caixa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-37 · …`.
+- **Regressão que defende:** o bloqueio só valia no canal anterior.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-38 · Sem acesso ao canal, não manda nada por ele · `[T0]`
+- **Persona:** atendente que só vê o canal de vendas.
+- **Aceite:** Dado um canal que não enxergo · Quando mando arquivo ou resposta pronta · Então recuso.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-38 · …`.
+- **Regressão que defende:** só o envio de texto conferia o acesso.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-39 · Só dá para atribuir a quem enxerga o canal
+- **Persona:** supervisor que distribui.
+- **Aceite:** Dado um colega sem o canal · Quando atribuo a ele · Então recuso com o motivo.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-39 · …`.
+- **Regressão que defende:** a conversa ia para quem não a via e ficava sem dono.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-40 · A pesquisa sai ao resolver e a nota é gravada
+- **Persona:** gestor que acompanha a satisfação.
+- **Aceite:** Dado a pesquisa ligada · Quando resolvo · Então ela sai pelo canal da conversa e a nota de 1 a 5 é gravada sem reabrir · Número no meio de um pedido novo não vira nota.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-40 · …`.
+- **Regressão que defende:** a pesquisa não saía no canal em uso.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-41 · Cada atendimento conta uma vez
+- **Persona:** gestor que lê os números.
+- **Aceite:** Dado um cliente que volta depois de resolvido · Então abre outro atendimento, com o próprio tempo; o resolvido conta no dia em que foi resolvido.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-41 · …`.
+- **Regressão que defende:** a mesma conversa era contada de novo todo dia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-42 · Foto do cliente chega na hora
+- **Persona:** atendente que recebe a foto do erro.
+- **Aceite:** Dado um arquivo no WhatsMeow · Quando chega · Então a baixa é pedida na hora.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-42 · …`.
+- **Regressão que defende:** só a rotina de hora em hora baixava.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-43 · Conversa começada pela equipe continua a mesma
+- **Persona:** vendedor que chama o cliente primeiro.
+- **Aceite:** Dado uma conversa aberta pelo telefone · Quando o cliente responde com o identificador do WhatsApp · Então cai na mesma conversa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-43 · …`.
+- **Regressão que defende:** nascia uma segunda conversa do mesmo cliente.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-44 · Lembrete aparece na hora marcada
+- **Persona:** atendente que prometeu retornar.
+- **Aceite:** Dado um lembrete vencido · Então vira aviso no sino, uma vez, e some quando leio.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-44 · …`.
+- **Regressão que defende:** saía com até uma hora de atraso e nenhuma tela mostrava.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-45 · Prazo por fila, no horário de trabalho
+- **Persona:** supervisor do suporte.
+- **Aceite:** Dado a função ligada · Então o prazo corre só no expediente, avisa antes, e ao estourar avisa o supervisor uma vez.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-45 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** o prazo contava noite e feriado, e o aviso repetia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-46 · Esperando o cliente, o relógio para
+- **Persona:** atendente que pediu um dado.
+- **Aceite:** Quando marco que espero o cliente · Então o prazo para e esse tempo não entra na conta; a resposta dele volta a contar.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-46 · …`.
+- **Regressão que defende:** o tempo do cliente pesava contra a equipe.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-47 · Conversa nova vai para quem pode atender
+- **Persona:** atendente presente na fila.
+- **Aceite:** Dado a distribuição ligada · Então a conversa vai para quem está na fila, enxerga o canal, está presente e tem vaga · Sem ninguém, espera na fila.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-47 · …`.
+- **Regressão que defende:** a fila tinha a opção na tela e nada acontecia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-48 · Fora do horário, o cliente sabe quando volta
+- **Persona:** cliente que escreve à noite.
+- **Aceite:** Dado a função ligada · Então ele recebe a hora da volta, uma vez por atendimento.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-48 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-49 · Conversa parada é avisada e só depois encerrada
+- **Persona:** supervisor com a caixa cheia.
+- **Aceite:** Dado a função ligada · Quando o cliente some · Então recebe um aviso e, sem resposta, a conversa encerra.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-49 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-50 · Mensagem agendada sai na hora, uma vez
+- **Persona:** vendedor que quer mandar amanhã cedo.
+- **Aceite:** Dado a função ligada · Quando agendo · Então sai uma vez só, e se não sair eu sou avisado.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-50 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-53 · O que falhou pode ser mandado de novo
+- **Persona:** atendente com o canal instável.
+- **Aceite:** Dado uma mensagem que não saiu · Então a tela diz e oferece mandar de novo; o segundo toque não duplica.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-53 · …`.
+- **Regressão que defende:** a mensagem que falhou aparecia igual às outras.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-54 · Achar a conversa por qualquer palavra
+- **Persona:** atendente que lembra do assunto.
+- **Aceite:** Quando busco uma palavra de uma mensagem antiga · Então a conversa aparece, e "Mostrar mais" chega às que passam das 50.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-54 · …`.
+- **Regressão que defende:** a busca só olhava a última mensagem e a lista parava em 50.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-55 · Quem espera há mais tempo vem primeiro
+- **Persona:** atendente que começa o dia.
+- **Aceite:** Quando ordeno por espera · Então a mais antiga sem resposta é a primeira.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-55 · …`.
+- **Regressão que defende:** não havia essa ordem.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-56 · Encerrar diz o assunto e como resolveu
+- **Persona:** supervisor que quer saber do que reclamam.
+- **Aceite:** Dado assuntos cadastrados · Quando resolvo · Então escolho o assunto, preencho os campos dele e escrevo a solução · Sem assuntos cadastrados, resolve direto.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-56 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-57 · A conversa vira chamado
+- **Persona:** suporte que achou um defeito.
+- **Aceite:** Quando abro o chamado pela conversa · Então ele nasce com número e a situação aparece ao lado · O cliente só é avisado do fim se a empresa ligou.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-57 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** o atendente copiava o relato para outra tela.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-58 · Quem está em treinamento passa pelo supervisor
+- **Persona:** atendente novo.
+- **Aceite:** Dado a função ligada · Quando respondo · Então fica à espera do supervisor, em todas as portas de envio.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-58 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-60 · Passar de nível leva o motivo
+- **Persona:** atendente que não consegue resolver.
+- **Aceite:** Quando passo para o nível 2 · Então o motivo vai junto e só recebe quem enxerga o canal.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-60 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-61 · Cartão e senha aparecem escondidos
+- **Persona:** cliente que mandou o cartão.
+- **Aceite:** Dado a função ligada · Então a tela mostra cartão e senha mascarados, e número de pedido não.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-61 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-62 · Apagar os dados a pedido da pessoa
+- **Persona:** dono que recebeu o pedido.
+- **Aceite:** Quando apago · Então some o nome, o telefone e o que ela escreveu, e os números do período ficam.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-62 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-63 · Nada disso funciona na conversa de outra empresa · `[T0]`
+- **Persona:** atendente curioso.
+- **Aceite:** Dado uma conversa da empresa 99, ou de canal que não enxergo · Quando chamo qualquer ação · Então 404 ou 403.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-63 · …`.
+- **Regressão que defende:** isolamento por empresa (ADR 0093).
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-64 · Resposta pronta sai com o nome certo
+- **Persona:** cliente que recebe a mensagem.
+- **Aceite:** Então a marca vira o nome do cliente e o de quem atende, e nunca sai crua.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-64 · …`.
+- **Regressão que defende:** a marca chegava crua ao cliente.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-65 · O colega vê quem está escrevendo
+- **Persona:** duas pessoas na mesma conversa.
+- **Aceite:** Quando alguém escreve · Então o outro vê o nome · O campo de contato extra recusa senha.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-65 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** dois respondiam a mesma coisa.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-70 · Artigo aprovado na resposta e na página do cliente
+- **Persona:** cliente que procura sozinho.
+- **Aceite:** Então a equipe acha o artigo aprovado sem sair da resposta · Com a função ligada, o cliente lê só o que foi liberado, só daquela empresa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-70 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-71 · IA dentro do limite e só com artigo aprovado
+- **Persona:** dono preocupado com o gasto.
+- **Aceite:** Dado a função ligada · Então a IA respeita o limite da empresa, não recebe dado pessoal e só usa artigo aprovado.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-71 · …`.
+- **Regressão que defende:** a sugestão ignorava o limite.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-72 · Outro sistema sabe que a conversa mudou
+- **Persona:** integrador.
+- **Aceite:** Quando a situação muda · Então o aviso sai sem nome, telefone nem texto.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-72 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-73 · Instagram e e-mail respondem pela caixa
+- **Persona:** atendente de loja.
+- **Aceite:** Então o Instagram responde dentro de 24 horas e o e-mail volta no mesmo assunto.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-73 · …`.
+- **Regressão que defende:** a resposta era aceita e não saía.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-74 · Chamar o colega na nota
+- **Persona:** atendente que precisa do fiscal.
+- **Aceite:** Quando escrevo @nome na nota interna · Então ele é avisado, se enxerga o canal, e o cliente não recebe nada.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-74 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-75 · Nota baixa avisa na hora
+- **Persona:** supervisor.
+- **Aceite:** Dado nota até o limite da empresa · Então quem atendeu e o supervisor são avisados · Nota boa não avisa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-75 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-76 · Milhares de conversas não pesam a tela
+- **Persona:** empresa com três mil conversas.
+- **Aceite:** Dado 3.000 conversas a mais · Então a lista faz as mesmas consultas e traz 50.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-76 · …`.
+- **Regressão que defende:** consulta por linha derruba a tela na empresa grande.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-77 · Imprimir a conversa inteira
+- **Persona:** atendente que precisa anexar a conversa.
+- **Aceite:** Quando imprimo ou guardo em PDF · Então saem todas as mensagens abertas, com telefone, e a que não foi enviada diz isso · A nota interna só entra se eu marcar.
+- **Teste:** `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-77 · …`.
+- **Regressão que defende:** a impressão saía só com o pedaço que estava à vista na janela.
+- **Status: 🧪** — vitest local 2026-12-24.
+
+## UC-CXU-78 · Instagram e Messenger entram na caixa · `[T0]`
+- **Persona:** cliente que escreve no Direct.
+- **Aceite:** Dado um canal com o segredo e a conta do Meta · Quando chega um evento assinado · Então vira conversa daquela empresa, uma vez · Sem assinatura certa, ou de outra conta, nada é gravado.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-78 · …`.
+- **Regressão que defende:** o recebimento existia e nenhum endereço o chamava.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-79 · A fila entrega por carga ou por assunto
+- **Persona:** supervisor da fila.
+- **Aceite:** Então a conversa vai para quem tem menos abertas, ou para quem conhece a etiqueta dela; sem ninguém que conheça, vai para quem tem menos.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-79 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-80 · Plantão e horário próprio da fila
+- **Persona:** empresa com plantão.
+- **Aceite:** Então a fila de plantão conta dia e noite, e a que tem horário próprio usa o dela.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-80 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-81 · Quem mudou o quê
+- **Persona:** supervisor que confere.
+- **Aceite:** Então ao lado da conversa aparecem situação, fila e responsável, com quem mudou.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-81 · …`.
+- **Regressão que defende:** ficava gravado e nenhuma tela mostrava.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-82 · Versão do sistema e certificado do cliente · `[T0]`
+- **Persona:** suporte da empresa que atende as outras.
+- **Aceite:** Então aparecem ao lado da conversa, só para a empresa que dá suporte.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-82 · …`.
+- **Regressão que defende:** cruzar cadastro de outra empresa só vale para quem dá suporte (ADR 0305).
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-83 · Conversa resolvida vira rascunho de artigo
+- **Persona:** supervisor do conhecimento.
+- **Aceite:** Dado a IA ligada · Quando peço · Então nasce um rascunho, que não aparece na busca até ser aprovado.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-83 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-84 · O código interno do WhatsApp não aparece nem sai
+- **Persona:** atendente de cliente que chegou sem nome.
+- **Aceite:** Dado uma conversa sem nome · Então a lista mostra o telefone, ou "Sem nome" · Marca sem valor na resposta avisa e não envia.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-84 · …`.
+- **Regressão que defende:** `{{telefone}}` mandava o código interno ao cliente, e a marca sem valor saía crua.
+- **Status: 🧪** — MySQL e vitest locais 2026-12-24.
+
 ---
 
 ## Backlog (prosa honesta — sem UC até ganhar teste que o cite)
@@ -323,7 +667,7 @@ então não viram UC (G-2 pune UC órfão, e UC sem prova é afirmação, não c
 - [BACKLOG] Macros `/` com autocomplete inline e variáveis `{{nome}}`/`{{telefone}}`/`{{operador}}` com preview resolvido — nota interna mantém o literal.
 - [BACKLOG] SLA pill (75% âmbar, estourado vermelho) só conta quando o cliente falou por último.
 - [BACKLOG] Favoritos por usuário em `localStorage`, sem DB (anti-hook do charter) — favoritas ordenam no topo.
-- [BACKLOG] Transcript imprimível e modo apresentação escondem notas internas por padrão.
+- [BACKLOG] Modo apresentação esconde notas internas por padrão.
 
 > Os de frontend (atalhos, abas, preview-only, SLA, favoritos, transcript) pedem **e2e Playwright**,
 > não Pest de controller — a lane hoje cobre só o payload do `CaixaUnificadaController`. Os de

@@ -230,6 +230,16 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             ->where('customer_external_id', $externalId)
             ->first();
 
+        // Conversa que a equipe começou pelo número: a resposta vem com o LID e é a mesma conversa.
+        if ($conversation === null && ! $this->historico) {
+            $conversation = \Modules\Whatsapp\Services\Contacts\ConversaDoNumero::adotar($this->businessId, (int) $channel->id, $phoneE164, $externalId);
+        }
+        if ($conversation !== null && ($conversation->is_blocked ?? false) && ! $fromMe) {
+            Log::info('whatsapp.webhook.whatsmeow.bloqueado', ['business_id' => $this->businessId, 'conversation_id' => $conversation->id]);
+
+            return;
+        }
+
         $convId = $conversation?->id;
         $now = now();
         // Hora real da mensagem no fuso do business — NÃO now() (este job roda na
@@ -267,7 +277,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         // canal vem via conversation_id → conversation.channel_id.
         // M1 fix 2026-05-28: persiste media_mime/size/filename quando extractor capturou
         // (image/video/audio/document/sticker) — antes era NULL = 45.819 msgs órfãs.
-        \DB::table('messages')->insert([
+        $mensagemId = (int) \DB::table('messages')->insertGetId([
             'business_id' => $this->businessId,
             'conversation_id' => $convId,
             'direction' => $direction,
@@ -354,6 +364,10 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             }
         }
 
+        // A nota da pesquisa não é pedido novo: grava a nota e a conversa continua resolvida.
+        $ehNota = ! $this->historico && ! $fromMe && ($msg['type'] ?? 'text') === 'text'
+            && $this->notaDaPesquisa((int) $convId, $mensagemId, (string) ($msg['body'] ?? ''));
+
         $maisAntigaQueAUltima = $conversation !== null && $conversation->last_message_at !== null
             && $sentAt->lt(\Illuminate\Support\Carbon::parse($conversation->last_message_at, $sentAt->getTimezone()));
         if ($conversation !== null && $this->historico && $maisAntigaQueAUltima) {
@@ -382,9 +396,19 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 // inbound: idêntico ao original (não introduz coluna nova).
                 $convUpdate['unread_count'] = ($conversation->unread_count ?? 0) + 1;
                 $convUpdate['last_inbound_at'] = $sentAt;
-                $convUpdate['contact_name'] = $contactName;
+                // Só dá nome a quem ainda não tem: o apelido do WhatsApp não troca o nome que a equipe pôs.
+                if (in_array((string) $conversation->contact_name, ['', $phoneE164, $externalId], true)) {
+                    $convUpdate['contact_name'] = $contactName;
+                }
+                $convUpdate['status'] = $ehNota
+                    ? $conversation->status
+                    : \Modules\Whatsapp\Entities\Conversation::statusQuandoOClienteEscreve($conversation->status ?? null, $msg['type'] ?? 'text');
             }
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
+        }
+
+        if (! $this->historico) {
+            $this->depoisDeGravar($mensagemId, $fromMe, $ehNota || ($msg['type'] ?? 'text') === 'reaction', $sentAt);
         }
 
         Log::info('whatsapp.webhook.whatsmeow.message_persisted', [
@@ -393,6 +417,38 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             'conversation_id' => $convId,
             'provider_message_id' => $providerMessageId,
         ]);
+    }
+
+    /**
+     * O que o `MessageObserver` faria se a mensagem fosse gravada pelo Model (este job grava direto na
+     * tabela): baixar o arquivo na hora e avisar o resto do atendimento.
+     */
+    private function depoisDeGravar(int $mensagemId, bool $daEquipe, bool $naoEhPedido, \Illuminate\Support\Carbon $quando): void
+    {
+        // SUPERADMIN: job de webhook sem sessão; empresa explícita.
+        $mensagem = \Modules\Whatsapp\Entities\Message::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $this->businessId)->where('id', $mensagemId)->first();
+        if ($mensagem === null) {
+            return;
+        }
+        app(\Modules\Whatsapp\Observers\MessageObserver::class)->baixarArquivo($mensagem);
+        $ciclo = app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class);
+        if ($daEquipe) {
+            $ciclo->equipeRespondeu($mensagem, $quando);
+        } elseif (! $naoEhPedido) {
+            $ciclo->clienteEscreveu($mensagem, $quando);
+        }
+    }
+
+    private function notaDaPesquisa(int $conversaId, int $mensagemId, string $texto): bool
+    {
+        try {
+            return app(\Modules\Whatsapp\Services\Csat\CsatResponseParser::class)->registrarSeForNota($this->businessId, $conversaId, $texto, $mensagemId);
+        } catch (\Throwable $e) {
+            Log::warning('whatsapp.webhook.whatsmeow.nota_falhou', ['business_id' => $this->businessId, 'conversation_id' => $conversaId, 'erro' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     /**

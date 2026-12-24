@@ -1443,15 +1443,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob hourly.
+        // US-WA-335 — prazo de resposta, mensagem agendada e conversa parada. Só mexe em empresa que
+        // ligou cada função; sem nenhuma, é uma consulta e acabou.
+        $schedule->command('whatsapp:atendimento-rotina')
+            ->everyMinute()
+            ->withoutOverlapping(5)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::error('Schedule whatsapp:atendimento-rotina FALHOU — prazo e mensagem agendada podem atrasar');
+            });
+
+        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob a cada minuto.
         // Varre `whatsapp_reminders` com status='pending' + due_at<=now() +
         // notified_at IS NULL, publica Centrifugo em `user:{atendente_id}` e
         // marca notified_at. Cross-tenant (job genérico, sem session) —
         // canal Centrifugo per-user impede leak. withoutOverlapping(30) cobre
         // ~2 ciclos consecutivos pra job lento.
         $schedule->job(new \Modules\Whatsapp\Jobs\ProcessRemindersJob())
-            ->hourly()
-            ->withoutOverlapping(30)
+            ->everyMinute() // era de hora em hora: o lembrete das 14h05 saía às 15h (UC-CXU-44)
+            ->withoutOverlapping(5)
             ->environments(['live'])
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(

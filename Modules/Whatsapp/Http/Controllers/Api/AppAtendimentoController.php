@@ -249,6 +249,10 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
             return response()->json(['erro' => 'sem_configuracao', 'mensagem' => 'O canal do WhatsApp está desligado.'], 503);
         }
 
+        if (app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class)->precisa($bizId, (int) $user->id)) {
+            return response()->json(['erro' => 'precisa_aprovar', 'mensagem' => 'Em treinamento, responda pelo computador: a resposta passa antes pelo supervisor.'], 422);
+        }
+
         $janelaAberta = $this->janelaAte($conversa->last_inbound_at) !== null;
         if (! $janelaAberta) {
             $consentimento = $conversa->contact_id === null ? null : DB::table('contacts')
@@ -298,7 +302,7 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
             'sender_kind' => 'human',
             'is_internal_note' => false,
         ]);
-        $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
+        $conversa->forceFill(['last_message_at' => now()])->save(); // a resposta só conta quando sai (MessageObserver)
 
         $r = app(EnvioDeTextoNoCanal::class)->despachar($mensagem, $conversa, $canal, $texto);
         $mensagem->refresh();

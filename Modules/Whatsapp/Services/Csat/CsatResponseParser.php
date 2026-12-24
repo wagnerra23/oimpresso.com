@@ -58,11 +58,10 @@ class CsatResponseParser
             return $starsCount;
         }
 
-        // 2. Procura primeiro número 1-5 isolado (não embebido em "10", "15" etc).
-        //    Regex: lookbehind/lookahead pra não-dígito (ou borda).
-        //    Aceita "5", " 5 ", "nota 5", "5/5", "5!", "5.", "Avalio 4!".
-        //    Rejeita "10", "55", "150".
-        if (preg_match('/(?<![0-9])([1-5])(?![0-9])/', $body, $m)) {
+        // 2. A nota abre a mensagem ("5", "nota 4!", "avalio 3 ok", "5/5"), com um comentário curto
+        //    depois. Número no meio de um pedido ("tenho 2 notas com erro") não é nota (UC-CXU-40).
+        if (preg_match('/^(?:(?:a\s+|minha\s+)*nota(?:\s+(?:é|e|eh))?|avalio(?:\s+(?:com|em))?|dou)?\s*:?\s*([1-5])(?![0-9])(?:\s*\/\s*5)?(.*)$/isu', $body, $m)
+            && ($m[2] === '' || preg_match('/^\s*(?:[!.,;)\-–]|\p{So}|estrelas?|ok|obrigad|valeu|muito|[óo]tim|bom|boa|excelente|show|top|gostei|adorei|parab|foi|atend|super|r[áa]pid|demor|p[ée]ssim|ruim|regular|nota\b(?!s))/iu', $m[2]))) {
             return (int) $m[1];
         }
 
@@ -100,6 +99,14 @@ class CsatResponseParser
         }
 
         return null;
+    }
+
+    /** Grava a nota se há pesquisa esperando resposta e o texto é uma nota. */
+    public function registrarSeForNota(int $businessId, int $conversationId, string $texto, int $messageId): bool
+    {
+        $nota = config('whatsapp.csat.enabled', true) ? $this->tryParse($texto) : null;
+
+        return $nota !== null && $this->recordResponse($businessId, $conversationId, $nota, $this->tryParseComment($texto), $messageId) !== null;
     }
 
     /**
@@ -157,6 +164,7 @@ class CsatResponseParser
             'score' => $score,
             'has_comment' => $comment !== null && $comment !== '',
         ]);
+        app(\Modules\Whatsapp\Services\Atendimento\NotaBaixa::class)->avisar($row);
 
         return $row;
     }

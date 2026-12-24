@@ -190,12 +190,16 @@ class MacrosController extends Controller
         $businessId = (int) session('user.business_id');
         $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
 
+        $conversa = \Modules\Whatsapp\Entities\Conversation::query()->where('business_id', $businessId)->findOrFail($id);
+        abort_unless(\Modules\Whatsapp\Services\Atendimento\AcessoAoCanal::enxerga($request->user(), $businessId, (int) $conversa->channel_id), 403, 'Sem acesso ao canal desta conversa.');
+        if ($conversa->is_blocked) {
+            return back()->withErrors(['send' => 'Contato bloqueado. Desbloqueie para responder.']);
+        }
+
         $result = $executor->execute($businessId, $macroId, $id, $userId);
 
         if ($result['send_failed']) {
-            // Mantém sucesso parcial visível — actions podem ter aplicado mesmo
-            // se daemon falhou. UI mostra status=failed no bubble normalmente.
-            return back()->with('warning', 'Macro aplicada com falha no envio. Veja status da mensagem.');
+            return back()->withErrors(['send' => 'A resposta pronta não saiu, e a conversa ficou como estava. Tente de novo.']);
         }
 
         $applied = count($result['actions_applied']);
