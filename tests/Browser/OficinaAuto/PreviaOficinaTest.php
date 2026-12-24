@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+// TEMPORÁRIO: fotos das telas para a prévia. Este ramo não entra no projeto.
+
+use Illuminate\Support\Facades\DB;
+use Modules\OficinaAuto\Services\AprovacaoOsService;
+use Tests\Support\OficinaFixture;
+use Tests\Support\WithSeededTenant;
+
+uses(WithSeededTenant::class);
+
+beforeEach(function () {
+    config(['database.default' => 'mysql', 'database.connections.mysql.database' => 'oimpresso_test']);
+    DB::purge('mysql');
+    \Illuminate\Support\Facades\Bus::fake([\Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::class]);
+});
+
+function foto(string $nome, callable $abrir): void
+{
+    try {
+        $abrir()->screenshot(false, $nome);
+    } catch (\Throwable $e) {
+        fwrite(STDERR, "\n[foto {$nome}] ".substr($e->getMessage(), 0, 700)."\n");
+    }
+}
+
+it('fotografa as telas', function () {
+    $f = new OficinaFixture($this);
+    $biz = $f->biz;
+    $f->ligar(...array_keys(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::RECURSOS));
+    $f->ajustar(['boxes' => ['Box 1', 'Box 2', 'Elevador'], 'comissao_pct' => 8, 'custo_hora' => 35, 'consumo_pct' => 3, 'consumo_teto' => 40]);
+    DB::table('business')->where('id', $biz)->update(['name' => 'Oficina Exemplo']);
+    DB::table('contacts')->where('id', $f->cliente)->update(['name' => 'Transportes Exemplo']);
+    $pessoa = function (string $n, string $s) use ($f) { $u = $f->usuario(['oficinaauto.service_order.view', 'oficinaauto.service_order.update']); DB::table('users')->where('id', $u->id)->update(['first_name' => $n, 'last_name' => $s]); return $u->fresh(); };
+    $ana = $pessoa('Ana', 'Reis'); $rui = $pessoa('Rui', 'Lopes');
+    DB::table('users')->where('id', $f->gerente->id)->update(['first_name' => 'Carla', 'last_name' => 'Souza']);
+    $forn = (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'supplier', 'name' => 'Auto Peças Exemplo', 'supplier_business_name' => 'Auto Peças Exemplo', 'mobile' => '', 'contact_id' => 'FPX', 'created_by' => $f->gerente->id, 'created_at' => now(), 'updated_at' => now()]);
+    $v = fn (string $placa, string $tipo = 'automovel') => $f->veiculo(null, ['plate' => $placa, 'vehicle_type' => $tipo]);
+    foreach ([$ana, $rui] as $u) {
+        $this->putJson("/oficina-auto/escala/{$u->id}", ['dias' => array_map(fn ($d) => ['dia_semana' => $d, 'inicio' => '08:00', 'fim' => '18:00'], range(0, 6))]);
+    }
+    $this->putJson("/oficina-auto/frotas/{$f->cliente}", ['limite_aprovacao' => 300, 'prazo_dias' => 30, 'desconto_peca_pct' => 5]);
+    foreach ([['Troca de óleo e filtro', 40, 90], ['Revisão de freios', 120, 180], ['Alinhamento e balanceamento', 60, 30]] as [$n, $m, $g]) {
+        $this->postJson('/oficina-auto/servicos', ['nome' => $n, 'minutos' => $m, 'garantia_dias' => $g, 'itens' => [['tipo' => 'mao_obra', 'descricao' => 'Mão de obra', 'quantidade' => 1, 'valor_unitario' => 80], ['tipo' => 'peca', 'descricao' => 'Kit de peças', 'quantidade' => 1, 'valor_unitario' => 145.9]]]);
+    }
+
+    // OS em execução, com vários estados de item
+    $carro = $v('TST1A23');
+    $this->postJson("/oficina-auto/veiculos/{$carro}/planos", ['descricao' => 'Troca de óleo do motor', 'a_cada_km' => 10000, 'ultimo_km' => 70000]);
+    [$os, $i] = $f->osOrcada('em_diagnostico', $carro, ['mileage_at_service' => 84200]);
+    $extra = (int) $this->postJson("/oficina-auto/ordens-servico/{$os}/items", ['tipo' => 'peca', 'descricao' => 'Sensor de freio', 'quantidade' => 1, 'valor_unitario' => 210])->json('id');
+    $torno = (int) $this->postJson("/oficina-auto/ordens-servico/{$os}/items", ['tipo' => 'servico_terceiro', 'descricao' => 'Retífica do disco', 'quantidade' => 1, 'valor_unitario' => 160])->json('id');
+    $f->fazer('patch', $os, "items/{$i['peca']}/ficha", ['condicao' => 'original', 'seguranca' => true, 'garantia_dias' => 180, 'casco_valor' => 30]);
+    $f->fazer('patch', $os, "items/{$i['mao_obra']}/ficha", ['mecanico_id' => $ana->id, 'minutos_previstos' => 90]);
+    $f->fazer('patch', $os, "items/{$extra}/ficha", ['origem' => 'encomenda', 'fornecedor_id' => $forn, 'previsto_para' => now()->subDay()->format('Y-m-d'), 'custo_previsto' => 120]);
+    $f->fazer('patch', $os, "items/{$torno}/ficha", ['fornecedor_id' => $forn, 'previsto_para' => now()->addDays(2)->format('Y-m-d'), 'custo_previsto' => 90]);
+    $f->fazer('patch', $os, 'ficha', ['deixado_por' => 'João (motorista)', 'objetos_deixados' => 'Estepe e macaco', 'consultor_id' => $f->gerente->id]);
+    DB::table('oficina_servicos_recusados')->insert(['business_id' => $biz, 'vehicle_id' => $carro, 'service_order_id' => $os, 'tipo' => 'peca', 'descricao' => 'Amortecedor traseiro', 'quantidade' => 2, 'valor_unitario' => 320, 'valor_total' => 640, 'seguranca' => 1, 'ciencia_de' => 'João', 'created_at' => now()->subMonths(3), 'updated_at' => now()]);
+    $f->acao($os, 'enviar_orcamento');
+    $f->fazer('post', $os, 'aprovacao', ['nome' => 'João', 'meio' => 'telefone', 'contact_id' => $f->cliente]);
+    $f->acao($os, 'aprovar_pedir_pecas'); $f->acao($os, 'pecas_chegaram');
+    DB::table('oficina_os_tempos')->insert(['business_id' => $biz, 'service_order_id' => $os, 'item_id' => $i['mao_obra'], 'user_id' => $ana->id, 'inicio' => now()->subMinutes(125), 'created_at' => now(), 'updated_at' => now()]);
+    $f->fazer('post', $os, 'teste-de-rua', ['km_saida' => 84200, 'km_volta' => 84212, 'obs' => 'Freio firme, sem ruído']);
+
+    // OS concluída
+    [$pronta] = $f->osOrcada('em_execucao', $v('TST4B56'), ['mileage_at_service' => 51000]);
+    $f->fazer('post', $pronta, 'qualidade', ['aprovada' => true]);
+    $f->acao($pronta, 'concluir_servico');
+    DB::table('service_orders')->where('id', $pronta)->update(['completed_at' => now()->subDays(8)]);
+    // Orçamento para o cliente aprovar
+    [$orc, $io] = $f->osOrcada('em_diagnostico', $v('TST7C89'));
+    $f->fazer('patch', $orc, "items/{$io['peca']}/ficha", ['seguranca' => true, 'condicao' => 'original']);
+    DB::table('service_orders')->where('id', $orc)->update(['status' => 'orcamento']);
+    $espera = $f->os($v('TST2D34'));
+    $this->postJson('/oficina-auto/residuos', ['residuo' => 'oleo', 'quantidade' => 18, 'unidade' => 'litro', 'coletor' => 'Coleta Exemplo', 'comprovante' => '4471']);
+    foreach ([['TST5E67', 9, 'Box 1', $ana], ['TST8F90', 11, 'Box 2', $rui], ['TST3G12', 14, null, null]] as [$p, $h, $box, $m]) {
+        $id = DB::table('oficina_agendamentos')->insertGetId(['business_id' => $biz, 'vehicle_id' => $v($p), 'contact_id' => $f->cliente, 'inicio' => now()->setTime($h, 0), 'observacao' => 'Revisão de freios', 'status' => 'agendado', 'created_at' => now(), 'updated_at' => now(),
+            'box_label' => $box, 'mecanico_id' => $m?->id, 'duracao_min' => $box ? 120 : null]);
+    }
+    app(\Modules\OficinaAuto\Services\Recursos\FrotaDaOficina::class)->relatar($biz, $carro, 'Luz do freio acesa no painel', 'João');
+    $linkOs = parse_url((string) $this->getJson("/oficina-auto/ordens-servico/{$os}/link")->json('url'), PHP_URL_PATH);
+    $linkFrota = parse_url((string) $this->getJson("/oficina-auto/frotas/{$f->cliente}/link")->json('url'), PHP_URL_PATH);
+    $g = app(AprovacaoOsService::class)->gerarTokenAprovacao(\Modules\OficinaAuto\Entities\ServiceOrder::withoutGlobalScopes()->find($orc)); // SUPERADMIN: teste
+
+    $abrir = fn (string $rota, int $w = 1280, int $h = 900) => visit('/_visreg-login/'.$f->gerente->id.'?to='.urlencode($rota))->resize($w, $h);
+    $tela = "/oficina-auto/ordens-servico/{$os}";
+    foto('01-os-servico', fn () => $abrir($tela, 1280, 1650)->assertSee('Quem deixa e retira'));
+    foto('02-os-menu-item', fn () => $abrir($tela, 1280, 900)->assertSee('Quem deixa e retira')->click('[aria-label="Mais ações de Sensor de freio"]')->assertSee('Peça chegou'));
+    foto('03-os-detalhes-item', fn () => $abrir($tela, 1280, 900)->assertSee('Quem deixa e retira')->click('[aria-label="Mais ações de Sensor de freio"]')->click('Detalhes')->assertSee('De onde vem'));
+    foto('04-os-cobranca', fn () => $abrir($tela, 1280, 1500)->assertSee('Quem deixa e retira')->click('[data-testid="os-aba-aprovacao"]')->assertSee('Lucro desta OS'));
+    foto('05-os-historico', fn () => $abrir($tela, 1280, 1000)->assertSee('Quem deixa e retira')->click('[data-testid="os-aba-historico"]')->assertSee('Teste de rua'));
+    foto('06-os-aprovar', fn () => $abrir("/oficina-auto/ordens-servico/{$orc}", 1280, 900)->assertSee('Quem deixa e retira')->click('[data-testid="os-aba-aprovacao"]')->click('Registrar o sim do cliente')->assertSee('O que foi aprovado'));
+    foto('07-os-pronta', fn () => $abrir("/oficina-auto/ordens-servico/{$pronta}", 1280, 1400)->assertSee('O carro voltou'));
+    foto('08-os-retorno', fn () => $abrir("/oficina-auto/ordens-servico/{$pronta}", 1280, 900)->assertSee('O carro voltou')->click('O carro voltou')->assertSee('Como atender'));
+    foreach (['hoje' => 'Esperando na recepção', 'pecas' => 'Cascos por devolver', 'equipe' => 'Turnos', 'frota' => 'Contratos', 'servicos' => 'Troca de óleo e filtro', 'numeros' => 'Produtividade', 'ajustes' => 'Funções ligadas'] as $aba => $ver) {
+        foto("1-gestao-{$aba}", fn () => $abrir("/oficina-auto/gestao#{$aba}", 1280, 1400)->assertSee($ver)->wait(1));
+    }
+    foto('19-gestao-servico-novo', fn () => $abrir('/oficina-auto/gestao#servicos')->assertSee('Novo serviço')->click('Novo serviço')->assertSee('O que entra na OS'));
+    foto('20-gestao-celular', fn () => $abrir('/oficina-auto/gestao', 390, 844)->assertSee('Esperando na recepção')->wait(1));
+    foto('21-agenda', fn () => $abrir('/oficina-auto/agenda')->assertSee('TST5E67'));
+    foto('22-agenda-box', fn () => $abrir('/oficina-auto/agenda')->assertSee('TST5E67')->click('Box')->assertSee('Reservar'));
+    foto('23-agenda-celular', fn () => $abrir('/oficina-auto/agenda', 390, 1100)->assertSee('TST5E67'));
+    foto('24-nova-os', fn () => $abrir("/oficina-auto/ordens-servico/create?vehicle={$carro}")->assertSee('Manutenção vencida'));
+    foto('25-patio-gaveta', fn () => $abrir('/oficina-auto/ordens-servico?situacao=todas', 1280, 1100)->click("[aria-label=\"Abrir OS {$os}\"]")->assertSee('Quem deixa e retira'));
+    foto('26-os-celular', fn () => $abrir($tela, 390, 1500)->assertSee('Quem deixa e retira'));
+    foto('30-cliente-aprovar', fn () => visit('/aprovar-os/'.$g['token'])->resize(390, 900)->fill('#pin', $g['pin'])->press('Ver orçamento')->assertSee('Pastilha')->click('[aria-label="Fazer: Pastilha de freio"]')->assertSee('Seu nome'));
+    foto('31-cliente-acompanhar', fn () => visit($linkOs)->resize(390, 780)->assertSee('Situação agora'));
+    foto('32-frota-celular', fn () => visit($linkFrota)->resize(390, 1100)->assertSee('Sua frota'));
+    foto('33-frota', fn () => visit($linkFrota)->resize(1280, 1000)->assertSee('Sua frota'));
+    expect(true)->toBeTrue();
+});

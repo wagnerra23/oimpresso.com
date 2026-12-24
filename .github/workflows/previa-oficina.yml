@@ -1,0 +1,193 @@
+name: Prévia da oficina (temporário)
+on:
+  push:
+    branches: [claude/oficina-previa-fotos]
+permissions:
+  contents: read
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: oimpresso_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          # SEM `opentelemetry`: a auto-instrumentação opentelemetry-auto-laravel
+          # (QueryWatcher) acessa contexto OTel não-inicializado DENTRO do fiber do
+          # servidor do Pest Browser → ErrorException fatal em toda query DB das telas
+          # autenticadas (Fase B). O gate visual não precisa de telemetria.
+          extensions: mbstring, dom, fileinfo, pdo_mysql, gd
+          coverage: none
+
+      - name: Wait for MySQL ready
+        run: |
+          for i in {1..30}; do
+            if mysqladmin ping -h127.0.0.1 -uroot -proot --silent; then
+              echo "MySQL ready"
+              break
+            fi
+            echo "Waiting MySQL... $i"
+            sleep 2
+          done
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.0
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+
+      # SEM CACHE DOS BROWSERS (removido 2026-10-01). Medido em 250 runs (2026-09-30 14:27Z ->
+      # 2026-10-01 10:51Z, todas as tentativas): de 101 execuções em que o setup passou das deps,
+      # 1 restaurou o cache (as outras 6 "sem install" eram timeouts das deps, não acerto).
+      # Motivo: cache de `pull_request` só é legível pelo próprio PR, a chave mudava a cada
+      # package-lock.json, e este job não roda em main — não existe entrada que os PRs herdem.
+      # Custo do cache: probe de ~4s + save de 13-44s nos jobs verdes + 474 MB POR PR, que
+      # deixavam o cache do repo em 10,6 GB (26 entradas, 21 delas esta) e despejavam o cache
+      # compartilhado dos outros workflows. Ganho perdido: nenhum — o install leva p50 17s,
+      # máx 22s, e já rodava em 99 de 101 execuções.
+      # Reabrir só com um produtor em main (entrada que os PRs consigam ler) E restore-only no PR.
+
+      - name: Install Composer dependencies
+        # --ignore-platform-req=ext-opentelemetry: o pacote opentelemetry-auto-laravel
+        # exige a ext no platform check, mas removemos a ext de propósito (ver Setup PHP).
+        # O pacote degrada gracioso sem a ext (hooks não registram).
+        run: composer install --no-progress --no-interaction --prefer-dist --no-scripts --ignore-platform-req=ext-opentelemetry
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: Produção Oficina — sondas do Pest Browser mordem DOM bom e defeituoso
+        run: node scripts/tests/producao-oficina-probes.test.mjs
+
+      - name: Verify Playwright npm client from lockfile
+        # @playwright/test é devDependency e o lock materializa `playwright` na raiz.
+        # Proíbe `npm install --no-save`, que consultava o registry e podia trocar a
+        # versão depois do npm ci sem alterar o diff revisado.
+        run: |
+          node -e "const fs=require('fs'); const lock=require('./package-lock.json'); const expected=lock.packages['node_modules/playwright']?.version; const actual=JSON.parse(fs.readFileSync('./node_modules/playwright/package.json','utf8')).version; if (!expected || actual !== expected) throw new Error('Playwright fora do lock: '+actual+' != '+expected); console.log('Playwright lockado:', actual)"
+
+      - name: Install Playwright system dependencies
+        # TETO DE PASSO (2026-08-20). Sem teto, um espelho apt degradado consumia o
+        # orçamento INTEIRO do job e o sintoma era `The operation was canceled` aqui,
+        # seguido de ~8 passos falhando em ~1s com `Please provide a valid cache path`
+        # (o `Setup Laravel` nunca rodou) — causa não-atribuível pra quem lê o vermelho.
+        #
+        # MEDIDO em 30 runs pesados (aqueles em que este passo executou), 2026-08-19/20:
+        #   passo  23-67s no normal (n=26, mediana ~32s);
+        #          135/348/426/683/835/837/838s numa janela (n=7) toda contida em
+        #          2026-08-19 21:20Z-22:06Z — 4 desses morreram no teto do job (915-920s).
+        #   job    total 496-762s quando verde, contra teto de 900s: a folga de rotina é
+        #          de 2-5 min, então qualquer passo que degrade estoura o orçamento.
+        # Reproduzir: gh run view <id> --json jobs --jq '.jobs[].steps[]
+        #   | select(.name=="Install Playwright system dependencies")
+        #   | (.completedAt|fromdate)-(.startedAt|fromdate)'
+        #
+        # 5 min = ~9x a mediana, acima de todo valor que já coube num job verde e abaixo
+        # dos 426s+ que sempre mataram um. SEM retry de propósito: a folga do job não paga
+        # uma segunda tentativa — ela apenas trocaria este teto pelo teto do job, voltando
+        # a esconder a causa. O teto NÃO faz o job passar num espelho degradado; ele faz o
+        # job falhar rápido, no passo certo, e devolve o runner ~9 min antes.
+        #
+        # 5 -> 8 min (2026-10-01). RE-MEDIDO em 250 runs (2026-09-30 14:27Z -> 2026-10-01 10:51Z),
+        # TODAS as tentativas (`gh run view` só mostra a última — os timeouts estavam na 1ª):
+        #   passo  111 execuções: 101 ok (p50 41s · p90 61s · p99 80s · máx 240s), 6 no teto de
+        #          5 min, 4 canceladas. Os 6 cortes: espelho azure.archive.ubuntu.com entregando
+        #          0,08-0,37 MB/s pros ~120 MB de .deb. Até o corte tinham baixado ~108, 104,
+        #          61, 61, 40 e 23 MB — os 2 primeiros terminariam em ~6 min; os outros 4
+        #          precisariam de 10-26 min, que o job não tem.
+        #   job    os pesados que rodam até o fim levam p50 962s · p90 990s · máx 1008s, contra
+        #          o teto de 1500s (25 min): folga ~490s acima dos ~41s normais deste passo.
+        # 8 min cobre os quase-cortes e ainda cabe no job (1008 - 41 + 480 = 1447s < 1500). Acima
+        # disso a troca volta a ser este teto pelo do job (o motivo original do teto, acima).
+        #
+        # CACHE DOS .deb FOI MEDIDO E NÃO ENTROU (2026-10-01): o cache do repo estava no limite
+        # (10,6 GB em 26 entradas, quase tudo `playwright-all-browsers` de 474 MB duplicado por PR)
+        # e cache de PR só é legível pelo próprio PR — um .deb de 120 MB por PR seria despejado
+        # antes do re-run que deveria servir. Condição registrada para reabrir: produtor em main +
+        # restore-only no PR.
+        #
+        # REABERTO NESSA CONDIÇÃO (2026-12-07). Medido nos 120 runs anteriores: 48 ok (p50 30s ·
+        # p90 54s · máx 329s) e 3 falhas, as 3 no teto de 8 min (47877394924 · 47879328332 ·
+        # 47883598370; neste o apt precisava de 128 MB a ~50 kB/s). Agora o passo usa a action
+        # .github/actions/playwright-system-deps em modo restore: lê uma entrada que SÓ o main
+        # grava (.github/workflows/playwright-deps-cache.yml, 1 entrada por semana por conjunto de
+        # browsers), pré-popula /var/cache/apt/archives e roda o MESMO `npx playwright install-deps`.
+        # O apt confere cada .deb por hash e baixa só o que faltar; sem cache = comportamento de
+        # antes. Este PR não salva nada (nenhuma entrada por PR). Teto e id do passo mantidos.
+        #
+        # Se este passo falhar, os passos de TESTE não rodam (gate `steps.setup-ok` abaixo) e o
+        # comentário do PR diz "falha de preparação do ambiente", não "gate visual reprovou".
+        # Re-run da tentativa resolveu 4 dos 5 casos medidos.
+        id: playwright-deps
+        timeout-minutes: 8
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: chromium
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      - name: Setup Laravel
+        # SCHEMA-SQUASH MODE (US-GOV-013, supersede INFRA-ONLY): `migrate` carrega
+        # `database/schema/mysql-schema.sql` (squash do staging saudável, anonimizado)
+        # ANTES de replayar — bypassa a podridão histórica de fresh-migrate (view×table
+        # copiloto_metas, FK INT×BIGINT nfse etc) que quebrava o setup. Só migrations
+        # NOVAS (pós-staging) rodam por cima. `continue-on-error` REMOVIDO — agora o
+        # migrate tem que passar de verdade (gate real). Regenerar schema: RUNBOOK US-GOV-013.
+        run: bash scripts/tests/visreg-ci-setup.sh laravel
+
+      - name: Seed demo tenant (business + admin + role Admin#1)
+        # O schema-squash é schema-only (sem dados) → as telas autenticadas (Fase B)
+        # precisam de um business + admin seedados.
+        #
+        # 2026-06-06: o DummyBusinessSeeder (demo UltimatePOS de 2018) estava PODRE contra
+        # o schema atual (inseria contacts.first_name, coluna removida → "Unknown column")
+        # → sem business → AuthBridgeSmokeTest skipava. Trocado pelo VisregTenantSeeder
+        # MINIMAL (business 1 + location + admin id=1 + role spatie Admin#1), idempotente e
+        # alinhado ao schema. Sem `|| echo` que mascarava: agora o seed é GATE REAL — se
+        # quebrar, o job falha. Vide database/seeders/VisregTenantSeeder.php.
+        run: bash scripts/tests/visreg-ci-setup.sh seed
+
+      - name: Build Inertia bundles
+        run: npm run build:inertia
+
+      # MARCA DE FIM DO SETUP. Só conclui `success` se TODO passo anterior passou (o `success()`
+      # implícito). Os passos de teste que usam `always()` (pra rodar mesmo se OUTRO teste falhar)
+      # exigem esta marca: sem ela, um setup quebrado (ex. timeout das deps do Playwright em
+      # 2026-09-30) fazia os fluxos rodarem sem Laravel montado, caírem com `Please provide a
+      # valid cache path` e o comentário do PR culpar "Fluxos visuais Financeiro".
+      - name: Ambiente pronto (fim do setup — testes podem rodar)
+        id: setup-ok
+        run: echo "setup concluído — PHP, Node, deps, Playwright, Laravel, seed e build OK"
+
+      - name: Fotos
+        run: |
+          sed -i '/VISREG_FREEZE_CLOCK/d' .env
+          php artisan config:clear
+          ./vendor/bin/pest tests/Browser/OficinaAuto/PreviaOficinaTest.php
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos
+          path: tests/Browser/Screenshots
+          retention-days: 3
