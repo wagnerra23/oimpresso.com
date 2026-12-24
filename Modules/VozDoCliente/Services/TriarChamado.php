@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Services;
 
+use App\Contracts\Tarefas\EsqueceQuemPediu;
 use App\Scopes\ScopeByBusiness;
 use App\Support\Privacy\PiiRedactor;
 use App\User;
@@ -427,6 +428,11 @@ final class TriarChamado
             foreach (SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)->where('sinal_id', $chamado->id)->get() as $m) {
                 $dela = in_array($m->acao, [SinalMovimento::RESPONDEU, SinalMovimento::VOLTOU], true);
                 $m->forceFill(['motivo' => $limpar($m->motivo)] + ($dela ? ['user_id' => null, 'autor_nome' => null] : []))->save();
+            }
+            // O repetido leva a tarefa do original.
+            $tarefa = $chamado->triado_para_us ?? Sinal::withoutGlobalScope('business_id')->where('id', $chamado->getAttribute('igual_a'))->value('triado_para_us');
+            if ($tarefa !== null) {
+                app(EsqueceQuemPediu::class)->daTarefa((string) $tarefa, $chamado->user_id === null ? null : (int) $chamado->user_id, $limpar);
             }
             $chamado->forceFill(['user_id' => null, 'autor_nome' => null, 'texto' => $limpar($chamado->texto), 'resposta' => $limpar($chamado->getAttribute('resposta')), 'tem_novidade' => false])->save();
         });

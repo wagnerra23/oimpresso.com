@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
  * Contrato do núcleo para a Equipe saber de quem é o pedido por trás de uma tarefa.
  *
  * O Voz do Cliente é o dono de `voz_sinais` e implementa; a Forja lê por aqui e nunca toca a tabela.
- * O texto do relato e o nome de quem pediu não passam por este contrato (LGPD).
+ * O nome de quem pediu não passa por este contrato, e o texto do relato só sai para quem já pode lê-lo (LGPD).
  */
 interface PedidosDoCliente
 {
@@ -23,8 +23,21 @@ interface PedidosDoCliente
      */
     public function porTarefa(array $tarefas): array;
 
-    /** O prazo prometido mudou: aparece em "Meus chamados". Devolve quantas pessoas viram o aviso acender. */
-    public function avisarPrazo(string $tarefa): int;
+    /**
+     * O prazo prometido mudou: aparece em "Meus chamados", também para quem relatou igual.
+     *
+     * @param  list<int>|null  $empresas  só estas veem o prazo; nulo = todas
+     * @return int  quantas pessoas viram o aviso acender
+     */
+    public function avisarPrazo(string $tarefa, ?array $empresas = null): int;
+
+    /**
+     * Os chamados que ainda não viraram tarefa, para achar pedido parecido. Só para quem tria, e sem
+     * telefone, e-mail nem documento.
+     *
+     * @return list<array{id: int, texto: string}>
+     */
+    public function naEntrada(User $quem, int $quantos = 200): array;
 
     /** A pessoa é uma das que pediram esta tarefa? */
     public function pediu(string $tarefa, User $pessoa): bool;

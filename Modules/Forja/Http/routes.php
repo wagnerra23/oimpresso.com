@@ -309,6 +309,7 @@ Route::group(
             Route::get('/planilha', 'baixar')->name('baixar');
             Route::post('/planilha', 'trazer')->name('trazer');
             Route::post('/parecidos', 'parecidos')->name('parecidos');
+            Route::post('/parecidos-ia', 'parecidosPelaIa')->name('parecidos-ia');
             Route::post('/sugerir', 'sugerir')->name('sugerir');
             Route::post('/rascunho', 'rascunho')->name('rascunho');
             Route::post('/varias', 'mudarVarias')->name('varias');

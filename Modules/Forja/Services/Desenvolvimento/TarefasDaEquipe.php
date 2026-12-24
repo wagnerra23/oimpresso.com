@@ -61,7 +61,8 @@ final class TarefasDaEquipe
 
         return DB::transaction(function () use ($d, $quem, $autor): string {
             // Com o papel separado, quem não decide propõe: a tarefa espera o dono (ADR 0368).
-            $espera = Recursos::ligado('papeis') && ! $this->pessoas->pode($quem, 'decidir');
+            $espera = (Recursos::ligado('papeis') && ! $this->pessoas->pode($quem, 'decidir'))
+                || (Recursos::ligado('so_dono_decide') && ! $quem->can('superadmin'));
             $id = $this->tarefas->create([
                 'project'        => self::PROJETO,
                 'title'          => $d['titulo'],
@@ -115,7 +116,7 @@ final class TarefasDaEquipe
                 $this->tarefas->update($tarefa->task_id, $campos, PessoaDaTarefa::nome($quem));
             }
             if ($prazoMudou && Recursos::ligadoEmAlgum('cliente_prazo')) {
-                $this->pedidos->avisarPrazo($tarefa->task_id);
+                $this->pedidos->avisarPrazo($tarefa->task_id, Recursos::empresas('cliente_prazo'));
             }
         });
     }
@@ -220,7 +221,8 @@ final class TarefasDaEquipe
             'extras'      => array_intersect_key($extras, ExtrasDaTarefa::CAMPOS + ['devolvida_motivo' => 1]),
             'conferida'   => isset($extras['conferida_por']) ? ($gente->get((int) $extras['conferida_por'])['nome'] ?? 'Outra pessoa') : null,
             'aprovacoes'  => $aprovacoes->map(fn ($u) => $gente->get((int) $u)['nome'] ?? 'Outra pessoa')->all(),
-            'clientes'    => $pedidos === null ? 0 : count($pedidos['empresas']),
+            // A mesma conta da fila: quem pediu e quem apoiou pelo plano.
+            'clientes'    => count(array_unique([...($pedidos['empresas'] ?? []), ...DB::table('forja_dev_apoios')->where('task_id', $t->task_id)->pluck('business_id')->map(intval(...))->all()])),
             'pedidos'     => $pedidos['pedidos'] ?? 0,
             'versao'      => $versao === null ? null : (array) $versao,
             'notas'       => DB::table('forja_dev_avaliacoes')->where('task_id', $t->task_id)->orderByDesc('updated_at')->limit(20)->get(['nota', 'texto'])->all(),

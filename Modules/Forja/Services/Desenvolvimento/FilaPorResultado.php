@@ -80,7 +80,8 @@ final class FilaPorResultado
     public function daEquipe(User $quemVe, ?int $equipe = null): array
     {
         $tarefas = McpTask::whereIn('status', ['todo', 'backlog', 'doing', 'review', 'blocked', McpTask::AWAITING_HUMAN])
-            ->when(PessoasDaEquipe::projetosDe($equipe), fn ($q, array $p) => $q->whereIn('project_id', $p))->orderBy('id')->limit(3000)->get();
+            // Equipe sem projeto tem fila vazia, não a de todo mundo.
+            ->when($equipe !== null, fn ($q) => $q->whereIn('project_id', PessoasDaEquipe::projetosDe($equipe) ?? []))->orderBy('id')->limit(3000)->get();
         $porId = $tarefas->keyBy('task_id');
         $ordem = $this->ordenar($tarefas, $quemVe)->take(200);
 

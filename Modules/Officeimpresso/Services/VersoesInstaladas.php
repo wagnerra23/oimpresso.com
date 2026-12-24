@@ -16,7 +16,11 @@ final class VersoesInstaladas implements ProgramaInstalado
     public function versoes(): array
     {
         return Licenca_Computador::query()->whereNotNull('versao_exe')->where('versao_exe', '!=', '')
-            ->distinct()->get(['business_id', 'versao_exe'])->groupBy('business_id')
-            ->map(fn ($v): string => (string) $v->pluck('versao_exe')->sort(version_compare(...))->last())->all();
+            ->groupBy('business_id', 'versao_exe')->toBase()->selectRaw('business_id, versao_exe as numero, max(dt_ultimo_acesso) as visto_em')->get()->groupBy('business_id')
+            ->map(function ($v): array {
+                $ultima = $v->sort(fn (object $a, object $b): int => version_compare($a->numero, $b->numero))->last();
+
+                return ['numero' => (string) $ultima->numero, 'visto_em' => $ultima->visto_em];
+            })->all();
     }
 }

@@ -152,7 +152,7 @@ export default function Versoes({ dados, pode }: { dados: Dados; pode: Pode }) {
       {janela?.qual === 'publicar' && janela.v && (
         <Janela titulo={`Publicar a ${janela.v.numero}`} explica="Registra que a versão saiu. As tarefas em conferência terminam, e quem pediu vê a resposta dentro do sistema." botao="Publicar" fechar={fechar}
           salvar={async () => (await agir(`/forja/desenvolvimento/versoes/${janela.v!.id}/publicar`, { empresas: so }, true)).erro}>
-          <BuscarEmpresas rotulo="Só para estas empresas primeiro (opcional)" ajuda="Sem escolher, sai para todas." empresas={dados.empresas} escolhidas={so} mudar={setSo} />
+          <BuscarEmpresas rotulo="Só para estas empresas primeiro (opcional)" ajuda="Sem escolher, sai para todas. O aviso, a resposta e a mudança que foi escrita para esperar a versão aparecem só para as escolhidas; o resto do sistema muda para todas quando sobe." empresas={dados.empresas} escolhidas={so} mudar={setSo} />
         </Janela>
       )}
       {dialogo}

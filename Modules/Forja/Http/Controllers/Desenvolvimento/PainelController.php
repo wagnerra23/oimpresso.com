@@ -26,6 +26,7 @@ use Modules\Forja\Services\Desenvolvimento\PessoasDaEquipe;
 use Modules\Forja\Services\Desenvolvimento\Planilha;
 use Modules\Forja\Services\Desenvolvimento\RegrasProntas;
 use Modules\Forja\Services\Desenvolvimento\Versoes;
+use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -92,7 +93,8 @@ class PainelController extends Controller
         return [
             'lista'  => $lista->all(),
             'ciclo'  => $id === null ? null : $svc->painel((int) $id),
-            'ritmo'  => $svc->ritmo(),
+            // O ritmo é o da equipe deste ciclo: misturar as outras daria uma média que ninguém entrega.
+            'ritmo'  => $svc->ritmo($id === null ? null : (int) McpCycle::where('id', $id)->value('project_id')),
             'planos' => $svc->planos(),
             'equipes' => $this->equipes(),
             'soltas' => McpTask::whereNull('cycle_id')->whereIn('status', ['todo', 'doing', 'review', 'blocked'])->orderByRaw("FIELD(priority, 'p0', 'p1', 'p2', 'p3')")

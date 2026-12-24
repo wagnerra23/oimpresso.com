@@ -47,7 +47,7 @@ export default function NovaTarefa({ recursos, fechar, criada }: { recursos: Rec
       }}>
       <Escrever rotulo="O que precisa ser feito?" valor={f.titulo} limite={250} mudar={(titulo) => setF({ ...f, titulo })} />
       {parecidas.length > 0 && (
-        <Stack gap={1} role="status"><Text size="sm" weight="medium">Já existe algo parecido?</Text>{parecidas.map((p) => <Inline key={p.id} gap={2} wrap><LinkDaTarefa id={p.id}>{p.titulo}</LinkDaTarefa><Miudo>{SITUACAO[p.situacao]}</Miudo></Inline>)}</Stack>
+        <Stack gap={1} role="status"><Text size="sm" weight="medium">Já existe algo parecido?</Text>{parecidas.map((p) => <Inline key={p.id} gap={2} wrap>{p.situacao === 'entrada' ? <Text as="span" size="sm">{p.titulo}</Text> : <LinkDaTarefa id={p.id}>{p.titulo}</LinkDaTarefa>}<Miudo>{p.situacao === 'entrada' ? `Na Entrada, ${p.id}` : SITUACAO[p.situacao]}</Miudo></Inline>)}</Stack>
       )}
       <Escrever rotulo="Detalhes (opcional)" linhas={5} limite={20000} valor={f.detalhes} mudar={(detalhes) => setF({ ...f, detalhes })} />
       <Inline gap={2} wrap>

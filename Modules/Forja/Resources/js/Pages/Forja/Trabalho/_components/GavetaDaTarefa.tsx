@@ -131,7 +131,7 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
                 {t.clientes > 0 && <Badge variant="info">{plural(t.clientes, 'cliente espera', 'clientes esperam')}</Badge>}
                 {t.travada_por.length > 0 && <Badge variant="warning">Espera {t.travada_por.join(', ')}</Badge>}
                 {t.dono_saiu && <Badge variant="danger">{t.quem} saiu da equipe</Badge>}
-                {t.versao && <Badge variant="neutral">{t.versao.situacao === 'publicada' ? 'Saiu na' : 'Vai na'} {t.versao.numero}</Badge>}
+                {t.versao && <Badge variant="neutral">{t.versao.situacao === 'publicada' ? 'Saiu na' : t.versao.situacao === 'desfeita' ? 'Desfeita na' : 'Vai na'} {t.versao.numero}</Badge>}
                 {t.id.startsWith('CHAM-') && <RelatoDaTarefa tarefa={t.id} titulo={t.titulo} />}
               </Inline>
               {txt(x.devolvida_motivo) && t.situacao === 'doing' && <Box bg="muted" rounded="md" p={3}><Text size="sm"><b>Devolvida:</b> {txt(x.devolvida_motivo)}</Text></Box>}

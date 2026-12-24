@@ -32,8 +32,8 @@ class CuidarDoDesenvolvimentoCommand extends Command
             $this->line($id === null ? 'Versão: nada novo no ar.' : "Versão registrada: {$id}.");
         }
         if (Recursos::ligado('versoes')) {
-            foreach (app(ProgramaInstalado::class)->versoes() as $empresa => $numero) {
-                $versoes->vista($empresa, 'instalado', $numero);
+            foreach (app(ProgramaInstalado::class)->versoes() as $empresa => $v) {
+                $versoes->vista($empresa, 'instalado', $v['numero'], $v['visto_em']);
             }
         }
         if (Recursos::ligado('defeitos')) {

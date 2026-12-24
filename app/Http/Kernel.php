@@ -102,6 +102,7 @@ class Kernel extends HttpKernel
         'timezone' => \App\Http\Middleware\Timezone::class,
         'SetSessionData' => \App\Http\Middleware\SetSessionData::class,
         'setData' => \App\Http\Middleware\IsInstalled::class,
+        'na_versao' => \App\Http\Middleware\NaVersao::class,
         'authh' => \App\Http\Middleware\IsInstalled::class,
         'EcomApi' => \App\Http\Middleware\EcomApi::class,
         'AdminSidebarMenu' => \App\Http\Middleware\AdminSidebarMenu::class,

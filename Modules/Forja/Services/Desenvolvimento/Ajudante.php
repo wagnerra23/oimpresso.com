@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Desenvolvimento;
 
 use App\Contracts\Ia\LimiteDeIa;
+use App\Contracts\Tarefas\PedidosDoCliente;
 use App\Exceptions\LimiteDeIaAtingido;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\Support\Privacy\PiiRedactor;
@@ -23,7 +24,7 @@ use Modules\Jana\Entities\Mcp\McpTask;
  */
 final class Ajudante
 {
-    public function __construct(private readonly LimiteDeIa $limite, private readonly PessoasDaEquipe $pessoas) {}
+    public function __construct(private readonly LimiteDeIa $limite, private readonly PessoasDaEquipe $pessoas, private readonly PedidosDoCliente $pedidos) {}
 
     /**
      * @param  list<string>  $modulos
@@ -52,28 +53,63 @@ final class Ajudante
     }
 
     /**
-     * Pedidos parecidos que já existem. É conta de palavras em comum: não gasta IA.
+     * Pedidos parecidos que já existem, nas tarefas e na Entrada. É conta de palavras em comum: não gasta IA.
      *
      * @return list<array{id: string, titulo: string, situacao: string, parecido: int}>
      */
-    public function parecidos(string $texto, ?string $menos = null, int $quantos = 5): array
+    public function parecidos(string $texto, User $quem, ?string $menos = null, ?int $menosChamado = null, int $quantos = 5): array
     {
         $alvo = self::palavras($texto);
         if (count($alvo) < 2) {
             return [];
         }
 
-        return McpTask::where(function ($q) use ($alvo): void {
+        $tarefas = McpTask::where(function ($q) use ($alvo): void {
             foreach (array_slice($alvo, 0, 12) as $p) {
                 $q->orWhere('title', 'like', "%{$p}%");
             }
         })->when($menos, fn ($q) => $q->where('task_id', '!=', $menos))->where('status', '!=', 'cancelled')->orderByDesc('id')->limit(400)->get(['task_id', 'title', 'status'])
-            ->map(function (McpTask $t) use ($alvo): array {
-                $dela = self::palavras($t->title);
+            ->map(static fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status]);
 
-                return ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status,
-                    'parecido' => (int) round(100 * count(array_intersect($alvo, $dela)) / max(1, min(count($alvo), count($dela))))];
+        return $tarefas->toBase()->concat($this->naEntrada($quem, $menosChamado))
+            ->map(static function (array $l) use ($alvo): array {
+                $dela = self::palavras($l['titulo']);
+
+                return $l + ['parecido' => (int) round(100 * count(array_intersect($alvo, $dela)) / max(1, min(count($alvo), count($dela))))];
             })->filter(fn (array $t): bool => $t['parecido'] >= 50)->sortByDesc('parecido')->take($quantos)->values()->all();
+    }
+
+    /**
+     * O mesmo pedido escrito com outras palavras, lido pela IA entre as tarefas abertas e o que ainda está
+     * na Entrada. Quem não tria chamado não recebe os da Entrada.
+     *
+     * @return list<array{id: string, titulo: string, situacao: string}>
+     */
+    public function parecidosPelaIa(string $texto, ?int $menosChamado, User $quem): array
+    {
+        $lista = $this->naEntrada($quem, $menosChamado);
+        foreach (McpTask::whereNotIn('status', McpTask::CLOSED_STATUSES)->when($menosChamado, fn ($q) => $q->where('task_id', '!=', "CHAM-{$menosChamado}"))
+            ->orderByDesc('id')->limit(300)->get(['task_id', 'title', 'status']) as $t) {
+            $lista[] = ['id' => $t->task_id, 'titulo' => Str::limit($t->title, 160), 'situacao' => $t->status];
+        }
+        if ($lista === []) {
+            return [];
+        }
+        $linhas = implode("\n", array_map(static fn (int $i, array $l): string => ($i + 1) . '. ' . self::semDadoPessoal($l['titulo']), array_keys($lista), $lista));
+        $cru = $this->pedir('parecidos', 'PEDIDO: ' . self::semDadoPessoal($texto) . "\nLISTA:\n{$linhas}", $quem);
+        $iguais = json_decode((string) preg_replace('/^[^{]*|[^}]*$/s', '', $cru), true)['iguais'] ?? [];
+
+        // Só vale número que está na lista: a IA não inventa pedido.
+        return array_values(array_filter(array_map(static fn (mixed $n): ?array => is_int($n) ? ($lista[$n - 1] ?? null) : null, array_slice(array_unique(is_array($iguais) ? $iguais : [], SORT_REGULAR), 0, 5))));
+    }
+
+    /** @return list<array{id: string, titulo: string, situacao: string}>  o que ainda não virou tarefa; só quem tria recebe */
+    private function naEntrada(User $quem, ?int $menos): array
+    {
+        return array_values(array_map(
+            static fn (array $c): array => ['id' => "chamado {$c['id']}", 'titulo' => Str::limit(trim((string) preg_replace('/\s+/', ' ', $c['texto'])), 160), 'situacao' => 'entrada'],
+            array_filter($this->pedidos->naEntrada($quem), static fn (array $c): bool => $c['id'] !== $menos),
+        ));
     }
 
     private function pedir(string $pedido, string $dados, User $quem): string

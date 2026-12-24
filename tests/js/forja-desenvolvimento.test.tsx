@@ -155,6 +155,18 @@ describe('UC-DEV-132 · a tarefa na lista da Equipe', () => {
     await waitFor(() => expect(pedidos.some((p) => p.corpo?.como_testado === 'Emiti duas notas com desconto.')).toBe(true));
   });
 
+  it('o histórico diz de quê para quê, guarda o texto de antes, e a versão desfeita não diz que vai sair', async () => {
+    const ev = (campo: string, de: string, para: string, antes: string | null = null) => ({ event_type: 'field_updated', author: 'ana', campo, from_value: de, to_value: para, note: null, occurred_at: '2027-03-17 09:00:00', texto_antes: antes });
+    respostas['/forja/tarefas/DEV-41'] = { corpo: { ok: true, pode, tarefa: { ...tarefa, versao: { produto: 'online', numero: '9.1', situacao: 'desfeita', publicada_em: null },
+      historico: [ev('Prioridade', 'p2', 'p1'), ev('Detalhes', 'A nota', 'O boleto', 'A nota sai sem o desconto')] } } };
+    lista(recursos);
+    fireEvent.click(screen.getByTestId('trabalho-abrir'));
+    const g = within(await screen.findByRole('dialog'));
+    expect(await g.findByText('Desfeita na 9.1')).toBeTruthy();
+    expect(g.getByText(/ana mudou prioridade de Normal para Alta/)).toBeTruthy();
+    expect(g.getByText('A nota sai sem o desconto')).toBeTruthy();
+  });
+
   it('nova tarefa sem título não sai; parecida aparece enquanto se escreve', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     respostas['/forja/tarefas/parecidos'] = { corpo: { ok: true, parecidos: [{ id: 'DEV-41', titulo: 'Nota sai sem o desconto', situacao: 'review' }] } };
@@ -216,6 +228,16 @@ describe('UC-DEV-134 · ajuda no chamado', () => {
     clicar('Sugerir com a IA', janela());
     await waitFor(() => expect((janela().getByLabelText('O que precisa ser feito') as HTMLInputElement).value).toBe('Levar o desconto para a nota'));
     expect(pedidos.map((p) => p.url)).toEqual(['/forja/tarefas/parecidos', '/forja/tarefas/sugerir']);
+  });
+
+  it('a IA procura o pedido igual com outras palavras, só no clique, e o da Entrada aparece com o número', async () => {
+    respostas['/forja/tarefas/parecidos'] = { corpo: { ok: true, parecidos: [] } };
+    respostas['/forja/tarefas/parecidos-ia'] = { corpo: { ok: true, parecidos: [{ id: 'chamado 12', titulo: 'Abatimento some ao emitir', situacao: 'entrada' }] } };
+    montar({ parecidas: true, ia: true, esquecer: false });
+    clicar('Aceitar');
+    clicar('Procurar igual com a IA', janela());
+    expect(await screen.findByText('Na Entrada, chamado 12: Abatimento some ao emitir')).toBeTruthy();
+    expect(pedidos.at(-1)).toMatchObject({ url: '/forja/tarefas/parecidos-ia', corpo: { chamado: 7 } });
   });
 });
 

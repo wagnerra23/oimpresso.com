@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Desenvolvimento;
 
+use App\Contracts\Tarefas\EsqueceQuemPediu;
 use App\Contracts\Tarefas\PedidosDoCliente;
 use App\User;
+use Closure;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * O que quem usa o sistema vê do trabalho: o plano que o dono escolheu mostrar, o próprio apoio e a
  * própria nota. Número interno, quem faz, prioridade e o nome de outra empresa nunca passam daqui.
  */
-final class LadoDoCliente
+final class LadoDoCliente implements EsqueceQuemPediu
 {
     public function __construct(private readonly PedidosDoCliente $pedidos) {}
 
@@ -60,6 +63,34 @@ final class LadoDoCliente
         DB::table('forja_dev_avaliacoes')->updateOrInsert(['task_id' => $tarefa, 'user_id' => $pessoa->id], [
             'business_id' => (int) $pessoa->business_id, 'nota' => max(1, min(5, $nota)), 'texto' => $texto === null ? null : mb_substr($texto, 0, 300), 'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    /**
+     * A nota fica, sem dono e sem dado da pessoa. No título, nos detalhes e nos comentários da tarefa sai o
+     * que a equipe tenha escrito dela; o histórico diz só que os dados foram apagados.
+     */
+    public function daTarefa(string $tarefa, ?int $pessoa, Closure $limpar): void
+    {
+        if ($pessoa !== null) {
+            foreach (DB::table('forja_dev_avaliacoes')->where('task_id', $tarefa)->where('user_id', $pessoa)->get(['id', 'texto']) as $n) {
+                DB::table('forja_dev_avaliacoes')->where('id', $n->id)->update(['user_id' => null, 'texto' => $limpar($n->texto)]);
+            }
+            DB::table('forja_dev_apoios')->where('task_id', $tarefa)->where('user_id', $pessoa)->delete();
+        }
+        $t = McpTask::where('task_id', $tarefa)->lockForUpdate()->first();
+        if ($t === null) {
+            return;
+        }
+        $novo = ['title' => $limpar($t->title), 'description' => $limpar($t->description)];
+        if ($novo !== ['title' => $t->title, 'description' => $t->description]) {
+            DB::table('mcp_tasks')->where('id', $t->id)->update($novo);
+            McpTaskEvent::log(taskId: $tarefa, eventType: 'field_updated', author: 'sistema', note: 'Dados de quem relatou apagados a pedido da pessoa');
+        }
+        foreach (DB::table('mcp_task_comments')->where('task_id', $tarefa)->get(['id', 'body']) as $c) {
+            if (($limpo = $limpar($c->body)) !== $c->body) {
+                DB::table('mcp_task_comments')->where('id', $c->id)->update(['body' => $limpo]);
+            }
+        }
     }
 
     /**

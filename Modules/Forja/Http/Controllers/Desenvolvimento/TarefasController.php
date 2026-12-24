@@ -139,9 +139,21 @@ class TarefasController extends Controller
 
     public function parecidos(Request $request, Ajudante $ajudante): JsonResponse
     {
-        return $this->fazer('tarefa_na_tela', fn (): array => [
-            'parecidos' => $ajudante->parecidos($request->validate(['texto' => ['required', 'string', 'max:2000']])['texto'], $request->input('menos')),
-        ]);
+        return $this->fazer('tarefa_na_tela', function (User $eu) use ($request, $ajudante): array {
+            $d = $request->validate(['texto' => ['required', 'string', 'max:2000'], 'menos' => ['nullable', 'string', 'max:40'], 'chamado' => ['nullable', 'integer']]);
+
+            return ['parecidos' => $ajudante->parecidos($d['texto'], $eu, $d['menos'] ?? null, isset($d['chamado']) ? (int) $d['chamado'] : null)];
+        });
+    }
+
+    /** Antes de aceitar o chamado: a IA lê o que já existe, também na Entrada. A pessoa decide o que fazer. */
+    public function parecidosPelaIa(Request $request, Ajudante $ajudante): JsonResponse
+    {
+        return $this->fazer('ia', function (User $eu) use ($request, $ajudante): array {
+            $d = $request->validate(['texto' => ['required', 'string', 'max:2000'], 'chamado' => ['nullable', 'integer']]);
+
+            return ['parecidos' => $ajudante->parecidosPelaIa($d['texto'], isset($d['chamado']) ? (int) $d['chamado'] : null, $eu)];
+        });
     }
 
     public function sugerir(Request $request, Ajudante $ajudante): JsonResponse

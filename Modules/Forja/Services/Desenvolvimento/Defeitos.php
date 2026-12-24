@@ -70,8 +70,8 @@ final class Defeitos
                 'local'      => $um->sample_payload['local'] ?? null,
                 'gravidade'  => $gravidade,
                 'vezes'      => (int) $g->sum('count'),
-                // Um grupo por empresa: o classificador põe a empresa na chave.
-                'empresas'   => $g->count(),
+                // Um grupo por empresa: o classificador põe a empresa na chave. O da rotina, sem empresa, não conta.
+                'empresas'   => $g->reject(fn (ErrorGroup $x): bool => ! empty($x->sample_payload['sem_empresa']))->count(),
                 'primeira'   => (string) $g->min(fn (ErrorGroup $x) => $x->first_seen?->toDateTimeString()),
                 'ultima'     => (string) $g->max(fn (ErrorGroup $x) => $x->last_seen?->toDateTimeString()),
                 'tarefa'     => $d === null ? null : ['id' => $d->task_id, 'titulo' => $d->title, 'situacao' => $d->status, 'quem' => $d->owner],
@@ -110,7 +110,7 @@ final class Defeitos
             $autor = PessoaDaTarefa::nome($quem);
             $id = $this->tarefas->create([
                 'project' => TarefasDaEquipe::PROJETO, 'type' => 'bug', 'title' => mb_substr("{$e['erro']} em {$e['local']}", 0, 200),
-                'description' => "Erro registrado pelo sistema.\nLocal: {$e['local']}\nPrimeira vez: {$e['primeira']}\nVezes até agora: {$e['vezes']}\nEmpresas atingidas: {$e['empresas']}",
+                'description' => "Erro registrado pelo sistema.\nLocal: {$e['local']}\nPrimeira vez: {$e['primeira']}\nVezes até agora: {$e['vezes']}\nEmpresas atingidas: " . ($e['empresas'] ?: 'nenhuma, foi numa rotina'),
                 'priority' => self::PRIORIDADE[$e['gravidade']] ?? 'p2', 'labels' => ['erro'], 'author' => $autor,
             ])['task_id'];
             if ($quemFaz) {

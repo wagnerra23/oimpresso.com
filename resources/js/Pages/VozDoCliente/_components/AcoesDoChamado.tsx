@@ -20,7 +20,7 @@ import { tituloSugerido, type Chamado } from './chamado';
 
 /** O que ajuda a decidir o chamado, quando o dono liga (US-FORJA-030). */
 export interface Ajuda { parecidas: boolean; ia: boolean; esquecer: boolean }
-interface Parecida { id: string; titulo: string }
+interface Parecida { id: string; titulo: string; situacao?: string }
 
 type Acao = 'aceitar' | 'perguntar' | 'fechar';
 
@@ -71,6 +71,7 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
   const [indo, setIndo] = useState(false);
   const [parecidas, setParecidas] = useState<Parecida[]>([]);
   const [pensando, setPensando] = useState(false);
+  const [procurou, setProcurou] = useState(false);
   const repetido = acao === 'fechar' && motivo === 'duplicado';
   const nome = c.autor ?? 'Quem relatou';
 
@@ -79,9 +80,18 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
   useEffect(() => {
     if (!procura) return;
     let vale = true;
-    void falar<{ parecidos: Parecida[] }>('/forja/tarefas/parecidos', { texto: c.texto.slice(0, 2000) }).then((r) => { if (vale) setParecidas(r.dados?.parecidos ?? []); });
+    void falar<{ parecidos: Parecida[] }>('/forja/tarefas/parecidos', { texto: c.texto.slice(0, 2000), chamado: c.id }).then((r) => { if (vale) setParecidas(r.dados?.parecidos ?? []); });
     return () => { vale = false; };
-  }, [procura, c.texto]);
+  }, [procura, c.texto, c.id]);
+
+  /** O mesmo pedido escrito com outras palavras: aí só a IA acha. */
+  const procurarComIa = async () => {
+    setPensando(true);
+    setErro(null);
+    const r = await falar<{ parecidos: Parecida[] }>('/forja/tarefas/parecidos-ia', { texto: c.texto.slice(0, 2000), chamado: c.id });
+    if (r.dados) { setParecidas(r.dados.parecidos); setProcurou(true); } else setErro(r.msg);
+    setPensando(false);
+  };
 
   /** A IA escreve; a pessoa lê, muda e é quem manda. */
   const pedirIa = async () => {
@@ -163,9 +173,10 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
               {parecidas.length > 0 && (
                 <div className="space-y-1 rounded-md bg-muted p-3 text-sm" role="status">
                   <p className="font-medium">Já existe algo parecido?</p>
-                  {parecidas.map((p) => <p key={p.id}><a className="text-primary hover:underline" href={`/forja/trabalho?tarefa=${encodeURIComponent(p.id)}`} target="_blank" rel="noreferrer">{p.titulo}</a></p>)}
+                  {parecidas.map((p) => p.situacao === 'entrada' ? <p key={p.id}>Na Entrada, {p.id}: {p.titulo}</p> : <p key={p.id}><a className="text-primary hover:underline" href={`/forja/trabalho?tarefa=${encodeURIComponent(p.id)}`} target="_blank" rel="noreferrer">{p.titulo}</a></p>)}
                 </div>
               )}
+              {procurou && parecidas.length === 0 && <p className="text-sm text-muted-foreground" role="status">A IA não achou pedido igual a este.</p>}
               <Escolhas nome="Quem começa" valor={quem} mudar={setQuem} opcoes={QUEM} />
               {modulos.length > 0 && (
                 <div className="space-y-2">
@@ -204,7 +215,10 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
           )}
 
           {ajuda?.ia && !elogio && (acao === 'aceitar' || (acao === 'fechar' && !repetido)) && (
-            <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void pedirIa()}>{pensando ? 'Pensando…' : acao === 'aceitar' ? 'Sugerir com a IA' : 'Escrever com a IA'}</Button>
+            <div className="flex flex-wrap gap-2">
+              {acao === 'aceitar' && !procurou && <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void procurarComIa()}>Procurar igual com a IA</Button>}
+              <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void pedirIa()}>{pensando ? 'Pensando…' : acao === 'aceitar' ? 'Sugerir com a IA' : 'Escrever com a IA'}</Button>
+            </div>
           )}
 
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}

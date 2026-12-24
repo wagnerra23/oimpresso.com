@@ -172,6 +172,8 @@ class ForjaServiceProvider extends ServiceProvider
         // Cartão da nota rejeitada: sem o NfeBrasil, nada se retransmite (o NfeBrasil faz `bind`).
         $this->app->bindIf(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \App\Contracts\Fiscal\Nulo\SemRetransmissaoDeNota::class);
         // Régua de cobrança do Financeiro: cliente com a regra do dono "não cobrar" fica fora de mensagem e tarefa.
+        $this->app->bind(\App\Contracts\Tarefas\EsqueceQuemPediu::class, \Modules\Forja\Services\Desenvolvimento\LadoDoCliente::class); // a nota e o texto da tarefa também esquecem quem pediu (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Tarefas\LiberacaoPorEtapas::class, \Modules\Forja\Services\Desenvolvimento\Versoes::class); // a mudança que espera a versão (US-FORJA-030)
         $this->app->bind(\App\Contracts\Tarefas\FechaCiclo::class, \Modules\Forja\Services\Desenvolvimento\Ciclos::class); // a rotina da noite fecha o ciclo vencido levando a sobra (US-FORJA-030)
         $this->app->bind(\App\Contracts\Tarefas\PapeisDaEquipe::class, \Modules\Forja\Services\Desenvolvimento\PessoasDaEquipe::class); // quem vê, faz, decide e publica, cobrado na gravação (US-FORJA-030)
         $this->app->bind(\App\Contracts\Tarefas\AvisoDoSistema::class, \Modules\Forja\Services\Desenvolvimento\Novidades::class); // problema ou manutenção no alto da tela do cliente (US-FORJA-030)

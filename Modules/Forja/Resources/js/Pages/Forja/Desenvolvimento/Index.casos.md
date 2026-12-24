@@ -436,3 +436,47 @@ Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Mo
 ## UC-DEV-151 — Endereço com lixo abre no mês de hoje, sem erro
 Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
 **Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-152 — A tarefa aberta conta os mesmos clientes da fila: quem pediu e quem apoiou
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-153 — O prazo novo avisa também quem relatou igual, e só nas empresas que veem o prazo
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-154 — O erro da rotina, sem empresa, não conta como uma empresa atingida
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-155 — Depois de uma regra mexer, a mudança seguinte de situação ainda dispara as outras
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-156 — Equipe sem projeto tem fila vazia, e o ritmo do ciclo é só o da equipe dele
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-157 — Quem está em qual versão: todas as empresas no online, contando as etapas, e o computador com a data dele
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-158 — A mudança escrita para esperar a versão chega primeiro às empresas escolhidas, depois a todas, e volta se der problema
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-159 — Antes de aceitar, acha o parecido também na Entrada, e a IA acha o escrito com outras palavras
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-160 — Quem pediu para sair some também da nota, do apoio e do que a equipe escreveu na tarefa
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-161 — O custo do mês fechado não muda quando a ficha da pessoa muda; reabrir volta a contar
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-162 — Com só o dono decidindo, a tarefa que outra pessoa cria nasce esperando
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.

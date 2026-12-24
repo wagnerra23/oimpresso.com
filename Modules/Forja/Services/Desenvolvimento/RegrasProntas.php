@@ -9,7 +9,6 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpInboxNotification;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
 use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
@@ -20,7 +19,7 @@ use Modules\Jana\Services\TaskRegistry\TaskCrudService;
  */
 final class RegrasProntas
 {
-    /** Quem assina as mudanças feitas por regra. Mudança desta autoria não dispara regra. */
+    /** Quem assina as mudanças feitas por regra. Regra não muda situação, então uma não dispara a outra. */
     public const AUTOR = 'regra';
 
     public const ACOES = ['avisar' => 'Avisar', 'quem' => 'Passar para', 'prioridade' => 'Mudar a prioridade para', 'avisar_travadas' => 'Avisar quem esperava por ela'];
@@ -72,10 +71,6 @@ final class RegrasProntas
 
     public function aplicar(McpTask $tarefa): void
     {
-        $ultimo = McpTaskEvent::where('task_id', $tarefa->task_id)->orderByDesc('id')->value('author');
-        if ($ultimo === self::AUTOR) {
-            return;
-        }
         foreach ($this->lista() as $r) {
             if (! $r['ligada'] || $r['situacao'] !== $tarefa->status || ($r['tipo'] !== null && $r['tipo'] !== $tarefa->type)) {
                 continue;

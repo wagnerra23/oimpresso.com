@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\VozDoCliente\Services;
 
 use App\Contracts\Tarefas\PedidosDoCliente;
+use App\Support\Privacy\PiiRedactor;
 use App\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -41,10 +42,26 @@ final class PedidosPorTarefa implements PedidosDoCliente
         ])->all();
     }
 
-    public function avisarPrazo(string $tarefa): int
+    public function avisarPrazo(string $tarefa, ?array $empresas = null): int
     {
-        return $this->daTarefa($tarefa)->whereNotNull('user_id')->where('status', '!=', Sinal::STATUS_FECHADO)
+        // O repetido nasce fechado e espera o original: enquanto o original está aberto, ele também espera.
+        $abertos = DB::table('voz_sinais')->where('triado_para_us', $tarefa)->where('status', '!=', Sinal::STATUS_FECHADO)->pluck('id');
+
+        return DB::table('voz_sinais')->where(fn (Builder $q) => $q->whereIn('id', $abertos)->orWhereIn('igual_a', $abertos))
+            ->whereNotNull('user_id')->when($empresas !== null, fn (Builder $q) => $q->whereIn('business_id', $empresas))
             ->update(['tem_novidade' => true]);
+    }
+
+    public function naEntrada(User $quem, int $quantos = 200): array
+    {
+        $todas = $quem->can('superadmin');
+        if (! $todas && ! $quem->can('vozdocliente.triar')) {
+            return [];
+        }
+
+        return DB::table('voz_sinais')->when(! $todas, fn (Builder $q) => $q->where('business_id', $quem->business_id))
+            ->where('status', Sinal::STATUS_PENDENTE)->whereNull('triado_para_us')->orderByDesc('id')->limit($quantos)->get(['id', 'texto'])
+            ->map(fn (object $s): array => ['id' => (int) $s->id, 'texto' => app(PiiRedactor::class)->redact((string) $s->texto, 'remove')])->all();
     }
 
     public function pediu(string $tarefa, User $pessoa): bool

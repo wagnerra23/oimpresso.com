@@ -94,6 +94,11 @@ final class Horas
             if ($falta > 0) {
                 throw new DomainException($falta === 1 ? 'Falta aprovar 1 lançamento deste mês.' : "Falta aprovar {$falta} lançamentos deste mês.");
             }
+            // O custo da pessoa neste mês fica gravado: mudar a ficha depois não muda o mês fechado.
+            $this->doMes($mes)->update(['custo_hora' => 0]);
+            foreach (DB::table('forja_dev_pessoas')->whereNotNull('custo_hora')->pluck('custo_hora', 'user_id') as $pessoa => $custo) {
+                $this->doMes($mes)->where('user_id', $pessoa)->update(['custo_hora' => $custo]);
+            }
             $this->ato($mes, 'fechado', $quem, null);
         });
     }
@@ -104,7 +109,11 @@ final class Horas
         if (! $this->fechado($mes)) {
             throw new DomainException('Este mês não está fechado.');
         }
-        $this->ato($mes, 'reaberto', $quem, $motivo);
+        DB::transaction(function () use ($mes, $motivo, $quem): void {
+            $this->umaPorVez();
+            $this->doMes($mes)->update(['custo_hora' => null]);
+            $this->ato($mes, 'reaberto', $quem, $motivo);
+        });
     }
 
     public function fechado(string $mes): bool
@@ -147,7 +156,7 @@ final class Horas
                 'saldo'     => $pacote === null ? null : $pacote - $cobra,
                 'usado_pct' => $pct,
                 'aviso'     => $pct !== null && $pct >= 80,
-                'custo'     => $custos === null ? null : round($h->sum(fn (object $l): float => $l->minutos / 60 * ($custos[$l->user_id] ?? 0)), 2),
+                'custo'     => $custos === null ? null : round($h->sum(fn (object $l): float => $l->minutos / 60 * (float) ($l->custo_hora ?? $custos[$l->user_id] ?? 0)), 2),
             ];
         })->sortBy('cliente', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
     }

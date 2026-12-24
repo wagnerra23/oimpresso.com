@@ -16,9 +16,14 @@ final class SemPedidosDoCliente implements PedidosDoCliente
         return [];
     }
 
-    public function avisarPrazo(string $tarefa): int
+    public function avisarPrazo(string $tarefa, ?array $empresas = null): int
     {
         return 0;
+    }
+
+    public function naEntrada(User $quem, int $quantos = 200): array
+    {
+        return [];
     }
 
     public function pediu(string $tarefa, User $pessoa): bool

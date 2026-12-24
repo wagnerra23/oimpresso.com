@@ -342,6 +342,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
         $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
         $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\EsqueceQuemPediu::class, \App\Contracts\Tarefas\Nulo\NadaAEsquecer::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\LiberacaoPorEtapas::class, \App\Contracts\Tarefas\Nulo\NadaLiberado::class);
         $this->app->bindIf(\App\Contracts\Tarefas\FechaCiclo::class, \App\Contracts\Tarefas\Nulo\SemCiclos::class);
         $this->app->bindIf(\App\Contracts\Tarefas\PapeisDaEquipe::class, \App\Contracts\Tarefas\Nulo\TodosOsPapeis::class);
         $this->app->bindIf(\App\Contracts\Tarefas\ProgramaInstalado::class, \App\Contracts\Tarefas\Nulo\SemProgramaInstalado::class);

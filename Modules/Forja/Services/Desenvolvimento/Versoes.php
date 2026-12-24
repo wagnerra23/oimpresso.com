@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Desenvolvimento;
 
+use App\Contracts\Tarefas\LiberacaoPorEtapas;
 use App\User;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -17,7 +18,7 @@ use Modules\Jana\Services\TaskRegistry\TaskCrudService;
  * As versões do sistema: a planejada, com o que falta; a publicada, com o que foi nela; e a que deu
  * problema e foi desfeita. O registro nunca some.
  */
-final class Versoes
+final class Versoes implements LiberacaoPorEtapas
 {
     /** O programa na internet e o instalado no computador do cliente andam separados. */
     public const PRODUTOS = ['online' => 'Online', 'instalado' => 'Programa instalado'];
@@ -289,16 +290,39 @@ final class Versoes
      */
     public function porEmpresa(): Collection
     {
-        return DB::table('forja_dev_versao_empresas as e')->join('business as b', 'b.id', '=', 'e.business_id')
-            ->orderBy('b.name')->get(['e.business_id', 'b.name as empresa', 'e.produto', 'e.numero', 'e.visto_em']);
+        $instalado = DB::table('forja_dev_versao_empresas as e')->join('business as b', 'b.id', '=', 'e.business_id')
+            ->get(['e.business_id', 'b.name as empresa', 'e.produto', 'e.numero', 'e.visto_em']);
+        $noAr = DB::table('forja_dev_versoes')->where('produto', 'online')->where('situacao', 'publicada')->orderByDesc('publicada_em')->orderByDesc('id')->limit(200)->get(['numero', 'empresas']);
+        $daVez = $noAr->firstWhere('empresas', null)?->numero;
+        // Só as etapas mais novas que a última versão de todas ainda separam as empresas.
+        $etapas = $noAr->takeUntil(fn (object $v): bool => $v->empresas === null)->map(fn (object $v): array => [$v->numero, json_decode($v->empresas, true) ?: []]);
+        $online = $noAr->isEmpty() ? collect() : DB::table('business')->where('is_active', 1)->limit(2000)->get(['id', 'name'])
+            ->map(fn (object $b): object => (object) ['business_id' => (int) $b->id, 'empresa' => $b->name, 'produto' => 'online', 'visto_em' => null,
+                'numero' => $etapas->first(fn (array $e): bool => in_array((int) $b->id, $e[1], true))[0] ?? $daVez])
+            ->filter(fn (object $l): bool => $l->numero !== null);
+
+        return $instalado->concat($online)->sortBy(fn (object $l): string => mb_strtolower($l->empresa) . $l->produto)->values();
     }
 
-    public function vista(int $businessId, string $produto, string $numero): void
+    /** `$em` é quando o computador abriu o programa; sem isso, a tela não inventa data. */
+    public function vista(int $businessId, string $produto, string $numero, ?string $em = null): void
     {
         DB::table('forja_dev_versao_empresas')->updateOrInsert(
             ['business_id' => $businessId, 'produto' => $produto],
-            ['numero' => mb_substr($numero, 0, 40), 'visto_em' => now(), 'updated_at' => now()],
+            ['numero' => mb_substr($numero, 0, 40), 'visto_em' => $em, 'updated_at' => now()],
         );
+    }
+
+    /** @var array<string, list<list<int>|null>>  as versões no ar de cada tarefa, lidas uma vez por pedido */
+    private array $etapasDa = [];
+
+    public function chegou(string $tarefa, int $empresa): bool
+    {
+        $this->etapasDa[$tarefa] ??= array_values(DB::table('forja_dev_versao_tarefas as vt')->join('forja_dev_versoes as v', 'v.id', '=', 'vt.versao_id')
+            ->where('vt.task_id', $tarefa)->where('v.situacao', 'publicada')->pluck('v.empresas')
+            ->map(fn (?string $e): ?array => $e === null ? null : array_map(intval(...), json_decode($e, true) ?: []))->all());
+
+        return array_any($this->etapasDa[$tarefa], static fn (?array $e): bool => $e === null || in_array($empresa, $e, true));
     }
 
     public function achar(int $id, bool $trava = false): object

@@ -25,7 +25,7 @@ final class RecursosDoDesenvolvimento
     /** @var array<string, array{grupo: string, nome: string, efeito: string}> */
     public const CATALOGO = [
         // Regras: mudam o que hoje é aceito.
-        'so_dono_decide' => ['grupo' => 'regra', 'nome' => 'Só você libera o que espera decisão', 'efeito' => 'Outra pessoa da equipe não aprova nem recusa a tarefa que espera você.'],
+        'so_dono_decide' => ['grupo' => 'regra', 'nome' => 'Só você libera o que espera decisão', 'efeito' => 'Outra pessoa da equipe não aprova nem recusa a tarefa que espera você, e a tarefa nova que ela cria nasce esperando.'],
         'telas_so_equipe' => ['grupo' => 'regra', 'nome' => 'Telas técnicas só para a equipe', 'efeito' => 'O mapa de ferramentas e as conversas do Claude deixam de abrir para usuário de empresa cliente.'],
         'subtarefas_primeiro' => ['grupo' => 'regra', 'nome' => 'Subtarefas antes da principal', 'efeito' => 'A tarefa principal só termina quando as subtarefas terminam.'],
         'um_ciclo_ativo' => ['grupo' => 'regra', 'nome' => 'Um ciclo ativo por projeto', 'efeito' => 'Para abrir outro, é preciso fechar o atual.'],
@@ -85,6 +85,14 @@ final class RecursosDoDesenvolvimento
     public static function algumaAba(): bool
     {
         return array_intersect_key(self::todos(), array_flip(['defeitos', 'ciclos', 'versoes', 'novidades', 'horas', 'medidas'])) !== [];
+    }
+
+    /** @return list<int>|null  as empresas que têm o recurso; nulo = todas */
+    public static function empresas(string $recurso): ?array
+    {
+        $valor = self::todos()[$recurso] ?? [];
+
+        return $valor === true ? null : $valor;
     }
 
     /** Ligado para todos ou para pelo menos uma empresa. */

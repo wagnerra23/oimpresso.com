@@ -31,6 +31,14 @@ Desligar volta ao que era: nenhum dado é apagado.
 instalada de cada cliente, confere os defeitos que voltaram ou passaram do prazo e, na segunda, avisa o dono
 do resumo da semana. Com tudo desligado não escreve nada.
 
+## Soltar uma mudança para uma empresa primeiro
+
+1. Quem escreve a mudança a deixa esperando a versão, com o número da tarefa: `middleware('na_versao:DEV-12')` na rota, ou `app(LiberacaoPorEtapas::class)->chegou('DEV-12', $empresa)` no meio do código.
+2. O código sobe e ninguém vê diferença.
+3. Em Equipe › Versões, ponha a DEV-12 na versão e publique só para as empresas escolhidas: a mudança aparece para elas. "Liberar para todas" abre para o resto; "Deu problema" fecha de novo, na hora.
+
+Mudança que não foi escrita para esperar aparece para todas quando o código sobe.
+
 ## Quando algo parece errado
 
 | O que se vê | Onde olhar |
