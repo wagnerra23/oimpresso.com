@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\OficinaAuto\Http\Controllers\Automacao\AssistenteController;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AutomacaoController;
 use Modules\OficinaAuto\Http\Controllers\Public\AcompanhamentoController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\GestaoOficinaController;
@@ -124,6 +125,16 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::post('automacao/pedidos/{pedido}/recusar', [AutomacaoController::class, 'recusar'])->name('automacao.pedidos.recusar');
             Route::get('veiculos/{veiculo}/plano-do-ano', [AutomacaoController::class, 'planoDoAno'])->name('automacao.plano');
         });
+        $recurso('ia', fn () => Route::middleware('throttle:20,1,oficina-ia')->group(function () {
+            Route::post('assistente/ditar', [AssistenteController::class, 'ditar'])->name('ia.ditar');
+            Route::post('assistente/perguntar', [AssistenteController::class, 'perguntar'])->name('ia.perguntar');
+            Route::post('frotas/{contato}/relatorio', [AssistenteController::class, 'frota'])->name('ia.frota');
+            Route::post('ordens-servico/{order}/assistente/escrever', [AssistenteController::class, 'escrever'])->name('ia.escrever');
+            Route::post('ordens-servico/{order}/assistente/servicos', [AssistenteController::class, 'servicos'])->name('ia.servicos');
+            Route::post('ordens-servico/{order}/assistente/causas', [AssistenteController::class, 'causas'])->name('ia.causas');
+            Route::post('ordens-servico/{order}/assistente/vistoria', [AssistenteController::class, 'vistoria'])->name('ia.vistoria');
+            Route::post('ordens-servico/{order}/assistente/foto', [AssistenteController::class, 'foto'])->name('ia.foto');
+        }));
     });
 
 Route::middleware('throttle:30,1')->group(function () {
