@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: LinhaCuidado/Dossie
+path: resources/js/Pages/LinhaCuidado/Dossie.tsx
+archetype: detail
+persona: sem-mapeamento
+nota: 74
+nivel: "Advanced"
+baseline_anterior: 74   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Dossiê que junta tudo do paciente com a origem de cada dado, só leitura, e abre com o que fazer agora. Carrega tudo de uma vez, trata todo paciente no feminino e mantém dois avisos fixos ocupando o topo."
+dimensoes: { density: 72, discoverability: 80, speed_to_task: 78, error_recovery: 72, cognitive_load: 66, aesthetic_usability: 78, affordance: 76, brand_confidence: 68, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 74, performance_perceived: 52, information_hierarchy: 80, microcopy: 78, internal_consistency: 80, preflight_conformance: 80 }
+evidencias:
+  density: "Dossie.tsx:375 conteúdo e lateral de 360px; Dossie.tsx:126 três colunas dentro da principal"
+  discoverability: "Dossie.tsx:96-115 pendências com a ação ao lado"
+  speed_to_task: "Dossie.tsx:108 cada pendência leva à tela que resolve"
+  error_recovery: "Dossie.tsx:205-207 e Dossie.tsx:267-271 vazios com ação; tela só lê"
+  cognitive_load: "Dossie.tsx:356-373 alertas, sigilo e explicação antes do conteúdo"
+  aesthetic_usability: "cartões do DS com uma só moldura (Dossie.tsx:52)"
+  affordance: "Dossie.tsx:151-154 IA desligada diz por quê; Dossie.tsx:167 grupo com aria-expanded"
+  brand_confidence: "Dossie.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Dossie.tsx:126, Dossie.tsx:254 e Dossie.tsx:375 colunas só a partir de lg"
+  a11y_wcag: "Dossie.tsx:58-60 regiões com título, Dossie.tsx:210-213 filtro com aria-pressed, Dossie.tsx:336 trilha"
+  i18n_ptbr: "Dossie.tsx:128-130 e Dossie.tsx:206 \"a paciente\" para qualquer pessoa"
+  performance_perceived: "Dossie.tsx:330 documentos, remédios e direitos chegam juntos, sem Deferred"
+  information_hierarchy: "agora, o todo, documentos, remédios e o plano ao lado"
+  microcopy: "Dossie.tsx:100 diz o que está conferido; Dossie.tsx:130 ensina o próximo passo"
+  internal_consistency: "só primitivos de layout e Badge do DS"
+  preflight_conformance: "charter com protótipo próprio (Dossie.dc.html) e casos citados por teste"
+gaps:
+  - dim: "Performance-percebida"
+    best_of_class: "MyChart: resumo primeiro, documentos depois"
+    fix: "Deferred com Skeleton em documentos, remédios e direitos"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "I18n-PT-BR"
+    best_of_class: "texto neutro"
+    fix: "Trocar \"a paciente\" por \"paciente\" ou usar o nome (linhas 128-130, 149, 206 e 371)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "aviso que se dispensa"
+    fix: "Recolher a explicação do dossiê depois da primeira visita (linhas 370-373)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Epic: busca dentro do prontuário"
+    fix: "Buscar por texto na linha do tempo de documentos (linhas 210-217)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

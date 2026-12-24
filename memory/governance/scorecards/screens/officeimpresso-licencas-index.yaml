@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Officeimpresso/Licencas/Index
+path: Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Licencas/Index.tsx
+archetype: list
+persona: wagner
+nota: 69
+nivel: "Developing"
+baseline_anterior: 69   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "A lista mais útil do módulo: cartões filtram, HD repetido é avisado e o motivo do bloqueio aparece. A gaveta não fecha com Esc e tem largura fixa de 760px."
+dimensoes: { density: 74, discoverability: 80, speed_to_task: 72, error_recovery: 76, cognitive_load: 70, aesthetic_usability: 74, affordance: 64, brand_confidence: 66, mobile_fit: 44, a11y_wcag: 46, i18n_ptbr: 74, performance_perceived: 80, information_hierarchy: 74, microcopy: 72, internal_consistency: 64, preflight_conformance: 74 }
+evidencias:
+  density: "Index.tsx:119-150 host, HD, versão e situação por linha"
+  discoverability: "Index.tsx:106-109 cartões são filtros com descrição"
+  speed_to_task: "busca e cartão resolvem; sem filtro por empresa"
+  error_recovery: "Index.tsx:114-116 vazio com limpar filtros"
+  cognitive_load: "quatro situações claras"
+  aesthetic_usability: "KpiCard de filtro e StatusBadge do DS"
+  affordance: "Index.tsx:128 só o nome abre a gaveta"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "LicencaDrawer.tsx linha 72 gaveta fixa em 760px"
+  a11y_wcag: "LicencaDrawer.tsx linha 73 bloqueia Esc; Index.tsx:122 cabeçalho vazio"
+  i18n_ptbr: "Index.tsx:136 \"biz #\""
+  performance_perceived: "Index.tsx:69 Deferred com esqueleto"
+  information_hierarchy: "cartões, busca e tabela"
+  microcopy: "Index.tsx:133 aviso de HD repetido é direto"
+  internal_consistency: "tabela à mão; gaveta foge do Sheet padrão"
+  preflight_conformance: "charter com protótipo próprio (officeimpresso-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "WAI-ARIA: Esc sempre fecha o diálogo"
+    fix: "Tirar o bloqueio do Esc (LicencaDrawer.tsx, linha 73)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Linear: gaveta ocupa a tela no celular"
+    fix: "Largura máxima no lugar da fixa (LicencaDrawer.tsx, linha 72)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "GitHub: filtro fica na URL"
+    fix: "Guardar busca e cartão na URL e filtrar por empresa"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "nome no lugar do código"
+    fix: "Trocar \"biz #\" por \"empresa nº\" (linha 136)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
