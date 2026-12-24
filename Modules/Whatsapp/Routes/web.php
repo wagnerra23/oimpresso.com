@@ -18,6 +18,7 @@ use Modules\Whatsapp\Http\Controllers\Admin\SettingsController;
 use Modules\Whatsapp\Http\Controllers\Api\CustomerProfileController;
 use Modules\Whatsapp\Http\Controllers\Api\EmployeeScorecardController;
 use Modules\Whatsapp\Http\Controllers\Publico\FeedbackFormController;
+use Modules\Whatsapp\Http\Controllers\Publico\MidiaParaProvedorController;
 
 /*
 |--------------------------------------------------------------------------
@@ -60,6 +61,14 @@ Route::prefix('feedback')->name('feedback.')->middleware('signed')->group(functi
         ->name('submit')
         ->middleware('throttle:10,1');
 });
+
+// US-WA-072 — o provedor baixa aqui a mídia que vamos enviar. Sem login de propósito (quem chama é
+// o daemon): vale o link assinado, preso a uma mensagem e com prazo curto. `relative`: a assinatura
+// cobre o caminho, não o domínio, porque quem gera o link é a fila.
+Route::get('/atendimento/midia-provedor/{mensagem}', MidiaParaProvedorController::class)
+    ->whereNumber('mensagem')
+    ->middleware(['signed:relative', 'throttle:300,1'])
+    ->name('atendimento.midia.provedor');
 
 // Rotas de instalação 1-click (via /manage-modules → botão Install)
 // Pattern: ADR 0024 / feedback_pattern_install_modulos

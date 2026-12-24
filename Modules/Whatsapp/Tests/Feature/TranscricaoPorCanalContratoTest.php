@@ -40,6 +40,7 @@ beforeEach(function () {
     $this->actingAs($user);
     session(['user.business_id' => $this->biz->id, 'user.id' => $user->id]);
     Storage::fake('public');
+    Storage::fake('whatsapp_midia');
 
     $this->canal = fn (int $biz, string $rotulo) => Channel::query()->withoutGlobalScopes()->forceCreate([
         'business_id' => $biz, 'channel_uuid' => (string) Str::uuid(), 'label' => $rotulo,
