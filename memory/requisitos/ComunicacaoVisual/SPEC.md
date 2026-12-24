@@ -2200,11 +2200,11 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Implementado em:** `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx`
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` (lane `verticais-pest.yml`).
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVSDO-01..06, UC-CVATE-12.
+> Contrato: UC-CVSDO-01..10, UC-CVATE-12.
 
-**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só; a obra instalada com saldo aparece no dia, com o texto pronto.
+**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só, repartido quando a OS é cobrada por entrega; cancelar diz quanto devolver; a obra instalada com saldo aparece no dia, com o texto pronto.
 
 ---
 

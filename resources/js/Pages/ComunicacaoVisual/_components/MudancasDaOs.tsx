@@ -466,7 +466,7 @@ export function Historico({ m }: { m: Mudancas }) {
   );
 }
 
-interface Previa { valor_os: string; m2_vendido: string; m2_impresso: string; gasto: string; gasto_completo: boolean; feito: string; sugestao: string; instalacoes: number }
+interface Previa { valor_os: string; recebido?: string; m2_vendido: string; m2_impresso: string; gasto: string; gasto_completo: boolean; feito: string; sugestao: string; instalacoes: number }
 
 /** "Mudar o pedido" e "Cancelar a OS", na linha de ações do resumo. */
 export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, agir, enviar }: Bloco & { podeMudarPedido: boolean }) {
@@ -474,6 +474,7 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
   const [motivo, setMotivo] = useState('');
   const [causa, setCausa] = useState('cliente');
   const [cobrar, setCobrar] = useState('');
+  const sobra = Number(previa?.recebido ?? 0) - (Number(numero(cobrar)) || 0);
   const podeCancelar = podeMudar && podeMudarPedido && m.ligado.cancelar_os;
   if (!podeCancelar && !(podeMudarPedido && m.ligado.mudar_aceito)) return null;
 
@@ -514,6 +515,7 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
               <dl className="space-y-1 rounded-lg border bg-muted/30 p-4 text-sm">
                 {[
                   ['Valor da OS', brl(Number(previa.valor_os))],
+                  ...(Number(previa.recebido) > 0 ? [['O cliente já pagou', brl(Number(previa.recebido))]] : []),
                   ['Impresso', `${Number(previa.m2_impresso).toLocaleString('pt-BR')} de ${Number(previa.m2_vendido).toLocaleString('pt-BR')} m²`],
                   ['Parte feita, pelo preço vendido', brl(Number(previa.feito))],
                   [previa.gasto_completo ? 'Gasto até agora' : 'Gasto até agora, sem o material', brl(Number(previa.gasto))],
@@ -528,7 +530,9 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
               <Stack gap={1}>
                 <Label htmlFor="cancelar-valor">Cobrar do cliente (R$)</Label>
                 <Input id="cancelar-valor" inputMode="decimal" className="tabular-nums" value={cobrar} onChange={(e) => setCobrar(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Fica anotado na OS. A cobrança é feita por você no Financeiro.</p>
+                {sobra > 0
+                  ? <p className="text-sm font-medium" role="status">Sobram {brl(sobra)} do cliente para devolver.</p>
+                  : <p className="text-xs text-muted-foreground">Fica anotado na OS. A cobrança é feita por você no Financeiro.</p>}
               </Stack>
             </Stack>
           )}

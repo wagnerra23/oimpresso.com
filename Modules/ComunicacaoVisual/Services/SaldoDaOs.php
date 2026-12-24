@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Events\TransactionPaymentAdded;
 use App\Transaction;
+use App\TransactionPayment;
 use App\Utils\TransactionUtil;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -16,27 +18,31 @@ use Modules\ComunicacaoVisual\Entities\Recebimento;
  * Sinal recebido e saldo a cobrar de cada OS (US-COMVIS-081), com a função "saldo_da_os" ligada.
  *
  *   total    = valor da OS + o que foi aceito ou combinado depois (serviço a mais, visita perdida pelo cliente, arte extra)
- *   recebido = Σ recebimentos não desfeitos
- *   saldo    = total − recebido
+ *   recebido = Σ recebimentos não desfeitos, menos o que foi devolvido, mais o que foi pago direto nas vendas desta OS
+ *   saldo    = total − recebido; negativo é dinheiro do cliente a devolver
+ *
+ * OS cancelada: o total passa a ser o que se decidiu cobrar no cancelamento, mais a visita perdida e a arte extra já feitas.
+ * O serviço a mais que não chegou a ser feito não se cobra.
  *
  * Aqui fica só o que o cliente já pagou desta OS; o dinheiro entra no caixa como hoje. Se a OS virar venda pelo sistema
- * (OsViraVenda), cada recebimento entra nela como pagamento e só o saldo fica a receber no Financeiro.
+ * (OsViraVenda), o recebido entra nela como pagamento e só o saldo fica a receber no Financeiro. Na entrega em partes, cada
+ * venda usa do sinal o que cabe nela, e o resto fica para a próxima.
  * REGRA MESTRE de valor: contas em centavos inteiros, nenhum preço é recalculado. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
 final class SaldoDaOs
 {
     public function __construct(private readonly TransactionUtil $transacoes) {}
 
-    /** @return array{total: string, recebido: string, saldo: string, a_mais: string, faturada: bool, recebimentos: list<array{id: int, valor: string, forma: string, dia: string, na_venda: bool}>, formas: array<string, string>} */
+    /** @return array{total: string, recebido: string, saldo: string, a_mais: string, devolver: string, cancelada: bool, faturada: bool, recebimentos: list<array{id: int, valor: string, forma: string, dia: string, na_venda: string|null}>, formas: array<string, string>} */
     public function daOs(int $businessId, int $osId): array
     {
         $os = $this->os($businessId, $osId);
         [$total, $aMais, $recebido] = $this->contas($businessId, $os);
         $formas = $this->formas($businessId);
 
-        return ['total' => self::reais($total), 'recebido' => self::reais($recebido), 'saldo' => self::reais($total - $recebido), 'a_mais' => self::reais($aMais), 'faturada' => $os->transaction_id !== null,
+        return ['total' => self::reais($total), 'recebido' => self::reais($recebido), 'saldo' => self::reais($total - $recebido), 'a_mais' => self::reais($aMais), 'devolver' => self::reais(max(0, $recebido - $total)), 'cancelada' => $os->status_etapa === 'cancelada', 'faturada' => $os->transaction_id !== null,
             'recebimentos' => $this->vivos($businessId, $osId)->orderBy('recebido_em')->orderBy('id')->get()
-                ->map(fn (Recebimento $r) => ['id' => (int) $r->id, 'valor' => (string) $r->valor, 'forma' => $formas[$r->forma] ?? $r->forma, 'dia' => $r->recebido_em->toDateString(), 'na_venda' => $r->transaction_id !== null])->all(),
+                ->map(fn (Recebimento $r) => ['id' => (int) $r->id, 'valor' => (string) $r->valor, 'forma' => $formas[$r->forma] ?? $r->forma, 'dia' => $r->recebido_em->toDateString(), 'na_venda' => self::centavos($r->na_venda) > 0 ? (string) $r->na_venda : null])->all(),
             'formas' => $formas];
     }
 
@@ -56,9 +62,6 @@ final class SaldoDaOs
 
         return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $quando, $userId) {
             $os = $this->os($businessId, $osId, true);
-            if ($os->status_etapa === 'cancelada') {
-                throw new \DomainException("A OS {$os->numero} foi cancelada.");
-            }
             if ($os->transaction_id !== null) {
                 throw new \DomainException("A OS {$os->numero} já virou venda: receba o saldo por ela.");
             }
@@ -67,7 +70,34 @@ final class SaldoDaOs
                 throw new \DomainException('Falta receber só R$ '.number_format(max(0, $total - $recebido) / 100, 2, ',', '.').' desta OS.');
             }
 
-            return Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais($cent), 'forma' => $forma, 'recebido_em' => $quando->toDateString(), 'user_id' => $userId]);
+            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais($cent), 'forma' => $forma, 'recebido_em' => $quando->toDateString(), 'user_id' => $userId]);
+            // Entregas que já viraram venda e seguem em aberto recebem primeiro.
+            foreach (Transaction::query()->where('business_id', $businessId)->whereIn('id', $this->vendas($businessId, $os))->orderBy('id')->get() as $venda) {
+                $this->lancarNaVenda($businessId, $osId, $venda, $userId);
+            }
+
+            return $r->refresh();
+        });
+    }
+
+    /** O dinheiro voltou para o cliente: entra como recebimento negativo, até o que há para devolver. */
+    public function devolver(int $businessId, int $osId, string|int|float $valor, string $forma, ?int $userId): Recebimento
+    {
+        $cent = self::centavos($valor);
+        if ($cent <= 0) {
+            throw new \DomainException('Informe quanto foi devolvido.');
+        }
+        if (! isset($this->formas($businessId)[$forma])) {
+            throw new \DomainException('Escolha como foi devolvido.');
+        }
+
+        return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $userId) {
+            [$total, , $recebido] = $this->contas($businessId, $this->os($businessId, $osId, true));
+            if ($cent > $recebido - $total) {
+                throw new \DomainException($recebido > $total ? 'Há só R$ '.number_format(($recebido - $total) / 100, 2, ',', '.').' para devolver.' : 'Não há nada para devolver nesta OS.');
+            }
+
+            return Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais(-$cent), 'forma' => $forma, 'recebido_em' => Carbon::today()->toDateString(), 'user_id' => $userId]);
         });
     }
 
@@ -76,8 +106,12 @@ final class SaldoDaOs
     {
         return DB::transaction(function () use ($businessId, $id) {
             $r = $this->vivos($businessId)->whereKey($id)->lockForUpdate()->first() ?? throw (new ModelNotFoundException)->setModel(Recebimento::class, [$id]);
-            if ($r->transaction_id !== null) {
+            if (self::centavos($r->na_venda) > 0) {
                 throw new \DomainException('Este valor já está no pagamento da venda: estorne por ela.');
+            }
+            // Tirar um recebimento que já foi devolvido deixaria devolução sem dinheiro que a cubra.
+            if (self::centavos($r->valor) > 0 && self::centavos($this->vivos($businessId, $r->os_id)->selectRaw('SUM(valor - na_venda) as livre')->value('livre')) < self::centavos($r->valor)) {
+                throw new \DomainException('Parte deste dinheiro já foi devolvida ou usada: desfaça a devolução antes.');
             }
             $r->forceFill(['desfeito_em' => now()])->save();
 
@@ -85,24 +119,25 @@ final class SaldoDaOs
         });
     }
 
-    /** A venda da OS nasceu: o que já foi pago entra nela, um pagamento por recebimento, enquanto couber. */
+    /** Nasceu uma venda da OS, inteira ou de uma entrega: o que já foi pago entra nela até o valor dela, e o que sobra espera a próxima. */
     public function lancarNaVenda(int $businessId, int $osId, Transaction $venda, ?int $userId): void
     {
-        $falta = self::centavos((string) $venda->final_total);
-        $entram = [];
-        foreach ($this->vivos($businessId, $osId)->whereNull('transaction_id')->orderBy('id')->lockForUpdate()->get() as $r) {
-            $cent = self::centavos((string) $r->valor);
-            if ($cent <= $falta) {
-                $falta -= $cent;
-                $entram[] = $r;
+        $linhas = $this->vivos($businessId, $osId)->orderBy('id')->lockForUpdate()->get();
+        // Livre = recebido menos o que já entrou em venda e o que voltou para o cliente.
+        $cabe = min(self::centavos((string) $venda->final_total) - $this->pagoNasVendas($businessId, [(int) $venda->id]), (int) $linhas->sum(fn (Recebimento $r) => self::centavos($r->valor) - self::centavos($r->na_venda)));
+        foreach ($linhas as $r) {
+            $usa = min($cabe, self::centavos($r->valor) - self::centavos($r->na_venda));
+            if ($usa <= 0) {
+                continue;
             }
+            $cabe -= $usa;
+            $dados = ['business_id' => $businessId, 'transaction_id' => $venda->id, 'amount' => $usa / 100, 'method' => $r->forma, 'is_return' => 0, 'paid_on' => $r->recebido_em->format('Y-m-d H:i:s'),
+                'created_by' => $userId ?? (int) $venda->created_by, 'payment_for' => $venda->contact_id, 'note' => 'Recebido na OS',
+                'payment_ref_no' => $this->transacoes->generateReferenceNumber('sell_payment', $this->transacoes->setAndGetReferenceCount('sell_payment', $businessId), $businessId)];
+            event(new TransactionPaymentAdded(TransactionPayment::create($dados), $dados + ['transaction_type' => 'sell']));
+            $r->forceFill(['na_venda' => self::reais(self::centavos($r->na_venda) + $usa), 'transaction_id' => $venda->id])->save();
         }
-        if ($entram === []) {
-            return;
-        }
-        $this->transacoes->createOrUpdatePaymentLines($venda, array_map(fn (Recebimento $r) => ['method' => $r->forma, 'amount' => (float) $r->valor, 'paid_on' => $r->recebido_em->format('Y-m-d H:i:s'), 'note' => 'Sinal ou parcela recebida antes da venda'], $entram), $businessId, $userId, false);
         $this->transacoes->updatePaymentStatus($venda->id, $venda->final_total);
-        Recebimento::query()->where('comvis_recebimentos.business_id', $businessId)->whereIn('id', array_map(fn (Recebimento $r) => $r->id, $entram))->update(['transaction_id' => $venda->id]);
     }
 
     /**
@@ -119,20 +154,63 @@ final class SaldoDaOs
         foreach (Os::query()->where('comvis_os.business_id', $businessId)->whereIn('id', $instaladas)->whereNull('transaction_id')->where('status_etapa', '!=', 'cancelada')->orderBy('id')->limit(100)->get() as $os) {
             [$total, , $recebido] = $this->contas($businessId, $os);
             if ($total > $recebido) {
-                $c = DB::table('comvis_orcamentos as q')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('q.business_id', $businessId)->where('q.id', $os->orcamento_id)->first(['c.name', 'c.mobile']);
-                $saida[] = ['os_id' => (int) $os->id, 'numero' => (string) $os->numero, 'saldo' => self::reais($total - $recebido), 'cliente' => $c?->name, 'telefone' => $c?->mobile];
+                $saida[] = ['os_id' => (int) $os->id, 'numero' => (string) $os->numero, 'saldo' => self::reais($total - $recebido)] + $this->cliente($businessId, $os);
             }
         }
 
         return $saida;
     }
 
+    /**
+     * OS cancelada com dinheiro do cliente a devolver, ou com valor combinado ainda sem receber.
+     *
+     * @return list<array{os_id: int, numero: string, devolver: bool, cliente: string|null, telefone: string|null}>
+     */
+    public function canceladasAAcertar(int $businessId): array
+    {
+        $saida = [];
+        $comDinheiro = $this->vivos($businessId)->select('os_id')->distinct()->pluck('os_id');
+        foreach (Os::query()->where('comvis_os.business_id', $businessId)->where('status_etapa', 'cancelada')->where(fn ($q) => $q->whereIn('id', $comDinheiro)
+            ->orWhereIn('id', DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('tipo', 'os_cancelada')->where('valor_cobrar', '>', 0)->where('created_at', '>=', Carbon::today()->subDays(60))->select('os_id')))
+            ->orderBy('id')->limit(100)->get() as $os) {
+            [$total, , $recebido] = $this->contas($businessId, $os);
+            if ($total !== $recebido) {
+                $saida[] = ['os_id' => (int) $os->id, 'numero' => (string) $os->numero, 'devolver' => $recebido > $total] + $this->cliente($businessId, $os);
+            }
+        }
+
+        return $saida;
+    }
+
+    /** @return array{cliente: string|null, telefone: string|null} */
+    private function cliente(int $businessId, Os $os): array
+    {
+        $c = DB::table('comvis_orcamentos as q')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('q.business_id', $businessId)->where('q.id', $os->orcamento_id)->first(['c.name', 'c.mobile']);
+
+        return ['cliente' => $c?->name, 'telefone' => $c?->mobile];
+    }
+
     /** @return array{0: int, 1: int, 2: int} total, o que entrou depois do orçamento e o recebido, em centavos */
     private function contas(int $businessId, Os $os): array
     {
-        $aMais = self::centavos(DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->whereIn('tipo', OsViraVenda::COBRADOS_NA_VENDA)->where('valor_cobrar', '>', 0)->sum('valor_cobrar'));
+        $cancelada = $os->status_etapa === 'cancelada';
+        $soma = fn (array $tipos) => self::centavos(DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->whereIn('tipo', $tipos)->where('valor_cobrar', '>', 0)->sum('valor_cobrar'));
+        $aMais = $soma($cancelada ? array_values(array_diff(OsViraVenda::COBRADOS_NA_VENDA, ['extra_no_local'])) : OsViraVenda::COBRADOS_NA_VENDA);
 
-        return [self::centavos((string) $os->valor_total) + $aMais, $aMais, self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor'))];
+        return [($cancelada ? $soma(['os_cancelada']) : self::centavos((string) $os->valor_total)) + $aMais, $aMais,
+            self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor')) + max(0, $this->pagoNasVendas($businessId, $this->vendas($businessId, $os)) - self::centavos($this->vivos($businessId, (int) $os->id)->sum('na_venda')))];
+    }
+
+    /** @return list<int> as vendas das entregas e a da OS */
+    private function vendas(int $businessId, Os $os): array
+    {
+        return DB::table('comvis_faturas_parciais')->where('business_id', $businessId)->where('os_id', $os->id)->orderBy('id')->pluck('transaction_id')->push($os->transaction_id)->filter()->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /** @param list<int> $vendas @return int centavos já pagos nelas */
+    private function pagoNasVendas(int $businessId, array $vendas): int
+    {
+        return $vendas === [] ? 0 : self::centavos(DB::table('transaction_payments')->where('business_id', $businessId)->whereIn('transaction_id', $vendas)->selectRaw('SUM(IF(is_return = 1, -amount, amount)) as s')->value('s'));
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<Recebimento> */

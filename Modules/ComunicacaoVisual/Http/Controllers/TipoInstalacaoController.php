@@ -87,7 +87,7 @@ class TipoInstalacaoController extends Controller
             'exige_nr35' => ['sometimes', 'boolean'],
             'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
             'itens' => ['sometimes', 'array', 'max:'.self::MAX_ITENS],
-            'itens.*' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
+            'itens.*' => ['bail', 'required', 'string', 'max:80', 'distinct:ignore_case'],
         ], [
             'nome.required' => 'Dê um nome ao tipo de instalação.',
             'nome.max' => 'O nome tem no máximo 150 caracteres.',

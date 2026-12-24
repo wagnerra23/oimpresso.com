@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceit
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
+last_run_ci: "2026-12-24 — sinal repartido pelas entregas e devolvido no cancelamento; veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
 # Casos de Uso & Aceite — Ficha da OS (`/comunicacao-visual/ordens/{id}`)
@@ -525,5 +525,35 @@ Status: 🧪
 
 **Quando** registro o que o cliente pagou **Então** a tela pede valor e forma; depois da venda, não dá para mexer.
 Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+## Segunda avaliação (24/12)
+
+### UC-CVSDO-07 · O sinal se reparte pelas entregas · `must` `[V0]`
+
+**Dado** o sinal pago e a OS cobrada por entrega **Quando** cada entrega vira venda **Então** a venda leva do sinal o que cabe nela, o resto passa para a próxima, e o cliente deve só o que falta. O que ele paga direto na venda também baixa o saldo da OS.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-08 · Pagou depois da entrega cobrada · `must` `[V0]`
+
+**Dado** uma entrega já cobrada e em aberto **Quando** registro o pagamento na OS **Então** ela recebe primeiro, e o que sobra espera a próxima.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-09 · Cancelar com sinal pago · `must` `[V0]`
+
+**Dado** o sinal pago **Quando** cancelo a OS **Então** a janela diz quanto sobra para devolver, a atenção do dia avisa até a devolução ser registrada, e não dá para devolver mais do que sobra.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVSDO-10 · Cancelar cobrando mais que o sinal · `must` `[V0]`
+
+**Dado** um valor a cobrar maior que o sinal **Quando** cancelo **Então** falta receber só a diferença.
+Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪

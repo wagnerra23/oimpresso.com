@@ -14,7 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 435 arquivos em 19 papéis.
+**Total mapeado:** 436 arquivos em 19 papéis.
 
 ## Controllers — 46
 
@@ -70,9 +70,10 @@ module: ComunicacaoVisual
 - [AgendarInstalacaoRequest.php](../../../Modules/ComunicacaoVisual/Http/Requests/AgendarInstalacaoRequest.php)
 - [AprovarOrcamentoRequest.php](../../../Modules/ComunicacaoVisual/Http/Requests/AprovarOrcamentoRequest.php)
 
-## Middleware — 1
+## Middleware — 2
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
+- [DataEhTexto.php](../../../Modules/ComunicacaoVisual/Http/Middleware/DataEhTexto.php)
 
 ## Services — 98
 

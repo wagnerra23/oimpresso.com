@@ -54,6 +54,18 @@ describe('ficha da OS', () => {
     expect(BLOCOS.filter((b) => contrato(b))).toEqual([]);
   });
 
+  it('UC-CVSDO-09 · cancelar com sinal pago mostra quanto sobra para devolver, conforme o valor a cobrar', async () => {
+    const previa = { valor_os: '1000.00', recebido: '500.00', m2_vendido: '10.000', m2_impresso: '0.000', gasto: '0.00', gasto_completo: true, feito: '0.00', sugestao: '0.00', instalacoes: 0 };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => previa })));
+    render(ficha(mudancas({ ligado: { ...DESLIGADO, cancelar_os: true } })));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar a OS' }));
+    expect((await screen.findByRole('status')).textContent).toContain('500,00');
+    fireEvent.change(screen.getByLabelText('Cobrar do cliente (R$)'), { target: { value: '120,50' } });
+    expect(screen.getByRole('status').textContent).toContain('379,50');
+    fireEvent.change(screen.getByLabelText('Cobrar do cliente (R$)'), { target: { value: '600' } });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('UC-CVMUD-15 · ligado: os blocos aparecem, com o que falta entregar e o valor a cobrar', () => {
     render(ficha(mudancas({
       ligado: Object.fromEntries(Object.keys(DESLIGADO).map((k) => [k, true])),
