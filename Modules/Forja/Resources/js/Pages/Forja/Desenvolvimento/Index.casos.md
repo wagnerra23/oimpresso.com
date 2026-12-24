@@ -508,3 +508,7 @@ Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Mod
 ## UC-DEV-169 — A planilha sai com as palavras da tela, e as mesmas palavras são entendidas na volta
 Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
 **Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-170 — As telas da equipe e as do cliente abrem e cabem no celular e no computador
+Status: 🧪 (teste em [`desenvolvimento-telas.spec.ts`](../../../../../../../e2e/desenvolvimento-telas.spec.ts), com a grade de fotos.)
+**Pronto quando:** o teste que cita este caso passa.
