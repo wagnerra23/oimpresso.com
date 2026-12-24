@@ -75,6 +75,11 @@ PROMPT;
             ];
         }
 
+        $limite = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
+        if ($limite['conversa_parada']) {
+            return ['success' => false, 'error' => \App\Exceptions\LimiteDeIaAtingido::mensagem($limite)];
+        }
+
         $key = $this->openAiKey ?? config('services.openai.key') ?? env('OPENAI_API_KEY');
 
         if (! $key) {

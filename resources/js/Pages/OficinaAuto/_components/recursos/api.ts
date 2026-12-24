@@ -3,10 +3,11 @@
 export interface Resposta { ok?: boolean; msg?: string; aviso?: string | null; [chave: string]: unknown }
 
 /** O número do código não ajuda quem está no balcão. */
-function motivo(status: number, json: { message?: string; errors?: Record<string, string[]> }): string {
+function motivo(status: number, json: { message?: string; errors?: Record<string, string[]>; limite_ia?: unknown }): string {
   const daRegra = Object.values(json.errors ?? {})[0]?.[0];
   if (daRegra) return daRegra;
   if (status === 419 || status === 401) return 'Sua sessão terminou. Atualize a tela e entre de novo.';
+  if (status === 429 && json.limite_ia && json.message) return json.message; // o limite de IA da empresa explica o que fazer
   if (status === 429) return 'Muitos pedidos seguidos. Espere um minuto e tente de novo.';
   if (status >= 500) return 'O servidor não respondeu. Tente de novo em instantes.';
   return json.message || (status === 403 ? 'Você não tem permissão para isto.' : 'Não foi possível concluir.');

@@ -269,7 +269,7 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
                 <Input id="ciencia" value={ciencia} maxLength={120} autoComplete="name" onChange={(e) => setCiencia(e.target.value)} />
               </div>
             ) : null}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-[auto_1fr] gap-2">
               <Button type="button" variant="outline" disabled={processing} onClick={(e) => enviar(e, 'rejeitar')}>
                 <X className="size-4 mr-1.5" />
                 {processing && decisao === 'rejeitar' ? 'Enviando…' : 'Recusar'}

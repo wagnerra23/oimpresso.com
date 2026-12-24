@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\Agendamento;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
 use Modules\OficinaAuto\Services\AgendaDaOficina;
+use Modules\OficinaAuto\Services\Recursos\EquipeDaOficina;
 use Modules\OficinaAuto\Services\Recursos\FichaDaOs;
 use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 
@@ -102,14 +103,18 @@ final class HorariosDaOficina
         return $abertos->map(fn (object $e) => ['id' => (int) $e->id, 'vehicle_id' => $carros[$e->dados['placa']] ?? null, 'chegou' => (string) $e->created_at] + $e->dados)->values()->all();
     }
 
-    public function aceitar(int $businessId, int $pedido, string $inicio, int $userId): int
+    /** @param array{box_label?:?string,mecanico_id?:?int} $reserva o box e o mecânico do horário sugerido; só com a função de equipe ligada */
+    public function aceitar(int $businessId, int $pedido, string $inicio, int $userId, array $reserva = []): int
     {
-        return DB::transaction(function () use ($businessId, $pedido, $inicio, $userId): int {
+        return DB::transaction(function () use ($businessId, $pedido, $inicio, $userId, $reserva): int {
             $p = $this->aberto($businessId, $pedido);
             if ($p['vehicle_id'] === null) {
                 throw new RegraDaOficina("Cadastre o veículo {$p['placa']} antes de marcar.");
             }
             $a = app(AgendaDaOficina::class)->marcar($businessId, $userId, $p['vehicle_id'], Carbon::createFromFormat('Y-m-d\TH:i', $inicio)->startOfMinute(), $p['motivo']);
+            if (array_filter($reserva) !== [] && $this->recursos->ligado($businessId, 'equipe')) {
+                app(EquipeDaOficina::class)->reservar($a, $reserva + ['duracao_min' => 60]);
+            }
             $this->ficha->evento($businessId, 'pedido_resolvido', ['pedido' => $pedido, 'agendamento' => (int) $a->id], null, $p['vehicle_id']);
 
             return (int) $a->id;

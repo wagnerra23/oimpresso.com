@@ -143,6 +143,28 @@ it('A06 · o cliente pede horário pelo link; a agenda só muda quando a oficina
     expect($this->getJson('/oficina-auto/automacao/pedidos')->json('pedidos'))->toBe([])->and(DB::table('oficina_agendamentos')->where('business_id', $this->f->biz)->count())->toBe(1);
 });
 
+it('A06 · aceitar um horário sugerido já reserva o box e o mecânico, e não marca nada se um deles estiver ocupado', function () {
+    $this->f->ligar('automacao', 'equipe');
+    $this->f->ajustar(['boxes' => ['Box 1']]);
+    $this->f->veiculo(null, ['plate' => 'TST1A23']);
+    $this->f->veiculo(null, ['plate' => 'TST4B56']);
+    $m = $this->f->usuario(['oficinaauto.service_order.view']);
+    $dia = now()->addDays(2);
+    $this->putJson("/oficina-auto/escala/{$m->id}", ['dias' => [['dia_semana' => $dia->dayOfWeek, 'inicio' => '08:00', 'fim' => '18:00']]])->assertOk();
+    $link = parse_url($this->getJson('/oficina-auto/automacao/pedidos')->json('link'), PHP_URL_PATH);
+    foreach (['TST1A23', 'TST4B56'] as $placa) {
+        $this->postJson($link, ['nome' => 'Cliente Exemplo', 'celular' => '(48) 90000-0000', 'placa' => $placa, 'dia' => $dia->toDateString(), 'periodo' => 'manha', 'motivo' => 'Barulho no freio'])->assertOk();
+    }
+    [$um, $dois] = $this->getJson('/oficina-auto/automacao/pedidos')->json('pedidos');
+    $s = $this->getJson('/oficina-auto/automacao/horarios?de='.$dia->toDateString())->json('horarios.0');
+    $corpo = ['inicio' => $s['inicio'], 'box_label' => $s['box'], 'mecanico_id' => $s['mecanico_id']];
+    $this->postJson("/oficina-auto/automacao/pedidos/{$um['id']}/aceitar", $corpo)->assertOk();
+    expect((array) DB::table('oficina_agendamentos')->where('business_id', $this->f->biz)->first(['box_label', 'mecanico_id']))->toBe(['box_label' => 'Box 1', 'mecanico_id' => $m->id]);
+    $this->postJson("/oficina-auto/automacao/pedidos/{$dois['id']}/aceitar", $corpo)->assertStatus(422);
+    expect(DB::table('oficina_agendamentos')->where('business_id', $this->f->biz)->count())->toBe(1)
+        ->and($this->getJson('/oficina-auto/automacao/pedidos')->json('pedidos'))->toHaveCount(1);
+});
+
 it('A07 · avisa OS com margem baixa, custo faltando ou tempo estourado, sem mostrar dinheiro a quem não pode ver', function () {
     $this->f->ligar('automacao', 'pecas', 'equipe');
     [$os, $i] = $this->f->osOrcada('em_execucao');

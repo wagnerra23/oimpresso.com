@@ -25,7 +25,8 @@ final class LeitorDaOficinaAgent implements Agent, HasStructuredOutput
         'pergunta' => 'Transforme a pergunta em filtro de ordens de serviço. `dias` é o mínimo de dias na situação, ou null. `termo` é peça, serviço ou modelo citado, ou null. Se a pergunta não é sobre ordens de serviço, devolva `entendi` falso.',
     ];
 
-    public function __construct(public string $tarefa) {}
+    /** `businessId` à vista: é por ele que o gasto da chamada entra na conta da empresa. */
+    public function __construct(public string $tarefa, public readonly int $businessId) {}
 
     public function instructions(): string
     {

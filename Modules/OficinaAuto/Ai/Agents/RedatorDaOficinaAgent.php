@@ -19,7 +19,8 @@ final class RedatorDaOficinaAgent implements Agent
         'frota' => 'Escreva o resumo do mês desta frota para o gestor dela: total, carro que mais gastou e o que merece atenção. Até 6 frases.',
     ];
 
-    public function __construct(public string $tarefa) {}
+    /** `businessId` à vista: é por ele que o gasto da chamada entra na conta da empresa. */
+    public function __construct(public string $tarefa, public readonly int $businessId) {}
 
     public function instructions(): string
     {

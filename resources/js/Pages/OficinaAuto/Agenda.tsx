@@ -186,7 +186,7 @@ function Linha({ e, comDia, verVeiculo, acoes }: { e: Entrada; comDia: boolean; 
         {verVeiculo && e.placa
           ? <Grid asChild className={cn('group', CORPO)}><Link href={`/oficina-auto/veiculos/${e.vehicle_id}`}>{corpo}</Link></Grid>
           : <Grid className={CORPO}>{corpo}</Grid>}
-        {acoes ? <Inline gap={2} className="flex-none justify-end max-lg:justify-start max-lg:px-3 max-lg:pb-3 lg:min-w-[236px]">{acoes}</Inline> : null}
+        {acoes ? <Inline gap={2} className="flex-none max-lg:flex-wrap justify-end max-lg:justify-start max-lg:px-3 max-lg:pb-3 lg:min-w-[236px]">{acoes}</Inline> : null}
       </li>
     </Inline>
   );

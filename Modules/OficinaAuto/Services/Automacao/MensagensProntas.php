@@ -40,7 +40,7 @@ final class MensagensProntas
             if ($c === null || isset($usadas[$m['chave']])) {
                 continue;
             }
-            $saida[] = ['texto' => 'Olá, '.trim((string) $c->name).'! '.$m['texto'].' '.$oficina] + $m + ['cliente' => (string) $c->name, 'celular' => $c->mobile ?: null];
+            $saida[] = ['texto' => 'Olá, '.trim((string) $c->name).'! '.$m['texto']."\n\n".$oficina] + $m + ['cliente' => (string) $c->name, 'celular' => $c->mobile ?: null];
         }
 
         return $saida;
