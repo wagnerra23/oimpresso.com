@@ -573,7 +573,7 @@ it('UC-PGCNAB-11 · a prévia diz o mesmo que o processador grava', function (ar
 ]);
 
 it('UC-COB-22 · retorno liquida boleto já cancelado: sai o aviso de pendência, nunca o de paga', function () {
-    Event::fake([CobrancaPaga::class, CobrancaCanceladaPaga::class]);
+    Event::fake([CobrancaPaga::class, CobrancaCanceladaPaga::class, RetornoCnabAplicado::class]);
     [$cred, $cobranca] = cnabTenant98(['status' => 'cancelada']);
     $path = arquivoCnab98($cred, ['06', '06'], 'cancelado-pago.ret'); // a linha repetida não avisa de novo
 
