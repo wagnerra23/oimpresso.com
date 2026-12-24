@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 (resources/js/Pages/Sells),
+// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21, UC-SEDIT-22 (resources/js/Pages/Sells),
 // UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
 
 declare(strict_types=1);
@@ -22,7 +22,6 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Services\TituloAutoService;
-use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\EstoqueProduto;
 use Tests\Support\TokenPassport;
@@ -327,6 +326,23 @@ it('UC-VCAN-19 · cancelar venda recebida pelo Financeiro é recusado até estor
     expect(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('final');
     expect(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
     expect(qavSaldo($this, $v['p']))->toBe(7.0);
+});
+
+it('UC-SEDIT-22 · salvar a edição de uma venda já paga não apaga o pagamento', function () {
+    // 3 × 20,00 = 60,00, pagos em dinheiro. A tela Editar não manda `payment`; só a observação muda.
+    $v = qavVenda($this, 3, 20);
+    $pago = (int) DB::table('transaction_payments')->insertGetId([
+        'transaction_id' => $v['id'], 'business_id' => $this->biz, 'amount' => 60, 'method' => 'cash', 'paid_on' => now(), 'payment_for' => $this->contato,
+        'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transactions')->where('id', $v['id'])->update(['payment_status' => 'paid']);
+
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final', null, [], ['staff_note' => 'endereço conferido']))->assertSessionHasNoErrors();
+
+    expect((int) data_get(session('status'), 'success', 0))->toBe(1);
+    $venda = DB::table('transactions')->find($v['id']);
+    expect([$venda->staff_note, $venda->payment_status, (float) $venda->final_total])->toBe(['endereço conferido', 'paid', 60.0]);
+    expect(DB::table('transaction_payments')->where('transaction_id', $v['id'])->pluck('amount', 'id')->map(fn ($x) => (float) $x)->all())->toBe([$pago => 60.0]);
 });
 
 it('UC-SEDIT-21 · venda cancelada não volta a valer pela edição', function () {

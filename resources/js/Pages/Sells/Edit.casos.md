@@ -328,6 +328,13 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** tela de erro no lugar do motivo
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-SEDIT-22 · Salvar a edição de uma venda paga não apaga o pagamento `[V0]` `[must]`
+- **Persona:** quem corrige uma observação ou endereço numa venda que já foi paga.
+- **Aceite:** Dado uma venda de 60,00 paga · Quando salva a edição sem mexer no pagamento · Então o pagamento continua lá e a venda segue paga.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-22`.
+- **Regressão que defende:** a tela não manda pagamento, e o servidor entendia que era para apagar os que existiam.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
 - 2026-12-24 · [CC] +UC-CARNEED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

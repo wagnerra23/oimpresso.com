@@ -2080,11 +2080,6 @@ class SellPosController extends Controller
 
                 //Update update lines
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
-                // UC-VLOJ-603: a tela Editar venda não mostra nem manda pagamento. Sem `payment` no pedido dela, os que existem
-                // ficam: antes, salvar uma correção de endereço apagava o que a venda já tinha recebido.
-                if ($request->boolean('calcular_total_no_servidor') && ! $request->has('payment')) {
-                    $is_credit_sale = true;
-                }
 
                 $new_sales_order_ids = $transaction->sales_order_ids ?? [];
                 $sales_order_ids = array_unique(array_merge($sales_order_ids, $new_sales_order_ids));
@@ -2100,6 +2095,9 @@ class SellPosController extends Controller
                     if (!empty($input['change_return_id'])) {
                         $change_return['payment_id'] = $input['change_return_id'];
                     }
+                    // UC-SEDIT-22: a tela Editar venda não mostra nem manda pagamento. Sem `payment` no pedido dela, os que
+                    // existem ficam: antes, corrigir uma observação apagava o que a venda já tinha recebido.
+                    $sem_pagamento_no_pedido = $request->boolean('calcular_total_no_servidor') && !$request->has('payment');
                     $input['payment'][] = $change_return;
 
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
@@ -2108,7 +2106,9 @@ class SellPosController extends Controller
                         if ($status_before != 'final' && $transaction->status == 'final') {
                             $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
                         }
-                        $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
+                        if (!$sem_pagamento_no_pedido) {
+                            $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
+                        }
 
                         //Update cash register
                         if (!$is_direct_sale) {
