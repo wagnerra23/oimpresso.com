@@ -200,6 +200,18 @@ describe('Editar OS', () => {
     expect(screen.getByRole('combobox', { name: 'Box ou elevador' }).textContent).toBe('Elevador 1')
   })
 
+  it('as duas telas abrem e aceitam a escolha do veículo antes de o histórico e as listas chegarem', () => {
+    const semDados = { historico: undefined, opcoes: undefined }
+    nova(semDados)
+    escolher('scania')
+    expect(screen.getByRole('combobox', { name: 'Mecânico' }).textContent).toBe('Carregando…')
+    fireEvent.change(screen.getByLabelText(/^Relato( obrigatório)?$/), { target: { value: 'Freio' } })
+    expect((screen.getByLabelText(/^Relato( obrigatório)?$/) as HTMLTextAreaElement).value).toBe('Freio')
+    cleanup()
+    editar({}, semDados)
+    expect((screen.getByLabelText(/^Relato( obrigatório)?$/) as HTMLTextAreaElement).value).toBe('Barulho no freio')
+  })
+
   it('UC-OED-25 · faturada, trocar o veículo não mexe no cliente; Cancelar volta para a OS', () => {
     editar({ transaction_id: 3 })
     expect(screen.queryByRole('combobox', { name: 'Cliente' })).toBeNull()

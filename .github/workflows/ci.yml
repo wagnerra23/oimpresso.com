@@ -75,7 +75,9 @@ jobs:
           # incluindo as 23 fixtures de tests/governance-fixtures/ (elas sao invalidas
           # SEMANTICAMENTE, pra o gate morder — nunca sintaticamente).
           find app Modules tests -name '*.php' -not -path '*/vendor/*' -not -path '*/node_modules/*' -print0 \
-            | xargs -0 -n1 -P4 php -l > /dev/null
+            | xargs -0 -n200 -P4 php -l > /dev/null
+          # -n200: desde o PHP 8.3 o `php -l` aceita vários arquivos e reprova se um falhar.
+          # Com -n1 eram ~10 mil partidas do PHP, 126 s por push (medido em 2026-12-24).
 
       - name: Prepare .env (sqlite, sem boot DB-heavy)
         run: |
@@ -189,217 +191,26 @@ jobs:
       - name: Build production bundle (Inertia/React pipeline)
         run: npm run build:inertia
 
-      - name: Comportamento React — Devoluções, crédito do RMA digitado com ponto ou vírgula (UC-RMA-04)
-        run: npx vitest run tests/js/devolucao-onda5-rma.test.tsx
+      - name: Comportamento React (vitest) — alvos de .github/ci-vitest.list
+        # Alvos vêm de .github/ci-vitest.list (1 path ou padrão por linha, merge=union).
+        # Teste novo = 1 linha LÁ, não um passo aqui. Eram 75 passos, cada um ligando o vitest
+        # do zero: 235 s por push, medido em 2026-12-24. Agora uma falha também não esconde as
+        # seguintes, porque o vitest roda todos os arquivos antes de reprovar.
+        run: |
+          mapfile -t LINHAS < <(grep -vE '^[[:space:]]*(#|$)' .github/ci-vitest.list | sort -u)
+          ALVOS=(); FALTA=0
+          for l in "${LINHAS[@]}"; do
+            m=($l) # sem aspas de propósito: expande padrão como devolucao-*.test.tsx
+            [ -e "${m[0]}" ] || { echo "::error::.github/ci-vitest.list aponta para arquivo que não existe: $l"; FALTA=1; }
+            ALVOS+=("${m[@]}")
+          done
+          [ "$FALTA" = 0 ] && [ "${#ALVOS[@]}" -gt 0 ] || { echo "::error::lista de testes de tela inválida ou vazia"; exit 1; }
+          echo "${#ALVOS[@]} arquivos de teste de tela"
+          npx vitest run "${ALVOS[@]}"
 
-      - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
-        run: npx vitest run tests/js/dfib-conta-inteira.spec.tsx
-
-      - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
-        run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
-        run: npx vitest run tests/js/captacao-etapa-responsavel.test.tsx
-
-      - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
-        run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
-
-      - name: Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
-        run: npx vitest run tests/js/caixa-unificada-troca-conversa.test.ts
-
-      - name: Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
-        run: npx vitest run tests/js/superadmin-pacotes-lista.test.tsx
-
-      - name: Comportamento React — Superadmin, Visão geral com tendência em português e cor só no alerta (UC-SADASH-09/10)
-        run: npx vitest run tests/js/superadmin-visao-geral.test.tsx
-
-      - name: Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)
-        run: npx vitest run tests/js/kb-index-v2-honestidade.test.tsx
-
-      - name: Comportamento React — Nova compra, Sugerir pela curva
-        run: npx vitest run tests/js/purchase-sugerir-curva.test.tsx
-
-      - name: Comportamento React — Planilhas, Luckysheet com versão exata e SRI (auditoria Spreadsheet lote 4)
-        run: npx vitest run tests/js/spreadsheet-luckysheet-sri.test.ts
-
-      - name: Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
-        run: npx vitest run tests/js/spreadsheet-index-estados.test.tsx
-
-      - name: Comportamento React — Vestuário, valor digitado na remarcação
-        run: npx vitest run tests/js/vestuario-remarcacao-valor.test.tsx
-
-      - name: Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
-        run: npx vitest run tests/js/restaurante-modificador-preco.test.ts
-
-      - name: Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
-        run: npx vitest run tests/js/sells-adiantamento-sugerido.test.ts
-
-      - name: Comportamento React — Vendas, prazo de recebimento por extenso na lista
-        run: npx vitest run tests/js/sells-index-prazo-pagamento.test.ts
-
-      - name: Comportamento React — Vendas, "hoje" é o dia de Brasília também depois das 21h (UC-SIDX-18)
-        run: npx vitest run tests/js/sells-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Catálogo QR, copiar link
-        run: npx vitest run tests/js/catalogue-qr-copiar.test.tsx
-
-      - name: Comportamento React — Catálogo QR, anúncio e nomes
-        run: npx vitest run tests/js/catalogue-qr-anuncio.test.tsx
-
-      - name: Comportamento React — Vendas, gaveta da venda no desenho do protótipo e checklist da nota na aba Fiscal
-        run: npx vitest run tests/js/sells-sale-sheet-abas.test.tsx
-
-      - name: Comportamento React — Remessas, filtro Cliente busca no servidor sem travar a tela (UC-REM-08)
-        run: npx vitest run tests/js/sells-remessas-filtro-cliente.test.tsx
-
-      - name: Comportamento React — Oficina, aviso da aprovação pública
-        run: npx vitest run tests/js/oficina-aprovacao-publica-aviso.test.tsx
-
-      - name: Lotes — filtrados por produto, vindo da consulta de produto (UC-RLT-07)
-        run: npx vitest run tests/js/lotes-filtro-produto.test.tsx
-
-      - name: Relatórios — paginação no desenho do Pagination do DS
-        run: npx vitest run tests/js/relatorios-paginacao-ds.test.tsx
-
-      - name: Relatórios — filtros e período no desenho do DS
-        run: npx vitest run tests/js/relatorios-filtros-ds.test.tsx
-
-      - name: Relatórios — usabilidade da onda F (consulta, vazio, abas, período)
-        run: npx vitest run tests/js/relatorios-usabilidade-onda-f.test.tsx
-
-      - name: Relatórios — itens de servidor da onda F (total do período, links, ordem, CSV, validade)
-        run: npx vitest run tests/js/relatorios-onda-f-backend.test.tsx
-
-      - name: Produto — "O que é" no painel e a coluna Tipo fora do padrão (UC-PIDX-46)
-        run: npx vitest run tests/js/produto-o-que-e.test.tsx
-
-      - name: Produto — receita da Fabricação no painel (UC-PIDX-48)
-        run: npx vitest run tests/js/produto-receita-no-painel.test.tsx
-
-      - name: Produto — lotes com saldo no painel (UC-PIDX-49)
-        run: npx vitest run tests/js/produto-lotes-no-painel.test.tsx
-
-      - name: Produto — tipo do item e origem do Delphi no painel e no Editar (UC-PIDX-56, UC-PEDIT-37)
-        run: npx vitest run tests/js/produto-painel-tipo-do-item.test.tsx tests/js/produto-editar-tipo-do-item.test.tsx
-      - name: Produto — recusa do servidor visível no formulário (UC-PCAD-35, UC-PEDIT-38)
-        run: npx vitest run tests/js/produto-erros-do-servidor.test.tsx
-
-      - name: Produto — preço na edição em massa (UC-PBULK-09)
-        run: npx vitest run tests/js/produto-edicao-em-massa-preco.test.tsx
-
-      - name: Produto — avisos a conferir da migração (UC-PIDX-58)
-        run: npx vitest run tests/js/produto-a-conferir.test.tsx
-
-      - name: Caixinha (Checkbox) igual à do DS
-        run: npx vitest run tests/js/checkbox-igual-ds.test.tsx
-
-      - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
-        run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx
-
-      - name: Cliente — "Novo fornecedor" cria o rascunho como fornecedor (UC-CIDX-42)
-        run: npx vitest run tests/js/cliente-novo-fornecedor.test.ts
-
-      - name: Conta de cobrança — cadastro dos bancos, prévia do retorno e arquivo de envio do Inter (vitest, UC-PGSET-17, UC-PGCNAB-12/21)
-        run: npx vitest run tests/js/paymentgateway-inter-por-arquivo.test.tsx tests/js/paymentgateway-cnab-previa.test.tsx tests/js/paymentgateway-sicredi-credencial.test.tsx tests/js/paymentgateway-wizard-usabilidade.test.tsx
-      - name: Status fiscal da venda (vitest, UC-NFST-06/07)
-        run: npx vitest run tests/js/nfe-status-tela.test.tsx
-      - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
-        run: npx vitest run tests/js/nfe-import-csv-confirmacao.test.tsx
-      - name: Manifestação — justificativa no diálogo (vitest, UC-NFMA-07)
-        run: npx vitest run tests/js/nfe-manifestacao-justificativa.test.tsx
-      - name: Natureza da operação ao emitir a NF-e (vitest, UC-NFTR-63/64)
-        run: npx vitest run tests/js/nfe-natureza-lancamento.test.tsx
-      - name: Importar nota de referência na natureza nova (vitest, UC-NFTR-73..77)
-        run: npx vitest run tests/js/nfe-naturezas-importar-xml.test.tsx
-      - name: Naturezas — editor e prévia do lançamento (vitest, UC-NFTR-70..72, 79..82)
-        run: npx vitest run tests/js/nfe-naturezas-editor.test.tsx tests/js/nfe-naturezas-lancamento.test.tsx
-      - name: Tributação — aplicar modelo pede confirmação (vitest, UC-NFTR-78)
-        run: npx vitest run tests/js/nfe-tributacao-template-confirmacao.test.tsx
-      - name: Regra tributária — trocar o regime e o código do outro regime no envio (vitest, UC-NFRF-12)
-        run: npx vitest run tests/js/nfe-tributacao-regra-regime.test.tsx
-
-      - name: Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
-        run: npx vitest run tests/js/usabilidade-coletor.test.ts
-
-      - name: Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
-        run: npx vitest run tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
-        run: npx vitest run tests/js/sells-index-excluir-recusa.test.tsx
-
-      - name: Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
-        run: npx vitest run tests/js/sells-index-imprimir-recibo-linha.test.tsx
-
-      # Os dois testes abaixo existiam no repo e não rodavam em lane nenhuma (2026-12-07).
-      - name: Comportamento React — lista de vendas, busca acha a venda escondida pela visão (UC-SIDX-10)
-        run: npx vitest run tests/js/sells-index-busca-fora-da-visao.test.tsx
-
-      - name: Comportamento React — venda, busca do 2º item reabre a lista (UC-S08)
-        run: npx vitest run tests/js/sells-busca-produto-segundo-item.test.tsx
-
-      - name: Comportamento React — gaveta da venda tem título enquanto carrega (UC-SIDX-11)
-        run: npx vitest run tests/js/sells-sale-sheet-titulo-carregando.test.tsx
-
-      - name: Comportamento React — tabela de vendas acessível (UC-SIDX-12)
-        run: npx vitest run tests/js/sells-index-tabela-acessivel.test.tsx
-
-      - name: Comportamento React — lista de vendas, filtro que terminou ontem não é antigo (UC-SIDX-19)
-        run: npx vitest run tests/js/sells-filtro-de-data-antigo.test.tsx
-
-      - name: Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
-        run: npx vitest run tests/js/sells-create-pagar-restante.test.tsx
-
-      - name: Comportamento React — Assinaturas, "hoje" é o dia de Brasília também depois das 21h (UC-RBSUB-20)
-        run: npx vitest run tests/js/assinaturas-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
-        run: npx vitest run tests/js/sell-return-fila.test.ts
-
-      - name: Comportamento React — Devoluções, "hoje" é o dia de Brasília também depois das 21h
-        run: npx vitest run tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Devolução de venda, registro, gaveta e por causa (UC-DVREG-29, UC-DVOC-40 e outros)
-        run: npx vitest run tests/js/devolucao-*.test.tsx
-
-      - name: Agenda da clínica — hora sugerida ao marcar, depois das 23:30 vai para o dia seguinte (vitest, U2-04 · UC-CLICON-05)
-        run: npx vitest run tests/js/clinica-proximo-horario.test.ts
-
-      - name: Comportamento React — Fisio, "hoje" é o dia de Brasília também depois das 21h (UC-FSO-06)
-        run: npx vitest run tests/js/fisio-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Fisio, busca de paciente, confirmação e recuperação
-        run: npx vitest run tests/js/fisio-usabilidade-onda3.test.tsx
-
-      - name: Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
-        run: npx vitest run tests/js/cliente-extrato-email.test.tsx tests/js/cliente-ficha-recusa-servidor.test.tsx tests/js/cliente-form-grupo-nenhum.test.tsx
-
-      - name: Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
-        run: npx vitest run tests/js/ponto-colaboradores-link-config.test.tsx
-
-      - name: Comportamento React — Ponto, "hoje" é o dia de Brasília também depois das 21h (UC-INTCRE-05)
-        run: npx vitest run tests/js/ponto-hoje-no-fuso-do-brasil.test.tsx
-
-      # Os 8 abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-06: nenhum
-      # workflow os citava). Passavam 26 de 26 rodados à mão.
-      - name: Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
-        run: npx vitest run tests/js/cliente-abre-pelo-link.test.tsx tests/js/cliente-gaveta-pendencias.test.tsx tests/js/cliente-endereco-principal-cartao.test.tsx tests/js/cliente-identificacao-prototipo.test.tsx tests/js/cliente-contato-prototipo.test.tsx tests/js/cliente-endereco-prototipo.test.tsx tests/js/cliente-classificacao-prototipo.test.tsx tests/js/cliente-comercial-prototipo.test.tsx tests/js/cliente-operacoes-subabas-prototipo.test.tsx
-
-      - name: Comportamento React — notificações, total da Nova despesa, formulário e lista de produtos, portais no .cockpit, totais da consulta de vendas
-        run: npx vitest run tests/js/notificacoes-selecao.test.tsx tests/js/notificacoes-editor.test.tsx tests/js/despesas-total-envio.test.ts tests/js/transaction-payment-edit.test.tsx tests/js/produto-formulario.test.tsx tests/js/produto-preco.test.tsx tests/js/produto-navegacao.test.ts tests/js/produto-locais.test.tsx tests/js/produto-tipo.test.tsx tests/js/produto-acoes.test.tsx tests/js/produto-margem-minima.test.tsx tests/js/produto-editar-preserva.test.tsx tests/js/produto-editar-preco.test.tsx tests/js/produto-editar-producao.test.tsx tests/js/produto-armazenagem.test.tsx tests/js/produto-editar-so-armazenagem.test.tsx tests/js/produto-locais-armazenagem-acesso.test.tsx tests/js/produto-lista-encaixe.test.tsx tests/js/produto-lista-indicadores-filtro.test.tsx tests/js/produto-lista-saldo-variacoes.test.tsx tests/js/produto-lista-separado-livre.test.tsx tests/js/produto-lista-embalagem.test.tsx tests/js/produto-painel-kits.test.tsx tests/js/produto-lista-redimensionar.test.tsx tests/js/portais-dentro-do-cockpit.test.tsx tests/js/kpicard-variant-filter.test.tsx tests/js/sells-index-totais.test.tsx tests/js/resgate-pontos-valor.test.ts tests/js/producao-filtro.test.ts tests/js/producao-linha-midia.test.tsx tests/js/fisio-avaliacao-corpo.test.ts tests/js/fisio-agenda-semana.test.tsx tests/js/fisio-agenda-acoes.test.tsx tests/js/fisio-portal-agenda.test.tsx tests/js/fisio-questionarios-fibro.test.tsx tests/js/fisio-enviar-programa.test.tsx tests/js/fisio-subnav-menu.test.tsx tests/js/fiscal-dfe-prazo.test.tsx tests/js/fiscal-onda-e-telas.test.tsx tests/js/produto-painel-giro-compras.test.tsx tests/js/producao-painel-erro.test.tsx tests/js/producao-ordens-lista.test.tsx tests/js/produto-cadastro-metodo-custo.test.tsx tests/js/produto-filtro-falta-ncm.test.tsx tests/js/produto-ncm-em-lote.test.tsx tests/js/producao-ficha-link.test.ts tests/js/producao-ficha-componente.test.tsx tests/js/producao-quadro-painel-ficha.test.tsx tests/js/producao-apontamento-quantidade.test.ts tests/js/produto-filtro-uso.test.tsx tests/js/produto-excluir-restaurar.test.tsx tests/js/bulk-action-bar-contagem.test.tsx tests/js/produto-politica-preco.test.tsx tests/js/produto-campos-personalizados.test.tsx tests/js/produto-subcampos.test.tsx tests/js/produto-bipar-cadastro-rapido.test.tsx tests/js/produto-sku-duplicado.test.tsx tests/js/produto-duplicar-sku.test.tsx tests/js/produto-duplicar-preco.test.tsx tests/js/produto-imagem-folheto.test.tsx tests/js/produto-rascunho-aviso.test.tsx tests/js/select-valor-vazio.test.tsx tests/js/produto-grade.test.tsx tests/js/lista-celulas-sem-corte.test.tsx tests/js/nfe-naturezas-lista.test.tsx tests/js/produto-preco-limites.test.ts
-
-      - name: Comportamento React — Essentials, "hoje" é o dia de Brasília também depois das 21h
-        run: npx vitest run tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
-
-      # Os 9 abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-14: nenhum
-      # workflow os citava). Passavam 68 de 68 rodados à mão no main da mesma data.
-      - name: Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
-        run: npx vitest run tests/js/ponto-aprovacoes-forma.test.tsx tests/js/ponto-aprovacoes-lote-dialogo.test.tsx tests/js/ponto-colaboradores-redacao.test.tsx tests/js/ponto-escalas-index-forma.test.tsx tests/js/ponto-escalas-remover-vinculo.test.tsx tests/js/ponto-mobile-layout.test.tsx tests/js/ponto-onda-f-backend.test.tsx tests/js/ponto-subnav-abas.test.tsx tests/js/ponto-usabilidade-onda-f.test.tsx
-
-      # Comunicação Visual — telas da agenda, da instalação, do link de aceite e do roteiro padrão.
-      # Saíram do passo acima para emitir JUnit: rodavam ali sem reporter, e os UC-CVAG-04/05,
-      # UC-CVCEL-04/05/06/10, UC-CVACE-03 e UC-CVOS-11 nunca chegavam ao manifesto por-UC
-      # (scripts/casos-test-results.json) que o G-7 do casos-gate lê. O artifact é colhido por
-      # derivação (scripts/governance/junit-lanes.mjs), não por lista à mão.
+      # Comunicação Visual fica à parte para emitir JUnit: o veredito por UC (CVAG, CVCEL, CVACE,
+      # CVOS) só chega ao manifesto scripts/casos-test-results.json, que o G-7 do casos-gate lê,
+      # se houver um relatório. O artifact é colhido por derivação (scripts/governance/junit-lanes.mjs).
       - name: Comunicação Visual — agenda, instalação, link de aceite e roteiro (vitest · JUnit)
         run: |
           npx vitest run \
@@ -410,6 +221,14 @@ jobs:
             tests/js/cv-cliente-orcamento.test.tsx \
             tests/js/cv-mudancas-do-combinado.test.tsx \
             tests/js/cv-regras-de-preco.test.tsx \
+            tests/js/cv-visita-e-rua.test.tsx \
+            tests/js/cv-fachada-e-veiculo.test.tsx \
+            tests/js/cv-rede-e-atencao.test.tsx \
+            tests/js/cv-robo.test.tsx \
+            tests/js/cv-media-e-grande.test.tsx \
+            tests/js/cv-grafica-grande.test.tsx \
+            tests/js/cv-automacao.test.tsx \
+            tests/js/cv-os-da-calculadora.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
             tests/js/cv-salvar-confere.test.tsx \
@@ -427,18 +246,3 @@ jobs:
           path: test-results/vitest-cv-telas-junit.xml
           retention-days: 14
           if-no-files-found: ignore
-
-      - name: Produto — consulta, painel, cadastro rápido, transferência, paleta Ctrl+K e origem da busca · tabela compartilhada (DataTable)
-        run: npx vitest run tests/js/datatable-density.test.tsx tests/js/datatable-grid.test.tsx tests/js/datatable-redimensionar.test.tsx tests/js/datatable-vazio-visivel.test.tsx tests/js/produto-cadastro-rapido.test.tsx tests/js/produto-estoque-inicial.test.tsx tests/js/produto-lista-campos-personalizados.test.tsx tests/js/produto-lista-ordenacao.test.tsx tests/js/produto-lista-woocommerce.test.tsx tests/js/produto-menu-da-linha.test.tsx tests/js/produto-metodo-custo.test.tsx tests/js/produto-natureza-fiscal-consulta.test.tsx tests/js/produto-painel-detalhe.test.tsx tests/js/produto-preco-proposto-roteiro.test.tsx tests/js/produto-relatorio-estoque.test.tsx tests/js/produto-requisicao-aberta.test.tsx tests/js/produto-transferir.test.tsx tests/js/produto-paleta.test.tsx tests/js/produto-origem-da-busca.test.tsx
-
-      - name: Comportamento React — Associações, "hoje" é o dia de Brasília também depois das 21h
-        run: npx vitest run tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx
-
-      - name: Comportamento React — Associações, falha visível e recuperação
-        run: npx vitest run tests/js/associacoes-falhas-visiveis.test.tsx
-
-      - name: Oficina, Repair e Consulta de OS — usabilidade (erros, confirmação, valor pt-BR do item)
-        run: npx vitest run tests/js/oficina-os-create-ux.test.tsx tests/js/oficina-os-excluir-item.test.tsx tests/js/oficina-veiculo-ux.test.tsx tests/js/oficina-item-valor-ptbr.test.tsx tests/js/repair-settings-erros.test.tsx tests/js/repair-jobsheet-lista.test.tsx tests/js/repair-jobsheet-show-ux.test.tsx tests/js/repair-show-timeline.test.tsx tests/js/repair-device-models-filtro.test.tsx
-
-      - name: Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
-        run: npx vitest run tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx

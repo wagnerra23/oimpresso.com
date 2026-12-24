@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-24"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -154,6 +154,13 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - **Origem:** smoke em produção 2026-12-14 (WR2 Sistemas): o aviso aparecia em "CAIXA 1" e "CARTÃO DE CRÉDITO MASTER", que nunca emitem boleto.
 - **Status: 🧪** — mesmo motivo do UC-CTB-16.
 
+## UC-CTB-19 · Conta criada só com o nome já recebe
+- **Persona:** dono cadastrando a primeira conta para dar baixa num título.
+- **Aceite:** Dado o painel Nova conta só com o nome, número em branco · Quando salva · Então a conta grava (sem erro 500) e já aparece em "Conta que recebeu" na baixa, sem preencher dados de boleto; a lista segue dizendo "Faltam dados" e nada passa a emitir boleto. Conta antiga ganha o mesmo ao ser salva; conta que já tem dados de boleto não muda.
+- **Teste:** `ContasNoFinanceiroContratoTest.php` — 2 casos `UC-CTB-19 …`.
+- **Origem:** ensaio em produção na empresa de demonstração, 2026-12-24: o número em branco dava erro 500 e a conta criada não aparecia na baixa ("Nenhuma conta bancária cadastrada").
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id)
@@ -177,6 +184,7 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   - Etiquetas: part
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] `UC-CTB-19`: conta criada só com o nome grava e já aparece para receber.
 - 2026-12-14 · [CC] `UC-CTB-18`: caixa e cartão de crédito mostram "Não emite boleto" no lugar do aviso de Gateways.
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CL] UC-CTB-05..11: cadastro da conta do núcleo nesta tela (decisão [W], opção A).

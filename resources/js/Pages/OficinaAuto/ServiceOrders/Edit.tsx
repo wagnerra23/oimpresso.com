@@ -18,7 +18,7 @@ import ItensDaOs from './_components/formulario/ItensDaOs';
 import PaginaDoFormulario from './_components/formulario/PaginaDoFormulario';
 import Quilometragem from './_components/formulario/Quilometragem';
 import QuemEPrazo from './_components/formulario/QuemEPrazo';
-import Relato from './_components/formulario/Relato';
+import RelatoDoCliente from './_components/formulario/RelatoDoCliente';
 import { clienteAoTrocar } from './_components/formulario/clienteDoVeiculo';
 import { useConferencia } from './_components/formulario/conferencia';
 import { ALTURA, Campo, Grupo } from './_components/formulario/partes';
@@ -158,7 +158,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
           ) : null}
         </Grupo>
 
-        <Relato valor={data.notes} obrigatorio={exigeRelato} erro={erros.notes} onMudar={(v) => setData('notes', v)} />
+        <RelatoDoCliente valor={data.notes} obrigatorio={exigeRelato} erro={erros.notes} onMudar={(v) => setData('notes', v)} />
 
         <Grupo titulo="Estado na chegada" sub="Protege a oficina e o cliente se houver dúvida na entrega.">
           <Quilometragem

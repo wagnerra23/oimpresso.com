@@ -21,7 +21,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
 final class EntregasDaOs
 {
     /** @param array<int, int> $itens os_item_id => quantidade */
-    public function registrar(int $businessId, int $osId, string $tipo, array $itens, ?string $recebidoPor, int $volumes, ?string $observacoes, ?int $userId): Entrega
+    public function registrar(int $businessId, int $osId, string $tipo, array $itens, ?string $recebidoPor, int $volumes, ?string $observacoes, ?int $userId, array $envio = []): Entrega
     {
         $itens = array_filter(array_map('intval', $itens), fn (int $q) => $q !== 0);
         $recebidoPor = trim((string) $recebidoPor);
@@ -39,7 +39,7 @@ final class EntregasDaOs
             throw new \DomainException('Os volumes vão de 1 a 999.');
         }
 
-        return DB::transaction(function () use ($businessId, $osId, $tipo, $itens, $recebidoPor, $volumes, $observacoes, $userId) {
+        return DB::transaction(function () use ($businessId, $osId, $tipo, $itens, $recebidoPor, $volumes, $observacoes, $userId, $envio) {
             $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
             if (in_array($os->status_etapa, ['arte', 'concluida', 'cancelada'], true)) {
@@ -57,7 +57,8 @@ final class EntregasDaOs
             }
             $entrega = Entrega::create(['business_id' => $businessId, 'os_id' => $osId, 'tipo' => $tipo,
                 'recebido_por' => $recebidoPor !== '' ? mb_substr($recebidoPor, 0, 120) : null, 'volumes' => $volumes,
-                'observacoes' => $observacoes !== '' ? mb_substr($observacoes, 0, 500) : null, 'user_id' => $userId]);
+                'observacoes' => $observacoes !== '' ? mb_substr($observacoes, 0, 500) : null, 'user_id' => $userId]
+                + ($tipo === 'entrega' ? array_intersect_key($envio, ['transportadora' => 1, 'rastreio' => 1]) : []));
             foreach ($itens as $id => $qtd) {
                 EntregaItem::create(['business_id' => $businessId, 'entrega_id' => $entrega->id, 'os_item_id' => $id, 'quantidade' => $qtd]);
             }

@@ -1241,7 +1241,6 @@ class ProductUtil extends Util
             }
             $new_quantity = $this->num_uf($data['quantity']) * $multiplier;
 
-            $new_quantity_f = $this->num_f($new_quantity);
             $old_qty = 0;
             //update existing purchase line
             if (isset($data['purchase_line_id'])) {
@@ -1262,7 +1261,7 @@ class ProductUtil extends Util
 
                 //Increase quantity only if status is received
                 if ($transaction->status == 'received') {
-                    $this->updateProductQuantity($transaction->location_id, $data['product_id'], $data['variation_id'], $new_quantity_f, 0, $currency_details);
+                    $this->updateProductQuantity($transaction->location_id, $data['product_id'], $data['variation_id'], $new_quantity, 0, null, false);
                 }
             }
 
@@ -1384,12 +1383,12 @@ class ProductUtil extends Util
      */
     public function updateProductStock($status_before, $transaction, $product_id, $variation_id, $new_quantity, $old_quantity, $currency_details)
     {
-        $new_quantity_f = $this->num_f($new_quantity);
-        $old_qty = $this->num_f($old_quantity);
+        // US-ESTOQUE-006: o número vai como está. Passar por num_f cortava em 2 casas: 2,125 entrava 2,13 no
+        // saldo e 2,125 no lote.
         //Update quantity for existing products
         if ($status_before == 'received' && $transaction->status == 'received') {
             //if status received update existing quantity
-            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, $new_quantity_f, $old_qty, $currency_details);
+            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, (float) $new_quantity, (float) $old_quantity, null, false);
         } elseif ($status_before == 'received' && $transaction->status != 'received') {
             //decrease quantity only if status changed from received to not received
             $this->decreaseProductQuantity(
@@ -1399,7 +1398,7 @@ class ProductUtil extends Util
                 $old_quantity
             );
         } elseif ($status_before != 'received' && $transaction->status == 'received') {
-            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, $new_quantity_f, 0, $currency_details);
+            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, (float) $new_quantity, 0, null, false);
         }
     }
 

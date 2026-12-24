@@ -56,10 +56,12 @@ class SubscriptionLifecycleService
      * @param  array<string, mixed>  $extras  só as chaves de CAMPOS_EXTRAS_APROVACAO.
      * @return bool  true se transição efetuada; false se status incompatível.
      */
-    public function approve(Subscription $subscription, ?Carbon $startDate = null, ?Carbon $endDate = null, array $extras = []): bool
+    public function approve(Subscription $subscription, ?Carbon $startDate = null, ?Carbon $endDate = null, array $extras = [], bool $pagou = false): bool
     {
-        return OtelHelper::spanBiz('superadmin.subscription.approve', function () use ($subscription, $startDate, $endDate, $extras): bool {
-            if ($subscription->status !== 'waiting' && $subscription->status !== 'waiting_approval') {
+        return OtelHelper::spanBiz('superadmin.subscription.approve', function () use ($subscription, $startDate, $endDate, $extras, $pagou): bool {
+            // `declined` é também quem foi bloqueado por atraso: se o dinheiro entrou, volta (UC-SAASS-19). Pela tela, não.
+            $aceitos = $pagou ? ['waiting', 'waiting_approval', 'declined'] : ['waiting', 'waiting_approval'];
+            if (! in_array($subscription->status, $aceitos, true)) {
                 return false;
             }
 

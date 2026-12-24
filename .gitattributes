@@ -1,5 +1,6 @@
 * text=auto eol=lf
 .github/ci-sqlite-pest.list merge=union
+.github/ci-vitest.list merge=union
 .github/financeiro-pest-quarantine.list merge=union
 .github/estoque-pest-quarantine.list merge=union
 .github/cliente-pest-quarantine.list merge=union
