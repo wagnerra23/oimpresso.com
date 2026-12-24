@@ -21,7 +21,7 @@ export function Parte({ titulo, nota, acao, children }: { titulo: string; nota?:
   );
 }
 
-export function Carregando({ erro, reler }: { erro: string | null; reler: () => void }) {
+export function EsperaDaLista({ erro, reler }: { erro: string | null; reler: () => void }) {
   return erro ? (
     <Inline role="alert" justify="between" gap={3} className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
       {erro}
@@ -70,7 +70,7 @@ export default function Lista<L>({ titulo, nota, url, chaveDados, ...tabela }: {
   const { dados, erro, reler } = useLeitura<Record<string, L[]>>(url);
   return (
     <Parte titulo={titulo} nota={nota}>
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : <Tabela rotulo={titulo} linhas={dados[chaveDados] ?? []} {...tabela} />}
+      {dados === null || erro ? <EsperaDaLista erro={erro} reler={reler} /> : <Tabela rotulo={titulo} linhas={dados[chaveDados] ?? []} {...tabela} />}
     </Parte>
   );
 }
