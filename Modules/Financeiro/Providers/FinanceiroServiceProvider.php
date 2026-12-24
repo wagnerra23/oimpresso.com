@@ -282,7 +282,7 @@ class FinanceiroServiceProvider extends ServiceProvider
                 ->onOneServer();
 
             // Conferência do dinheiro, só leitura, depois do backup das 01:30 e antes do expediente.
-            // Só com FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=true (default false).
+            // Ligada por padrão (2026-12-24 [W]); desliga com FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false.
             $schedule->command('financeiro:conferir-dinheiro --avisar')
                 ->dailyAt('05:40')
                 ->environments(['live'])

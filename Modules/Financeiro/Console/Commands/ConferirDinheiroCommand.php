@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Console\Commands;
 
+use App\Services\Support\SupportAccessService;
+use App\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification;
 use Modules\Financeiro\Services\ConferenciaDoDinheiro;
+use Ramsey\Uuid\Uuid;
 
 /**
  * financeiro:conferir-dinheiro — compara baixas, títulos, vendas e caixa, empresa por empresa.
@@ -15,7 +20,7 @@ use Modules\Financeiro\Services\ConferenciaDoDinheiro;
  * Não corrige nada. Única escrita possível: com `--avisar`, UM aviso por empresa e por dia em
  * `mcp_alertas_eventos`, a lista da equipe interna. O aviso sai com `business_id` nulo e o número da
  * empresa no `metadata`: aviso com empresa dona poderia aparecer em tela do cliente. Não manda e-mail,
- * WhatsApp nem notificação a ninguém.
+ * WhatsApp a ninguém. Com `--avisar` sai também um resumo por dia no sino da equipe da plataforma.
  *
  * O aviso leva a contagem e os números dos registros. Valor em reais só sai no terminal.
  *
@@ -67,6 +72,10 @@ class ConferirDinheiroCommand extends Command
             if ($this->option('avisar') && $resultado[$id] !== []) {
                 $this->avisar($id, $resultado[$id]);
             }
+        }
+
+        if ($this->option('avisar')) {
+            $this->avisarEquipe(array_map(fn (array $d) => (int) array_sum(array_column($d, 'total')), array_filter($resultado)));
         }
 
         $this->option('json')
@@ -125,5 +134,42 @@ class ConferirDinheiroCommand extends Command
             'created_at' => $agora,
             'updated_at' => $agora,
         ]);
+    }
+
+    /**
+     * Um resumo por dia no sino de quem administra a plataforma: usuário ativo da empresa operadora que está
+     * em `administrator_usernames`. As duas condições juntas: usuário de empresa cliente nunca recebe.
+     *
+     * @param array<int, int> $empresas
+     */
+    private function avisarEquipe(array $empresas): void
+    {
+        if ($empresas === []) {
+            return;
+        }
+        $aviso = new ConferenciaDoDinheiroNotification($empresas);
+        foreach (self::equipe() as $usuario) {
+            // Id fixo por pessoa e dia: rodar de novo não repete o aviso.
+            DB::table('notifications')->insertOrIgnore([
+                'id' => Uuid::uuid5(Uuid::NAMESPACE_OID, "conferencia_dinheiro:{$usuario->id}:".now()->format('Y-m-d'))->toString(),
+                'type' => ConferenciaDoDinheiroNotification::class,
+                'notifiable_type' => User::class,
+                'notifiable_id' => $usuario->id,
+                'data' => json_encode($aviso->toArray($usuario), JSON_UNESCAPED_UNICODE),
+                'read_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
+    /** @return Collection<int, User> */
+    public static function equipe(): Collection
+    {
+        $acesso = app(SupportAccessService::class);
+
+        // SUPERADMIN: rotina de plataforma sem sessão; a empresa operadora vem do config, nunca do chamador.
+        return User::query()->where('business_id', $acesso->operatorBusinessId())->where('status', 'active')->get()
+            ->filter(fn (User $u) => trim((string) $u->username) !== '' && $acesso->isSuperadmin($u))->values()->toBase();
     }
 }
