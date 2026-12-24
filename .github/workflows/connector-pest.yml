@@ -43,6 +43,9 @@ on:
     branches: [main]
     paths:
       - 'Modules/Connector/**'
+      - 'Modules/Crm/Http/Controllers/Vendas/**'
+      - 'Modules/Crm/Services/Vendas/**'
+      - 'Modules/Crm/Tests/Feature/Vendas/**'
       - 'tests/Feature/Connector/**'
       - 'tests/Support/TokenPassport.php'
       # US-CONN-013 — o contrato da geração OpenAPI lê config/scribe.php.
@@ -90,6 +93,9 @@ jobs:
           filters: |
             connector:
               - 'Modules/Connector/**'
+              - 'Modules/Crm/Http/Controllers/Vendas/**'
+              - 'Modules/Crm/Services/Vendas/**'
+              - 'Modules/Crm/Tests/Feature/Vendas/**'
               - 'tests/Feature/Connector/**'
               - 'tests/Support/TokenPassport.php'
               - 'config/scribe.php'
@@ -173,6 +179,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-connector-junit.xml \
+            Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php \
             Modules/Connector/Tests/Feature/ApiClientsPanelTest.php \
             Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \

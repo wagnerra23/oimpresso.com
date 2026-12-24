@@ -267,6 +267,8 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregAtendimentoSeeder --force
           # Empresa fictícia 92 com a gestão ligada (e2e/gestao-telas.spec.ts). Empresa própria: não muda as listas dos outros.
           php artisan db:seed --class=Database\\Seeders\\VisregGestaoSeeder --force
+          # Empresa fictícia 93 com venda e implantação ligadas (e2e/vendas-telas.spec.ts). Empresa própria.
+          php artisan db:seed --class=Database\\Seeders\\VisregVendasSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via
@@ -364,6 +366,16 @@ jobs:
         with:
           name: gestao-grade-telas
           path: test-results/gestao-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # As telas de venda e implantação no celular e no computador, a cada run.
+      - name: Upload grade de telas de vendas
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vendas-grade-telas
+          path: test-results/vendas-grade/
           if-no-files-found: ignore
           retention-days: 14
 

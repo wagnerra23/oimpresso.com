@@ -127,6 +127,10 @@ on:
       - 'Modules/Crm/Resources/views/vendas/**'
       - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
       - 'Modules/Crm/Tests/Feature/Vendas/**'
+      - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+      - 'Modules/Whatsapp/Services/Atendimento/**'
+      - 'app/Services/Gestao/**'
+      - 'app/Support/Desenvolvimento/**'
       - 'tests/js/apoio/crm-vendas.json'
       - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
       - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
@@ -405,6 +409,10 @@ jobs:
               - 'Modules/Crm/Resources/views/vendas/**'
               - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
               - 'Modules/Crm/Tests/Feature/Vendas/**'
+              - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+              - 'Modules/Whatsapp/Services/Atendimento/**'
+              - 'app/Services/Gestao/**'
+              - 'app/Support/Desenvolvimento/**'
               - 'tests/js/apoio/crm-vendas.json'
               - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
               - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
@@ -1301,6 +1309,7 @@ jobs:
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
+            tests/Feature/EmpresaDeSoftwareDesligadaTest.php \
             Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
             Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
             Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \
