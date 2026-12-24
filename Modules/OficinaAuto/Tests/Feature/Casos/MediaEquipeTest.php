@@ -136,7 +136,7 @@ it('M09 e M10 · produtividade e comissão saem da OS, com o percentual de cada 
     $this->putJson("/oficina-auto/escala/{$ana->id}", ['dias' => array_map(fn ($d) => ['dia_semana' => $d, 'inicio' => '08:00', 'fim' => '18:00'], range(0, 6))])->assertOk();
     [$os, $itens] = $this->f->osOrcada('em_execucao');
     $this->f->fazer('patch', $os, "items/{$itens['mao_obra']}/ficha", ['minutos_previstos' => 90])->assertOk();
-    // R$ 180,00 de mão de obra: Ana 60 min e Rui 30 min
+    // Ana 60 min e Rui 30 min
     foreach ([[$ana, 60], [$rui, 30]] as [$quem, $min]) {
         $this->f->como($quem);
         $this->f->fazer('post', $os, "items/{$itens['mao_obra']}/iniciar")->assertOk();
