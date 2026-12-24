@@ -16,7 +16,7 @@ module: Connector
 
 **Total mapeado:** 144 arquivos em 19 papéis.
 
-## Controllers — 29
+## Controllers — 28
 
 - [ApiController.php](../../../Modules/Connector/Http/Controllers/Api/ApiController.php)
 - [AttendanceController.php](../../../Modules/Connector/Http/Controllers/Api/AttendanceController.php)
@@ -32,7 +32,6 @@ module: Connector
 - [CallLogsController.php](../../../Modules/Connector/Http/Controllers/Api/Crm/CallLogsController.php)
 - [FollowUpController.php](../../../Modules/Connector/Http/Controllers/Api/Crm/FollowUpController.php)
 - [ExpenseController.php](../../../Modules/Connector/Http/Controllers/Api/ExpenseController.php)
-- [FieldForceController.php](../../../Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php)
 - [LicencaComputadorController.php](../../../Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php)
 - [OImpressoRegistroController.php](../../../Modules/Connector/Http/Controllers/Api/OImpressoRegistroController.php)
 - [ProductController.php](../../../Modules/Connector/Http/Controllers/Api/ProductController.php)
@@ -140,9 +139,9 @@ module: Connector
 
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
-## Testes (Pest) — 24
+## Testes (Pest) — 25
 
-- 24 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
+- 25 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 47

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1491,
-    "edges": 2025,
+    "nodes": 1490,
+    "edges": 2024,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 921,
+      "component": 920,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 930,
+      "hasComponent": 929,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -3790,13 +3790,6 @@
       "type": "component",
       "module": "Connector",
       "name": "Api/ExpenseController",
-      "desc": ""
-    },
-    {
-      "id": "component:Connector/Api/FieldForce/FieldForceController",
-      "type": "component",
-      "module": "Connector",
-      "name": "Api/FieldForce/FieldForceController",
       "desc": ""
     },
     {
@@ -15022,12 +15015,6 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/Api/ExpenseController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Connector",
-      "to": "component:Connector/Api/FieldForce/FieldForceController",
       "type": "hasComponent",
       "source": "contains"
     },

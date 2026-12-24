@@ -18,7 +18,7 @@
     { "id": "confirm-quem-perde", "copy": ["Perdem o acesso na hora", "A exclusão revoga os tokens junto.", "Ninguém deste negócio tem acesso aberto com esta credencial"], "estados": ["com-acesso", "sem-acesso"] },
     { "id": "quem-usa", "copy": ["Quem usa", "Acessos abertos com esta credencial", "Colaborador", "Último uso", "Vence em", "Ninguém com acesso aberto", "Excluir não derruba ninguém."], "estados": ["com-acesso", "vazio"] },
     { "id": "docs-como-entra", "copy": ["Como um app externo entra", "Regras que valem em todo endpoint", "Limite", "Autenticação", "Registro", "Fuso"] },
-    { "id": "docs-catalogo", "copy": ["Método", "Rota", "Controller", "Observação", "Delphi · WR Comercial", "Cadastros e catálogo", "Vendas e caixa", "Financeiro e relatórios", "Pessoas, ponto e conta", "CRM", "Field Force"], "estados": ["completo", "filtrado", "vazio"] },
+    { "id": "docs-catalogo", "copy": ["Método", "Rota", "Controller", "Observação", "Delphi · WR Comercial", "Cadastros e catálogo", "Vendas e caixa", "Financeiro e relatórios", "Pessoas, ponto e conta", "CRM"], "estados": ["completo", "filtrado", "vazio"] },
     { "id": "docs-formatos", "copy": ["Formatos de corpo que o desktop manda", "array_tabelas", "json_flat", "pipe"] },
     { "id": "saude-checks", "copy": ["Tokens ativos em 24 h", "Licenças com acesso em 24 h", "Rotas registradas", "Dentro do limiar", "Abaixo do limiar"], "estados": ["ok", "abaixo", "nao-medido"] },
     { "id": "modulo-estado", "copy": ["Estado", "Módulo", "Versão", "Migrações", "Situação", "Endpoints", "Área", "Instalar", "Atualizar", "Desinstalar", "Instalado", "Não instalado"], "estados": ["instalado", "nao-instalado"] }

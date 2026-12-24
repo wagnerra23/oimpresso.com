@@ -18,7 +18,6 @@ contains:
   - "Api/Crm/CallLogsController"
   - "Api/Crm/FollowUpController"
   - "Api/ExpenseController"
-  - "Api/FieldForce/FieldForceController"
   - "Api/LicencaComputadorController"
   - "Api/OImpressoRegistroController"
   - "Api/ProductController"

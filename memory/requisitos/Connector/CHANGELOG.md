@@ -2,6 +2,10 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-24 — Rotas de field-force removidas
+
+- `GET field-force`, `POST field-force/create` e `POST field-force/update-visit-status/{id}` saem da API e passam a responder 404. Antes respondiam sempre 403: o módulo FieldForce nunca existiu neste repositório. A aba Documentação perde o grupo vazio.
+
 ## 2026-12-24 — A API exige as permissões da tela
 
 - Venda, devolução, entrega, despesa, caixa, contato e usuário pela API passam a exigir a mesma permissão da tela; sem ela, 403. **Quem integra precisa de um usuário com essas permissões.**
