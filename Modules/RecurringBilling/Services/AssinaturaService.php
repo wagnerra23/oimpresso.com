@@ -377,10 +377,11 @@ class AssinaturaService
         $baseCarbon = Carbon::parse($base);
 
         return match ($ciclo) {
-            'mensal'     => $baseCarbon->copy()->addMonth()->toDateString(),
-            'trimestral' => $baseCarbon->copy()->addMonths(3)->toDateString(),
-            'semestral'  => $baseCarbon->copy()->addMonths(6)->toDateString(),
-            'anual'      => $baseCarbon->copy()->addYear()->toDateString(),
+            // Sem estourar o mês: 31/01 + 1 mês é 28/02, e não 03/03.
+            'mensal'     => $baseCarbon->copy()->addMonthNoOverflow()->toDateString(),
+            'trimestral' => $baseCarbon->copy()->addMonthsNoOverflow(3)->toDateString(),
+            'semestral'  => $baseCarbon->copy()->addMonthsNoOverflow(6)->toDateString(),
+            'anual'      => $baseCarbon->copy()->addYearNoOverflow()->toDateString(),
             default      => $baseCarbon->toDateString(),
         };
     }

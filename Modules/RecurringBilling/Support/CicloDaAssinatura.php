@@ -48,6 +48,25 @@ final class CicloDaAssinatura
             ?? self::daTela($sub->plan?->getAttribute('ciclo'));
     }
 
+    /** "A cada N dias" do plano (`ciclo = custom`), quando é ele que vale; null nos ciclos por mês. */
+    public static function dias(Subscription $sub): ?int
+    {
+        if ($sub->plan?->getAttribute('ciclo') !== 'custom') {
+            return null;
+        }
+        $dias = (int) $sub->plan->getAttribute('ciclo_dias');
+
+        return $dias > 0 ? $dias : null;
+    }
+
+    /** O valor de um ciclo dividido por mês: a anual por 12, a de 45 dias por 1,5. */
+    public static function porMes(Subscription $sub, float $valor): float
+    {
+        $dias = self::dias($sub);
+
+        return $dias !== null ? $valor * 30 / $dias : $valor / self::meses(self::de($sub));
+    }
+
     public static function meses(?string $ciclo): int
     {
         return self::CICLOS[self::daTela($ciclo) ?? ''][1] ?? 1;

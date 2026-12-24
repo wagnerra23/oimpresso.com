@@ -190,11 +190,14 @@ class SubscriptionIndexPresenter
         $start = $now->copy()->startOfMonth();
 
         $active = $subs->filter(fn ($s) => in_array($s->status, ['active', 'trialing', 'past_due'], true));
-        $mrr = $active->sum(fn ($s) => self::monthlyEquivalent($s));
+        // Quem está em teste grátis ainda não paga: não é receita.
+        $mrr = $active->reject(fn ($s) => $s->status === 'trialing')->sum(fn ($s) => self::monthlyEquivalent($s));
 
         $churnMonth = $subs->filter(fn ($s) => $s->status === 'canceled' && $s->canceled_at?->gte($start))->count();
-        $totalEverActive = $subs->whereNotIn('status', ['trialing'])->count();
-        $churnRate = $totalEverActive > 0 ? round(($churnMonth / $totalEverActive) * 100, 1) : 0.0;
+        // Cancelamento do mês sobre quem podia cancelar nele: os que chegaram ao dia 1º sem estar cancelados.
+        $noInicioDoMes = $subs->reject(fn ($s) => $s->status === 'trialing'
+            || ($s->status === 'canceled' && ($s->canceled_at === null || $s->canceled_at->lt($start))))->count();
+        $churnRate = $noInicioDoMes > 0 ? round(($churnMonth / $noInicioDoMes) * 100, 1) : 0.0;
 
         $tomorrow = $now->copy()->addDay()->toDateString();
         $nextCharges = $active->filter(fn ($s) => optional($s->next_due_date)->toDateString() === $tomorrow);
@@ -225,11 +228,11 @@ class SubscriptionIndexPresenter
 
     /**
      * @param  Collection<int, Subscription>  $subs
-     * @return array{em_dia:int, retentando:int, falhou:int, pausada:int, cancelada:int}
+     * @return array{em_dia:int, atrasada:int, retentando:int, falhou:int, pausada:int, cancelada:int}
      */
     public static function statusCounts(Collection $subs): array
     {
-        $counts = ['em_dia' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
+        $counts = ['em_dia' => 0, 'atrasada' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
         foreach ($subs as $s) {
             $counts[self::deriveVisualStatus($s)]++;
         }
@@ -249,7 +252,19 @@ class SubscriptionIndexPresenter
             return self::lastAttemptCount($sub) >= 3 ? 'falhou' : 'retentando';
         }
 
-        return 'em_dia';
+        return self::faturasVencidas($sub) > 0 ? 'atrasada' : 'em_dia';
+    }
+
+    /**
+     * US-RB-070 — faturas em aberto com o vencimento passado. A consulta da lista já traz a conta
+     * (`faturas_vencidas_count`); fora dela, conta aqui.
+     */
+    private static function faturasVencidas(Subscription $sub): int
+    {
+        $contadas = $sub->getAttribute('faturas_vencidas_count');
+
+        return $contadas !== null ? (int) $contadas
+            : $sub->invoices()->where('business_id', $sub->getAttribute('business_id'))->emAtraso()->count();
     }
 
     private static function lastAttemptCount(Subscription $sub): int
@@ -270,16 +285,7 @@ class SubscriptionIndexPresenter
 
     private static function monthlyEquivalent(Subscription $sub): float
     {
-        $value = self::nextValueCents($sub);
-        $cycle = CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub)) ?? 'monthly';
-
-        return match ($cycle) {
-            'monthly'    => $value,
-            'quarterly'  => $value / 3,
-            'semiannual' => $value / 6,
-            'yearly'     => $value / 12,
-            default      => $value,
-        };
+        return CicloDaAssinatura::porMes($sub, self::nextValueCents($sub));
     }
 
     private static function translateCycle(string $cycle): string

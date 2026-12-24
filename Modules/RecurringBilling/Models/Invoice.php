@@ -96,6 +96,13 @@ class Invoice extends Model
             ->where('vencimento', '<', now()->toDateString());
     }
 
+    /** Em aberto com o vencimento passado: `overdue` só é gravado por um banco, o resto fica `open`. */
+    public function scopeEmAtraso(Builder $q): Builder
+    {
+        return $q->where(fn (Builder $w) => $w->where('status', 'overdue')
+            ->orWhere(fn (Builder $x) => $x->where('status', 'open')->whereDate('vencimento', '<', now()->toDateString())));
+    }
+
     public function isPaga(): bool
     {
         return $this->status === 'paid';

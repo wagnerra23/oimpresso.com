@@ -238,7 +238,12 @@ class InvoiceRepository
     private function aplicarFiltrosIndex(Builder $q, array $filtros): Builder
     {
         $status = $filtros['status'] ?? 'all';
-        if ($status !== 'all' && in_array($status, ['open', 'paid', 'overdue', 'canceled', 'refunded'], true)) {
+        // A tela mostra "atrasada" pela data (o banco quase nunca grava `overdue`): o filtro segue o que a tela mostra.
+        if ($status === 'overdue') {
+            $q->emAtraso();
+        } elseif ($status === 'open') {
+            $q->where('status', 'open')->whereDate('vencimento', '>=', now()->toDateString());
+        } elseif (in_array($status, ['paid', 'canceled', 'refunded'], true)) {
             $q->where('status', $status);
         }
 
