@@ -14,6 +14,11 @@ inertia_target: Modules/Forja/Resources/js/Pages/Forja/Triage/Index.tsx
 pr_branch: feat/forja-pr5a-triagem-analista
 ---
 
+> **Arquivado em 2026-12-22.** A tela comparada aqui (`Forja/Triage/Index`) foi apagada na Onda 11
+> (ADR 0367 D1/D5/D6, 2026-09-02). Este documento fica como registro do que existia e não vale para
+> nenhuma tela viva. A triagem virou aba de `/forja`; com a ADR 0507 (proposta) ela vira a aba Entrada
+> de Chamados.
+
 # Forja — Triagem/Analista (Forja PR-5a)
 
 > **F1.5 do MWART V4** · PR-5a da onda **Forja**. Escopo **enxuto** escolhido por [W] (AskUserQuestion 2026-06-16): **evolui** a Triagem existente (decisão prévia "evoluir a existente", não duplicar), **sem mudança de schema/Tier-0**.

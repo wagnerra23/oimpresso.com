@@ -1,7 +1,7 @@
 # Área Forja — paridade protótipo × produção: diagnóstico medido e ondas por tela
 
 - **Data da medição:** 2026-08-18 · **base:** `origin/main` (worktree `claude/forja-wave-parity-manual-42f3df`; `git rev-list --left-right --count origin/main...HEAD` = `0 0`; repo **não** raso)
-- **Âncora:** `prototipo-ui/cowork/Wagner/forja-page.jsx` (1.253 ln) + os irmãos que o shell carrega — `forja-data.jsx` · `forja-aprova.jsx` · `forja-mcp.jsx` · `forja-integra.jsx` · `forja-page.css`. Resolvida por `node scripts/design/ancora.mjs <Mod/Tela>`, **não** escolhida no olho.
+- **Âncora:** `prototipo-ui/cowork/Wagner/forja-page.jsx` (1.253 ln em 2026-08-18; 414 ln em `origin/main` em 2026-12-22, e o PR #12994 o reescreve de novo, então re-meça com `wc -l` antes de usar) + os irmãos que o shell carrega — `forja-data.jsx` · `forja-aprova.jsx` · `forja-mcp.jsx` · `forja-integra.jsx` · `forja-page.css`. Resolvida por `node scripts/design/ancora.mjs <Mod/Tela>`, **não** escolhida no olho.
 - **Servido em:** `localhost:5577/oimpresso.com.html` (shell do espelho; `HTTP 200`, 10.399 bytes na medição). As 5 tags `<script src="forja-*.jsx?v=…">` estão nas linhas 111-115 do shell.
 - **Origem:** [W] pediu aplicar o protótipo "no módulo Forja inteiro" + um manual de paridade de ondas por tela.
 

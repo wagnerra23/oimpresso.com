@@ -14,6 +14,11 @@ stories: [US-TR-301, US-TR-302, US-TR-303, US-TR-304, US-TR-305, US-TR-306, US-T
 related_adrs: [0070, 0093, 0094, 0100, 0104, 0107, 0114, 0058]
 ---
 
+> **Arquivado em 2026-12-22.** As telas comparadas aqui (`Forja/Triage/Index` e `Forja/Inbox/Index`) foram apagadas na Onda 11
+> (ADR 0367 D1/D5/D6, 2026-09-02). Este documento fica como registro do que existia e não vale para
+> nenhuma tela viva. A triagem virou aba de `/forja`; com a ADR 0507 (proposta) ela vira a aba Entrada
+> de Chamados.
+
 # Visual Comparison — Forja Triage + Inbox
 
 > **STATUS DO DOCUMENTO: `draft` — smoke de RENDER feito; falta só o sign-off humano do Wagner.**

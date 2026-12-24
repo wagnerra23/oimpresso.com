@@ -26,10 +26,10 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1472,
-    "edges": 2002,
+    "nodes": 1471,
+    "edges": 2000,
     "by_node_type": {
-      "module": 64,
+      "module": 63,
       "table": 185,
       "adr": 185,
       "component": 905,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 105,
       "hasComponent": 914,
-      "dependsOn": 258,
-      "delegatesTo": 204,
+      "dependsOn": 257,
+      "delegatesTo": 203,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -5330,13 +5330,6 @@
       "desc": "liga a venda do núcleo ao pacote pelo id; venda cancelada tira a sobra do saldo, sem tocar no Financeiro (US-FISIO-022)"
     },
     {
-      "id": "component:Forja/⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
-      "type": "component",
-      "module": "Forja",
-      "name": "⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
-      "desc": ""
-    },
-    {
       "id": "component:Forja/Admin/ProjectsController",
       "type": "component",
       "module": "Forja",
@@ -5559,6 +5552,13 @@
       "module": "Forja",
       "name": "Services/UserScopeService",
       "desc": "permissões (usuário x módulo) sobre `mcp_user_module_access`; é quem o WriteFileTool consulta ANTES de escrever — regra do servidor vence a regra local"
+    },
+    {
+      "id": "component:Forja/Sobreposição do cockpit com as telas nativas: decidida por [W] em 2026-09-02",
+      "type": "component",
+      "module": "Forja",
+      "name": "Sobreposição do cockpit com as telas nativas: decidida por [W] em 2026-09-02",
+      "desc": ""
     },
     {
       "id": "component:Forja/TasksAdminController",
@@ -9107,10 +9107,10 @@
       "id": "module:Forja",
       "type": "module",
       "module": "Forja",
-      "purpose": "Cockpit de trabalho do time interno (Kanban, Backlog, Roadmap, My Work, Inbox, Triage, Burndown) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP.",
+      "purpose": "Trabalho do time interno (Mesa de Aprovações, lista /forja/trabalho, Roadmap quarter e Gantt; pela ADR 0507, proposta, vira as abas de Chamados), motor de decisão do dono de cada empresa (ADR 0496; a ADR 0501 manda movê-lo para a Jana, ainda não executado) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP.",
       "trust": "L2",
       "owner": "wagner",
-      "permission_prefix": "projectmgmt.*",
+      "permission_prefix": "forja.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Forja/SCOPE.md",
       "catalog_kind": "scope",
@@ -9375,19 +9375,6 @@
       "path": "memory/requisitos/Produto/SUPERFICIE.md",
       "catalog_kind": "core-class-b",
       "catalog_status": "catalogued"
-    },
-    {
-      "id": "module:Project",
-      "type": "module",
-      "module": "Project",
-      "purpose": "",
-      "trust": "",
-      "owner": "",
-      "permission_prefix": "",
-      "charter_adr": "",
-      "path": null,
-      "catalog_kind": "referenced-only",
-      "catalog_status": "referenced-only"
     },
     {
       "id": "module:Psicologia",
@@ -17123,13 +17110,6 @@
     },
     {
       "from": "module:Forja",
-      "to": "module:Project",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects)"
-    },
-    {
-      "from": "module:Forja",
       "to": "module:Compras",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -17172,13 +17152,6 @@
     },
     {
       "from": "module:Forja",
-      "to": "module:Project",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects)"
-    },
-    {
-      "from": "module:Forja",
       "to": "adr:0070",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -17194,12 +17167,6 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
-    },
-    {
-      "from": "module:Forja",
-      "to": "component:Forja/⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
-      "type": "hasComponent",
-      "source": "contains"
     },
     {
       "from": "module:Forja",
@@ -17390,6 +17357,12 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/Services/UserScopeService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/Sobreposição do cockpit com as telas nativas: decidida por [W] em 2026-09-02",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24112,10 +24085,6 @@
       },
       {
         "module": "NucleoPaciente (contrato do cartão do app do paciente)",
-        "reason": "referenciado por SCOPE, sem descritor próprio"
-      },
-      {
-        "module": "Project",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
