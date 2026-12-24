@@ -23,7 +23,7 @@ final class RotinasDoFinanceiro
         ExportarContas::class, ChaveDeIntegracao::class, AcessoDoContador::class, AvisoDoDia::class,
         Devedores::class, SaldoPorDia::class, ResultadoRecebido::class, ResultadoPorCentro::class, ProvisaoParaPerda::class, CenarioDeCaixa::class,
         GastoForaDoNormal::class, IndiciosDeFraude::class, DadosDaPessoa::class, TrilhaFinanceira::class, ResultadoDoGrupo::class,
-        ResultadoMesAMes::class, AbrirLinhaDoResultado::class, ConferirComContador::class, MesFechadoContraAgora::class,
+        ResultadoMesAMes::class, AbrirLinhaDoResultado::class, ConferirComContador::class, MesFechadoContraAgora::class, ReguaPorGrupo::class,
     ];
 
     public function __construct(private readonly RecursosDoFinanceiro $recursos)

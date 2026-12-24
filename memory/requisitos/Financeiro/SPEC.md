@@ -2778,6 +2778,9 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Mensalidade de 100,00 paga por 90,00 | recebe o lembrete dos 100,00 | espera a decisão, já registrada como pendência |
 | Fatura cancelada, com boleto gerado pela conta no Financeiro | o boleto segue pagável no banco | cancelado no banco antes; se o banco não cancelar, a fatura também não cai |
 | Fatura cancelada e boleto pago antes da baixa no banco | a fatura volta como paga, o dinheiro fica sem dono | a fatura segue cancelada e os 100,00 viram pendência |
+| Retorno de um banco com o mesmo nosso número de uma cobrança de 500,00 de outro banco | baixa a cobrança errada | nada é baixado, e a linha aparece nos erros do arquivo e na prévia |
+| Confirmação de entrada que chega depois do cancelamento | a cobrança cancelada volta a "emitida" | segue cancelada |
+| Cliente com "não cobrar", pausa ou promessa, na régua por dias | recebe o lembrete | não recebe; fica registrado o motivo |
 
 **Aceite:**
 - [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.
@@ -2790,9 +2793,9 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/ReguaPorGrupo.php` · `Modules/Financeiro/Services/Recursos/DiasDaReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php`
+**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php` · `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda, e a tela do resultado mostra os mesmos números. As funções só leem.
 
@@ -2802,6 +2805,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `abrir_linha_do_resultado` | a linha de 1.250,00 não se abre | os lançamentos de 1.000,00 e 250,00, com a soma conferida contra a tela |
 | `conferir_com_contador` | conferência no papel | 120,00 aqui, 100,00 no contador, diferença de 20,00 |
 | `fechar_mes` | o mês fechado não guardava os números | guarda as linhas do dia em que fechou; o que o banco avisar depois aparece marcado, e o guardado não muda |
+| `regua_por_grupo` | os mesmos dias de lembrete para todos | revenda em 3 e 10 dias, órgão público sem lembrete, os outros na régua da empresa |
 
 **Para todos:** outra área pode pôr uma linha no resultado pelo contrato `LinhasDoResultado` (a provisão de férias e 13º, por exemplo). Sem ninguém registrado, nada muda.
 

@@ -11,11 +11,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Modules\Financeiro\Jobs\ReguaCobrancaJob;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
 use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
 use Modules\PaymentGateway\Services\ReconciliarCobrancaService;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
@@ -27,6 +29,7 @@ use Modules\RecurringBilling\Services\InvoiceGeneratorService;
  * Empresa 98 e vizinha 99, fictícias. Nenhum banco é chamado: o HTTP é simulado e o retorno é um arquivo de teste.
  *
  * @covers-us US-FIN-103
+ * @covers-us US-FIN-105
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -315,3 +318,67 @@ it('US-FIN-103 · quem pagou no prazo leva o desconto mesmo com o crédito no di
     expect($c->fresh()->status)->toBe('paga')->and($c->fresh()->paga_em->toDateString())->toBe('2031-06-12')
         ->and((float) DB::table('fin_titulos')->where('id', $t)->value('valor_aberto'))->toBe($aberto);
 })->with(['pagou no dia 10' => ['100631', 0.0], 'pagou no dia 11' => ['110631', 5.0]]);
+
+it('US-FIN-103 · retorno de um banco não baixa a cobrança de outro banco com o mesmo número', function () {
+    $brad = dnpCredencial($this, 'bradesco_cnab');
+    $itau = dnpCredencial($this, 'itau_cnab');
+    $t = dnpTitulo($this, ['valor_total' => 500, 'valor_aberto' => 500]);
+    $c = dnpCobranca($this, (int) $itau->id, 'fin_titulo', $t, ['valor_centavos' => 50000, 'gateway_external_id' => '000000000011', 'nosso_numero' => '000000000011']);
+
+    $previa = dnpPrevia($brad, dnpBradesco('11', '06', 10000));
+    $up = dnpImportar($brad, dnpBradesco('11', '06', 10000));
+    expect($c->fresh()->status)->toBe('emitida')->and((float) DB::table('fin_titulos')->where('id', $t)->value('valor_aberto'))->toBe(500.0)
+        ->and((string) $up->getAttribute('erros_json'))->toContain('outra conta')
+        // A prévia da tela diz a mesma coisa.
+        ->and($previa['totais']['erro'])->toBe(1)->and($previa['totais']['paga'])->toBe(0);
+
+    // Do banco certo, baixa. E cobrança antiga, sem a conta gravada, segue baixando.
+    $doBrad = dnpTitulo($this);
+    $d = dnpCobranca($this, (int) $brad->id, 'fin_titulo', $doBrad, ['gateway_external_id' => '000000000011', 'nosso_numero' => '000000000011']);
+    dnpImportar($brad, dnpBradesco('11', '06', 10000));
+    expect($d->fresh()->status)->toBe('paga')->and($c->fresh()->status)->toBe('emitida')
+        ->and((float) DB::table('fin_titulos')->where('id', $doBrad)->value('valor_aberto'))->toBe(0.0);
+});
+
+it('US-FIN-103 · confirmação de entrada que chega atrasada não faz voltar a cobrança cancelada', function () {
+    $brad = dnpCredencial($this, 'bradesco_cnab');
+    $c = dnpCobranca($this, (int) $brad->id, 'fin_titulo', dnpTitulo($this), ['status' => 'cancelada', 'gateway_external_id' => '000000000011', 'nosso_numero' => '000000000011']);
+    $previa = dnpPrevia($brad, dnpBradesco('11', '02', 10000));
+    dnpImportar($brad, dnpBradesco('11', '02', 10000));
+    expect($c->fresh()->status)->toBe('cancelada')->and($previa['totais']['registrada'])->toBe(0)->and($previa['totais']['sem_mudanca'])->toBe(1);
+});
+
+/** @return array<string, mixed> */
+function dnpPrevia(PaymentGatewayCredential $cred, string $conteudo): array
+{
+    Storage::disk('local')->put('cnab/previa.ret', $conteudo);
+
+    return (new CnabRetornoLeitura())->previa($cred, 'cnab/previa.ret');
+}
+
+it('US-FIN-103 · lembrete respeita a pausa do cliente e os dias do grupo dele', function () {
+    $recursos = app(RecursosDoFinanceiro::class);
+    $grupo = fn (string $nome) => (int) DB::table('customer_groups')->insertGetId(['business_id' => $this->biz, 'name' => $nome, 'amount' => 0, 'created_by' => $this->autor, 'created_at' => now(), 'updated_at' => now()]);
+    $cliente = fn (?int $g) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Cliente DNP', 'mobile' => '', 'customer_group_id' => $g,
+        'email' => 'dnp'.uniqid().'@example.test', 'contact_id' => 'DNP-'.uniqid(), 'created_by' => $this->autor, 'created_at' => now(), 'updated_at' => now()]);
+    [$revenda, $orgao] = [$grupo('Revenda'), $grupo('Órgão público')];
+    // Vencidas há 5 dias (10/06) e há 3 dias (12/06). A régua da empresa é 1, 5 e 15.
+    $conta = fn (?int $c, string $venc) => dnpTitulo($this, ['cliente_id' => $c, 'vencimento' => $venc]);
+    $comum = $conta($cliente(null), '2031-06-10');
+    $pausado = $conta($quem = $cliente(null), '2031-06-10');
+    [$revenda5, $revenda3] = [$conta($r = $cliente($revenda), '2031-06-10'), $conta($r, '2031-06-12')];
+    $doOrgao = $conta($cliente($orgao), '2031-06-10');
+    $recursos->definir($this->biz, 'pausar_lembretes', true, $this->autor);
+    DB::table('fin_pausas_regua')->insert(['business_id' => $this->biz, 'cliente_id' => $quem, 'ate' => '2031-06-20', 'motivo' => 'Combinou', 'created_by' => $this->autor, 'created_at' => now(), 'updated_at' => now()]);
+    $recursos->definir($this->biz, 'regua_por_grupo', true, $this->autor, ['grupos' => [$revenda => [3, 10], $orgao => []]]);
+
+    dnpRegua($this, '2031-06-15');
+    expect([dnpLembretes($comum, 'enviado'), dnpLembretes($pausado, 'enviado'), dnpLembretes($revenda5, 'enviado'), dnpLembretes($revenda3, 'enviado'), dnpLembretes($doOrgao, 'enviado')])
+        ->toBe([1, 0, 0, 1, 0])
+        ->and(DB::table('fin_titulo_lembretes')->where('titulo_id', $pausado)->value('motivo'))->toBe('nao_cobrar');
+
+    // Desligada, todos voltam à régua da empresa.
+    $recursos->definir($this->biz, 'regua_por_grupo', false, $this->autor);
+    dnpRegua($this, '2031-06-15');
+    expect([dnpLembretes($revenda5, 'enviado'), dnpLembretes($doOrgao, 'enviado')])->toBe([1, 1]);
+});
