@@ -20,7 +20,10 @@ final class SituacaoDoAcesso
     {
         // Conta recém-criada ou lida em parte não traz a situação: busca antes de decidir.
         if ($pessoa->getAttribute('status') === null || $pessoa->getAttribute('allow_login') === null) {
-            $pessoa = User::query()->find($pessoa->id) ?? $pessoa;
+            $pessoa = User::query()->find($pessoa->id);
+            if ($pessoa === null) {
+                return null; // só existe em memória; quem autentica de verdade vem do banco
+            }
         }
         if ($pessoa->status !== 'active') {
             return (string) __('lang_v1.user_inactive');
