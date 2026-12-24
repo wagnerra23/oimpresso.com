@@ -297,6 +297,14 @@ it('UC-CVFEC-03 [V0] sem a venda ligada, o valor do cancelamento se recebe pela 
     $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 250.01, 'forma' => 'cash'])->assertStatus(422);
     $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 250, 'forma' => 'cash'])->assertCreated();
     expect($this->api('GET', "os/{$os->id}/saldo")->json('data.saldo'))->toBe('0.00');
+
+    // Nem com visita perdida guardada nasce venda sem a função ligada, e o valor da OS não muda.
+    $comVisita = ($this->os)();
+    \Modules\ComunicacaoVisual\Entities\MudancaDaOs::create(['business_id' => $this->biz->id, 'os_id' => $comVisita->id, 'tipo' => 'visita_improdutiva', 'motivo' => 'x', 'valor_cobrar' => 80]);
+    $vendas = fn () => DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->count();
+    $antes = $vendas();
+    $this->api('POST', "os/{$comVisita->id}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 100])->assertOk();
+    expect([$vendas(), $comVisita->refresh()->transaction_id, (float) $comVisita->valor_total])->toBe([$antes, null, 900.0]);
 });
 
 it('UC-CVFEC-04 [V0] a venda da OS se separa em produto e serviço para as duas notas, sem sobrar centavo', function () {
