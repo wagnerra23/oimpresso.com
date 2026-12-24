@@ -43,7 +43,7 @@ it('UC-CVROB-01 [V0] o preço é o da calculadora da empresa, igual ao do orçam
     $orc = $this->api('POST', 'orcamentos', ['contato_id' => $this->cliente(), 'data_emissao' => '2026-10-20', 'itens' => [
         ['material_id' => $this->lona, 'descricao' => 'L', 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 2, 'preco_unitario_m2' => 50], ['material_id' => $this->adesivo, 'descricao' => 'A', 'largura_m' => 0.9, 'altura_m' => 0.5, 'quantidade' => 1, 'preco_unitario_m2' => 80]]])->assertSuccessful()->json('id');
     expect($r['desfecho'])->toBe('preco')->and((float) $r['dados']['total'])->toBe((float) DB::table('comvis_orcamentos')->where('id', $orc)->value('total'))->toBe(336.0)
-        ->and($r['texto'])->toContain('2 × Lona T de 3 × 1 m: R$ 300,00')->toContain('Adesivo T de 0,9 × 0,5 m: R$ 36,00')->toContain('Total: R$ 336,00')->toContain('A equipe confirma antes de fechar');
+        ->and($r['texto'])->toContain('2 × Lona T de 3 × 1 m: R$ '.'300,00')->toContain('Adesivo T de 0,9 × 0,5 m: R$ '.'36,00')->toContain('Total: R$ '.'336,00')->toContain('A equipe confirma antes de fechar');
 });
 
 it('UC-CVROB-02 falta material ou medida: ele pergunta, e não chuta preço', function () {
@@ -58,7 +58,7 @@ it('UC-CVROB-02 falta material ou medida: ele pergunta, e não chuta preço', fu
 it('UC-CVROB-03 instalação, arte ou estrutura: dá só o preço da impressão e chama uma pessoa para o resto', function () {
     ($this->ia)(['pecas' => [($this->peca)()], 'pede_mais' => true]);
     $r = ($this->diz)('lona 3x1 instalada');
-    expect($r['desfecho'])->toBe('pessoa')->and($r['motivo'])->toBe('pede_mais')->and($r['texto'])->toContain('R$ 150,00')->toContain('É só a impressão')->toContain('Vou chamar uma pessoa');
+    expect($r['desfecho'])->toBe('pessoa')->and($r['motivo'])->toBe('pede_mais')->and($r['texto'])->toContain('R$ '.'150,00')->toContain('É só a impressão')->toContain('Vou chamar uma pessoa');
 });
 
 it('UC-CVROB-04 desconto, reclamação, dúvida, tamanho fora da tabela e empresa sem material vão para uma pessoa, sem número inventado', function () {
@@ -155,7 +155,7 @@ it('UC-CVROB-12 do recebimento à resposta: a conversa de WhatsApp recebe o pre�
     $escreve('lona 3x1, quanto?');
     $escreve('e com 5 metros?');
     $r = DB::table('messages')->where('conversation_id', $conv)->where('direction', 'outbound')->orderBy('id')->pluck('body')->all();
-    expect($r)->toHaveCount(2)->and($r[0])->toContain('Sou o assistente virtual da ')->toContain('R$ 150,00')->and($r[1])->toContain('Vou chamar uma pessoa')
+    expect($r)->toHaveCount(2)->and($r[0])->toContain('Sou o assistente virtual da ')->toContain('R$ '.'150,00')->and($r[1])->toContain('Vou chamar uma pessoa')
         ->and(DB::table('ai_usage_log')->where('business_id', $this->biz->id)->where('feature', 'comvis.robo')->count())->toBe(1)
         ->and(DB::table('whatsapp_robo_registros')->where('conversation_id', $conv)->orderBy('id')->pluck('motivo')->all())->toBe([null, 'limite_de_ia']);
 });
