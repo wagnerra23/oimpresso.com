@@ -137,11 +137,12 @@ it('G27 · filtro torto no endereço não derruba as listas', function (string $
 
 it('M45 · planilha de qualquer sistema traz cliente, carro e histórico, uma vez só', function () {
     $csv = tempnam(sys_get_temp_dir(), 'of').'.csv';
+    [$cpf, $soNumeros] = [$c = fake('pt_BR')->cpf(), preg_replace('/\D/', '', $c)];
     file_put_contents($csv, mb_convert_encoding("Ordem;Data;Placa;Km;Cliente;Documento;Telefone;Tipo;Descrição;Quantidade;Valor;Situação\n"
-        ."501;10/03/2025;tst-1a23;84.200;João Exemplo;111.444.777-35;48900000001;Peça;Pastilha de freio;2;1.150,50;Entregue\n"
-        ."501;10/03/2025;tst-1a23;84.200;João Exemplo;111.444.777-35;48900000001;Serviço;Troca das pastilhas;1;180,00;Entregue\n"
+        ."501;10/03/2025;tst-1a23;84.200;João Exemplo;{$cpf};48900000001;Peça;Pastilha de freio;2;1.150,50;Entregue\n"
+        ."501;10/03/2025;tst-1a23;84.200;João Exemplo;{$cpf};48900000001;Serviço;Troca das pastilhas;1;180,00;Entregue\n"
         ."502;2025-04-02;TST4B56;;Maria Exemplo;;48900000002;;Óleo;4;45;Em execução\n"
-        ."503;05/05/2025;TST1A23;90.100;João Exemplo;11144477735;;Peça;Filtro;1;60;Entregue\n", 'Windows-1252', 'UTF-8'));
+        ."503;05/05/2025;TST1A23;90.100;João Exemplo;{$soNumeros};;Peça;Filtro;1;60;Entregue\n", 'Windows-1252', 'UTF-8'));
     $contar = fn () => [DB::table('contacts')->where('business_id', $this->f->biz)->whereIn('name', ['João Exemplo', 'Maria Exemplo'])->count(),
         DB::table('vehicles')->where('business_id', $this->f->biz)->whereIn('plate', ['TST1A23', 'TST4B56'])->count(),
         DB::table('service_orders')->where('business_id', $this->f->biz)->where('notes', 'like', 'FB_LEGACY_ID:50%')->count()];
