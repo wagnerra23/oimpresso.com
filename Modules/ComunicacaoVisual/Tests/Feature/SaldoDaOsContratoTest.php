@@ -15,7 +15,7 @@ use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Sinal recebido e saldo a cobrar da OS. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVSDO-01..05.
+ * Sinal recebido e saldo a cobrar da OS. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVSDO-01..05, 09 e 10.
  * Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
@@ -98,11 +98,42 @@ it('UC-CVSDO-04 [V0] a OS que vira venda leva o sinal como pagamento, e só o sa
     $pago = (float) DB::table('transaction_payments')->where('transaction_id', $venda)->sum('amount');
     expect([$nova, (float) $t->final_total, $t->payment_status, $pago, round((float) $t->final_total - $pago, 2)])->toBe([true, 1000.4, 'partial', 500.2, 500.2]);
     $s = ($this->saldo)((int) $os->id);
-    expect([$s['faturada'], $s['saldo'], $s['recebimentos'][0]['na_venda']])->toBe([true, '500.20', true]);
+    expect([$s['faturada'], $s['saldo'], $s['recebimentos'][0]['na_venda']])->toBe([true, '500.20', '500.20']);
     app(OsViraVenda::class)->faturar($this->biz->id, (int) $os->id); // de novo: a mesma venda e o mesmo pagamento
     expect(DB::table('transaction_payments')->where('transaction_id', $venda)->count())->toBe(1);
     ($this->pagar)(10, [], (int) $os->id)->assertStatus(422);
     $this->api('POST', "recebimentos/{$s['recebimentos'][0]['id']}/desfazer")->assertStatus(422);
+});
+
+it('UC-CVSDO-09 [V0] cancelar a OS com sinal pago mostra o que sobra para devolver, e avisa até devolver', function () {
+    $this->ligar('cancelar_os');
+    $avisos = fn () => collect(app(AtencaoDoDia::class)->canceladas($this->biz->id))->filter(fn ($a) => str_ends_with((string) $a['link'], "/{$this->os}"))->pluck('tipo')->all();
+    $devolver = fn (float $v) => $this->api('POST', "os/{$this->os}/devolucoes", ['valor' => $v, 'forma' => 'cash']);
+    $sinal = ($this->pagar)(500)->json('id');
+    $devolver(10)->assertStatus(422); // OS viva, nada sobrando
+    $this->por('comvis_os_mudancas', ['os_id' => $this->os, 'tipo' => 'extra_no_local', 'motivo' => 'Trocar disjuntor', 'responsavel' => 'cliente', 'valor_cobrar' => 60]); // não chegou a ser feito
+    expect($this->api('GET', "os/{$this->os}/cancelamento")->assertOk()->json('recebido'))->toBe('500.00');
+    $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Cliente desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 120])->assertSuccessful();
+    $s = ($this->saldo)(); // Conta à mão: 500 − 120 = 380 a devolver.
+    expect([$s['cancelada'], $s['total'], $s['recebido'], $s['saldo'], $s['devolver']])->toBe([true, '120.00', '500.00', '-380.00', '380.00'])->and($avisos())->toBe(['a_devolver']);
+    $devolver(380.01)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, '380,00'));
+    $volta = $devolver(380)->assertCreated()->json('id');
+    expect(($this->saldo)()['devolver'])->toBe('0.00')->and($avisos())->toBe([]);
+    $this->api('POST', "recebimentos/{$sinal}/desfazer")->assertStatus(422); // já foi devolvido em parte
+    $this->api('POST', "recebimentos/{$volta}/desfazer")->assertOk();
+    expect(($this->saldo)()['devolver'])->toBe('380.00');
+    $alheia = $this->novaOs('cancelada', null, [], $this->outra->id);
+    $this->api('POST', "os/{$alheia}/devolucoes", ['valor' => 1, 'forma' => 'cash'])->assertNotFound();
+});
+
+it('UC-CVSDO-10 [V0] cancelada com valor a cobrar maior que o sinal: falta receber só a diferença', function () {
+    $this->ligar('cancelar_os');
+    ($this->pagar)(100)->assertCreated();
+    $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Cliente desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 250.4])->assertSuccessful();
+    expect(($this->saldo)()['saldo'])->toBe('150.40')->and(collect(app(AtencaoDoDia::class)->canceladas($this->biz->id))->firstWhere('link', "/comunicacao-visual/ordens/{$this->os}")['tipo'])->toBe('saldo_a_cobrar');
+    ($this->pagar)(150.41)->assertStatus(422);
+    ($this->pagar)(150.4)->assertCreated();
+    expect(array_filter(app(AtencaoDoDia::class)->canceladas($this->biz->id), fn ($a) => str_ends_with((string) $a['link'], "/{$this->os}")))->toBe([]);
 });
 
 it('UC-CVSDO-05 Tier 0, função desligada e quem não vê valor', function () {

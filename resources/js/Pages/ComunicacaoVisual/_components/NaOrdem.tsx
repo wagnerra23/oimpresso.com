@@ -34,25 +34,32 @@ export function GarantiaPorParte({ osId }: { osId: number }) {
   );
 }
 
-interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: boolean }[]; formas: Record<string, string> }
+interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; cancelada: boolean; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
 /** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
 export function SaldoDaOs({ osId }: { osId: number }) {
   const [s, recarregar] = useDados<Saldo>(`${API}/os/${osId}/saldo`);
   const { ocupado, erro, enviar } = useEnvio();
   const [f, setF] = useState({ valor: '', forma: '', dia: '' });
   const [aberto, setAberto] = useState(false);
-  if (!s) return null;
+  if (!s || (s.cancelada && Number(s.total) === 0 && s.recebimentos.length === 0)) return null;
   const falta = Number(s.saldo);
+  const devolver = Number(s.devolver);
   const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); });
   return (
-    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta > 0 ? 'warning' : 'success'}>{falta > 0 ? `Falta ${brl(falta)}` : 'Tudo pago'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
-      <p className="text-sm tabular-nums">Total {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
+    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta !== 0 ? 'warning' : 'success'}>{devolver > 0 ? `Devolver ${brl(devolver)}` : falta > 0 ? `Falta ${brl(falta)}` : 'Tudo certo'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
+      <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
       {s.recebimentos.length > 0 && <ul className="divide-y divide-border text-sm">{s.recebimentos.map((r) => (
-        <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Number(r.valor))}</span><span className="text-muted-foreground">{r.forma}</span>
-          {r.na_venda ? <Badge variant="neutral" className="ml-auto">Na venda</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>
+        <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Math.abs(Number(r.valor)))}</span><span className="text-muted-foreground">{Number(r.valor) < 0 ? `Devolvido, ${r.forma}` : r.forma}</span>
+          {r.na_venda ? <Badge variant="neutral" className="ml-auto">{r.na_venda === r.valor ? 'Na venda' : `${brl(Number(r.na_venda))} na venda`}</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>
       ))}</ul>}
-      {s.faturada ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : falta > 0 && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => setAberto(true)}>Registrar pagamento</Button></div>}
-      {aberto && (
+      {s.faturada ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : (falta > 0 || devolver > 0) && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => { setF({ valor: devolver > 0 ? s.devolver.replace('.', ',') : '', forma: '', dia: '' }); setAberto(true); }}>{devolver > 0 ? 'Registrar devolução' : 'Registrar pagamento'}</Button></div>}
+      {aberto && devolver > 0 && (
+        <Painelzinho nome="Registrar devolução" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/devolucoes`, { valor: medidaDigitada(f.valor), forma: f.forma })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-volta" rotulo="Quanto devolveu (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-como" rotulo="Como devolveu" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /></Inline>
+          <p className="text-xs text-muted-foreground">Só registra o que você já devolveu ao cliente.</p>
+        </Painelzinho>
+      )}
+      {aberto && devolver <= 0 && (
         <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null })}>
           <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(d) => setF({ ...f, dia: d })} /></Inline>
           <p className="text-xs text-muted-foreground">Registra o que o cliente pagou desta OS. O dinheiro entra no caixa como você já faz.</p>

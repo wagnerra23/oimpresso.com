@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Sinal ou parcela que o cliente já pagou de uma OS (US-COMVIS-081).
+ * Sinal ou parcela que o cliente já pagou de uma OS (US-COMVIS-081). Valor negativo é o que foi devolvido a ele.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; o serviço também filtra o business_id explicitamente.
  *
@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property int $business_id
  * @property int $os_id
  * @property string $valor
+ * @property string $na_venda quanto já entrou como pagamento em venda (a entrega em partes usa o sinal aos poucos)
  * @property string $forma
  * @property \Illuminate\Support\Carbon $recebido_em
  * @property int|null $transaction_id
@@ -32,5 +33,5 @@ class Recebimento extends Model
 
     protected $fillable = ['business_id', 'os_id', 'valor', 'forma', 'recebido_em', 'user_id'];
 
-    protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'valor' => 'decimal:2', 'recebido_em' => 'date', 'transaction_id' => 'integer', 'desfeito_em' => 'datetime', 'user_id' => 'integer'];
+    protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'valor' => 'decimal:2', 'na_venda' => 'decimal:2', 'recebido_em' => 'date', 'transaction_id' => 'integer', 'desfeito_em' => 'datetime', 'user_id' => 'integer'];
 }

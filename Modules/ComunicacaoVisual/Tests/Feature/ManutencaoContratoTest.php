@@ -249,3 +249,16 @@ it('UC-CVMAN-12 quem só vê a OS não abre chamado nem vê contrato', function 
     $this->como($ve, 'POST', 'api/contratos', [])->assertForbidden();
     expect($this->como($ve, 'GET', 'manutencao')->assertOk()->viewData('page')['props']['contratos'])->toBe([]);
 });
+
+it('UC-CVRUA-24 lista no lugar da data ou da busca vira aviso em toda tela, não erro 500', function () {
+    $this->ligar(...array_keys(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::CATALOGO));
+    $os = $this->novaOs();
+    $lista = ['inicio' => ['x'], 'fim' => '2026-10-22', 'de' => ['x'], 'ate' => '2026-10-22', 'vale_de' => ['x'], 'vale_ate' => '2026-10-22', 'data_emissao' => ['x'], 'data_validade' => '2026-10-22'];
+    foreach (["os/{$os}/instalacao", 'contratos', 'chamados/1/agendar', 'terceirizados/1/escalar', 'regras-de-preco', 'orcamentos', 'calcular'] as $rota) {
+        expect([$rota, $this->api('POST', $rota, $lista)->status()])->toBe([$rota, 422]);
+    }
+    $this->api('POST', 'contratos', ['precos' => [['vale_de' => ['x'], 'vale_ate' => '2026-10-22']]])->assertStatus(422);
+    $this->api('GET', 'equipe-de-rua/materiais?q[]=x')->assertStatus(422);
+    $this->como($this->user, 'GET', 'dia?dia[]=x')->assertStatus(422);
+    $this->api('POST', 'tipos-instalacao', ['nome' => 'Fachada T', 'itens' => ['Escada', ['x' => 'y']]])->assertStatus(422);
+});
