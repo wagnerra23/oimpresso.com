@@ -2784,3 +2784,31 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] No Inter por arquivo, cancelar a fatura pede a baixa no próximo arquivo de envio.
 - [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
+
+
+### US-FIN-105 · Resultado do mês para quem decide, desligado por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda, e a tela do resultado mostra os mesmos números. As funções só leem.
+
+| Função (chave) | Antes | Depois (exemplo) |
+|---|---|---|
+| `resultado_mes_a_mes` | um mês por vez, ou o ano somado | doze colunas e o total; cada coluna é a tela daquele mês |
+| `abrir_linha_do_resultado` | a linha de 1.250,00 não se abre | os lançamentos de 1.000,00 e 250,00, com a soma conferida contra a tela |
+| `conferir_com_contador` | conferência no papel | 120,00 aqui, 100,00 no contador, diferença de 20,00 |
+| `fechar_mes` | o mês fechado não guardava os números | guarda as linhas do dia em que fechou; o que o banco avisar depois aparece marcado, e o guardado não muda |
+
+**Para todos:** outra área pode pôr uma linha no resultado pelo contrato `LinhasDoResultado` (a provisão de férias e 13º, por exemplo). Sem ninguém registrado, nada muda.
+
+**Aceite:**
+- [x] Devolução de 100,00 e desconto de 30,00 no mesmo mês tiram 130,00 da receita, uma vez cada.
+- [x] Transferência entre contas da empresa não muda o resultado.
+- [x] A coluna do mês anterior traz os valores daquele mês, na tela e na planilha.
+- [x] A planilha traz as mesmas linhas e os mesmos valores da tela.
+- [x] Só abre para quem vê relatório; desligada, responde 404.
+- [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.

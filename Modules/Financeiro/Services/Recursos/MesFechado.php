@@ -33,9 +33,10 @@ final class MesFechado
         return $mes === null || ! $this->recursos->ligado($businessId, 'fechar_mes') ? null : (string) $mes;
     }
 
-    public function fechar(int $businessId, string $mes, int $userId): void
+    /** @param array<string, array{rotulo: string, centavos: int}>|null $numeros as linhas do resultado de quando fechou (US-FIN-105) */
+    public function fechar(int $businessId, string $mes, int $userId, ?array $numeros = null): void
     {
-        DB::table('fin_meses_fechados')->insert(['business_id' => $businessId, 'mes' => $mes, 'fechado_por' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('fin_meses_fechados')->insert(['business_id' => $businessId, 'mes' => $mes, 'fechado_por' => $userId, 'numeros' => $numeros === null ? null : json_encode($numeros), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     public function reabrir(int $businessId, string $mes, string $motivo, int $userId): void
