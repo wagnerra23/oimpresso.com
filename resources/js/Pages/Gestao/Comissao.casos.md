@@ -39,6 +39,30 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-COMI-15 · Devolução e aumento depois de fechar chegam também ao responsável e ao parceiro, uma vez
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-COMI-16 · Venda lançada depois de fechar ganha a faixa que o mês alcança com ela, e só no primeiro mês aberto
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-COMI-17 · Mensalidade devolvida depois de fechar desconta, e a baixada depois paga
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-COMI-18 · Por dinheiro recebido, o pagamento lançado tarde com data do mês fechado também paga
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## UC-COMI-05 · Venda lançada com data de mês fechado entra no mês aberto, uma vez
 - **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**

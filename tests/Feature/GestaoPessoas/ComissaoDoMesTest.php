@@ -111,6 +111,84 @@ it('UC-COMI-04: depois de fechado o mês não muda; a devolução desconta no m�
         ->and(DB::table('gestao_comissao_fechamentos')->where('user_id', $this->ana->id)->where('mes', '2026-12-01')->value('transaction_id'))->toBeNull();
 });
 
+// Fecha novembro e devolve o que cada um ganhou em dezembro, já descontado o que ele tinha.
+function comissaoSoDeDezembro(object $t, int ...$ids): array
+{
+    return array_map(fn (int $u) => comissaoDe($t, $u, '2026-12')['total'], $ids);
+}
+
+it('UC-COMI-15: devolução e aumento depois de fechar chegam também ao responsável e ao parceiro, uma vez', function () {
+    app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => true]);
+    $cliente = Tests\Support\GestaoFixture::cliente($this->biz, 'Cliente Indicado');
+    $parceiro = User::factory()->create(['business_id' => $this->biz, 'cmmsn_percent' => 0]);
+    $setor = Tests\Support\GestaoFixture::categoria($this->biz, 'Vendas');
+    DB::table('users')->where('id', $this->ana->id)->update(['essentials_department_id' => $setor]);
+    Tests\Support\GestaoFixture::responsavel($this->biz, $setor, $this->bia->id);
+    $regra = fn (array $r) => DB::table('commission_rules')->insert($r + ['business_id' => $this->biz, 'escopo' => 'vendedor', 'tipo' => 'percentual', 'ativo' => 1, 'created_at' => '2026-10-01', 'updated_at' => now()]);
+    $regra(['papel' => 'gerente', 'user_id' => $this->bia->id, 'valor' => 2]);
+    $regra(['papel' => 'parceiro', 'user_id' => $parceiro->id, 'contact_id' => $cliente, 'valor' => 3]);
+    $volta = comissaoVenda($this, 1000, '2026-11-05', $this->ana->id, ['contact_id' => $cliente]);
+    $cresce = comissaoVenda($this, 500, '2026-11-06', $this->ana->id, ['contact_id' => $cliente]);
+    app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-11-01'), $this->chefe->id);
+    expect(comissaoSoDeDezembro($this, $this->ana->id, $this->bia->id, $parceiro->id))->toEqual([0.0, 0.0, 0.0]);
+
+    DB::table('transaction_sell_lines')->where('transaction_id', $volta->id)->update(['quantity_returned' => 1]);
+    expect(comissaoSoDeDezembro($this, $this->ana->id, $this->bia->id, $parceiro->id))->toEqual([-100.0, -20.0, -30.0]);
+
+    DB::table('transaction_sell_lines')->where('transaction_id', $cresce->id)->update(['quantity' => 3]);
+    expect(comissaoSoDeDezembro($this, $this->ana->id, $this->bia->id, $parceiro->id))->toEqual([0.0, 0.0, 0.0]) // -1000 + 1000
+        ->and(collect(comissaoDe($this, $this->bia->id, '2026-12')['linhas'])->pluck('comissao')->sort()->values()->all())->toEqual([-20.0, 20.0]);
+
+    // Mudar a regra depois não refaz o que já foi pago, e o acerto fechado em dezembro não volta em janeiro.
+    app(\App\Services\Sells\RegrasDeComissao::class)->salvar($this->biz, ['sem_desconto' => true]);
+    DB::table('transactions')->where('id', $cresce->id)->update(['discount_type' => 'percentage', 'discount_amount' => 10]);
+    expect(comissaoSoDeDezembro($this, $this->ana->id))->toEqual([0.0]);
+    Carbon::setTestNow('2027-01-10'); CarbonImmutable::setTestNow('2027-01-10');
+    app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-12-01'), $this->chefe->id);
+    expect(comissaoDe($this, $this->ana->id, '2027-01')['linhas'])->toBe([])->and(comissaoDe($this, $parceiro->id, '2027-01')['linhas'])->toBe([]);
+});
+
+it('UC-COMI-16: venda lançada depois de fechar ganha a faixa que o mês alcança com ela, e só no primeiro mês aberto', function () {
+    app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => true]);
+    DB::table('gestao_comissao_faixas')->insert(['business_id' => $this->biz, 'user_id' => $this->ana->id, 'a_partir_de' => 2000, 'percentual' => 20]);
+    comissaoVenda($this, 2000, '2026-11-05', $this->ana->id);
+    app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-11-01'), $this->chefe->id);
+    comissaoVenda($this, 1000, '2026-11-20', $this->ana->id, ['created_at' => '2026-12-11 08:00:00']);
+
+    $dez = comissaoDe($this, $this->ana->id, '2026-12');
+    expect($dez['total'])->toEqual(200.0)->and($dez['linhas'][0]['tipo'])->toBe('atrasada')
+        ->and(comissaoDe($this, $this->ana->id, '2027-01')['total'])->toEqual(0.0);
+});
+
+it('UC-COMI-17: mensalidade devolvida depois de fechar desconta, e a baixada depois paga', function () {
+    app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => true]);
+    $cliente = Tests\Support\GestaoFixture::cliente($this->biz, 'Cliente Mensal');
+    DB::table('commission_rules')->insert(['business_id' => $this->biz, 'papel' => 'parceiro', 'user_id' => $this->bia->id, 'contact_id' => $cliente, 'escopo' => 'vendedor', 'tipo' => 'percentual', 'valor' => 10, 'ativo' => 1, 'created_at' => '2026-10-01']);
+    $sub = DB::table('rb_invoices')->where('business_id', $this->biz)->value('subscription_id');
+    $fatura = fn (string $n, string $st, ?string $pago) => (int) DB::table('rb_invoices')->insertGetId(['business_id' => $this->biz, 'contact_id' => $cliente, 'subscription_id' => $sub, 'numero_documento' => $n, 'valor' => 200, 'vencimento' => '2026-11-10', 'status' => $st, 'pago_em' => $pago, 'created_at' => now(), 'updated_at' => now()]);
+    $paga = $fatura('T-1', 'paid', '2026-11-04 10:00:00');
+    $aberta = $fatura('T-2', 'open', null);
+    $antes = comissaoSoDeDezembro($this, $this->bia->id)[0];
+    app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-11-01'), $this->chefe->id);
+    expect(comissaoSoDeDezembro($this, $this->bia->id)[0])->toEqual($antes);
+
+    DB::table('rb_invoices')->where('id', $paga)->update(['status' => 'refunded']);
+    expect(round(comissaoSoDeDezembro($this, $this->bia->id)[0] - $antes, 2))->toEqual(-20.0);
+    DB::table('rb_invoices')->where('id', $aberta)->update(['status' => 'paid', 'pago_em' => '2026-11-28 10:00:00']);
+    expect(round(comissaoSoDeDezembro($this, $this->bia->id)[0] - $antes, 2))->toEqual(0.0);
+});
+
+it('UC-COMI-18: por dinheiro recebido, o pagamento lançado tarde com data do mês fechado também paga', function () {
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['cmmsn_calculation_type' => 'payment_received'])]);
+    $v = comissaoVenda($this, 100, '2026-11-05', $this->ana->id, ['final_total' => 100]);
+    DB::table('transaction_payments')->where('transaction_id', $v->id)->delete();
+    $paga = fn (float $valor, string $criado) => DB::table('transaction_payments')->insert(['transaction_id' => $v->id, 'business_id' => $this->biz, 'amount' => $valor, 'method' => 'cash', 'paid_on' => '2026-11-10 09:00:00', 'is_return' => 0, 'created_by' => $this->chefe->id, 'created_at' => $criado]);
+    $paga(40, '2026-11-10');
+    app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-11-01'), $this->chefe->id);
+    $paga(60, '2026-12-12');
+    expect(comissaoSoDeDezembro($this, $this->ana->id))->toEqual([6.0]);
+});
+
 it('UC-COMI-05: venda lançada com data de mês fechado entra no mês aberto, uma vez', function () {
     comissaoVenda($this, 200, '2026-11-05', $this->ana->id);
     app(ComissaoDoMes::class)->fechar($this->biz, CarbonImmutable::parse('2026-11-01'), $this->chefe->id);

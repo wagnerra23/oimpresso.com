@@ -35,6 +35,7 @@ return new class extends Migration
             $t->decimal('ajustes', 22, 4)->default(0);
             $t->decimal('total', 22, 4)->default(0);
             $t->unsignedInteger('transaction_id')->nullable(); // conta a pagar gerada
+            $t->json('regras'); // como a conta foi feita: regras da comissão e venda ou recebimento
             $t->unsignedInteger('fechado_por');
             $t->unique(['business_id', 'mes', 'user_id'], 'gcf_biz_mes_user_uq');
         });
@@ -43,6 +44,10 @@ return new class extends Migration
             $t->unsignedInteger('user_id');
             $t->unsignedInteger('venda_id')->nullable();
             $t->string('tipo', 20); // venda | acerto | atrasada | equipe | parceiro | mensalidade | ajuste
+            $t->string('papel', 20)->nullable(); // vendedor | gerente | parceiro | mensalidade
+            $t->unsignedInteger('de_user_id')->nullable(); // gerente: de quem é a venda
+            $t->unsignedBigInteger('fatura_id')->nullable(); // mensalidade paga
+            $t->date('de_mes')->nullable(); // acerto e atrasada: o mês fechado que mudou
             $t->string('descricao', 191)->nullable();
             $t->decimal('base', 22, 4)->default(0);
             $t->decimal('percentual', 9, 4)->nullable();

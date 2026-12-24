@@ -27,8 +27,9 @@ use Illuminate\Support\Facades\DB;
  * parceiro (`papel` parceiro) sobre a venda dos clientes que trouxe.
  *
  * Fechar grava as linhas e gera uma conta a pagar por pessoa, uma vez só. Depois disso o mês não
- * muda: devolução de venda já fechada entra como acerto no mês seguinte, com o percentual do
- * fechamento; correção entra como ajuste, com motivo.
+ * muda. O que mudou nele depois (devolução, venda aumentada, lançada ou baixada tarde, mensalidade
+ * devolvida) entra como acerto no primeiro mês aberto de cada um que ganhou: quem vendeu, o
+ * responsável do setor e o parceiro. Correção entra como ajuste, com motivo.
  *
  * Tier 0 (ADR 0093): `business_id` explícito em toda consulta.
  */
@@ -52,6 +53,7 @@ final class ComissaoDoMes
         if ($fechados->isNotEmpty()) {
             $linhas = $linhas->concat(DB::table('gestao_comissao_linhas')->where('business_id', $biz)->whereIn('fechamento_id', $fechados->pluck('id'))->orderBy('id')->get()
                 ->map(fn ($l) => ['user_id' => (int) $l->user_id, 'venda_id' => $l->venda_id ? (int) $l->venda_id : null, 'tipo' => $l->tipo, 'descricao' => $l->descricao,
+                    'papel' => $l->papel, 'de_user_id' => $l->de_user_id, 'fatura_id' => $l->fatura_id, 'de_mes' => $l->de_mes,
                     'base' => (float) $l->base, 'percentual' => $l->percentual !== null ? (float) $l->percentual : null, 'comissao' => (float) $l->comissao]));
         }
         if ($soUsuario !== null) {
@@ -107,19 +109,22 @@ final class ComissaoDoMes
             // Trava a empresa: dois cliques em "Fechar" não geram duas contas a pagar.
             DB::table('business')->where('id', $biz)->lockForUpdate()->first(['id']);
             $fechados = 0;
+            // As regras do fechamento ficam gravadas: mudar a regra depois não mexe no que já foi pago.
+            $regras = json_encode(['regras' => $this->regras->daEmpresa($biz), 'recebido' => $this->porRecebimento($biz)]);
             foreach ($this->doMes($biz, $mes)['pessoas'] as $p) {
                 if ($p['fechado'] || $p['linhas'] === []) {
                     continue;
                 }
-                $ajustes = round((float) collect($p['linhas'])->whereIn('tipo', ['ajuste', 'acerto'])->sum('comissao'), 2);
+                $ajustes = round((float) collect($p['linhas'])->whereIn('tipo', ['ajuste', 'acerto', 'atrasada'])->sum('comissao'), 2);
                 $id = DB::table('gestao_comissao_fechamentos')->insertGetId([
-                    'business_id' => $biz, 'user_id' => $p['user_id'], 'mes' => $mes->toDateString(), 'base' => $p['base'],
+                    'business_id' => $biz, 'user_id' => $p['user_id'], 'mes' => $mes->toDateString(), 'base' => $p['base'], 'regras' => $regras,
                     'comissao' => round($p['total'] - $ajustes, 2), 'ajustes' => $ajustes, 'total' => $p['total'],
                     'fechado_por' => $quem, 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 foreach (array_chunk($p['linhas'], 200) as $lote) {
                     DB::table('gestao_comissao_linhas')->insert(array_map(fn ($l) => [
                         'business_id' => $biz, 'fechamento_id' => $id, 'user_id' => $p['user_id'], 'venda_id' => $l['venda_id'], 'tipo' => $l['tipo'],
+                        'papel' => $l['papel'] ?? null, 'de_user_id' => $l['de_user_id'] ?? null, 'fatura_id' => $l['fatura_id'] ?? null, 'de_mes' => $l['de_mes'] ?? null,
                         'descricao' => $l['descricao'] !== null ? mb_substr($l['descricao'], 0, 191) : null, 'base' => $l['base'], 'percentual' => $l['percentual'], 'comissao' => $l['comissao'],
                         'created_at' => now(), 'updated_at' => now(),
                     ], $lote));
@@ -176,27 +181,38 @@ final class ComissaoDoMes
 
     // ---- conta ----------------------------------------------------------------------------------
 
-    /** Todas as linhas do mês ainda não fechado: vendas, equipe, parceiro, acertos e ajustes. */
+    /** Todas as linhas do mês ainda não fechado: vendas, equipe, parceiro, mensalidade, acertos e ajustes. */
     private function linhasEmAberto(int $biz, CarbonImmutable $mes): Collection
     {
-        $regras = $this->regras->daEmpresa($biz);
+        $vendas = $this->basesPorVenda($biz, $mes, $this->regras->daEmpresa($biz), $this->porRecebimento($biz));
+
+        return $this->linhasDasVendas($biz, $vendas)
+            ->concat($this->funcoes->ligada($biz, 'comissao_por_regra') ? $this->daMensalidade($biz, $mes) : [])
+            ->concat($this->mudouDepoisDeFechar($biz, $mes))
+            ->concat($this->saldoNegativo($biz, $mes))
+            ->concat(DB::table('gestao_comissao_ajustes')->where('business_id', $biz)->where('mes', $mes->toDateString())->where('situacao', 'aceito')->orderBy('id')->get()
+                ->map(fn ($a) => ['user_id' => (int) $a->user_id, 'venda_id' => null, 'tipo' => 'ajuste', 'descricao' => $a->motivo, 'base' => 0.0, 'percentual' => null, 'comissao' => round((float) $a->valor, 2)]))
+            ->values();
+    }
+
+    /**
+     * O que estas vendas pagam a quem vendeu e, com `comissao_por_regra`, ao responsável e ao parceiro.
+     *
+     * @param array<int, float> $baseAntes base que a pessoa já tinha no mês, para achar a faixa dela
+     */
+    private function linhasDasVendas(int $biz, array $vendas, array $baseAntes = []): Collection
+    {
         $porRegra = $this->funcoes->ligada($biz, 'comissao_por_regra');
-        $vendas = $this->basesPorVenda($biz, $mes, $regras);
         $pct = DB::table('users')->where('business_id', $biz)->pluck('cmmsn_percent', 'id');
         $catalogo = DB::table('commission_rules')->where('business_id', $biz)->where('ativo', 1)->get();
 
-        // Base de cada pessoa em cada venda. A última parte leva a diferença do arredondamento.
         $partes = [];
         foreach ($vendas as $v) {
-            $resta = $v['base'];
-            $n = count($v['partes']);
-            foreach ($v['partes'] as $i => [$userId, $parte]) {
-                $b = $i === $n - 1 ? round($resta, 2) : round($v['base'] * $parte, 2);
-                $resta -= $b;
+            foreach ($this->basePorPessoa($v) as $userId => $b) {
                 $partes[] = ['user_id' => $userId, 'venda' => $v, 'base' => $b];
             }
         }
-        $basePorPessoa = collect($partes)->groupBy('user_id')->map(fn ($p) => round((float) $p->sum('base'), 2));
+        $basePorPessoa = collect($partes)->groupBy('user_id')->map(fn ($p, $u) => round((float) $p->sum('base') + ($baseAntes[$u] ?? 0), 2));
         $pctDe = fn (int $u): float => ($porRegra ? $this->percentualDaFaixa($biz, $u, (float) ($basePorPessoa[$u] ?? 0)) : null) ?? (float) ($pct[$u] ?? 0);
 
         $itens = $porRegra ? $this->itensDasVendas($biz, array_unique(array_column(array_column($partes, 'venda'), 'id'))) : collect();
@@ -209,20 +225,26 @@ final class ComissaoDoMes
             if ($p['base'] == 0.0 && $comissao == 0.0) {
                 continue;
             }
-            $linhas->push(['user_id' => $p['user_id'], 'venda_id' => $p['venda']['id'], 'tipo' => 'venda', 'descricao' => null, 'base' => $p['base'],
+            $linhas->push(['user_id' => $p['user_id'], 'venda_id' => $p['venda']['id'], 'tipo' => 'venda', 'papel' => 'vendedor', 'descricao' => null, 'base' => $p['base'],
                 'percentual' => $p['base'] != 0.0 ? round($comissao / $p['base'] * 100, 4) : null, 'comissao' => $comissao]);
         }
 
-        return $linhas
-            ->concat($porRegra ? $this->daEquipe($biz, $catalogo, $basePorPessoa) : [])
-            ->concat($porRegra ? $this->doParceiro($catalogo, $vendas) : [])
-            ->concat($porRegra ? $this->daMensalidade($biz, $mes, $catalogo) : [])
-            ->concat($this->acertosDeDevolucao($biz, $mes, $regras))
-            ->concat($this->lancadasDepois($biz, $mes, $regras, $pct))
-            ->concat($this->saldoNegativo($biz, $mes))
-            ->concat(DB::table('gestao_comissao_ajustes')->where('business_id', $biz)->where('mes', $mes->toDateString())->where('situacao', 'aceito')->orderBy('id')->get()
-                ->map(fn ($a) => ['user_id' => (int) $a->user_id, 'venda_id' => null, 'tipo' => 'ajuste', 'descricao' => $a->motivo, 'base' => 0.0, 'percentual' => null, 'comissao' => round((float) $a->valor, 2)]))
-            ->values();
+        return $porRegra ? $linhas->concat($this->daEquipe($biz, $catalogo, $partes))->concat($this->doParceiro($catalogo, $vendas)) : $linhas;
+    }
+
+    /** Base de cada pessoa na venda. A última parte leva a diferença do arredondamento. @return array<int, float> */
+    private function basePorPessoa(array $venda): array
+    {
+        $resta = $venda['base'];
+        $n = count($venda['partes']);
+        $r = [];
+        foreach ($venda['partes'] as $i => [$userId, $parte]) {
+            $b = $i === $n - 1 ? round($resta, 2) : round($venda['base'] * $parte, 2);
+            $resta -= $b;
+            $r[$userId] = round(($r[$userId] ?? 0) + $b, 2);
+        }
+
+        return $r;
     }
 
     /**
@@ -230,13 +252,12 @@ final class ComissaoDoMes
      *
      * @return list<array{id:int, contact_id:?int, base:float, partes:list<array{0:int,1:float}>}>
      */
-    private function basesPorVenda(int $biz, CarbonImmutable $mes, array $regras, ?array $soVendas = null): array
+    private function basesPorVenda(int $biz, CarbonImmutable $mes, array $regras, bool $recebido): array
     {
         $periodo = [$mes->startOfMonth()->toDateString(), $mes->endOfMonth()->toDateString()];
-        $q = DB::table('transactions as t')->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')
-            ->when($soVendas !== null, fn ($w) => $w->whereIn('t.id', $soVendas));
+        $q = DB::table('transactions as t')->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final');
 
-        if ($this->porRecebimento($biz) && $soVendas === null) {
+        if ($recebido) {
             $bases = $q->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
                 ->whereBetween(DB::raw('DATE(tp.paid_on)'), $periodo)
                 ->groupBy('t.id', 't.contact_id')
@@ -244,7 +265,7 @@ final class ComissaoDoMes
         } else {
             $fator = $regras['sem_desconto'] ? ' * ' . RegrasDeComissao::fatorDoDesconto('t') : '';
             $bases = $q->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')
-                ->when($soVendas === null, fn ($w) => $w->whereBetween(DB::raw('DATE(t.transaction_date)'), $periodo))
+                ->whereBetween(DB::raw('DATE(t.transaction_date)'), $periodo)
                 ->groupBy('t.id', 't.contact_id')
                 ->selectRaw('t.id, t.contact_id, SUM(((l.quantity - l.quantity_returned) * l.unit_price - ' . AbatimentoNaComissao::porLinha('l', 't') . "){$fator}) as base")->get();
         }
@@ -313,23 +334,23 @@ final class ComissaoDoMes
             ->first();
     }
 
-    /** O responsável do setor ganha sobre a base da equipe dele (não sobre a própria venda). */
-    private function daEquipe(int $biz, Collection $catalogo, Collection $basePorPessoa): Collection
+    /** O responsável do setor ganha sobre cada venda da equipe dele (não sobre a própria). */
+    private function daEquipe(int $biz, Collection $catalogo, array $partes): Collection
     {
         $gerentes = $catalogo->where('papel', 'gerente')->whereNotNull('user_id')->keyBy('user_id');
         if ($gerentes->isEmpty()) {
             return collect();
         }
-
-        return DB::table('gestao_setor_responsaveis as s')->join('users as u', 'u.essentials_department_id', '=', 's.setor_id')
+        $de = DB::table('gestao_setor_responsaveis as s')->join('users as u', 'u.essentials_department_id', '=', 's.setor_id')
             ->where('s.business_id', $biz)->where('u.business_id', $biz)->whereIn('s.user_id', $gerentes->keys())->whereColumn('u.id', '!=', 's.user_id')
-            ->get(['s.user_id as gerente', 'u.id as pessoa'])->groupBy('gerente')
-            ->map(function ($equipe, $gerente) use ($basePorPessoa, $gerentes) {
-                $base = round((float) $equipe->sum(fn ($e) => $basePorPessoa[$e->pessoa] ?? 0), 2);
+            ->pluck('s.user_id', 'u.id');
 
-                return ['user_id' => (int) $gerente, 'venda_id' => null, 'tipo' => 'equipe', 'descricao' => 'Sobre as vendas da equipe', 'base' => $base,
-                    'percentual' => (float) $gerentes[$gerente]->valor, 'comissao' => round($base * (float) $gerentes[$gerente]->valor / 100, 2)];
-            })->filter(fn ($l) => $l['comissao'] != 0.0)->values();
+        return collect($partes)->filter(fn ($p) => isset($de[$p['user_id']]))->map(function ($p) use ($de, $gerentes) {
+            $pct = (float) $gerentes[$de[$p['user_id']]]->valor;
+
+            return ['user_id' => (int) $de[$p['user_id']], 'venda_id' => $p['venda']['id'], 'tipo' => 'equipe', 'papel' => 'gerente', 'de_user_id' => $p['user_id'], 'descricao' => 'Venda da equipe',
+                'base' => $p['base'], 'percentual' => $pct, 'comissao' => round($p['base'] * $pct / 100, 2)];
+        })->filter(fn ($l) => $l['base'] != 0.0)->values();
     }
 
     /** O parceiro ganha sobre a venda inteira dos clientes que trouxe. */
@@ -338,96 +359,92 @@ final class ComissaoDoMes
         $parceiros = $catalogo->where('papel', 'parceiro')->whereNotNull('user_id')->whereNotNull('contact_id')->groupBy('contact_id');
 
         return collect($vendas)->flatMap(fn ($v) => $parceiros->get($v['contact_id'], collect())->map(fn ($r) => [
-            'user_id' => (int) $r->user_id, 'venda_id' => $v['id'], 'tipo' => 'parceiro', 'descricao' => 'Cliente indicado', 'base' => $v['base'],
+            'user_id' => (int) $r->user_id, 'venda_id' => $v['id'], 'tipo' => 'parceiro', 'papel' => 'parceiro', 'descricao' => 'Cliente indicado', 'base' => $v['base'],
             'percentual' => (float) $r->valor, 'comissao' => round($v['base'] * (float) $r->valor / 100, 2),
         ]))->filter(fn ($l) => $l['comissao'] != 0.0)->values();
     }
 
     /** Mensalidade paga no mês: ganha quem tem regra para aquele cliente, enquanto o cliente pagar. */
-    private function daMensalidade(int $biz, CarbonImmutable $mes, Collection $catalogo): Collection
+    private function daMensalidade(int $biz, CarbonImmutable $mes, ?string $regraAte = null): Collection
     {
-        $regras = $catalogo->where('papel', 'parceiro')->whereNotNull('user_id')->whereNotNull('contact_id')->groupBy('contact_id');
+        $regras = DB::table('commission_rules')->where('business_id', $biz)->where('ativo', 1)->where('papel', 'parceiro')->whereNotNull('user_id')->whereNotNull('contact_id')
+            ->when($regraAte !== null, fn ($q) => $q->where('created_at', '<=', $regraAte))->get()->groupBy('contact_id');
         if ($regras->isEmpty()) {
             return collect();
         }
 
         return DB::table('rb_invoices')->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'paid')->whereIn('contact_id', $regras->keys())
-            ->whereBetween('pago_em', [$mes->startOfMonth(), $mes->endOfMonth()])->orderBy('id')->get(['contact_id', 'numero_documento', 'valor'])
+            ->whereBetween('pago_em', [$mes->startOfMonth(), $mes->endOfMonth()])->orderBy('id')->get(['id', 'contact_id', 'numero_documento', 'valor'])
             ->flatMap(fn ($f) => $regras[$f->contact_id]->map(fn ($r) => [
-                'user_id' => (int) $r->user_id, 'venda_id' => null, 'tipo' => 'mensalidade', 'descricao' => "Mensalidade {$f->numero_documento}", 'base' => round((float) $f->valor, 2),
+                'user_id' => (int) $r->user_id, 'venda_id' => null, 'fatura_id' => (int) $f->id, 'tipo' => 'mensalidade', 'papel' => 'mensalidade', 'descricao' => "Mensalidade {$f->numero_documento}", 'base' => round((float) $f->valor, 2),
                 'percentual' => (float) $r->valor, 'comissao' => round((float) $f->valor * (float) $r->valor / 100, 2),
             ]))->values();
     }
 
     /**
-     * Venda já fechada que encolheu depois (devolução ou cancelamento): desconta a diferença agora,
-     * com o percentual que foi pago. Só na base por venda: no recebimento, o estorno já entra negativo.
+     * O que mudou num mês depois de fechado. Refaz a conta daquele mês com as regras gravadas no
+     * fechamento e compara, venda a venda e pessoa a pessoa, com o que já foi pago por ele:
+     *
+     * - base diferente (devolução, cancelamento, venda aumentada, pagamento corrigido, mensalidade
+     *   devolvida): paga ou desconta a diferença com o percentual que foi pago;
+     * - venda ou mensalidade que não estava lá (lançada ou baixada depois): paga pela regra, com a
+     *   faixa que a pessoa alcança somando a base já fechada.
+     *
+     * Cada pessoa recebe o acerto no primeiro mês aberto dela, uma vez: a linha guarda de que mês é.
      */
-    private function acertosDeDevolucao(int $biz, CarbonImmutable $mes, array $regras): Collection
+    private function mudouDepoisDeFechar(int $biz, CarbonImmutable $mes): Collection
     {
-        if ($this->porRecebimento($biz)) {
-            return collect();
-        }
-        $fechadas = DB::table('gestao_comissao_linhas as l')->join('gestao_comissao_fechamentos as f', 'f.id', '=', 'l.fechamento_id')
-            ->where('l.business_id', $biz)->where('f.mes', '<', $mes->toDateString())->where('f.mes', '>=', $mes->subYear()->toDateString())
-            ->whereIn('l.tipo', ['venda', 'acerto', 'atrasada'])->whereNotNull('l.venda_id')
-            ->groupBy('l.user_id', 'l.venda_id')
-            ->selectRaw("l.user_id, l.venda_id, SUM(l.base) as base, SUM(l.comissao) as comissao, MAX(IF(l.tipo <> 'acerto', l.percentual, NULL)) as percentual")->get();
-        if ($fechadas->isEmpty()) {
-            return collect();
-        }
-        $hoje = [];
-        foreach ($fechadas->pluck('venda_id')->unique()->chunk(500) as $lote) {
-            foreach ($this->basesPorVenda($biz, $mes, $regras, $lote->map(fn ($i) => (int) $i)->values()->all()) as $v) {
-                foreach ($v['partes'] as [$u, $parte]) {
-                    $hoje[$v['id']][$u] = round($v['base'] * $parte, 2);
-                }
-            }
-        }
-
-        return $fechadas->map(function ($f) use ($hoje) {
-            $dif = round(($hoje[$f->venda_id][$f->user_id] ?? 0.0) - (float) $f->base, 2);
-
-            return ['user_id' => (int) $f->user_id, 'venda_id' => (int) $f->venda_id, 'tipo' => 'acerto', 'descricao' => 'Devolução depois do fechamento', 'base' => $dif,
-                'percentual' => (float) $f->percentual, 'comissao' => round($dif * (float) $f->percentual / 100, 2)];
-        })->filter(fn ($l) => $l['base'] < -0.01 && $l['comissao'] < 0)->values();
-    }
-
-    /**
-     * Venda (ou recebimento) com data de um mês já fechado, lançada depois do fechamento: o mês fechado
-     * não muda, então ela entra no mês aberto.
-     */
-    private function lancadasDepois(int $biz, CarbonImmutable $mes, array $regras, Collection $pct): Collection
-    {
+        $fechamentos = DB::table('gestao_comissao_fechamentos')->where('business_id', $biz)->where('mes', '>=', $mes->subYear()->toDateString())->get();
+        $fechado = $fechamentos->map(fn ($f) => "{$f->user_id}|{$f->mes}")->flip();
         $linhas = collect();
-        $fechamentos = DB::table('gestao_comissao_fechamentos')->where('business_id', $biz)
-            ->where('mes', '<', $mes->toDateString())->where('mes', '>=', $mes->subMonths(6)->toDateString())->get();
-        foreach ($fechamentos->groupBy('mes') as $doMes => $fs) {
+        foreach ($fechamentos->where('mes', '<', $mes->toDateString())->groupBy('mes') as $doMes => $fs) {
             $do = CarbonImmutable::parse($doMes);
-            $periodo = [$do->toDateString(), $do->endOfMonth()->toDateString()];
-            $desde = $fs->min('created_at');
-            $novas = $this->porRecebimento($biz)
-                ? DB::table('transactions as t')->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
-                    ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')
-                    ->whereBetween(DB::raw('DATE(tp.paid_on)'), $periodo)->where('tp.created_at', '>', $desde)
-                    ->groupBy('t.id')->selectRaw('t.id, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as base')->pluck('base', 't.id')
-                : DB::table('transactions as t')->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')
-                    ->whereBetween(DB::raw('DATE(t.transaction_date)'), $periodo)->where('t.created_at', '>', $desde)->pluck('t.id', 't.id')->map(fn () => null);
-            if ($novas->isEmpty()) {
+            $donos = $fs->pluck('user_id')->map(fn ($u) => (int) $u)->filter(function (int $u) use ($do, $mes, $fechado) {
+                for ($m = $do; $fechado->has("{$u}|{$m->toDateString()}"); $m = $m->addMonth());
+
+                return $m->equalTo($mes);
+            })->flip();
+            if ($donos->isEmpty()) {
                 continue;
             }
-            $pagas = DB::table('gestao_comissao_linhas')->where('business_id', $biz)->whereIn('venda_id', $novas->keys())
-                ->whereIn('tipo', ['venda', 'atrasada'])->get(['user_id', 'venda_id'])->map(fn ($l) => "{$l->user_id}|{$l->venda_id}")->flip();
-            foreach ($this->basesPorVenda($biz, $do, $regras, $novas->keys()->map(fn ($i) => (int) $i)->all()) as $v) {
-                foreach ($v['partes'] as [$u, $parte]) {
-                    if (! $fs->contains('user_id', $u) || $pagas->has("{$u}|{$v['id']}")) {
-                        continue;
-                    }
-                    $base = round((float) ($novas[$v['id']] ?? $v['base']) * $parte, 2);
-                    $linhas->push(['user_id' => $u, 'venda_id' => $v['id'], 'tipo' => 'atrasada', 'descricao' => "Lançada depois de fechar {$do->format('m/Y')}", 'base' => $base,
-                        'percentual' => (float) ($pct[$u] ?? 0), 'comissao' => round($base * (float) ($pct[$u] ?? 0) / 100, 2)]);
-                }
+            $gravado = (array) json_decode((string) $fs->first()->regras, true);
+            $vendas = collect($this->basesPorVenda($biz, $do, $gravado['regras'], $gravado['recebido']))->keyBy('id');
+            $agora = $vendas->map(fn ($v) => $this->basePorPessoa($v));
+
+            // Tudo o que já foi pago por este mês, no fechamento dele e nos acertos seguintes.
+            $pagos = DB::table('gestao_comissao_linhas')->where('business_id', $biz)->whereNotNull('papel')
+                ->where(fn ($q) => $q->where('de_mes', $doMes)->orWhere(fn ($w) => $w->whereNull('de_mes')->whereIn('fechamento_id', $fs->pluck('id'))))
+                ->groupBy('user_id', 'papel', 'venda_id', 'de_user_id', 'fatura_id')
+                ->selectRaw("user_id, papel, venda_id, de_user_id, fatura_id, SUM(base) as base, MAX(IF(tipo <> 'acerto', percentual, NULL)) as percentual")->get();
+            $faturas = DB::table('rb_invoices')->where('business_id', $biz)->whereIn('id', $pagos->pluck('fatura_id')->filter())->whereNull('deleted_at')->where('status', 'paid')
+                ->whereBetween('pago_em', [$do, $do->endOfMonth()])->pluck('valor', 'id');
+
+            foreach ($pagos->filter(fn ($p) => $donos->has((int) $p->user_id)) as $p) {
+                $base = (float) match ($p->papel) {
+                    'mensalidade' => $faturas[$p->fatura_id] ?? 0,
+                    'parceiro' => $vendas[$p->venda_id]['base'] ?? 0,
+                    default => $agora[$p->venda_id][$p->de_user_id ?? $p->user_id] ?? 0,
+                };
+                $dif = round($base - (float) $p->base, 2);
+                $linhas->push([
+                    'user_id' => (int) $p->user_id, 'venda_id' => $p->venda_id ? (int) $p->venda_id : null, 'fatura_id' => $p->fatura_id, 'tipo' => 'acerto', 'papel' => $p->papel, 'de_user_id' => $p->de_user_id, 'de_mes' => $doMes,
+                    'descricao' => ($dif < 0 ? 'Devolvido ou cancelado depois de fechar ' : 'Aumentou depois de fechar ') . $do->format('m/Y'),
+                    'base' => $dif, 'percentual' => (float) $p->percentual, 'comissao' => round($dif * (float) $p->percentual / 100, 2),
+                ]);
             }
+
+            $chave = fn (array $l) => implode('|', [$l['papel'], $l['user_id'], $l['venda_id'], $l['fatura_id'] ?? '']);
+            $jaPago = $pagos->map(fn ($p) => $chave((array) $p))->flip();
+            $conhecidas = $pagos->pluck('venda_id')->filter()->flip();
+            $faltam = $vendas->filter(fn ($v) => collect($v['partes'])->contains(fn ($q) => ! $jaPago->has("vendedor|{$q[0]}|{$v['id']}|")));
+            $linhas = $linhas->concat(
+                $this->linhasDasVendas($biz, $faltam->values()->all(), $fs->pluck('base', 'user_id')->map(fn ($b) => (float) $b)->all())
+                    // Venda já paga a alguém não ganha parceiro nem responsável por regra criada depois.
+                    ->reject(fn ($l) => $l['papel'] !== 'vendedor' && $conhecidas->has($l['venda_id']))
+                    ->concat($this->funcoes->ligada($biz, 'comissao_por_regra') ? $this->daMensalidade($biz, $do, (string) $fs->min('created_at')) : [])
+                    ->filter(fn ($l) => $donos->has($l['user_id']) && ! $jaPago->has($chave($l)))
+                    ->map(fn ($l) => ['tipo' => 'atrasada', 'de_mes' => $doMes, 'descricao' => trim("{$l['descricao']} Lançada depois de fechar {$do->format('m/Y')}")] + $l)
+            );
         }
 
         return $linhas->filter(fn ($l) => $l['comissao'] != 0.0)->values();
