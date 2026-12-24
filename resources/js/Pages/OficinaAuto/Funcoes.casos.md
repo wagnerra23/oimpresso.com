@@ -38,3 +38,8 @@ related_cu: [CU-OFI-15]
 - **Aceite:** Dado a empresa sem limite de IA, com uma unidade só ou sem local de estoque · Então as funções que dependem disso ficam desligadas, com o motivo.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/FuncoesPorEmpresaTest.php`
 - **Status: 🧪**
+
+## UC-OFE-06 · Só as oficinas na lista
+- **Aceite:** Dado o superadmin, que passa em qualquer conferência de pacote · Então a lista traz só as empresas com a assinatura da oficina · Quando procura outra pelo nome ou número · Então ela aparece com o aviso de que está sem o pacote.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/FuncoesPorEmpresaTest.php`
+- **Status: 🧪**

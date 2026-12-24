@@ -105,3 +105,16 @@ it('UC-OFE-05 · sem limite de IA a função IA espera; com uma unidade só, Uni
     DB::table('business_locations')->where('business_id', $this->f->biz)->update(['is_active' => 0]);
     expect(funcoesDa($this, $this->f->biz)['venda']['motivo'])->toContain('local de estoque');
 });
+
+it('UC-OFE-06 · a lista traz só quem contratou a oficina, mesmo para superadmin; procurar acha as outras e avisa', function () {
+    $lista = fn (string $busca = '') => collect($this->get('/oficina-auto/funcoes'.$busca)->assertOk()->viewData('page')['props']['empresas'])->keyBy('id');
+    expect($lista()->has($this->f->biz))->toBeFalse()
+        ->and($lista('?busca='.$this->f->biz)[$this->f->biz]['pacote'])->toBeFalse();
+
+    $pacote = DB::table('packages')->insertGetId(['name' => 'Oficina Exemplo', 'description' => '', 'location_count' => 0, 'user_count' => 0, 'product_count' => 0,
+        'invoice_count' => 0, 'interval' => 'months', 'interval_count' => 1, 'trial_days' => 0, 'price' => 0, 'created_by' => $this->f->gerente->id, 'custom_permissions' => '']);
+    DB::table('subscriptions')->insert(['business_id' => $this->f->biz, 'package_id' => $pacote, 'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addMonth()->toDateString(),
+        'package_price' => 0, 'package_details' => json_encode(['oficina_auto_module' => 1]), 'created_id' => $this->f->gerente->id, 'status' => 'approved']);
+    expect($lista()->has($this->f->biz))->toBeTrue()->and($lista()[$this->f->biz]['pacote'])->toBeTrue()
+        ->and($lista()->has($this->outra))->toBeFalse();
+});

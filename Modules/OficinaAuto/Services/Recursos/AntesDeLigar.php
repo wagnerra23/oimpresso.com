@@ -33,7 +33,7 @@ final class AntesDeLigar
         return DB::table('business')->where('is_active', 1)->orderBy('name')
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('id', ctype_digit($busca) ? (int) $busca : 0)->orWhere('name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->limit(10))
             ->pluck('id')->map(fn ($id) => (int) $id)
-            ->filter(fn (int $id) => $busca !== '' || $this->recursos->ligados($id) !== [] || $this->acesso->pacoteAtivo($id))
+            ->filter(fn (int $id) => $busca !== '' || $this->recursos->ligados($id) !== [] || $this->acesso->contratado($id))
             ->map(fn (int $id) => $this->empresa($id))->values()->all();
     }
 
@@ -47,7 +47,7 @@ final class AntesDeLigar
         return [
             'id' => $businessId,
             'nome' => (string) DB::table('business')->where('id', $businessId)->value('name'),
-            'pacote' => $this->acesso->pacoteAtivo($businessId),
+            'pacote' => $this->acesso->contratado($businessId),
             'pessoas' => DB::table('users')->where('business_id', $businessId)->whereNull('deleted_at')->where('allow_login', 1)->where('status', 'active')->count(),
             'os_abertas' => DB::table('service_orders')->where('business_id', $businessId)->whereNull('deleted_at')->whereNotIn('status', ['entregue', 'cancelada'])->count(),
             'funcoes' => array_map(fn (string $chave, string $efeito) => ['chave' => $chave, 'efeito' => $efeito,
