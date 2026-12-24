@@ -212,7 +212,7 @@ class RedeController extends Controller
     private function gravar(Request $request, ?int $id): JsonResponse
     {
         $biz = $this->entrar('rede_de_lojas', self::MUDAR);
-        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'nome' => ['required', 'string', 'max:120'], 'prazo' => ['nullable', 'date'], 'modelos' => ['sometimes', 'array', 'max:20'], 'modelos.*' => ['array', 'max:100']],
+        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'nome' => ['required', 'string', 'max:120'], 'prazo' => ['nullable', 'date'], 'modelos' => ['sometimes', 'array', 'max:20'], 'modelos.*' => ['array', 'max:100'], 'modelos.*.*' => ['array']],
             ['contato_id.required' => 'Escolha o cliente da rede.', 'nome.required' => 'Dê um nome à campanha.']);
 
         return $this->tentar(fn () => ['id' => (int) $this->rede->gravar($biz, $id, $d, (int) auth()->id())->id], $id === null ? 201 : 200);

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\ComunicacaoVisual\Entities\Apontamento;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\ApontamentoTracker;
 use RuntimeException;
 
@@ -55,7 +56,7 @@ class ApontamentoController extends Controller
             'os_id'       => ['nullable', 'integer', 'min:1'],
             'operador_id' => ['nullable', 'integer', 'min:1'],
             'data_inicio' => ['nullable', 'date'],
-            'data_fim'    => ['nullable', 'date', 'after_or_equal:data_inicio'],
+            'data_fim'    => ['nullable', 'date', DepoisDe::regra($request, 'data_inicio')],
         ]);
 
         $query = Apontamento::with(['os', 'orcamentoItem', 'operador:id,first_name,last_name'])

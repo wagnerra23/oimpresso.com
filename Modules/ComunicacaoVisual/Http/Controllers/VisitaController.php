@@ -41,7 +41,8 @@ class VisitaController extends Controller
     public function index(Request $request): Response
     {
         $biz = $this->entrar('visitas', [...self::COORDENA, 'comvis.os.view', 'comvis.campo']);
-        $dia = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('dia', '')) ? Carbon::parse((string) $request->query('dia')) : Carbon::today();
+        $pedido = $request->query('dia');
+        $dia = is_string($pedido) && Carbon::canBeCreatedFromFormat($pedido, 'Y-m-d') ? Carbon::parse($pedido) : Carbon::today();
         $de = $dia->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $soDele = $this->soDele();
         $base = fn () => DB::table('comvis_visitas as v')->join('users as u', fn ($j) => $j->on('u.id', '=', 'v.tecnico_id')->on('u.business_id', '=', 'v.business_id'))

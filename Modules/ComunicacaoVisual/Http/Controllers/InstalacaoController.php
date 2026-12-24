@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
 use Modules\ComunicacaoVisual\Http\Requests\AgendarInstalacaoRequest;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\AgendaInstalacao;
 
 /**
@@ -35,7 +36,7 @@ class InstalacaoController extends Controller
         $this->exigir(['comvis.os.view', 'comvis.os.update_status']);
         $dados = $request->validate([
             'de' => ['required', 'date'],
-            'ate' => ['required', 'date', 'after_or_equal:de'],
+            'ate' => ['required', 'date', DepoisDe::regra($request, 'de')],
         ]);
         $de = Carbon::parse($dados['de'])->startOfDay();
         $ate = Carbon::parse($dados['ate'])->endOfDay();

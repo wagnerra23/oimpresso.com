@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\HistoricoDaOs;
 use Modules\ComunicacaoVisual\Services\LinksDoCliente;
 use Modules\ComunicacaoVisual\Services\Terceirizados;
@@ -49,7 +50,7 @@ class TerceirizadoController extends Controller
     public function escalar(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('terceirizados', self::MUDAR);
-        $d = $request->validate(['os_id' => ['required', 'integer', 'min:1'], 'inicio' => ['required', 'date'], 'fim' => ['required', 'date', 'after:inicio'], 'valor' => ['nullable', 'numeric', 'min:0', 'max:9999999']], ['os_id.required' => 'Escolha a OS.']);
+        $d = $request->validate(['os_id' => ['required', 'integer', 'min:1'], 'inicio' => ['required', 'date'], 'fim' => ['required', 'date', DepoisDe::regra($request, 'inicio', false)], 'valor' => ['nullable', 'numeric', 'min:0', 'max:9999999']], ['os_id.required' => 'Escolha a OS.']);
 
         return $this->tentar(fn () => $this->terceirizados->escalar($biz, (int) $d['os_id'], $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['valor'] ?? null, (int) auth()->id()), 201);
     }

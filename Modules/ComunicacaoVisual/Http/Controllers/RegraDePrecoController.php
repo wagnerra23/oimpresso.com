@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\ComunicacaoVisual\Entities\RegraDePreco;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\MontagemPorModelo;
 
 /**
@@ -93,7 +94,7 @@ class RegraDePrecoController extends Controller
             'fator' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'material_id' => ['nullable', 'integer', Rule::exists('comvis_materiais', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
             'contato_id' => ['nullable', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
-            'vale_de' => ['nullable', 'date'], 'vale_ate' => ['nullable', 'date', 'after_or_equal:vale_de'], 'ativo' => ['sometimes', 'boolean'],
+            'vale_de' => ['nullable', 'date'], 'vale_ate' => ['nullable', 'date', DepoisDe::regra($request, 'vale_de')], 'ativo' => ['sometimes', 'boolean'],
         ], ['nome.required' => 'Dê um nome à regra.', 'valor.required' => 'Informe o valor.', 'vale_ate.after_or_equal' => 'A validade termina antes de começar.']);
         $erros = [];
         if (! in_array($d['modo'], RegraDePreco::TIPOS[$d['tipo']][1], true)) {

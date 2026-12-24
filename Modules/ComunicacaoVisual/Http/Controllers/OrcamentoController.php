@@ -13,6 +13,7 @@ use Modules\ComunicacaoVisual\Entities\Orcamento;
 use Modules\ComunicacaoVisual\Entities\OrcamentoItem;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Http\Requests\AprovarOrcamentoRequest;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\MargemDoOrcamento;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
@@ -543,9 +544,9 @@ class OrcamentoController extends Controller
         return $request->validate([
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
-            'data_validade'  => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            'data_validade'  => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
             // CR-EXT-08: prazo de entrega prometido ao cliente; vira o prazo da OS.
-            'data_prazo'     => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            'data_prazo'     => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
             'contato_id'     => $this->regraCliente(),
             'vendedor_id'    => $this->regraVendedor(),
             'desconto'       => ['nullable', 'numeric', 'min:0'],

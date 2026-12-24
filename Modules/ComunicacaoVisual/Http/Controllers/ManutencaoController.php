@@ -13,6 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ListasDaTela;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\ContratosDeManutencao;
 use Modules\ComunicacaoVisual\Services\GarantiaPorParte;
 use Modules\ComunicacaoVisual\Services\LinksDoCliente;
@@ -63,7 +64,7 @@ class ManutencaoController extends Controller
     public function agendar(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('manutencao', self::MUDAR);
-        $d = $request->validate(['inicio' => ['required', 'date'], 'fim' => ['required', 'date', 'after:inicio'], 'equipe' => ['required', 'array', 'min:1'], 'equipe.*' => ['integer', 'min:1'], 'veiculo' => ['nullable', 'string', 'max:60']]);
+        $d = $request->validate(['inicio' => ['required', 'date'], 'fim' => ['required', 'date', DepoisDe::regra($request, 'inicio', false)], 'equipe' => ['required', 'array', 'min:1'], 'equipe.*' => ['integer', 'min:1'], 'veiculo' => ['nullable', 'string', 'max:60']]);
 
         return $this->tentar(fn () => ['instalacao_id' => (int) $this->manutencao->agendar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['equipe'], $d['veiculo'] ?? null)->instalacao_id]);
     }
@@ -146,7 +147,7 @@ class ManutencaoController extends Controller
     private function contrato(Request $request, ?int $id): JsonResponse
     {
         $biz = $this->entrar('manutencao', self::VALOR);
-        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'nome' => ['required', 'string', 'max:120'], 'inicio' => ['required', 'date'], 'fim' => ['nullable', 'date', 'after_or_equal:inicio'], 'a_cada_meses' => ['nullable', 'integer', 'min:1', 'max:24'],
+        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'nome' => ['required', 'string', 'max:120'], 'inicio' => ['required', 'date'], 'fim' => ['nullable', 'date', DepoisDe::regra($request, 'inicio')], 'a_cada_meses' => ['nullable', 'integer', 'min:1', 'max:24'],
             'prazo_horas' => ['nullable', 'integer', 'min:1', 'max:8760'], 'ativo' => ['sometimes', 'boolean'], 'precos' => ['nullable', 'array', 'max:100'], 'precos.*.servico' => ['required', 'string', 'max:120'], 'precos.*.valor' => ['required', 'numeric', 'min:0', 'max:9999999'], 'precos.*.mensal' => ['sometimes', 'boolean'],
             'precos.*.vale_de' => ['nullable', 'date_format:Y-m-d'], 'precos.*.vale_ate' => ['nullable', 'date_format:Y-m-d']], ['contato_id.required' => 'Escolha o cliente.', 'nome.required' => 'Dê um nome ao contrato.']);
 

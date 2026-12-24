@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 
 /**
  * AgendarInstalacaoRequest — POST /comunicacao-visual/api/os/{os}/instalacao (US-COMVIS-007 · UC-FLX-21).
@@ -31,7 +32,7 @@ class AgendarInstalacaoRequest extends FormRequest
     {
         return [
             'inicio' => ['required', 'date'],
-            'fim' => ['required', 'date', 'after:inicio'],
+            'fim' => ['required', 'date', DepoisDe::regra($this, 'inicio', false)],
             'equipe' => ['required', 'array', 'min:1', 'max:10'],
             'equipe.*' => ['integer', 'min:1', 'distinct'],
             'veiculo' => ['nullable', 'string', 'max:60'],

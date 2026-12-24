@@ -79,7 +79,7 @@ class TipoInstalacaoController extends Controller
             $entrada['nome'] = trim($entrada['nome']);
         }
         if (isset($entrada['itens']) && is_array($entrada['itens'])) {
-            $entrada['itens'] = array_map(fn ($i) => is_string($i) ? trim($i) : $i, $entrada['itens']);
+            $entrada['itens'] = array_map(fn ($i) => is_string($i) ? trim($i) : null, $entrada['itens']); // o que não é texto cai em "item em branco"
         }
 
         $dados = validator($entrada, [

@@ -15,6 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Instalacao;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\CustoDeCampo;
 use Modules\ComunicacaoVisual\Services\EquipeDeRua;
 use Modules\ComunicacaoVisual\Services\ExtrasNoLocal;
@@ -117,7 +118,7 @@ class EquipeDeRuaController extends Controller
     public function materiais(Request $request): JsonResponse
     {
         $biz = $this->entrar('equipe_de_rua', ['comvis.os.update_status', 'comvis.campo']);
-        $busca = trim((string) $request->query('q', ''));
+        $busca = is_string($q = $request->query('q')) ? trim($q) : '';
 
         return response()->json(['data' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $biz)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
             ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao'])
@@ -162,7 +163,7 @@ class EquipeDeRuaController extends Controller
     public function desempenho(Request $request, CustoDeCampo $custo): JsonResponse
     {
         $biz = $this->entrar('equipe_de_rua', ['comvis.os.update_status']);
-        $d = $request->validate(['de' => ['required', 'date'], 'ate' => ['required', 'date', 'after_or_equal:de']]);
+        $d = $request->validate(['de' => ['required', 'date'], 'ate' => ['required', 'date', DepoisDe::regra($request, 'de')]]);
 
         return response()->json(['data' => $custo->porInstalador($biz, Carbon::parse($d['de']), Carbon::parse($d['ate']))]);
     }
