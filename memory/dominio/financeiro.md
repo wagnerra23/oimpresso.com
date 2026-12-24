@@ -52,7 +52,7 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
   "code_paths": ["Modules/Financeiro/Http", "Modules/Financeiro/Services", "Modules/Financeiro/Models", "Modules/Financeiro/Observers", "Modules/Financeiro/Jobs"],
   "vocab": {
     "fin_cobrancas.tipo": ["boleto", "pix_cob", "pix_cobv", "pix_recv", "card"],
-    "transactions.type": ["sell", "purchase", "expense", "sell_return"],
+    "transactions.type": ["sell", "purchase", "expense", "sell_return", "payroll"],
     "transactions.status": ["received", "pending", "ordered", "draft", "final"],
     "transactions.sub_type": ["repair", "bonificacao"],
     "cobrancas.status": ["pending", "emitida", "paga", "vencida", "cancelada", "erro"]

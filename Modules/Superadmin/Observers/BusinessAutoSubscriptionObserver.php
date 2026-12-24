@@ -103,10 +103,8 @@ final class BusinessAutoSubscriptionObserver
                 'package_id'              => $package->id,
                 'paid_via'                => 'paymentgateway_pix_automatico',
                 'payment_transaction_id'  => null,
-                // Com dias de teste, a vigência é o próprio teste: é ela que `active_subscription`
-                // lê para liberar o plano até o fim. Sem dias de teste, nada é liberado antes de pagar.
-                'start_date'              => $trialDays > 0 ? now()->toDateString() : null,
-                'end_date'                => $trialDays > 0 ? $trialEndDate->toDateString() : null,
+                'start_date'              => null,
+                'end_date'                => null,
                 'trial_end_date'          => $trialEndDate,
                 'status'                  => 'waiting',
                 'package_price'           => $package->price,

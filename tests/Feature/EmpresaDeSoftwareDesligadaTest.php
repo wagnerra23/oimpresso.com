@@ -39,7 +39,8 @@ it('empresa sem ajuste nenhum começa com as quatro áreas inteiras desligadas',
     expect(array_filter(app(RecursosDeVendas::class)->daEmpresa(98)))->toBe([])
         ->and(app(RecursosDoAtendimento::class)->ligados(98))->toBe([])
         ->and(RecursosDoDesenvolvimento::todos())->toBe([])
-        ->and(array_filter(app(FuncoesDaGestao::class)->todas(98)))->toBe([]);
+        ->and(array_filter(app(FuncoesDaGestao::class)->todas(98)))->toBe([])
+        ->and(config('superadmin.teste_com_modulos'))->toBeFalse();
 });
 
 it('com tudo desligado, as rotinas da agenda não mandam mensagem nem mudam dado, mesmo com conversa parada, negócio parado e cliente em implantação', function () {

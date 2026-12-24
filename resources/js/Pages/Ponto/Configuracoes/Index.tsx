@@ -251,8 +251,8 @@ export default function ConfiguracoesIndex({ config, editavel, loja, lojas = [] 
 
           <Card className="border-t-4 border-t-info" id="cfg-apuracao" aria-labelledby="cfg-apuracao-titulo" data-contract="configuracoes-calculo-do-dia">
             <CardHeader>
-              <CardTitle id="cfg-apuracao-titulo" className="text-base flex items-center gap-2">
-                <CalendarCheck size={16} aria-hidden /> Cálculo do dia
+              <CardTitle id="cfg-apuracao-titulo" className="text-base">
+                <Inline gap={2} align="center"><CalendarCheck size={16} aria-hidden /> Cálculo do dia</Inline>
               </CardTitle>
               <CardDescription className="text-xs">Horas, atraso, falta e extra de cada pessoa</CardDescription>
               {pode && !lojaAtual && (

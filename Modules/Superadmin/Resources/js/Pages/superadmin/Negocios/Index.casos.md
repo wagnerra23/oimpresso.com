@@ -306,7 +306,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 Em teste a empresa usa o plano até o último dia; no dia seguinte, não.
 
-- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-22 · em teste a empresa usa o plano até o último dia; no dia seguinte, não`.
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-22 · com a chave ligada, em teste a empresa usa o plano até o último dia; no dia seguinte, não`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
 

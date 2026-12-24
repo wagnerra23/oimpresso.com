@@ -74,10 +74,11 @@ it('UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e nã
     expect(json_encode($r))->not->toContain('vdemdobro');
 });
 
-it('UC-SANEG-22 · em teste a empresa usa o plano até o último dia; no dia seguinte, não', function () {
+it('UC-SANEG-22 · com a chave ligada, em teste a empresa usa o plano até o último dia; no dia seguinte, não', function () {
     enPacote(7);
     $b = enEmpresa('vdemteste');
-    expect(Subscription::active_subscription($b))->not->toBeNull();
+    expect(Subscription::active_subscription($b))->toBeNull();
+    config(['superadmin.teste_com_modulos' => true]);
     expect(Subscription::active_subscription($b))->not->toBeNull();
     $this->travelTo(now()->addDays(7)->setTime(12, 0), fn () => expect(Subscription::active_subscription($b))->not->toBeNull());
     $this->travelTo(now()->addDays(8), fn () => expect(Subscription::active_subscription($b))->toBeNull());
