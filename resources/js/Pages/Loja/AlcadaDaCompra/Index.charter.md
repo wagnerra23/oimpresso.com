@@ -7,7 +7,7 @@ last_validated: "2026-12-24"
 parent_module: Compras
 related_prototype: n/a — segue Loja/ValePresente
 tier: B
-related_us: []
+related_us: [US-VEST-033]
 charter_version: 1
 ---
 

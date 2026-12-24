@@ -8,6 +8,7 @@ owner: wagner
 status: draft
 last_validated: "2026-10-01"
 parent_module: Produto
+related_us: [US-VEST-033]
 related_adrs: [93, 104]
 tier: B
 charter_version: 1

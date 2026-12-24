@@ -249,6 +249,9 @@ const PAGES_NS = {
   // apontam pra `Atendimento`, e o SUPERFICIE saía com 3 telas em vez de 29. O `--all --check`
   // ficava VERDE porque gerado e commitado compartilhavam o mesmo ponto cego.
   Whatsapp: ['Whatsapp', 'Atendimento'],
+  // Compras rende três telas da loja de roupa (entrada por XML, qualidade e alçada) sob `Pages/Loja/**`. As outras telas de
+  // `Loja` saem de app/Http/Controllers/Loja, que não é módulo: aqui elas aparecem junto (2026-12-24).
+  Compras: ['Compras', 'Loja'],
   // AssetManagement rende o Patrimonio sob `Pages/Patrimonio/**` — pasta e modulo divergem
   // POR DECISAO [W], nao por descuido: a ADR 0394 (2026-09-08) fixou o endereco de UI do
   // Patrimonio como modulo proprio, enquanto o codigo PHP e os requisitos seguem em

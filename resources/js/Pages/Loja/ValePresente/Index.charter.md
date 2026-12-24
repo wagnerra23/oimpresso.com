@@ -7,7 +7,7 @@ last_validated: "2026-12-24"
 parent_module: Sells
 related_prototype: n/a — segue Discount/Loja (lista + gaveta)
 tier: B
-related_us: []
+related_us: [US-VEST-033, US-VEST-025]
 charter_version: 1
 ---
 

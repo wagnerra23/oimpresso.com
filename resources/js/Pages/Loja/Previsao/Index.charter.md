@@ -7,7 +7,7 @@ last_validated: "2026-12-24"
 parent_module: Vestuario
 related_prototype: n/a — segue as telas da loja (cartões e lista)
 tier: B
-related_us: []
+related_us: [US-VEST-033, US-VEST-031]
 charter_version: 1
 ---
 

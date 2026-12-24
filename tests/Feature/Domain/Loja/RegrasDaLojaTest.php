@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
-/** Chaves por empresa das regras de loja: nascem desligadas e não vazam para a vizinha (UC-VLOJ-00). */
+/** Chaves por empresa das regras de loja: nascem desligadas e não vazam para a vizinha (UC-VLOJ-00). *
+ * @covers-us US-VEST-033
+ */
 uses(DatabaseTransactions::class);
 
 it('UC-VLOJ-00 · [T0] regra nasce desligada, liga só na empresa pedida e desliga de volta', function () {

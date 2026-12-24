@@ -200,7 +200,9 @@ it('UC-VLOJ-546 · trocar o número segue livre; reserva e pedido dividem a tela
     expect($this->regras->ligada($this->biz, 'vale_presente'))->toBeFalse()->and(($this->regra)(($this->tela)(), 'vale_presente')['avisos'])->toBe([]);
 });
 
-/** Peça na fila de separação, à espera. */
+/** Peça na fila de separação, à espera. *
+ * @covers-us US-VEST-033
+ */
 function vloj545Separacao(string $origem, int $biz, int $loja, int $quem): void
 {
     DB::table('loja_separacoes')->insert(['business_id' => $biz, 'origem' => $origem, 'transaction_id' => random_int(1, 1_000_000), 'loja_sai' => $loja, 'loja_vendeu' => $loja, 'modo' => 'retirada',

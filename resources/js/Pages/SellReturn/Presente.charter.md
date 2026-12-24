@@ -7,7 +7,7 @@ last_validated: "2026-12-24"
 parent_module: Sells
 related_prototype: n/a — segue o fluxo de três passos da devolução
 tier: B
-related_us: []
+related_us: [US-VEST-033, US-VEST-021]
 charter_version: 1
 ---
 
