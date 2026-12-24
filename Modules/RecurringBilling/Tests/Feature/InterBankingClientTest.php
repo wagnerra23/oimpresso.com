@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Modules\RecurringBilling\Services\Banking\InterBankingClient;
+use Modules\RecurringBilling\Tests\Support\CertInterDeTeste;
 
 uses(Tests\TestCase::class);
 
@@ -16,16 +17,13 @@ uses(Tests\TestCase::class);
  * `eduardokum/laravel-boleto` e não captura Http::fake), o `InterBankingClient`
  * usa Laravel Http nativo — Http::fake() funciona normal.
  */
-const INTER_BANKING_CRT = "-----BEGIN CERTIFICATE-----\nfake banking client\n-----END CERTIFICATE-----\n";
-const INTER_BANKING_KEY = "-----BEGIN PRIVATE KEY-----\nfake banking client\n-----END PRIVATE KEY-----\n";
-
 function interBankingDummyConfig(): array
 {
     return [
         'client_id'           => 'inter-id',
         'client_secret'       => 'inter-secret',
-        'certificado_crt_b64' => base64_encode(INTER_BANKING_CRT),
-        'certificado_key_b64' => base64_encode(INTER_BANKING_KEY),
+        'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+        'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
         'conta_corrente'      => '12345678',
     ];
 }
@@ -35,9 +33,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    // A suíte roda em paralelo e divide o /tmp: cada arquivo de teste apaga só os PEM que ele mesmo gravou.
-    @unlink(sys_get_temp_dir().'/inter_crt_'.md5(INTER_BANKING_CRT).'.pem');
-    @unlink(sys_get_temp_dir().'/inter_key_'.md5(INTER_BANKING_KEY).'.pem');
+    CertInterDeTeste::apaga();
 });
 
 it('busca saldo via OAuth + Banking API v2', function () {
@@ -147,14 +143,11 @@ it('grava cert em /tmp com permissão 0600 (POSIX) e idempotente por md5', funct
     $client = new InterBankingClient(interBankingDummyConfig(), businessId: 1);
     $client->getSaldo();
 
-    $crt = sys_get_temp_dir().'/inter_crt_'.md5(INTER_BANKING_CRT).'.pem';
-    $key = sys_get_temp_dir().'/inter_key_'.md5(INTER_BANKING_KEY).'.pem';
-
-    expect($crt)->toBeFile()
-        ->and($key)->toBeFile();
+    expect(CertInterDeTeste::caminhoCrt())->toBeFile()
+        ->and(CertInterDeTeste::caminhoKey())->toBeFile();
 
     if (PHP_OS_FAMILY !== 'Windows') {
-        expect(fileperms($crt) & 0777)->toBe(0600)
-            ->and(fileperms($key) & 0777)->toBe(0600);
+        expect(fileperms(CertInterDeTeste::caminhoCrt()) & 0777)->toBe(0600)
+            ->and(fileperms(CertInterDeTeste::caminhoKey()) & 0777)->toBe(0600);
     }
 });

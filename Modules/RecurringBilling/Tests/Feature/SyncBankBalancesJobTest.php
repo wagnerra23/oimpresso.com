@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\RecurringBilling\Jobs\SyncBankBalancesJob;
+use Modules\RecurringBilling\Tests\Support\CertInterDeTeste;
 
 uses(Tests\TestCase::class);
 
@@ -26,9 +27,6 @@ uses(Tests\TestCase::class);
  * `account_id` (`ContaBancaria::credencialGateway`); `rb_boleto_credentials` saiu na onda 5c. O `config_json` usado é o do PG, decifrado pelo cast `encrypted:array`. Se o PEM
  * chegasse cifrado, a mTLS receberia ciphertext.
  */
-const FAKE_INTER_CRT = "-----BEGIN CERTIFICATE-----\nfake saldo job\n-----END CERTIFICATE-----\n";
-const FAKE_INTER_PEM = "-----BEGIN PRIVATE KEY-----\nFAKE saldo job\n-----END PRIVATE KEY-----\n";
-
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
         test()->markTestSkipped('era-sqlite: schema sintético manual incompatível com MySQL persistente — quarentena Onda 2 SDD floor; burn-down converte depois.');
@@ -84,9 +82,7 @@ afterEach(function () {
             Schema::dropIfExists($tbl);
         }
     }
-    // A suíte roda em paralelo e divide o /tmp: cada arquivo de teste apaga só os PEM que ele mesmo gravou.
-    @unlink(sys_get_temp_dir().'/inter_crt_'.md5(FAKE_INTER_CRT).'.pem');
-    @unlink(sys_get_temp_dir().'/inter_key_'.md5(FAKE_INTER_PEM).'.pem');
+    CertInterDeTeste::apaga();
 });
 
 function fakeInterBalanceCredential(int $businessId, bool $comCredencialPg = true): int
@@ -108,8 +104,8 @@ function fakeInterBalanceCredential(int $businessId, bool $comCredencialPg = tru
             'config_json'  => Crypt::encryptString(json_encode([
                 'client_id'           => 'cid',
                 'client_secret'       => 'csec',
-                'certificado_crt_b64' => base64_encode(FAKE_INTER_CRT),
-                'certificado_key_b64' => base64_encode(FAKE_INTER_PEM),
+                'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+                'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
                 'conta_corrente'      => '12345678',
             ])),
             'created_at'   => now(),
@@ -148,12 +144,11 @@ it('usa o certificado em claro da credencial do PaymentGateway, não a linha do 
     (new SyncBankBalancesJob())->handle();
 
     // Smoking gun: cert key em /tmp deve ser o PEM em claro, NÃO o ciphertext.
-    // O nome do arquivo é o md5 do conteúdo: se o ciphertext fosse gravado, este caminho não existiria.
-    $key = sys_get_temp_dir().'/inter_key_'.md5(FAKE_INTER_PEM).'.pem';
-    expect($key)->toBeFile();
+    // O nome do arquivo é o md5 do conteúdo: com o ciphertext o caminho seria outro, e este não existiria.
+    expect(CertInterDeTeste::caminhoKey())->toBeFile();
 
-    $content = file_get_contents($key);
-    expect($content)->toBe(FAKE_INTER_PEM)
+    $content = file_get_contents(CertInterDeTeste::caminhoKey());
+    expect($content)->toBe(CertInterDeTeste::key())
         ->and($content)->not->toContain('eyJpdi'); // assinatura envelope Crypt
 });
 
