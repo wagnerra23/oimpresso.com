@@ -39,7 +39,7 @@ class FinanceiroController extends Controller
     public const FORMAS = [
         'pix' => 'Pix', 'boleto' => 'Boleto', 'cartao_credito' => 'Cartão de crédito', 'cartao_debito' => 'Cartão de débito',
         'dinheiro' => 'Dinheiro', 'transferencia' => 'Transferência', 'cheque' => 'Cheque', 'compensacao' => 'Compensação',
-        'outro' => 'Outro',
+        'vale' => 'Vale da devolução', 'outro' => 'Outro',
     ];
 
     /** O que a linha mostra em `valor`: o que falta (em aberto) ou o que foi baixado (liquidado). `b` = baixas sem estorno. */

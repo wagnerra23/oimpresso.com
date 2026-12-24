@@ -2736,7 +2736,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/BoletoOcrService.php` · `Modules/Financeiro/Services/LinhaDigitavelValidator.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
+**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/BoletoOcrService.php` · `Modules/Financeiro/Services/LinhaDigitavelValidator.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/CreditoDeDevolucao.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` · `tests/js/financeiro-desfazer-baixa.test.tsx` · `tests/js/financeiro-ler-boleto.test.tsx`
 
@@ -2750,6 +2750,15 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `saldo_da_conta` | receber 250,00 no Financeiro não muda o saldo da conta | soma 250,00; pagar 40,00 tira 40,00; desfazer devolve |
 | `gaveta_completa` | caixa com 50,00, venda de ontem recebida em 100,00 e despesa de 30,00: esperado 50,00 | esperado 120,00 |
 | `juros_no_resultado` | 50,00 de juros e 8,00 de desconto na baixa ficam fora do resultado | resultado 42,00 maior no mês da baixa |
+
+**Vale da troca, para todos, só dos próximos pagamentos em diante** (baixa já gravada não muda; `Modules/Financeiro/Services/CreditoDeDevolucao.php`):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Venda de 80,00 paga com 72,00 de vale da troca e 8,00 em dinheiro | Recebido e conta sobem 80,00; os 72,00 já tinham entrado na venda devolvida | sobem 8,00; os 72,00 quitam a venda numa baixa `vale`, sem conta |
+| Venda de 50,00 paga com 50,00 que o cliente adiantou | sobem 50,00 | igual, 50,00 |
+| Saldo de 10,00 de vale e 50,00 adiantados; venda de 45,00 | sobem 45,00 | sobem 35,00: o vale é usado primeiro |
+| Compra paga com crédito de devolução ao fornecedor | conta como Pago | quita a compra e não conta como Pago |
 
 **Para todos, sem função a ligar:**
 - Receber na venda e no Financeiro ao mesmo tempo: a segunda pessoa espera e vê o valor já recebido (antes, às vezes entrava duas vezes).

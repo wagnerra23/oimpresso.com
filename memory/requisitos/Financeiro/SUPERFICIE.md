@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 719 arquivos em 21 papéis.
+**Total mapeado:** 721 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -69,7 +69,7 @@ module: Financeiro
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 144
+## Services — 145
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -86,6 +86,7 @@ module: Financeiro
 - [ConferenciaDoDinheiro.php](../../../Modules/Financeiro/Services/ConferenciaDoDinheiro.php)
 - [ContaAClassificar.php](../../../Modules/Financeiro/Services/ContaAClassificar.php)
 - [ContasDoDia.php](../../../Modules/Financeiro/Services/ContasDoDia.php)
+- [CreditoDeDevolucao.php](../../../Modules/Financeiro/Services/CreditoDeDevolucao.php)
 - [CusteioRkwService.php](../../../Modules/Financeiro/Services/CusteioRkwService.php)
 - [DdaService.php](../../../Modules/Financeiro/Services/DdaService.php)
 - [DevolucaoSemEscolhaAPagar.php](../../../Modules/Financeiro/Services/DevolucaoSemEscolhaAPagar.php)
@@ -319,7 +320,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 59
+## Migrations (schema) — 60
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -380,6 +381,7 @@ module: Financeiro
 - [2026_12_24_230000_create_fin_rotinas_grande_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_230000_create_fin_rotinas_grande_tables.php)
 - [2026_12_24_233000_create_fin_rotinas_integracao_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_233000_create_fin_rotinas_integracao_tables.php)
 - [2026_12_24_235000_add_numeros_to_fin_meses_fechados.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_235000_add_numeros_to_fin_meses_fechados.php)
+- [2026_12_24_236000_add_vale_to_fin_titulo_baixas_meio_pagamento.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_236000_add_vale_to_fin_titulo_baixas_meio_pagamento.php)
 
 ## Seeders — 3
 

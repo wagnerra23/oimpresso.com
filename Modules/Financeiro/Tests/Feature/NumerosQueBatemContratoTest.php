@@ -235,3 +235,84 @@ it('US-FIN-104 · data que não existe na baixa é recusada com aviso, sem erro 
     $this->como()->post("/financeiro/unificado/{$id}/baixar", ['conta_bancaria_id' => $this->conta, 'data_baixa' => 'ontem de manhã cedo'])->assertSessionHasErrors('data_baixa');
     expect(rfT($id)->status)->toBe('aberto');
 });
+
+/** Devolução cujo valor virou saldo do cliente, como o botão "vale-troca" faz. */
+function nqbVale(object $t, float $valor): void
+{
+    $dev = $t->transacao('sell_return', $valor);
+    app(\App\Services\Sells\ValeTrocaService::class)->creditar($t->biz, (int) $dev->id, (int) $t->eu->id);
+}
+
+/** @return list<array{0: string, 1: float, 2: bool}> meio, valor e se tem conta */
+function nqbBaixas(object $t, \App\Transaction $venda): array
+{
+    return DB::table('fin_titulo_baixas')->where('titulo_id', $t->tituloDe($venda)->id)->orderBy('id')->get()
+        ->map(fn ($b) => [$b->meio_pagamento, (float) $b->valor_baixa, $b->conta_bancaria_id !== null])->all();
+}
+
+function nqbNoCaixa(object $t): float
+{
+    return (float) DB::table('fin_caixa_movimentos')->where('business_id', $t->biz)->sum('valor');
+}
+
+it('US-FIN-104 · vale da troca quita a venda sem entrar como dinheiro: 72,00 de vale e 8,00 em dinheiro dão 8,00 recebidos', function () {
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->biz, 'd2', true); // a venda paga fica quitada, não cancelada
+    nqbVale($this, 72);
+    expect($this->saldoDoContato())->toBe(72.0);
+    $antes = nqbCartoes($this)['recebido'];
+    $caixa = nqbNoCaixa($this);
+    $venda = $this->transacao('sell', 80);
+    $this->pagarNaOrigem($venda, '72,00', ['method' => 'advance']);
+    $this->pagarNaOrigem($venda, '8,00');
+
+    expect(nqbBaixas($this, $venda))->toBe([['vale', 72.0, false], ['dinheiro', 8.0, true]])
+        ->and(round(nqbCartoes($this)['recebido'] - $antes, 2))->toBe(8.0)
+        ->and(round(nqbNoCaixa($this) - $caixa, 2))->toBe(8.0)
+        ->and($this->situacao($venda))->toBe('paid')
+        ->and($this->tituloDe($venda)->status)->toBe('quitado')
+        ->and($this->saldoDoContato())->toBe(0.0);
+    $confere = app(\Modules\Financeiro\Services\ConferenciaDoDinheiro::class);
+    $semCaixa = (new ReflectionMethod($confere, 'baixaSemCaixa'))->invoke($confere, $this->biz, null);
+    $vale = (int) DB::table('fin_titulo_baixas')->where('titulo_id', $this->tituloDe($venda)->id)->where('meio_pagamento', 'vale')->value('id');
+    expect(array_column($semCaixa, 'id'))->not->toContain($vale);
+});
+
+it('US-FIN-104 · adiantamento que o cliente depositou de verdade segue entrando como sempre', function () {
+    DB::table('contacts')->where('id', $this->contato)->update(['balance' => 50]);
+    $venda = $this->transacao('sell', 50);
+    $this->pagarNaOrigem($venda, '50,00', ['method' => 'advance']);
+    expect(nqbBaixas($this, $venda))->toBe([['outro', 50.0, true]]);
+});
+
+it('US-FIN-104 · saldo de vale e de depósito juntos: o vale é usado primeiro, só o depósito entra, e apagar devolve os dois', function () {
+    DB::table('contacts')->where('id', $this->contato)->update(['balance' => 50]);
+    nqbVale($this, 30);
+    $caixa = nqbNoCaixa($this);
+    $um = $this->transacao('sell', 20);
+    $this->pagarNaOrigem($um, '20,00', ['method' => 'advance']);
+    $dois = $this->transacao('sell', 45);
+    $this->pagarNaOrigem($dois, '45,00', ['method' => 'advance']);
+    expect(nqbBaixas($this, $um))->toBe([['vale', 20.0, false]])
+        ->and(nqbBaixas($this, $dois))->toBe([['vale', 10.0, false], ['outro', 35.0, true]])
+        ->and(round(nqbNoCaixa($this) - $caixa, 2))->toBe(35.0)
+        ->and($this->familia($dois))->toBe(['aberto' => 0.0, 'baixado' => 45.0]);
+
+    $this->apagarPagamento($dois);
+    expect($this->familia($dois))->toBe(['aberto' => 45.0, 'baixado' => 0.0])->and($this->situacao($dois))->toBe('due')
+        ->and(round((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->tituloDe($dois)->id)->where('meio_pagamento', 'vale')->sum('valor_baixa'), 2))->toBe(0.0);
+});
+
+it('US-FIN-104 · vale de outra pessoa ou de outra empresa não muda a conta desta', function () {
+    $meu = $this->contato;
+    $this->contato = $this->novoContato('customer');
+    nqbVale($this, 40);
+    $this->contato = $meu;
+    DB::table('contacts')->where('id', $meu)->update(['balance' => 40]);
+    $venda = $this->transacao('sell', 40);
+    $this->pagarNaOrigem($venda, '40,00', ['method' => 'advance']);
+    expect(nqbBaixas($this, $venda))->toBe([['outro', 40.0, true]]);
+
+    $pago = \App\TransactionPayment::where('transaction_id', $venda->id)->firstOrFail();
+    $pago->business_id = $this->viz;
+    expect(app(\Modules\Financeiro\Services\CreditoDeDevolucao::class)->parteDoPagamento($pago))->toBe(0.0);
+});
