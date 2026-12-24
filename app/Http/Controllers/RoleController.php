@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\SellingPriceGroup;
+use App\Services\Acesso\ProtecaoDeConta;
 use App\User;
 use App\Utils\FormularioDeFuncao;
 use App\Utils\ModuleUtil;
@@ -243,6 +244,13 @@ class RoleController extends Controller
 
                 $permissions = $this->__somenteDoCatalogo($permissions);
 
+                $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id);
+                if ($motivo !== null) {
+                    $role->delete();
+
+                    return redirect('roles')->with('status', ['success' => 0, 'msg' => $motivo]);
+                }
+
                 $this->__createPermissionIfNotExists($permissions);
 
                 if (! empty($permissions)) {
@@ -371,6 +379,11 @@ class RoleController extends Controller
 
                     $permissions = $this->__somenteDoCatalogo($permissions);
                     $permissions = $this->__preservaNaoOfertadas($permissions, $role);
+
+                    $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id);
+                    if ($motivo !== null) {
+                        return redirect('roles')->with('status', ['success' => 0, 'msg' => $motivo]);
+                    }
 
                     $this->__createPermissionIfNotExists($permissions);
 

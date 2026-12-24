@@ -747,12 +747,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
         return redirect('/home'.($query ? '?'.$query : ''), 302);
     })->name('home.legacy');
-    Route::get('/home/get-totals', [HomeController::class, 'getTotals']);
+    Route::get('/home/get-totals', [HomeController::class, 'getTotals'])->middleware('confere.leitura:home');
     // Onboarding guiado (US-SUPER-012) — pular/voltar passo, dispensar/retomar o card. Flag onboardingPrimeirosPassos.
     Route::post('/home/primeiros-passos', [HomeController::class, 'primeirosPassos'])->name('home.primeiros-passos');
     Route::get('/home/product-stock-alert', [HomeController::class, 'getProductStockAlert']);
-    Route::get('/home/purchase-payment-dues', [HomeController::class, 'getPurchasePaymentDues']);
-    Route::get('/home/sales-payment-dues', [HomeController::class, 'getSalesPaymentDues']);
+    Route::get('/home/purchase-payment-dues', [HomeController::class, 'getPurchasePaymentDues'])->middleware('confere.leitura:home');
+    Route::get('/home/sales-payment-dues', [HomeController::class, 'getSalesPaymentDues'])->middleware('confere.leitura:home');
     Route::post('/attach-medias-to-model', [HomeController::class, 'attachMediasToGivenModel'])->name('attach.medias.to.model');
     Route::get('/calendar', [HomeController::class, 'getCalendar'])->name('calendar');
 
@@ -1172,7 +1172,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/reports/product-stock-details', [ReportController::class, 'productStockDetails']);
     Route::get('/reports/adjust-product-stock', [ReportController::class, 'adjustProductStock']);
     Route::get('/reports/get-profit/{by?}', [ReportController::class, 'getProfit']);
-    Route::get('/reports/items-report', [ReportController::class, 'itemsReport']);
+    Route::get('/reports/items-report', [ReportController::class, 'itemsReport'])->middleware('confere.leitura:itens');
     Route::get('/reports/get-stock-value', [ReportController::class, 'getStockValue']);
 
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
