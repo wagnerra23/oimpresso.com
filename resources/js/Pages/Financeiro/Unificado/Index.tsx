@@ -1039,7 +1039,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permi
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['re'])} aria-label="Filtrar recebidas (lente A receber)">
         <small><Dot tone="in" />Recebido</small>
         <b className="fin-num-pos">{brl(kpis.recebido.valor)}<DeltaBadge pct={kpis.delta_pct?.recebido} valor={kpis.recebido.valor} /></b>
-        <span className="fin-stat-hint">{kpis.recebido.qtd} entradas confirmadas</span>
+        <span className="fin-stat-hint">{kpis.recebido.qtd} {kpis.recebido.qtd === 1 ? 'entrada confirmada' : 'entradas confirmadas'}</span>
       </button>
 
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['ar'])} aria-label="Filtrar a receber (lente A receber)">

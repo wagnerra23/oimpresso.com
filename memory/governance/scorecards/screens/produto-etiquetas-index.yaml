@@ -1,0 +1,59 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Produto/Etiquetas/Index
+path: resources/js/Pages/Produto/Etiquetas/Index.tsx
+archetype: form
+persona: larissa
+nota: 64
+nivel: "Developing"
+baseline_anterior: 64   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Monta a folha com prévia ao lado e preço vindo do servidor. A prévia engana em dois casos: esconde nome com mais de 46 letras e corta em 500 etiquetas, e a impressão não."
+dimensoes: { density: 70, discoverability: 74, speed_to_task: 66, error_recovery: 46, cognitive_load: 66, aesthetic_usability: 62, affordance: 54, brand_confidence: 64, mobile_fit: 48, a11y_wcag: 60, i18n_ptbr: 72, performance_perceived: 58, information_hierarchy: 72, microcopy: 72, internal_consistency: 64, preflight_conformance: 74 }
+evidencias:
+  density: "Index.tsx:144 tabela de produtos e Index.tsx:237 folha"
+  discoverability: "três blocos em ordem: produtos, informações e prévia"
+  speed_to_task: "Index.tsx:129 busca sem espera, um pedido por letra; Index.tsx:134 adiciona a um clique"
+  error_recovery: "Index.tsx:75 e Index.tsx:82 falha vira lista vazia, sem aviso; Index.tsx:156 data em texto livre sem validar"
+  cognitive_load: "Index.tsx:185-197 sete campos com tamanho em pontos"
+  aesthetic_usability: "Index.tsx:115-120 cartões encostam nas bordas, sem o respiro das telas irmãs"
+  affordance: "Index.tsx:221 imprimir desligado sem motivo; Index.tsx:153 aceita quantidade zero"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:144 tabela com mínimo de 900px"
+  a11y_wcag: "Index.tsx:153-159 mesmo rótulo em todas as linhas; Index.tsx:146 coluna sem nome"
+  i18n_ptbr: "Index.tsx:125 \"etiqueta(s)\""
+  performance_perceived: "Index.tsx:129 busca sem espera nem sinal; respostas fora de ordem podem trocar a lista"
+  information_hierarchy: "contagem de etiquetas e folhas no topo (Index.tsx:125)"
+  microcopy: "Index.tsx:130 e Index.tsx:140 dizem o que fazer; Index.tsx:241 some com o nome longo sem avisar"
+  internal_consistency: "Index.tsx:144 tabela à mão; Index.tsx:138 vazio à mão"
+  preflight_conformance: "charter com protótipo próprio (produto-acoes.jsx) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "busca que diz \"sem conexão\""
+    fix: "Separar \"nada encontrado\" de falha (linhas 74-82)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "prévia igual ao impresso"
+    fix: "Avisar quando o nome não cabe e quando passa de 500 etiquetas (linhas 86 e 241)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Shopify: linha vira cartão"
+    fix: "Cartão por produto abaixo de lg (linha 144)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "leitor de código de barras"
+    fix: "Esperar 250 ms na busca e adicionar com Enter (linha 129)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "campo de data nativo"
+    fix: "Trocar o texto livre por campo de data (linhas 155-156)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

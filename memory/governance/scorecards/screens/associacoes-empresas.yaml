@@ -13,16 +13,16 @@ archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
 nota: 81
 nivel: "Advanced"
-baseline_anterior: 77   # nota antes do lote de usabilidade de 2026-12-12
+baseline_anterior: 81   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
-graded_at: "2026-12-12"
-resumo: 'Desfazer vínculo com confirmação, erro ligado ao campo, layout que quebra no celular e vazio com próximo passo. Nota 77→81 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
-dimensoes: { performance_perceived: 85, error_recovery: 82, a11y_wcag: 80, mobile_fit: 75, i18n_ptbr: 90, microcopy: 80, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Lista que não chega vira aviso com "Tentar de novo". Nota 81→81 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, error_recovery: 84, a11y_wcag: 80, mobile_fit: 75, i18n_ptbr: 90, microcopy: 80, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Empresas.tsx:110 <Deferred>"
-  error_recovery: 'Empresas.tsx: "Desfazer vínculo" pede confirmação no AlertDialog (useConfirmar) antes do DELETE; Vincular desligado com campo vazio e "Vinculando…"'
+  error_recovery: 'Empresas.tsx: "Desfazer vínculo" confirma no AlertDialog; Vincular desligado com campo vazio; carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre'
   a11y_wcag: 'Empresas.tsx: erro do vínculo role=alert ligado ao campo por aria-describedby + aria-invalid; botões e campo com o nome da associação; lista aria-labelledby; carregamento anunciado'
   mobile_fit: 'Empresas.tsx: linhas com Inline wrap, campo w-full no celular, alvos min-h-11'
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"

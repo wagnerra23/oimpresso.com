@@ -2756,3 +2756,27 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] O que veio da venda, do banco, do extrato ou de um cheque não se desfaz na tela do Financeiro.
 - [x] O pagamento feito na venda não entra duas vezes no saldo da conta.
 - [x] Multi-tenant Tier 0: conta de outra empresa responde 404.
+### US-FIN-103 · Dinheiro que entrou não some nem volta a ser cobrado — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda. Vale do próximo retorno, do próximo lembrete e do próximo cancelamento em diante.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Boleto de 100,00 no retorno do banco e a baixa falha no meio | cobrança paga, conta com 100,00 em aberto; importar de novo pula | nada fica gravado, o envio mostra o erro, e importar de novo baixa os 100,00 |
+| Boleto de 100,00 com 5,00 de desconto até o dia 10, pago no dia 10 e creditado no dia 12 | o cliente fica devendo 5,00 | a conta fecha; pago no dia 11, os 5,00 seguem em aberto |
+| Cliente pagou, e o dinheiro espera em "Pagamentos sem destino" | recebe o lembrete de atraso | nenhum lembrete até alguém dar o destino; no painel o motivo aparece |
+| Mensalidade de 100,00 paga por 90,00 | recebe o lembrete dos 100,00 | espera a decisão, já registrada como pendência |
+| Fatura cancelada, com boleto gerado pela conta no Financeiro | o boleto segue pagável no banco | cancelado no banco antes; se o banco não cancelar, a fatura também não cai |
+| Fatura cancelada e boleto pago antes da baixa no banco | a fatura volta como paga, o dinheiro fica sem dono | a fatura segue cancelada e os 100,00 viram pendência |
+
+**Aceite:**
+- [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.
+- [x] No Inter por arquivo, cancelar a fatura pede a baixa no próximo arquivo de envio.
+- [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
+- [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.

@@ -201,12 +201,12 @@ export default function Ordem({
 
   return (
     <>
-      <Head title={`OS ${os.numero} — Comunicação Visual`} />
+      <Head title={`${os.numero} — Comunicação Visual`} />
 
       <div data-contract="cabecalho">
         <PageHeader
           leading={<ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />}
-          title={`OS ${os.numero}`}
+          title={os.numero}
           subtitle={os.cliente ?? 'Cliente não informado'}
           below={<ModuleTabs modulo="Comunicação Visual" active="ordens" />}
         />

@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/PorCausa/Index
+path: resources/js/Pages/SellReturn/PorCausa/Index.tsx
+archetype: report
+persona: nao-resolvida
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Relatório com tabelas bem marcadas, notas de contagem e aviso quando o período é cortado. Seguram a nota: falha de carga sem aviso, número que não leva às devoluções e explicação de coluna só no title."
+dimensoes: { performance_perceived: 88, error_recovery: 76, a11y_wcag: 86, mobile_fit: 74, i18n_ptbr: 92, microcopy: 86, information_hierarchy: 84, internal_consistency: 72, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DevolucaoPorCausaController.php:52 defer; Index.tsx:341 <Deferred> com skeleton"
+  error_recovery: "Index.tsx:237,341 falha fica em skeleton; :335 avisa o corte do período"
+  a11y_wcag: "Index.tsx:110,113,142 caption e scope; falta: :125,129 explicação só em title"
+  mobile_fit: "Index.tsx:108,181 tabelas com rolagem própria"
+  i18n_ptbr: "Index.tsx:82-86 meses e datas em PT-BR"
+  microcopy: "Index.tsx:77-80,243-246 diz o que cada número conta"
+  information_hierarchy: "Index.tsx:240-247 efetivadas, aguardando, mês a mês"
+  internal_consistency: "Index.tsx:109,182 <table> própria; :66 menu com itens que as telas irmãs não têm"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft SEM related_prototype + casos.md com 6 UCs; tests/js/devolucao-por-causa"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Metabase: clicar no número abre a lista"
+    fix: "Ligar cada causa às devoluções daquele filtro (Index.tsx:142-148)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: bloco que falhou oferece tentar de novo"
+    fix: "Estado de falha no <Deferred> (Index.tsx:237,341)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Stripe: dica acessível por teclado"
+    fix: "Tooltip ou nota no lugar do title (Index.tsx:125,129)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "Linear: o mesmo menu em todas as telas do grupo"
+    fix: "Uma lista NAV_VENDAS só para Create, Index, RMA e Por causa (hoje são quatro cópias diferentes)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Preflight"
+    best_of_class: "ADR UI-0029: a forma tem fonte declarada"
+    fix: "Declarar related_prototype no charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

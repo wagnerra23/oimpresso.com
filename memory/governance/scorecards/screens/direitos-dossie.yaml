@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Direitos/Dossie
+path: resources/js/Pages/Direitos/Dossie.tsx
+archetype: detail
+persona: nao-resolvida
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Dossiê completo: pedidos com linha do tempo, laudo, documentos e exportação só com autorização do paciente. Seguram a nota: decisão e aviso ao paciente saem sem conferência, erro solto no formulário e carga toda de uma vez."
+dimensoes: { performance_perceived: 60, error_recovery: 64, a11y_wcag: 74, mobile_fit: 74, i18n_ptbr: 92, microcopy: 86, information_hierarchy: 82, internal_consistency: 84, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DossieController.php:93-138 tudo eager"
+  error_recovery: "Dossie.tsx:85-87,129-133 grava e fecha; faltas: :191 decisão que avisa o paciente sem conferir; fechar perde o digitado"
+  a11y_wcag: "Dossie.tsx:217 linha do tempo rotulada; faltas: :55 erro sem anúncio nem ligação; :106 opção sem erro"
+  mobile_fit: "Dossie.tsx:270 colunas empilham; gaveta rolável"
+  i18n_ptbr: "Dossie.tsx textos e datas em PT-BR"
+  microcopy: "Dossie.tsx:138,186,267 avisa o que sai para o paciente e a regra do recurso"
+  information_hierarchy: "Dossie.tsx:270-327 pedidos à esquerda, apoio à direita"
+  internal_consistency: "Dossie.tsx:68-80 Sheet e EmptyState do DS; :83 observacao no formulário sem campo na tela"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a, PT-03) + casos.md com 10 UCs; planoOuFalha e empresa explícita; exportação conferida no servidor (DossieController.php:146)"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Gmail: revisar antes de mandar"
+    fix: "Resumo antes de salvar decisão ou perícia que avisa o paciente (Dossie.tsx:129-133,191)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Formulário sem campo escondido"
+    fix: "observacao existe em Dossie.tsx:83 e não aparece: mostrar o campo ou tirar do envio"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: erro anunciado e ligado ao campo"
+    fix: "role=alert e aria-describedby no componente Campo (Dossie.tsx:54-66)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: moldura na hora, dados depois"
+    fix: "Inertia::defer em documentos, laudos e modelos (DossieController.php:104-138)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

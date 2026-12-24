@@ -8,10 +8,15 @@
 // Estudo, participantes, pendências, eventos adversos (P-06), exportação (P-07) e assistente
 // da pesquisadora (P-08, só sugestões que ela aceita ou descarta). O software organiza o estudo; não decide conduta.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
 import { Download } from 'lucide-react';
+import EscolhaPaciente from '../_components/EscolhaPaciente';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
+import DataTable from '@/Components/shared/DataTable';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import EmptyState from '@/Components/shared/EmptyState';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -149,7 +154,7 @@ function NovoEstudo({ instrumentos, rotulos, fechar }: { instrumentos: string[];
   );
 }
 
-function Incluir({ estudo, pacientes, fechar }: { estudo: Estudo; pacientes: { id: number; nome: string }[]; fechar: () => void }) {
+function Incluir({ estudo, pacientes, fechar }: { estudo: Estudo; pacientes?: { id: number; nome: string }[]; fechar: () => void }) {
   const f = useForm({ patient_id: '', tcle_assinado: false, justificativa: '' });
   return (
     <Dialog open onOpenChange={(o) => !o && fechar()}>
@@ -157,10 +162,7 @@ function Incluir({ estudo, pacientes, fechar }: { estudo: Estudo; pacientes: { i
         <DialogHeader><DialogTitle>Incluir participante</DialogTitle></DialogHeader>
         <div className="grid gap-1">
           <Label htmlFor="incluir-paciente">Paciente</Label>
-          <Select value={f.data.patient_id} onValueChange={(v) => f.setData('patient_id', v)}>
-            <SelectTrigger id="incluir-paciente"><SelectValue placeholder="Escolha o paciente" /></SelectTrigger>
-            <SelectContent>{pacientes.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.nome}</SelectItem>)}</SelectContent>
-          </Select>
+          <EscolhaPaciente id="incluir-paciente" pacientes={pacientes} valor={f.data.patient_id} onEscolher={(v) => f.setData('patient_id', v)} />
         </div>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={f.data.tcle_assinado} onCheckedChange={(v) => f.setData('tcle_assinado', v === true)} />
@@ -274,6 +276,54 @@ function Assistente({ estudo, ligado, podeLigar, sugestoes }: { estudo: Estudo; 
   );
 }
 
+/** As três listas do estudo: tabela do DS com as colunas nomeadas; sem linha, a frase de sempre. */
+function Lista<T>({ caption, vazio, dados, colunas, chave }: { caption: string; vazio: string; dados: T[]; colunas: ColumnDef<T>[]; chave: (linha: T) => string | number }) {
+  if (dados.length === 0) return <p className="text-sm text-muted-foreground">{vazio}</p>;
+  return <DataTable caption={caption} columns={colunas} data={dados} rowKey={chave} density="lista" showSearch={false} />;
+}
+
+const codigo = <T extends { code: string }>(): ColumnDef<T> => ({ id: 'codigo', header: 'Código', meta: { mono: true }, cell: ({ row }) => <span className="whitespace-nowrap font-medium">{row.original.code}</span> });
+
+const colunasParticipantes = (veNome: boolean, registrarSaida: (p: Participante) => void): ColumnDef<Participante>[] => {
+  const nome: ColumnDef<Participante> = { id: 'nome', header: 'Nome', cell: ({ row }) => row.original.nome ?? '—' };
+  return [
+    codigo<Participante>(),
+    ...(veNome ? [nome] : []),
+    { id: 'entrada', header: 'Entrada', meta: { mono: true }, cell: ({ row }) => data(row.original.entered_on) },
+    {
+      id: 'situacao', header: 'Situação',
+      cell: ({ row: { original: p } }) => p.exited_on
+        ? <><Badge variant="outline">{SAIDAS[p.exit_type ?? 'outro']} em {data(p.exited_on)}</Badge> <span className="text-muted-foreground">{p.exit_reason}</span></>
+        : <Badge variant="secondary">no estudo</Badge>,
+    },
+    {
+      id: 'acao', header: 'Ação', meta: { align: 'right' },
+      cell: ({ row: { original: p } }) => p.exited_on ? null
+        : <Button size="sm" variant="outline" aria-label={`Registrar saída de ${p.code}`} onClick={() => registrarSaida(p)}>Registrar saída</Button>,
+    },
+  ];
+};
+
+const colunasPendencias = (rotulos: Record<string, string>): ColumnDef<Pendencia>[] => [
+  codigo<Pendencia>(),
+  { id: 'momento', header: 'Momento', cell: ({ row }) => row.original.moment },
+  { id: 'janela', header: 'Janela', meta: { mono: true }, cell: ({ row }) => `${data(row.original.inicio)} a ${data(row.original.fim)}` },
+  { id: 'falta', header: 'Falta responder', cell: ({ row }) => row.original.faltando.map((c) => rotulos[c] ?? c).join(', ') },
+  { id: 'situacao', header: 'Situação', cell: ({ row }) => <Badge variant={SITUACAO[row.original.situacao]}>{row.original.situacao}</Badge> },
+];
+
+const colunasEventos = (revisar: (e: EventoAdverso) => void): ColumnDef<EventoAdverso>[] => [
+  codigo<EventoAdverso>(),
+  { id: 'evento', header: 'O que aconteceu', cell: ({ row }) => descreverEvento(row.original) },
+  { id: 'quando', header: 'Quando', meta: { mono: true }, cell: ({ row: { original: e } }) => `${data(e.started_on)}${e.ended_on !== e.started_on ? ` a ${data(e.ended_on)}` : ''}` },
+  {
+    id: 'revisao', header: 'Revisão',
+    cell: ({ row: { original: e } }) => e.reviewed_at
+      ? <><Badge variant="secondary">revisado em {new Date(e.reviewed_at).toLocaleDateString('pt-BR')}</Badge>{e.review_note ? <span className="ml-2 text-muted-foreground">{e.review_note}</span> : null}</>
+      : <Button size="sm" variant="outline" aria-label={`Revisar evento de ${e.code}`} onClick={() => revisar(e)}>Revisar</Button>,
+  },
+];
+
 export default function PesquisaIndex(props: Props) {
   const { estudos, estudo, ve_nome } = props;
   const [aba, setAba] = useState<Aba>('part');
@@ -302,48 +352,32 @@ export default function PesquisaIndex(props: Props) {
             <SelectContent>{estudos.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.title}</SelectItem>)}</SelectContent>
           </Select>
         )}
-        {estudo === null ? <p className="text-sm text-muted-foreground">Nenhum estudo cadastrado.</p> : (
+        {estudo === null ? (
+          <EmptyState icon="clipboard-list" title="Nenhum estudo cadastrado" description="Cadastre o estudo com o parecer do CEP e os momentos de avaliação para começar a incluir participantes."
+            action={<Button variant="outline" onClick={() => setDialogo('novo')}>Cadastrar o primeiro estudo</Button>} />
+        ) : (
           <>
             <SubNav variant="segmented" ariaLabel="Seções do estudo" value={aba} onChange={(v) => setAba(ABAS.some((a) => a.value === v) ? (v as Aba) : 'part')}
               items={ABAS} />
             <Card><CardContent className="pt-6">
               {aba === 'part' && (
-                <Deferred data="participantes" fallback={<Skeleton className="h-24 w-full" />}>
-                  {(props.participantes ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhum participante ainda.</p> : (
-                    <ul className="divide-y rounded-md border">{(props.participantes ?? []).map((p) => (
-                      <li key={p.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                        <span className="w-24 font-mono font-medium">{p.code}</span>
-                        {ve_nome && <span className="min-w-0 flex-1 truncate">{p.nome ?? '—'}</span>}
-                        <span className="font-mono text-muted-foreground">{data(p.entered_on)}</span>
-                        {p.exited_on ? <span className="flex-1"><Badge variant="outline">{SAIDAS[p.exit_type ?? 'outro']} em {data(p.exited_on)}</Badge> <span className="text-muted-foreground">{p.exit_reason}</span></span>
-                          : <><Badge variant="secondary">no estudo</Badge><Button size="sm" variant="outline" onClick={() => setSaindo(p)}>Registrar saída</Button></>}
-                      </li>))}</ul>)}
-                </Deferred>
+                <DeferredComErro data="participantes" fallback={<Skeleton className="h-24 w-full" />}>
+                  <Lista caption="Participantes do estudo" vazio="Nenhum participante ainda." dados={props.participantes ?? []} chave={(p) => p.id}
+                    colunas={colunasParticipantes(ve_nome, setSaindo)} />
+                </DeferredComErro>
               )}
               {aba === 'pend' && (
-                <Deferred data="pendencias" fallback={<Skeleton className="h-24 w-full" />}>
-                  {(props.pendencias ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhum questionário pendente.</p> : (
-                    <ul className="divide-y rounded-md border">{(props.pendencias ?? []).map((q) => (
-                      <li key={`${q.participant_id}-${q.moment}`} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                        <span className="w-24 font-mono">{q.code}</span><span className="w-28">{q.moment}</span>
-                        <span className="font-mono text-muted-foreground">{data(q.inicio)} a {data(q.fim)}</span>
-                        <span className="flex-1">{q.faltando.map((c) => props.rotulos[c] ?? c).join(', ')}</span><Badge variant={SITUACAO[q.situacao]}>{q.situacao}</Badge>
-                      </li>))}</ul>)}
-                </Deferred>
+                <DeferredComErro data="pendencias" fallback={<Skeleton className="h-24 w-full" />}>
+                  <Lista caption="Questionários pendentes" vazio="Nenhum questionário pendente." dados={props.pendencias ?? []} chave={(q) => `${q.participant_id}-${q.moment}`}
+                    colunas={colunasPendencias(props.rotulos)} />
+                </DeferredComErro>
               )}
               {aba === 'ea' && (
-                <Deferred data="eventos" fallback={<Skeleton className="h-24 w-full" />}>
+                <DeferredComErro data="eventos" fallback={<Skeleton className="h-24 w-full" />}>
                   <p className="mb-3 text-sm text-muted-foreground">Registrados a partir da crise por mais de 48 h e do alerta de dor. A gravidade e o que comunicar ao CEP são da pesquisadora.</p>
-                  {(props.eventos ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhum evento registrado.</p> : (
-                    <ul className="divide-y rounded-md border">{(props.eventos ?? []).map((e) => (
-                      <li key={e.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                        <span className="w-24 font-mono">{e.code}</span>
-                        <span className="min-w-0 flex-1">{descreverEvento(e)}</span>
-                        <span className="font-mono text-muted-foreground">{data(e.started_on)}{e.ended_on !== e.started_on ? ` a ${data(e.ended_on)}` : ''}</span>
-                        {e.reviewed_at ? <span className="basis-full text-muted-foreground sm:basis-auto"><Badge variant="secondary">revisado em {new Date(e.reviewed_at).toLocaleDateString('pt-BR')}</Badge>{e.review_note ? <span className="ml-2">{e.review_note}</span> : null}</span>
-                          : <Button size="sm" variant="outline" onClick={() => setRevendo(e)}>Revisar</Button>}
-                      </li>))}</ul>)}
-                </Deferred>
+                  <Lista caption="Eventos adversos" vazio="Nenhum evento registrado." dados={props.eventos ?? []} chave={(e) => e.id}
+                    colunas={colunasEventos(setRevendo)} />
+                </DeferredComErro>
               )}
               {aba === 'exp' && (
                 <div className="grid gap-3 text-sm">
@@ -358,16 +392,16 @@ export default function PesquisaIndex(props: Props) {
                 </div>
               )}
               {aba === 'ia' && (
-                <Deferred data="sugestoes" fallback={<Skeleton className="h-24 w-full" />}>
+                <DeferredComErro data="sugestoes" fallback={<Skeleton className="h-24 w-full" />}>
                   <Assistente estudo={estudo} ligado={props.assistente_ligado} podeLigar={ve_nome} sugestoes={props.sugestoes ?? []} />
-                </Deferred>
+                </DeferredComErro>
               )}
             </CardContent></Card>
           </>
         )}
       </div>
       {dialogo === 'novo' && <NovoEstudo instrumentos={props.instrumentos} rotulos={props.rotulos} fechar={() => setDialogo(null)} />}
-      {dialogo === 'incluir' && estudo && <Deferred data="pacientes" fallback={null}><Incluir estudo={estudo} pacientes={props.pacientes ?? []} fechar={() => setDialogo(null)} /></Deferred>}
+      {dialogo === 'incluir' && estudo && <Incluir estudo={estudo} pacientes={props.pacientes} fechar={() => setDialogo(null)} />}
       {saindo && estudo && <Saida estudo={estudo} p={saindo} fechar={() => setSaindo(null)} />}
       {travando && estudo && <Travar estudo={estudo} fechar={() => setTravando(false)} />}
       {revendo && estudo && <Revisar estudo={estudo} e={revendo} fechar={() => setRevendo(null)} />}
