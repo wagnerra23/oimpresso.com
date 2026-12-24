@@ -374,6 +374,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\ArtefatoDaConversa::class, \App\Contracts\Motor\Nulo\SemArtefatoDaConversa::class);
         // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
         $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
+        // Atendimento (US-WA-335): artigos vêm do módulo KB e chamados do VozDoCliente; sem eles, a caixa segue sem.
+        $this->app->bindIf(\App\Contracts\Artigos\ArtigosDaBase::class, \App\Contracts\Artigos\Nulo\SemArtigos::class);
+        $this->app->bindIf(\App\Contracts\Chamados\ChamadoDoAtendimento::class, \App\Contracts\Chamados\Nulo\SemChamados::class);
+        $this->app->bindIf(\App\Contracts\Chamados\PrazoDoChamado::class, \App\Contracts\Chamados\Nulo\SemPrazo::class);
         // Limite de IA da empresa (UC-IALIM-01): a Jana registra a implementação real; sem ela, a IA paga não roda.
         $this->app->bindIf(\App\Contracts\Ia\LimiteDeIa::class, \App\Contracts\Ia\Nulo\SemLimiteDeIa::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);

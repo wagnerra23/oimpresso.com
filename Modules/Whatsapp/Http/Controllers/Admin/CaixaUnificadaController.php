@@ -19,6 +19,8 @@ use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\Tag;
 use Modules\Whatsapp\Entities\WhatsappQueue;
 use Modules\Whatsapp\Entities\WhatsappTemplate;
+use Modules\Whatsapp\Services\Atendimento\Avisos;
+use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
@@ -132,9 +134,10 @@ class CaixaUnificadaController extends Controller
                     ->where('business_id', $businessId)
                     ->where('conversation_id', $threadId)
                     ->with('senderUser:id,first_name,surname,last_name')
-                    ->orderBy('created_at')
+                    // As 200 mais novas, na ordem da conversa. `id` desempata mensagens do mesmo segundo.
+                    ->orderByDesc('created_at')->orderByDesc('id')
                     ->limit(200)
-                    ->get()
+                    ->get()->reverse()->values()
                     ->map(fn (Message $m) => $this->msgToUiArray($m));
 
                 // Zera unread quando abre + avisa o WhatsApp (ticks azuis no cliente)
@@ -197,6 +200,13 @@ class CaixaUnificadaController extends Controller
             // Onda 3 — contexto comercial do cliente (Saldo + Histórico); eager,
             // refresca no thread switch via only:['customerContext'].
             'customerContext' => $customerContext,
+            'atendimento' => fn () => [
+                'ligados' => ($recursos = app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class))->ligados($businessId),
+                'assuntos' => (array) $recursos->ajuste($businessId, 'assuntos'), 'formularios' => (object) (array) $recursos->ajuste($businessId, 'formularios'),
+            ],
+            'avisos' => fn () => CicloDoAtendimento::pronto() ? app(Avisos::class)->naoLidos($businessId, $userId) : [],
+            'minhaPresenca' => fn () => $this->marcarPresenca($businessId, $userId),
+            'digitando' => fn () => $thread !== null ? ConversaAtendimentoController::outrosDigitando($businessId, (int) $thread['id'], $userId) : [],
             'centrifugoConfig' => $centrifugoConfig,
 
             // US-WA-308 (incidente 2026-06-18) — canais ATIVOS com saúde != healthy,
@@ -211,6 +221,20 @@ class CaixaUnificadaController extends Controller
             'defaultQueue' => (string) config('whatsapp.default_queue', 'comercial'),
             'canManageQueues' => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
         ]);
+    }
+
+    /** A tela aberta diz que a pessoa está aqui (o painel do supervisor lê). Uma gravação por minuto basta. @return array{ausente: bool, motivo: ?string} */
+    private function marcarPresenca(int $businessId, int $userId): array
+    {
+        if (! CicloDoAtendimento::pronto() || $userId === 0) {
+            return ['ausente' => false, 'motivo' => null];
+        }
+        if (\Illuminate\Support\Facades\Cache::add("atendimento:visto:{$businessId}:{$userId}", 1, 60)) {
+            \DB::table('whatsapp_presencas')->updateOrInsert(['business_id' => $businessId, 'user_id' => $userId], ['visto_em' => now(), 'updated_at' => now()]);
+        }
+        $p = \DB::table('whatsapp_presencas')->where('business_id', $businessId)->where('user_id', $userId)->first(['ausente', 'motivo']);
+
+        return ['ausente' => (bool) ($p?->ausente ?? false), 'motivo' => $p?->motivo];
     }
 
     /**
@@ -365,6 +389,8 @@ class CaixaUnificadaController extends Controller
                     'sla' => $q->slaHuman(),
                     'dist' => $q->dist,
                     'trigger_tags' => (array) $q->trigger_tags,
+                    'members' => (array) $q->members,
+                    'regras' => (array) $q->regras,
                     'sort_order' => $q->sort_order,
                     'is_default' => $q->slug === $defaultSlug,
                 ])
@@ -443,7 +469,9 @@ class CaixaUnificadaController extends Controller
             $convQuery->where(function ($x) use ($search) {
                 $x->where('contact_name', 'LIKE', "%{$search}%")
                   ->orWhere('customer_external_id', 'LIKE', "%{$search}%")
-                  ->orWhere('last_message_preview', 'LIKE', "%{$search}%");
+                  ->orWhere('last_message_preview', 'LIKE', "%{$search}%")
+                  // UC-CXU-54: a palavra pode estar em qualquer mensagem, não só na última.
+                  ->orWhereHas('messages', fn ($m) => $m->where('body', 'LIKE', "%{$search}%"));
             });
         }
 
@@ -500,9 +528,18 @@ class CaixaUnificadaController extends Controller
         // Ordenação alternativa: por último inbound (vs default last_message_at)
         $orderColumn = $orderBy === 'inbound' ? 'last_inbound_at' : 'last_message_at';
 
-        $paginated = $convQuery
-            ->orderByDesc($orderColumn)
-            ->paginate(50);
+        if ($orderBy === 'espera') {
+            // Quem espera há mais tempo primeiro: o cliente escreveu por último e ninguém respondeu.
+            $convQuery->whereNotIn('status', ['resolved', 'archived'])->whereNotNull('last_inbound_at')
+                ->where(fn ($q) => $q->whereNull('last_outbound_at')->orWhereColumn('last_inbound_at', '>', 'last_outbound_at'))
+                ->orderBy('last_inbound_at')->orderBy('id');
+        } else {
+            $convQuery->orderByDesc($orderColumn)->orderByDesc('id');
+        }
+
+        // `mais`: a tela pede mais 50 e recebe a lista inteira até ali, então a atualização a cada 5 s não perde o que já abriu.
+        $porTela = min(500, 50 * max(1, (int) request()->input('mais', 1)));
+        $paginated = $convQuery->paginate($porTela, ['*'], 'page', 1);
 
         $data = $paginated->getCollection()
             ->map(fn (Conversation $c) => $this->convToListArray($c))
@@ -577,9 +614,9 @@ class CaixaUnificadaController extends Controller
             ['id' => 'whatsapp_whatsmeow', 'label' => 'WhatsApp', 'short' => 'WhatsApp', 'hue' => 145, 'glyph' => 'W'],
             ['id' => 'whatsapp_meta',    'label' => 'WhatsApp Meta Cloud', 'short' => 'WA · Meta Cloud', 'hue' => 145, 'glyph' => 'W'],
             ['id' => 'whatsapp_zapi',    'label' => 'WhatsApp Z-API',      'short' => 'WA · Z-API',      'hue' => 145, 'glyph' => 'W'],
-            ['id' => 'instagram_dm',     'label' => 'Instagram DM',        'short' => 'Instagram',       'hue' => 0,   'glyph' => '◎'],
+            ['id' => 'instagram',        'label' => 'Instagram DM',        'short' => 'Instagram',       'hue' => 0,   'glyph' => '◎'],
             ['id' => 'messenger',        'label' => 'Facebook Messenger',  'short' => 'Messenger',       'hue' => 250, 'glyph' => 'f'],
-            ['id' => 'email_imap',       'label' => 'Email (IMAP)',        'short' => 'Email',           'hue' => 280, 'glyph' => '@'],
+            ['id' => 'email_imap',       'label' => 'E-mail',              'short' => 'Email',           'hue' => 280, 'glyph' => '@'],
             ['id' => 'mercadolivre',     'label' => 'Mercado Livre',       'short' => 'Mercado Livre',   'hue' => 95,  'glyph' => 'M'],
         ];
 
@@ -926,7 +963,7 @@ class CaixaUnificadaController extends Controller
             'channel_status' => $channel?->status ?? 'em_breve',
             'channel_health' => $channel?->channel_health ?? 'never_checked',
             'customer_external_id' => $c->customer_external_id,
-            'contact_name' => $c->contact_name ?? $c->customer_external_id,
+            'contact_name' => self::nomeDaConversa($c),
             'status' => $c->status,
             'unread_count' => (int) $c->unread_count,
             'last_message_at' => optional($c->last_message_at)->toIso8601String(),
@@ -997,7 +1034,7 @@ class CaixaUnificadaController extends Controller
             'channel_health' => $channel?->channel_health ?? 'never_checked',
             'customer_external_id' => $c->customer_external_id,
             'phone_e164' => $c->phone_e164,
-            'contact_name' => $c->contact_name ?? $c->customer_external_id,
+            'contact_name' => self::nomeDaConversa($c),
             'cliente' => $this->clienteDaConversa($c),
             'status' => $c->status,
             'is_blocked' => (bool) $c->is_blocked,
@@ -1020,11 +1057,18 @@ class CaixaUnificadaController extends Controller
         ];
     }
 
+    /** @return array<string, mixed> a mesma mensagem que a conversa mostra, para quem busca as antigas */
+    public function mensagemParaTela(Message $m): array
+    {
+        return $this->msgToUiArray($m);
+    }
+
     /**
      * Message pro componente thread (bubble individual).
      */
     protected function msgToUiArray(Message $m): array
     {
+        $esconder = app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado((int) $m->business_id, 'esconder_dados');
         $user = $m->senderUser;
         $senderName = $user
             ? ($user->first_name ?: $user->surname ?: $user->last_name ?: "Atendente #{$user->id}")
@@ -1035,7 +1079,7 @@ class CaixaUnificadaController extends Controller
             'direction' => $m->direction,
             'provider' => $m->provider,
             'type' => $m->type,
-            'body' => $m->body,
+            'body' => $esconder ? \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::esconder($m->body) : $m->body,
             'status' => $m->status,
             'failed_reason' => $m->failed_reason,
             'sender_kind' => $m->sender_kind,
@@ -1214,5 +1258,13 @@ class CaixaUnificadaController extends Controller
         if (! $hasAccess) {
             abort(403, 'Sem acesso a este canal.');
         }
+    }
+
+    /** Sem nome, o telefone. O código interno do WhatsApp (…@lid) não diz nada à equipe e não vai à tela (UC-CXU-84). */
+    private static function nomeDaConversa(Conversation $c): string
+    {
+        $id = (string) $c->customer_external_id;
+
+        return (string) ($c->contact_name ?: $c->phone_e164 ?: (str_ends_with($id, '@lid') ? '' : preg_replace('/@.*$/', '', $id)));
     }
 }

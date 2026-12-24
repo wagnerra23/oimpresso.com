@@ -46,6 +46,10 @@ class ConnectorServiceProvider extends ServiceProvider
             \App\Events\SellCreatedOrModified::class,
             [\Modules\Connector\Listeners\VendaFinalizadaParaWebhookSaida::class, 'handle'],
         );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\ConversaMudouDeSituacao::class,
+            [\Modules\Connector\Listeners\ConversaParaWebhookSaida::class, 'handle'],
+        );
 
         $this->registerMiddleware($this->app['router']);
         $this->registrarLimiteDeRequisicoes();

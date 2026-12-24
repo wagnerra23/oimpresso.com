@@ -32,7 +32,7 @@ class QueuesController extends Controller
         WhatsappQueue::query()->create(array_merge($data, [
             'business_id' => $businessId,
             'trigger_tags' => $data['trigger_tags'] ?? [],
-            'members' => [],
+            'members' => $data['members'] ?? [],
         ]));
 
         return back()->with('success', 'Fila criada.');
@@ -78,6 +78,7 @@ class QueuesController extends Controller
      */
     protected function validatePayload(Request $request, int $businessId, ?WhatsappQueue $current): array
     {
+        $daEmpresa = Rule::exists('users', 'id')->where('business_id', $businessId)->whereNull('deleted_at');
         $data = $request->validate([
             'label' => ['required', 'string', 'max:80'],
             'slug' => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
@@ -87,6 +88,20 @@ class QueuesController extends Controller
             'trigger_tags' => ['nullable', 'array'],
             'trigger_tags.*' => ['string', 'max:40'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
+            // US-WA-335 — quem atende a fila e como ela distribui. Ausente = não muda.
+            'members' => ['sometimes', 'array', 'max:200'],
+            'members.*' => ['integer', $daEmpresa],
+            'regras' => ['sometimes', 'nullable', 'array'],
+            'regras.limite' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'regras.supervisor_id' => ['nullable', 'integer', $daEmpresa],
+            'regras.horario' => ['nullable', 'array', 'max:7'],
+            'regras.horario.*' => ['array', 'max:4'],
+            'regras.horario.*.*' => ['array', 'size:2'],
+            'regras.horario.*.*.*' => ['regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+            'regras.plantao' => ['nullable', 'boolean'],
+            'regras.conhecimento' => ['nullable', 'array'],
+            'regras.conhecimento.*' => ['array', 'max:30'],
+            'regras.conhecimento.*.*' => ['string', 'max:40'],
         ]);
 
         // Slug: imutável no update (referência estável pra default_queue e

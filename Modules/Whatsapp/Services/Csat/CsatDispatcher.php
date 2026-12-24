@@ -12,6 +12,8 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\CsatResponse;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Atendimento\EnvioAutomatico;
+use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
  * Observabilidade D9.a (ADR 0155): `dispatchOnResolve` envolto em
@@ -48,7 +50,7 @@ class CsatDispatcher
      * Texto curto + emoji estrelas pra encorajar tap rápido. Convenção
      * Chatwoot/Take Blip: explicar escala (1=ruim, 5=excelente) na 1ª msg.
      */
-    public const DEFAULT_TEMPLATE = "Como voce avalia este atendimento? Responda com um numero de 1 a 5.\n\n1 = Ruim\n2 = Regular\n3 = Bom\n4 = Otimo\n5 = Excelente";
+    public const DEFAULT_TEMPLATE = "Como você avalia este atendimento? Responda com um número de 1 a 5.\n\n1 = Ruim\n2 = Regular\n3 = Bom\n4 = Ótimo\n5 = Excelente";
 
     /**
      * Dispara CSAT pós-resolve.
@@ -90,6 +92,10 @@ class CsatDispatcher
                 'channel_id' => $conv->channel_id,
             ]);
             return null;
+        }
+
+        if ($channel->type === Channel::TYPE_WHATSAPP_WHATSMEOW) {
+            return $this->peloCanalEmUso($conv, $resolvedBy);
         }
 
         if ($channel->type !== Channel::TYPE_WHATSAPP_BAILEYS) {
@@ -196,5 +202,19 @@ class CsatDispatcher
         ]);
 
         return $csat;
+    }
+
+    /** WhatsMeow: só na empresa que ligou a pesquisa. Sem mensagem entregue não há pesquisa esperando nota. */
+    private function peloCanalEmUso(Conversation $conv, int $resolvedBy): ?CsatResponse
+    {
+        if (! app(RecursosDoAtendimento::class)->ligado((int) $conv->business_id, 'pesquisa')) {
+            return null;
+        }
+        $mensagem = app(EnvioAutomatico::class)->enviar($conv, self::DEFAULT_TEMPLATE, 'whatsapp.csat');
+
+        return $mensagem === null ? null : CsatResponse::query()->withoutGlobalScope(ScopeByBusiness::class)->create([
+            'business_id' => $conv->business_id, 'conversation_id' => $conv->id, 'resolved_message_id' => $mensagem->id,
+            'resolved_by_user_id' => $resolvedBy ?: null, 'asked_at' => now(),
+        ]);
     }
 }

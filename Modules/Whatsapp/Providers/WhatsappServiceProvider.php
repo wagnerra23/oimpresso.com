@@ -98,6 +98,7 @@ class WhatsappServiceProvider extends ServiceProvider
     {
         $this->registerConfig();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'whatsapp');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
 
@@ -121,6 +122,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 AutoLinkConversationContactsCommand::class, // US-WA-078 — backfill auto-link Contact CRM
                 ImportHistoryCommand::class,            // US-WA-080 — import histórico Baileys 90d
                 LidBackfillCommand::class,              // US-WA-093 P1 — backfill LID→phone de messages.payload histórico
+                \Modules\Whatsapp\Console\Commands\RotinaDoAtendimentoCommand::class, // US-WA-335 — cron 1 min
                 SlaScanCommand::class,                  // CYCLE-07 PR-2 — scan SLA policies + alertas escalation
                 MetricsAggregateCommand::class,         // US-WA-021/041 — snapshot diário métricas (CYCLE-07 PR-3)
                 ChannelsReconcilerCommand::class,       // 2026-05-13 — auto-fix drift channels↔daemon (cron 5min)
@@ -155,6 +157,8 @@ class WhatsappServiceProvider extends ServiceProvider
         // Dispara OmnichannelMessageReceived/Sent para o listener Centrifugo
         // publicar em `omnichannel:business:{id}` (US-WA-059).
         Message::observe(MessageObserver::class);
+        // US-WA-335: situação, fila ou responsável mudou → registro do atendimento, avisos e distribuição.
+        \Modules\Whatsapp\Entities\Conversation::updated(fn ($c) => app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->conversaMudou($c));
 
         // Observer da entidade Channel (sync Laravel→daemon Baileys)
         // Quando status transita pra banned/disconnected/removed/setup OU
@@ -215,6 +219,9 @@ class WhatsappServiceProvider extends ServiceProvider
             Event::listen(\Modules\NfeBrasil\Events\NFeAutorizada::class, [\Modules\Whatsapp\Listeners\EnviarDanfePorWhatsapp::class, 'handle']);
         }
 
+        // Chamado encerrado → avisa quem atende e, na empresa que ligou, o cliente (US-WA-335).
+        Event::listen(\App\Events\ChamadoRespondido::class, [\Modules\Whatsapp\Services\Atendimento\ChamadoDaConversa::class, 'terminou']);
+
         // Centrifugo real-time UI (ADR 0058) — publica em whatsapp:business:{id} channel
         Event::listen(WhatsappMessageReceived::class, PublishMessageReceivedToCentrifugo::class);
         Event::listen(WhatsappMessageSent::class, PublishMessageSentToCentrifugo::class);
@@ -261,6 +268,12 @@ class WhatsappServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // US-WA-335: leem a configuração da empresa uma vez por pedido (scoped limpa entre jobs da fila).
+        $this->app->scoped(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class);
+        $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho::class);
+        $this->app->bind(\App\Contracts\Chamados\PrazoDoChamado::class, \Modules\Whatsapp\Services\Recursos\PrazoDoChamadoDaEmpresa::class);
+        $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\Filas::class);
 
         // Drivers como singletons (stateless — só lógica HTTP).
         // Resolução por business é feita em runtime via DriverFactory::make($config).

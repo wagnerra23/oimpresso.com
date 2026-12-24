@@ -11,6 +11,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\WhatsappReminder;
+use Modules\Whatsapp\Services\Atendimento\Avisos;
+use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 
 /**
@@ -75,6 +77,9 @@ class ProcessRemindersJob implements ShouldQueue
             $processed++;
 
             try {
+                if (CicloDoAtendimento::pronto()) {
+                    app(Avisos::class)->avisar((int) $reminder->business_id, [$reminder->atendente_user_id], Avisos::LEMBRETE, 'Lembrete: '.$reminder->body, $reminder->conversation_id !== null ? (int) $reminder->conversation_id : null);
+                }
                 $ok = $publisher->publish(
                     'user:' . (int) $reminder->atendente_user_id,
                     [

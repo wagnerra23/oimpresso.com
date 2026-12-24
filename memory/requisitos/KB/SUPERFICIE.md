@@ -14,7 +14,7 @@ module: KB
 >
 > **O que isto é:** o inventário completo das raízes `Modules/KB/**` + `resources/js/Pages/kb/**` (namespace Inertia `kb`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `KB` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 184 arquivos em 18 papéis.
+**Total mapeado:** 185 arquivos em 18 papéis.
 
 ## Controllers — 14
 
@@ -42,8 +42,9 @@ module: KB
 - [StoreKbNodeRequest.php](../../../Modules/KB/Http/Requests/StoreKbNodeRequest.php)
 - [StoreKbPathRequest.php](../../../Modules/KB/Http/Requests/StoreKbPathRequest.php)
 
-## Services — 10
+## Services — 11
 
+- [ArtigosParaOAtendimento.php](../../../Modules/KB/Services/ArtigosParaOAtendimento.php)
 - [MetaSuggestion.php](../../../Modules/KB/Services/Dtos/MetaSuggestion.php)
 - [RagResult.php](../../../Modules/KB/Services/Dtos/RagResult.php)
 - [SummaryResult.php](../../../Modules/KB/Services/Dtos/SummaryResult.php)

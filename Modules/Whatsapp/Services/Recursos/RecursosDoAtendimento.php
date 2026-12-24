@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Whatsapp\Services\Recursos;
+
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
+
+/**
+ * Chaves das funções novas do atendimento, por empresa, em `business.common_settings`. Tudo nasce
+ * desligado: quem não ligar nada segue como antes. Ligar é decisão do dono (US-WA-335).
+ *
+ * As que mandam mensagem a cliente (`MANDAM_MENSAGEM`) ainda passam pela trava de envio
+ * ({@see \App\Services\Envio\TravaDeEnvioAoCliente}): ligar aqui não basta para sair.
+ */
+final class RecursosDoAtendimento
+{
+    public const CHAVE = 'atendimento_recursos';
+
+    /** chave => o que muda para quem usa */
+    public const RECURSOS = [
+        'respostas_automaticas' => 'Menu e robô respondem no WhatsApp, nos canais em que você os ativou',
+        'pesquisa' => 'Pesquisa de satisfação sai sozinha ao resolver a conversa',
+        'fora_do_horario' => 'Fora do expediente, o cliente recebe quando será atendido',
+        'encerrar_parada' => 'Conversa sem resposta do cliente é encerrada sozinha, com aviso antes',
+        'aviso_do_chamado' => 'O cliente do WhatsApp é avisado quando o chamado dele termina',
+        'prazo_do_chamado' => 'Chamado mostra até quando responder, pela gravidade',
+        'agendar' => 'Agendar mensagem para sair na hora marcada',
+        'prazos' => 'Prazo de resposta por fila, no horário de trabalho, com aviso antes e quando estoura',
+        'distribuicao' => 'Conversa nova vai sozinha para quem está na fila',
+        'aprovacao' => 'Resposta de quem está em treinamento passa pelo supervisor',
+        'contratos' => 'Contrato de suporte com prazo próprio, horas do mês e apontamento de tempo',
+        'esconder_dados' => 'Cartão e senha que o cliente mandou aparecem escondidos',
+        'ia' => 'IA classifica a conversa, usa os artigos da base e rascunha artigo (gasta o limite de IA da empresa)',
+        'mostrar_nome' => 'O cliente vê o nome de quem respondeu, no começo da mensagem',
+        'artigos_publicos' => 'O cliente consulta os artigos liberados por um link',
+    ];
+
+    public const MANDAM_MENSAGEM = ['respostas_automaticas', 'pesquisa', 'fora_do_horario', 'encerrar_parada', 'aviso_do_chamado', 'agendar'];
+
+    public const AJUSTES = [
+        // dia da semana (0 = domingo) => faixas. Vazio = o expediente cadastrado no RH; sem ele, 24 horas.
+        'horario' => [],
+        'texto_fora_do_horario' => 'Olá! Agora estamos fora do horário. Voltamos {{volta}} e respondemos por aqui.',
+        'horas_para_encerrar' => 48,
+        'horas_do_aviso' => 24,
+        'texto_do_aviso' => 'Oi! Ainda precisa de ajuda? Sem resposta, vamos encerrar este atendimento. Se precisar, é só escrever.',
+        'texto_do_chamado' => 'O chamado {{numero}} foi concluído. {{resposta}}',
+        'supervisor_id' => null,
+        'em_treinamento' => [],
+        'nota_baixa' => 2,
+        'minutos_de_aviso' => 15,
+        // assunto => campos que a equipe preenche ao encerrar ou abrir chamado
+        'formularios' => [],
+        // gravidade do chamado (0 a 4) => horas para responder
+        'horas_do_chamado' => ['4' => 4, '3' => 24, '2' => 72],
+        'assuntos' => [],
+        'artigos_codigo' => null,
+        'dias_de_silencio' => 60,
+    ];
+
+    /** @var array<int, array<string, mixed>> uma leitura por empresa (o provider registra como `scoped`) */
+    private array $lido = [];
+
+    public function ligado(int $businessId, string $recurso): bool
+    {
+        return in_array($recurso, $this->ligados($businessId), true);
+    }
+
+    /** @return list<string> */
+    public function ligados(int $businessId): array
+    {
+        return array_values(array_intersect(array_keys(self::RECURSOS), (array) ($this->ler($businessId)['ligados'] ?? [])));
+    }
+
+    /** @param list<string> $recursos */
+    public function definir(int $businessId, array $recursos): void
+    {
+        $estranhos = array_diff($recursos, array_keys(self::RECURSOS));
+        if ($estranhos !== []) {
+            throw new InvalidArgumentException('Função desconhecida: '.implode(', ', $estranhos));
+        }
+        $this->gravar($businessId, ['ligados' => array_values(array_unique($recursos))]);
+    }
+
+    public function ajuste(int $businessId, string $chave): mixed
+    {
+        return $this->ajustes($businessId)[$chave];
+    }
+
+    /** @return array<string, mixed> */
+    public function ajustes(int $businessId): array
+    {
+        return array_intersect_key((array) ($this->ler($businessId)['ajustes'] ?? []), self::AJUSTES) + self::AJUSTES;
+    }
+
+    /** @param array<string, mixed> $valores */
+    public function ajustar(int $businessId, array $valores): void
+    {
+        $this->gravar($businessId, ['ajustes' => array_intersect_key($valores, self::AJUSTES) + (array) ($this->ler($businessId)['ajustes'] ?? [])]);
+    }
+
+    /** Empresas que ligaram a função, para as rotinas da agenda. @return list<int> */
+    public function empresasCom(string $recurso): array
+    {
+        return DB::table('business')->where('common_settings', 'like', '%'.self::CHAVE.'%')->orderBy('id')->pluck('id')
+            ->map(fn ($id) => (int) $id)->filter(fn (int $id) => $this->ligado($id, $recurso))->values()->all();
+    }
+
+    /** @param array<string, mixed> $novo */
+    private function gravar(int $businessId, array $novo): void
+    {
+        DB::transaction(function () use ($businessId, $novo) {
+            $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->lockForUpdate()->value('common_settings'), true);
+            $tudo = is_array($tudo) ? $tudo : [];
+            $tudo[self::CHAVE] = $novo + (array) ($tudo[self::CHAVE] ?? []);
+            DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($tudo)]);
+        });
+        unset($this->lido[$businessId]);
+    }
+
+    /** @return array<string, mixed> */
+    private function ler(int $businessId): array
+    {
+        if (! isset($this->lido[$businessId])) {
+            try {
+                $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+            } catch (QueryException $e) {
+                // Sem a tabela de empresas (esquema mínimo dos testes) nada está ligado; outro erro sobe.
+                throw_if(Schema::hasTable('business'), $e);
+                $tudo = null;
+            }
+            $this->lido[$businessId] = is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
+        }
+
+        return $this->lido[$businessId];
+    }
+}

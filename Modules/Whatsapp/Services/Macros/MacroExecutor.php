@@ -78,7 +78,7 @@ class MacroExecutor
 
         // US-WA-049: sorteia variante ativa (null se nenhuma cadastrada).
         $variant = $this->variantPicker->pickFor($macro);
-        $bodyToSend = $variant?->body ?? $macro->body;
+        $bodyToSend = $this->preencher((string) ($variant?->body ?? $macro->body), $conversation, $userId);
 
         // 1+2. Persiste Message outbound — mesmo se driver falhar, audit fica.
         $message = Message::query()->create([
@@ -114,7 +114,7 @@ class MacroExecutor
         // 4. As ações só valem se o cliente recebeu: conversa não fecha com a resposta presa (UC-CXU-35).
         $actionsApplied = [];
         if ($envio['ok']) {
-            $conversation->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
+            $conversation->forceFill(['last_message_at' => now()])->save();
             $actionsApplied = $this->applyActions($macro, $conversation, $businessId, $userId);
         }
 
@@ -130,6 +130,24 @@ class MacroExecutor
             'send_failed' => ! $envio['ok'],
             'macro_variant_id' => $variant?->id,
         ];
+    }
+
+    /** Troca {{nome}}, {{primeiro_nome}}, {{atendente}} e {{empresa}}. Campo sem valor some, nunca vai "{{nome}}" ao cliente. */
+    private function preencher(string $texto, Conversation $c, int $userId): string
+    {
+        if (! str_contains($texto, '{{')) {
+            return $texto;
+        }
+        $nome = trim((string) $c->contact_name);
+        $nome = preg_match('/\p{L}{2,}/u', $nome) === 1 && ! str_contains($nome, '@') ? $nome : ''; // número ou id não é nome
+        $valores = [
+            'nome' => $nome, 'primeiro_nome' => explode(' ', $nome)[0],
+            'atendente' => (string) DB::table('users')->where('business_id', $c->business_id)->where('id', $userId)->value('first_name'),
+            'empresa' => (string) DB::table('business')->where('id', $c->business_id)->value('name'),
+        ];
+        $pronto = (string) preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/i', fn (array $m) => $valores[mb_strtolower($m[1])] ?? '', $texto);
+
+        return trim((string) preg_replace(['/ +([,.!?;:])/', '/ {2,}/'], ['$1', ' '], $pronto));
     }
 
     /**

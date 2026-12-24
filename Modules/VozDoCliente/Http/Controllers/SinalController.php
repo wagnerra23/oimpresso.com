@@ -4,6 +4,7 @@ namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Scopes\ScopeByBusiness;
 use App\User;
+use App\Contracts\Chamados\PrazoDoChamado;
 use Closure;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -277,9 +278,12 @@ class SinalController extends Controller
         $tarefas = McpTask::whereIn('task_id', $linhas->pluck('triado_para_us')->filter()->all())
             ->get(['task_id', 'status', 'owner'])->keyBy('task_id');
 
+        // O prazo é o da empresa de quem responde (a da sessão), não o da que abriu o chamado.
+        $prazos = app(PrazoDoChamado::class)->horas((int) (session('user.business_id') ?? session('business.id')));
+
         return [
             'itens' => $linhas->map(fn (Sinal $s) => $this->paraTela(
-                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us)
+                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us), $prazos
             ))->values(),
             'total' => $total,
             'modulos' => $modulos->map(fn ($m) => ['nome' => (string) $m->getAttribute('nome'), 'n' => (int) $m->getAttribute('n')]),
@@ -290,10 +294,13 @@ class SinalController extends Controller
      * Um chamado como a equipe o lê.
      *
      * @param  list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>  $historico
+     * @param  array<int, int>  $prazos  gravidade => horas para responder
      * @return array<string, mixed>
      */
-    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa): array
+    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa, array $prazos = []): array
     {
+        $horas = $s->status === Sinal::STATUS_PENDENTE ? ($prazos[(int) $s->severidade] ?? null) : null;
+
         return [
             'id' => $s->id,
             // Nome da empresa do relato — a tela só mostra na caixa de todas.
@@ -301,6 +308,7 @@ class SinalController extends Controller
             // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
             // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
             'quando' => $s->getAttribute('created_at')?->toIso8601String(),
+            'responder_ate' => $horas === null ? null : $s->getAttribute('created_at')?->copy()->addHours($horas)->toIso8601String(),
             'autor' => $s->autor_nome,
             // Sem usuário não há para quem perguntar nem responder.
             'tem_quem_ouca' => $s->user_id !== null,

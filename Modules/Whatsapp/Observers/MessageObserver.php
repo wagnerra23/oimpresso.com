@@ -42,7 +42,10 @@ class MessageObserver
      */
     public function created(Message $message): void
     {
-        $this->syncConversationPreview($message);
+        // Nota interna é conversa da equipe: não vira a última mensagem do cliente nem tira a conversa da espera.
+        if (! $message->is_internal_note) {
+            $this->syncConversationPreview($message);
+        }
 
         // Guardião 6 camadas — Camada 1: hard gate Observer auto-dispatch.
         // Defense-in-depth: webhook controller já dispara DownloadMediaJob no
@@ -50,10 +53,16 @@ class MessageObserver
         // disparar mesmo se entry point novo (Z-API, Meta Cloud, MWS, replay
         // manual) esquecer. ADR 0093 Tier 0 — `business_id` global scope OK
         // pq Observer roda no contexto da Eloquent write.
-        $this->maybeDispatchMediaDownload($message);
+        $this->baixarArquivo($message);
+        $this->registrarResposta($message);
 
         if ($message->direction === Message::DIRECTION_INBOUND) {
             OmnichannelMessageReceived::dispatch($message);
+            // Histórico reenviado chega com data antiga e não abre atendimento.
+            if (($message->created_at ?? now())->gt(now()->subMinutes(10))) {
+                app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->clienteEscreveu($message, now(), anunciar: false);
+            }
+
             return;
         }
 
@@ -78,7 +87,7 @@ class MessageObserver
      * marca status='downloading' — re-entry double dispatch (Observer +
      * webhook controller) só desperdiça 1 call HTTP, não corrompe estado.
      */
-    protected function maybeDispatchMediaDownload(Message $message): void
+    public function baixarArquivo(Message $message): void
     {
         if (! in_array($message->type, Message::MEDIA_TYPES, true)) {
             return; // text/template/sistema — sem mídia
@@ -161,6 +170,7 @@ class MessageObserver
         if (! $message->wasChanged('status')) {
             return;
         }
+        $this->registrarResposta($message);
 
         // Só republica em transições terminais relevantes pra UI
         // (sent = driver confirmou; failed = mostra erro).
@@ -171,5 +181,21 @@ class MessageObserver
         }
 
         OmnichannelMessageSent::dispatch($message);
+    }
+
+    /**
+     * Só conta como resposta o que uma pessoa mandou e saiu: nem nota interna, nem robô, nem o que
+     * ficou preso (UC-CXU-32, UC-CXU-33).
+     */
+    protected function registrarResposta(Message $message): void
+    {
+        if ($message->direction !== Message::DIRECTION_OUTBOUND || $message->is_internal_note || $message->sender_kind !== 'human'
+            || $message->status !== Message::STATUS_SENT) {
+            return;
+        }
+        $agora = now();
+        Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $message->business_id)->where('id', $message->conversation_id)
+            ->update(['last_outbound_at' => $agora]);
+        app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->equipeRespondeu($message, $agora);
     }
 }

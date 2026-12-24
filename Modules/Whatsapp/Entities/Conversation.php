@@ -62,7 +62,7 @@ class Conversation extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'status', 'assigned_user_id', 'bot_handling',
-                'is_blocked', 'unread_count',
+                'is_blocked', 'unread_count', 'queue_override',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();

@@ -190,6 +190,12 @@ class MacrosController extends Controller
         $businessId = (int) session('user.business_id');
         $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
 
+        $conversa = \Modules\Whatsapp\Entities\Conversation::query()->where('business_id', $businessId)->findOrFail($id);
+        abort_unless(\Modules\Whatsapp\Services\Atendimento\AcessoAoCanal::enxerga($request->user(), $businessId, (int) $conversa->channel_id), 403, 'Sem acesso ao canal desta conversa.');
+        if ($conversa->is_blocked) {
+            return back()->withErrors(['send' => 'Contato bloqueado. Desbloqueie para responder.']);
+        }
+
         $result = $executor->execute($businessId, $macroId, $id, $userId);
 
         if ($result['send_failed']) {
