@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Events\CobrancaCancelada;
+use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
@@ -309,8 +310,10 @@ class CnabRetornoProcessor implements ShouldQueue
      * 'paga' OU paga_em preenchido). Assim um reprocessamento do arquivo, ou
      * webhook/polling chegando junto, não marca de novo nem redispara.
      *
-     * CobrancaPaga sai DEPOIS do commit: o evento só existe para uma cobrança
-     * cuja marcação já está gravada.
+     * CobrancaPaga sai DENTRO da transação, como em ReconciliarCobrancaService: se
+     * a baixa no Financeiro falhar, a marcação volta junto, o upload mostra o erro
+     * e importar o arquivo de novo completa (US-FIN-103). Antes a cobrança ficava
+     * paga com a conta aberta, e o arquivo repetido pulava.
      */
     private function aplicarLiquidacao(
         Cobranca $cobranca,
@@ -327,13 +330,16 @@ class CnabRetornoProcessor implements ShouldQueue
             ?? $detalhe->getDataOcorrencia('Y-m-d')
             ?? now()->toDateString();
 
+        // US-FIN-103: quem pagou no prazo não perde o desconto porque o banco creditou no dia seguinte.
+        $pagouEm = min($dataCredito, $detalhe->getDataOcorrencia('Y-m-d') ?? $dataCredito);
+
         try {
             $pagaEm = new \DateTimeImmutable($dataCredito);
         } catch (\Throwable) {
             $pagaEm = new \DateTimeImmutable();
         }
 
-        $marcada = DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm): ?Cobranca {
+        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm, $pagouEm): void {
             // SUPERADMIN: job worker sem session(); relê a cobrança travada filtrando pelo business_id da credencial do arquivo.
             $travada = Cobranca::query()
                 ->withoutGlobalScopes()
@@ -343,34 +349,55 @@ class CnabRetornoProcessor implements ShouldQueue
                 ->first();
 
             if ($travada === null || $this->jaPaga($travada)) {
-                return null;
+                return;
             }
+
+            $estavaCancelada = $travada->getAttribute('status') === 'cancelada';
 
             $travada->update([
                 'status'              => 'paga',
                 'paga_em'             => $pagaEm,
                 'valor_pago_centavos' => $valorCentavos,
                 'forma_pagamento'     => 'boleto',
-            ]);
+            ] + $this->descontoComODia($travada, $pagouEm));
 
-            return $travada;
+            // Decisão [W] 2026-12-23: boleto cancelado que recebe pagamento vira pendência, não baixa.
+            // Dentro da transação: sem a pendência gravada, a marcação volta e o arquivo acusa erro.
+            if ($estavaCancelada) {
+                event(new CobrancaCanceladaPaga(
+                    cobrancaId: (int) $travada->getKey(),
+                    businessId: (int) $cred->business_id,
+                    valorPagoCentavos: $valorCentavos,
+                    pagaEm: $pagaEm,
+                ));
+
+                return;
+            }
+
+            CobrancaPaga::dispatch(
+                (int) $travada->id,
+                (int) $travada->business_id,
+                $valorCentavos,
+                $pagaEm,
+                'boleto',
+                new \DateTimeImmutable(),
+                $travada->payer_cpf_cnpj,
+                $travada->origem_type,
+                $travada->origem_id !== null ? (int) $travada->origem_id : null,
+            );
         });
+    }
 
-        if ($marcada === null) {
-            return;
+    /** @return array<string, mixed> a cobrança com desconto por pagar no prazo guarda o dia em que o cliente pagou */
+    private function descontoComODia(Cobranca $cobranca, string $pagouEm): array
+    {
+        $payload = $cobranca->payload_gateway;
+        if (! is_array($payload) || ! is_array($payload['desconto_pontualidade'] ?? null)) {
+            return [];
         }
+        $payload['desconto_pontualidade']['pago_em'] = $pagouEm;
 
-        CobrancaPaga::dispatch(
-            (int) $marcada->id,
-            (int) $marcada->business_id,
-            $valorCentavos,
-            $pagaEm,
-            'boleto',
-            new \DateTimeImmutable(),
-            $marcada->payer_cpf_cnpj,
-            $marcada->origem_type,
-            $marcada->origem_id !== null ? (int) $marcada->origem_id : null,
-        );
+        return ['payload_gateway' => $payload];
     }
 
     private function jaPaga(Cobranca $cobranca): bool
