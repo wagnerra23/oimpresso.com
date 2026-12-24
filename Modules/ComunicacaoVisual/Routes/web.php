@@ -129,6 +129,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                         (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'], $orcamento['itens'],
                     )
                     : null,
+                // US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou.
+                'funcoes'   => $businessId === null || ! (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create'))
+                    ? null : \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::funcoesDaLista((int) $businessId),
                 'recentes'  => Inertia::defer(fn () => ($businessId === null || ! $podeVerOrc)
                     ? []
                     : OrcamentoController::recentes((int) $businessId)),

@@ -95,6 +95,10 @@ class OrdemController extends Controller
             'podeApontar' => $super || $user->can('comvis.apontamento.create'),
             // O link do orçamento (onde está o valor) só para quem vê orçamento.
             'podeVerOrcamento' => $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'),
+            // US-COMVIS-024..030: o que a empresa ligou para quando o combinado muda, e o histórico.
+            'mudancas' => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz(), $id,
+                $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
+            'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -276,9 +280,15 @@ class OrdemController extends Controller
             $q->orderByRaw('os.data_prazo IS NULL')->orderBy('os.data_prazo');
         }
 
+        // UC-CVMUD-14: na etapa Entrega, quem espera há mais tempo pela retirada vem primeiro (função "entregas").
+        $mostraEspera = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'entregas');
+        if ($mostraEspera && $etapa === 'entrega' && ! $porPrazo) {
+            $q->orderByRaw('os.pronta_em IS NULL')->orderBy('os.pronta_em');
+        }
+
         return $q->orderByDesc('os.id')
             ->limit(300)
-            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao',
+            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira',
                 'orc.numero as orcamento', 'c.name as cliente'])
             ->map(fn ($o) => [
                 'id' => (int) $o->id,
@@ -289,6 +299,9 @@ class OrdemController extends Controller
                 'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
                 'orcamento' => $o->orcamento,
                 'cliente' => $o->cliente,
+                'pronta_ha_dias' => $mostraEspera && $o->status_etapa === 'entrega' && $o->pronta_em !== null
+                    ? (int) Carbon::parse($o->pronta_em)->startOfDay()->diffInDays(Carbon::today()) : null,
+                'prateleira' => $mostraEspera ? $o->prateleira : null,
             ])->values()->all();
     }
 

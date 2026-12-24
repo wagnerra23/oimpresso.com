@@ -1522,6 +1522,43 @@ Status: ⬜ — medição na primeira rodada do CI.
 - **Teste:** `tests/js/cv-hoje-no-fuso-do-brasil.test.tsx` — `UC-CVSAL-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## Orçamento que nasce de outro (US-COMVIS-030, 2026-12-24)
+
+### UC-CVVER-01 · Repetir com o preço de hoje · `must` `[V0]`
+
+**Dado** um orçamento de 383,00 e a tabela que mudou **Quando** repito **Então** nasce um rascunho com as mesmas medidas, acabamentos e cliente, no preço de hoje (432,00), sem o desconto antigo, e a tela mostra o antes e o depois. O antigo não muda.
+Teste: `VersoesDoOrcamentoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVER-02 · Mudar um pedido já aceito · `must` `[V0]`
+
+**Dado** um pedido que já virou OS **Quando** peço para mudar **Então** abre a versão 2, igual centavo a centavo; edito e mando ao cliente; a MESMA OS só muda quando ele aceita, com peças, valor e prazo novos, e a versão antiga fica marcada como trocada.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVVER-03 · A versão nova não desfaz o que já foi feito · `must`
+
+**Dado** 6 m² já impressos **Quando** a versão nova tem só 1 m² **Então** a aprovação é recusada e nada muda. Peça entregue também não pode sair.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVVER-04 · OS encerrada não abre versão nova · `must`
+
+**Dado** uma OS entregue ou cancelada **Quando** peço para mudar **Então** é recusado.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVVER-05 · Orçamento perdido, com motivo · `should`
+
+**Dado** um orçamento em aberto **Quando** marco como perdido e escolho o motivo **Então** ele encerra e o link do cliente para de funcionar. Orçamento já encerrado não muda.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id (ainda não é UC)
 
 > Cada item aqui tem contrato em **uma fonte só**, ou não tem código. Vira UC quando ganhar

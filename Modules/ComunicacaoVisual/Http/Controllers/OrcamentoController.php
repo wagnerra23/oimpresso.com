@@ -212,6 +212,9 @@ class OrcamentoController extends Controller
             // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
             'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
+            // US-COMVIS-030: versão nova de um pedido aceito; a OS só muda quando esta for aprovada.
+            'altera_os'        => $o->os_alterada_id !== null && $os === null
+                ? ['numero' => (string) Os::query()->where('comvis_os.business_id', $businessId)->whereKey($o->os_alterada_id)->value('numero'), 'versao' => (int) $o->versao] : null,
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
             'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),

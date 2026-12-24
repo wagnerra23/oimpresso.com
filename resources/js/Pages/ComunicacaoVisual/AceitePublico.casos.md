@@ -28,6 +28,9 @@ related_us: [US-COMVIS-023]
 | UC-CVACEP-06 | o retrato não leva custo; pedir ajuste não guarda IP nem navegador | must `[LGPD]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` |
 | UC-CVACEP-07 | cada peça mostra os acabamentos e as linhas fecham o total | must `[V0]` | US-COMVIS-023 · BRIEFING I2 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` |
 | UC-CVACEP-08 | o cliente baixa o orçamento em PDF pelo mesmo link | must | US-COMVIS-023 · BRIEFING I3 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` |
+| UC-CVACEP-09 | o cliente aceita só parte das peças | must `[V0]` | US-COMVIS-030 · lista de casos da gráfica 2026-12-24 | `VersoesDoOrcamentoContratoTest` |
+| UC-CVACEP-10 | sem a função, aceita inteiro | must | US-COMVIS-030 · lista de casos da gráfica 2026-12-24 | `VersoesDoOrcamentoContratoTest` |
+| UC-CVACEP-11 | as partes sempre somam o total | must `[V0]` | US-COMVIS-030 · lista de casos da gráfica 2026-12-24 | `VersoesDoOrcamentoContratoTest` |
 
 ## UC-CVACEP-01 · Link válido abre a página com itens e total · `must`
 
@@ -94,5 +97,26 @@ Status: 🧪
 com `noindex` e `no-referrer`; token desconhecido dá 404. Mesmo caso que UC-CVPDF-02 do `Index.casos.md`.
 
 Teste: `OrcamentoPdfAcabamentosContratoTest` (UC-CVPDF-02) · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACEP-09 · O cliente aceita só parte das peças · `must` `[V0]`
+
+**Dado** um orçamento de 383,00 com duas peças e a função ligada **Quando** o cliente desmarca uma **Então** a página mostra 297,50, o servidor confere o mesmo valor e a OS nasce com ele; a outra peça vira um orçamento em aberto de 85,50, e as duas partes somam 383,00. Se o valor visto não for o do servidor, nada é gravado.
+Teste: `VersoesDoOrcamentoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+## UC-CVACEP-10 · Sem a função, aceita inteiro · `must`
+
+**Dado** a função desligada, ou uma peça de outro orçamento **Quando** chega um aceite de parte **Então** é recusado e nada muda.
+Teste: `VersoesDoOrcamentoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+## UC-CVACEP-11 · As partes sempre somam o total · `must` `[V0]`
+
+**Dado** descontos que não dividem redondo **Quando** o orçamento é separado **Então** parte aceita e resto somam o total de antes, centavo a centavo.
+Teste: `VersoesDoOrcamentoContratoTest`.
 
 Status: 🧪

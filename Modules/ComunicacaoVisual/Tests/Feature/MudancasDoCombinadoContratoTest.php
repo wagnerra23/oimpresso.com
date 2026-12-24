@@ -20,7 +20,7 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * Quando o combinado muda na OS da gráfica: remarcar, cancelar, visita perdida, terceiro, entrega em partes,
- * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..12.
+ * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..15.
  *
  * Âncora: casos da lista de referência da gráfica (2026-12-24, pedido do [W]) — não o código. Tudo pela rota de
  * verdade, com sessão, permissão e chave da empresa. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
@@ -293,4 +293,29 @@ it('UC-CVMUD-13 [T0] OS, instalação, terceiro e pendência de outra empresa s�
         ->and(DB::table('cv_instalacoes')->where('id', $i)->value('status'))->toBe('agendada')
         ->and(DB::table('comvis_os_pendencias')->where('id', $p)->value('resolvida_em'))->toBeNull()
         ->and(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado');
+});
+
+it('UC-CVMUD-14 a peça pronta que ninguém busca aparece com os dias de espera, a mais antiga primeiro', function () {
+    $nova = ($this->nova)($this->biz->id);
+    DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => 'entrega', 'pronta_em' => '2026-10-10 15:00:00', 'prateleira' => 'B2']);
+    DB::table('comvis_os')->where('id', $nova->id)->update(['status_etapa' => 'entrega', 'pronta_em' => '2026-10-19 15:00:00']);
+    $lista = fn () => collect((new ReflectionMethod(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class, 'lista'))
+        ->invoke(app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class), $this->biz->id, 'entrega', false))->whereIn('id', [$this->os->id, $nova->id])->values();
+
+    expect($lista()->pluck('pronta_ha_dias')->all())->toBe([null, null]); // desligada: como antes
+    ($this->ligar)('entregas');
+    expect($lista()->map(fn ($o) => [$o['id'], $o['pronta_ha_dias'], $o['prateleira']])->all())->toBe([[$this->os->id, 10, 'B2'], [$nova->id, 1, null]]);
+});
+
+it('UC-CVMUD-15 a ficha traz só o que está ligado, com o valor e o custo só para quem pode ver', function () {
+    ($this->ligar)('terceiros', 'mudar_instalacao');
+    DB::table('comvis_terceiros')->insert(['business_id' => $this->biz->id, 'os_id' => $this->os->id, 'descricao' => 'Laser', 'custo' => 120, 'prometido_para' => '2026-10-19', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('comvis_os_mudancas')->insert(['business_id' => $this->biz->id, 'os_id' => $this->os->id, 'tipo' => 'visita_improdutiva', 'motivo' => 'Fechado', 'responsavel' => 'cliente', 'valor_cobrar' => 80, 'created_at' => now(), 'updated_at' => now()]);
+    $f = fn (bool $valor, bool $custo) => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz->id, $this->os->id, $valor, $custo);
+
+    $todos = $f(true, true);
+    expect([$todos['terceiros'][0]['custo'], $todos['terceiros'][0]['atrasado'], $todos['historico'][0]['valor_cobrar'], $todos['entregas'], $todos['saldo']])->toBe([120.0, true, 80.0, [], []]);
+    $sem = $f(false, false);
+    expect([$sem['terceiros'][0]['custo'], $sem['historico'][0]['valor_cobrar']])->toBe([null, null]);
+    expect(app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->outra->id, $this->os->id, true, true)['historico'])->toBe([]);
 });

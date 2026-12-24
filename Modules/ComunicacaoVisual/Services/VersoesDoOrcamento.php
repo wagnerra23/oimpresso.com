@@ -39,6 +39,14 @@ final class VersoesDoOrcamento
         private readonly OrcamentoGravador $gravador,
     ) {}
 
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null} */
+    public static function funcoesDaLista(int $businessId): array
+    {
+        $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
+
+        return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
+    }
+
     /** @return array{orcamento: Orcamento, antes: string, depois: string} */
     public function repetir(int $businessId, int $id, ?int $userId = null): array
     {

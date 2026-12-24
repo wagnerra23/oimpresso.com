@@ -1,0 +1,563 @@
+/**
+ * Quando o combinado muda (US-COMVIS-024..030): os blocos da ficha da OS para terceiro, entrega em partes,
+ * pendências antes de instalar, mudar ou cancelar o pedido, e o histórico.
+ *
+ * Cada bloco só existe com a função ligada na empresa (`mudancas.ligado`). A tela não decide nada: quem confere
+ * permissão, saldo e regra é a API; a recusa dela aparece no alerta "Não enviado" da ficha.
+ */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
+import { AlertTriangle, History, PackageCheck, Printer, Truck, Wrench } from 'lucide-react';
+
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Textarea } from '@/Components/ui/textarea';
+import { Grid, Inline, Stack } from '@/Components/layout';
+
+const API = '/comunicacao-visual/api';
+
+export interface Mudancas {
+  ligado: Record<string, boolean>;
+  historico: { id: number; tipo: string; rotulo: string; motivo: string; responsavel: string | null; valor_cobrar: number | null; quando: string; quem: string | null }[];
+  versao_aberta: { id: number; numero: string; versao: number } | null;
+  terceiros: {
+    id: number; tipo: string; descricao: string; fornecedor: string | null; custo: number | null; prometido_para: string | null;
+    situacao: string; motivo: string | null; atrasado: boolean; refaz_id: number | null;
+  }[];
+  fornecedores: { id: number; nome: string }[];
+  saldo: { id: number; descricao: string; quantidade: number; entregue: number; falta: number }[];
+  entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string }[];
+  prateleira: string | null;
+  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
+}
+export type Agir = (fn: () => Promise<unknown>) => void;
+export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: string) => Promise<unknown>;
+
+const RESPONSAVEL: Record<string, string> = { cliente: 'Cliente', grafica: 'Gráfica', clima: 'Clima' };
+export const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+const numero = (v: string) => v.replace(/\./g, '').replace(',', '.').trim();
+
+interface Bloco { osId: number; m: Mudancas; podeMudar: boolean; ocupado: boolean; agir: Agir; enviar: Enviar }
+
+function Titulo({ icone, children }: { icone: ReactNode; children: ReactNode }) {
+  return (
+    <CardTitle className="text-sm font-medium">
+      <Inline asChild gap={2}>
+        <span>
+          {icone} {children}
+        </span>
+      </Inline>
+    </CardTitle>
+  );
+}
+
+/** Motivo e causa: o par que toda mudança pede. */
+export function MotivoECausa({
+  id, motivo, setMotivo, causa, setCausa, opcoes = ['cliente', 'grafica', 'clima'], rotuloMotivo = 'Motivo',
+}: {
+  id: string; motivo: string; setMotivo: (v: string) => void; causa: string; setCausa: (v: string) => void; opcoes?: string[]; rotuloMotivo?: string;
+}) {
+  return (
+    <>
+      <Stack gap={1}>
+        <Label htmlFor={`${id}-causa`}>De quem foi a causa</Label>
+        <Select value={causa} onValueChange={setCausa}>
+          <SelectTrigger id={`${id}-causa`} className="w-full">
+            <SelectValue placeholder="Escolha" />
+          </SelectTrigger>
+          <SelectContent>
+            {opcoes.map((o) => (
+              <SelectItem key={o} value={o}>{RESPONSAVEL[o]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Stack>
+      <Stack gap={1}>
+        <Label htmlFor={`${id}-motivo`}>{rotuloMotivo}</Label>
+        <Textarea id={`${id}-motivo`} rows={2} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} required />
+      </Stack>
+    </>
+  );
+}
+
+const SITUACAO: Record<string, [string, 'info' | 'success' | 'danger' | 'neutral']> = {
+  enviado: ['No terceiro', 'info'], recebido: ['Voltou', 'success'], com_defeito: ['Voltou com defeito', 'danger'], cancelado: ['Cancelado', 'neutral'],
+};
+
+export function Terceiros({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const [aberto, setAberto] = useState(false);
+  const [f, setF] = useState({ tipo: 'servico', descricao: '', fornecedor: '', custo: '', prazo: '', refaz: 0 });
+  const [defeito, setDefeito] = useState<{ id: number; situacao: string } | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const refeitos = new Set(m.terceiros.filter((t) => t.situacao !== 'cancelado').map((t) => t.refaz_id));
+
+  function registrar(e: FormEvent) {
+    e.preventDefault();
+    agir(async () => {
+      await enviar(`${API}/os/${osId}/terceiros`, {
+        tipo: f.tipo, descricao: f.descricao, fornecedor_id: f.fornecedor ? Number(f.fornecedor) : null, custo: f.custo ? numero(f.custo) : 0,
+        prometido_para: f.prazo || null, refaz_id: f.refaz || null,
+      });
+      setAberto(false);
+      setF({ tipo: 'servico', descricao: '', fornecedor: '', custo: '', prazo: '', refaz: 0 });
+    });
+  }
+
+  return (
+    <Card data-contract="terceiros">
+      <CardHeader>
+        <Titulo icone={<Wrench className="h-4 w-4 text-primary" aria-hidden="true" />}>Terceiros e aluguel</Titulo>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={3}>
+          {m.terceiros.length === 0 && !aberto && <p className="text-sm text-muted-foreground">Nada fora da gráfica nesta OS.</p>}
+          {m.terceiros.length > 0 && (
+            <ul className="divide-y divide-border">
+              {m.terceiros.map((t) => {
+                const [rotulo, tom] = t.tipo === 'equipamento' && t.situacao === 'enviado' ? ['Reservado', 'info' as const] : (SITUACAO[t.situacao] ?? [t.situacao, 'neutral' as const]);
+                return (
+                  <li key={t.id} className="py-3 text-sm">
+                    <Stack gap={2}>
+                      <Inline wrap gap={2}>
+                        <span className="font-medium text-foreground">{t.descricao}</span>
+                        <Badge variant={tom}>{rotulo}</Badge>
+                        {t.atrasado && <Badge variant="danger">Atrasado</Badge>}
+                        {t.custo != null && <span className="ml-auto tabular-nums">{brl(t.custo)}</span>}
+                      </Inline>
+                      <span className="text-muted-foreground">
+                        {[t.fornecedor, t.prometido_para && `${t.tipo === 'equipamento' ? 'para' : 'volta'} ${dia(t.prometido_para)}`, t.motivo].filter(Boolean).join(' · ') || 'Sem prazo combinado'}
+                      </span>
+                      {podeMudar && t.situacao === 'enviado' && defeito?.id !== t.id && (
+                        <Inline wrap gap={2}>
+                          <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(async () => { await enviar(`${API}/terceiros/${t.id}/volta`, { situacao: 'recebido' }); })}>
+                            {t.tipo === 'equipamento' ? 'Usado' : 'Voltou certo'}
+                          </Button>
+                          {t.tipo === 'servico' && (
+                            <Button type="button" size="sm" variant="ghost" onClick={() => { setMotivo(''); setDefeito({ id: t.id, situacao: 'com_defeito' }); }}>Voltou com defeito</Button>
+                          )}
+                          <Button type="button" size="sm" variant="ghost" onClick={() => { setMotivo(''); setDefeito({ id: t.id, situacao: 'cancelado' }); }}>Cancelar</Button>
+                        </Inline>
+                      )}
+                      {defeito?.id === t.id && (
+                        <Inline wrap gap={2}>
+                          <Input aria-label="Motivo" placeholder={defeito.situacao === 'com_defeito' ? 'Qual foi o defeito?' : 'Por que cancelou?'} value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} className="max-w-sm" />
+                          <Button type="button" size="sm" disabled={ocupado || motivo.trim() === ''} onClick={() => agir(async () => { await enviar(`${API}/terceiros/${t.id}/volta`, { situacao: defeito.situacao, motivo }); setDefeito(null); })}>Gravar</Button>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => setDefeito(null)}>Voltar</Button>
+                        </Inline>
+                      )}
+                      {podeMudar && t.situacao === 'com_defeito' && !refeitos.has(t.id) && (
+                        <div>
+                          <Button type="button" size="sm" variant="outline" onClick={() => { setF({ tipo: 'servico', descricao: t.descricao, fornecedor: '', custo: '', prazo: '', refaz: t.id }); setAberto(true); }}>Mandar refazer</Button>
+                        </div>
+                      )}
+                    </Stack>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {podeMudar && !aberto && (
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setAberto(true)}>Mandar para terceiro</Button>
+            </div>
+          )}
+          {aberto && (
+            <Stack asChild gap={3}>
+              <form onSubmit={registrar} className="rounded-lg border bg-muted/30 p-4">
+                <Grid fit="sm" gap={3}>
+                  <Stack gap={1}>
+                    <Label htmlFor="t-tipo">O que é</Label>
+                    <Select value={f.tipo} onValueChange={(tipo) => setF({ ...f, tipo })} disabled={f.refaz > 0}>
+                      <SelectTrigger id="t-tipo" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="servico">Serviço que volta para a gráfica</SelectItem>
+                        <SelectItem value="equipamento">Equipamento alugado para o dia</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Stack>
+                  <Stack gap={1}>
+                    <Label htmlFor="t-desc">Descrição</Label>
+                    <Input id="t-desc" value={f.descricao} maxLength={255} placeholder={f.tipo === 'servico' ? 'Ex.: corte a laser' : 'Ex.: munck'} onChange={(e) => setF({ ...f, descricao: e.target.value })} required />
+                  </Stack>
+                  {m.fornecedores.length > 0 && (
+                    <Stack gap={1}>
+                      <Label htmlFor="t-forn">Fornecedor (opcional)</Label>
+                      <Select value={f.fornecedor} onValueChange={(fornecedor) => setF({ ...f, fornecedor })}>
+                        <SelectTrigger id="t-forn" className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                        <SelectContent>
+                          {m.fornecedores.map((x) => (<SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </Stack>
+                  )}
+                  <Stack gap={1}>
+                    <Label htmlFor="t-custo">Custo (R$)</Label>
+                    <Input id="t-custo" inputMode="decimal" value={f.custo} placeholder="0,00" onChange={(e) => setF({ ...f, custo: e.target.value })} />
+                  </Stack>
+                  <Stack gap={1}>
+                    <Label htmlFor="t-prazo">{f.tipo === 'servico' ? 'Volta em' : 'Dia do uso'}</Label>
+                    <Input id="t-prazo" type="date" value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} />
+                  </Stack>
+                </Grid>
+                <Inline wrap gap={2}>
+                  <Button type="submit" size="sm" disabled={ocupado || f.descricao.trim() === ''}>Registrar</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setAberto(false)}>Voltar</Button>
+                </Inline>
+              </form>
+            </Stack>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const [modo, setModo] = useState<'entrega' | 'avaria' | null>(null);
+  const [qtd, setQtd] = useState<Record<number, string>>({});
+  const [recebeu, setRecebeu] = useState('');
+  const [volumes, setVolumes] = useState('1');
+  const [obs, setObs] = useState('');
+  const [lugar, setLugar] = useState(m.prateleira ?? '');
+  const falta = m.saldo.reduce((s, p) => s + p.falta, 0);
+
+  function abrir(novo: 'entrega' | 'avaria') {
+    setQtd(Object.fromEntries(m.saldo.map((p) => [p.id, novo === 'entrega' && p.falta > 0 ? String(p.falta) : ''])));
+    setObs('');
+    setModo(novo);
+  }
+  function gravar(e: FormEvent) {
+    e.preventDefault();
+    agir(async () => {
+      await enviar(`${API}/os/${osId}/entregas`, {
+        tipo: modo, itens: m.saldo.map((p) => ({ id: p.id, quantidade: Number(qtd[p.id] || 0) })).filter((i) => i.quantidade > 0),
+        recebido_por: recebeu || null, volumes: Number(volumes) || 1, observacoes: obs || null,
+      });
+      setModo(null);
+    });
+  }
+  const linhas = m.saldo.filter((p) => (modo === 'avaria' ? p.entregue > 0 : p.falta > 0));
+
+  return (
+    <Card data-contract="entregas">
+      <CardHeader>
+        <Titulo icone={<Truck className="h-4 w-4 text-primary" aria-hidden="true" />}>Entrega</Titulo>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={4}>
+          <ul className="divide-y divide-border">
+            {m.saldo.map((p) => (
+              <Inline asChild wrap gap={2} key={p.id}>
+                <li className="py-2 text-sm">
+                  <span className="text-foreground">{p.descricao}</span>
+                  <span className="ml-auto tabular-nums text-muted-foreground">{p.entregue} de {p.quantidade} entregues</span>
+                  {p.falta === 0 ? <Badge variant="success">Completa</Badge> : <Badge variant={p.entregue > 0 ? 'warning' : 'neutral'}>{p.falta === 1 ? 'Falta 1' : `Faltam ${p.falta}`}</Badge>}
+                </li>
+              </Inline>
+            ))}
+          </ul>
+          {podeMudar && modo === null && (
+            <Inline wrap gap={2}>
+              {falta > 0 && <Button type="button" size="sm" variant="outline" onClick={() => abrir('entrega')}><PackageCheck className="mr-1 h-4 w-4" aria-hidden="true" /> Registrar entrega</Button>}
+              {m.saldo.some((p) => p.entregue > 0) && <Button type="button" size="sm" variant="ghost" onClick={() => abrir('avaria')}>Avaria ou extravio</Button>}
+              <Inline asChild gap={2} className="ml-auto">
+                <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/prateleira`, { prateleira: lugar }, 'PUT'); }); }}>
+                  <Label htmlFor="e-lugar" className="text-xs text-muted-foreground">Prateleira</Label>
+                  <Input id="e-lugar" value={lugar} maxLength={40} className="h-8 w-24" onChange={(e) => setLugar(e.target.value)} />
+                  {lugar !== (m.prateleira ?? '') && <Button type="submit" size="sm" variant="ghost" disabled={ocupado}>Salvar</Button>}
+                </form>
+              </Inline>
+            </Inline>
+          )}
+          {modo && (
+            <Stack asChild gap={3}>
+              <form onSubmit={gravar} className="rounded-lg border bg-muted/30 p-4">
+                <p className="text-sm font-medium">{modo === 'entrega' ? 'O que está saindo agora' : 'O que voltou ou se perdeu'}</p>
+                {linhas.map((p) => (
+                  <Inline key={p.id} gap={3}>
+                    <Label htmlFor={`e-${p.id}`} className="min-w-0 flex-1 truncate">{p.descricao}</Label>
+                    <Input id={`e-${p.id}`} type="number" min={0} max={modo === 'entrega' ? p.falta : p.entregue} className="w-20 text-right tabular-nums" value={qtd[p.id] ?? ''} onChange={(e) => setQtd({ ...qtd, [p.id]: e.target.value })} />
+                    <span className="w-12 text-xs text-muted-foreground">de {modo === 'entrega' ? p.falta : p.entregue}</span>
+                  </Inline>
+                ))}
+                <Grid fit="sm" gap={3}>
+                  {modo === 'entrega' && (
+                    <>
+                      <Stack gap={1}>
+                        <Label htmlFor="e-quem">Quem recebeu</Label>
+                        <Input id="e-quem" value={recebeu} maxLength={120} onChange={(e) => setRecebeu(e.target.value)} required />
+                      </Stack>
+                      <Stack gap={1}>
+                        <Label htmlFor="e-vol">Volumes</Label>
+                        <Input id="e-vol" type="number" min={1} max={999} value={volumes} onChange={(e) => setVolumes(e.target.value)} />
+                      </Stack>
+                    </>
+                  )}
+                  <Stack gap={1}>
+                    <Label htmlFor="e-obs">{modo === 'entrega' ? 'Observação (opcional)' : 'O que aconteceu'}</Label>
+                    <Input id="e-obs" value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} required={modo === 'avaria'} />
+                  </Stack>
+                </Grid>
+                <Inline wrap gap={2}>
+                  <Button type="submit" size="sm" disabled={ocupado}>Gravar</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setModo(null)}>Voltar</Button>
+                </Inline>
+              </form>
+            </Stack>
+          )}
+          {m.entregas.length > 0 && (
+            <ul className="divide-y divide-border border-t">
+              {m.entregas.map((e) => (
+                <Inline asChild wrap gap={2} key={e.id}>
+                  <li className="py-2 text-sm text-muted-foreground">
+                    <span className="tabular-nums">{dia(e.quando)} {e.quando.slice(11, 16)}</span>
+                    <span>{e.tipo === 'entrega' ? `recebido por ${e.recebido_por}` : 'avaria ou extravio'}{e.observacoes ? ` · ${e.observacoes}` : ''}</span>
+                    {e.tipo === 'entrega' && (
+                      <Button type="button" size="sm" variant="ghost" className="ml-auto" asChild>
+                        <a href={`${API}/entregas/${e.id}/etiquetas`} target="_blank" rel="noreferrer">
+                          <Printer className="mr-1 h-4 w-4" aria-hidden="true" /> {e.volumes === 1 ? '1 etiqueta' : `${e.volumes} etiquetas`}
+                        </a>
+                      </Button>
+                    )}
+                  </li>
+                </Inline>
+              ))}
+            </ul>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+const TIPO_PENDENCIA: Record<string, string> = { local: 'Local do cliente', documento: 'Documento', seguranca: 'Segurança', carga: 'Carga' };
+
+export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const [tipo, setTipo] = useState('local');
+  const [texto, setTexto] = useState('');
+  const [validade, setValidade] = useState('');
+  return (
+    <Card data-contract="pendencias">
+      <CardHeader>
+        <Titulo icone={<AlertTriangle className="h-4 w-4 text-primary" aria-hidden="true" />}>Antes de instalar</Titulo>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={3}>
+          <p className="text-sm text-muted-foreground">Local e documento travam o agendamento. Segurança e carga travam a conclusão da instalação.</p>
+          {m.pendencias.length > 0 && (
+            <ul className="divide-y divide-border">
+              {m.pendencias.map((p) => (
+                <Inline asChild wrap gap={2} key={p.id}>
+                  <li className="py-2 text-sm">
+                    <Checkbox id={`p-${p.id}`} checked={p.resolvida} disabled={!podeMudar || ocupado} onCheckedChange={(v) => agir(async () => { await enviar(`${API}/pendencias/${p.id}`, { resolvida: v === true }, 'PUT'); })} />
+                    <Label htmlFor={`p-${p.id}`} className={p.resolvida ? 'text-muted-foreground line-through' : 'text-foreground'}>{p.descricao}</Label>
+                    <Badge variant="outline">{TIPO_PENDENCIA[p.tipo]}</Badge>
+                    {p.validade && <span className="text-xs text-muted-foreground">vale até {dia(p.validade)}</span>}
+                  </li>
+                </Inline>
+              ))}
+            </ul>
+          )}
+          {podeMudar && (
+            <Inline asChild wrap gap={2}>
+              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null }); setTexto(''); setValidade(''); }); }}>
+                <Select value={tipo} onValueChange={setTipo}>
+                  <SelectTrigger aria-label="Tipo de pendência" className="w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(TIPO_PENDENCIA).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}
+                  </SelectContent>
+                </Select>
+                <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1" onChange={(e) => setTexto(e.target.value)} />
+                {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40" onChange={(e) => setValidade(e.target.value)} />}
+                <Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button>
+              </form>
+            </Inline>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function Historico({ m }: { m: Mudancas }) {
+  if (m.historico.length === 0) return null;
+  return (
+    <Card data-contract="historico">
+      <CardHeader>
+        <Titulo icone={<History className="h-4 w-4 text-primary" aria-hidden="true" />}>O que mudou</Titulo>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-border">
+          {m.historico.map((h) => (
+            <li key={h.id} className="py-2 text-sm">
+              <Inline wrap gap={2}>
+                <span className="font-medium text-foreground">{h.rotulo}</span>
+                {h.valor_cobrar != null && <Badge variant="warning">A cobrar {brl(h.valor_cobrar)}</Badge>}
+                <span className="ml-auto tabular-nums text-muted-foreground">{dia(h.quando)} {h.quando.slice(11, 16)}</span>
+              </Inline>
+              <p className="text-muted-foreground">{[h.motivo, h.responsavel && `causa: ${RESPONSAVEL[h.responsavel]?.toLowerCase() ?? h.responsavel}`, h.quem].filter(Boolean).join(' · ')}</p>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface Previa { valor_os: string; m2_vendido: string; m2_impresso: string; gasto: string; gasto_completo: boolean; feito: string; sugestao: string; instalacoes: number }
+
+/** "Mudar o pedido" e "Cancelar a OS", na linha de ações do resumo. */
+export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, agir, enviar }: Bloco & { podeMudarPedido: boolean }) {
+  const [previa, setPrevia] = useState<Previa | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [causa, setCausa] = useState('cliente');
+  const [cobrar, setCobrar] = useState('');
+  const podeCancelar = podeMudar && podeMudarPedido && m.ligado.cancelar_os;
+  if (!podeCancelar && !(podeMudarPedido && m.ligado.mudar_aceito)) return null;
+
+  return (
+    <>
+      <Inline wrap gap={2} data-contract="mudar-ou-cancelar">
+        {podeMudarPedido && m.ligado.mudar_aceito && (
+          <Button type="button" size="sm" variant="outline" disabled={ocupado}
+            onClick={() => agir(async () => {
+              const id = m.versao_aberta?.id ?? ((await enviar(`${API}/os/${osId}/mudar-pedido`, {})) as { id: number }).id;
+              router.visit(`/comunicacao-visual?orcamento=${id}`);
+            })}>
+            {m.versao_aberta ? `Continuar a versão ${m.versao_aberta.versao}` : 'Mudar o pedido'}
+          </Button>
+        )}
+        {podeCancelar && (
+          <Button type="button" size="sm" variant="ghost" disabled={ocupado}
+            onClick={() => agir(async () => {
+              const p = (await enviar(`${API}/os/${osId}/cancelamento`, {}, 'GET')) as Previa;
+              setPrevia(p);
+              setCobrar(p.sugestao.replace('.', ','));
+            })}>
+            Cancelar a OS
+          </Button>
+        )}
+      </Inline>
+      <Dialog open={previa !== null} onOpenChange={(v) => !v && setPrevia(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancelar a OS</DialogTitle>
+            <DialogDescription>
+              {previa && Number(previa.m2_impresso) > 0 ? 'Parte já foi feita. Confira o que cobrar do cliente.' : 'Nada foi impresso ainda.'}
+              {previa && previa.instalacoes > 0 ? ' A instalação marcada também será cancelada.' : ''}
+            </DialogDescription>
+          </DialogHeader>
+          {previa && (
+            <Stack gap={4}>
+              <dl className="space-y-1 rounded-lg border bg-muted/30 p-4 text-sm">
+                {[
+                  ['Valor da OS', brl(Number(previa.valor_os))],
+                  ['Impresso', `${Number(previa.m2_impresso).toLocaleString('pt-BR')} de ${Number(previa.m2_vendido).toLocaleString('pt-BR')} m²`],
+                  ['Parte feita, pelo preço vendido', brl(Number(previa.feito))],
+                  [previa.gasto_completo ? 'Gasto até agora' : 'Gasto até agora, sem o material', brl(Number(previa.gasto))],
+                ].map(([r, v]) => (
+                  <Inline key={r} justify="between" gap={4}>
+                    <dt className="text-muted-foreground">{r}</dt>
+                    <dd className="tabular-nums">{v}</dd>
+                  </Inline>
+                ))}
+              </dl>
+              <MotivoECausa id="cancelar" motivo={motivo} setMotivo={setMotivo} causa={causa} setCausa={setCausa} opcoes={['cliente', 'grafica']} rotuloMotivo="Por que foi cancelada" />
+              <Stack gap={1}>
+                <Label htmlFor="cancelar-valor">Cobrar do cliente (R$)</Label>
+                <Input id="cancelar-valor" inputMode="decimal" className="tabular-nums" value={cobrar} onChange={(e) => setCobrar(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Fica anotado na OS. A cobrança é feita por você no Financeiro.</p>
+              </Stack>
+            </Stack>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPrevia(null)}>Voltar</Button>
+            <Button type="button" variant="destructive" disabled={ocupado || motivo.trim() === '' || cobrar.trim() === ''}
+              onClick={() => agir(async () => { await enviar(`${API}/os/${osId}/cancelar`, { motivo, responsavel: causa, valor_cobrar: numero(cobrar) }); setPrevia(null); })}>
+              Cancelar a OS
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Remarcar, cancelar e "não deu para instalar", numa instalação ainda aberta. */
+export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
+  inst: { id: number; inicio: string | null; fim: string | null; status: string }; veValor: boolean; ocupado: boolean; agir: Agir; enviar: Enviar;
+}) {
+  const [acao, setAcao] = useState<'remarcar' | 'nao-deu' | 'cancelar' | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [causa, setCausa] = useState('');
+  const [data, setData] = useState(inst.inicio?.slice(0, 10) ?? '');
+  const [de, setDe] = useState(inst.inicio?.slice(11, 16) ?? '');
+  const [ate, setAte] = useState(inst.fim?.slice(11, 16) ?? '');
+  const [parte, setParte] = useState(false);
+  const [valor, setValor] = useState('');
+  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setAcao(a); };
+  const TITULO = { remarcar: 'Remarcar a instalação', 'nao-deu': 'Não deu para instalar', cancelar: 'Cancelar a instalação' };
+
+  function gravar() {
+    const corpo: Record<string, unknown> = { motivo, responsavel: causa };
+    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}` });
+    if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0 });
+    agir(async () => { await enviar(`${API}/instalacoes/${inst.id}/${acao}`, corpo); setAcao(null); });
+  }
+
+  return (
+    <>
+      <Inline wrap gap={1} data-contract="mudar-instalacao">
+        {inst.status !== 'em_execucao' && <Button type="button" size="sm" variant="outline" onClick={() => abrir('remarcar')}>Remarcar</Button>}
+        {inst.status !== 'aguardando_reagendamento' && <Button type="button" size="sm" variant="ghost" onClick={() => abrir('nao-deu')}>Não deu</Button>}
+        {inst.status !== 'em_execucao' && <Button type="button" size="sm" variant="ghost" onClick={() => abrir('cancelar')}>Cancelar</Button>}
+      </Inline>
+      <Dialog open={acao !== null} onOpenChange={(v) => !v && setAcao(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{acao && TITULO[acao]}</DialogTitle>
+            <DialogDescription>
+              {acao === 'remarcar' ? 'O cliente recebe o aviso da nova data, se aceitou receber mensagens.' : acao === 'nao-deu' ? 'A equipe fica livre e a OS espera uma nova data.' : 'A equipe e o veículo ficam livres nesse horário.'}
+            </DialogDescription>
+          </DialogHeader>
+          <Stack gap={4}>
+            {acao === 'remarcar' && (
+              <Grid cols={3} gap={3}>
+                <Stack gap={1}><Label htmlFor={`d-${inst.id}`}>Dia</Label><Input id={`d-${inst.id}`} type="date" value={data} onChange={(e) => setData(e.target.value)} /></Stack>
+                <Stack gap={1}><Label htmlFor={`i-${inst.id}`}>Começa</Label><Input id={`i-${inst.id}`} type="time" value={de} onChange={(e) => setDe(e.target.value)} /></Stack>
+                <Stack gap={1}><Label htmlFor={`f-${inst.id}`}>Termina</Label><Input id={`f-${inst.id}`} type="time" value={ate} onChange={(e) => setAte(e.target.value)} /></Stack>
+              </Grid>
+            )}
+            {acao === 'nao-deu' && (
+              <Inline gap={2}>
+                <Checkbox id={`parte-${inst.id}`} checked={parte} onCheckedChange={(v) => setParte(v === true)} />
+                <Label htmlFor={`parte-${inst.id}`}>Uma parte foi instalada</Label>
+              </Inline>
+            )}
+            <MotivoECausa id={`inst-${inst.id}`} motivo={motivo} setMotivo={setMotivo} causa={causa} setCausa={setCausa} rotuloMotivo={acao === 'nao-deu' && parte ? 'O que faltou instalar' : 'Motivo'} />
+            {acao === 'nao-deu' && causa === 'cliente' && veValor && (
+              <Stack gap={1}>
+                <Label htmlFor={`v-${inst.id}`}>Cobrar a visita (R$, opcional)</Label>
+                <Input id={`v-${inst.id}`} inputMode="decimal" className="tabular-nums" value={valor} placeholder="0,00" onChange={(e) => setValor(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Entra na venda desta OS como serviço.</p>
+              </Stack>
+            )}
+          </Stack>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAcao(null)}>Voltar</Button>
+            <Button type="button" variant={acao === 'cancelar' ? 'destructive' : 'default'} disabled={ocupado || motivo.trim() === '' || causa === '' || (acao === 'remarcar' && (!data || !de || !ate))} onClick={gravar}>
+              {acao === 'remarcar' ? 'Remarcar' : acao === 'cancelar' ? 'Cancelar a instalação' : 'Gravar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

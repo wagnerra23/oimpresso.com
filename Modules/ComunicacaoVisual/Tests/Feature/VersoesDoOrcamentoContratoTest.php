@@ -16,7 +16,7 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * O orçamento que nasce de outro: repetir com o preço de hoje, mudar depois do aceite, aceitar só parte e perder com
- * motivo. Contrato: `Index.casos.md` UC-CVVER-01..08 e `AceitePublico.casos.md` UC-CVACEP-05..07.
+ * motivo. Contrato: `Index.casos.md` UC-CVVER-01..05 e `AceitePublico.casos.md` UC-CVACEP-09..11.
  *
  * REGRA MESTRE (valor), dupla prova em cada caso: a conta à mão escrita no teste e a soma das linhas lida do banco.
  *   A: lona 3,00 × 1,00 × 2 = 6 m² × 40,00 = 240,00 + ilhós 4 un × 2,50 = 10,00
@@ -142,7 +142,7 @@ it('UC-CVVER-05 orçamento perdido guarda o motivo e fecha o link; o aceito não
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'preco'])->assertStatus(422);
 });
 
-it('UC-CVACEP-05 [V0] cliente aceita só a faixa: o resto vira outro orçamento e as duas partes somam o total de antes', function () {
+it('UC-CVACEP-09 [V0] cliente aceita só a faixa: o resto vira outro orçamento e as duas partes somam o total de antes', function () {
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'aceite_parcial', true, null);
     $token = app(AceiteDoOrcamento::class)->gerar($this->biz->id, $this->orc->id)['token'];
     $ids = DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc->id)->orderBy('ordem')->pluck('id')->all();
@@ -161,7 +161,7 @@ it('UC-CVACEP-05 [V0] cliente aceita só a faixa: o resto vira outro orçamento 
         ->and(json_decode((string) DB::table('comvis_orcamento_aceites')->where('orcamento_id', $this->orc->id)->value('retrato_json'), true)['total'])->toBe('383.00');
 });
 
-it('UC-CVACEP-06 com a função desligada, ou com peça de outro orçamento, a parte é recusada e nada muda', function () {
+it('UC-CVACEP-10 com a função desligada, ou com peça de outro orçamento, a parte é recusada e nada muda', function () {
     $token = app(AceiteDoOrcamento::class)->gerar($this->biz->id, $this->orc->id)['token'];
     $id = (int) DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc->id)->value('id');
     $this->get("/orcamento-cv/{$token}")->assertInertia(fn (AssertableInertia $p) => $p->where('orcamento.aceita_parte', false));
@@ -171,7 +171,7 @@ it('UC-CVACEP-06 com a função desligada, ou com peça de outro orçamento, a p
     expect(($this->total)($this->orc->id))->toBe(383.0)->and(DB::table('comvis_os')->where('orcamento_id', $this->orc->id)->exists())->toBeFalse();
 });
 
-it('UC-CVACEP-07 [V0] a soma das partes fecha em qualquer divisão, com desconto que não divide redondo', function () {
+it('UC-CVACEP-11 [V0] a soma das partes fecha em qualquer divisão, com desconto que não divide redondo', function () {
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'aceite_parcial', true, null);
     foreach ([[0.01, 10.0], [33.33, 0.0], [99.99, 7.77]] as [$desconto, $extras]) {
         $orc = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(array_merge($this->payload, [

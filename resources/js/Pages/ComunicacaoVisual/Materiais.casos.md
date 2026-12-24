@@ -112,6 +112,13 @@ sugeridos), os acabamentos e um produto em m² por material, já ligado e com o 
 
 Status: 🧪
 
+## UC-CVMUD-01 · Ligar e desligar as funções da gráfica · `must` `[T0]`
+
+O cartão "Funções da gráfica" lista as funções novas, todas desligadas; ligar vale para a empresa inteira. Contrato completo em [`Ordem.casos.md`](Ordem.casos.md).
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Importar materiais e preços do Delphi** (lacuna I4 da auditoria) — depende de decisão [W].
