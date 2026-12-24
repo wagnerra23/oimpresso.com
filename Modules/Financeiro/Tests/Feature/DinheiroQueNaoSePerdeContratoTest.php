@@ -301,3 +301,17 @@ it('US-FIN-103 · boleto de fatura cancelada pago: uma pendência, a fatura não
         ->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('canceled')
         ->and(DB::table('fin_pagamentos_sem_destino')->where('business_id', $this->viz)->count())->toBe($antes);
 });
+
+it('US-FIN-103 · quem pagou no prazo leva o desconto mesmo com o crédito no dia seguinte; quem pagou depois, não', function (string $pagou, float $aberto) {
+    $brad = dnpCredencial($this, 'bradesco_cnab');
+    $t = dnpTitulo($this);
+    $c = dnpCobranca($this, (int) $brad->id, 'fin_titulo', $t, ['gateway_external_id' => '000000000011', 'nosso_numero' => '000000000011',
+        'payload_gateway' => json_encode(['desconto_pontualidade' => ['tipo' => 'valor_fixo_ate_data', 'percentual' => 5, 'valor_centavos' => 500, 'data_limite' => '2031-06-10']])]);
+    $l = explode("\n", dnpBradesco('11', '06', 9500));
+    $l[1] = substr_replace($l[1], $pagou, 110, 6);
+    $l[1] = substr_replace($l[1], '120631', 295, 6); // creditado em 12/06
+    dnpImportar($brad, implode("\n", $l));
+
+    expect($c->fresh()->status)->toBe('paga')->and($c->fresh()->paga_em->toDateString())->toBe('2031-06-12')
+        ->and((float) DB::table('fin_titulos')->where('id', $t)->value('valor_aberto'))->toBe($aberto);
+})->with(['pagou no dia 10' => ['100631', 0.0], 'pagou no dia 11' => ['110631', 5.0]]);

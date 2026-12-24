@@ -329,13 +329,16 @@ class CnabRetornoProcessor implements ShouldQueue
             ?? $detalhe->getDataOcorrencia('Y-m-d')
             ?? now()->toDateString();
 
+        // US-FIN-103: quem pagou no prazo não perde o desconto porque o banco creditou no dia seguinte.
+        $pagouEm = min($dataCredito, $detalhe->getDataOcorrencia('Y-m-d') ?? $dataCredito);
+
         try {
             $pagaEm = new \DateTimeImmutable($dataCredito);
         } catch (\Throwable) {
             $pagaEm = new \DateTimeImmutable();
         }
 
-        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm): void {
+        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm, $pagouEm): void {
             // SUPERADMIN: job worker sem session(); relê a cobrança travada filtrando pelo business_id da credencial do arquivo.
             $travada = Cobranca::query()
                 ->withoutGlobalScopes()
@@ -353,7 +356,7 @@ class CnabRetornoProcessor implements ShouldQueue
                 'paga_em'             => $pagaEm,
                 'valor_pago_centavos' => $valorCentavos,
                 'forma_pagamento'     => 'boleto',
-            ]);
+            ] + $this->descontoComODia($travada, $pagouEm));
 
             CobrancaPaga::dispatch(
                 (int) $travada->id,
@@ -367,6 +370,18 @@ class CnabRetornoProcessor implements ShouldQueue
                 $travada->origem_id !== null ? (int) $travada->origem_id : null,
             );
         });
+    }
+
+    /** @return array<string, mixed> a cobrança com desconto por pagar no prazo guarda o dia em que o cliente pagou */
+    private function descontoComODia(Cobranca $cobranca, string $pagouEm): array
+    {
+        $payload = $cobranca->payload_gateway;
+        if (! is_array($payload) || ! is_array($payload['desconto_pontualidade'] ?? null)) {
+            return [];
+        }
+        $payload['desconto_pontualidade']['pago_em'] = $pagouEm;
+
+        return ['payload_gateway' => $payload];
     }
 
     private function jaPaga(Cobranca $cobranca): bool

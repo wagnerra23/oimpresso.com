@@ -2525,7 +2525,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
 
@@ -2534,6 +2534,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Situação | Antes | Depois |
 |---|---|---|
 | Boleto de 100,00 no retorno do banco e a baixa falha no meio | cobrança paga, conta com 100,00 em aberto; importar de novo pula | nada fica gravado, o envio mostra o erro, e importar de novo baixa os 100,00 |
+| Boleto de 100,00 com 5,00 de desconto até o dia 10, pago no dia 10 e creditado no dia 12 | o cliente fica devendo 5,00 | a conta fecha; pago no dia 11, os 5,00 seguem em aberto |
 | Cliente pagou, e o dinheiro espera em "Pagamentos sem destino" | recebe o lembrete de atraso | nenhum lembrete até alguém dar o destino; no painel o motivo aparece |
 | Mensalidade de 100,00 paga por 90,00 | recebe o lembrete dos 100,00 | espera a decisão, já registrada como pendência |
 | Fatura cancelada, com boleto gerado pela conta no Financeiro | o boleto segue pagável no banco | cancelado no banco antes; se o banco não cancelar, a fatura também não cai |
