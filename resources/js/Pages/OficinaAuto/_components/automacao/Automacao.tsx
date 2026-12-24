@@ -7,7 +7,7 @@ import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import type { Contexto } from '../gestao/partes';
-import Lista, { Carregando, Parte, Tabela } from '../gestao/Lista';
+import Lista, { ParteCarregando, Parte, Tabela } from '../gestao/Lista';
 import { useLeitura } from '../gestao/useLeitura';
 import { avisoDoLimite } from './avisoDoLimite';
 import { pedir } from '../recursos/api';
@@ -20,7 +20,7 @@ function Dia({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ partes: Array<{ tipo: string; titulo: string; n: number; ordens: number[] }> }>(`automacao/dia?v=${c.vez}`);
   return (
     <Parte titulo="O dia de hoje">
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : dados.partes.length === 0 ? <p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">Ninguém esperando por você agora.</p> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : dados.partes.length === 0 ? <p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">Ninguém esperando por você agora.</p> : (
         <Grid asChild gap={3} className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           <ul>
             {dados.partes.map((p) => (
@@ -50,7 +50,7 @@ function Mensagens({ c }: { c: Contexto }) {
   };
   return (
     <Parte titulo="Mensagens prontas" nota="O texto já está escrito. Quem envia é você.">
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : dados.mensagens.length === 0 ? <p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">Nenhum cliente para avisar hoje.</p> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : dados.mensagens.length === 0 ? <p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">Nenhum cliente para avisar hoje.</p> : (
         <ul className="divide-y divide-border/60 rounded-lg border border-border bg-card">
           {dados.mensagens.map((m) => {
             const zap = linkDoWhatsapp(m.celular, m.texto);
@@ -101,7 +101,7 @@ function Pedidos({ c }: { c: Contexto }) {
   return (
     <Parte titulo="Pedidos de horário" nota="Chegam pelo link que você divulga. Só entram na agenda quando alguém aceita."
       acao={dados ? <Button type="button" size="sm" variant="outline" onClick={() => void copiarTexto(dados.link, 'Link copiado. Vale por um ano.')}>Copiar link</Button> : undefined}>
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : (
         <Tabela rotulo="Pedidos de horário" linhas={dados.pedidos} chave={(l) => l.id} vazio="Nenhum pedido esperando."
           colunas={[{ titulo: 'Placa', valor: (l) => <><span className="font-medium">{l.placa}</span>{l.vehicle_id ? null : <span className="block text-xs text-warning-fg">Sem cadastro</span>}</> }, { titulo: 'Cliente', valor: (l) => <>{l.nome}<span className="block text-xs text-muted-foreground">{l.celular}</span></> },
             { titulo: 'Motivo', valor: (l) => l.motivo }, { titulo: 'Quando', valor: (l) => `${dia(l.dia)}, ${l.periodo === 'manha' ? 'manhã' : 'tarde'}` }]}
@@ -120,7 +120,7 @@ function Repetidos({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ carros: Array<{ vehicle_id: number; placa: string | null; descricao: string; vezes: number; ordens: number[] }>; modelos: Array<{ modelo: string; descricao: string; carros: number }> }>(`automacao/repetidos?v=${c.vez}`);
   return (
     <Parte titulo="Defeitos que voltam" nota="Mesmo serviço no mesmo carro, ou em 3 carros do mesmo modelo, em 12 meses.">
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : (
         <Stack gap={4}>
           <Tabela rotulo="Por carro" linhas={dados.carros} chave={(l) => `${l.vehicle_id}${l.descricao}`} vazio="Nenhum serviço repetido no mesmo carro."
             colunas={[{ titulo: 'Carro', valor: (l) => l.placa }, { titulo: 'Serviço', valor: (l) => l.descricao }, { titulo: 'OS', valor: (l) => <Inline wrap gap={2}>{l.ordens.map((o) => <Os key={o} os={o} />)}</Inline> }, { titulo: 'Vezes', numero: true, valor: (l) => l.vezes }]} />
