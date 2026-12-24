@@ -2054,6 +2054,13 @@ class ProductController extends Controller
             if ($daEmpresa !== count($itens)) {
                 $erros['composition_variation_id'] = 'Um dos itens do kit não é desta empresa.';
             }
+            $unidades = array_filter($this->idsNovos($request->input('unit'), array_column($variacaoDoKit->combo_variations ?? [], 'unit_id')));
+            if ($this->temIdDeOutraEmpresa('units', array_values($unidades), $business_id)) {
+                $erros['unit'] = 'A unidade de um dos itens do kit não é desta empresa.';
+            }
+        }
+        if (($atual->type ?? $request->input('type')) === 'variable' && ($erroDaGrade = $this->erroDeModeloDeVariacao($request, $business_id)) !== null) {
+            $erros['product_variation'] = $erroDaGrade;
         }
 
         if ($erros !== []) {
@@ -2115,9 +2122,82 @@ class ProductController extends Controller
             if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $negativo($valor)) {
                 $erros['product_variation'] = 'Os preços das variações não podem ser negativos.';
             }
+            if (str_contains((string) $caminho, '.group_prices.') && $negativo($valor)) {
+                $erros['group_prices'] = 'O preço da tabela de preço não pode ser negativo.';
+            }
         }
         if ($erros !== []) {
             throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
+     * UC-PBULK-07 [T0] · UC-PBULK-08 [V0]: confere o lote inteiro antes de gravar, com as mesmas regras do
+     * Editar. Devolve a primeira recusa com o nome do produto, ou null. Produto de outra empresa ou excluído
+     * não é conferido aqui: o bulkUpdate já trata os dois.
+     */
+    private function recusaDoLote(mixed $lote, int $business_id): ?string
+    {
+        $lote = is_array($lote) ? $lote : [];
+        $produtos = Product::where('business_id', $business_id)->whereIn('id', array_keys($lote))->whereNull('deleted_at')->get();
+        foreach ($produtos as $produto) {
+            $dados = (array) $lote[$produto->id];
+            $linha = new Request(['variacoes_editadas' => $dados['variations'] ?? []] + $dados);
+            try {
+                $this->recusarVinculoDeOutraEmpresa($linha, $business_id, $produto);
+                $this->recusarPrecoNegativo($linha);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return $produto->name . ': ' . $e->validator->errors()->first();
+            }
+            // O imposto entra na conta do preço: aqui nem o antigo de outra empresa passa.
+            $imposto = (int) $linha->input('tax');
+            if ($imposto > 0 && $this->temIdDeOutraEmpresa('tax_rates', [$imposto], $business_id)) {
+                return $produto->name . ': ' . self::VINCULOS_DA_EMPRESA['tax'][1];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * UC-PBULK-10 [V0]: a edição em massa Blade mostra o preço arredondado e devolve todos os campos. O que
+     * volta igual ao que foi mostrado não foi mexido: fica o gravado, com as quatro casas.
+     */
+    private function precoDaTela(mixed $enviado, mixed $gravado): float
+    {
+        $preco = (float) $this->productUtil->num_uf($enviado);
+        $mostrado = round((float) $gravado, (int) session('business.currency_precision', 2));
+
+        return abs($preco - $mostrado) < 0.00001 ? (float) $gravado : $preco;
+    }
+
+    /**
+     * UC-PBULK-09 [V0]: os preços da edição em massa React. Só vem no envio o que a pessoa mexeu (compra sem
+     * imposto, venda com imposto); o que não veio fica como está. Trocar só o imposto mantém os preços sem
+     * imposto e refaz os com imposto, como no Blade e no Editar.
+     */
+    private function aplicarPrecosMexidos(Variation $variation, array $mexidos, mixed $imposto, bool $imposto_mudou, int $business_id): void
+    {
+        $compra_mudou = isset($mexidos['default_purchase_price']);
+        $venda_mudou = isset($mexidos['sell_price_inc_tax']);
+        $aliquota = empty($imposto) ? 0 : (float) (TaxRate::where('business_id', $business_id)->find($imposto)->amount ?? 0);
+
+        if ($compra_mudou) {
+            $variation->default_purchase_price = $this->productUtil->num_uf($mexidos['default_purchase_price']);
+        }
+        if ($compra_mudou || $imposto_mudou) {
+            $compra = (float) $variation->default_purchase_price;
+            $variation->dpp_inc_tax = $this->productUtil->calc_percentage($compra, $aliquota, $compra);
+        }
+        if ($venda_mudou) {
+            $variation->sell_price_inc_tax = $this->productUtil->num_uf($mexidos['sell_price_inc_tax']);
+            $variation->default_sell_price = round($this->productUtil->calc_percentage_base($variation->sell_price_inc_tax, $aliquota), 4);
+        } elseif ($imposto_mudou) {
+            $venda = (float) $variation->default_sell_price;
+            $variation->sell_price_inc_tax = $this->productUtil->calc_percentage($venda, $aliquota, $venda);
+        }
+        if ($compra_mudou || $venda_mudou) {
+            $variation->profit_percent = $this->productUtil->get_percent((float) $variation->default_purchase_price, (float) $variation->default_sell_price);
         }
     }
 
@@ -2177,10 +2257,35 @@ class ProductController extends Controller
     }
 
     /**
-     * UC-PCAD-32: a grade do produto variável antes de gravar. O `createVariableProductVariations`
-     * acha o modelo por `find()` (sem empresa) e, sem modelo, cria um com `business_id` nulo; aqui o
-     * modelo tem de ser desta empresa, cada valor escolhido tem de ser desse modelo e precisa haver ao
-     * menos um valor com nome. Tier 0 ({@see ADR 0093}).
+     * UC-PCAD-32 · UC-PEDIT-38 [T0] (ADR 0093): nas variações novas do envio (`product_variation`), o
+     * modelo escolhido tem de ser desta empresa e o valor escolhido, desse modelo. Sem modelo passa aqui.
+     */
+    private function erroDeModeloDeVariacao(Request $request, int $business_id): ?string
+    {
+        $linhas = $request->input('product_variation');
+        foreach (array_filter(is_array($linhas) ? $linhas : [], 'is_array') as $linha) {
+            $modelo = (int) ($linha['variation_template_id'] ?? 0);
+            if ($modelo <= 0) {
+                continue;
+            }
+            if ($this->temIdDeOutraEmpresa('variation_templates', [$modelo], $business_id)) {
+                return 'O modelo de variação não pertence a este negócio.';
+            }
+            $valores = is_array($linha['variations'] ?? null) ? $linha['variations'] : [];
+            foreach (array_filter($valores, 'is_array') as $valor) {
+                $idValor = (int) ($valor['variation_value_id'] ?? 0);
+                if ($idValor > 0 && ! \App\VariationValueTemplate::where('id', $idValor)->where('variation_template_id', $modelo)->exists()) {
+                    return 'O valor escolhido não é deste modelo de variação.';
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * UC-PCAD-32: a grade do produto variável no Novo precisa de um modelo em cada linha e de ao menos
+     * um valor com nome. De quem é o modelo, {@see erroDeModeloDeVariacao} já conferiu.
      */
     protected function validarGradeDeVariacao(Request $request, int $business_id): void
     {
@@ -2192,15 +2297,8 @@ class ProductController extends Controller
             if ($modelo <= 0) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'Escolha o modelo da variação.']);
             }
-            if (! VariationTemplate::where('id', $modelo)->where('business_id', $business_id)->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'O modelo de variação não pertence a este negócio.']);
-            }
             $valores = is_array($linha['variations'] ?? null) ? $linha['variations'] : [];
             foreach ($valores as $valor) {
-                $idValor = is_array($valor) ? (int) ($valor['variation_value_id'] ?? 0) : 0;
-                if ($idValor > 0 && ! \App\VariationValueTemplate::where('id', $idValor)->where('variation_template_id', $modelo)->exists()) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'O valor escolhido não é deste modelo de variação.']);
-                }
                 $temValor = $temValor || (is_array($valor) && trim((string) ($valor['value'] ?? '')) !== '');
             }
         }
@@ -2481,6 +2579,8 @@ class ProductController extends Controller
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
+                    'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
                 'subCategories' => $sub_categories,
                 'rackDetails' => $rack_details,
@@ -2941,6 +3041,71 @@ class ProductController extends Controller
     }
 
     /**
+     * Preços e alerta de estoque que o store() e o update() passam ao `num_uf`.
+     *
+     * @var array<string, string>
+     */
+    protected const NUMEROS_DO_PRODUTO = [
+        'single_dpp' => 'preço de compra',
+        'single_dpp_inc_tax' => 'preço de compra com imposto',
+        'profit_percent' => '% de lucro',
+        'single_dsp' => 'preço de venda',
+        'single_dsp_inc_tax' => 'preço de venda com imposto',
+        'item_level_purchase_price_total' => 'preço de compra',
+        'purchase_price_inc_tax' => 'preço de compra com imposto',
+        'selling_price' => 'preço de venda',
+        'selling_price_inc_tax' => 'preço de venda com imposto',
+        'alert_quantity' => 'alerta de estoque',
+    ];
+
+    /**
+     * UC-PCAD-39: recusa número mal formado nos preços e no alerta de estoque, em vez de gravar só
+     * um pedaço dele. O `num_uf` lê "12,3,4" como 12 e "1,234.56" como 1,23456 sem avisar.
+     *
+     * Aceita o que a tela e o Blade mandam: vírgula decimal com ou sem milhar ("1.234,56", "1234,56"),
+     * ponto decimal ("50.0000", "204.99605"), inteiro, "R$" e espaços na frente, e o número do JSON.
+     * Vazio não valida, como antes. O sinal de menos continua aceito aqui: o negativo é recusado pelo
+     * `recusarPrecoNegativo`. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     *
+     * Vale também nos preços da grade do variável (`product_variation`, `product_variation_edit` e
+     * `variacoes_editadas`), que o `ProductUtil` passa ao mesmo `num_uf`: as mesmas chaves que o
+     * `recusarPrecoNegativo` percorre, mais o % de lucro da linha.
+     */
+    protected function recusarNumeroMalFormado(Request $request): void
+    {
+        $malFormado = function (mixed $valor): bool {
+            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor) || is_bool($valor)) {
+                return false;
+            }
+            $texto = preg_replace('/^R\$|\s+/u', '', trim((string) $valor));
+            if ($texto === '') {
+                return false;
+            }
+            $ptBr = '/^-?(\d{1,3}(\.\d{3})+|\d+)?(,\d*)?$/';
+            $pontoDecimal = '/^-?\d*\.\d+$/';
+            $temDigito = preg_match('/\d/', $texto) === 1;
+
+            return ! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto));
+        };
+        $erros = [];
+        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
+            if ($malFormado($request->input($campo))) {
+                $erros[$campo] = "O {$rotulo} não é um número válido. Use vírgula para os centavos, como 12,34.";
+            }
+        }
+        $naGrade = ['dpp', 'dpp_inc_tax', 'dsp', 'dsp_inc_tax', 'default_purchase_price', 'default_sell_price', 'sell_price_inc_tax', 'profit_percent'];
+        $grade = \Illuminate\Support\Arr::dot($request->only(['product_variation', 'product_variation_edit', 'variacoes_editadas']));
+        foreach ($grade as $caminho => $valor) {
+            if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $malFormado($valor)) {
+                $erros['product_variation'] = 'Um preço da variação não é um número válido. Use vírgula para os centavos, como 12,34.';
+            }
+        }
+        if ($erros !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($erros);
+        }
+    }
+
+    /**
      * O que o store() e o update() gravam da política de preço. A margem alvo só fica com a política
      * `margem`; nas outras volta a nula, porque a tela nem mostra o campo.
      *
@@ -3002,6 +3167,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, $business_id);
         $this->validarPoliticaDePreco($request);
+        $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, $business_id);
 
         try {
@@ -3308,6 +3474,35 @@ class ProductController extends Controller
      *
      * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, compra: float, margem: float, venda: float}>}|null
      */
+    /**
+     * UC-PCAD-40: a grade do variável para a cópia, como o `getProductVariationFormPart` com
+     * `action=duplicate` monta no Blade (`edit_product_variation_row.blade.php`): o mesmo modelo,
+     * os mesmos valores e os preços sem imposto de cada um, e o sub-SKU em branco para o servidor
+     * gerar um novo (o do original já é de outro produto). Só variações do produto duplicado, que
+     * já veio da empresa da sessão [T0].
+     */
+    private function gradeParaDuplicar(Product $product): ?array
+    {
+        if ($product->type !== 'variable') {
+            return null;
+        }
+        $modeloId = ProductVariation::where('product_id', $product->id)->orderBy('id')->value('variation_template_id');
+        $valores = Variation::where('product_id', $product->id)
+            ->orderBy('product_variation_id')->orderBy('id')
+            ->get(['name', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
+            ->map(fn (Variation $v) => [
+                'nome' => (string) $v->name,
+                'compra' => (float) $v->default_purchase_price,
+                'margem' => (float) $v->profit_percent,
+                'venda' => (float) $v->default_sell_price,
+            ])->values()->all();
+        if ($valores === []) {
+            return null;
+        }
+
+        return ['modeloId' => $modeloId !== null ? (int) $modeloId : null, 'valores' => $valores];
+    }
+
     private function gradeDoProdutoVariavel(Product $product): ?array
     {
         if ($product->type !== 'variable') {
@@ -3575,6 +3770,7 @@ class ProductController extends Controller
         $this->validarPesoEDimensoes($request);
         $this->validarLocaisDeArmazenagem($request, (int) $business_id, (int) $id);
         $this->validarPoliticaDePreco($request);
+        $this->recusarNumeroMalFormado($request);
         // UC-PCAD-34: só confere o SKU que mudou. Um SKU repetido que já estava gravado não impede
         // de editar o resto do produto.
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
@@ -5143,6 +5339,7 @@ class ProductController extends Controller
                             'subSku' => (string) ($v->sub_sku ?? ''),
                             'defaultPurchasePrice' => (float) ($v->default_purchase_price ?? 0),
                             'defaultSellPrice' => (float) ($v->sell_price_inc_tax ?? 0),
+                            'sellPriceExcTax' => (float) ($v->default_sell_price ?? 0),
                         ])->all(),
                     ])->all(),
                     'categories' => $categories,
@@ -5172,12 +5369,18 @@ class ProductController extends Controller
      * Updates multiple products at once.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function bulkUpdate(Request $request)
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A tela do lote só abre por POST, então a recusa volta para a lista, como os outros erros do lote.
+        $recusa = $this->recusaDoLote($request->input('products'), (int) $request->session()->get('user.business_id'));
+        if ($recusa !== null) {
+            return redirect('products')->with('status', ['success' => 0, 'msg' => $recusa . ' Nada foi gravado.']);
         }
 
         try {
@@ -5210,6 +5413,7 @@ class ProductController extends Controller
                     continue; // UC-PIDX-45: excluído fica fora do lote até ser restaurado
                 }
 
+                $imposto_mudou = (int) $product->tax !== (int) $product_data['tax'];
                 $product->update($update_data);
 
                 //Add product locations
@@ -5223,32 +5427,35 @@ class ProductController extends Controller
                 foreach ($product_data['variations'] as $key => $value) {
                     $variation = Variation::where('product_id', $product->id)->findOrFail($key);
 
-                    // UC-PBULK-05 — este writer serve DOIS callers com payloads diferentes:
-                    //   Blade legada -> manda os 5 campos (o JS do browser ja derivou);
-                    //   tela React   -> manda 2 (custo e venda); os 3 derivados vem AUSENTES.
-                    // Ausencia nao pode virar zero (REGRA MESTRE: valor mudando sem ninguem ver)
-                    // nem ErrorException engolida pelo catch generico. Quando a chave vem, ela
-                    // manda; quando falta, deriva pelos MESMOS helpers que o resto do sistema
-                    // usa (ProductUtil:911 para o imposto; Util::get_percent = AR-PROD-007).
-                    $purchase = $this->productUtil->num_uf($value['default_purchase_price']);
-                    $sell = $this->productUtil->num_uf($value['default_sell_price']);
-                    $tax_rate = 0;
-                    if (! empty($product_data['tax'])) {
-                        $tax_obj = TaxRate::find($product_data['tax']);
-                        $tax_rate = $tax_obj ? $tax_obj->amount : 0;
-                    }
+                    // UC-PBULK-09: a tela React manda só o preço mexido; a Blade manda sempre os cinco.
+                    if (! array_key_exists('default_sell_price', $value)) {
+                        $this->aplicarPrecosMexidos($variation, $value, $product_data['tax'], $imposto_mudou, (int) $business_id);
+                    } else {
+                        // UC-PBULK-05 — a Blade manda os 5 campos (o JS do browser ja derivou).
+                        // Ausencia nao pode virar zero (REGRA MESTRE: valor mudando sem ninguem ver)
+                        // nem ErrorException engolida pelo catch generico. Quando a chave vem, ela
+                        // manda; quando falta, deriva pelos MESMOS helpers que o resto do sistema
+                        // usa (ProductUtil:911 para o imposto; Util::get_percent = AR-PROD-007).
+                        $purchase = $this->precoDaTela($value['default_purchase_price'], $variation->default_purchase_price);
+                        $sell = $this->precoDaTela($value['default_sell_price'], $variation->default_sell_price);
+                        $tax_rate = 0;
+                        if (! empty($product_data['tax'])) {
+                            $tax_obj = TaxRate::where('business_id', $business_id)->find($product_data['tax']);
+                            $tax_rate = $tax_obj ? $tax_obj->amount : 0;
+                        }
 
-                    $variation->default_purchase_price = $purchase;
-                    $variation->default_sell_price = $sell;
-                    $variation->dpp_inc_tax = isset($value['dpp_inc_tax'])
-                        ? $this->productUtil->num_uf($value['dpp_inc_tax'])
-                        : $this->productUtil->calc_percentage($purchase, $tax_rate, $purchase);
-                    $variation->sell_price_inc_tax = isset($value['sell_price_inc_tax'])
-                        ? $this->productUtil->num_uf($value['sell_price_inc_tax'])
-                        : $this->productUtil->calc_percentage($sell, $tax_rate, $sell);
-                    $variation->profit_percent = isset($value['profit_percent'])
-                        ? $this->productUtil->num_uf($value['profit_percent'])
-                        : $this->productUtil->get_percent($purchase, $sell);
+                        $variation->default_purchase_price = $purchase;
+                        $variation->default_sell_price = $sell;
+                        $variation->dpp_inc_tax = isset($value['dpp_inc_tax'])
+                            ? $this->precoDaTela($value['dpp_inc_tax'], $variation->dpp_inc_tax)
+                            : $this->productUtil->calc_percentage($purchase, $tax_rate, $purchase);
+                        $variation->sell_price_inc_tax = isset($value['sell_price_inc_tax'])
+                            ? $this->precoDaTela($value['sell_price_inc_tax'], $variation->sell_price_inc_tax)
+                            : $this->productUtil->calc_percentage($sell, $tax_rate, $sell);
+                        $variation->profit_percent = isset($value['profit_percent'])
+                            ? $this->precoDaTela($value['profit_percent'], $variation->profit_percent)
+                            : $this->productUtil->get_percent($purchase, $sell);
+                    }
                     $variations_data[] = $variation;
 
                     //Update price groups
@@ -5267,10 +5474,13 @@ class ProductController extends Controller
                                 continue;
                             }
 
-                            VariationGroupPrice::updateOrCreate(
-                                ['price_group_id' => $k, 'variation_id' => $variation->id],
-                                ['price_inc_tax' => $this->productUtil->num_uf($v)]
-                            );
+                            $na_tabela = VariationGroupPrice::firstOrNew(['price_group_id' => $k, 'variation_id' => $variation->id]);
+                            $preco = $this->precoDaTela($v, $na_tabela->price_inc_tax);
+                            if (! $na_tabela->exists && $preco === 0.0) {
+                                continue; // UC-PBULK-11: a tela mostra 0 em tabela sem preço; gravar faria a venda sair por zero
+                            }
+                            $na_tabela->price_inc_tax = $preco;
+                            $na_tabela->save();
                         }
                     }
                 }

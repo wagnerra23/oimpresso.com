@@ -17,14 +17,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/Components/ui/select';
+import { aliquotaDoImposto, arredondar, somarPercentual } from './_components/formulario/precos';
 
 interface VariationLite {
   id: number;
   name: string;
   subSku: string;
+  /** Compra sem imposto. */
   defaultPurchasePrice: number;
+  /** Venda com imposto. */
   defaultSellPrice: number;
+  /** Venda sem imposto: base para refazer o preço quando o imposto muda. */
+  sellPriceExcTax: number;
 }
+
+/** Só o preço que a pessoa mexeu vai no envio; o servidor não toca no que não veio (UC-PBULK-09). */
+type PrecosMexidos = { default_purchase_price?: number; sell_price_inc_tax?: number };
 
 interface ProdutoBulkRow {
   id: number;
@@ -67,7 +75,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
       brand_id: number | null;
       tax: number | null;
       product_locations: number[];
-      variations: Record<number, { default_purchase_price: number; default_sell_price: number }>;
+      variations: Record<number, PrecosMexidos>;
     }
   > = {};
 
@@ -78,15 +86,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
       brand_id: p.brandId,
       tax: p.tax,
       product_locations: p.productLocations,
-      variations: Object.fromEntries(
-        p.variations.map((v) => [
-          v.id,
-          {
-            default_purchase_price: v.defaultPurchasePrice,
-            default_sell_price: v.defaultSellPrice,
-          },
-        ]),
-      ),
+      variations: Object.fromEntries(p.variations.map((v): [number, PrecosMexidos] => [v.id, {}])),
     };
   }
 
@@ -108,24 +108,27 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
     });
   };
 
-  const updateVariationPrice = (
-    productId: number,
-    variationId: number,
-    field: 'default_purchase_price' | 'default_sell_price',
-    value: number,
-  ) => {
+  /** O preço de quem não foi mexido: o gravado ou, com outro imposto escolhido, a venda refeita sobre ele. */
+  const precoSemMexer = (p: ProdutoBulkRow, v: VariationLite): Required<PrecosMexidos> => {
+    const imposto = data.products[p.id]?.tax ?? null;
+    return {
+      default_purchase_price: arredondar(v.defaultPurchasePrice),
+      sell_price_inc_tax: arredondar(
+        imposto === p.tax
+          ? v.defaultSellPrice
+          : somarPercentual(v.sellPriceExcTax, aliquotaDoImposto(imposto ?? '', props.taxAttributes)),
+      ),
+    };
+  };
+
+  const updateVariationPrice = (p: ProdutoBulkRow, v: VariationLite, field: keyof PrecosMexidos, value: number) => {
+    const linha = data.products[p.id];
+    if (!linha) return;
+    const mexidos: PrecosMexidos = { ...linha.variations[v.id], [field]: value };
+    if (value === precoSemMexer(p, v)[field]) delete mexidos[field]; // voltou ao que era: não mexeu
     setData('products', {
       ...data.products,
-      [productId]: {
-        ...data.products[productId],
-        variations: {
-          ...data.products[productId].variations,
-          [variationId]: {
-            ...data.products[productId].variations[variationId],
-            [field]: value,
-          },
-        },
-      },
+      [p.id]: { ...linha, variations: { ...linha.variations, [v.id]: mexidos } },
     });
   };
 
@@ -303,10 +306,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
                           </td>
                           <td className="pr-6 py-3 space-y-2">
                             {p.variations.map((v) => {
-                              const cell = row.variations[v.id] ?? {
-                                default_purchase_price: 0,
-                                default_sell_price: 0,
-                              };
+                              const cell = { ...precoSemMexer(p, v), ...row.variations[v.id] };
                               return (
                                 <div key={v.id} className="flex items-center gap-2">
                                   <span className="text-[11.5px] font-mono text-stone-500 w-20 truncate">
@@ -317,37 +317,27 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
                                     step="0.01"
                                     value={cell.default_purchase_price}
                                     onChange={(e) =>
-                                      updateVariationPrice(
-                                        p.id,
-                                        v.id,
-                                        'default_purchase_price',
-                                        Number(e.target.value),
-                                      )
+                                      updateVariationPrice(p, v, 'default_purchase_price', Number(e.target.value))
                                     }
                                     className="w-24 tabular-nums text-[12px]"
-                                    aria-label={`Preço compra ${v.name}`}
+                                    aria-label={`Preço de compra sem imposto ${v.name}`}
                                   />
                                   <Input
                                     type="number"
                                     step="0.01"
-                                    value={cell.default_sell_price}
+                                    value={cell.sell_price_inc_tax}
                                     onChange={(e) =>
-                                      updateVariationPrice(
-                                        p.id,
-                                        v.id,
-                                        'default_sell_price',
-                                        Number(e.target.value),
-                                      )
+                                      updateVariationPrice(p, v, 'sell_price_inc_tax', Number(e.target.value))
                                     }
                                     className="w-24 tabular-nums text-[12px]"
-                                    aria-label={`Preço venda ${v.name}`}
+                                    aria-label={`Preço de venda com imposto ${v.name}`}
                                   />
                                 </div>
                               );
                             })}
                             {p.variations.length > 0 && (
                               <div className="text-[10.5px] uppercase tracking-widest text-stone-500 mt-1">
-                                SKU · compra · venda
+                                SKU · compra sem imposto · venda com imposto
                               </div>
                             )}
                           </td>

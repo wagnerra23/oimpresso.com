@@ -5,7 +5,7 @@ irmaos: Empresas.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: o comportamento (operadora inalcançável, cliente listado, sem-capability bloqueado) é durável — não muda no refactor.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-06-23 → 2026-10-07 (G-6), e o que mudou NÃO foi comportamento.**

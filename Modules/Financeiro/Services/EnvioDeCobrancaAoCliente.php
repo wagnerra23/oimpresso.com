@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Contact;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -45,6 +46,18 @@ class EnvioDeCobrancaAoCliente
      * @return array<string, array{status: string, motivo: ?string}> por canal efetivamente tentado
      */
     public function enviar(Cobranca $cobranca, ?Contact $contato, array $canais, string $origem, ?int $userId = null): array
+    {
+        // 2ª via é uma pessoa que manda: a trava do envio automático não a barra.
+        return $origem === self::ORIGEM_MANUAL
+            ? app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => $this->mandar($cobranca, $contato, $canais, $origem, $userId))
+            : $this->mandar($cobranca, $contato, $canais, $origem, $userId);
+    }
+
+    /**
+     * @param  list<string>  $canais
+     * @return array<string, array{status: string, motivo: ?string}>
+     */
+    private function mandar(Cobranca $cobranca, ?Contact $contato, array $canais, string $origem, ?int $userId): array
     {
         $biz = (int) $cobranca->getAttribute('business_id');
         $cobrancaId = (int) $cobranca->getKey();
@@ -123,6 +136,10 @@ class EnvioDeCobrancaAoCliente
         $email = trim((string) $contato->email);
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['nao_enviado', 'sem_email'];
+        }
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'financeiro.cobranca_ao_cliente', (int) $cobranca->getAttribute('business_id'))) {
+            return ['nao_enviado', TravaDeEnvioAoCliente::MOTIVO];
         }
 
         try {

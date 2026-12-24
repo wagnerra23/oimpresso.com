@@ -86,9 +86,9 @@ final class CriarOsDaVenda
             $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $transactionId)
                 ->whereNull('parent_sell_line_id')->orderBy('id')->get();
             // O roteiro tem de ser da mesma empresa do vínculo: um vínculo apontando roteiro de outra
-            // empresa é tratado como produto sem roteiro (Tier 0, UC-PCROT-04).
+            // empresa é tratado como produto sem roteiro (Tier 0, UC-PCROT-04). Roteiro inativo também (UC-PCROT-17).
             $roteiros = DB::table('pcp_produto_roteiro as pr')
-                ->join('pcp_roteiros as r', fn ($j) => $j->on('r.id', '=', 'pr.roteiro_id')->where('r.business_id', $businessId))
+                ->join('pcp_roteiros as r', fn ($j) => $j->on('r.id', '=', 'pr.roteiro_id')->where('r.business_id', $businessId)->where('r.ativo', true))
                 ->where('pr.business_id', $businessId)
                 ->whereIn('pr.product_id', $linhas->pluck('product_id'))->pluck('pr.roteiro_id', 'pr.product_id');
             $padrao = $this->roteiroPadrao($businessId);

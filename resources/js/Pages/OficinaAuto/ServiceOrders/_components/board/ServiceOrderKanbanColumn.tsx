@@ -1,108 +1,73 @@
-// Coluna do Kanban de OS de mecânica — data-driven pelas etapas reais do FSM
-// oficina_mecanica_os (port Cowork do carro · [W] 2026-06-02).
-//
-// Coluna do kanban canônico de OS (ADR 0265 — colunas data-driven): a cor vem do
-// token `color` do SaleProcessStage (gray/blue/amber/violet/indigo/emerald/...),
-// então o quadro se adapta se o seeder mudar as etapas.
-//
-// useMemo/useCallback nos handlers (lição PR #717).
+// Coluna do Pátio: uma etapa real do FSM oficina_mecanica_os, ou um box/mecânico.
+// Forma: protótipo oficina-page.jsx §ofm-col (aprovado [W] 2026-12-22): fundo neutro, só o ponto
+// leva a cor da etapa. A cor vem do `color` do SaleProcessStage, então o quadro segue o seeder.
 
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Inline } from '@/Components/layout';
-import ServiceOrderKanbanCard, { type BoardDensity, type ServiceOrderCardData } from './ServiceOrderKanbanCard';
-import { toneForColor, emphasisClass } from './boardTone';
+import { useKanbanDragState } from '@/Components/shared/kanbanDrag';
+import ServiceOrderKanbanCard, { type EtapaDoCartao, type ServiceOrderCardData } from './ServiceOrderKanbanCard';
+import { toneForColor } from './boardTone';
 
 interface Props {
   stageKey: string;
   name: string;
   color: string | null;
   cards: ServiceOrderCardData[];
-  /** distingue visualmente a coluna de aguardando-aprovação × aguardando-peças ([W] mod #4) */
-  emphasis?: 'aprovacao' | 'pecas' | null;
-  /** ocupação "x/y boxes" no header (coluna Em execução — Onda 1 paridade Cowork) */
+  /** ocupação "3/4 boxes" no título de Em execução */
   capacity?: string | null;
-  /** densidade do menu Visão (repassada aos cards) */
-  density?: BoardDensity;
-  /** id do card com anel de foco da navegação por setas (D-07) */
   focusedId?: number | null;
-  /** desliga o drag dos cards (foco Box/Mecânico — colunas não são etapas FSM) */
-  dragDisabled?: boolean;
-  /** rótulo da ação primária dos cards desta etapa (botão inline — paridade Cowork) */
-  primaryActionLabel?: string | null;
-  /** dispara a ação primária de um card (Board abre confirm FSM ou drawer) */
-  onCardAction?: (card: ServiceOrderCardData) => void;
+  /** a coluna é um box ou um mecânico: sem arraste e com a etapa escrita no cartão */
+  etapaDe?: ((card: ServiceOrderCardData) => EtapaDoCartao | null) | null;
+  actionLabelFor: (card: ServiceOrderCardData) => string | null;
+  onCardAction: (card: ServiceOrderCardData) => void;
   onCardClick: (card: ServiceOrderCardData) => void;
 }
 
-function ServiceOrderKanbanColumnImpl({ stageKey, name, color, cards, emphasis, capacity, density = 'padrao', focusedId, dragDisabled = false, primaryActionLabel = null, onCardAction, onCardClick }: Props) {
-  const handleClick = useCallback((c: ServiceOrderCardData) => onCardClick(c), [onCardClick]);
-  const handleAction = useCallback((c: ServiceOrderCardData) => onCardAction?.(c), [onCardAction]);
-
-  const { setNodeRef, isOver } = useDroppable({
-    id: `column-${stageKey}`,
-    data: { columnStatus: stageKey },
-  });
-
-  const tone = toneForColor(color);
-
-  // [W] mod #4 — destaque distinto pras duas colunas de espera (peça física × OK do cliente).
-  const emphasisBg = emphasisClass(emphasis ?? null);
-
-  const overClasses = isOver ? 'ring-2 ring-primary/60 ring-offset-2 bg-primary/5' : '';
+function ServiceOrderKanbanColumnImpl({ stageKey, name, color, cards, capacity, focusedId, etapaDe = null, actionLabelFor, onCardAction, onCardClick }: Props) {
+  const { setNodeRef, isOver } = useDroppable({ id: `column-${stageKey}`, data: { columnStatus: stageKey } });
+  const veredito = useKanbanDragState().verdictFor(stageKey);
+  const recebe = veredito !== null && veredito !== 'blocked';
 
   return (
     <section
       ref={setNodeRef}
-      className={'rounded-lg border border-t-2 transition-all ' + tone.topBorder + ' ' + emphasisBg + ' ' + overClasses}
+      className={
+        'flex min-h-0 min-w-0 flex-col rounded-lg transition-colors '
+        + (recebe && isOver ? 'bg-primary/10 ' : 'bg-muted ')
+        + (recebe ? 'ring-[1.5px] ring-inset ring-primary' : '')
+      }
       aria-label={`Coluna ${name}`}
-      aria-dropeffect="move"
       data-testid={`board-column-${stageKey}`}
     >
-      <header className="px-3 py-2.5 border-b border-border flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${tone.dot}`} />
-          <h3 className="text-sm font-semibold text-foreground truncate">{name}</h3>
-        </div>
-        <Inline gap={1} className="gap-1.5 flex-shrink-0">
-          {capacity ? (
-            <span
-              className="text-[10px] font-medium text-muted-foreground tabular-nums whitespace-nowrap"
-              title="Boxes ocupados / boxes da oficina"
-              data-testid={`board-capacity-${stageKey}`}
-            >
-              {capacity}
-            </span>
-          ) : null}
-          <span
-            className={'text-xs px-1.5 py-0.5 rounded tabular-nums flex-shrink-0 font-semibold ' + tone.badge}
-            aria-label={`${cards.length} ${cards.length === 1 ? 'OS' : 'OS'}`}
-            data-testid={`board-count-${stageKey}`}
-          >
-            {cards.length}
+      <Inline className="px-3 pb-2 pt-3 text-[13px]">
+        {etapaDe === null ? <i className={'h-[7px] w-[7px] flex-none rounded-full ' + toneForColor(color).dot} /> : null}
+        <h3 className="min-w-0 flex-1 truncate font-semibold text-foreground" title={name}>{name}</h3>
+        {capacity ? (
+          <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground" title="Boxes ocupados / boxes da oficina" data-testid={`board-capacity-${stageKey}`}>
+            {capacity}
           </span>
-        </Inline>
-      </header>
+        ) : null}
+        <span className="tabular-nums text-muted-foreground" data-testid={`board-count-${stageKey}`}>{cards.length}</span>
+      </Inline>
 
-      <div className="p-2 space-y-2 max-h-[calc(100vh-260px)] overflow-y-auto @[1280px]/board:max-h-[calc(100vh-300px)]" style={{ scrollbarWidth: 'thin' }}>
-        {cards.length === 0 ? (
-          <div className="text-center py-8 text-xs text-muted-foreground italic">nenhuma OS</div>
-        ) : (
-          cards.map((c) => (
-            <ServiceOrderKanbanCard
-              key={c.id}
-              card={c}
-              stageKey={stageKey}
-              topBorderClass={tone.topBorder}
-              density={density}
-              focused={focusedId === c.id}
-              dragDisabled={dragDisabled}
-              primaryActionLabel={primaryActionLabel}
-              onPrimaryAction={handleAction}
-              onClick={handleClick}
-            />
-          ))
-        )}
+      {recebe ? <p className="mx-3 mb-1.5 text-xs font-medium text-primary">{veredito === 'confirm' ? 'Falta conferir, solte para ver' : 'Solte para avançar'}</p> : null}
+
+      <div className="min-h-[60px] flex-1 space-y-1.5 overflow-y-auto px-1.5 pb-2" style={{ scrollbarWidth: 'thin' }}>
+        {cards.map((c) => (
+          <ServiceOrderKanbanCard
+            key={c.id}
+            card={c}
+            stageKey={stageKey}
+            etapa={etapaDe?.(c) ?? null}
+            focused={focusedId === c.id}
+            dragDisabled={etapaDe !== null}
+            primaryActionLabel={actionLabelFor(c)}
+            onPrimaryAction={onCardAction}
+            onClick={onCardClick}
+          />
+        ))}
+        {cards.length === 0 && !recebe ? <p className="py-3.5 text-center text-xs text-muted-foreground">Nenhuma OS</p> : null}
       </div>
     </section>
   );

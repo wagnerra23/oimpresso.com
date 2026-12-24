@@ -26,25 +26,25 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1459,
-    "edges": 1977,
+    "nodes": 1472,
+    "edges": 2002,
     "by_node_type": {
       "module": 64,
-      "table": 183,
+      "table": 185,
       "adr": 185,
-      "component": 894,
+      "component": 905,
       "api": 133
     },
     "by_edge_type": {
-      "ownsTable": 154,
+      "ownsTable": 156,
       "ownsLegacyView": 13,
       "consumesTable": 30,
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 903,
-      "dependsOn": 250,
-      "delegatesTo": 200,
+      "hasComponent": 914,
+      "dependsOn": 258,
+      "delegatesTo": 204,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -629,13 +629,6 @@
       "exists": true
     },
     {
-      "id": "adr:0192",
-      "type": "adr",
-      "num": "0192",
-      "slug": "0192-auto-faturar-os-venda-jobsheet-observer",
-      "exists": true
-    },
-    {
       "id": "adr:0194",
       "type": "adr",
       "num": "0194",
@@ -1151,6 +1144,13 @@
       "type": "adr",
       "num": "0441",
       "slug": "0441-funil-de-vendas-sai-da-depreciacao-emenda-0301",
+      "exists": true
+    },
+    {
+      "id": "adr:0443",
+      "type": "adr",
+      "num": "0443",
+      "slug": "0443-nuvemshop-entra-no-marketplaces-como-driver",
       "exists": true
     },
     {
@@ -3804,6 +3804,13 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/ConnectorHealthCommand",
+      "type": "component",
+      "module": "Connector",
+      "name": "ConnectorHealthCommand",
+      "desc": "connector:health, diário 06:15 BRT"
+    },
+    {
       "id": "component:Connector/DataController",
       "type": "component",
       "module": "Connector",
@@ -3811,11 +3818,39 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/DisparadorWebhookSaida",
+      "type": "component",
+      "module": "Connector",
+      "name": "DisparadorWebhookSaida",
+      "desc": "monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
+    },
+    {
+      "id": "component:Connector/EnviarWebhookSaidaJob",
+      "type": "component",
+      "module": "Connector",
+      "name": "EnviarWebhookSaidaJob",
+      "desc": "entrega assinada, com novas tentativas"
+    },
+    {
       "id": "component:Connector/InstallController",
       "type": "component",
       "module": "Connector",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Connector/Resources/js/Pages/Api/Index.tsx",
+      "type": "component",
+      "module": "Connector",
+      "name": "Resources/js/Pages/Api/Index.tsx",
+      "desc": "painel do superadmin em /connector/client"
+    },
+    {
+      "id": "component:Connector/VendaFinalizadaParaWebhookSaida",
+      "type": "component",
+      "module": "Connector",
+      "name": "VendaFinalizadaParaWebhookSaida",
+      "desc": "listener do evento de venda"
     },
     {
       "id": "component:Connector/Webhooks de saída assinados por empresa",
@@ -4420,11 +4455,25 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroAnexosController",
+      "desc": "API do app: comprovantes do lançamento em /api/app/financeiro/lancamentos/{id}/anexos (listar, enviar e conteúdo por link assinado)"
+    },
+    {
+      "id": "component:Financeiro/Api/FinanceiroHojeController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroHojeController",
+      "desc": "API do app: visão do dia em /api/app/financeiro/hoje (vencidos, hoje, próximos e clientes em atraso), por empresa e por permissão de cada lado"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroLancamentoAcoesController",
       "type": "component",
       "module": "Financeiro",
       "name": "Api/FinanceiroLancamentoAcoesController",
-      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
+      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar, pedir aprovação e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
     },
     {
       "id": "component:Financeiro/AssinaturaController",
@@ -5692,6 +5741,13 @@
       "module": "Jana",
       "name": "ConectarClaudeController",
       "desc": "o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
+    },
+    {
+      "id": "component:Jana/ConexoesIaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ConexoesIaController",
+      "desc": "conexões de IA de todas as empresas, só para o superadmin (/superadmin/conexoes-ia)"
     },
     {
       "id": "component:Jana/Console/Commands/HealthCheckCommand",
@@ -6968,6 +7024,20 @@
       "desc": ""
     },
     {
+      "id": "component:OficinaAuto/AgendaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AgendaController",
+      "desc": "aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
+    },
+    {
+      "id": "component:OficinaAuto/AprovacoesController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AprovacoesController",
+      "desc": "aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
+    },
+    {
       "id": "component:OficinaAuto/DataController",
       "type": "component",
       "module": "OficinaAuto",
@@ -7115,6 +7185,13 @@
       "desc": "adapta boleto → layout CNAB (ponte pro contrato do módulo)"
     },
     {
+      "id": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Cnab/CnabRetornoLeitura",
+      "desc": "regra de leitura do retorno, compartilhada entre a prévia da tela e o processador"
+    },
+    {
       "id": "component:PaymentGateway/Services/Cnab/Drivers/*",
       "type": "component",
       "module": "PaymentGateway",
@@ -7196,7 +7273,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Settings/PaymentGatewaysCnabRetornoController",
-      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + histórico processamento, Onda 4f.0)"
+      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + prévia + histórico, Onda 4f.0) e POST …/cnab-retorno/{upload}/confirmar (aplica o arquivo depois da prévia)"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysController",
@@ -7896,7 +7973,7 @@
       "type": "component",
       "module": "Repair",
       "name": "CustomerRepairStatusController",
-      "desc": "só redireciona /repair-status ao /consulta-os"
+      "desc": ""
     },
     {
       "id": "component:Repair/DashboardController",
@@ -7920,13 +7997,6 @@
       "desc": ""
     },
     {
-      "id": "component:Repair/IndicadoresOsService",
-      "type": "component",
-      "module": "Repair",
-      "name": "IndicadoresOsService",
-      "desc": "indicadores da OS lidos do sale_stage_history"
-    },
-    {
       "id": "component:Repair/InstallController",
       "type": "component",
       "module": "Repair",
@@ -7939,27 +8009,6 @@
       "module": "Repair",
       "name": "JobSheetController",
       "desc": ""
-    },
-    {
-      "id": "component:Repair/JobSheetObserver",
-      "type": "component",
-      "module": "Repair",
-      "name": "JobSheetObserver",
-      "desc": "dispara VendaDaOs quando o status legado vira concluído"
-    },
-    {
-      "id": "component:Repair/KanbanProductionService",
-      "type": "component",
-      "module": "Repair",
-      "name": "KanbanProductionService",
-      "desc": "status da empresa → 5 colunas do Kanban"
-    },
-    {
-      "id": "component:Repair/OsDeGarantiaDaDevolucao",
-      "type": "component",
-      "module": "Repair",
-      "name": "OsDeGarantiaDaDevolucao",
-      "desc": "OS de garantia pedida pela devolução de venda"
     },
     {
       "id": "component:Repair/ProducaoOficinaController",
@@ -7990,25 +8039,11 @@
       "desc": ""
     },
     {
-      "id": "component:Repair/RepairStatusChanged",
-      "type": "component",
-      "module": "Repair",
-      "name": "RepairStatusChanged",
-      "desc": "evento da troca de status, ouvido pelo Whatsapp"
-    },
-    {
       "id": "component:Repair/RepairStatusController",
       "type": "component",
       "module": "Repair",
       "name": "RepairStatusController",
       "desc": ""
-    },
-    {
-      "id": "component:Repair/VendaDaOs",
-      "type": "component",
-      "module": "Repair",
-      "name": "VendaDaOs",
-      "desc": "venda da OS concluída (serviço + peças, baixa de estoque) e estorno ao reabrir"
     },
     {
       "id": "component:Restaurante/BookingController",
@@ -8386,14 +8421,21 @@
       "type": "component",
       "module": "VozDoCliente",
       "name": "Database/Migrations",
-      "desc": "tabela voz_sinais"
+      "desc": "tabelas voz_sinais (tipo e tela desde 2026_12_02) e voz_sinal_movimentos"
     },
     {
       "id": "component:VozDoCliente/DataController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "DataController",
-      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar)"
+      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com Chamados e as abas da Equipe)"
+    },
+    {
+      "id": "component:VozDoCliente/DecisaoController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "DecisaoController",
+      "desc": "o que espera o dono, lido pelo canal Chamados da Jana (superadmin)"
     },
     {
       "id": "component:VozDoCliente/Entities/Sinal",
@@ -8403,6 +8445,13 @@
       "desc": "global scope business_id Tier 0 + dedup por hash + limiar de triagem"
     },
     {
+      "id": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Entities/SinalMovimento",
+      "desc": "histórico do chamado (quem, quando, motivo), append-only"
+    },
+    {
       "id": "component:VozDoCliente/InstallController",
       "type": "component",
       "module": "VozDoCliente",
@@ -8410,11 +8459,39 @@
       "desc": "instalação 1-clique (ADR 0024)"
     },
     {
+      "id": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Listeners/AcompanharTarefaDoChamado",
+      "desc": "ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
+    },
+    {
+      "id": "component:VozDoCliente/MeusChamadosController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "MeusChamadosController",
+      "desc": "o que a própria pessoa relatou: ler, responder, dizer que não resolveu e ver a foto"
+    },
+    {
+      "id": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/AbrirChamado",
+      "desc": "porta de entrada do chamado"
+    },
+    {
+      "id": "component:VozDoCliente/Services/TriarChamado",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/TriarChamado",
+      "desc": "aceitar, fechar, reabrir e acompanhar o trabalho; cria a tarefa pelo TaskCrudService da Jana"
+    },
+    {
       "id": "component:VozDoCliente/SinalController",
       "type": "component",
       "module": "VozDoCliente",
       "name": "SinalController",
-      "desc": "grava o sinal (store) e mostra a caixa de triagem (index)"
+      "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -8848,10 +8925,10 @@
       "id": "module:Connector",
       "type": "module",
       "module": "Connector",
-      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a consumidores de fora — app POS móvel e integrações — e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
+      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a integrações de fora, avisa sistemas externos da venda finalizada (webhook de saída) e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
       "trust": "L0",
       "owner": "wagner",
-      "permission_prefix": "connector.*",
+      "permission_prefix": "superadmin",
       "charter_adr": "0080",
       "path": "memory/requisitos/Connector/SCOPE.md",
       "catalog_kind": "scope",
@@ -9342,7 +9419,7 @@
       "id": "module:Repair",
       "type": "module",
       "module": "Repair",
-      "purpose": "Ordem de serviço de assistência técnica (aparelho, número de série, defeito, técnico, prazo) em repair_job_sheets, com status legado, etapas FSM, Kanban de produção e a venda de reparo (transactions.sub_type=repair) que a OS gera ao concluir.",
+      "purpose": "Ciclo de vida da ordem de serviço (recepção, diagnóstico, execução, entrega) sobre transactions.sub_type=repair e job_sheets, com FSM, Kanban de produção e faturamento derivado. Infraestrutura de OS compartilhada entre verticais.",
       "trust": "L3",
       "owner": "wagner",
       "permission_prefix": "repair.*",
@@ -9472,7 +9549,7 @@
       "id": "module:VozDoCliente",
       "type": "module",
       "module": "VozDoCliente",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. Hoje entrega só isso — a caixa é leitura sem ação de triagem, o roteamento por módulo não está ligado, e ainda não existe chamador do endpoint de gravação no frontend.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica os itens Chamados e Equipe do menu, aceita o chamado (que vira o trabalho CHAM de mesmo número), pergunta, responde a quem relatou, fecha com motivo, reabre e acompanha o trabalho (ADR 0509). O roteamento por módulo não está ligado.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -9689,6 +9766,28 @@
       "name": "cobrancas",
       "owners": [
         "PaymentGateway"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:connector_webhook_destinos",
+      "type": "table",
+      "name": "connector_webhook_destinos",
+      "owners": [
+        "Connector"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:connector_webhook_entregas",
+      "type": "table",
+      "name": "connector_webhook_entregas",
+      "owners": [
+        "Connector"
       ],
       "consumers": [],
       "legacy_views": [],
@@ -14518,6 +14617,13 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regras de follow-up e lead"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14539,6 +14645,47 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pacotes e assinaturas"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Crm",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regras de follow-up e lead"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -14557,6 +14704,46 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Middleware log.delphi e tabelas licenca_computador/licenca_log"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pacotes e assinaturas"
     },
     {
       "from": "module:Connector",
@@ -14734,7 +14921,25 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/ConnectorHealthCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/DisparadorWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/EnviarWebhookSaidaJob",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14746,9 +14951,33 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/Resources/js/Pages/Api/Index.tsx",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/VendaFinalizadaParaWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/Webhooks de saída assinados por empresa",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "table:connector_webhook_destinos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Connector",
+      "to": "table:connector_webhook_entregas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Connector",
@@ -15707,6 +15936,18 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/AdvisorAccessController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroHojeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18284,6 +18525,12 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/ConectarClaudeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/ConexoesIaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20942,6 +21189,18 @@
     },
     {
       "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AgendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AprovacoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
       "to": "component:OficinaAuto/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -21209,6 +21468,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Cnab/CnabBoletoAdapter",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22302,73 +22567,45 @@
     },
     {
       "from": "module:Repair",
-      "to": "module:ConsultaOs",
+      "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Portal público de consulta de OS"
+      "note": "MCP server admin"
     },
     {
       "from": "module:Repair",
-      "to": "module:Financeiro",
+      "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Título a receber e baixa"
+      "note": "Tasks Jira-style"
     },
     {
       "from": "module:Repair",
-      "to": "module:OficinaAuto",
+      "to": "module:KB",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
+      "note": "Conhecimento canônico (ADRs, sessions)"
     },
     {
       "from": "module:Repair",
-      "to": "module:Producao",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "OS por item do pedido de venda"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Whatsapp",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "Mensagem ao cliente no WhatsApp"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:ConsultaOs",
+      "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "Portal público de consulta de OS"
+      "note": "MCP server admin"
     },
     {
       "from": "module:Repair",
-      "to": "module:Financeiro",
+      "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "Título a receber e baixa"
+      "note": "Tasks Jira-style"
     },
     {
       "from": "module:Repair",
-      "to": "module:OficinaAuto",
+      "to": "module:KB",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Producao",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "OS por item do pedido de venda"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Whatsapp",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "Mensagem ao cliente no WhatsApp"
+      "note": "Conhecimento canônico (ADRs, sessions)"
     },
     {
       "from": "module:Repair",
@@ -22379,18 +22616,6 @@
     {
       "from": "module:Repair",
       "to": "adr:0080",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Repair",
-      "to": "adr:0143",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Repair",
-      "to": "adr:0192",
       "type": "governedByAdr",
       "source": "related_adrs"
     },
@@ -22420,12 +22645,6 @@
     },
     {
       "from": "module:Repair",
-      "to": "component:Repair/IndicadoresOsService",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
       "to": "component:Repair/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -22433,24 +22652,6 @@
     {
       "from": "module:Repair",
       "to": "component:Repair/JobSheetController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/JobSheetObserver",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/KanbanProductionService",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/OsDeGarantiaDaDevolucao",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22480,19 +22681,7 @@
     },
     {
       "from": "module:Repair",
-      "to": "component:Repair/RepairStatusChanged",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
       "to": "component:Repair/RepairStatusController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/VendaDaOs",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23352,6 +23541,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Database/Migrations",
       "type": "hasComponent",
       "source": "contains"
@@ -23364,13 +23559,49 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/DecisaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Entities/Sinal",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Entities/SinalMovimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/MeusChamadosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/TriarChamado",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23755,6 +23986,13 @@
     },
     {
       "from": "module:Woocommerce",
+      "to": "module:Marketplaces",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
+    },
+    {
+      "from": "module:Woocommerce",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -23776,6 +24014,13 @@
     },
     {
       "from": "module:Woocommerce",
+      "to": "module:Marketplaces",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Marketplace (Mercado Livre, Shopee, Amazon, Magalu) e loja externa que não é WordPress/WooCommerce, como a Nuvemshop"
+    },
+    {
+      "from": "module:Woocommerce",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -23783,6 +24028,18 @@
     {
       "from": "module:Woocommerce",
       "to": "adr:0080",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Woocommerce",
+      "to": "adr:0104",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Woocommerce",
+      "to": "adr:0443",
       "type": "governedByAdr",
       "source": "related_adrs"
     },

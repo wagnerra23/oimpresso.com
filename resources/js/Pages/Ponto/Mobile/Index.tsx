@@ -8,7 +8,7 @@
 // SINALIZA. A tela nunca gera NSR — ele vem na resposta.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CalendarCheck, Clock, FileText, Info, RefreshCw, UserPlus } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -269,7 +269,7 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
   );
 
   return (
-    <AppShellV2 title="REP-P (celular) · Ponto WR2" breadcrumbItems={[{ label: 'Ponto WR2' }, { label: 'REP-P (celular)' }]}>
+    <>
       {/* Mesmo container das outras telas do Ponto (Escalas, Aprovações, Painel…): sem ele o
           header e o conteúdo ocupavam a largura inteira da janela. */}
       <Stack gap={4} className="ponto-root mx-auto w-full max-w-7xl p-6">
@@ -306,6 +306,11 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
             precisa primeiro saber por que não há o que bater. */}
         {colaborador === null && nota}
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Mobile.layout = (page: ReactNode) => (
+  <AppShellV2 title="REP-P (celular) · Ponto WR2" breadcrumbItems={[{ label: 'Ponto WR2' }, { label: 'REP-P (celular)' }]}>{page}</AppShellV2>
+);

@@ -60,8 +60,8 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
           <div className="space-y-2">
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Retorno</div>
             <p>
-              Baixe o arquivo de retorno no site do banco e envie aqui: os boletos pagos são baixados
-              automaticamente.
+              Baixe o arquivo de retorno no site do banco e envie aqui. A tela mostra o que vai mudar e os
+              boletos pagos são baixados depois que você confirma.
             </p>
             {porArquivo.length > 0 ? (
               <ul className="space-y-2" data-contract="cob-retorno-contas">

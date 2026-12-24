@@ -6,12 +6,18 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o contrato de gravação é durável — "são duas colunas disjuntas" e "submit parcial apaga" valem em qualquer refactor da tela
 owner: wagner
 autor: "[C] 2026-09-04"
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 07/12 (resumo de erros no topo, #12028). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Configurações do Repair
+
+> **Revalidação 2026-12-23 (lote 1.3 do Repair, `last_run`).** As três telas de configuração passam a
+> pedir `business_settings.access` no lugar de `repair.create` (UC-RSET-04). O `Index.tsx` não mudou
+> desde 2026-12-06 (o commit de 2026-12-18 que aparece no histórico do arquivo é um squash que o
+> mostra como novo, com o conteúdo igual). Os UCs rodaram verdes no `RepairSettingsContratoTest`
+> (run 51450700200 da lane Verticais).
 
 > **Revalidação 2026-11-06 (barra de abas do módulo, `last_run`).** A tela ganhou a barra de abas do
 > módulo no topo (`ModuleTabs`, a mesma lista do sidebar — pedido [W] 2026-11-06, PR #10550). Nada

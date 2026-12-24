@@ -15,7 +15,7 @@ name: Browser E2E (Pest 4 Browser)
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   # Dispatch manual re-roda os testes de browser num ref (sem modo update de baseline).
   workflow_dispatch:
 
@@ -41,6 +41,8 @@ concurrency:
 
 jobs:
   visual-regression:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -719,6 +721,15 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Nfse/NfseTelasRenderTest.php
 
+      # ── E2E DE RENDER + AXE — KB /kb (Index.v2) (NASCE ADVISORY) ────────────────
+      # Lote 1 da auditoria KB (2026-12-22): UC-KBV2-02/08/10/11/12/15 no navegador,
+      # com axe. Promover é flip [W].
+      - name: E2E de render + axe · KB/Index (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-kb-index
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/KB/KbIndexBrowserTest.php
+
       # ── E2E DE RENDER + AXE — Officeimpresso (6 telas) (NASCE ADVISORY) ────────────
       # Buraco medido em 2026-11-18 por `screen-coverage-map.mjs --screen Officeimpresso/<Tela>`:
       # as 6 telas com `e2e (Browser) ✗` e nenhuma com axe (auditoria do módulo 2026-11-05,
@@ -1227,6 +1238,7 @@ jobs:
           A_ARQUIVOS_INDEX: ${{ steps.e2e-arquivos-index.outcome }}
           A_SUPERADMIN_PLATAFORMA: ${{ steps.e2e-superadmin-plataforma.outcome }}
           A_NFSE: ${{ steps.e2e-nfse.outcome }}
+          A_KB_INDEX: ${{ steps.e2e-kb-index.outcome }}
           A_PG_INDEX: ${{ steps.e2e-paymentgateway-index.outcome }}
           A_PG_CNAB: ${{ steps.e2e-paymentgateway-cnab.outcome }}
           A_FISIO_DEMAIS: ${{ steps.e2e-fisio-demais.outcome }}
@@ -1286,6 +1298,7 @@ jobs:
           registrar "E2E de render · Arquivos/Index" "$A_ARQUIVOS_INDEX"
           registrar "E2E de render · Superadmin plataforma" "$A_SUPERADMIN_PLATAFORMA"
           registrar "E2E de render + axe · NFSe" "$A_NFSE"
+          registrar "E2E de render + axe · KB/Index" "$A_KB_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/Index" "$A_PG_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/CnabRetorno" "$A_PG_CNAB"
           registrar "E2E de comportamento + axe · Fisio/Demais telas" "$A_FISIO_DEMAIS"
@@ -1483,7 +1496,8 @@ jobs:
   # do job principal, pelo mesmo script.
   tema-escuro-producao:
     name: tema-escuro · Pages de produção vs baseline
-    if: github.event_name == 'pull_request'
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:

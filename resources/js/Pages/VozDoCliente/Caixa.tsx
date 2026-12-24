@@ -2,207 +2,96 @@
 //   tela: /voz-do-cliente
 //   module: VozDoCliente
 //   stories: thread modulos-faltantes/playbook/03 (executa também telas-soltas/playbook/05)
-//   permissao: vozdocliente.triar ou superadmin (decisão PERM-VOZ) — checada no servidor antes da flag
+//   permissao: vozdocliente.triar ou superadmin (decisão PERM-VOZ) — checada no servidor
 //
 // Chamados: o que as pessoas relataram de dentro do sistema, com a tela em que aconteceu. Fila à
 // esquerda, chamado aberto à direita — o texto do cliente é o conteúdo principal ([W] 2026-12-22).
+// Só chamados (ADR 0507): Entrada = ninguém pegou · Em andamento = alguém está resolvendo · Concluídos =
+// terminou, com a resposta. O trabalho interno é da Equipe, e a decisão do dono é do canal Chamados da Jana.
 // Charter: ./Caixa.charter.md · Casos: ./Caixa.casos.md · RUNBOOK: memory/requisitos/VozDoCliente/RUNBOOK-caixa.md
 // Âncora de design: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx → VozDoClientePage()
-//
-// Só leitura: a triagem (Virar US / Fechar com motivo) do protótipo é onda própria — o motivo do
-// fechamento ainda não tem coluna em voz_sinais.
 
-import { useState, type ReactNode } from 'react';
-import { Deferred, Head, router } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import type { PaginatorShape } from '@/Components/shared/DataTable';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
+import SubNav from '@/Components/shared/SubNav';
 import { Grid, Inline } from '@/Components/layout';
-import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
+import AcoesDoChamado from './_components/AcoesDoChamado';
+import ChamadoAberto, { Selos } from './_components/ChamadoAberto';
+import { idade, juntar, type Chamado, type Situacao } from './_components/chamado';
 
-type Situacao = 'pending' | 'triaged' | 'closed';
-
-const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
-const CANAL_ROTULO: Record<string, string> = { sistema: 'Botão no sistema', whatsapp: 'WhatsApp', web_form: 'Formulário por link' };
-
-interface Sinal {
-  id: number;
-  /** Nome da empresa do chamado — só aparece na caixa de todas as empresas (UC-VOZ-15). */
-  empresa?: string | null;
-  quando: string | null;
-  autor: string | null;
-  texto: string;
-  onde: string | null;
-  /** `data-screen-label` da tela, enviado pelo botão "Reclamar ou sugerir" (UC-VOZ-14). */
-  tela?: string | null;
-  /** problema | sugestao | elogio — nulo nos relatos anteriores ao botão. */
-  tipo?: string | null;
-  /** sistema | whatsapp | web_form — por onde o chamado entrou (ADR 0495). */
-  canal?: string | null;
-  severidade: number | null;
-  status: Situacao;
-  us: string | null;
-}
+interface Filtro { situacao: Situacao; modulo: string; busca: string; mostrar: number; chamado: number | null }
 
 interface Props {
-  filtro: Situacao | null;
+  filtro: Filtro;
   /** Superadmin: a caixa junta os relatos de todas as empresas (decisão [W] 2026-12-11). */
   todas_empresas?: boolean;
-  limiar_alta: number;
-  contagem: { total: number; pending: number; triaged: number; closed: number; alta: number };
-  /** Data do chamado pendente mais antigo — quanto tempo o cliente está esperando. */
+  pode_decidir?: boolean;
+  contagem: Record<Situacao, number>;
+  /** Data do chamado mais antigo da Entrada — quanto tempo o cliente está esperando. */
   mais_antigo?: string | null;
-  sinais?: PaginatorShape<Sinal>;
+  sinais?: { itens: Chamado[]; total: number; modulos: Array<{ nome: string; n: number }> };
+  /** Chamados abertos, para dizer a qual este é igual. */
+  abertos?: Array<{ id: number; texto: string }>;
 }
 
-const FILTROS: Array<{ id: Situacao | null; label: string }> = [
-  { id: null, label: 'Todos' },
-  { id: 'pending', label: 'Pendentes' },
-  { id: 'triaged', label: 'Triados' },
-  { id: 'closed', label: 'Fechados' },
+const POR_VEZ = 20;
+const ABAS: Array<{ id: Situacao; label: string; vazio: string; ajuda: string }> = [
+  { id: 'pending', label: 'Entrada', vazio: 'Nenhum chamado esperando.', ajuda: 'O que chegar pelo botão “Reclamar ou sugerir” aparece aqui.' },
+  { id: 'triaged', label: 'Em andamento', vazio: 'Nenhum chamado em andamento.', ajuda: 'Aceite um chamado da Entrada para começar.' },
+  { id: 'closed', label: 'Concluídos', vazio: 'Nenhum chamado concluído.', ajuda: 'O chamado resolvido fica aqui, com a resposta.' },
 ];
 
-const fmtQuando = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-
-/** Idade do relato — o de 4 dias não é o de 2 h (charter §Goals, frescor visível). */
-function idade(iso: string | null): string {
-  if (!iso) return '';
-  const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
-  if (h < 1) return 'agora';
-  if (h < 24) return `há ${h} h`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'há 1 dia' : `há ${d} dias`;
-}
-
-/** Gravidade auto-declarada 0–4 → Alta/Média/Baixa, a partir do limiar de triagem do módulo. */
-function Gravidade({ valor, limiar }: { valor: number | null; limiar: number }) {
-  if (valor === null) return <span className="text-muted-foreground">—</span>;
-  if (valor >= limiar) return <Badge variant="danger">Alta</Badge>;
-  if (valor === limiar - 1) return <Badge variant="warning">Média</Badge>;
-  return <Badge variant="neutral">Baixa</Badge>;
-}
-
-function SeloSituacao({ sinal }: { sinal: Sinal }) {
-  if (sinal.status === 'pending') return <Badge variant="warning">Pendente</Badge>;
-  if (sinal.status === 'triaged') return <Badge variant="info">Triado</Badge>;
-  return <Badge variant="neutral">Fechado</Badge>;
-}
-
-/** Só caminho deste site vira link: `onde` vem do navegador de quem relatou. */
-const caminhoInterno = (onde: string | null) => (onde && /^\/(?![/\\])/.test(onde) ? onde : null);
-
-const juntar = (partes: Array<string | null | undefined>) => partes.filter(Boolean).join(' · ');
-
-function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-0.5 break-words text-sm">{children}</dd>
-    </div>
-  );
-}
-
-function ChamadoAberto({ sinal, limiar, todasEmpresas }: { sinal: Sinal; limiar: number; todasEmpresas: boolean }) {
-  const link = caminhoInterno(sinal.onde);
-  return (
-    <article aria-label={`Chamado ${sinal.id}`} className="space-y-6 p-6">
-      <Inline gap={2} align="center" wrap>
-        <h2 className="mr-1 text-sm font-semibold">Chamado {sinal.id}</h2>
-        <SeloSituacao sinal={sinal} />
-        {sinal.us && <code className="text-xs text-muted-foreground">{sinal.us}</code>}
-      </Inline>
-
-      <p className="max-w-prose whitespace-pre-line break-words text-lg leading-relaxed">{sinal.texto}</p>
-
-      <Grid asChild gap={4} className="gap-x-6 border-t pt-5 sm:grid-cols-2">
-        <dl>
-          {todasEmpresas && <Dado rotulo="Empresa">{sinal.empresa || '—'}</Dado>}
-          <Dado rotulo="Quem relatou">{sinal.autor || '—'}</Dado>
-          <Dado rotulo="Quando">
-            <span className="tabular-nums">{fmtQuando(sinal.quando)}</span>
-            <span className="text-muted-foreground"> · {idade(sinal.quando)}</span>
-          </Dado>
-          <Dado rotulo="Tipo">{sinal.tipo ? (TIPO_ROTULO[sinal.tipo] ?? sinal.tipo) : '—'}</Dado>
-          <Dado rotulo="Gravidade"><Gravidade valor={sinal.severidade} limiar={limiar} /></Dado>
-          <Dado rotulo="Entrou por">{sinal.canal ? (CANAL_ROTULO[sinal.canal] ?? sinal.canal) : '—'}</Dado>
-          <Dado rotulo="Tela em que aconteceu">
-            {sinal.tela && <span className="block">{sinal.tela}</span>}
-            {sinal.onde && <code className="break-all text-xs text-muted-foreground">{sinal.onde}</code>}
-            {!sinal.tela && !sinal.onde && '—'}
-          </Dado>
-        </dl>
-      </Grid>
-
-      {link && (
-        <div>
-          <Button asChild variant="outline" size="sm">
-            <a href={link} target="_blank" rel="noopener noreferrer">
-              Abrir esta tela <ExternalLink aria-hidden="true" />
-            </a>
-          </Button>
-          {todasEmpresas && <p className="mt-2 text-xs text-muted-foreground">Abre na empresa em que você está, não na do cliente.</p>}
-        </div>
-      )}
-    </article>
-  );
-}
-
-function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
-  pagina: PaginatorShape<Sinal>;
-  limiar: number;
+function Fila({ itens, total, abrir, todasEmpresas, podeDecidir, abertos, mais }: {
+  itens: Chamado[];
+  total: number;
+  abrir: number | null;
   todasEmpresas: boolean;
-  mostrarSituacao: boolean;
+  podeDecidir: boolean;
+  abertos: Array<{ id: number; texto: string }>;
+  mais: () => void;
 }) {
   // Sem escolha, a tela larga já abre o primeiro da fila; a estreita mostra só a fila.
-  const [escolhido, setEscolhido] = useState<number | null>(null);
-  const marcado = pagina.data.find((s) => s.id === escolhido);
-  const aberto = marcado ?? pagina.data[0];
-  const irPara = (page: number) => router.reload({ data: { page }, only: ['sinais'] });
+  const [escolhido, setEscolhido] = useState<number | null>(abrir);
+  const marcado = itens.find((c) => c.id === escolhido);
+  const aberto = marcado ?? itens[0];
 
   return (
     <Grid gap={0} className="overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(320px,2fr)_3fr]">
       <div className={cn('min-w-0 lg:border-r', marcado && 'hidden lg:block')}>
         <ul aria-label="Fila de chamados" className="divide-y">
-          {pagina.data.map((s) => (
-            <li key={s.id}>
+          {itens.map((c) => (
+            <li key={c.id}>
               <button
                 type="button"
-                aria-current={s.id === aberto?.id ? 'true' : undefined}
-                onClick={() => setEscolhido(s.id)}
+                aria-current={c.id === aberto?.id ? 'true' : undefined}
+                onClick={() => setEscolhido(c.id)}
                 className={cn(
                   'block w-full px-4 py-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  s.id === aberto?.id && 'lg:bg-muted',
+                  c.id === aberto?.id && 'lg:bg-muted',
                 )}
               >
-                <span className={cn('line-clamp-2 break-words text-sm', s.status === 'closed' ? 'text-muted-foreground' : 'font-medium')}>{s.texto}</span>
+                <span className={cn('line-clamp-2 break-words text-sm', c.status === 'closed' ? 'text-muted-foreground' : 'font-medium')}>{c.texto}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  {juntar([todasEmpresas ? s.empresa : null, s.autor, idade(s.quando)])}
+                  {juntar([String(c.id), todasEmpresas ? c.empresa : c.autor, idade(c.quando)])}
                 </span>
-                <Inline gap={1} wrap className="mt-2 empty:hidden" asChild>
-                  <span>
-                    {mostrarSituacao && <SeloSituacao sinal={s} />}
-                    {s.severidade !== null && s.severidade >= limiar && <Badge variant="danger">Gravidade alta</Badge>}
-                    {s.tipo && s.tipo !== 'problema' && <Badge variant="outline">{TIPO_ROTULO[s.tipo] ?? s.tipo}</Badge>}
-                  </span>
-                </Inline>
+                <Inline gap={1} wrap className="mt-2 empty:hidden" asChild><span><Selos c={c} /></span></Inline>
               </button>
             </li>
           ))}
         </ul>
-        {pagina.last_page > 1 && (
-          <Inline asChild justify="between" className="border-t px-4 py-2">
-            <nav aria-label="Páginas da fila">
-              <Button size="sm" variant="ghost" disabled={pagina.current_page <= 1} onClick={() => irPara(pagina.current_page - 1)}>Anterior</Button>
-              <span className="text-xs tabular-nums text-muted-foreground">{pagina.current_page} de {pagina.last_page}</span>
-              <Button size="sm" variant="ghost" disabled={pagina.current_page >= pagina.last_page} onClick={() => irPara(pagina.current_page + 1)}>Próxima</Button>
-            </nav>
-          </Inline>
+        {total > itens.length && (
+          <div className="border-t p-3 text-center">
+            <Button size="sm" variant="outline" onClick={mais}>Mostrar mais {Math.min(POR_VEZ, total - itens.length)}</Button>
+          </div>
         )}
       </div>
 
@@ -210,83 +99,115 @@ function Fila({ pagina, limiar, todasEmpresas, mostrarSituacao }: {
         <Button variant="ghost" size="sm" className="ml-3 mt-3 lg:hidden" onClick={() => setEscolhido(null)}>
           <ArrowLeft aria-hidden="true" /> Voltar para a fila
         </Button>
-        {aberto && <ChamadoAberto sinal={aberto} limiar={limiar} todasEmpresas={todasEmpresas} />}
+        {aberto && (
+          <ChamadoAberto c={aberto} todasEmpresas={todasEmpresas} acoes={<AcoesDoChamado key={aberto.id} c={aberto} decideDireto={podeDecidir} abertos={abertos} />} />
+        )}
       </div>
     </Grid>
   );
 }
 
-export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limiar_alta, contagem, mais_antigo = null, sinais }: Props) {
-  const contadorDe = (id: Situacao | null) => (id === null ? contagem.total : contagem[id]);
+export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode_decidir = false, contagem, mais_antigo = null, sinais, abertos = [] }: Props) {
+  const [busca, setBusca] = useState(filtro.busca);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const aba = ABAS.find((a) => a.id === filtro.situacao) ?? ABAS[0]!;
+  const nenhum = contagem.pending + contagem.triaged + contagem.closed === 0;
 
-  // Volta para a página 1: a página 3 de "Todos" pode não existir em "Fechados".
-  const filtrar = (id: Situacao | null) =>
-    router.get('/voz-do-cliente', id ? { situacao: id } : {}, {
-      only: ['sinais', 'filtro'],
-      preserveScroll: true,
-      preserveState: true,
-      replace: true,
-    });
+  const ir = (parte: Partial<Filtro>) => {
+    clearTimeout(espera.current);
+    const f = { ...filtro, busca, mostrar: POR_VEZ, chamado: null, ...parte };
+    router.get('/voz-do-cliente', {
+      situacao: f.situacao,
+      ...(f.modulo ? { modulo: f.modulo } : {}),
+      ...(f.busca.trim() ? { busca: f.busca.trim() } : {}),
+      ...(f.mostrar > POR_VEZ ? { mostrar: f.mostrar } : {}),
+    }, { only: ['sinais', 'filtro'], preserveScroll: true, preserveState: true, replace: true });
+  };
+  const buscar = (texto: string) => {
+    setBusca(texto);
+    clearTimeout(espera.current);
+    espera.current = setTimeout(() => ir({ busca: texto }), 350);
+  };
+  const limpar = () => { setBusca(''); ir({ busca: '', modulo: '' }); };
 
-  const sub = contagem.total === 0
-    ? 'Nenhum chamado ainda'
-    : contagem.pending === 0
-      ? 'Nenhum chamado pendente'
-      : juntar([
-          `${contagem.pending} ${contagem.pending === 1 ? 'pendente' : 'pendentes'}`,
-          mais_antigo && `o mais antigo ${idade(mais_antigo)}`,
-          contagem.alta > 0 && `${contagem.alta} de gravidade alta`,
-        ].map((x) => x || null));
+  const sub = nenhum ? 'Nenhum chamado ainda' : mais_antigo ? `O mais antigo chegou ${idade(mais_antigo)}` : 'Tudo que chegou já tem alguém cuidando';
+  const modulos = sinais?.modulos ?? [];
+  const daAba = contagem[aba.id];
 
   return (
     <AppShellV2 title="Chamados" breadcrumbItems={[{ label: todas_empresas ? 'Plataforma' : 'Sistema' }, { label: 'Chamados' }]}>
       <Head title="Chamados" />
 
-      <div className="pb-8">
+      <div className="pb-8" data-screen-label="Chamados">
         <div data-contract="cabecalho">
           <PageHeader title="Chamados" subtitle={sub} />
         </div>
 
         <div className="space-y-4 px-6 pt-4">
-          {contagem.total > 0 && (
-            <nav data-contract="filtros" aria-label="Situação">
+          <div data-contract="abas">
+            <SubNav
+              ariaLabel="Situação dos chamados"
+              value={aba.id}
+              onChange={(id) => { setBusca(''); ir({ situacao: id as Situacao, modulo: '', busca: '' }); }}
+              items={ABAS.map((a) => ({ value: a.id, label: a.label, badge: contagem[a.id] }))}
+            />
+          </div>
+
+          {(modulos.length > 1 || filtro.modulo !== '') && (
+            <nav data-contract="filtros" aria-label="Módulo">
               <Inline gap={2} wrap>
-                {FILTROS.map((f) => (
-                  <Button
-                    key={f.label}
-                    size="sm"
-                    variant={filtro === f.id ? 'default' : 'outline'}
-                    aria-pressed={filtro === f.id}
-                    onClick={() => filtrar(f.id)}
-                  >
-                    {f.label}
-                    <span className="ml-1 tabular-nums">{contadorDe(f.id)}</span>
+                {[{ nome: '', n: daAba }, ...modulos].map((m) => (
+                  <Button key={m.nome} size="sm" variant={filtro.modulo === m.nome ? 'default' : 'outline'} aria-pressed={filtro.modulo === m.nome} onClick={() => ir({ modulo: m.nome })}>
+                    {m.nome || 'Todos os módulos'}
+                    <span className="ml-1 tabular-nums">{m.n}</span>
                   </Button>
                 ))}
               </Inline>
             </nav>
           )}
 
+          {(daAba > 8 || busca !== '') && (
+            <Input
+              type="search"
+              aria-label="Buscar chamado"
+              placeholder={`Buscar por número, texto, ${todas_empresas ? 'empresa ' : ''}ou pessoa`}
+              className="max-w-md"
+              maxLength={100}
+              value={busca}
+              onChange={(e) => buscar(e.target.value)}
+            />
+          )}
+
           <div data-contract="lista">
-            {contagem.total === 0 ? (
+            {nenhum ? (
               <EmptyState
                 title="Nenhum chamado ainda."
                 description="Quando alguém usar o botão “Reclamar ou sugerir”, o chamado aparece aqui, com a tela em que aconteceu."
               />
             ) : (
-              <Deferred data="sinais" fallback={<Skeleton className="h-64 w-full" />}>
-                {!sinais || sinais.data.length === 0 ? (
-                  <EmptyState title="Nada nesta situação." description="Troque o filtro acima para ver os outros chamados." />
+              <DeferredComErro data="sinais" fallback={<Skeleton className="h-64 w-full" />} titulo="Não foi possível ler os chamados. Nenhum foi perdido.">
+                {!sinais || sinais.itens.length === 0 ? (
+                  filtro.busca || filtro.modulo
+                    ? <EmptyState variant="search" icon="search-x" title={filtro.busca ? 'Nenhum chamado com essa busca.' : aba.vazio} action={<Button size="sm" variant="outline" onClick={limpar}>Limpar busca</Button>} />
+                    : <EmptyState title={aba.vazio} description={aba.ajuda} />
                 ) : (
-                  <Fila pagina={sinais} limiar={limiar_alta} todasEmpresas={todas_empresas} mostrarSituacao={filtro === null} />
+                  <Fila
+                    key={`${filtro.situacao}|${filtro.modulo}|${filtro.busca}|${filtro.chamado ?? ''}`}
+                    itens={sinais.itens}
+                    total={sinais.total}
+                    abrir={filtro.chamado}
+                    todasEmpresas={todas_empresas}
+                    podeDecidir={pode_decidir}
+                    abertos={abertos}
+                    mais={() => ir({ mostrar: filtro.mostrar + POR_VEZ })}
+                  />
                 )}
-              </Deferred>
+              </DeferredComErro>
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Por enquanto esta tela só mostra os chamados. Quem abriu ainda não recebe resposta por aqui.
-          </p>
+          <p className="text-xs text-muted-foreground">Ao concluir, quem relatou recebe a resposta aqui no sistema, em “Meus chamados”.</p>
         </div>
       </div>
     </AppShellV2>

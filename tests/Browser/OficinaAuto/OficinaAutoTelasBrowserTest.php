@@ -142,6 +142,65 @@ it('Quadro · não há rolagem horizontal da página a 1280px', function () {
     expect($largura)->toBe('cabe');
 });
 
+// ── Ordens de serviço ────────────────────────────────────────────────────────
+
+it('UC-OOS-07 · Ordens de serviço · lista a OS com o total, abre a gaveta e passa no axe', function () {
+    brwAbrir('/oficina-auto/ordens-servico?situacao=todas&q='.BRW_PLACA)
+        ->assertSee(BRW_PLACA)
+        ->assertSee('1 ordem')
+        ->assertSee('100,00')
+        ->assertNoConsoleLogs()
+        ->assertNoAccessibilityIssues(level: 1)
+        ->click('[aria-label="Abrir OS '.$this->os->id.'"]')
+        ->assertSee(BRW_ITEM);
+});
+
+it('Ordens de serviço · não há rolagem horizontal da página a 1280px', function () {
+    $largura = (string) brwAbrir('/oficina-auto/ordens-servico?situacao=todas&q='.BRW_PLACA)
+        ->assertSee(BRW_PLACA)
+        ->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"');
+
+    expect($largura)->toBe('cabe');
+});
+
+// ── Aprovações ───────────────────────────────────────────────────────────────
+
+it('UC-OAS-01 · Aprovações · mostra o orçamento enviado e a soma, cabe em 1280px e passa no axe', function () {
+    ServiceOrder::withoutGlobalScopes()->whereKey($this->os->id)->update(['approval_requested_at' => now()]); // SUPERADMIN: fixture no tenant de teste
+
+    $pagina = brwAbrir('/oficina-auto/aprovacoes')
+        ->assertSee(BRW_PLACA)
+        ->assertSee('Enviado hoje')
+        ->assertSee('100,00')
+        ->assertNoConsoleLogs()
+        ->assertNoAccessibilityIssues(level: 1);
+
+    expect((string) $pagina->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"'))->toBe('cabe');
+});
+
+// ── Agenda ───────────────────────────────────────────────────────────────────
+
+it('UC-OAG-01 · Agenda · mostra a entrada de hoje, cabe em 1280px e passa no axe', function () {
+    $id = DB::table('oficina_agendamentos')->insertGetId([
+        'business_id' => BRW_BIZ, 'vehicle_id' => $this->os->vehicle_id, 'inicio' => now()->setTime(14, 0),
+        'observacao' => 'Revisão marcada', 'status' => 'agendado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    try {
+        $pagina = brwAbrir('/oficina-auto/agenda')
+            ->assertSee('Chegam hoje')
+            ->assertSee(BRW_PLACA)
+            ->assertSee('Revisão marcada')
+            ->assertSee('Chegou, abrir OS')
+            ->assertNoConsoleLogs()
+            ->assertNoAccessibilityIssues(level: 1);
+
+        expect((string) $pagina->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth ? "cabe" : "vaza"'))->toBe('cabe');
+    } finally {
+        DB::table('oficina_agendamentos')->where('id', $id)->delete();
+    }
+});
+
 // ── Detalhe da OS ────────────────────────────────────────────────────────────
 
 it('Detalhe da OS · mostra placa e o item lançado, e passa no axe', function () {

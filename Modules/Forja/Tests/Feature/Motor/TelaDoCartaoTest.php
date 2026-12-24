@@ -45,6 +45,7 @@ it('UC-MOTOR-377 · todo link do mapa é interno (nunca outro site)', function (
         ['corrigir_nfe_rejeitada', ['tabela' => 'nfe_emissoes', 'emissao_id' => 1]],
         ['corrigir_nfe_rejeitada', ['tabela' => 'nfse_emissoes']],
         ['renovar_certificado', []],
+        ['cobrar_aprovacao_oficina', []],
     ];
     foreach ($casos as [$acao, $explicacao]) {
         $href = TelaDoCartao::para($acao, $explicacao)['href'];

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-PCAD-32 e UC-PCAD-33 (resources/js/Pages/Produto/Create.casos.md) — G-2 rastreabilidade caso↔teste.
+// Cobre UC-PCAD-32, UC-PCAD-33 e UC-PCAD-39 (resources/js/Pages/Produto/Create.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -174,6 +174,43 @@ it('UC-PCAD-32 · grade recusada não cria produto', function (string $caso) {
 
     expect(DB::table('products')->where('business_id', $biz)->where('name', $nome)->exists())->toBeFalse();
 })->with(['modelo de outra empresa', 'valor de outro modelo', 'sem modelo', 'sem valor']);
+
+// UC-PCAD-39: o preço da variação passa pelo mesmo `num_uf` do preço do simples, que lê "12,3,4" como
+// 12. A tela recusa antes de enviar; o Blade, a API e o conector não. O servidor recusa e nada nasce.
+it('UC-PCAD-39 · preço mal formado na variação é recusado e nada nasce', function (string $campo) {
+    $biz = (int) $this->business->id;
+    $nome = 'Produto UC-PCAD-39 variacao ' . uniqid();
+    $linha = ['variation_template_id' => $this->modelo, 'variations' => [
+        array_merge(['value' => 'Azul', 'variation_value_id' => $this->valores[0], 'sub_sku' => ''], pcvarPreco(), [$campo => '12,3,4']),
+    ]];
+
+    $this->post('/products', pcvarPedido($biz, $nome, $linha))->assertSessionHasErrors([
+        'product_variation' => 'Um preço da variação não é um número válido. Use vírgula para os centavos, como 12,34.',
+    ]);
+
+    expect(DB::table('products')->where('business_id', $biz)->where('name', $nome)->exists())->toBeFalse();
+})->with(['default_purchase_price', 'dpp_inc_tax', 'profit_percent', 'default_sell_price', 'sell_price_inc_tax']);
+
+it('UC-PCAD-39 · preço da variação com milhar e vírgula continua gravando o valor certo', function () {
+    $biz = (int) $this->business->id;
+    $nome = 'Produto UC-PCAD-39 variacao ok ' . uniqid();
+    // Conta à mão: 1.000,00 + 18% = 1.180,00; + 25% = 1.250,00; 1.250,00 + 18% = 1.475,00.
+    $preco = [
+        'default_purchase_price' => '1.000,00', 'dpp_inc_tax' => '1.180,00', 'profit_percent' => '25,00',
+        'default_sell_price' => '1.250,00', 'sell_price_inc_tax' => '1.475,00',
+    ];
+    $linha = ['variation_template_id' => $this->modelo, 'variations' => [
+        array_merge(['value' => 'Azul', 'variation_value_id' => $this->valores[0], 'sub_sku' => ''], $preco),
+    ]];
+
+    $this->post('/products', pcvarPedido($biz, $nome, $linha))->assertSessionHasNoErrors();
+
+    $produto = DB::table('products')->where('business_id', $biz)->where('name', $nome)->first();
+    expect($produto)->not->toBeNull();
+    $v = DB::table('variations')->where('product_id', $produto->id)->first();
+    expect([(float) $v->default_purchase_price, (float) $v->dpp_inc_tax, (float) $v->profit_percent, (float) $v->default_sell_price, (float) $v->sell_price_inc_tax])
+        ->toBe([1000.0, 1180.0, 25.0, 1250.0, 1475.0]);
+});
 
 // UC-PCAD-33: o sub-SKU de cada valor pode ser digitado, como no Blade (o código do fornecedor, por
 // exemplo). Âncora: product_variation_row.blade.php (`sub_sku` editável) + createVariableProductVariations

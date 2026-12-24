@@ -40,6 +40,7 @@ function WipMark({ routeId }) {
 // Contadores: no vivo existem 3 (chat · atendimento · tarefas) e vêm do backend.
 const COUNT_KEY = { "jana-unica": "chat", inbox: "atendimento", tarefas: "tarefas" };
 function countOf(id) {
+  if (id === "voz") return window.CHAMADOS.lista.filter((c) => c.status === "pending").length || null;
   const k = COUNT_KEY[id];
   return k ? (MOCK.SIDEBAR_COUNTS || {})[k] || null : null;
 }
@@ -270,7 +271,7 @@ function MenuGroup({ entry, meta, items, activeRoute, onSelectRoute, showGhosts 
         <GroupIcon className="sb-group-ic" size={12} aria-hidden="true" style={{ color: groupDot }} /> :
         <span className="sb-group-dot" style={{ background: groupDot }} />}
         <span className="sb-group-l" style={{ color: groupColor }}>{meta.label || entry.group}</span>
-        <span className="sb-group-n">{items.length}</span>
+        {!open && items.some((i) => countOf(i.id)) ? <span className="badge">{items.reduce((n, i) => n + (countOf(i.id) || 0), 0)}</span> : <span className="sb-group-n">{items.length}</span>}
         <I.chev className="ic chev" style={{ transform: open ? "rotate(0)" : "rotate(-90deg)", transition: "transform .15s" }} />
       </button>
       {open && items.map((item) => {
@@ -294,6 +295,16 @@ function MenuGroup({ entry, meta, items, activeRoute, onSelectRoute, showGhosts 
 
 // ─── ABA MENU ───
 function SidebarMenu({ activeRoute, onSelectRoute, papel, showGhosts }) {
+  // O item da tela aberta aparece no menu, mesmo no fim da lista.
+  useEffect(() => {
+    const t = setTimeout(() => { // depois que o grupo da tela abre
+      const it = document.querySelector(".sb-menu [aria-current=page]"), corpo = it && it.closest(".sb-body");
+      if (!corpo) return;
+      const a = it.getBoundingClientRect(), b = corpo.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) corpo.scrollTop += a.top - b.top - b.height / 2;
+    }, 80);
+    return () => clearTimeout(t);
+  }, [activeRoute]);
   const meta = MOCK.GROUP_META || {};
   const visiveis = MOCK.MENU.filter((e) => e.group ? e.items.some((it) => podeVer(papel, it.id)) : podeVer(papel, e.id));
   if (!visiveis.length) return (
@@ -677,6 +688,7 @@ function SidebarMenuRail({ activeRoute, onSelectRoute, papel, showGhosts }) {
             <GroupIcon className="ic" style={{ color: groupDot }} /> :
             <span className="sb-rail-group-pill" style={{ background: groupDot }}>{(meta.label || entry.group).slice(0, 2).toUpperCase()}</span>
             }
+            {items.some((i) => countOf(i.id)) ? <span className="sb-rail-dot-badge" /> : null}
           </button></React.Fragment>);
 
       })}
@@ -792,6 +804,7 @@ function Sidebar({ company, onCompany, activeRoute, onSelectRoute, mode = "expan
       </div>
       {/* .sb-user-wrap: mesmo invólucro do vivo (SidebarFooter, data-contract="sb-rodape") — sem ele o
           seletor "aside > .sb-user" do alvo não casa com o vivo e o sb-rodape sai AUSENTE (_saida-07). */}
+      {window.BotaoRelatar && <div className="sb-relatar"><window.BotaoRelatar compacto={rail} /></div>}
       <div className="sb-user-wrap">{rail ? <SidebarUserRail /> : <SidebarUser />}</div>
       {tip &&
       <div className="sb-rail-tip" role="presentation" style={{ top: tip.top, left: tip.left }}>{tip.texto}</div>}
