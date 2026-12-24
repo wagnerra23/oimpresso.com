@@ -19,6 +19,8 @@ use Modules\Financeiro\Services\DreService;
  *  3. no fim de mês comprido, o mês escolhido virava outro mês.
  *
  * Empresa 98 (própria) e 99 (vizinha), as duas fictícias. Nada sai para fora.
+ *
+ * @covers-us US-FIN-095
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
