@@ -156,8 +156,12 @@ class DashboardController extends Controller
 
         $settings = $this->essentialsUtil->getEssentialsSettings();
 
+        // Tier 0 (ADR 0093): a venda tambem tem de ser da empresa da sessao, nao so o vendedor
+        // (auditoria Essentials 2026-12-22, D6/A16). Defesa em profundidade: commission_agent e
+        // usuario desta empresa, entao o total esperado nao muda.
         $query = User::where('users.business_id', $business_id)
                     ->join('transactions as t', 't.commission_agent', '=', 'users.id')
+                    ->where('t.business_id', $business_id)
                     ->where('t.type', 'sell')
                     ->whereDate('transaction_date', '>=', $last_month_start_date)
                     ->where('t.status', 'final');

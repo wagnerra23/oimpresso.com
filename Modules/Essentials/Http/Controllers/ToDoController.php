@@ -455,25 +455,38 @@ class ToDoController extends Controller
         }
     }
 
-    protected function authorizeAdd(int $businessId): void
+    /**
+     * Pacote do módulo E a permissão pedida (superadmin passa direto).
+     *
+     * Antes era `if (! (superadmin || pacote) && ! can(X)) abort`: em empresa com o pacote a
+     * primeira metade já era falsa e o `abort` nunca rodava — a permissão não valia nada
+     * (auditoria Essentials 2026-12-22, A1). O admin da empresa segue passando pelo
+     * `Gate::before`, que libera todo `can()` do papel `Admin#{biz}`.
+     */
+    protected function authorizePacoteEPermissao(int $businessId, string $permissao): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.add_todos')) {
+        $user = auth()->user();
+        if ($user->can('superadmin')) {
+            return;
+        }
+        if (! $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module') || ! $user->can($permissao)) {
             abort(403, 'Unauthorized action.');
         }
+    }
+
+    protected function authorizeAdd(int $businessId): void
+    {
+        $this->authorizePacoteEPermissao($businessId, 'essentials.add_todos');
     }
 
     protected function authorizeEdit(int $businessId): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.edit_todos')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizePacoteEPermissao($businessId, 'essentials.edit_todos');
     }
 
     protected function authorizeDelete(int $businessId): void
     {
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($businessId, 'essentials_module')) && ! auth()->user()->can('essentials.delete_todos')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizePacoteEPermissao($businessId, 'essentials.delete_todos');
     }
 
     /**

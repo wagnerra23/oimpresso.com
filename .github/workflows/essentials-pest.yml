@@ -158,6 +158,7 @@ jobs:
             tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php \
             tests/Feature/Essentials/DocumentShareDonoTest.php \
             tests/Feature/Essentials/DocumentsIndexContratoTest.php \
+            tests/Feature/Essentials/GuardPacotePermissaoTest.php \
             tests/Feature/Essentials/KnowledgeIndexContratoTest.php \
             tests/Feature/Essentials/MessagesIndexContratoTest.php \
             tests/Feature/Essentials/RemindersIndexContratoTest.php \
