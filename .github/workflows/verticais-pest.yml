@@ -1192,6 +1192,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsRotasTest.php \
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteUnicoContratoTest.php \
             Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
