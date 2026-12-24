@@ -1,0 +1,95 @@
+name: Envio — teste dos avisos automáticos no WhatsApp do Wagner (empresa 1)
+
+# Pedidos [W] 2026-12-23: "Só teste para nossos números" e "envie as mensagens para o meu número".
+# Roda scripts/deploy/envio-teste-numero-do-dono.php: com a trava do envio a cliente ligada, confere o
+# celular do cadastro dele, prova que outro número é barrado e manda uma mensagem [TESTE] de cada tipo
+# só a ele. Nunca vai a cliente, não grava configuração e não escreve número no log.
+# Roda quando este arquivo chega ao main e, até 31/12, duas vezes por hora entre 9h e 19h: em 23/12 as
+# conexões Suporte e Jana estavam caídas, e o teste sai sozinho quando uma delas voltar. Depois que a
+# primeira mensagem sai, as rodadas seguintes não mandam nada. Apagar este arquivo e o script no fim.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/envio-teste-numero-do-dono-biz1.yml
+  schedule:
+    - cron: '10,40 12-21 23-31 12 *'
+
+concurrency:
+  group: envio-teste-numero-do-dono-biz1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ligar:
+    name: Teste dos avisos no número do Wagner
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+    steps:
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'SH'
+          #!/bin/bash
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Warm-up do caminho SSH (Hostinger flaky)
+        run: |
+          for i in 1 2 3; do
+            curl -4 -s -o /dev/null -w "$i:%{http_code} " https://oimpresso.com/login --max-time 15 || true
+          done; echo
+          "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
+
+      # Espera pelo GitHub (sem SSH). Não espera o deploy DESTE commit: um commit que só muda este
+      # workflow pode ter o deploy cancelado (run 49463012531, cancelado no passo do lock do git) e a
+      # espera nunca terminava. O que importa é o servidor já ter o último commit do script lido.
+      - name: Espera um deploy com o script já no servidor (pela API do GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          R="${{ github.repository }}"
+          S=$(gh api "repos/$R/commits?sha=$GITHUB_SHA&path=scripts/deploy/envio-teste-numero-do-dono.php&per_page=1" --jq '.[0].sha')
+          [ -n "$S" ] || { echo "::error::não achei o commit do script"; exit 2; }
+          echo "SCRIPT_SHA=$S" >> "$GITHUB_ENV"; echo "último commit do script: $S"
+          for i in $(seq 1 40); do
+            H=$(gh api "repos/$R/actions/workflows/deploy.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha' 2>/dev/null || echo "")
+            if [ -n "$H" ]; then
+              st=$(gh api "repos/$R/compare/$S...$H" --jq '.status' 2>/dev/null || echo "")
+              if [ "$st" = "ahead" ] || [ "$st" = "identical" ]; then echo "deploy $H com sucesso já contém o script"; exit 0; fi
+            fi
+            echo "nenhum deploy com sucesso contém o script ainda ($i/40)"; sleep 90
+          done
+          echo "::error::nenhum deploy com sucesso contém o script em 60 min"; exit 2
+
+      - name: Confere uma vez que o script está no servidor
+        run: |
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $SCRIPT_SHA HEAD" \
+            && echo "commit $SCRIPT_SHA presente no servidor" \
+            || { echo "::error::o commit do script não está no HEAD do servidor"; exit 2; }
+
+      - name: Prova a trava e manda uma mensagem de cada tipo
+        run: |
+          set -uo pipefail
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/envio-teste-numero-do-dono.php" | tee "$RUNNER_TEMP/raw.txt"
+          { echo '## Teste dos avisos no número do Wagner'; echo; echo '```json'; cat "$RUNNER_TEMP/raw.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

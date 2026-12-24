@@ -133,11 +133,20 @@ class DocumentShareController extends Controller
         }
     }
 
-    /** Dono do documento ou admin da empresa; o resto recebe 403. */
+    /**
+     * Dono do documento ou admin da empresa; o resto recebe 403.
+     *
+     * O teste de admin é o mesmo do `Util::is_admin` (papel `Admin#{biz}`), feito direto no
+     * `User` porque o `is_admin` declara o parâmetro com um tipo que não existe e o PHPStan
+     * recusa qualquer argumento.
+     */
     protected function authorizeOwner(Document $document, int $businessId): void
     {
         $user = auth()->user();
-        if ((int) $document->user_id !== (int) $user->id && ! $this->moduleUtil->is_admin($user, $businessId)) {
+        abort_unless($user instanceof User, 403, 'Unauthorized action.');
+
+        $ehDono = (int) $document->user_id === (int) $user->id;
+        if (! $ehDono && ! $user->hasRole('Admin#'.$businessId)) {
             abort(403, 'Unauthorized action.');
         }
     }

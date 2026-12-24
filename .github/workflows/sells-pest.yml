@@ -711,6 +711,7 @@ jobs:
             tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroNovoLancamentoApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php \
+            tests/Feature/Sells/AppFinanceiroHojeApiContratoTest.php \
             tests/Feature/Sells/AppFiscalApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosLucroComissaoContratoTest.php \

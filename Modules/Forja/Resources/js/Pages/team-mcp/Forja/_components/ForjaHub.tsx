@@ -1,15 +1,8 @@
-// ForjaHub — topo das telas do time sob /forja/* e das absorvidas /team-mcp/*.
+// ForjaHub — topo das telas da equipe (/forja/*) e das telas técnicas (/team-mcp/*, saúde, MCP, integrador).
 //
-// 2026-12-22 · um topo só ([W]: "as abas da forja ? a forja pode melhorar" → "Pode fazer").
-// "Decisões do dia" já usava o PageHeader canon com as abas da Jana, e "Aprovações" usava um
-// cabeçalho próprio com duas abas: trocar de uma para a outra trocava o topo inteiro. Agora as
-// duas usam o mesmo cabeçalho e a mesma lista de abas (`ghosts` da Jana, no
-// `Modules/Jana/Http/Controllers/DataController.php`, a mesma que o sidebar mostra).
-// Isto encerra, para este cabeçalho, a réplica do `forja-page.jsx` de 2026-09-02 (ADR 0388);
-// sino, busca e "Novo issue" seguem, com os mesmos `data-testid`.
-//
-// As telas que não têm aba (Triagem, Trabalho, Saúde, MCP, Changelog…) mostram o mesmo topo sem
-// aba acesa. As rotas delas seguem vivas.
+// 2026-12-22 · ADR 0507 ([W]: "acho que precisa separar melhor os assuntos"). O trabalho de dentro é a
+// Equipe; a parte técnica é da Manutenção, com as abas das outras telas da plataforma. Chamados tem tela
+// própria (/voz-do-cliente) e "Decisões do dia" é da Jana: nenhum dos dois passa por aqui.
 
 import { Link, usePage } from '@inertiajs/react';
 // O bundle do protótipo (Onda 1) vive AQUI, não no Cockpit: cada Page do hub é um chunk do Vite,
@@ -18,10 +11,10 @@ import { Link, usePage } from '@inertiajs/react';
 import '../../../../../../../../resources/css/cowork-forja-bundle.css';
 import { Bell, Plus, Search } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
-import ModuleTabs from '@/Components/shared/ModuleTabs';
-
-const SUBTITULO_DA_FORJA =
-  'Trabalho do time: aprovações, backlog, telas em andamento, tarefas, changelog e quem fez o quê.';
+import SubNav from '@/Components/shared/SubNav';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
+import { Button } from '@/Components/ui/button';
+import { ABA_DA_EQUIPE, MODULO_EQUIPE, TITULO_DA_MANUTENCAO, menuDe } from '@/Lib/abas-chamados';
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
 // keydown que o shell escuta no window.
@@ -31,55 +24,91 @@ function openCommandPalette() {
   );
 }
 
+/** O endereço da aba levando o que a pessoa filtrou; o Planejamento só recebe o que ele lê. */
+function comFiltros(href: string, url: string, soEstes?: string[]): string {
+  const [rota, fixos = ''] = href.split('?');
+  const atuais = [...new URLSearchParams(url.split('?')[1] ?? '')].filter(([k]) => k !== 'visao' && (!soEstes || soEstes.includes(k)));
+  const q = new URLSearchParams([...atuais, ...new URLSearchParams(fixos)]).toString();
+  return q ? `${rota}?${q}` : rota!;
+}
+
 export default function ForjaHub({
   active,
   triagemCount,
   pendencias,
 }: {
   active: string;
-  /** contagem viva da fila de triagem — vai pro sino (é a "minha fila" do protótipo) */
+  /** quantas tarefas ainda não têm dono — número no sino */
   triagemCount?: number;
-  /** pendências da mesa de Aprovações — número na aba "Aprovações" */
+  /** o que espera decisão — número em "Aprovar" */
   pendencias?: number;
 }) {
-  const sino = triagemCount ?? 0;
+  // A contagem também desce como prop DA PÁGINA em todo controller do hub (Onda 1 do export, §3.1).
+  // A prop explícita VENCE: `Aprovacoes/Index` passa o número que ela mesma mostra.
+  // O hook vem ANTES do `??`: chamada condicional quebra a regra dos hooks do React.
+  const { props, url } = usePage<{ pendencias?: number; filtrosGantt?: string[] }>();
+  const naMesa = pendencias ?? props.pendencias ?? 0;
+  const semDono = triagemCount ?? 0;
 
-  // A contagem também desce como prop DA PÁGINA em todo controller do hub (Onda 1 do
-  // export, §3.1): no protótipo o badge vive no destino Aprovações em TODA view — é o
-  // que avisa que há algo esperando decisão enquanto você está em OUTRA tela. Ler daqui
-  // evita repetir a prop nas 9 Pages e faz a próxima do hub nascer com o badge.
-  // A prop explícita VENCE: `Aprovacoes/Index` já tem a fila em mãos e passa o número
-  // que ela mesma mostra, sem esperar o 2º round-trip do defer.
-  // O hook vem ANTES do `??`: `a ?? usePage()` só chamaria o hook quando `a` fosse
-  // nulo — chamada condicional, que quebra a regra dos hooks do React.
-  const daPagina = usePage<{ pendencias?: number }>().props.pendencias;
-  const naMesa = pendencias ?? daPagina;
+  if (TITULO_DA_MANUTENCAO[active]) {
+    return (
+      <div className="fj-hub" data-testid="forja-hub">
+        <PageHeader title={TITULO_DA_MANUTENCAO[active]} below={<SuperadminTabs />} />
+      </div>
+    );
+  }
+
+  const abas = menuDe(props).find((i) => i.label === MODULO_EQUIPE)?.ghosts ?? [];
+  const noTrabalho = active === 'trabalho' || active === 'quadro';
 
   return (
     <div className="fj-hub" data-testid="forja-hub">
       <PageHeader
-        title={active === 'aprovacoes' ? 'Aprovações' : 'Forja'}
-        subtitle={active === 'aprovacoes' ? 'O que a equipe mandou e espera a sua decisão' : SUBTITULO_DA_FORJA}
+        title="Equipe"
+        subtitle="O trabalho de dentro: o que está na fila, sendo feito e entregue"
         actions={
           <>
-            <button type="button" className="fj-bell" title="Minha fila" aria-label="Minha fila" data-testid="forja-sino">
-              <Bell size={14} strokeWidth={1.7} />
-              {sino > 0 && <span className="fj-bell-badge">{sino}</span>}
-            </button>
+            <Link href="/forja/triagem" className="fj-bell" title="Tarefas sem dono" aria-label={`Tarefas sem dono${semDono ? `: ${semDono}` : ''}`} data-testid="forja-sino">
+              <Bell size={14} strokeWidth={1.7} aria-hidden />
+              {semDono > 0 && <span className="fj-bell-badge">{semDono}</span>}
+            </Link>
 
-            <button type="button" className="fj-kbtn" onClick={openCommandPalette} title="Paleta de comandos" aria-label="Buscar (⌘K)" data-testid="forja-busca">
-              <Search size={11} />
+            <button type="button" className="fj-kbtn" onClick={openCommandPalette} title="Buscar em todo o sistema" aria-label="Buscar (⌘K)" data-testid="forja-busca">
+              <Search size={11} aria-hidden />
               Buscar
               <kbd>⌘K</kbd>
             </button>
 
-            <Link href="/forja/triagem" className="os-btn primary" data-testid="forja-novo-issue">
-              <Plus size={11} />
-              Novo issue
-            </Link>
+            {(naMesa > 0 || active === 'aprovacoes') && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/forja/aprovacoes" aria-current={active === 'aprovacoes' ? 'page' : undefined} data-testid="forja-aprovar">
+                  Aprovar{naMesa > 0 ? ` (${naMesa})` : ''}
+                </Link>
+              </Button>
+            )}
+
+            <Button asChild size="sm">
+              <Link href="/forja/triagem" data-testid="forja-novo-issue">
+                <Plus aria-hidden />
+                Nova tarefa
+              </Link>
+            </Button>
           </>
         }
-        below={<ModuleTabs modulo="Jana" active={active} badges={{ aprovacoes: naMesa || null }} />}
+        below={abas.length > 0 && (
+          <SubNav
+            ariaLabel="Seções da Equipe"
+            value={ABA_DA_EQUIPE[active] ?? ''}
+            items={abas.map((a) => ({
+              value: a.key,
+              label: a.label,
+              inertia: true,
+              href: !noTrabalho ? a.href
+                : a.key === 'planejamento' ? comFiltros(a.href, url, props.filtrosGantt ?? [])
+                : a.key === 'entregas' ? a.href : comFiltros(a.href, url),
+            }))}
+          />
+        )}
       />
     </div>
   );

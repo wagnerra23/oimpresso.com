@@ -76,6 +76,7 @@
 // viraria `as never`, que é esconder divergência de contrato em vez de tê-la.
 import type { Status } from '@/Components/board/badges';
 import type { Priority } from '@/Lib/taskTokens';
+import RelatoDaTarefa from './RelatoDaTarefa';
 import {
   GroupChevron, LockIco, OwnerSeal, PhaseBadge, Pin, PrioDot, Star, StatusPill, TypeChip, VincChip,
 } from './trabalhoAtomos';
@@ -150,6 +151,7 @@ export default function TrabalhoLista({
                   <span className="fj-id">{t.display_id}</span>
                   <TypeChip tipo={t.forja_tipo ?? t.type ?? 'doc'} />
                   <span className="fj-title">{t.title}</span>
+                  {t.task_id.startsWith('CHAM-') && <RelatoDaTarefa tarefa={t.task_id} titulo={t.title} />}
 
                   {tam && <span className="fj-tam" title="Esforço — horas estimadas ou pontos">{tam}</span>}
 
@@ -183,7 +185,7 @@ export default function TrabalhoLista({
 
       {tarefas.length === 0 && (
         <div className="fj-empty" data-testid="trabalho-vazio">
-          <p>Nenhum issue casa com o filtro.</p>
+          <p>Nenhuma tarefa com esse filtro.</p>
         </div>
       )}
     </div>

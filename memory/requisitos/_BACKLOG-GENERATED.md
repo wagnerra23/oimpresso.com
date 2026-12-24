@@ -2,16 +2,16 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1252 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1250 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 87 | 2 | 0 | 0 | 85 |
+| [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
-| [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
+| [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
@@ -26,7 +26,6 @@
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 23 | 0 | 0 | 0 | 23 |
-| [`Essentials`](#essentials) | 22 | 0 | 0 | 0 | 22 |
 | [`Compras`](#compras) | 21 | 2 | 0 | 0 | 18 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
 | [`Ponto`](#ponto) | 21 | 0 | 0 | 0 | 21 |
@@ -35,6 +34,7 @@
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
+| [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
@@ -48,11 +48,11 @@
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
+| [`VozDoCliente`](#vozdocliente) | 9 | 3 | 0 | 0 | 6 |
+| [`Woocommerce`](#woocommerce) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
-| [`VozDoCliente`](#vozdocliente) | 8 | 2 | 0 | 0 | 6 |
-| [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Repair`](#repair) | 7 | 0 | 0 | 0 | 7 |
@@ -101,6 +101,7 @@
 - **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
 - **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
 - **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
+- **US-COPI-156** — Conexões de IA: quem ligou o Claude, uso e corte _(`p1` · @claude)_
 - **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
 - **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
 - **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_
@@ -393,6 +394,7 @@
 - **US-FIN-089** — Boleto pago sem título aberto vira pendência visível — **P1** _(`p1`)_
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
+- **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -998,34 +1000,6 @@
 - **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
 - **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
 
-## Essentials
-
-
-### todo
-
-- **US-ESS-001** — Listar tarefas (Todo) por business
-- **US-ESS-002** — Criar tarefa Todo
-- **US-ESS-003** — Editar tarefa (status/priority)
-- **US-ESS-004** — Deletar tarefa
-- **US-ESS-005** — Solicitação de Leave (ausência)
-- **US-ESS-006** — Aprovar/Rejeitar Leave
-- **US-ESS-007** — Compartilhar documentos via DocumentShare
-- **US-ESS-008** — Calendário Reminder
-- **US-ESS-009** — Module install/uninstall por business
-- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
-- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
-- **US-ESS-012** — Mural de mensagens internas por localidade
-- **US-ESS-013** — Base de conhecimento interna com busca
-- **US-ESS-014** — Configurações do módulo por business (admin)
-- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
-- **US-ESS-016** — Folha gerencial com contracheque recalculado no servidor (Blade)
-- **US-ESS-017** — Vales e descontos do colaborador
-- **US-ESS-018** — Feriados da empresa e da loja
-- **US-ESS-019** — Painel do RH
-- **US-ESS-020** — Tipos de licença com limite e "conta como férias"
-- **US-ESS-021** — Calendário da empresa para outros módulos
-- **US-ESS-022** — Tarefa nova pela conversa da Jana
-
 ## Compras
 
 
@@ -1245,6 +1219,28 @@
 - **US-COMM-012** — Aprovação workflow + audit trail (manager review) — **P1**
 - **US-COMM-013** — Mobile self-service vendedor — **P2**
 - **US-COMM-014** — Migração legacy `users.cmmsn_percent` + `transactions.commission_agent` — **P3**
+
+## Essentials
+
+
+### todo
+
+- **US-ESS-001** — Listar tarefas (Todo) por business
+- **US-ESS-002** — Criar tarefa Todo
+- **US-ESS-003** — Editar tarefa (status/priority)
+- **US-ESS-004** — Deletar tarefa
+- **US-ESS-005** — Solicitação de Leave (ausência)
+- **US-ESS-006** — Aprovar/Rejeitar Leave
+- **US-ESS-007** — Compartilhar documentos via DocumentShare
+- **US-ESS-008** — Calendário Reminder
+- **US-ESS-009** — Module install/uninstall por business
+- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
+- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
+- **US-ESS-012** — Mural de mensagens internas por localidade
+- **US-ESS-013** — Base de conhecimento interna com busca
+- **US-ESS-014** — Configurações do módulo por business (admin)
+- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
+- **US-ESSE-001** — [TODO — título]
 
 ## Autopecas
 
@@ -1496,6 +1492,39 @@
 - **US-TR-206** — Burndown chart _(`p2` · @wagner)_
 - **US-TR-302** — tasks-suggest-* (D2 AI-native) _(`p2` · @wagner)_
 
+## VozDoCliente
+
+
+### doing
+
+- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
+- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
+- **US-VOZDOCLIENTE-009** — Chamados é o módulo da equipe: aceitar, acompanhar e fechar _(`p1` · @wagner)_
+
+### todo
+
+- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
+- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
+- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
+- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
+- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
+- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
+
+## Woocommerce
+
+
+### todo
+
+- **US-WOO-007** — Estoque do ERP volta para a loja WooCommerce sozinho quando muda _(`p1`)_
+- **US-WOO-008** — Contrato do WooCommerce 8/9 na API REST v3 (pedido e produto) _(`p1`)_
+- **US-WOO-009** — Webhook: pedido excluído ou restaurado na Woo → venda vai para rascunho ou volta no oimpresso _(`p2`)_
+- **US-WOO-001** — Configurar credenciais API (consumer key/secret + URL)
+- **US-WOO-002** — Sync de produtos (oimpresso → WooCommerce)
+- **US-WOO-003** — Sync de categorias e tax rates
+- **US-WOO-004** — Visualizar sync log + diagnóstico
+- **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
+- **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
+
 ## KB
 
 
@@ -1540,37 +1569,6 @@
 - **US-NUT-010** — Importação de bioimpedância — **P2**
 - **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
 - **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
-## VozDoCliente
-
-
-### doing
-
-- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
-- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
-
-### todo
-
-- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
-- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
-- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
-- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
-- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
-
-## Woocommerce
-
-
-### todo
-
-- **US-WOO-007** — Estoque do ERP volta para a loja WooCommerce sozinho quando muda _(`p1`)_
-- **US-WOO-008** — Contrato do WooCommerce 8/9 na API REST v3 (pedido e produto) _(`p1`)_
-- **US-WOO-001** — Configurar credenciais API (consumer key/secret + URL)
-- **US-WOO-002** — Sync de produtos (oimpresso → WooCommerce)
-- **US-WOO-003** — Sync de categorias e tax rates
-- **US-WOO-004** — Visualizar sync log + diagnóstico
-- **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
-- **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
 ## EducacaoFisica
 

@@ -28,6 +28,7 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
+import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
@@ -162,6 +163,9 @@ export default function TelaUnica(daTela: Props) {
         }),
     });
   };
+  // Canal Chamados (ADR 0507): só o superadmin o tem; as decisões vêm da tela de Chamados, não do motor.
+  const noCanalChamados = props.assunto?.nome === 'Chamados' && !props.assunto.meu;
+  const [chamadosEsperando, setChamadosEsperando] = useState<number | null>(null);
   const donoAqui = doDono ? (props.assunto ? soDoAssunto(doDono, props.assunto.decisoes ?? []) : doDono) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
@@ -583,7 +587,7 @@ export default function TelaUnica(daTela: Props) {
                     onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
                   />
                 )}
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
+                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={noCanalChamados ? chamadosEsperando : donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   semResposta={Boolean(props.iaFora)}
@@ -635,6 +639,7 @@ export default function TelaUnica(daTela: Props) {
                           {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
                       )}
+                      {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} />}
                       {!ehDono && !props.assunto && props.responsavel && (
                         <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} />
                       )}

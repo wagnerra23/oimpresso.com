@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\KB\Entities\KbNode;
 use Modules\KB\Entities\KbNodeVersion;
+use Modules\KB\Http\Requests\KbTenantRules;
 
 /**
  * KbVersionController — versões de um artigo editável.
@@ -54,7 +55,7 @@ class KbVersionController extends Controller
     public function restoreVersion(Request $request, string $slug): JsonResponse
     {
         $data = $request->validate([
-            'version_id' => 'required|integer|exists:kb_node_versions,id',
+            'version_id' => ['required', 'integer', KbTenantRules::exists('kb_node_versions')],
             'change_reason' => 'nullable|string|max:255',
         ]);
 

@@ -73,6 +73,10 @@ function folhaGrupo(int $bizId, User $colaborador, User $autor): array
         'essentials_amount_per_unit_duration' => 0,
         'final_total' => 0,
         'total_before_tax' => 0,
+        // O mesmo JSON que o store grava (getAllowanceAndDeductionJson), com as listas vazias.
+        // Sem ele a tela de edição lê allowance_names de um array vazio e dá 500.
+        'essentials_allowances' => json_encode(['allowance_names' => [], 'allowance_amounts' => [], 'allowance_types' => [], 'allowance_percents' => []]),
+        'essentials_deductions' => json_encode(['deduction_names' => [], 'deduction_amounts' => [], 'deduction_types' => [], 'deduction_percents' => []]),
         'ref_no' => 'P01-'.uniqid(),
         'created_at' => now(),
         'updated_at' => now(),

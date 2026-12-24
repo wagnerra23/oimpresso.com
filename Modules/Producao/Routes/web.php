@@ -205,4 +205,6 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('vendas/{id}/criar-os', [OsDaVendaController::class, 'criar'])->whereNumber('id')->name('vendas.criar-os');
         // Roteiro padrão da empresa: a OS do produto sem roteiro usa este (um por empresa).
         Route::put('roteiros/{id}/padrao', [RoteirosController::class, 'padrao'])->whereNumber('id')->name('roteiros.padrao');
+        // Desativar/reativar o roteiro (UC-PCROT-17): inativo não gera OS nem entra no prazo; o vínculo dos produtos fica.
+        Route::put('roteiros/{id}/ativo', [RoteirosController::class, 'ativo'])->whereNumber('id')->name('roteiros.ativo');
     });

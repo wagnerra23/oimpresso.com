@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Arquivos\Jobs;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Tenancy\ContextoEmpresa;
 use App\Contact;
 use Illuminate\Bus\Queueable;
@@ -134,6 +135,11 @@ class AvisarTitularJob implements ShouldQueue
             return false;
         }
 
+        // Antes do envio: barrado não pode virar aviso registrado ao titular (LGPD).
+        if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'arquivos.aviso_titular', $this->businessId)) {
+            return false;
+        }
+
         try {
             Mail::to($email)->send(new AvisoTitularMail($empresa, (string) ($contato->name ?? ''), $venceEm));
 
@@ -162,6 +168,10 @@ class AvisarTitularJob implements ShouldQueue
 
         $numero = trim((string) ($contato->mobile ?? ''));
         if ($numero === '') {
+            return false;
+        }
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite($numero, 'arquivos.aviso_titular', $this->businessId)) {
             return false;
         }
 

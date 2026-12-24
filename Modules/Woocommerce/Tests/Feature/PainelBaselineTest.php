@@ -66,3 +66,54 @@ test('o alerta de produtos pendentes da Blade conta só o negócio da sessão, c
         ? __('woocommerce::lang.one_product_not_sync_alert')
         : __('woocommerce::lang.product_not_sync_alert', ['count' => $esperado]));
 });
+
+// Lote 1.2 (auditoria Woocommerce 2026-12-22, S8) — sincronizar e reiniciar só por POST, e reiniciar pede a permissão
+// da ação, não só o módulo.
+
+function woopBaseCategoria(int $businessId, int $criador, int $idNaLoja): int
+{
+    return DB::table('categories')->insertGetId([
+        'name' => 'WOOB cat '.uniqid(), 'business_id' => $businessId, 'parent_id' => 0, 'created_by' => $criador,
+        'category_type' => 'product', 'woocommerce_cat_id' => $idNaLoja, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('GET nas ações de sincronizar e reiniciar responde 405 e não mexe em nada', function () {
+    $minha = woopBaseCategoria($this->business->id, $this->user->id, 911);
+
+    foreach (['sync-categories', 'sync-products', 'sync-orders', 'reset-categories', 'reset-products'] as $acao) {
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+            ->get("/woocommerce/$acao")->assertStatus(405);
+    }
+
+    expect((int) DB::table('categories')->where('id', $minha)->value('woocommerce_cat_id'))->toBe(911);
+});
+
+test('reiniciar sem a permissão da ação responde 403 mesmo com o pacote, e o vínculo fica', function () {
+    $this->mock(\App\Utils\ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')->andReturn(true);
+    $soPedidos = $this->usuarioComPermissoes(['woocommerce.sync_orders'], $this->business);
+    $this->actingAs($soPedidos);
+    session(['user.id' => $soPedidos->id]);
+    $minha = woopBaseCategoria($this->business->id, $this->user->id, 912);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
+
+    $this->withHeaders($ajax)->post('/woocommerce/reset-categories')->assertForbidden();
+    $this->withHeaders($ajax)->post('/woocommerce/reset-products')->assertForbidden();
+
+    expect((int) DB::table('categories')->where('id', $minha)->value('woocommerce_cat_id'))->toBe(912);
+});
+
+test('com a permissão de sincronizar categorias, reiniciar categorias funciona por POST', function () {
+    $this->mock(\App\Utils\ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')->andReturn(true);
+    $soCategorias = $this->usuarioComPermissoes(['woocommerce.syc_categories'], $this->business);
+    $this->actingAs($soCategorias);
+    session(['user.id' => $soCategorias->id]);
+    $minha = woopBaseCategoria($this->business->id, $this->user->id, 913);
+
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->post('/woocommerce/reset-categories')->assertOk();
+
+    expect(DB::table('categories')->where('id', $minha)->value('woocommerce_cat_id'))->toBeNull();
+});

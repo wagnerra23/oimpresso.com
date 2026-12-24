@@ -87,19 +87,12 @@ test.fixme('UC-GPOL-07 · o toggle respeita o throttle de 10 por minuto', async 
 // de seleção múltipla, junto do vitest que já monta a tela.
 
 test.fixme('UC-GPOL-06 · usuário sem governance.policies.edit não consegue alternar', async ({ page }) => {
-  // PENDENTE por BLOQUEIO ESTRUTURAL conhecido — D-GATE, e não é defeito deste spec.
-  // Duas razões independentes, cada uma suficiente:
-  //  (1) `AuthServiceProvider` registra um `Gate::before` que devolve `true` para a role
-  //      `Admin#{business_id}` em qualquer ability fora de backup/superadmin/manage_modules.
-  //      O `can:` da rota barra o não-admin sem a permission, e NÃO barra o admin de um
-  //      business. O próprio `Modules/Governance/Http/routes.php` declara isso, e o
-  //      `GovernanceRotasCanGateTest` repete no docblock: "o que ele NÃO prova".
-  //  (2) A lane E2E loga por `E2E_BYPASS_LOGIN_ID=1` — o admin do VisregTenantSeeder,
-  //      role `Admin#1`. É o ÚNICO usuário disponível, e ele passa pelo Gate::before.
-  //      Montar o negativo exigiria seed novo ou mexer no AuthServiceProvider: os dois
-  //      fora do prefixo desta thread.
-  // Fechar aquele caminho é o passo 1 da ADR 0392 (conflito A×B da CONCESSÃO),
-  // decisão [W] em aberto — thread 05 do playbook, bloqueada.
+  // PENDENTE por falta de usuário na lane, não por defeito deste spec.
+  // Desde a ADR 0508 o dono de empresa (`Admin#{business_id}`) recebe 403 em `governance.*`;
+  // o antigo bloqueio do `Gate::before` acabou. Mas a lane loga por `E2E_BYPASS_LOGIN_ID=1`, o
+  // admin do VisregTenantSeeder, que recebe as três permissões nominalmente para as telas
+  // abrirem aqui. O negativo no navegador pede um segundo usuário, só com
+  // `governance.dashboard.view`. O 403 do toggle já é provado no `GovernanceTenantIsolationTest`.
   await page.goto('/governance/policies');
   await expect(page.getByRole('switch')).toHaveCount(0);
 });

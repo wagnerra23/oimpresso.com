@@ -621,6 +621,11 @@ class ContactController extends Controller
             // server-side filtered → outros tipos retornariam 0 — bug visível).
             'tab_counts' => Inertia::defer(fn () => $this->buildClienteIndexTabCounts((int) $business_id), 'tab_counts'),
             'customers' => Inertia::defer(fn () => $this->buildClienteIndexCustomers((int) $business_id, $type)),
+            // UC-CIDX-54 — `/cliente/{id}` redireciona para `?contact_id={id}`: a ficha pedida no link
+            // vem à parte, porque pode não estar na página atual nem na aba ativa.
+            'contatoDoLink' => request()->integer('contact_id') > 0
+                ? Inertia::defer(fn () => $this->contatoDoLink((int) $business_id, request()->integer('contact_id')), 'contato_do_link')
+                : null,
             'permissions' => [
                 'create' => auth()->user()->can('customer.create'),
                 'view' => auth()->user()->can('customer.view') || auth()->user()->can('customer.view_own'),
@@ -823,10 +828,28 @@ class ContactController extends Controller
     }
 
     /**
+     * UC-CIDX-54 — a linha do contato pedido em `?contact_id=`, no mesmo formato da lista, ou null
+     * se ele não é desta empresa (Tier 0, ADR 0093) ou o usuário não pode vê-lo. As travas são as
+     * mesmas das abas da ficha: papel do contato (UC-CIDX-39) e "só os próprios".
+     */
+    private function contatoDoLink(int $business_id, int $id): ?array
+    {
+        $contato = Contact::where('contacts.business_id', $business_id)->find($id);
+        $user = auth()->user();
+        if ($contato === null
+            || ! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contato, $user, 'view')
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contato, $user)) {
+            return null;
+        }
+
+        return $this->buildClienteIndexCustomers($business_id, 'all', $id)['data'][0] ?? null;
+    }
+
+    /**
      * W1-B3 — Constrói lista paginada de clientes pra Inertia/React.
      * Multi-tenant scope obrigatório ([ADR 0093](memory/decisions/0093-multi-tenant-isolation-tier-0.md)).
      */
-    private function buildClienteIndexCustomers(int $business_id, string $type = 'customer'): array
+    private function buildClienteIndexCustomers(int $business_id, string $type = 'customer', ?int $soContato = null): array
     {
         $perPage = (int) request()->input('per_page', 50);
         $perPage = max(10, min($perPage, 100));
@@ -996,11 +1019,16 @@ class ContactController extends Controller
         // ADR 0188 — filtra por papel (`is_X`) se a coluna existir, fallback `type` enum.
         // UC-CIDX-16 — filtro "Excluídos": só os cadastros excluídos (deleted_at), para consulta e
         // restauração. Excluir nunca apaga a linha (soft delete); sem o filtro eles ficam fora da lista.
-        $contactsQuery = request()->boolean('excluidos')
+        $contactsQuery = $soContato === null && request()->boolean('excluidos')
             ? Contact::onlyTrashed()->where('contacts.business_id', $business_id)
             : Contact::where('contacts.business_id', $business_id);
-        $contactsQuery = $this->applyContactTypeFilter($contactsQuery, $type);
-        $contactsQuery = $this->applyViewOwnFilter($contactsQuery, $type);
+        if ($soContato !== null) {
+            // Uma ficha só (contatoDoLink, que já conferiu a permissão): sem aba nem busca.
+            $contactsQuery->where('contacts.id', $soContato);
+        } else {
+            $contactsQuery = $this->applyContactTypeFilter($contactsQuery, $type);
+            $contactsQuery = $this->applyViewOwnFilter($contactsQuery, $type);
+        }
 
         // Fix 2026-05-26 — search server-side. Antes o frontend filtrava `rows`
         // em memória sobre a página paginada (default 50) — busca por nome só
@@ -1010,7 +1038,7 @@ class ContactController extends Controller
         // Cada palavra casa em separado (E entre palavras, OU entre as colunas), como a
         // busca de cliente da venda (#10719): o texto inteiro num LIKE só não achava
         // "NOME SOBRENOME" quando o cadastro tinha nome do meio ou espaço duplo.
-        $q = trim((string) request()->input('q', ''));
+        $q = $soContato === null ? trim((string) request()->input('q', '')) : '';
         if ($q !== '') {
             $hasFantasia = $hasWaveBCols; // fantasia veio na Wave B junto com tipo.
             $palavras = preg_split('/[\s\p{Z}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [$q];
@@ -1063,11 +1091,13 @@ class ContactController extends Controller
             $contactsQuery->orderBy($col, $dir);
         }
 
-        $contacts = $contactsQuery
-            ->select($selectCols)
+        $contactsQuery
             ->orderBy('contacts.id', 'desc')   // tie-breaker determinístico (paginação estável)
-            ->paginate($perPage)
-            ->withQueryString();
+            ->select($selectCols);
+        // A ficha do link é sempre a página 1: o `page` do endereço é o da lista.
+        $contacts = $soContato !== null
+            ? $contactsQuery->paginate(1, ['*'], 'page', 1)
+            : $contactsQuery->paginate($perPage)->withQueryString();
 
         $contactIds = $contacts->pluck('id')->all();
 
@@ -3462,7 +3492,9 @@ class ContactController extends Controller
                 'description' => $line['type'] ?? $line['description'] ?? '',
                 'debit' => (float) ($line['debit'] ?? 0),
                 'credit' => (float) ($line['credit'] ?? 0),
-                'balance' => (float) ($line['balance'] ?? 0),
+                // Número, não o texto formatado: UC-CLED-08.
+                'balance' => (float) ($line['balance_value'] ?? 0),
+                'location' => (string) ($line['location'] ?? ''),
                 'payment_method' => $line['payment_method'] ?? null,
                 'doc_type' => (string) ($line['doc_type'] ?? 'invoice'),
             ];
@@ -3475,6 +3507,7 @@ class ContactController extends Controller
                 'tax_number_masked' => $this->maskTaxNumber($contact->tax_number ?? null),
                 'mobile' => $contact->mobile ?? null,
                 'email' => $contact->email ?? null,
+                'type' => (string) $contact->type,
                 'opening_balance' => (float) ($contact->opening_balance ?? 0),
                 'current_balance' => (float) ($ledger_details['balance_due'] ?? 0),
             ],
@@ -3789,40 +3822,50 @@ class ContactController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $query = Contact::where('business_id', $business_id)
-                        ->active()
-                        ->whereNotNull('position');
+        // Uma empresa pode ter dezenas de milhares de clientes: a tela recebe só os primeiros, e a
+        // busca é feita aqui (UC-CMAP-03).
+        $limite = 100;
+        $colunas = ['id', 'name', 'supplier_business_name', 'position', 'city', 'state', 'mobile'];
+        $paraTela = fn ($c) => [
+            'id' => (int) $c->id,
+            'name' => (string) ($c->name ?: $c->supplier_business_name),
+            'position' => $c->position,
+            'city' => $c->city ?? null,
+            'state' => $c->state ?? null,
+            'mobile' => $c->mobile ?? null,
+        ];
 
+        $comPosicao = Contact::where('business_id', $business_id)
+                        ->active()
+                        ->whereNotNull('position')
+                        ->where('position', '!=', '');
         if (! empty(request()->input('contacts'))) {
-            $query->whereIn('id', request()->input('contacts'));
+            $comPosicao->whereIn('id', (array) request()->input('contacts'));
         }
-        $contacts = $query->get();
 
-        $all_contacts = Contact::where('business_id', $business_id)
-                        ->active()
-                        ->get();
+        $todos = Contact::where('business_id', $business_id)->active();
+        $total = (clone $todos)->count();
 
-        // Cutover F5 (2026-10-27): só React (chave cliente_map ligada para todas as empresas desde 2026-08-26).
-        $mapContacts = $contacts->map(fn ($c) => [
-            'id' => (int) $c->id,
-            'name' => (string) $c->name,
-            'position' => $c->position,
-            'city' => $c->city ?? null,
-            'state' => $c->state ?? null,
-            'mobile' => $c->mobile ?? null,
-        ])->all();
-        $mapAll = $all_contacts->map(fn ($c) => [
-            'id' => (int) $c->id,
-            'name' => (string) $c->name,
-            'position' => $c->position,
-            'city' => $c->city ?? null,
-            'state' => $c->state ?? null,
-            'mobile' => $c->mobile ?? null,
-        ])->all();
+        $busca = trim((string) request()->input('q', ''));
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '%_\\').'%';
+            $todos->where(fn ($q) => $q->where('name', 'like', $termo)
+                ->orWhere('supplier_business_name', 'like', $termo)
+                ->orWhere('city', 'like', $termo));
+        }
+        $encontrados = $busca === '' ? $total : (clone $todos)->count();
 
         return Inertia::render('Cliente/Map', [
-            'contacts' => $mapContacts,
-            'all_contacts' => $mapAll,
+            'contacts' => (clone $comPosicao)->orderBy('name')->limit($limite)->get($colunas)->map($paraTela)->all(),
+            // Quem tem posição vem primeiro: é quem o mapa consegue mostrar.
+            'all_contacts' => $todos->orderByRaw("(position IS NULL OR position = '')")
+                ->orderBy('name')->orderBy('id')->limit($limite)->get($colunas)->map($paraTela)->all(),
+            'totais' => [
+                'com_posicao' => $comPosicao->count(),
+                'todos' => $total,
+                'encontrados' => $encontrados,
+            ],
+            'busca' => $busca,
         ]);
     }
 

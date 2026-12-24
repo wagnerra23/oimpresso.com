@@ -54,6 +54,11 @@ const gb = abilitiesDoGateBefore(
 );
 check('FP-3: abilities do Gate::before derivadas do arquivo (3)',
   gb.has('backup') && gb.has('superadmin') && gb.has('manage_modules') && gb.size === 3);
+const gbPlat = abilitiesDoGateBefore(
+  "Gate::before(function () { in_array($ability, ['backup']) }); $lista = array_merge($adminOnly, ['jana.superadmin', 'governance.audit.view']);",
+);
+check('FP-3: permissões de plataforma (ADR 0415/0508) contam como tratadas',
+  gbPlat.has('governance.audit.view') && gbPlat.has('jana.superadmin') && gbPlat.has('backup') && gbPlat.size === 3);
 check('FP-3: parse falha → conjunto VAZIO (falha visível, nunca silenciosa)',
   abilitiesDoGateBefore('class Foo {}').size === 0);
 

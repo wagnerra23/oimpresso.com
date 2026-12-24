@@ -116,7 +116,7 @@ Chaves e side-effects intocados por Tier 0 (ADR 0143/0194); rótulos já em voca
 | Gate de etapa | `Modules/OficinaAuto/Services/StageGateEvaluator.php`, `AssinaturaEntrega.php` |
 | Endpoints | `app/Http/Controllers/ServiceOrderFsmActionController.php` |
 | Faturamento pela coluna `status` | `Modules/OficinaAuto/Observers/ServiceOrderObserver.php` |
-| UI | `ServiceOrders/Board.tsx`; `_components/ServiceOrderFsmActionPanel.tsx`, `ServiceOrderStagePipeline.tsx`, `ServiceOrderStageGate.tsx`, `ServiceOrderTimeline.tsx` |
+| UI | `ServiceOrders/Board.tsx`; `_components/ServiceOrderFsmActionPanel.tsx`, `detalhe/PassosDaOs.tsx`, `ServiceOrderStageGate.tsx`, `ServiceOrderTimeline.tsx` |
 
 ## Endpoints (`Modules/OficinaAuto/Routes/web.php:152-185`, prefixo `/oficina-auto`)
 
