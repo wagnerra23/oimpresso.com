@@ -1397,6 +1397,28 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     });
     Route::get('/loja/comparar', \App\Http\Controllers\Loja\CompararController::class)->name('loja.comparar');
 
+    // UC-VLOJ-500 a 505 — pedido de atacado pela grade e preço por quantidade (chave `pedido_por_grade`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\PedidoPorGradeController::class)->prefix('loja')->group(function () {
+        Route::get('/preco-por-quantidade', 'index')->name('loja.preco-por-quantidade');
+        Route::post('/preco-por-quantidade', 'salvar');
+        Route::get('/pedido-por-grade/pecas', 'pecas');
+        Route::get('/pedido-por-grade/{produto}', 'grade')->whereNumber('produto');
+    });
+
+    // UC-VLOJ-510 a 514 — fidelidade por nível (chave `fidelidade_por_nivel`; desligada: 404).
+    Route::get('/loja/fidelidade', [\App\Http\Controllers\Loja\FidelidadeController::class, 'index'])->name('loja.fidelidade');
+    Route::post('/loja/fidelidade', [\App\Http\Controllers\Loja\FidelidadeController::class, 'salvar']);
+
+    // UC-VLOJ-520 a 526 — segmentos, campanhas e lista do dia (chave `campanhas_da_loja`; desligada: 404). Nada é enviado daqui.
+    Route::controller(\App\Http\Controllers\Loja\CampanhasController::class)->prefix('loja/campanhas')->group(function () {
+        Route::get('/', 'index')->name('loja.campanhas');
+        Route::post('/', 'salvar');
+        Route::post('/previa', 'previa');
+        Route::get('/{id}', 'lista')->whereNumber('id');
+        Route::post('/{id}/excluir', 'excluir')->whereNumber('id');
+        Route::post('/chamei', 'chamei');
+    });
+
     // UC-VLOJ-227 a 230 — metas do mês por vendedora e por loja (chave `metas_da_loja`; desligada: 404).
     Route::get('/loja/metas', [\App\Http\Controllers\Loja\MetasController::class, 'index'])->name('loja.metas');
     Route::post('/loja/metas', [\App\Http\Controllers\Loja\MetasController::class, 'salvar']);

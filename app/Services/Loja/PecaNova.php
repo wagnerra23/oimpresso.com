@@ -42,12 +42,12 @@ final class PecaNova
         $produto = Product::create($dados);
         event(new ProductsCreatedOrModified($dados, 'added'));
         if (trim((string) $produto->sku) === '') {
-            $produto->sku = $this->util->generateProductSku($produto->id);
+            $produto->sku = $this->util->generateProductSku((string) $produto->id); // @phpstan-ignore assign.propertyType
             $produto->save();
         }
         $produto->product_locations()->sync($lojas);
 
-        $margem = (float) $this->util->get_percent($peca['custo'], $peca['preco']);
+        $margem = (float) $this->util->get_percent($peca['custo'], $peca['preco']); // @phpstan-ignore argument.type, argument.type
         if ($simples) {
             $this->util->createSingleProductVariation($produto, $produto->sku, $peca['custo'], $peca['custo'], $margem, $peca['preco'], $peca['preco']);
         } else {

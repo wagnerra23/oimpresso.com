@@ -2235,8 +2235,8 @@ class UnificadoController extends Controller
         $ultimaBaixa = $this->temBaixaAtiva($t) ? $this->baixasQueValem($t)->first() : null;
         $dataBaixa = $ultimaBaixa?->data_baixa; // acesso único (Larastan ratchet: 1× data_baixa)
         // Conta exibida: a REALIZADA (baixa) tem prioridade; senão a PREVISTA (título); senão "—".
-        $contaBancariaNome = $ultimaBaixa?->contaBancaria?->nome
-            ?? $ultimaBaixa?->contaBancaria?->account?->name
+        $contaBancariaNome = data_get($ultimaBaixa, 'contaBancaria.nome')
+            ?? data_get($ultimaBaixa, 'contaBancaria.account.name')
             ?? $t->contaBancaria?->nome
             ?? '—';
 
@@ -2330,7 +2330,7 @@ class UnificadoController extends Controller
             // Só exibição — a trava real é no servidor (`bulk` action=cancelar).
             'tem_baixa_ativa' => $this->temBaixaAtiva($t),
             // Multa e juros recebidos com o título (chave `juros_no_crediario` ou boleto pago em atraso).
-            'acrescimo_recebido' => $t->relationLoaded('baixas') ? round((float) $t->baixas->sum(fn ($b) => (float) $b->juros + (float) $b->multa), 2) : 0.0,
+            'acrescimo_recebido' => $t->relationLoaded('baixas') ? round((float) $t->baixas->sum(fn ($b) => (float) $b->getAttribute('juros') + (float) $b->getAttribute('multa')), 2) : 0.0,
             // Onda 21 #55 — Workflow aprovação (nullable: títulos sem fluxo)
             'aprovacao_status' => $t->aprovacao_status ?? null,
             // Gerar Boleto no drawer (2026-06-08) — linha digitável persistida em
@@ -2368,7 +2368,10 @@ class UnificadoController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        return $t->baixas->filter(fn ($b) => $b->getAttribute('estorno_de_id') === null
+        /** @var \Illuminate\Support\Collection<int, TituloBaixa> $baixas */
+        $baixas = $t->baixas;
+
+        return $baixas->filter(fn (TituloBaixa $b) => $b->getAttribute('estorno_de_id') === null
             && ! in_array((int) $b->getKey(), $estornadas, true));
     }
 

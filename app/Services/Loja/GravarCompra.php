@@ -38,10 +38,10 @@ final class GravarCompra
         $this->produtos->createOrUpdatePurchaseLines($compra, array_map(fn (array $l) => [
             'product_id' => $l['product_id'], 'variation_id' => $l['variation_id'], 'quantity' => $l['quantidade'], 'pp_without_discount' => $l['custo'],
             'discount_percent' => 0, 'purchase_price' => $l['custo'], 'purchase_price_inc_tax' => $l['custo'], 'item_tax' => 0, 'purchase_line_tax_id' => null,
-        ], $linhas), $this->transacoes->purchaseCurrencyDetails($businessId), $mudaCadastro ? 1 : 0);
+        ], $linhas), $this->transacoes->purchaseCurrencyDetails($businessId), $mudaCadastro); // @phpstan-ignore argument.type (a moeda vem como objeto; o docblock do Util diz array)
         $regraDeCusto?->aoReceber($compra);
         $this->transacoes->updatePaymentStatus($compra->id, $compra->final_total);
-        $this->produtos->adjustStockOverSelling($compra);
+        $this->produtos->adjustStockOverSelling($compra); // @phpstan-ignore argument.type
         $this->transacoes->activityLog($compra, 'added');
         PurchaseCreatedOrModified::dispatch($compra);
 

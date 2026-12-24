@@ -15,9 +15,9 @@ import SubNav from '@/Components/shared/SubNav';
 import { Inline, Stack } from '@/Components/layout';
 import { corpoDaRequisicao } from '../MinimoMaximo/_components/compra';
 import BuscaDePeca from '../_shared/BuscaDePeca';
-import { Escolha, semVazios } from '../_shared/Filtros';
+import { Escolha } from '../_shared/Filtros';
 import Tabela from '../_shared/Tabela';
-import { dia, qtd } from '../_shared/texto';
+import { dia, qtd, semVazios } from '../_shared/texto';
 import { enviarJson } from '../_shared/transferencia';
 
 export interface LinhaPrevista { variation_id: number; product_id: number; produto: string; grade: string; sku: string; vendeu: number; sem_peca: number; epoca: number; previsao: number; saldo: number; vem: number; quantidade: number }

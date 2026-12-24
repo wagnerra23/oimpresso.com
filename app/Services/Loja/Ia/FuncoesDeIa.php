@@ -149,7 +149,14 @@ final class FuncoesDeIa
 
     private function peca(int $businessId, int $produtoId): Product
     {
-        return Product::query()->where('business_id', $businessId)->with(['category:id,name', 'brand:id,name'])->findOrFail($produtoId);
+        return Product::query()->where('business_id', $businessId)->findOrFail($produtoId);
+    }
+
+    private function nomeDo(Product $p, string $tabela, string $campo): ?string
+    {
+        $nome = DB::table($tabela)->where('business_id', $p->business_id)->where('id', $p->getAttribute($campo))->value('name');
+
+        return $nome === null ? null : (string) $nome;
     }
 
     private function ficha(Product $p, bool $grade = true): string
@@ -159,7 +166,7 @@ final class FuncoesDeIa
             [$t, $c] = TamanhoECor::separar((string) $nome);
             $tamanhos[$t] = $cores[$c] = true;
         }
-        $linhas = ['Nome' => $p->name, 'Categoria' => $p->category?->name, 'Marca' => $p->brand?->name, 'Coleção' => $p->getAttribute('colecao'),
+        $linhas = ['Nome' => $p->name, 'Categoria' => $this->nomeDo($p, 'categories', 'category_id'), 'Marca' => $this->nomeDo($p, 'brands', 'brand_id'), 'Coleção' => $p->getAttribute('colecao'),
             'Tamanhos' => implode(', ', array_filter(array_map('strval', array_keys($tamanhos)))), 'Cores' => implode(', ', array_filter(array_map('strval', array_keys($cores)))),
             'Descrição atual' => mb_substr(trim(html_entity_decode(strip_tags((string) $p->product_description))), 0, 800)];
 

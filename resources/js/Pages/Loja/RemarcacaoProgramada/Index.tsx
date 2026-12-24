@@ -44,7 +44,7 @@ function Faixas({ faixas }: { faixas: Faixa[] }) {
       <CardContent>
         <Stack gap={3} align="stretch">
           {lista.length === 0 && <p className="text-sm text-muted-foreground">Sem faixa, nada é sugerido. Diga há quantos dias a peça está na loja, quanto vendeu do que tinha e o desconto que você daria.</p>}
-          {lista.map((f, i) => (
+          {lista.map((_, i) => (
             <Inline key={i} gap={3} wrap data-contract="faixa">
               <span className="text-sm">Há</span>{campo(i, 'Dias', 'dias', 'dias ou mais e vendeu até')}{campo(i, 'Giro', 'giro_ate', '%: desconto de')}{campo(i, 'Desconto', 'desconto', '%')}
               <Button type="button" size="sm" variant="ghost" aria-label={`Tirar a faixa ${i + 1}`} onClick={() => setLista(lista.filter((_, j) => j !== i))}>Tirar</Button>

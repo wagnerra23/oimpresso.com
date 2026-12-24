@@ -68,7 +68,7 @@ final class CarneImpresso
             'telefone' => (string) ($loja->mobile ?? ''),
             'cliente' => (string) ($cliente->name ?: $cliente->supplier_business_name),
             'cliente_doc' => (string) ($cliente->tax_number ?? ''),
-            'cliente_endereco' => implode(', ', array_filter([(string) $cliente->address_line_1, (string) $cliente->city, (string) $cliente->state])),
+            'cliente_endereco' => implode(', ', array_filter([(string) $cliente->getAttribute('address_line_1'), (string) $cliente->city, (string) $cliente->state])),
             'referencia' => $referencia,
             'emissao' => $emissao,
             'parcelas' => $parcelas,

@@ -404,7 +404,7 @@ final class SeparacaoDaLoja
      * Vendas que a cliente já devolveu inteiras: a peça não deve mais ser separada.
      *
      * @param  list<int>  $vendas
-     * @return array<int, true>
+     * @return array<int, bool>
      */
     private function devolvidas(array $vendas): array
     {

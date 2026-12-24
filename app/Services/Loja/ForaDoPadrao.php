@@ -92,7 +92,7 @@ final class ForaDoPadrao
 
     /**
      * @param  list<int>  $lojas
-     * @return list<array{quem: int, loja: int}&Medida> uma linha por vendedora e loja
+     * @return list<non-empty-array<string, int|float>> uma linha por vendedora e loja: `quem`, `loja` e os campos de Medida
      */
     private function medir(int $biz, array $lojas, Carbon $de, Carbon $ate): array
     {

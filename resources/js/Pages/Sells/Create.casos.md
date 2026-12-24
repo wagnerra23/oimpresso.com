@@ -1174,3 +1174,17 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
 - **Regressão que defende:** cobrar duas vezes
 - **Status: ⬜** (contrato nasce neste PR)
+
+## UC-GRADL-01 · A faixa acompanha a quantidade
+- **Persona:** vendedora de atacado
+- **Aceite:** Dado 12 peças do modelo a 10% (chave `pedido_por_grade`) · Quando tira uma · Então volta ao preço cheio; o preço que ela digitou fica e não declara faixa; promoção e faixa não se somam
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** 11 peças pelo preço de 12
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-GRADL-02 · Digitar o pedido na grade
+- **Persona:** vendedora de atacado
+- **Aceite:** Dado a peça com tamanho e cor · Quando digita as quantidades · Então vê o total, a próxima faixa e o que não tem saldo, e as linhas entram na venda; reabrir traz o que já está nela
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** peça em dobro ao reabrir a grade
+- **Status: ⬜** (contrato nasce neste PR)

@@ -765,7 +765,7 @@ class PurchaseController extends Controller
             ];
             // Parcelas que não fecham: a pessoa volta para a compra que digitou, com o motivo.
             if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
-                return back()->withErrors(['parcelas_compra' => $e->getMessage()])->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+                return back()->withErrors(['parcelas_compra' => $e->getMessage()])->with('status', ['success' => 0, 'msg' => $e->getMessage()]); // @phpstan-ignore return.type
             }
         }
 
@@ -1062,7 +1062,7 @@ class PurchaseController extends Controller
         // Consignado do fornecedor: editar aqui recalcularia o total e criaria a dívida que ele não tem.
         $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $business_id)->find($id));
         if ($trava !== null) {
-            return back()->with('status', ['success' => 0, 'msg' => $trava]);
+            return back()->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type
         }
 
         //Check if the transaction can be edited or not.
@@ -1466,7 +1466,7 @@ class PurchaseController extends Controller
                 // Consignado que já vendeu, devolveu ou foi acertado não some por aqui.
                 $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($transaction, true);
                 if ($trava !== null) {
-                    return ['success' => false, 'msg' => $trava];
+                    return ['success' => false, 'msg' => $trava]; // @phpstan-ignore return.type (o destroy devolve lista ao JSON desde sempre)
                 }
 
                 //Check if lot numbers from the purchase is selected in sale

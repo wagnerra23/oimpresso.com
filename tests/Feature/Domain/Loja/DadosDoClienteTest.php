@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->comprar = function (float $pago) {
         $p = CaixaDaLoja::peca($this->biz, ['M'], 50.0, [$this->loja => 10.0]);
 
-        return CaixaDaLoja::vender($this, $this->loja, $this->cliente, [CaixaDaLoja::linha($p, 0, 2, 50.0)], 100.0, [['amount' => $pago, 'method' => 'cash']]);
+        return CaixaDaLoja::vender($this, $this->loja, $this->cliente, [CaixaDaLoja::linha($p, 0, 2, 50.0)], 100.0, ['cash' => $pago]);
     };
     /** Todo texto da empresa que ainda fala dela, nas tabelas que a ficha alcança. */
     $this->sobras = function () {

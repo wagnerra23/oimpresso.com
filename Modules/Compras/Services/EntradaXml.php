@@ -52,8 +52,8 @@ final class EntradaXml
             'fornecedor' => ['nome' => (string) $nota->nome_emitente, 'cnpj' => (string) $nota->cnpj_emitente, 'cadastrado' => $fornecedor],
             'conta' => $conta,
             'linhas' => array_map(fn (NfeDfeItem $i) => [
-                'item_id' => (int) $i->id, 'codigo' => (string) $i->codigo_fornecedor, 'ean' => $i->ean, 'descricao' => (string) $i->descricao, 'ncm' => (string) $i->ncm,
-                'unidade' => (string) $i->unidade, 'quantidade' => (float) $i->quantidade, 'valor' => round((float) $i->valor_total, 2), 'sugestao' => $sugestoes[(int) $i->id] ?? null,
+                'item_id' => (int) $i->id, 'codigo' => (string) $i->getAttribute('codigo_fornecedor'), 'ean' => $i->getAttribute('ean'), 'descricao' => (string) $i->descricao, 'ncm' => (string) $i->ncm,
+                'unidade' => (string) $i->getAttribute('unidade'), 'quantidade' => (float) $i->quantidade, 'valor' => round((float) $i->valor_total, 2), 'sugestao' => $sugestoes[(int) $i->id] ?? null,
             ], $itens),
         ];
     }
@@ -121,8 +121,8 @@ final class EntradaXml
         $pecas = fn () => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
             ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where('p.is_inactive', 0)->whereIn('p.type', ['single', 'variable'])
             ->select('v.id as variation_id', 'v.name as grade', 'v.sub_sku', 'p.id as product_id', 'p.name as produto', 'p.sku', 'p.type')->orderBy('v.id');
-        $codigos = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->codigo_fornecedor, $itens))));
-        $eans = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->ean, $itens))));
+        $codigos = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->getAttribute('codigo_fornecedor'), $itens))));
+        $eans = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->getAttribute('ean'), $itens))));
         $nomes = array_values(array_unique(array_map(fn ($i) => (string) $i->descricao, $itens)));
 
         $lembradas = $pecas()->join('compras_produto_fornecedor as m', 'm.variation_id', '=', 'v.id')->where('m.business_id', $businessId)
@@ -133,13 +133,13 @@ final class EntradaXml
         $saida = [];
         foreach ($itens as $i) {
             $motivo = 'lembrada';
-            $v = $lembradas->get((string) $i->codigo_fornecedor);
+            $v = $lembradas->get((string) $i->getAttribute('codigo_fornecedor'));
             $abre = (bool) ($v->abre_grade ?? false);
-            if ($v === null && $i->ean !== null) {
+            if ($v === null && $i->getAttribute('ean') !== null) {
                 $motivo = 'ean';
-                $v = $porEan->firstWhere('sub_sku', $i->ean) ?? $porEan->firstWhere('sku', $i->ean);
+                $v = $porEan->firstWhere('sub_sku', $i->getAttribute('ean')) ?? $porEan->firstWhere('sku', $i->getAttribute('ean'));
                 // Código da peça inteira, e não de um tamanho: falta dizer os tamanhos.
-                $abre = $v !== null && $v->type === 'variable' && (string) $v->sub_sku !== (string) $i->ean;
+                $abre = $v !== null && $v->type === 'variable' && (string) $v->sub_sku !== (string) $i->getAttribute('ean');
             }
             if ($v === null) {
                 $motivo = 'nome';

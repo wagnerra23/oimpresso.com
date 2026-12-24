@@ -80,6 +80,8 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosDaLojaNaVenda';
+import PedidoPorGrade from './_components/PedidoPorGrade';
+import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
@@ -114,6 +116,8 @@ interface InvoiceScheme {
   name: string;
 }
 
+const SEM_FAIXAS: Faixa[] = [];
+
 export interface SellsCreatePageProps {
   businessLocations: OptionMap;
   blAttributes: Record<number, Record<string, unknown>>;
@@ -134,6 +138,8 @@ export interface SellsCreatePageProps {
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
   descontosDaLoja?: DescontosDaLojaProps | null;
+  /** Chave `pedido_por_grade` (UC-VLOJ-500): pedido digitado na grade, com preço por quantidade; null = desligada. */
+  pedidoPorGrade?: { faixas: Faixa[] } | null;
   /** Chave `vale_presente` (UC-VLOJ-221): o pagamento aceita vale-presente. */
   valePresente?: boolean;
   /** Chave `pix_confirmado_no_caixa` (UC-VLOJ-372) com conta de cobrança ligada; null = Pix como sempre. */
@@ -301,6 +307,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       loja_saida_id?: number | null; // a peça sai desta outra loja (chave `peca_de_outra_loja`)
       /** Preço com que a linha veio da tabela; diferente do unit_price = a vendedora digitou (tabelaPorLoja.ts). */
       preco_tabela?: number;
+      /** Veio da grade: o preço cheio, o da promoção e a faixa (pedidoPorGrade.ts). */
+      da_grade?: LinhaDaVenda['da_grade'];
     }>,
     payments: [
       {
@@ -445,6 +453,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   //   - Mesmo product_id + variation_id diferente → adiciona linha nova (sem toast —
   //     R6 2026-05-27 fechou popover de variações, Larissa escolheu explicitamente)
   //   - product_id novo → push linha nova
+  const faixasDaGrade = props.pedidoPorGrade?.faixas ?? SEM_FAIXAS;
+  useGradeNaTroca(!!props.pedidoPorGrade, faixasDaGrade, data.products, data.location_id, data.price_group_id, data.contact_id,
+    (muda) => setData((d) => ({ ...d, products: muda(d.products) })));
   const handleAddProduct = (p: ProductSearchResult) => {
     const incomingVariationId = p.variation_id ?? null;
     const existing = data.products.find(
@@ -458,11 +469,11 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       const newQty = Number(existing.quantity) + 1;
       setData(
         'products',
-        data.products.map((row) =>
+        refazerFaixas(data.products.map((row) =>
           row.product_id === p.product_id && row.variation_id === incomingVariationId
             ? { ...row, quantity: newQty }
             : row,
-        ),
+        ), faixasDaGrade),
       );
       toast.success(`${p.name} — quantidade ${newQty}`, { duration: 1500 });
       return;
@@ -527,7 +538,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Refetch concorrente pra cada linha. Promise.all com Settled pra não quebrar
     // tudo se 1 falhar.
     const requests = data.products.map(async (line) => {
-      if (!line.variation_id) return null; // linha sem variation → skip
+      if (!line.variation_id || line.da_grade) return null; // linha sem variation → skip; a da grade refaz em useGradeNaTroca
       const params = new URLSearchParams({ term: line.name });
       params.set('location_id', String(data.location_id));
       if (newGroupId) params.set('price_group', String(newGroupId));
@@ -566,14 +577,14 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     const results = await Promise.all(requests);
 
     // Aplica atualizações em batch (1 setData só, evita N re-renders)
-    const updated = data.products.map((line) => {
+    const atualizar = (line: (typeof data.products)[number]) => {
       const found = results.find(
         (r) => r && r.variation_id === line.variation_id,
       );
       if (!found) return line; // failsafe: mantém preço atual
       return { ...line, unit_price: found.unit_price, preco_tabela: found.unit_price };
-    });
-    setData('products', updated);
+    };
+    setData((d) => ({ ...d, products: d.products.map(atualizar) }));
   };
 
   // UC-VLOJ-55/56 — preço por loja e promoção no caixa. Refaz o preço das linhas que vieram da tabela; o preço que a
@@ -581,7 +592,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const vezDoRecalculo = useRef(0);
   const recalcularDaTabela = async (lojaId: number | null, tabelaId: number | null, contactId: number) => {
     const vez = ++vezDoRecalculo.current;
-    const linhas = data.products.filter((l) => l.variation_id !== null && precoVeioDaTabela(l));
+    const linhas = data.products.filter((l) => l.variation_id !== null && !l.da_grade && precoVeioDaTabela(l));
     if (!lojaId || linhas.length === 0) return;
     const novos = new Map<number, number>();
     await Promise.all(
@@ -708,7 +719,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   ) => {
     const next = [...data.products];
     next[idx] = { ...next[idx], [field]: value };
-    setData('products', next);
+    setData('products', field === 'quantity' ? refazerFaixas(next, faixasDaGrade) : next);
   };
 
   // Paridade Edit — toggle R$/% por linha (discount_type é union, não number).
@@ -721,7 +732,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const handleRemoveProduct = (idx: number) => {
     setData(
       'products',
-      data.products.filter((_, i) => i !== idx),
+      refazerFaixas(data.products.filter((_, i) => i !== idx), faixasDaGrade),
     );
   };
 
@@ -951,6 +962,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       products: d.products.map((p) => ({
         ...p,
         preco_tabela: undefined, // só da tela
+        ...camposDaFaixa(p),
         unit_price_inc_tax: p.unit_price, // sem tax separado por linha (tax via tax_rate_id pedido)
         item_tax: 0,
         tax_id: null,
@@ -1571,6 +1583,19 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               onSelect={handleAddProduct}
             />
           </div>
+          {props.pedidoPorGrade && (
+            <PedidoPorGrade
+              faixas={faixasDaGrade}
+              loja={data.location_id}
+              tabela={data.price_group_id}
+              cliente={data.contact_id}
+              linhas={data.products}
+              onConfirmar={(produto, novas) => setData('products', [
+                ...data.products.filter((l) => l.product_id !== produto),
+                ...novas.map((n) => ({ ...n, discount: 0, discount_type: 'fixed' as const, imei_number: '' })),
+              ])}
+            />
+          )}
 
           {data.products.length === 0 ? (
             <EmptyState

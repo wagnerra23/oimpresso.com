@@ -10,7 +10,7 @@ vi.mock('@/Components/PageHeader', () => ({ PageHeader: ({ title, actions }: { t
 
 import Packs from '@/Pages/Loja/Packs/Index'
 import Consignado from '@/Pages/Loja/Consignado/Index'
-import { juntar } from '@/Pages/Loja/_shared/EscolherPecas'
+import { juntar } from '@/Pages/Loja/_shared/pecasEscolhidas'
 import Distribuir from '@/Pages/Loja/DistribuirCompra/Index'
 import Qualidade from '@/Pages/Loja/Qualidade/Index'
 import { problema, reprovaOLote } from '@/Pages/Loja/Qualidade/_components/resultado'

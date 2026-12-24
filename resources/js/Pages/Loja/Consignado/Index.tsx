@@ -18,7 +18,8 @@ import { Inline, Stack, Text } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import SupplierCombobox, { type PickedSupplier } from '@/Pages/Purchase/_components/SupplierCombobox';
 import type { Pack } from '@/Pages/Purchase/_components/packs';
-import { EscolherPecas, type PecaEscolhida } from '../_shared/EscolherPecas';
+import { EscolherPecas } from '../_shared/EscolherPecas';
+import type { PecaEscolhida } from '../_shared/pecasEscolhidas';
 import { Acerto, type Consignado, type ConsignadoAberto } from './_components/Acerto';
 
 export interface ConsignadoProps { consignados: Consignado[]; aberto: ConsignadoAberto | null; lojas: { id: number; nome: string }[]; packs: Pack[]; podeDevolver: boolean }

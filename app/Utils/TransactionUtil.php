@@ -217,7 +217,7 @@ class TransactionUtil extends Util
             'recur_repetitions' => ! empty($input['recur_repetitions']) ? $input['recur_repetitions'] : 0,
             'order_addresses' => ! empty($input['order_addresses']) ? $input['order_addresses'] : null,
             'sub_type' => ! empty($input['sub_type']) ? $input['sub_type'] : null,
-            'rp_earned' => $input['status'] == 'final' ? $this->calculateRewardPoints($business_id, $final_total) : 0,
+            'rp_earned' => $input['status'] == 'final' ? $this->calculateRewardPoints($business_id, $final_total, (int) ($input['contact_id'] ?? 0)) : 0,
             'rp_redeemed' => ! empty($input['rp_redeemed']) ? $input['rp_redeemed'] : 0,
             'rp_redeemed_amount' => ! empty($input['rp_redeemed_amount']) ? $input['rp_redeemed_amount'] : 0,
             'is_created_from_api' => ! empty($input['is_created_from_api']) ? 1 : 0,
@@ -257,6 +257,7 @@ class TransactionUtil extends Util
             'is_kitchen_order' => ! empty($input['is_kitchen_order']) ? 1 : 0,
 
         ]);
+        app(\App\Services\Loja\FidelidadePorNivel::class)->guardar($transaction);
 
         return $transaction;
     }
@@ -345,7 +346,7 @@ class TransactionUtil extends Util
             'subscription_repeat_on' => ! empty($input['subscription_repeat_on']) ? $input['subscription_repeat_on'] : null,
             'recur_repetitions' => ! empty($input['recur_repetitions']) ? $input['recur_repetitions'] : 0,
             'order_addresses' => ! empty($input['order_addresses']) ? $input['order_addresses'] : null,
-            'rp_earned' => $input['status'] == 'final' ? $this->calculateRewardPoints($business_id, $final_total) : 0,
+            'rp_earned' => $input['status'] == 'final' ? $this->calculateRewardPoints($business_id, $final_total, (int) ($input['contact_id'] ?? 0), $transaction) : 0,
             'rp_redeemed' => ! empty($input['rp_redeemed']) ? $input['rp_redeemed'] : 0,
             'rp_redeemed_amount' => ! empty($input['rp_redeemed_amount']) ? $input['rp_redeemed_amount'] : 0,
             'types_of_service_id' => ! empty($input['types_of_service_id']) ? $input['types_of_service_id'] : null,
@@ -389,6 +390,7 @@ class TransactionUtil extends Util
 
         $transaction->fill($update_date);
         $transaction->update();
+        app(\App\Services\Loja\FidelidadePorNivel::class)->guardar($transaction);
 
         return $transaction;
     }
@@ -4907,7 +4909,7 @@ class TransactionUtil extends Util
      *
      * @return int
      */
-    public function calculateRewardPoints($business_id, $total)
+    public function calculateRewardPoints($business_id, $total, int $contact_id = 0, ?Transaction $venda = null)
     {
         if (session()->has('business')) {
             $business = session()->get('business');
@@ -4924,6 +4926,11 @@ class TransactionUtil extends Util
             $amount_per_unit_point = $business->amount_for_unit_rp;
 
             $total_points = floor($total / $amount_per_unit_point);
+            // Fidelidade por nível (UC-VLOJ-510): com a chave desligada o multiplicador é 1 e a conta é a de sempre.
+            $nivel = app(\App\Services\Loja\FidelidadePorNivel::class)->multiplicador((int) $business_id, $contact_id, $venda);
+            if ($nivel > 1) {
+                $total_points = floor(round($total / $amount_per_unit_point * $nivel, 6));
+            }
 
             if (! empty($business->max_rp_per_order) && $business->max_rp_per_order < $total_points) {
                 $total_points = $business->max_rp_per_order;

@@ -5,8 +5,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 interface Dados {
   ligado: boolean;
@@ -100,20 +102,19 @@ export default function DadosPessoaisDoCliente({ contactId }: { contactId: numbe
       </p>
       <Stack gap={2}>
         {([['whatsapp', 'Aceita receber mensagens pelo WhatsApp'], ['email', 'Aceita receber e-mails']] as const).map(([campo, texto]) => (
-          <Label key={campo} className="text-sm font-normal">
-            <Inline as="span" gap={2} align="center">
-              <input type="checkbox" checked={aceita[campo]} disabled={!dados.pode_alterar || enviando} onChange={(e) => setAceita({ ...aceita, [campo]: e.target.checked })} />
-              {texto}
-            </Inline>
-          </Label>
+          <Inline key={campo} gap={2}>
+            <Checkbox id={`dados-aceita-${campo}`} checked={aceita[campo]} disabled={!dados.pode_alterar || enviando} onCheckedChange={(v) => setAceita({ ...aceita, [campo]: v === true })} />
+            <Label htmlFor={`dados-aceita-${campo}`} className="text-sm font-normal">{texto}</Label>
+          </Inline>
         ))}
       </Stack>
       {(dados.pode_alterar || dados.pode_apagar) && (
         <Stack gap={1}>
           <Label htmlFor="dados-por-onde">Como o cliente respondeu ou pediu</Label>
-          <select id="dados-por-onde" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={porOnde} onChange={(e) => setPorOnde(e.target.value)}>
-            {Object.entries(dados.formas).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-          </select>
+          <Select value={porOnde} onValueChange={setPorOnde}>
+            <SelectTrigger id="dados-por-onde"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(dados.formas).map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}</SelectContent>
+          </Select>
         </Stack>
       )}
       <Inline gap={2} wrap>

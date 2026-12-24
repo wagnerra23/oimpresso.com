@@ -34,7 +34,7 @@ const ORIGEM = { venda: 'Venda', reserva: 'Reserva', site: 'Pedido do site' } as
 const pecas = (itens: Item[]) => itens.map((i) => `${qtd(i.quantidade)} ${i.produto} ${i.grade}`.trim()).join(', ');
 
 /** Endereço da venda já com a cliente e a peça da reserva. */
-export function venderReserva(s: Separacao): string {
+function venderReserva(s: Separacao): string {
   const i = s.itens[0];
   return `/sells/create?contact_id=${s.contact_id ?? ''}&product_id=${i?.product_id ?? ''}&variation_id=${i?.variation_id ?? ''}&qty=${i?.quantidade ?? 1}&origem=loja_separacao:${s.id}`;
 }

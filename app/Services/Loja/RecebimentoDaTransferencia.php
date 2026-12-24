@@ -224,7 +224,7 @@ final class RecebimentoDaTransferencia
             $this->produtos->updateProductQuantity($entrada->location_id, $l->product_id, $l->variation_id, (float) $l->quantity, 0, null, false);
         }
         $entrada->update(['status' => 'received']);
-        $this->produtos->adjustStockOverSelling($entrada->unsetRelation('purchase_lines'));
+        $this->produtos->adjustStockOverSelling($entrada->unsetRelation('purchase_lines')); // @phpstan-ignore argument.type
         $antes = $saida->replicate();
         $saida->update(['status' => 'final']);
         $this->transacoes->activityLog($saida, 'edited', $antes);

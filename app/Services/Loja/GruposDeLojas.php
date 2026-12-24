@@ -105,11 +105,10 @@ final class GruposDeLojas
             $novas = [];
             foreach ($entram as $p) {
                 foreach ($lojas as $l) {
-                    if (! isset($ja["{$p}:{$l}"])) {
-                        $novas[] = ['product_id' => $p, 'location_id' => $l];
-                    }
+                    $novas["{$p}:{$l}"] = ['product_id' => $p, 'location_id' => $l];
                 }
             }
+            $novas = array_values(array_diff_key($novas, $ja));
             foreach (array_chunk($novas, 500) as $lote) {
                 DB::table('product_locations')->insert($lote);
             }

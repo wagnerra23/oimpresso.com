@@ -90,6 +90,9 @@ final class RegrasDaLoja
         'grupos_de_lojas' => 'Junta lojas parecidas em grupos e escolhe de uma vez as peças que cada grupo vende.',
         'comparar_lojas' => 'Compara as lojas com o mesmo período do ano passado, só entre as que já vendiam nele.',
         'reposicao_do_salao' => 'Lista do que está no depósito da loja e falta no salão (número: quantas peças de cada tamanho expor).',
+        'pedido_por_grade' => 'Na Nova venda, digita o pedido numa grade de tamanho e cor, e o preço cai conforme a quantidade do modelo.',
+        'fidelidade_por_nivel' => 'O que a cliente comprou no período define o nível dela, e o nível multiplica os pontos (número: meses do período; 12 se só ligar).',
+        'campanhas_da_loja' => 'Separa clientes por compra, tamanho e tempo sem comprar, e traz a lista do dia de quem chamar, com o texto pronto. Quem manda é você.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

@@ -43,8 +43,8 @@ final class CompraPelaNota
         return DB::transaction(function () use ($businessId, $userId, $notaId, $pedido, $lojas) {
             $nota = NfeDfeRecebido::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($notaId);
             $ja = DB::table('transactions')->where('business_id', $businessId)->where('type', 'purchase')
-                ->where(fn ($q) => $q->where('id', (int) $nota->transaction_id)->orWhere('chave_entrada', $nota->chave_44))->value('ref_no');
-            if ($nota->transaction_id !== null || $ja !== null) {
+                ->where(fn ($q) => $q->where('id', (int) $nota->getAttribute('transaction_id'))->orWhere('chave_entrada', $nota->chave_44))->value('ref_no');
+            if ($nota->getAttribute('transaction_id') !== null || $ja !== null) {
                 $this->recusar("Esta nota já entrou na compra {$ja}. Não dá para lançar de novo.");
             }
             $conta = $this->entrada->conta($nota);
@@ -84,7 +84,7 @@ final class CompraPelaNota
                 $this->parcelas->naCriacao($compra, array_map(fn (array $d) => ['vencimento' => $d['vencimento'], 'valor' => number_format($d['valor'], 2, '.', ''), 'forma_pagamento' => 'boleto'], $conta['parcelas']));
             }
 
-            $nota->transaction_id = $compra->id;
+            $nota->setAttribute('transaction_id', $compra->id);
             $nota->save();
             $this->lembrar($businessId, $userId, $nota, $itens->all(), $pecas);
 
@@ -117,7 +117,7 @@ final class CompraPelaNota
         }
         // Uma peça só na linha: o código de barras da nota é o dela.
         if ($nova && count($pecas) === 1 && (float) ($linha['por_unidade'] ?? 1) === 1.0) {
-            $pecas[0]['ean'] = $item->ean;
+            $pecas[0]['ean'] = $item->getAttribute('ean');
         }
 
         return ['total' => $daNota / 10000, 'pecas' => $pecas];
@@ -207,8 +207,8 @@ final class CompraPelaNota
     {
         $porCodigo = [];
         foreach ($itens as $id => $i) {
-            if ((string) $i->codigo_fornecedor !== '') {
-                $porCodigo[(string) $i->codigo_fornecedor] = array_merge($porCodigo[(string) $i->codigo_fornecedor] ?? [], $pecas[$id]['pecas']);
+            if ((string) $i->getAttribute('codigo_fornecedor') !== '') {
+                $porCodigo[(string) $i->getAttribute('codigo_fornecedor')] = array_merge($porCodigo[(string) $i->getAttribute('codigo_fornecedor')] ?? [], $pecas[$id]['pecas']);
             }
         }
         foreach ($porCodigo as $codigo => $lista) {

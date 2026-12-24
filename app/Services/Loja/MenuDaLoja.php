@@ -47,6 +47,9 @@ final class MenuDaLoja
         ['nome' => 'Grupos de lojas', 'url' => '/loja/grupos', 'chaves' => ['grupos_de_lojas'], 'permissoes' => ['product.update']],
         ['nome' => 'Comparar lojas', 'url' => '/loja/comparar', 'chaves' => ['comparar_lojas'], 'permissoes' => ['purchase_n_sell_report.view']],
         ['nome' => 'Repor o salão', 'url' => '/loja/salao', 'chaves' => ['reposicao_do_salao'], 'permissoes' => ['sell.create']],
+        ['nome' => 'Preço por quantidade', 'url' => '/loja/preco-por-quantidade', 'chaves' => ['pedido_por_grade'], 'permissoes' => ['product.update']],
+        ['nome' => 'Fidelidade por nível', 'url' => '/loja/fidelidade', 'chaves' => ['fidelidade_por_nivel'], 'permissoes' => ['customer.view', 'customer.view_own']],
+        ['nome' => 'Clientes para chamar', 'url' => '/loja/campanhas', 'chaves' => ['campanhas_da_loja'], 'permissoes' => ['customer.view', 'customer.view_own']],
     ];
 
     public function __construct(private readonly RegrasDaLoja $regras) {}

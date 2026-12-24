@@ -1025,7 +1025,7 @@ final class OcorrenciaDevolucaoVenda
         if ($business->enable_rp == 1 && ! empty($venda->rp_earned)) {
             if (! $this->transactionUtil->isRewardExpired($venda->transaction_date, $businessId)) {
                 $diferenca = (float) $venda->final_total - (float) $acumulador->final_total;
-                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca);
+                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca, (int) $venda->contact_id, $venda);
                 $this->transactionUtil->updateCustomerRewardPoints($venda->contact_id, $novos, $venda->rp_earned);
                 $venda->rp_earned = $novos;
                 $venda->save();

@@ -87,6 +87,7 @@ class DistribuirCompraController extends Controller
         ], [], [], ['HTTP_ACCEPT' => 'application/json']);
         $pedido->setLaravelSession($request->session());
         $pedido->setUserResolver($request->getUserResolver());
+        /** @var mixed $r o docblock do store diz Response, mas ao pedido JSON ele responde JsonResponse */
         $r = app(StockTransferController::class)->store($pedido);
         $corpo = $r instanceof JsonResponse ? (array) $r->getData(true) : [];
         if (empty($corpo['success'])) {

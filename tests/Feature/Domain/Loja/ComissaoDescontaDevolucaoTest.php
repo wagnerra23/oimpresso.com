@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Passport\Passport;
 use Tests\Support\ClienteDaLojaFixture;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\TokenPassport;
 
 /**
  * Comissão por valor recebido × devolução, pelo relatório da tela e pelo do app (os dois têm de dar igual).
@@ -45,6 +46,7 @@ beforeEach(function () {
         $tela = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/reports/sales-representative-total-commission?'
             .http_build_query(['start_date' => $de, 'end_date' => $ate, 'commission_agent' => $this->loja->vendedora->id]))->assertOk()->json();
         if ($de === now()->startOfMonth()->toDateString()) {
+            TokenPassport::chaves();
             Passport::actingAs($this->loja->gerente, [], 'api');
             $app = collect($this->getJson('/api/app/relatorios?aba=comissoes')->assertOk()->json('comissoes.vendedores'))->firstWhere('id', $this->loja->vendedora->id);
             expect([(float) $app['recebido'], (float) $app['comissao']])

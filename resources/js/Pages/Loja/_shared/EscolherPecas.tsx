@@ -9,17 +9,10 @@ import GradeMatrixInput, { type GradeCell, type GradeCol, type GradeRow } from '
 import GradeProductCombobox, { type PickedProduct } from '@/Pages/Purchase/_components/GradeProductCombobox';
 import PreencherPorPack from '@/Pages/Purchase/_components/PreencherPorPack';
 import type { Pack } from '@/Pages/Purchase/_components/packs';
+import { juntar, type PecaEscolhida } from './pecasEscolhidas';
 
-export interface PecaEscolhida { variation_id: number; nome: string; quantidade: number; custo: number }
 interface Layout { mode: '2d' | 'matrix-1d' | 'single'; product_name: string; rows: GradeRow[]; cols: GradeCol[]; cellVariationMap: Record<string, number>; unit_cost: number }
 interface Props { pecas: PecaEscolhida[]; onChange: (p: PecaEscolhida[]) => void; loja: number | null; packs: Pack[] }
-
-/** Soma na linha que já existe: a mesma peça não aparece duas vezes. */
-export function juntar(atuais: PecaEscolhida[], novas: PecaEscolhida[]): PecaEscolhida[] {
-  const mapa = new Map(atuais.map((p) => [p.variation_id, p]));
-  novas.forEach((n) => { const a = mapa.get(n.variation_id); mapa.set(n.variation_id, a ? { ...n, quantidade: a.quantidade + n.quantidade } : n); });
-  return [...mapa.values()];
-}
 
 export function EscolherPecas({ pecas, onChange, loja, packs }: Props) {
   const [grade, setGrade] = useState<Layout | null>(null);

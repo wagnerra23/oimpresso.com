@@ -113,7 +113,7 @@ final class DistribuirCompra
 
     /**
      * @param  array<int, array{livre: float, chegando: float}>  $destinos
-     * @param  \Illuminate\Support\Collection<int, object>|null  $regras  por loja
+     * @param  \Illuminate\Support\Collection<array-key, \stdClass>|null  $regras  por loja
      * @return array<int, float>
      */
     private function peloMinimo(float $tem, array $destinos, $regras): array

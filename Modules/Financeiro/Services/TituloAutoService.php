@@ -340,7 +340,7 @@ class TituloAutoService
         $titulo->save();
 
         // UC-V436: as parcelas 2..N do plano da venda (e da compra) seguem o título dela (mesma regra, mesmo motivo).
-        if ($origem !== 'despesa') {
+        if (in_array($tx->getAttribute('type'), ['sell', 'purchase'], true)) {
             // SUPERADMIN: Observer sem session — parcelas do plano pelo business_id da Transaction
             Titulo::query()
                 ->withoutGlobalScope(BusinessScopeImpl::class)
@@ -535,7 +535,7 @@ class TituloAutoService
             return;
         }
         $tx = Transaction::find((int) $titulo->origem_id);
-        if ($tx !== null && ($tx->type === 'sell' || ($tx->type === 'purchase' && $this->temParcelasDaCompra($tx))) && (int) $tx->business_id === (int) $titulo->business_id) {
+        if ($tx !== null && ($tx->type === 'sell' || $this->temParcelasDaCompra($tx)) && (int) $tx->business_id === (int) $titulo->business_id) {
             $this->aplicarPlanoDeParcelas($tx, $titulo);
         }
     }
@@ -899,7 +899,7 @@ class TituloAutoService
 
             // US-FIN-072 — retenção da NFS-e quita parte do título, mas não é dinheiro em caixa.
             // UC-VLOJ-366: compra da funcionária descontada na folha também não: o salário já saiu menor.
-            if (in_array($tp->method, [RetencaoNfseTituloService::METODO, \App\Services\Loja\CompraDaFuncionaria::METODO], true)) {
+            if (in_array((string) $tp->getAttribute('method'), [RetencaoNfseTituloService::METODO, \App\Services\Loja\CompraDaFuncionaria::METODO], true)) {
                 return $baixa;
             }
 

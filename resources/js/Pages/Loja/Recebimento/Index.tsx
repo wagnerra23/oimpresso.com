@@ -15,8 +15,8 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import { dia, primeiroErro, qtd } from '../_shared/texto';
+import { faltaNaContagem, type Linha } from './_components/contagem';
 
-export interface Linha { linha: number; produto: string; grade: string; sku: string; enviada: number }
 export interface Chegando { id: number; ref: string; data: string; origem: string; destino: string; linhas: Linha[] }
 export interface Falta {
   id: number; ref: string; produto: string; grade: string; sku: string; origem: string; destino: string; enviada: number; recebida: number; falta: number;
@@ -25,18 +25,6 @@ export interface Falta {
 export interface RecebimentoProps { chegando: Chegando[]; faltas: Falta[]; motivos: Record<string, string>; podeDecidir: boolean }
 
 const DECISAO = { origem: 'Voltou para a origem', perda: 'Perdida', chegou: 'Apareceu no destino' } as const;
-
-/** Quanto falta pela contagem; nulo enquanto houver peça sem contar ou contada acima do que foi enviado. */
-export function faltaNaContagem(linhas: Linha[], contadas: Record<number, string>): number | null {
-  let falta = 0;
-  for (const l of linhas) {
-    const texto = (contadas[l.linha] ?? '').trim().replace(',', '.');
-    const n = Number(texto);
-    if (texto === '' || !Number.isFinite(n) || n < 0 || n > l.enviada) return null;
-    falta += l.enviada - n;
-  }
-  return Math.round(falta * 10000) / 10000;
-}
 
 export default function Recebimento({ chegando, faltas, motivos, podeDecidir }: RecebimentoProps) {
   const [aberta, setAberta] = useState<Chegando | null>(null);

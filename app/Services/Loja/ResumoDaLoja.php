@@ -38,7 +38,7 @@ final class ResumoDaLoja
         return [
             'dia' => $dia->toDateString(), 'vendas' => $hoje['vendas'], 'vendido' => $hoje['liquido'], 'devolvido' => $hoje['devolvido'],
             'ticket' => $hoje['vendas'] > 0 ? round($hoje['bruto'] / $hoje['vendas'], 2) : null, 'antes' => $antes['liquido'], 'variacao' => $variacao,
-            'mais_vendidas' => array_values(array_map(fn ($id, $p) => ['nome' => (string) ($nomes[$id] ?? 'Peça removida'), 'pecas' => $p['pecas']], array_keys($pecas), $pecas)),
+            'mais_vendidas' => array_map(fn ($id, $p) => ['nome' => (string) ($nomes[$id] ?? 'Peça removida'), 'pecas' => $p['pecas']], array_keys($pecas), $pecas),
             'pendencias' => $this->pendencias($biz, $ids, $dia), 'frase' => $this->frase($hoje, $antes['liquido'], $variacao, $dia),
         ];
     }

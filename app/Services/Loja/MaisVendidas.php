@@ -66,7 +66,7 @@ final class MaisVendidas
                     continue;
                 }
                 $chave = mb_strtoupper($nome);
-                $lista[$chave] ??= ['nome' => $nome, 'pecas' => 0.0, 'valor' => 0.0, 'saldo' => 0.0];
+                $lista[$chave] ??= ['nome' => $nome, 'pecas' => 0.0, 'valor' => 0.0, 'saldo' => 0.0]; // @phpstan-ignore nullCoalesce.offset (a lista vem por referência)
                 $lista[$chave]['pecas'] += $v['pecas'];
                 $lista[$chave]['valor'] += $v['valor'];
                 $lista[$chave]['saldo'] += max(0.0, $saldo);

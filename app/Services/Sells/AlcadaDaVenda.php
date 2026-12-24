@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\PedidoPorGrade;
 use App\Services\Loja\PromocaoNoCaixa;
 use App\Services\Loja\RegrasDaLoja;
 use App\Transaction;
@@ -187,6 +188,8 @@ final class AlcadaDaVenda
         // Com a promoção no caixa ligada, `discount_id` só libera o desconto que é mesmo o da promoção.
         $confereId = $this->promocao->ligada($businessId);
 
+        $daFaixa = app(PedidoPorGrade::class)->pctPorPeca($businessId, $itens, $this->n(...));
+
         foreach ($itens as $i => $item) {
             $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
             $mult = $this->multiplicador($item);
@@ -208,7 +211,8 @@ final class AlcadaDaVenda
                 continue;
             }
             $pedido = max($this->n($item['unit_price'] ?? 0), $this->n($item['unit_price_inc_tax'] ?? 0)) / $mult;
-            $pisos = $this->precosDeTabela((int) ($item['variation_id'] ?? 0), $businessId);
+            $pct = $daFaixa[(int) ($item['variation_id'] ?? 0)] ?? 0.0; // preço por quantidade (chave `pedido_por_grade`)
+            $pisos = array_map(fn (float $p) => $p * (100 - $pct) / 100, $this->precosDeTabela((int) ($item['variation_id'] ?? 0), $businessId));
             if ($promocao !== null) {
                 $pisos[] = $promocao['preco'];
             }

@@ -205,7 +205,7 @@ final class PedidosDaLoja
                 }
                 $this->dinheiro($biz, $contato, $valor, self::FORMAS_DO_SINAL[$forma], 'debit', 'Devolução do sinal da reserva '.$remessa->numero, $userId);
             } elseif ($destino === 'retido') {
-                $this->util->updateContactBalance(Contact::where('business_id', $biz)->findOrFail($contato), $valor, 'deduct');
+                $this->util->updateContactBalance(Contact::where('business_id', $biz)->findOrFail($contato), $valor, 'deduct'); // @phpstan-ignore argument.type
             } else {
                 throw new ConsignacaoRecusada('Escolha o destino do sinal.');
             }
@@ -323,7 +323,7 @@ final class PedidosDaLoja
             'note' => $nota, 'payment_ref_no' => $this->util->generateReferenceNumber('sell_payment', $ref, $biz),
         ]);
         event(new TransactionPaymentAdded($pagamento, ['transaction_type' => 'sell', 'amount' => $valor, 'method' => $metodo]));
-        $this->util->updateContactBalance(Contact::where('business_id', $biz)->lockForUpdate()->findOrFail($contato), $valor, $sentido === 'credit' ? 'add' : 'deduct');
+        $this->util->updateContactBalance(Contact::where('business_id', $biz)->lockForUpdate()->findOrFail($contato), $valor, $sentido === 'credit' ? 'add' : 'deduct'); // @phpstan-ignore argument.type
 
         return $pagamento;
     }

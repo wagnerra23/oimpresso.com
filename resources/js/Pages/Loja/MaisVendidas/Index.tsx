@@ -9,9 +9,9 @@ import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import SubNav from '@/Components/shared/SubNav';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Dia, Escolha, semVazios } from '../_shared/Filtros';
+import { Dia, Escolha } from '../_shared/Filtros';
 import Tabela, { type Coluna } from '../_shared/Tabela';
-import { brl, dia, qtd } from '../_shared/texto';
+import { brl, dia, qtd, semVazios } from '../_shared/texto';
 
 interface Peca { variation_id: number; peca: string; tamanho: string; cor: string; sku: string; pecas: number; valor: number; saldo: number; desde?: string; custo?: number | null }
 interface Parte { nome: string; pecas: number; valor: number; saldo: number; parte: number; giro: number | null }

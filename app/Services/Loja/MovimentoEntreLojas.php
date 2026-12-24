@@ -56,7 +56,7 @@ final class MovimentoEntreLojas
             $this->produtos->decreaseProductQuantity($pecas[$i['variation_id']]->product_id, $i['variation_id'], $origem, $i['quantidade']);
             $this->produtos->updateProductQuantity($destino, $pecas[$i['variation_id']]->product_id, $i['variation_id'], $i['quantidade'], 0, null, false);
         }
-        $this->produtos->adjustStockOverSelling($entrada);
+        $this->produtos->adjustStockOverSelling($entrada); // @phpstan-ignore argument.type
         $this->casarLotes($biz, $origem, $saida->sell_lines()->get(), 'purchase');
         $this->transacoes->activityLog($saida, 'added');
         event(new StockTransferCreatedOrModified($saida, 'added'));

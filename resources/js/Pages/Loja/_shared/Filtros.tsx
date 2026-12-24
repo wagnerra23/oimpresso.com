@@ -34,6 +34,3 @@ export function Dia({ rotulo, valor, mudar, max }: { rotulo: string; valor: stri
     </Stack>
   );
 }
-
-/** Tira o que está vazio, para o endereço ficar curto. */
-export const semVazios = (f: Record<string, unknown>) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== null && v !== undefined && v !== '')) as Record<string, string | number>;

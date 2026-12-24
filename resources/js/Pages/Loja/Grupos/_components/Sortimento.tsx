@@ -7,9 +7,9 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
-import { Escolha, semVazios } from '../../_shared/Filtros';
+import { Escolha } from '../../_shared/Filtros';
 import Tabela from '../../_shared/Tabela';
-import { primeiroErro, qtd } from '../../_shared/texto';
+import { primeiroErro, qtd, semVazios } from '../../_shared/texto';
 
 interface Peca { id: number; nome: string; sku: string; em: 'todas' | 'algumas' | 'nenhuma'; saldo: number }
 

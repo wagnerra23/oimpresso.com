@@ -23,28 +23,50 @@ final class PainelDasRegras
         'Venda e caixa' => [
             'condicional' => 'Condicional (provar em casa)', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
             'conferir_loja_ao_gravar' => 'Gravar só na loja da pessoa', 'desconto_do_item_no_limite' => 'Desconto do item no limite da vendedora',
+            'pedido_por_grade' => 'Pedido pela grade e preço por quantidade', 'reserva_com_sinal' => 'Reservar com sinal',
+            'ajuste_de_peca' => 'Ajuste e bainha', 'compra_da_funcionaria' => 'Compra da funcionária', 'venda_sem_internet' => 'Vender sem internet',
+            'pix_confirmado_no_caixa' => 'Pix confirmado no caixa', 'resposta_sugerida' => 'Resposta sugerida (IA)',
         ],
         'Promoção e vales' => [
             'promocao_no_caixa' => 'Promoção no caixa', 'leve_pague' => 'Leve e pague', 'cupom' => 'Cupom de desconto',
             'vale_presente' => 'Vale-presente',
+            'remarcacao_programada' => 'Remarcação programada',
         ],
         'Troca e devolução' => [
             'troca_pelo_valor_pago' => 'Troca pelo valor pago', 'cupom_de_presente' => 'Cupom de presente',
+            'troca_de_outra_loja' => 'Troca de outra loja', 'devolucao_pelo_correio' => 'Devolução pelo correio',
         ],
         'Crediário' => [
             'crediario' => 'Crediário e carnê', 'juros_no_crediario' => 'Multa e juros no atraso', 'crediario_multa_pct' => 'Multa do atraso',
             'crediario_juros_mes_pct' => 'Juros do atraso', 'bloqueio_por_atraso' => 'Bloquear quem está em atraso',
+            'link_de_pagamento' => 'Link para pagar a parcela',
         ],
         'Estoque' => [
             'contagem_de_estoque' => 'Contagem de estoque', 'alerta_por_tamanho' => 'Aviso de estoque por tamanho', 'minimo_maximo' => 'Mínimo e máximo',
             'remanejamento' => 'Remanejar entre lojas', 'transito_fora_do_saldo' => 'Peça em trânsito fora do saldo',
+            'contagem_rotativa' => 'Contagem rotativa', 'reposicao_do_salao' => 'Repor o salão', 'aviso_de_tamanho' => 'Aviso de tamanho que acabou',
+            'mais_vendidas_por_tamanho' => 'Mais vendidas e encalhadas', 'veste_diferente' => 'Peça que veste diferente',
         ],
         'Compra e cadastro' => [
             'grade_cruzada' => 'Grade pronta de cor e tamanho', 'colecao' => 'Coleção e estação', 'parcelas_na_compra' => 'Compra em parcelas',
+            'entrada_xml' => 'Entrada pelo XML da nota', 'markup_na_compra' => 'Preço sugerido na compra', 'pack_na_compra' => 'Pack de fábrica',
+            'alcada_na_compra' => 'Alçada da compra', 'consignado_do_fornecedor' => 'Consignado do fornecedor',
+            'distribuir_compra' => 'Dividir a compra entre as lojas', 'qualidade_no_recebimento' => 'Qualidade no recebimento',
+            'orcamento_de_compra' => 'Orçamento de compra', 'previsao_de_compra' => 'Previsão de compra',
+            'texto_da_peca_com_ia' => 'Texto da peça (IA)', 'peca_pela_foto' => 'Peça pela foto (IA)', 'compra_pela_foto' => 'Compra pela foto (IA)',
         ],
         'Equipe e clientes' => [
             'metas_da_loja' => 'Metas do mês', 'comissao_desconta_devolucao' => 'Comissão sem o que voltou',
             'aniversario_da_ficha_na_regua' => 'Aniversário da ficha nas mensagens',
+            'campanhas_da_loja' => 'Campanhas e clientes para chamar', 'fidelidade_por_nivel' => 'Fidelidade por nível',
+            'dados_do_cliente' => 'Dados pessoais do cliente', 'combina_com' => 'Combina com', 'tamanho_da_cliente' => 'Tamanho da cliente',
+            'venda_dividida' => 'Venda dividida', 'fora_do_padrao' => 'Fora do padrão', 'resumo_da_loja' => 'Resumo da loja',
+        ],
+        'Rede e internet' => [
+            'receber_conferindo' => 'Receber transferência conferindo', 'peca_de_outra_loja' => 'Peça de outra loja',
+            'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'comparar_lojas' => 'Comparar lojas',
+            'pedido_online' => 'Pedido do WhatsApp e do catálogo', 'pedido_do_site_na_loja' => 'Pedido do site na loja',
+            'estoque_de_seguranca' => 'Estoque de segurança na internet', 'saldo_no_mercado_livre' => 'Saldo no Mercado Livre',
         ],
     ];
 
@@ -54,6 +76,11 @@ final class PainelDasRegras
         'condicional' => ['rotulo' => 'Prazo sugerido', 'sufixo' => 'dias', 'casas' => 0, 'maximo' => 90, 'obrigatorio' => false],
         'crediario_multa_pct' => ['rotulo' => 'Multa', 'sufixo' => '%', 'casas' => 2, 'maximo' => 100, 'obrigatorio' => true],
         'crediario_juros_mes_pct' => ['rotulo' => 'Juros ao mês', 'sufixo' => '%', 'casas' => 2, 'maximo' => 100, 'obrigatorio' => true],
+        'markup_na_compra' => ['rotulo' => 'Markup sobre o custo', 'sufixo' => '%', 'casas' => 2, 'maximo' => 1000, 'obrigatorio' => true],
+        'qualidade_no_recebimento' => ['rotulo' => 'Tamanho da amostra', 'sufixo' => '%', 'casas' => 0, 'maximo' => 100, 'obrigatorio' => false],
+        'reserva_com_sinal' => ['rotulo' => 'Prazo sugerido', 'sufixo' => 'dias', 'casas' => 0, 'maximo' => 90, 'obrigatorio' => false],
+        'reposicao_do_salao' => ['rotulo' => 'Peças de cada tamanho no salão', 'sufixo' => 'peças', 'casas' => 0, 'maximo' => 99, 'obrigatorio' => false],
+        'fidelidade_por_nivel' => ['rotulo' => 'Período do comprado', 'sufixo' => 'meses', 'casas' => 0, 'maximo' => 60, 'obrigatorio' => false],
     ];
 
     /** Só faz efeito com uma destas chaves ligada. */
@@ -73,6 +100,8 @@ final class PainelDasRegras
         'colecao' => ['products', [['colecao', '>', '']], 'Preencha a coleção no cadastro das peças.', '/products'],
         'minimo_maximo' => ['loja_minimo_maximo', [], 'Defina o mínimo e o máximo das peças.', '/loja/minimo-maximo'],
         'metas_da_loja' => ['loja_metas', [], 'Grave a meta de cada loja em Metas do mês.', '/loja/metas'],
+        'pedido_por_grade' => ['loja_faixas_de_preco', [], 'A grade já funciona. Para o preço cair com a quantidade, cadastre as faixas.', '/loja/preco-por-quantidade'],
+        'fidelidade_por_nivel' => ['loja_niveis', [], 'Cadastre os níveis.', '/loja/fidelidade'],
     ];
 
     public function __construct(private readonly RegrasDaLoja $regras) {}

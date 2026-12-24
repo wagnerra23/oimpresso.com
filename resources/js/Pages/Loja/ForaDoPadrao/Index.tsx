@@ -24,7 +24,7 @@ const TIPOS: [Tipo, string][] = [['desconto', 'Desconto'], ['cancelamento', 'Can
 const pct = (v: number | null) => (v === null ? 'sem base' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
 
 /** A frase do alerta: contra quem ela saiu do padrão. */
-export function frase(nome: string, tipo: string, m: Medida): string {
+function frase(nome: string, tipo: string, m: Medida): string {
   return m.alerta === 'rede'
     ? `${nome}: ${tipo.toLowerCase()} de ${pct(m.pct)}, contra ${pct(m.rede)} no resto da rede`
     : `${nome}: ${tipo.toLowerCase()} de ${pct(m.pct)}, contra ${pct(m.antes)} no período anterior`;

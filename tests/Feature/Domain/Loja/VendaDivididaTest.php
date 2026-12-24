@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 use Tests\Support\CenarioDeLojas as Lojas;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\TokenPassport;
 
 /**
  * Venda dividida entre vendedoras e venda feita em outra loja (chave `venda_dividida`).
@@ -59,6 +60,7 @@ it('UC-VLOJ-425 · a venda dividida paga a cada uma a sua parte, no relatório, 
     ($this->dividir)($this->v2, $this->meio)->assertOk();
     expect(($this->comissao)($this->gerenteA, $this->ana))->toBe([290.0, 14.5])->and(($this->comissao)($this->gerenteA, $this->bia))->toBe([60.0, 6.0]);
 
+    TokenPassport::chaves();
     Passport::actingAs($this->usuarioComPermissoes(['commission_agent.view', 'sales_representative.view', 'access_all_locations'], $this->empresa), [], 'api');
     $app = collect($this->getJson('/api/app/relatorios?aba=comissoes')->assertOk()->json('comissoes.vendedores'))->keyBy('id');
     expect([(float) $app[$this->ana->id]['vendido'], (float) $app[$this->bia->id]['vendido']])->toBe([290.0, 60.0]);

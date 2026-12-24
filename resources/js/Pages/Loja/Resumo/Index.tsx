@@ -12,9 +12,9 @@ import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Dia, Escolha, semVazios } from '../_shared/Filtros';
+import { Dia, Escolha } from '../_shared/Filtros';
 import Tabela from '../_shared/Tabela';
-import { brl, qtd } from '../_shared/texto';
+import { brl, qtd, semVazios } from '../_shared/texto';
 import { enviarJson } from '../_shared/transferencia';
 import { corpoDaRequisicao } from '../MinimoMaximo/_components/compra';
 

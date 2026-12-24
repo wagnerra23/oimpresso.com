@@ -314,6 +314,7 @@ class SellPosController extends Controller
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
+            'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => VendaOffline::habilitado((int) $business_id),
@@ -598,6 +599,14 @@ class SellPosController extends Controller
                 }
 
                 $user_id = $request->session()->get('user.id');
+
+                // UC-VLOJ-502: o preço por quantidade que a grade da venda declarou é refeito no servidor (chave desligada, nada é olhado).
+                $recusaDaFaixa = $offlineUuid ? null : app(\App\Services\Loja\PedidoPorGrade::class)->recusa((int) $business_id, $input, fn ($v) => (float) $this->productUtil->num_uf($v ?? 0));
+                if ($recusaDaFaixa !== null) {
+                    $output = ['success' => 0, 'msg' => $recusaDaFaixa];
+
+                    return $is_direct_sale ? back()->withErrors(['venda' => $recusaDaFaixa])->with('status', $output) : $output;
+                }
 
                 // UC-VLOJ-200 a 214: leve N pague M e cupom, refeitos no servidor e conferidos com o que a tela mostrou.
                 $descontosDaLoja = app(\App\Services\Loja\DescontosDaLoja::class);

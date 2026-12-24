@@ -15,6 +15,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import { brl, dia, primeiroErro, qtd } from '../_shared/texto';
+import { faltaNaDivisao, type Linha } from './_components/divisao';
 
 interface Parte { id: number; nome: string; pct: number }
 interface Venda { id: number; numero: string; data: string; total: number; loja: string; cliente: string | null; dividida: boolean; vendedoras: Parte[] }
@@ -22,10 +23,6 @@ export interface VendaDivididaProps {
   mes: string; busca: string; cortou: boolean; pessoas: { id: number; nome: string }[]; vendas: Venda[];
   vendedoras: { id: number; nome: string; vendido: number; em_outra_loja: number; divididas: number }[];
 }
-type Linha = { id: string; pct: number };
-
-/** O que falta para as partes fecharem 100%; zero = pode gravar. */
-export const faltaNaDivisao = (partes: Linha[]) => Math.round((100 - partes.reduce((s, p) => s + p.pct, 0)) * 100) / 100;
 
 export default function VendaDividida({ mes, busca, cortou, pessoas, vendas, vendedoras }: VendaDivididaProps) {
   const [q, setQ] = useState(busca);
