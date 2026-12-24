@@ -1300,6 +1300,11 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-27`.
 - **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
 
+## UC-FUNI-29 · Receber parte de título lançado por outro módulo `[V0]` `[must]`
+- **Aceite:** Dado um título de 200,00 lançado por outro módulo (mensalidade, com `origem_chave`) · Quando recebo 120,00 · Então há uma baixa de 120,00, restam 80,00 a receber e só o original guarda a `origem_chave`. Antes a baixa dava erro e nada era gravado. Decisão [W] 2026-12-23 ("Corrigir os 6").
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-29`.
+- **Status: 🧪** (verde em MySQL local em 2026-12-23; vira ✅ com o veredito no manifesto)
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,

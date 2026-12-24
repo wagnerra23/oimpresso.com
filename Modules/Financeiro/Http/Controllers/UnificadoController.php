@@ -972,13 +972,13 @@ class UnificadoController extends Controller
                 // replicate() copia os atributos do pai (contraparte, plano, categoria,
                 // datas…) e fill() sobrescreve só o que muda — evita acesso dinâmico a
                 // ~10 propriedades (PHPStan property.notFound).
-                $filho = $titulo->replicate(['conferido_by', 'conferido_at', 'aprovacao_status']);
+                $filho = $titulo->replicate(['conferido_by', 'conferido_at', 'aprovacao_status', 'origem_chave']);
                 $filho->fill([
                     'numero'            => $numero,
                     'status'            => 'quitado',
                     'valor_total'       => $valor,
                     'valor_aberto'      => 0,
-                    'origem'            => 'manual', // derivado do split (origem_id null evita colisão UNIQUE)
+                    'origem'            => 'manual', // derivado do split (origem_id e origem_chave nulos: os dois são UNIQUE)
                     'origem_id'         => null,
                     'titulo_pai_id'     => $titulo->id,
                     'forma_pagamento'   => $meio,

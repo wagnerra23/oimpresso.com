@@ -69,6 +69,16 @@ beforeEach(function () {
     $this->hoje = CarbonImmutable::today()->toDateString();
 });
 
+/** Dono da empresa: papel Admin#{biz}, o mesmo que ValorDoTituloPeloDono confere. */
+function appAcaoDono($test): void
+{
+    $papel = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Admin#' . $test->tenant->id, 'business_id' => $test->tenant->id, 'guard_name' => 'web']);
+    $test->eu->assignRole($papel);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $test->eu = User::findOrFail($test->eu->id);
+    Passport::actingAs($test->eu, [], 'api');
+}
+
 function appAcaoTitulo($test, int $centavos, array $extra = []): int
 {
     $valor = sprintf('%d.%02d', intdiv($centavos, 100), $centavos % 100);
@@ -240,7 +250,8 @@ it('retornar baixa que veio de pagamento da venda é recusado', function () {
     expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->count())->toBe(1);
 });
 
-it('alterar: grava o novo valor e registra antes → depois; liquidado 409; valor de lançamento de venda se altera na origem', function () {
+it('alterar: o dono grava o novo valor e registra antes → depois; liquidado 409; valor de lançamento de venda se altera na origem', function () {
+    appAcaoDono($this);
     $id = appAcaoTitulo($this, 100000);
     $antes = appAcaoRetrato($this);
     $corpo = ['descricao' => 'Fachada APP', 'contato_id' => null, 'valor' => 1200, 'vencimento' => '2031-02-20', 'emissao' => '2031-02-01',
@@ -293,3 +304,108 @@ it('UC-FUNI-22 · baixar pelo app: título a pagar sem o sim é recusado; aprova
     expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->count())->toBe($paga ? 1 : 0);
     expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe($paga ? 'quitado' : 'aberto');
 })->with(['rejeitado' => ['rejeitado', false], 'pendente' => ['pendente', false], 'aprovado' => ['aprovado', true]]);
+
+// ── Revisão de QA de 23/12/2026 ─────────────────────────────────────────────
+
+function appAcaoCorpo($test, float $valor, array $extra = []): array
+{
+    return $extra + ['descricao' => 'Fachada APP', 'contato_id' => null, 'valor' => $valor, 'vencimento' => '2031-02-20', 'emissao' => '2031-02-01',
+        'competencia' => '2031-02', 'forma_pagamento' => null, 'conta_id' => null, 'plano_codigo' => $test->raiz . '.1.01',
+        'documento' => null, 'nf_numero' => null, 'observacao' => null, 'contrato' => null];
+}
+
+/** Venda final em aberto da empresa de teste com o título dela: [venda, título]. */
+function appAcaoVenda($test, int $centavos, int $pagoNaVenda = 0): array
+{
+    $biz = (int) $test->tenant->id;
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'type' => 'sell', 'status' => 'final', 'payment_status' => $pagoNaVenda > 0 ? 'partial' : 'due',
+        'contact_id' => DB::table('contacts')->where('business_id', $biz)->value('id'), 'invoice_no' => 'APPAC' . random_int(10000, 99999),
+        'transaction_date' => now(), 'final_total' => $centavos / 100, 'created_by' => $test->eu->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return [$venda, appAcaoTitulo($test, $centavos, ['origem' => 'venda', 'origem_id' => $venda])];
+}
+
+it('valor mudado por quem não é o dono espera o dono: título, somas e aprovação ficam; o dono confirma e aí vale', function () {
+    $id = appAcaoTitulo($this, 100000);
+    $antes = appAcaoRetrato($this);
+
+    $d = appAcao($this, 'PATCH', (string) $id, appAcaoCorpo($this, 5000))->assertOk()->json();
+    expect($d)->toMatchArray(['valor' => 1000, 'valor_pedido' => 5000, 'vencimento' => '2031-02-20']);
+    expect(end($d['historico'])['texto'])->toBe('Valor novo pedido: R$ 1.000,00 → R$ 5.000,00. Espera o dono confirmar');
+    expect(appAcaoRetrato($this))->toBe($antes);
+
+    $svc = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class);
+    $p = $svc->aberta((int) $this->tenant->id, $id);
+    expect([(float) $p->valor_anterior, (float) $p->valor_novo, (int) $p->solicitado_por])->toBe([1000.0, 5000.0, (int) $this->eu->id]);
+
+    appAcaoDono($this);
+    session(['user.business_id' => $this->tenant->id]);
+    expect($svc->confirmar((int) $this->tenant->id, (int) $p->id, $this->eu)['ok'])->toBeTrue();
+    $this->getJson("/api/app/financeiro/lancamentos/{$id}")->assertOk()->assertJsonPath('valor', 5000)->assertJsonPath('valor_pedido', null);
+    expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 400000, 'aberto' => 400000, 'baixado' => 0, 'kpi_receber' => 400000, 'recebido' => 0]);
+});
+
+it('mudar outro campo sem mexer no valor não pede nada ao dono', function () {
+    $id = appAcaoTitulo($this, 100000);
+    appAcao($this, 'PATCH', (string) $id, appAcaoCorpo($this, 1000, ['observacao' => 'nota']))->assertOk()
+        ->assertJsonPath('observacao', 'nota')->assertJsonPath('valor_pedido', null);
+    expect(DB::table('fin_titulo_valor_pendencias')->where('titulo_id', $id)->count())->toBe(0);
+});
+
+it('pagar uma parte leva a aprovação para o restante; restante com outro valor volta a esperar, e juntar de volta também', function () {
+    DB::table('fin_planos_conta')->where('id', $this->plano)->update(['tipo' => 'despesa']);
+    appAcaoDono($this);
+    $aprovacao = fn (int $t) => DB::table('fin_titulos')->where('id', $t)->value('aprovacao_status');
+    $parte = fn (int $t, float $v) => appAcao($this, 'POST', "{$t}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => $v, 'vencimento_restante' => '2031-03-01']);
+    $id = appAcaoTitulo($this, 100000, ['tipo' => 'pagar', 'aprovacao_status' => 'aprovado', 'aprovado_by' => $this->eu->id, 'aprovado_at' => now()]);
+
+    // Controle: sem mudar valor, o sim segue nas duas pontas e juntar de volta não o derruba.
+    $resto = $parte($id, 1)->assertOk()->json('restante.id');
+    expect([$aprovacao($id), $aprovacao($resto)])->toBe(['aprovado', 'aprovado']);
+    appAcao($this, 'POST', "{$id}/estornar")->assertOk();
+    expect($aprovacao($id))->toBe('aprovado');
+
+    // O caso do defeito: 1.000 aprovados viravam 10.000 pagos.
+    $resto = $parte($id, 1)->assertOk()->json('restante.id');
+    appAcao($this, 'PATCH', (string) $resto, appAcaoCorpo($this, 9999, ['vencimento' => '2031-03-01']))->assertOk()->assertJsonPath('aprovacao', 'pendente');
+    $parte($resto, 9999)->assertStatus(409);
+    appAcao($this, 'POST', "{$id}/estornar")->assertOk()->assertJsonPath('valor', 10000)->assertJsonPath('aprovacao', 'pendente');
+    $parte($id, 10000)->assertStatus(409);
+    expect(DB::table('fin_titulo_baixas')->whereIn('titulo_id', [$id, $resto])->sum('valor_baixa'))->toEqual(0);
+});
+
+it('aprovação pedida só no restante segue pedida quando ele volta para o lançamento', function () {
+    $id = appAcaoTitulo($this, 100000, ['tipo' => 'pagar']);
+    $resto = appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 1, 'vencimento_restante' => '2031-03-01'])->assertOk()->json('restante.id');
+    appAcao($this, 'POST', "{$resto}/pedir-aprovacao")->assertOk();
+    appAcao($this, 'POST', "{$id}/estornar")->assertOk()->assertJsonPath('valor', 1000)->assertJsonPath('aprovacao', 'pendente');
+});
+
+it('UC-SH-19 · receber e retornar pelo app acertam a situação da venda, sem pagamento nem valor inventado', function () {
+    [$venda, $id] = appAcaoVenda($this, 50000);
+    $situacao = fn () => DB::table('transactions')->where('id', $venda)->value('payment_status');
+
+    $resto = appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 200, 'vencimento_restante' => '2031-03-01'])->assertOk()->json('restante.id');
+    expect($situacao())->toBe('partial');
+    appAcao($this, 'POST', "{$resto}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 300])->assertOk();
+    expect($situacao())->toBe('paid');
+    appAcao($this, 'POST', "{$resto}/estornar")->assertOk();
+    expect($situacao())->toBe('partial');
+    appAcao($this, 'POST', "{$id}/estornar")->assertOk()->assertJsonPath('valor', 500);
+    expect($situacao())->toBe('due');
+
+    expect((float) DB::table('transactions')->where('id', $venda)->value('final_total'))->toBe(500.0);
+    expect(DB::table('transaction_payments')->where('transaction_id', $venda)->count())->toBe(0);
+});
+
+it('receber parte de lançamento com origem_chave (mensalidade) grava as duas pontas e não repete a chave', function () {
+    $id = appAcaoTitulo($this, 20000, ['origem' => 'recurring', 'origem_id' => 987654, 'origem_chave' => 'recurring:987654']);
+    $antes = appAcaoRetrato($this);
+    $resto = appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 120, 'vencimento_restante' => '2031-03-01'])
+        ->assertOk()->assertJsonPath('valor', 120)->json('restante');
+    expect($resto['valor'])->toEqual(80);
+    expect(DB::table('fin_titulos')->whereIn('id', [$id, $resto['id']])->orderBy('id')->pluck('origem_chave')->all())->toBe(['recurring:987654', null]);
+    expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 0, 'aberto' => -12000, 'baixado' => 12000, 'kpi_receber' => -12000, 'recebido' => 12000]);
+});

@@ -143,9 +143,8 @@ it('UC-RB066-03 · estorno da baixa reabre a fatura (aberta, sem data de pagamen
 });
 
 it('UC-RB066-04 · título quitado com menos que a fatura (parcial): a fatura segue aberta e nenhum InvoicePaid sai', function () {
-    // A baixa parcial pela rota do app hoje devolve 500 num título com origem (o restante copia o
-    // origem_chave e bate no índice único) — defeito à parte. Aqui a trava de valor do listener:
-    // o app deixa ESTE título quitado com o que foi pago (300,00) e manda o resto para um novo.
+    // A trava de valor do listener: o app deixa ESTE título quitado com o que foi pago (300,00) e manda
+    // o resto para um novo. O caminho inteiro, com as duas partes, está no UC-RB066-08.
     $r = app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
         $this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 30000, $this->hoje));
     expect($r)->toBe('valor_insuficiente');
@@ -202,4 +201,28 @@ it('UC-RB066-07 · título legado (origem recurring sem origem_chave) ou da empr
 
     expect(($this->fatura)()->status)->toBe('open')
         ->and($this->pagas)->toHaveCount(0);
+});
+
+it('UC-RB066-08 · recebida em duas partes pelo app: a fatura só fica paga na segunda, uma vez e com a soma; estorno reabre', function () {
+    $r = ($this->baixar)('300.00')->assertOk()->json();
+    $resto = (int) $r['restante']['id'];
+
+    // (a) o Financeiro: 300,00 recebidos, 12,45 a receber, sem repetir a origem da fatura.
+    expect(number_format((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->tituloId)->sum('valor_baixa'), 2, '.', ''))->toBe('300.00')
+        ->and(number_format((float) DB::table('fin_titulos')->where('id', $resto)->value('valor_aberto'), 2, '.', ''))->toBe('12.45')
+        ->and(DB::table('fin_titulos')->where('id', $resto)->value('origem_chave'))->toBeNull()
+        ->and(DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem_chave', 'recurring:'.$this->faturaId)->count())->toBe(1);
+    // (b) a fatura: segue aberta, nada anunciado.
+    expect(($this->fatura)()->status)->toBe('open')->and($this->pagas)->toHaveCount(0);
+
+    $acao = fn (string $nome, array $corpo = []) => $this->json('POST', "/api/app/financeiro/lancamentos/{$resto}/{$nome}", $corpo, ['Idempotency-Key' => (string) Str::uuid()]);
+    $acao('baixar', ['pago_em' => $this->hoje, 'valor_pago' => 12.45])->assertOk();
+    expect(($this->fatura)()->status)->toBe('paid')
+        ->and($this->pagas)->toHaveCount(1)
+        ->and(number_format($this->pagas[0]->valor, 2, '.', ''))->toBe('312.45');
+    // O InvoicePaid não baixa de novo: continuam só as duas partes.
+    expect(DB::table('fin_titulo_baixas')->whereIn('titulo_id', [$this->tituloId, $resto])->count())->toBe(2);
+
+    $acao('estornar')->assertOk();
+    expect(($this->fatura)()->status)->toBe('open')->and($this->pagas)->toHaveCount(1);
 });

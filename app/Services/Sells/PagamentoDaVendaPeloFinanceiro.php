@@ -129,31 +129,77 @@ final class PagamentoDaVendaPeloFinanceiro
         return $financeiro !== null && self::ORDEM[$financeiro] >= self::ORDEM[$gravada] ? $gravada : $doNucleo;
     }
 
+    /**
+     * Quanto falta receber da venda, em centavos: total menos o maior entre o pago no núcleo e o recebido no
+     * Financeiro (a mesma conta da situação; somar contaria em dobro). Nunca negativo por causa do Financeiro.
+     *
+     * @param  array<int, int>  $saldoNoNucleo  venda => final_total − pago no núcleo, em centavos
+     * @param  array<int, int>  $totais  venda => final_total, em centavos
+     * @return array<int, int>
+     */
+    public function saldos(int $businessId, array $saldoNoNucleo, array $totais): array
+    {
+        $recebido = $this->recebidoPorVenda($businessId, array_keys($saldoNoNucleo));
+        foreach ($saldoNoNucleo as $id => $saldo) {
+            if (isset($recebido[$id])) {
+                $saldoNoNucleo[$id] = min($saldo, $totais[$id] - $recebido[$id]);
+            }
+        }
+
+        return $saldoNoNucleo;
+    }
+
     /** null = sem título de venda (Financeiro desligado ou venda sem título): quem decide é o núcleo. */
     private function situacaoNoFinanceiro(int $businessId, int $transactionId, int $total): ?string
     {
-        if ($total <= 0 || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+        if ($total <= 0) {
             return null;
         }
-        $ids = DB::table('fin_titulos')->where('business_id', $businessId)
-            ->where('origem', 'venda')->where('origem_id', $transactionId)->where('tipo', 'receber')
-            ->whereNull('deleted_at')->pluck('id')->map(fn ($v) => (int) $v)->all();
-        if ($ids === []) {
-            return null;
+        $recebido = $this->recebidoPorVenda($businessId, [$transactionId])[$transactionId] ?? null;
+
+        return $recebido === null ? null : self::situacao($recebido, $total);
+    }
+
+    /**
+     * Recebido no Financeiro por venda, em centavos (títulos da venda e os filhos deles). Venda sem título não vem.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, int>
+     */
+    private function recebidoPorVenda(int $businessId, array $transactionIds): array
+    {
+        if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
         }
-        $fronteira = $ids;
+        /** @var array<int, int> $vendaDe título => venda */
+        $vendaDe = DB::table('fin_titulos')->where('business_id', $businessId)
+            ->where('origem', 'venda')->whereIn('origem_id', $transactionIds)->where('tipo', 'receber')
+            ->whereNull('deleted_at')->pluck('origem_id', 'id')->map(fn ($v) => (int) $v)->all();
+        if ($vendaDe === []) {
+            return [];
+        }
+        $fronteira = array_keys($vendaDe);
         for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
             $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('titulo_pai_id', $fronteira)
-                ->whereNull('deleted_at')->pluck('id')->map(fn ($v) => (int) $v)->all();
-            $fronteira = array_values(array_diff($filhos, $ids));
-            $ids = array_merge($ids, $fronteira);
+                ->whereNull('deleted_at')->pluck('titulo_pai_id', 'id')->all();
+            $fronteira = [];
+            foreach ($filhos as $id => $pai) {
+                if (! isset($vendaDe[(int) $id])) {
+                    $vendaDe[(int) $id] = $vendaDe[(int) $pai];
+                    $fronteira[] = (int) $id;
+                }
+            }
         }
 
-        $recebido = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', $ids)
+        $porTitulo = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', array_keys($vendaDe))
             ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_DINHEIRO))
-            ->sum('valor_baixa');
+            ->groupBy('titulo_id')->selectRaw('titulo_id, SUM(valor_baixa) AS soma')->pluck('soma', 'titulo_id');
+        $recebido = array_fill_keys(array_values($vendaDe), 0);
+        foreach ($porTitulo as $titulo => $soma) {
+            $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);
+        }
 
-        return self::situacao(self::centavos($recebido), $total);
+        return $recebido;
     }
 
     private function pagoNoNucleo(int $businessId, int $transactionId): int

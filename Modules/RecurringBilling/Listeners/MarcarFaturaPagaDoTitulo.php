@@ -24,7 +24,8 @@ use Modules\RecurringBilling\Models\Invoice;
  * VALOR (regra mestre) — o que grava e o que recusa:
  *  - só marca paga se o líquido baixado no título (centavos inteiros, estornos descontados,
  *    retenção incluída) cobre o valor BRUTO da fatura. O título nasce no bruto e a retenção
- *    entra como baixa própria, então a conta fecha no bruto. Baixou menos (parcial) → não marca;
+ *    entra como baixa própria, então a conta fecha no bruto. Baixou menos (parcial) → não marca, e
+ *    marca quando as partes (o título e os restantes dele) somam o bruto;
  *  - o `InvoicePaid` leva o líquido baixado; não cria baixa, título nem saldo.
  *
  * Sem laço: a fatura paga pelo banco dispara `InvoicePaid`, que baixa o título
@@ -37,11 +38,15 @@ final class MarcarFaturaPagaDoTitulo
 {
     public function handle(TituloQuitacaoMudou $event): void
     {
-        if (! self::eDaFatura($event)) {
-            return;
-        }
-
         try {
+            // Recebida em partes: quem quita por último pode ser o restante, que não leva a origem da fatura.
+            if (! self::eDaFatura($event)) {
+                $event = $event->noTituloDeOrigem();
+                if ($event === null || ! self::eDaFatura($event)) {
+                    return;
+                }
+            }
+
             $event->quitado ? $this->marcarPaga($event) : $this->reabrir($event);
         } catch (\Throwable $e) {
             Log::error('recurringbilling.fatura: falha ao seguir a quitação do título', [

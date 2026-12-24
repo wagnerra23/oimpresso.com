@@ -7,6 +7,7 @@ namespace Modules\Financeiro\Http\Controllers\Api;
 use App\Http\Controllers\Api\App\FinanceiroController;
 use App\Http\Controllers\Api\App\FinanceiroLancamentosController;
 use App\Http\Controllers\Controller;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
+use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 
 /**
  * Detalhe do lançamento e ações do Financeiro do app (tela 06, chave LANCAMENTO_ACOES): ver, Alterar,
@@ -36,6 +38,8 @@ use Modules\Financeiro\Services\MeioDePagarDoTitulo;
  * - excluir/reativar: soft delete do título sem baixa; nada de valor muda além de sair/voltar das somas.
  * Lançamento que veio de venda/compra/despesa não se altera em valor, não se exclui e não se retorna por aqui:
  * a origem é dona dele.
+ * Valor mudado por quem não é o dono espera o dono confirmar (ValorDoTituloPeloDono, a regra da Visão Unificada).
+ * Receber ou retornar título de venda acerta a situação da venda (PagamentoDaVendaPeloFinanceiro, UC-SH-19).
  *
  * Histórico: activity_log, log `financeiro.app`, um texto por evento (alteração com "antes → depois").
  * Idempotência: app_idempotencia (rota `financeiro.lancamentos.acao`), hash de id + ação + corpo; repetir
@@ -270,6 +274,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->erro('idempotencia_conflito', 'Esta chave já foi usada para outra ação. Gere uma chave nova.', 422);
             }
             $d = $this->detalhe($bizId, $id);
+            $this->acertarVenda($nome, $bizId, $id);
 
             return $d === null ? $this->naoEncontrado() : response()->json($d);
         }
@@ -311,8 +316,26 @@ class FinanceiroLancamentoAcoesController extends Controller
 
             return $this->erro('falha', 'Não foi possível concluir a ação.', 500);
         }
+        $this->acertarVenda($nome, $bizId, $id);
 
         return response()->json($this->detalhe($bizId, $id));
+    }
+
+    /**
+     * UC-SH-19 pelo celular: com a baixa ou o estorno já gravados, a venda do título passa a paga, paga em parte ou
+     * a receber (só a situação; nenhum pagamento nem valor). Não derruba o que foi gravado: falha vai para o report().
+     * Repetir a mesma chave acerta de novo (idempotente), para o caso de o processo ter caído entre os dois passos.
+     */
+    private function acertarVenda(string $nome, int $bizId, int $id): void
+    {
+        if (! in_array($nome, ['baixar', 'estornar'], true)) {
+            return;
+        }
+        try {
+            app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($bizId, $id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** @param array<string, mixed> $c */
@@ -401,6 +424,14 @@ class FinanceiroLancamentoAcoesController extends Controller
             }
         }
         $parte = $contato ? (trim((string) $contato->name) !== '' ? (string) $contato->name : (string) $contato->supplier_business_name) : null;
+        // Decisão [W] 2026-12-14: valor mudado por quem não é o dono fica pendente; até o dono confirmar vale o
+        // valor atual (e a aprovação dele). O resto da alteração grava na hora, como na Visão Unificada.
+        $valores = app(ValorDoTituloPeloDono::class);
+        $pedido = null;
+        if ((int) $centavos !== $antesCent && $valores->precisaDoDono($user, $bizId, $t, (int) $centavos / 100)) {
+            $valores->pedir($t, (int) $centavos / 100, $user);
+            [$pedido, $centavos] = [(int) $centavos, $antesCent];
+        }
         $valor = sprintf('%d.%02d', intdiv((int) $centavos, 100), (int) $centavos % 100);
         if ((int) $centavos !== $antesCent) {
             $t->derrubarAprovacao();
@@ -426,6 +457,10 @@ class FinanceiroLancamentoAcoesController extends Controller
         $mudancas = $this->mudancas($t, $antes, $depois, $antesCent, (int) $centavos);
         if ($mudancas !== []) {
             $this->historico($t, $user, 'Alterado: ' . implode('; ', $mudancas));
+        }
+        if ($pedido !== null) {
+            $rs = fn (int $cent) => 'R$ ' . number_format($cent / 100, 2, ',', '.');
+            $this->historico($t, $user, "Valor novo pedido: {$rs($antesCent)} → {$rs($pedido)}. Espera o dono confirmar");
         }
 
         return null;
@@ -468,7 +503,9 @@ class FinanceiroLancamentoAcoesController extends Controller
         $palavra = $recebe ? 'Recebido' : 'Pago';
 
         if ($restante > 0) {
-            $novo = $t->replicate(['conferido_by', 'conferido_at', 'aprovacao_status']);
+            // A aprovação vai junto: separar o que falta pagar não a derruba (UC-FUNI-26), e sem ela o restante
+            // seria pago por qualquer valor. A origem_chave não: é única por título (uk_fin_titulos_origem_chave).
+            $novo = $t->replicate(['conferido_by', 'conferido_at', 'origem_chave']);
             $metaNovo = (array) ($t->metadata ?? []);
             unset($metaNovo['restante_id'], $metaNovo['valor_antes_parcial'], $metaNovo['motivo_exclusao']);
             $descricao = trim((string) ($metaNovo['descricao'] ?? '')) ?: 'Título ' . $t->numero;
@@ -538,6 +575,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 $this->cancelar($resto, $user, "Juntado de volta ao lançamento #{$t->id}");
                 $this->historico($resto, $user, "Juntado de volta ao lançamento #{$t->id} (retorno do pagamento parcial)");
                 $total += (int) round(((float) $resto->valor_total) * 100);
+                $this->juntarAprovacao($t, $resto, $total !== (int) round(((float) ($meta['valor_antes_parcial'] ?? 0)) * 100));
                 $junta = "; o restante #{$resto->id} voltou para este lançamento";
             }
             unset($meta['restante_id'], $meta['valor_antes_parcial']);
@@ -565,6 +603,19 @@ class FinanceiroLancamentoAcoesController extends Controller
             . ' (baixa de ' . (implode(', ', array_unique($datas)) ?: '—') . " desfeita{$junta})");
 
         return null;
+    }
+
+    /**
+     * O sim dado ao valor de antes não cobre outro valor (UC-FUNI-26): se o restante mudou, ou ficou sem o sim,
+     * o lançamento inteiro volta a pendente.
+     */
+    private function juntarAprovacao(Titulo $t, Titulo $resto, bool $mudouValor): void
+    {
+        if (in_array($resto->getAttribute('aprovacao_status'), ['pendente', 'rejeitado'], true)) {
+            $t->forceFill(['aprovacao_status' => 'pendente', 'aprovado_by' => null, 'aprovado_at' => null, 'aprovacao_motivo' => null]);
+        } elseif ($mudouValor) {
+            $t->derrubarAprovacao();
+        }
     }
 
     // ── leitura ──
@@ -603,6 +654,8 @@ class FinanceiroLancamentoAcoesController extends Controller
             'historico' => $this->lerHistorico($id),
             'restante' => $restante,
             'origem_id' => ! empty($meta['restante_de']) ? (int) $meta['restante_de'] : null,
+            'valor_pedido' => $item['status'] !== 'liquidado' && ! $item['excluido']
+                ? (app(ValorDoTituloPeloDono::class)->pendentesPorTitulo($bizId, [$id])[$id] ?? null) : null,
             'aprovacao_motivo' => $item['aprovacao'] === 'rejeitado' && $t->aprovacao_motivo ? (string) $t->aprovacao_motivo : null,
             // Só leitura: a cobrança ainda pagável do título, para copiar. Não emite nem envia nada.
             'meio_de_pagar' => $item['tipo'] === 'receber' && $item['status'] !== 'liquidado' && ! $item['excluido']
