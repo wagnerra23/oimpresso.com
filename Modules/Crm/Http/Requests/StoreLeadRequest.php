@@ -33,7 +33,8 @@ class StoreLeadRequest extends FormRequest
         $businessId = $this->session()->get('user.business_id');
         $moduleUtil = app(ModuleUtil::class);
 
-        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module');
+        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module')
+            && ($user->can('crm.access_all_leads') || $user->can('crm.access_own_leads'));
     }
 
     /**
@@ -49,7 +50,8 @@ class StoreLeadRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:191'],
             'last_name' => ['nullable', 'string', 'max:191'],
             'tax_number' => ['nullable', 'string', 'max:50'],
-            'mobile' => ['nullable', 'string', 'max:50'],
+            // Contato novo sem telefone e sem e-mail não tem como receber retorno.
+            'mobile' => ['nullable', 'string', 'max:50', 'required_without:email', new \Modules\Crm\Rules\ContatoNaoRepetido($this)],
             'landline' => ['nullable', 'string', 'max:50'],
             'alternate_number' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:191'],
@@ -69,5 +71,10 @@ class StoreLeadRequest extends FormRequest
             'user_id.*' => ['integer'],
             'is_export' => ['nullable'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['mobile.required_without' => 'Informe o telefone ou o e-mail, para dar o retorno.'];
     }
 }

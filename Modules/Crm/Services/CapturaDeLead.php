@@ -13,8 +13,8 @@ use Modules\Crm\Entities\FormularioCaptura;
  * Captura de lead pelo formulário público (US-CRM-096).
  *
  * A empresa vem SEMPRE do formulário (resolvido pela chave), nunca do visitante (Tier 0, ADR
- * 0093). O contato é procurado só dentro dessa empresa, por e-mail ou celular; se não existir,
- * nasce como cliente do cadastro — o negócio do funil aponta para cliente, não para
+ * 0093). O contato é procurado só dentro dessa empresa, por e-mail ou telefone, escrito de qualquer
+ * jeito e também entre os leads; se não existir, nasce como cliente do cadastro — o negócio do funil aponta para cliente, não para
  * `contacts.type='lead'`, que segue em depreciação (ADR 0441 §2).
  */
 class CapturaDeLead
@@ -31,6 +31,11 @@ class CapturaDeLead
 
         return DB::transaction(function () use ($form, $biz, $dados, $utm) {
             $contato = $this->contato($biz, (int) $form->owner_user_id, $dados);
+
+            $aberto = $this->pedidoAberto($form, (int) $contato->id);
+            if ($aberto !== null) {
+                return $this->somarMensagem($aberto, trim((string) ($dados['mensagem'] ?? '')));
+            }
 
             $titulo = mb_substr('Lead: '.$dados['nome'].' ('.$form->nome.')', 0, 191);
             $mensagem = trim((string) ($dados['mensagem'] ?? ''));
@@ -63,25 +68,46 @@ class CapturaDeLead
         return $r;
     }
 
+    /** Pedido deste contato neste formulário que ninguém atendeu ainda (segue em Lead). */
+    private function pedidoAberto(FormularioCaptura $form, int $contatoId): ?Deal
+    {
+        // SUPERADMIN: rota pública sem sessão; a empresa é a do formulário, no where explícito.
+        return Deal::withoutGlobalScopes()
+            ->where('business_id', (int) $form->business_id)
+            ->whereNull('deleted_at')
+            ->where('contact_id', $contatoId)
+            ->where('origem', Deal::ORIGEM_FORMULARIO)
+            ->where('stage', Deal::STAGE_LEAD)
+            ->where('metadata->formulario_id', (int) $form->id)
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    /** O segundo envio do mesmo pedido não vira outro negócio: a mensagem nova entra no que já existe. */
+    private function somarMensagem(Deal $deal, string $mensagem): Deal
+    {
+        $meta = $deal->metadata ?? [];
+        $meta['envios'] = (int) ($meta['envios'] ?? 1) + 1;
+        $jaTem = trim((string) ($meta['mensagem'] ?? ''));
+        if ($mensagem !== '' && ! str_contains($jaTem, $mensagem)) {
+            $meta['mensagem'] = mb_substr(trim($jaTem.PHP_EOL.$mensagem), 0, 3000);
+        }
+        $deal->metadata = $meta;
+        $deal->save();
+
+        return $deal;
+    }
+
     private function contato(int $biz, int $dono, array $dados): Contact
     {
         $email = mb_strtolower(trim((string) ($dados['email'] ?? '')));
         $celular = preg_replace('/\D+/', '', (string) ($dados['telefone'] ?? '')) ?? '';
 
-        // SUPERADMIN: rota pública sem sessão — o filtro de empresa é o where explícito abaixo.
-        $existente = Contact::withoutGlobalScopes()
-            ->where('business_id', $biz)
-            ->whereIn('type', ['customer', 'both'])
-            ->where(function ($q) use ($email, $celular) {
-                if ($email !== '') {
-                    $q->orWhere('email', $email);
-                }
-                if ($celular !== '') {
-                    $q->orWhere('mobile', $celular);
-                }
-            })
-            ->orderBy('id')
-            ->first();
+        // Dois envios ao mesmo tempo esperam um pelo outro aqui: sem a trava, os dois não achavam
+        // contato e nasciam dois cadastros. A empresa vem do formulário, nunca do visitante.
+        DB::table('business')->where('id', $biz)->lockForUpdate()->value('id');
+        $existente = (new ContatoRepetido)->achar($biz, $celular, $email);
         if ($existente) {
             return $existente;
         }

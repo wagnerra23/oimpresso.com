@@ -37,8 +37,30 @@ use Modules\Superadmin\Entities\Subscription;
  */
 final class BusinessAutoSubscriptionObserver
 {
+    private static bool $pausado = false;
+
+    /**
+     * Cria a empresa sem a assinatura automática. Usado quando quem cadastra já escolheu o plano:
+     * sem isto a empresa ficava com DUAS assinaturas, a escolhida (aprovada) e a automática
+     * (`waiting`), e a cobrança do fim do teste ia atrás da segunda.
+     */
+    public static function semAssinaturaAutomatica(callable $criar): mixed
+    {
+        $antes = self::$pausado;
+        self::$pausado = true;
+        try {
+            return $criar();
+        } finally {
+            self::$pausado = $antes;
+        }
+    }
+
     public function created(Business $business): void
     {
+        if (self::$pausado) {
+            return;
+        }
+
         // A empresa operadora do SaaS não cobra a si mesma.
         if ((int) $business->id === (int) config('app.saas_owner_business_id')) {
             return;
@@ -81,8 +103,10 @@ final class BusinessAutoSubscriptionObserver
                 'package_id'              => $package->id,
                 'paid_via'                => 'paymentgateway_pix_automatico',
                 'payment_transaction_id'  => null,
-                'start_date'              => null,
-                'end_date'                => null,
+                // Com dias de teste, a vigência é o próprio teste: é ela que `active_subscription`
+                // lê para liberar o plano até o fim. Sem dias de teste, nada é liberado antes de pagar.
+                'start_date'              => $trialDays > 0 ? now()->toDateString() : null,
+                'end_date'                => $trialDays > 0 ? $trialEndDate->toDateString() : null,
                 'trial_end_date'          => $trialEndDate,
                 'status'                  => 'waiting',
                 'package_price'           => $package->price,

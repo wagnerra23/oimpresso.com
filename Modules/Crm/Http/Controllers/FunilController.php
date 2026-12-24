@@ -62,6 +62,8 @@ class FunilController extends Controller
             ])->values(),
             'pode_editar' => (bool) auth()->user()?->can('crm.funil.editar'),
             'negocios' => Inertia::defer(fn () => $this->negocios($businessId, $filtros)),
+            // Soma e quantidade de cada coluna saem do banco: o quadro mostra até POR_ETAPA cartões por etapa.
+            'colunas' => Inertia::defer(fn () => $this->colunas($businessId, $filtros)),
             'responsaveis' => Inertia::defer(fn () => $this->responsaveis($businessId)),
             'resumo' => Inertia::defer(fn () => [
                 'por_etapa' => $this->pipeline->pipelineSummary($businessId),
@@ -116,8 +118,11 @@ class FunilController extends Controller
         return back()->with('success', 'Negócio movido para '.self::ROTULOS[$dados['etapa']].'.');
     }
 
-    /** @return list<array<string, mixed>> */
-    private function negocios(int $businessId, array $filtros = []): array
+    /** Cartões carregados por etapa; acima disso a coluna avisa quantos faltam e a busca acha o resto. */
+    public const POR_ETAPA = 100;
+
+    /** Consulta dos negócios da empresa com os filtros da tela; a lista e a soma saem dela. */
+    private function consulta(int $businessId, array $filtros): \Illuminate\Database\Query\Builder
     {
         $q = DB::table('crm_deals as d')
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'd.contact_id')->where('c.business_id', $businessId))
@@ -135,8 +140,33 @@ class FunilController extends Controller
                 ->orWhere('c.supplier_business_name', 'like', $termo));
         }
 
-        return $q->orderByDesc('d.updated_at')
-            ->limit(500)
+        return $q;
+    }
+
+    /** @return array<string, array{total: float, quantos: int}> */
+    private function colunas(int $businessId, array $filtros): array
+    {
+        $r = $this->consulta($businessId, $filtros)->groupBy('d.stage')
+            ->selectRaw('d.stage, COUNT(*) as quantos, COALESCE(SUM(d.valor_estimado), 0) as total')->get()->keyBy('stage');
+
+        return collect(Deal::STAGES)->mapWithKeys(fn (string $e) => [$e => [
+            'total' => round((float) ($r->get($e)->total ?? 0), 2), 'quantos' => (int) ($r->get($e)->quantos ?? 0),
+        ]])->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function negocios(int $businessId, array $filtros = []): array
+    {
+        return collect(Deal::STAGES)
+            ->flatMap(fn (string $etapa) => $this->negociosDaEtapa($businessId, $filtros, $etapa))
+            ->values()->all();
+    }
+
+    private function negociosDaEtapa(int $businessId, array $filtros, string $etapa): \Illuminate\Support\Collection
+    {
+        return $this->consulta($businessId, $filtros)->where('d.stage', $etapa)
+            ->orderByDesc('d.updated_at')->orderByDesc('d.id')
+            ->limit(self::POR_ETAPA)
             ->get([
                 'd.id', 'd.titulo', 'd.stage', 'd.valor_estimado', 'd.data_fechamento_prevista', 'd.updated_at',
                 'c.id as contato_id', 'c.name as contato', 'c.supplier_business_name as empresa',
@@ -152,9 +182,7 @@ class FunilController extends Controller
                 'contato_id' => $r->contato_id !== null ? (int) $r->contato_id : null,
                 'contato' => trim((string) ($r->empresa ?: $r->contato)) ?: null,
                 'responsavel' => trim((string) $r->responsavel) ?: null,
-            ])
-            ->values()
-            ->all();
+            ]);
     }
 
     /**

@@ -120,7 +120,25 @@ class Subscription extends Model
                             ->orderByDesc('id')
                             ->first();
 
-        return $subscription;
+        return $subscription ?? self::emTeste($business_id, $date_today);
+    }
+
+    /**
+     * Empresa em teste usa o plano até o último dia do teste. Só vale a assinatura automática da
+     * empresa nova, com início e fim do teste gravados; pedido que espera aprovação ou pagamento
+     * (`waiting` sem datas) continua sem liberar nada.
+     */
+    private static function emTeste($business_id, string $hoje)
+    {
+        return Subscription::where('business_id', $business_id)
+                            ->waiting()
+                            ->where('paid_via', 'paymentgateway_pix_automatico')
+                            ->whereNotNull('trial_end_date')
+                            ->whereDate('start_date', '<=', $hoje)
+                            ->whereDate('end_date', '>=', $hoje)
+                            ->whereDate('trial_end_date', '>=', $hoje)
+                            ->orderByDesc('id')
+                            ->first();
     }
 
     /**

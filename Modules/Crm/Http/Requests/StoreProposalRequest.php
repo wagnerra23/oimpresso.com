@@ -37,7 +37,9 @@ class StoreProposalRequest extends FormRequest
         $businessId = $this->session()->get('user.business_id');
         $moduleUtil = app(ModuleUtil::class);
 
-        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module');
+        // Mandar proposta em nome da empresa pede a permissão própria, a mesma do botão e do reenvio.
+        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module')
+            && $user->can('crm.access_proposal');
     }
 
     /**

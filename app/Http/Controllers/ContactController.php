@@ -3196,6 +3196,8 @@ class ContactController extends Controller
                 $user_id = $request->session()->get('user.id');
 
                 $formated_data = [];
+                $importados = 0;
+                $pulados = 0;
 
                 $is_valid = true;
                 $error_msg = '';
@@ -3205,7 +3207,7 @@ class ContactController extends Controller
                     //Check if 27 no. of columns exists
                     if (count($value) != 27) {
                         $is_valid = false;
-                        $error_msg = 'Number of columns mismatch';
+                        $error_msg = 'A planilha precisa ter as 27 colunas do modelo. Baixe o modelo e preencha nele.';
                         break;
                     }
 
@@ -3226,12 +3228,12 @@ class ContactController extends Controller
                             $contact_type = $contact_types[$contact_type];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Invalid contact type $contact_type in row no. $row_no";
+                            $error_msg = "Linha $row_no: tipo de contato \"$contact_type\" não existe. Use 1 (cliente), 2 (fornecedor) ou 3 (os dois).";
                             break;
                         }
                     } else {
                         $is_valid = false;
-                        $error_msg = "Contact type is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o tipo de contato.";
                         break;
                     }
 
@@ -3241,7 +3243,7 @@ class ContactController extends Controller
                         $contact_array['first_name'] = $value[2];
                     } else {
                         $is_valid = false;
-                        $error_msg = "First name is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o nome.";
                         break;
                     }
                     $contact_array['middle_name'] = $value[3];
@@ -3260,7 +3262,7 @@ class ContactController extends Controller
                             $contact_array['pay_term_number'] = trim($value[9]);
                         } else {
                             $is_valid = false;
-                            $error_msg = "Pay term is required in row no. $row_no";
+                            $error_msg = "Linha $row_no: falta o prazo de pagamento do fornecedor.";
                             break;
                         }
 
@@ -3270,7 +3272,7 @@ class ContactController extends Controller
                             $contact_array['pay_term_type'] = $pay_term_type;
                         } else {
                             $is_valid = false;
-                            $error_msg = "Pay term period is required in row no. $row_no";
+                            $error_msg = "Linha $row_no: o período do prazo é \"days\" (dias) ou \"months\" (meses).";
                             break;
                         }
                     }
@@ -3285,7 +3287,7 @@ class ContactController extends Controller
                             $contact_array['contact_id'] = $value[6];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Contact ID already exists in row no. $row_no";
+                            $error_msg = "Linha $row_no: o código {$value[6]} já é de outro contato.";
                             break;
                         }
                     }
@@ -3311,7 +3313,7 @@ class ContactController extends Controller
                             $contact_array['email'] = $value[12];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Invalid email id in row no. $row_no";
+                            $error_msg = "Linha $row_no: e-mail inválido.";
                             break;
                         }
                     }
@@ -3321,7 +3323,7 @@ class ContactController extends Controller
                         $contact_array['mobile'] = $value[13];
                     } else {
                         $is_valid = false;
-                        $error_msg = "Mobile number is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o celular.";
                         break;
                     }
 
@@ -3360,7 +3362,16 @@ class ContactController extends Controller
                 }
 
                 if (! empty($formated_data)) {
+                    $repetidos = app(\Modules\Crm\Services\ContatoRepetido::class);
                     foreach ($formated_data as $contact_data) {
+                        // Importar a mesma planilha de novo não repete ninguém: quem já está na empresa,
+                        // pelo documento, e-mail ou telefone com o mesmo nome, é pulado e contado.
+                        if ($repetidos->jaImportado((int) $business_id, $contact_data)) {
+                            $pulados++;
+
+                            continue;
+                        }
+                        $importados++;
                         $ref_count = $this->transactionUtil->setAndGetReferenceCount('contacts');
                         //Set contact id if empty
                         if (empty($contact_data['contact_id'])) {
@@ -3387,7 +3398,7 @@ class ContactController extends Controller
                 }
 
                 $output = ['success' => 1,
-                    'msg' => __('product.file_imported_successfully'),
+                    'msg' => __('product.file_imported_successfully')." Entraram {$importados}".($pulados > 0 ? "; {$pulados} já existiam e foram pulados." : '.'),
                 ];
 
                 DB::commit();
@@ -3396,8 +3407,9 @@ class ContactController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
+            // Erro do banco nunca vai para a tela: traz o comando SQL e os dados da linha.
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $e instanceof \PDOException ? 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.' : $e->getMessage(),
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);
