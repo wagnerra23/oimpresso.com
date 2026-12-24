@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Uma loja dentro da campanha, com os itens, a onda, a OS e o problema dela (US-COMVIS-051).
+ * Uma loja dentro da campanha, com os itens, a onda, a OS e o problema dela (US-COMVIS-073).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

@@ -34,7 +34,7 @@ export function RegrasNaPeca({ id, peca, temMaterial, regras, conta, editavel, m
   id: string; peca: EscolhasDaPeca; temMaterial: boolean; regras: RegrasDePreco; conta?: ContaDaPeca; editavel: boolean; mudar: (p: EscolhasDaPeca) => void;
 }) {
   const opcoes = regras.regras.filter((r) => ['dificuldade', 'impressao', 'estrutura', 'led'].includes(r.tipo));
-  // US-COMVIS-044: letra caixa (uma linha por família, a faixa sai da altura) e parte de veículo.
+  // US-COMVIS-066: letra caixa (uma linha por família, a faixa sai da altura) e parte de veículo.
   const porPeca = regras.regras.filter((r, i, l) => r.tipo === 'veiculo' || (r.tipo === 'letra' && l.findIndex((x) => x.tipo === 'letra' && x.nome === r.nome) === i));
   const escolhidas = peca.regras ?? [];
   const daRegra = conta?.preco_origem === 'faixa' || conta?.preco_origem === 'contrato';

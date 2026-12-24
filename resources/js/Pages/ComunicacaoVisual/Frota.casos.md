@@ -11,11 +11,11 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Frota do cliente (`/comunicacao-visual/frota`)
 
-> **Âncora:** SPEC US-COMVIS-054. Só com a função "envelopamento" ligada.
+> **Âncora:** SPEC US-COMVIS-076. Só com a função "envelopamento" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVATE-09 | A frota de um cliente | must | US-COMVIS-054 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-09 | A frota de um cliente | must | US-COMVIS-076 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 
 ### UC-CVATE-09 · A frota de um cliente · `must`
 

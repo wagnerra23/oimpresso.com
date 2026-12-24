@@ -352,7 +352,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
     }
 
-    /** US-COMVIS-057: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
+    /** US-COMVIS-079: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
     protected function toolDaRua(int $businessId): ?RuaNaConversaTool
     {
         $userId = (int) $this->conversa->user_id;
@@ -534,7 +534,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             PROMPT;
         }
 
-        // US-COMVIS-057 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
+        // US-COMVIS-079 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
         if ($temRua) {
             $partes[] = <<<PROMPT
             INSTALAÇÕES, VISITAS E PEDIDOS DA COMUNICAÇÃO VISUAL (responda na conversa, só leitura):

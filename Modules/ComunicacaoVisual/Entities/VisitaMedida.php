@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Medida de uma peça tirada na visita (US-COMVIS-040). Corrigir cria outra linha; a antiga aponta para a nova.
+ * Medida de uma peça tirada na visita (US-COMVIS-062). Corrigir cria outra linha; a antiga aponta para a nova.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

@@ -66,9 +66,9 @@ interface Props {
   instalacao: InstalacaoCampo;
   comprovante: Comprovante;
   podeRegistrar: boolean;
-  /** US-COMVIS-056: comparar a foto com a arte, para quem coordena, com a função ligada. */
+  /** US-COMVIS-078: comparar a foto com a arte, para quem coordena, com a função ligada. */
   ia?: boolean;
-  /** US-COMVIS-042 e 043: nulo com as funções de rua desligadas. */
+  /** US-COMVIS-064 e 065: nulo com as funções de rua desligadas. */
   campo?: CampoProps | null;
 }
 

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
 /**
- * Até três opções na mesma proposta (US-COMVIS-045), com a função "proposta_com_opcoes" ligada. Cada opção é um
+ * Até três opções na mesma proposta (US-COMVIS-067), com a função "proposta_com_opcoes" ligada. Cada opção é um
  * orçamento inteiro, então preço, PDF, OS e venda seguem o caminho de sempre. O cliente troca de opção no mesmo link; ao
  * aceitar uma, as outras se encerram como perdidas, com o motivo. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */

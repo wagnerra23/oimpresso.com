@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /**
- * A planilha que o cliente da rede manda, uma linha por item de cada loja (US-COMVIS-051). Só lê e confere: quem grava é
+ * A planilha que o cliente da rede manda, uma linha por item de cada loja (US-COMVIS-073). Só lê e confere: quem grava é
  * a CampanhaEmRede, e só com tudo certo. Coluna que o nome não resolve a pessoa escolhe na tela, ou a IA sugere
- * (US-COMVIS-056). Tier 0 (ADR 0093): material só do `$businessId`.
+ * (US-COMVIS-078). Tier 0 (ADR 0093): material só do `$businessId`.
  */
 final class PlanilhaDaRede
 {

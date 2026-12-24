@@ -185,7 +185,7 @@ class OrdemController extends Controller
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
-            if ($dados['etapa'] === 'concluida') { // US-COMVIS-047: o prazo de cada parte vale o do dia da entrega
+            if ($dados['etapa'] === 'concluida') { // US-COMVIS-069: o prazo de cada parte vale o do dia da entrega
                 app(\Modules\ComunicacaoVisual\Services\GarantiaPorParte::class)->fixar($biz, (int) $ordem->id);
             }
             // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
@@ -206,7 +206,7 @@ class OrdemController extends Controller
     /** Serviço no terceiro segura a saída (US-COMVIS-027); entrega em partes segura o "entregue" (US-COMVIS-028). */
     private function oQueSegura(int $biz, int $os, string $etapa): ?string
     {
-        if (in_array($etapa, ['instalacao', 'concluida'], true)) { // US-COMVIS-046: aplicar no veículo só com a vistoria assinada
+        if (in_array($etapa, ['instalacao', 'concluida'], true)) { // US-COMVIS-068: aplicar no veículo só com a vistoria assinada
             try {
                 app(\Modules\ComunicacaoVisual\Services\Envelopamento::class)->exigirVistoria($biz, $os);
             } catch (\DomainException $e) {

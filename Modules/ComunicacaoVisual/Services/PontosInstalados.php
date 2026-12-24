@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\LocalDoCliente;
 use Modules\ComunicacaoVisual\Entities\PontoInstalado;
 
 /**
- * Cada placa com número, lugar na planta, conferência e histórico (US-COMVIS-053). A etiqueta com QR abre a ficha sem
+ * Cada placa com número, lugar na planta, conferência e histórico (US-COMVIS-075). A etiqueta com QR abre a ficha sem
  * login e o pedido de manutenção; ela mostra só o que está na placa, nunca preço nem dado do cliente.
  *
  * As alturas da conferência são as usuais das normas de acessibilidade e de rota de fuga e servem de aviso: quem assina o

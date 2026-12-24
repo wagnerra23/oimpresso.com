@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Manutencao — chamados, contratos e serviços do mês (US-COMVIS-047 e 048).
+ * Pages/ComunicacaoVisual/Manutencao — chamados, contratos e serviços do mês (US-COMVIS-069 e 070).
  *
  * Em cima, o que está aberto pelo prazo. O que pode ser feito em cada chamado é a API que decide: na garantia a equipe volta
  * sem cobrar; fora dela vira orçamento.

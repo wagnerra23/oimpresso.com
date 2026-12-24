@@ -102,7 +102,7 @@ class Instalacao extends Model
         'comissao_calculada',
         'status',
         'observacoes',
-        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida', // US-COMVIS-042
+        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida', // US-COMVIS-064
     ];
 
     protected $casts = [

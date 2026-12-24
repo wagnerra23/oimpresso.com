@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\PecaDoCliente;
 
 /**
- * Envelopamento de veículo (US-COMVIS-046), com a função "envelopamento" ligada. O veículo é a peça que o cliente
+ * Envelopamento de veículo (US-COMVIS-068), com a função "envelopamento" ligada. O veículo é a peça que o cliente
  * deixou (`comvis_pecas_do_cliente` com placa); aqui entram a vistoria, a vaga, a devolução e o mapa dos painéis.
  *
  *  vistoria    quilometragem, fotos de avaria e assinatura do cliente: sem ela a aplicação não começa

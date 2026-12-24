@@ -79,7 +79,7 @@ final class MudancasDaFicha
         ];
     }
 
-    /** @return array<string, mixed> vistoria, vaga e devolução de um veículo (US-COMVIS-046) */
+    /** @return array<string, mixed> vistoria, vaga e devolução de um veículo (US-COMVIS-068) */
     private function veiculo(object $p, \Illuminate\Support\Collection $fotos): array
     {
         $iso = fn ($v) => $v === null ? null : Carbon::parse($v)->toIso8601String();

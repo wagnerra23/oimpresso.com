@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Campanha — uma campanha e as lojas dela (US-COMVIS-051, 052 e 055).
+ * Pages/ComunicacaoVisual/Campanha — uma campanha e as lojas dela (US-COMVIS-073, 074 e 077).
  *
  * Marque as lojas e escolha o que fazer: cada uma responde por si, e a que não deu aparece com o motivo. Uma loja com
  * problema não segura as outras.

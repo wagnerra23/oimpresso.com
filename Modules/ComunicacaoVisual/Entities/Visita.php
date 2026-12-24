@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Visita técnica: medir e fotografar o local antes de orçar ou de fabricar (US-COMVIS-040).
+ * Visita técnica: medir e fotografar o local antes de orçar ou de fabricar (US-COMVIS-062).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

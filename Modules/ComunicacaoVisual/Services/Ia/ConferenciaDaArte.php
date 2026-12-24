@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services\Ia;
 
 /**
- * Compara os textos que a IA leu na arte com o cadastro do cliente (US-COMVIS-056). A IA só copia; quem compara é este
+ * Compara os textos que a IA leu na arte com o cadastro do cliente (US-COMVIS-078). A IA só copia; quem compara é este
  * código, sempre do mesmo jeito. O que não bate vira aviso para a pessoa olhar, nunca correção sozinha.
  */
 final class ConferenciaDaArte

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 /**
- * O que perguntar em cada tipo de visita (US-COMVIS-040). As perguntas são iguais em todas as empresas: a resposta que
+ * O que perguntar em cada tipo de visita (US-COMVIS-062). As perguntas são iguais em todas as empresas: a resposta que
  * falta aparece antes de concluir, para o técnico não voltar por esquecimento.
  */
 final class RoteiroDaVisita

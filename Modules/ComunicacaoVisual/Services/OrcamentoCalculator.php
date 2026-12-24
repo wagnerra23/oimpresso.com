@@ -199,7 +199,7 @@ class OrcamentoCalculator
             unset($item['preco_unitario_m2']);
         }
         $doCliente = $regrasDePreco !== null && ! empty($item['material_do_cliente']) && ! empty($item['material_id']);
-        // US-COMVIS-044: letra caixa e parte de veículo têm preço por peça, sem m².
+        // US-COMVIS-066: letra caixa e parte de veículo têm preço por peça, sem m².
         $porPeca = $regrasDePreco !== null && ! empty($item['regra_peca_id']) ? $regrasDePreco->porPeca($indice, (int) $item['regra_peca_id'], $altura, $qtd) : null;
         $precoUnitario = $porPeca !== null ? 0.0 : ($doCliente ? $this->precoDeAplicacao($item, $indice, $businessId) : $this->resolverPreco($item, $indice));
         $daRegra = $porPeca ?? ($automatico && ! $doCliente

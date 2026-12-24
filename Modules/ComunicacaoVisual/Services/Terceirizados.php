@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\Instalacao;
 use Modules\ComunicacaoVisual\Entities\Parceiro;
 
 /**
- * Instalador terceirizado de outra cidade (US-COMVIS-054): só é escalado com os documentos em dia, abre o serviço dele por
+ * Instalador terceirizado de outra cidade (US-COMVIS-076): só é escalado com os documentos em dia, abre o serviço dele por
  * um link sem preço, manda fotos e assinatura por ali e recebe por serviço feito. "Pago" aqui é só o registro: a conta a
  * pagar continua no Financeiro. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */

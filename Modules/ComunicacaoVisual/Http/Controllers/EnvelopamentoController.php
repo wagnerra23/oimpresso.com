@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\Envelopamento;
 
 /**
- * Envelopamento de veículo (US-COMVIS-046), com a função "envelopamento" ligada; desligada, tudo responde 404.
+ * Envelopamento de veículo (US-COMVIS-068), com a função "envelopamento" ligada; desligada, tudo responde 404.
  *
  *   PUT  …/api/veiculos/{id} { km, devolver_em } · POST …/{id}/vistoria { nome, png, aceite } · …/{id}/vaga { vaga, de, ate } · …/{id}/devolver
  *   GET  …/api/veiculos?placa=   histórico da placa; sem placa, os que estão na oficina

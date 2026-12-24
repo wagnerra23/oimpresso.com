@@ -1,5 +1,5 @@
 /**
- * Visita técnica, dia da equipe e serviço a mais (UC-CVVIS-13..16, UC-CVRUA-14..17 · US-COMVIS-040 a 043).
+ * Visita técnica, dia da equipe e serviço a mais (UC-CVVIS-13..16, UC-CVRUA-14..17 · US-COMVIS-062 a 065).
  * A regra é da API (VisitaTecnicaContratoTest, EquipeDeRuaContratoTest); aqui, o que a TELA manda e mostra.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';

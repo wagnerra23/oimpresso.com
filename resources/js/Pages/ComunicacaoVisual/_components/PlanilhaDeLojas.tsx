@@ -1,4 +1,4 @@
-/** Planilha das lojas (US-COMVIS-051): ler, dizer qual coluna é qual, ver os erros por linha e só então gravar. */
+/** Planilha das lojas (US-COMVIS-073): ler, dizer qual coluna é qual, ver os erros por linha e só então gravar. */
 import { useState } from 'react';
 import { Upload } from 'lucide-react';
 

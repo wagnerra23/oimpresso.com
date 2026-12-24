@@ -11,15 +11,15 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Instaladores terceirizados (`/comunicacao-visual/terceirizados`)
 
-> **Âncora:** SPEC US-COMVIS-054. Só com a função "terceirizados" ligada.
+> **Âncora:** SPEC US-COMVIS-076. Só com a função "terceirizados" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVTER-01 | Documento vencido não escala | must | US-COMVIS-054 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVTER-02 | Não fica em dois lugares | must | US-COMVIS-054 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVTER-04 | Recebe por serviço | must `[V0]` | US-COMVIS-054 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVTER-05 | Quem mudou o quê | must | US-COMVIS-054 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVTER-06 | Desligada e de outra empresa | must `[T0]` | US-COMVIS-054 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVTER-01 | Documento vencido não escala | must | US-COMVIS-076 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVTER-02 | Não fica em dois lugares | must | US-COMVIS-076 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVTER-04 | Recebe por serviço | must `[V0]` | US-COMVIS-076 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVTER-05 | Quem mudou o quê | must | US-COMVIS-076 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVTER-06 | Desligada e de outra empresa | must `[T0]` | US-COMVIS-076 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
 
 ### UC-CVTER-01 · Documento vencido não escala · `must`
 

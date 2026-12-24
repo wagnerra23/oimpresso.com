@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Pontos — placas instaladas em cada prédio ou loja do cliente (US-COMVIS-053).
+ * Pages/ComunicacaoVisual/Pontos — placas instaladas em cada prédio ou loja do cliente (US-COMVIS-075).
  *
  * A lista mostra o que vence e o que quebra sempre. Aberto um local, a planta com os pontos numerados, a conferência de
  * acessibilidade e segurança, o histórico e as etiquetas com QR.

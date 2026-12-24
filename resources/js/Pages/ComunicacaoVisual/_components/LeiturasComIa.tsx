@@ -1,5 +1,5 @@
 /**
- * As leituras com IA (US-COMVIS-056): cada botão diz quanto usa antes de usar, some a ação quando o limite da empresa acaba
+ * As leituras com IA (US-COMVIS-078): cada botão diz quanto usa antes de usar, some a ação quando o limite da empresa acaba
  * e devolve o resultado para a pessoa conferir. Nada é gravado sem ela.
  */
 import { useState, type ReactNode } from 'react';

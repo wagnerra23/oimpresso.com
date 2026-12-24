@@ -81,7 +81,7 @@ prazo no rótulo ("prazo 09/12"), e sem a da 99. O prazo nasce no orçamento (In
 
 Status: 🧪
 
-## Instalação de vários dias (US-COMVIS-042)
+## Instalação de vários dias (US-COMVIS-064)
 
 ### UC-CVAG-07 · A instalação de vários dias aparece em cada dia · `should`
 

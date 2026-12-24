@@ -1,8 +1,8 @@
 <?php
-// @covers-us US-COMVIS-050
-// @covers-us US-COMVIS-051
-// @covers-us US-COMVIS-052
-// @covers-us US-COMVIS-055
+// @covers-us US-COMVIS-072
+// @covers-us US-COMVIS-073
+// @covers-us US-COMVIS-074
+// @covers-us US-COMVIS-077
 
 declare(strict_types=1);
 

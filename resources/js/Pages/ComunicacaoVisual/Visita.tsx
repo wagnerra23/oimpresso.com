@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Visita — a visita técnica no celular, no local (US-COMVIS-040 e 041).
+ * Pages/ComunicacaoVisual/Visita — a visita técnica no celular, no local (US-COMVIS-062 e 063).
  *
  * Na ordem do trabalho: chegar, responder o roteiro, medir, fotografar com cotas, concluir e levar ao orçamento. Medida
  * corrigida fica no histórico. Antes de mudar o orçamento a tela mostra o valor de antes e o de depois.
@@ -40,7 +40,7 @@ export interface PropsVisita {
   orcamento: { id: number; numero: string } | null;
   podeOrcar: boolean;
   podeCoordenar: boolean;
-  /** US-COMVIS-056: leituras com IA e simulação da arte ligadas na empresa. */
+  /** US-COMVIS-078: leituras com IA e simulação da arte ligadas na empresa. */
   ia?: boolean;
   simular?: boolean;
 }

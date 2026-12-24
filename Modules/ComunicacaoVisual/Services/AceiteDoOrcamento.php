@@ -127,7 +127,7 @@ final class AceiteDoOrcamento
     }
 
     /**
-     * O cliente quer ver outra opção da mesma proposta (US-COMVIS-045): o link passa a apontar para ela.
+     * O cliente quer ver outra opção da mesma proposta (US-COMVIS-067): o link passa a apontar para ela.
      *
      * @throws \DomainException opção que não é desta proposta ou não está mais aberta
      */

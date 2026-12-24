@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * O que pede atenção na rua (US-COMVIS-055), com a função "atencao_do_dia" ligada: as instalações e visitas do dia, a
+ * O que pede atenção na rua (US-COMVIS-077), com a função "atencao_do_dia" ligada: as instalações e visitas do dia, a
  * instalação que a produção ameaça, o que vence, o terceiro que atrasou e o lembrete da véspera com o texto pronto.
  *
  * Tudo sai do que já está gravado: sem dado, não há linha. Só leitura, sem IA, e nada é enviado a ninguém: o texto é para

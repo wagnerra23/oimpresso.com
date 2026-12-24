@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Chamado de manutenção: prazo, garantia e o que foi feito (US-COMVIS-047).
+ * Chamado de manutenção: prazo, garantia e o que foi feito (US-COMVIS-069).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

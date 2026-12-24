@@ -240,7 +240,7 @@ class OrcamentoController extends Controller
             // US-COMVIS-032: urgência e componentes da instalação escolhidos.
             'regra_urgencia_id' => $o->regra_urgencia_id,
             'instalacao'       => $o->instalacao_json['entrada'] ?? null,
-            // US-COMVIS-045: o que o cliente providencia e a opção que este orçamento é na proposta.
+            // US-COMVIS-067: o que o cliente providencia e a opção que este orçamento é na proposta.
             'por_conta_cliente' => $o->por_conta_cliente,
             'opcao'            => $o->opcao_grupo === null ? null : (string) $o->opcao_nome,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),
@@ -546,12 +546,12 @@ class OrcamentoController extends Controller
             'instalacao.altura_m'     => ['nullable', 'numeric', 'min:0', 'max:999'],
             'instalacao.equipamentos' => ['nullable', 'array', 'max:20'],
             'instalacao.equipamentos.*' => ['integer', 'min:1'],
-            'instalacao.dias_equipamento' => ['nullable', 'integer', 'min:0', 'max:365'], // US-COMVIS-044
+            'instalacao.dias_equipamento' => ['nullable', 'integer', 'min:0', 'max:365'], // US-COMVIS-066
             'instalacao.horarios'     => ['nullable', 'array', 'max:5'],
             'instalacao.horarios.*'   => ['integer', 'min:1'],
             'instalacao.diarias'      => ['nullable', 'numeric', 'min:0', 'max:365'],
             'instalacao.noites'       => ['nullable', 'numeric', 'min:0', 'max:365'],
-            'por_conta_cliente'       => ['nullable', 'string', 'max:1000'], // US-COMVIS-045
+            'por_conta_cliente'       => ['nullable', 'string', 'max:1000'], // US-COMVIS-067
 
             // Itens (mínimo 1)
             'itens'          => ['required', 'array', 'min:1'],

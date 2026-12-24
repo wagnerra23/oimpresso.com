@@ -57,7 +57,7 @@ interface Props {
   osInicial?: string;
   instalacoes?: InstalacaoAgenda[];
   podeAgendar: boolean;
-  /** US-COMVIS-042: motivo da ida e o que a instalação exige da equipe, com "equipe_de_rua" ou "treinamentos" ligada. */
+  /** US-COMVIS-064: motivo da ida e o que a instalação exige da equipe, com "equipe_de_rua" ou "treinamentos" ligada. */
   comExigencias?: boolean;
 }
 

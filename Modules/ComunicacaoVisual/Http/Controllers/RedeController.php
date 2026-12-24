@@ -24,7 +24,7 @@ use Modules\ComunicacaoVisual\Services\Portfolio;
 use Modules\ComunicacaoVisual\Services\RoteiroDaVisita;
 
 /**
- * Rede de lojas (US-COMVIS-051 e 052). 404 com a função desligada. Ver pede OS; mudar pede `comvis.os.update_status`; o que
+ * Rede de lojas (US-COMVIS-073 e 074). 404 com a função desligada. Ver pede OS; mudar pede `comvis.os.update_status`; o que
  * cria orçamento ou venda pede também `comvis.orcamento.create`. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class RedeController extends Controller

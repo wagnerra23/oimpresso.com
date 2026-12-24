@@ -11,16 +11,16 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Pontos instalados (`/comunicacao-visual/pontos`)
 
-> **Âncora:** SPEC US-COMVIS-053. Só com a função "pontos_instalados" ligada.
+> **Âncora:** SPEC US-COMVIS-075. Só com a função "pontos_instalados" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVPTO-01 | Número e lugar na planta | must | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVPTO-02 | Acessibilidade e segurança antes de aprovar | must | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVPTO-04 | Histórico, troca e o que quebra sempre | must | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVPTO-05 | Etiquetas em PDF | should | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVPTO-06 | Nada de outra empresa | must `[T0]` | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
-| UC-CVPTO-07 | Quem é só da rua não abre | must | US-COMVIS-053 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-01 | Número e lugar na planta | must | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-02 | Acessibilidade e segurança antes de aprovar | must | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-04 | Histórico, troca e o que quebra sempre | must | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-05 | Etiquetas em PDF | should | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-06 | Nada de outra empresa | must `[T0]` | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
+| UC-CVPTO-07 | Quem é só da rua não abre | must | US-COMVIS-075 · lista de casos da comunicação visual | `PontosETerceirizadosContratoTest` | 🧪 |
 
 ### UC-CVPTO-01 · Número e lugar na planta · `must`
 

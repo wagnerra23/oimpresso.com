@@ -14,8 +14,8 @@ use Modules\ComunicacaoVisual\Services\ContratosDeManutencao;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Toda manhã, só nas empresas com a função ligada: cria as visitas dos contratos que chegaram no período (US-COMVIS-048) e põe
- * o resumo do dia no sino de quem cuida das OS (US-COMVIS-055). Uma vez por pessoa e por dia. Nada vai a cliente.
+ * Toda manhã, só nas empresas com a função ligada: cria as visitas dos contratos que chegaram no período (US-COMVIS-070) e põe
+ * o resumo do dia no sino de quem cuida das OS (US-COMVIS-077). Uma vez por pessoa e por dia. Nada vai a cliente.
  */
 class ManhaCommand extends Command
 {

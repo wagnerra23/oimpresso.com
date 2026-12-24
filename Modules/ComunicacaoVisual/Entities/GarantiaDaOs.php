@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Prazo de garantia de cada parte da OS: LED, fonte, adesivo, estrutura e mão de obra (US-COMVIS-047).
+ * Prazo de garantia de cada parte da OS: LED, fonte, adesivo, estrutura e mão de obra (US-COMVIS-069).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

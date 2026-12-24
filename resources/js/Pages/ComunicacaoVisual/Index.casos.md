@@ -1686,7 +1686,7 @@ Status: 🧪
 - `[BACKLOG]` **Dicionário de domínio do vertical.** Sem `memory/dominio/comunicacao-visual.md` o
   módulo fica fora do `dominio-gate` (G-4, required) — os enums do schema não têm fonte única. SDD §9 D-6.
 
-## Orçamento da fachada, letra caixa e luminoso (US-COMVIS-044 e 045)
+## Orçamento da fachada, letra caixa e luminoso (US-COMVIS-066 e 067)
 
 ### UC-CVFAC-01 · Letra caixa por letra · `must` `[V0]`
 

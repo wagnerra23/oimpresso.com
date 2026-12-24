@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Instalacao;
 
 /**
- * A obra é a OS com mais de uma equipe (US-COMVIS-054): cada ida com a sua equipe e a sua filial, e um responsável só, que
+ * A obra é a OS com mais de uma equipe (US-COMVIS-076): cada ida com a sua equipe e a sua filial, e um responsável só, que
  * vale para todas. Tier 0 (ADR 0093): pessoa e filial têm de ser do `$businessId`.
  */
 final class ObraComVariasEquipes

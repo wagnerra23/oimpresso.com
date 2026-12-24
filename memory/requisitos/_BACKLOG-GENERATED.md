@@ -443,7 +443,7 @@
 - **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
 - **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
 - **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
-- **US-COMVIS-044** — Preço de letra caixa, estrutura, luminoso e veículo — **P0** _(`p0`)_
+- **US-COMVIS-066** — Preço de letra caixa, estrutura, luminoso e veículo — **P0** _(`p0`)_
 - **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
 - **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
 - **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
@@ -456,25 +456,25 @@
 - **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
 - **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
 - **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
-- **US-COMVIS-040** — Visita técnica com roteiro, medidas e fotos — **P1** _(`p1`)_
-- **US-COMVIS-041** — As medidas da visita vão para o orçamento — **P1** _(`p1`)_
-- **US-COMVIS-042** — Equipe de rua: o dia, o tempo e o custo — **P1** _(`p1`)_
-- **US-COMVIS-043** — Serviço a mais no local com o sim do cliente — **P1** _(`p1`)_
-- **US-COMVIS-045** — Proposta com opções e o que fica por conta do cliente — **P1** _(`p1`)_
-- **US-COMVIS-046** — Envelopamento de veículo — **P1** _(`p1`)_
-- **US-COMVIS-047** — Chamado com prazo e garantia de cada parte — **P1** _(`p1`)_
-- **US-COMVIS-050** — Página de quem está fora da empresa — **P1** _(`p1`)_
-- **US-COMVIS-051** — Campanha em rede de lojas — **P1** _(`p1`)_
-- **US-COMVIS-054** — Terceirizado, obra com várias equipes, frota e quem mudou — **P1** _(`p1`)_
-- **US-COMVIS-055** — Atenção do dia e sugestão de agenda — **P1** _(`p1`)_
+- **US-COMVIS-062** — Visita técnica com roteiro, medidas e fotos — **P1** _(`p1`)_
+- **US-COMVIS-063** — As medidas da visita vão para o orçamento — **P1** _(`p1`)_
+- **US-COMVIS-064** — Equipe de rua: o dia, o tempo e o custo — **P1** _(`p1`)_
+- **US-COMVIS-065** — Serviço a mais no local com o sim do cliente — **P1** _(`p1`)_
+- **US-COMVIS-067** — Proposta com opções e o que fica por conta do cliente — **P1** _(`p1`)_
+- **US-COMVIS-068** — Envelopamento de veículo — **P1** _(`p1`)_
+- **US-COMVIS-069** — Chamado com prazo e garantia de cada parte — **P1** _(`p1`)_
+- **US-COMVIS-072** — Página de quem está fora da empresa — **P1** _(`p1`)_
+- **US-COMVIS-073** — Campanha em rede de lojas — **P1** _(`p1`)_
+- **US-COMVIS-076** — Terceirizado, obra com várias equipes, frota e quem mudou — **P1** _(`p1`)_
+- **US-COMVIS-077** — Atenção do dia e sugestão de agenda — **P1** _(`p1`)_
 - **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
 - **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
-- **US-COMVIS-048** — Contrato com visita e serviços do mês — **P2** _(`p2`)_
-- **US-COMVIS-052** — Ondas, previsão e relatório da campanha — **P2** _(`p2`)_
-- **US-COMVIS-053** — Pontos instalados com etiqueta — **P2** _(`p2`)_
-- **US-COMVIS-056** — Leituras com IA no limite da empresa — **P2** _(`p2`)_
-- **US-COMVIS-057** — Perguntas sobre a rua na conversa da Jana — **P2** _(`p2`)_
-- **US-COMVIS-049** — Portfólio com autorização — **P3** _(`p3`)_
+- **US-COMVIS-070** — Contrato com visita e serviços do mês — **P2** _(`p2`)_
+- **US-COMVIS-074** — Ondas, previsão e relatório da campanha — **P2** _(`p2`)_
+- **US-COMVIS-075** — Pontos instalados com etiqueta — **P2** _(`p2`)_
+- **US-COMVIS-078** — Leituras com IA no limite da empresa — **P2** _(`p2`)_
+- **US-COMVIS-079** — Perguntas sobre a rua na conversa da Jana — **P2** _(`p2`)_
+- **US-COMVIS-071** — Portfólio com autorização — **P3** _(`p3`)_
 - **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
 - **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
 - **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**

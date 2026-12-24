@@ -112,7 +112,7 @@ instalação aberta o link não aparece (o protocolo só existe depois de conclu
 
 Status: 🧪
 
-## Equipe de rua no local (US-COMVIS-042 e 043)
+## Equipe de rua no local (US-COMVIS-064 e 065)
 
 ### UC-CVRUA-02 · Chegada e saída viram custo · `must` `[V0]`
 

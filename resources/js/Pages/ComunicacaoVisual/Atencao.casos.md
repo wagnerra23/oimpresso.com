@@ -11,31 +11,31 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Atenção do dia (`/comunicacao-visual/atencao`)
 
-> **Âncora:** SPEC US-COMVIS-055 a 057. As leituras com IA (UC-CVIA) ficam nas telas de cada trabalho e são contratadas aqui, porque compartilham limite e regra.
+> **Âncora:** SPEC US-COMVIS-077 a 079. As leituras com IA (UC-CVIA) ficam nas telas de cada trabalho e são contratadas aqui, porque compartilham limite e regra.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVATE-01 | A manhã, só com o que está gravado | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVATE-02 | Instalação ameaçada | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-03 | O que vence | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-04 | Terceiro atrasado | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-05 | Lembrete da véspera | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVATE-06 | Sugerir dia e equipe | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-07 | Resumo no sino | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-08 | Várias equipes, um responsável | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-10 | Perguntar em português | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVATE-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
-| UC-CVIA-01 | Medida pela foto | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVIA-02 | Estimativa não vai para a produção | must `[V0]` | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-03 | A arte bate com o cadastro | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-04 | Áudio vira relatório | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-05 | Foto da instalação contra a arte | should | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-06 | Foto da loja contra o padrão | should | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-07 | A IA acha as colunas | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVIA-08 | Placas do edital | should | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVIA-09 | No limite a IA não é chamada | must | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVIA-10 | Gasto por pessoa e por campanha | must `[T0]` | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
-| UC-CVSIM-01 | Simular a arte na foto | should | US-COMVIS-055/US-COMVIS-056/US-COMVIS-057 · lista de casos da comunicação visual | `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-01 | A manhã, só com o que está gravado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-02 | Instalação ameaçada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-03 | O que vence | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-04 | Terceiro atrasado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-05 | Lembrete da véspera | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-06 | Sugerir dia e equipe | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-07 | Resumo no sino | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-08 | Várias equipes, um responsável | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-10 | Perguntar em português | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVIA-01 | Medida pela foto | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-02 | Estimativa não vai para a produção | must `[V0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-03 | A arte bate com o cadastro | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-04 | Áudio vira relatório | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-05 | Foto da instalação contra a arte | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-06 | Foto da loja contra o padrão | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-07 | A IA acha as colunas | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-08 | Placas do edital | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-09 | No limite a IA não é chamada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-10 | Gasto por pessoa e por campanha | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVSIM-01 | Simular a arte na foto | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 
 ### UC-CVATE-01 · A manhã, só com o que está gravado · `must`
 

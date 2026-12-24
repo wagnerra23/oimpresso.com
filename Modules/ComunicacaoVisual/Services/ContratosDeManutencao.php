@@ -15,7 +15,7 @@ use Modules\ComunicacaoVisual\Entities\MedicaoDoContrato;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
 /**
- * Contrato de manutenção (US-COMVIS-048): gera a visita de cada período, tem preço por serviço com vigência, e fecha o mês
+ * Contrato de manutenção (US-COMVIS-070): gera a visita de cada período, tem preço por serviço com vigência, e fecha o mês
  * numa medição que o cliente confere antes de faturar.
  *
  * REGRA MESTRE de valor: a medição soma em centavos o preço que valia no dia em que o serviço foi resolvido; o que é

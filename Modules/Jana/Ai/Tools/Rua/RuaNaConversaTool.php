@@ -13,7 +13,7 @@ use Modules\Jana\Contracts\DeclaraPermissao;
 use Stringable;
 
 /**
- * Tool do chat da Jana: o que tem para instalar, o que atrasou e onde está o pedido (US-COMVIS-057). Só leitura: os dados e a
+ * Tool do chat da Jana: o que tem para instalar, o que atrasou e onde está o pedido (US-COMVIS-079). Só leitura: os dados e a
  * permissão são da Comunicação Visual ({@see RuaNaConversa}). Tier 0 (ADR 0141): `businessId` e `userId` vêm da conversa.
  */
 class RuaNaConversaTool implements Tool, DeclaraPermissao

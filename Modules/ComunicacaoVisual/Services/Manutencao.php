@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\Chamado;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
 /**
- * Depois da entrega (US-COMVIS-047): o chamado nasce com prazo, sabe se a parte está na garantia e termina de um jeito só.
+ * Depois da entrega (US-COMVIS-069): o chamado nasce com prazo, sabe se a parte está na garantia e termina de um jeito só.
  *
  *  na garantia       a equipe volta como ida "garantia": nada é cobrado e o custo fica na OS original
  *  fora da garantia  vira orçamento, ao preço do contrato quando houver

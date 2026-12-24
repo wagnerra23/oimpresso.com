@@ -19,7 +19,7 @@ use InvalidArgumentException;
  *   preparo (fixo por trabalho) · dificuldade e tipo de impressão escolhidos · urgência (% de material + acabamentos)
  *   pedido mínimo: a primeira peça recebe o complemento até o mínimo
  * Instalação por componente: km × R$/km + pessoas × horas × R$/hora, mais altura e equipamentos.
- * Peça com preço próprio (US-COMVIS-044): letra caixa pela altura da letra, ou parte do veículo, vezes a quantidade.
+ * Peça com preço próprio (US-COMVIS-066): letra caixa pela altura da letra, ou parte do veículo, vezes a quantidade.
  * Estrutura (metro corrido ou barra inteira) e luminoso (módulos de LED pela área, fonte pelos watts com 20% de folga)
  * são opções da peça.
  *
@@ -76,7 +76,7 @@ final class RegrasDePreco
     }
 
     /**
-     * Peça que não se vende por m² (US-COMVIS-044): letra caixa ou parte do veículo.
+     * Peça que não se vende por m² (US-COMVIS-066): letra caixa ou parte do veículo.
      * Letra: entre as regras com o mesmo nome da escolhida, vale a de maior altura que a letra alcança.
      *
      * @return array{preco: null, subtotal: float, origem: string, regra: string}
@@ -233,7 +233,7 @@ final class RegrasDePreco
         foreach ($equipamentos as $id) {
             $r = $this->regras->first(fn ($r) => (int) $r->id === $id && $r->tipo === 'instalacao_equipamento')
                 ?? throw new InvalidArgumentException('O equipamento escolhido não está mais disponível.');
-            $dias = max(1, (int) $n('dias_equipamento')); // US-COMVIS-044: diária de munck, andaime ou plataforma
+            $dias = max(1, (int) $n('dias_equipamento')); // US-COMVIS-066: diária de munck, andaime ou plataforma
             $somar($r->nome.($dias > 1 ? " × {$dias} dias" : ''), $dias * (float) $r->valor);
         }
         $horarios = array_values(array_unique(array_map('intval', $d['horarios'] ?? [])));

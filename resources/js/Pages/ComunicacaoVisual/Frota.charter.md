@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-frota-charter
 page: /comunicacao-visual/frota
 component: resources/js/Pages/ComunicacaoVisual/Frota.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-054]
+related_us: [US-COMVIS-076]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

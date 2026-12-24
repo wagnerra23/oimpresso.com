@@ -6,7 +6,7 @@ namespace Modules\ComunicacaoVisual\Notifications;
 
 use Illuminate\Notifications\Notification;
 
-/** O resumo da manhã no sino da equipe (US-COMVIS-055). Só contagem: sem cliente e sem valor. Nunca vai a cliente. */
+/** O resumo da manhã no sino da equipe (US-COMVIS-077). Só contagem: sem cliente e sem valor. Nunca vai a cliente. */
 class AtencaoDoDiaNotification extends Notification
 {
     public function __construct(public readonly string $texto) {}

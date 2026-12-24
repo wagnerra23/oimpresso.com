@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Treinamento;
 
 /**
- * Treinamento com validade de cada pessoa (US-COMVIS-042): sem altura ou elétrica em dia, a pessoa não é escalada na
+ * Treinamento com validade de cada pessoa (US-COMVIS-064): sem altura ou elétrica em dia, a pessoa não é escalada na
  * instalação que exige. Só trava com a função "treinamentos" ligada. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class TreinamentosDaEquipe

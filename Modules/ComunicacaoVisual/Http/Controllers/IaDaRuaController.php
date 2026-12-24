@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Services\CampanhaEmRede;
 use Modules\ComunicacaoVisual\Services\Ia\IaDaRua;
 
 /**
- * As leituras com IA (US-COMVIS-056), com a função "ia_da_rua" ligada. Nenhuma grava medida, orçamento, ponto ou relatório:
+ * As leituras com IA (US-COMVIS-078), com a função "ia_da_rua" ligada. Nenhuma grava medida, orçamento, ponto ou relatório:
  * devolvem o que foi lido para a pessoa conferir. No limite de IA da empresa a resposta é 429, com a mensagem.
  */
 class IaDaRuaController extends Controller

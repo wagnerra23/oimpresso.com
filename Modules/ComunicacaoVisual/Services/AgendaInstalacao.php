@@ -37,7 +37,7 @@ final class AgendaInstalacao
 
     /**
      * @param  list<int>  $equipe  ids de users da empresa
-     * @param  list<string>  $exige  altura, eletrica ou risco (US-COMVIS-042)
+     * @param  list<string>  $exige  altura, eletrica ou risco (US-COMVIS-064)
      * @param  string  $ida  instalacao, garantia ou manutencao
      *
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException OS de outra empresa ou inexistente

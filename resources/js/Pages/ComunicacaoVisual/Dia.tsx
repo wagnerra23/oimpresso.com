@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Dia — o dia da equipe de rua (US-COMVIS-042).
+ * Pages/ComunicacaoVisual/Dia — o dia da equipe de rua (US-COMVIS-064).
  *
  * O instalador vê só o que é dele, na ordem da hora, com o caminho do dia no mapa e o telefone do cliente. Quem coordena
  * vê o de todos, os treinamentos e o resumo do mês por instalador. Sem preço.

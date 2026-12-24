@@ -17,7 +17,7 @@ owner: W
 > Quatro telas novas, sem Blade anterior: [`Visitas`](../../../resources/js/Pages/ComunicacaoVisual/Visitas.charter.md),
 > [`Visita`](../../../resources/js/Pages/ComunicacaoVisual/Visita.charter.md),
 > [`Dia`](../../../resources/js/Pages/ComunicacaoVisual/Dia.charter.md) e
-> [`ExtraPublico`](../../../resources/js/Pages/ComunicacaoVisual/ExtraPublico.charter.md). SPEC: US-COMVIS-040 a 043.
+> [`ExtraPublico`](../../../resources/js/Pages/ComunicacaoVisual/ExtraPublico.charter.md). SPEC: US-COMVIS-062 a 065.
 
 ## 1. Ligar e desligar
 

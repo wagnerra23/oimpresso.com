@@ -22,7 +22,7 @@ use Modules\ComunicacaoVisual\Services\Portfolio;
 use Modules\Jana\Ai\Agents\LeitorDaRuaAgent;
 
 /**
- * As leituras com IA da comunicação visual (US-COMVIS-056), com a função "ia_da_rua" ligada. Toda chamada passa pelo limite
+ * As leituras com IA da comunicação visual (US-COMVIS-078), com a função "ia_da_rua" ligada. Toda chamada passa pelo limite
  * único da empresa ({@see LimiteDeIa}); o uso fica no nome da pessoa e, quando há, da campanha. A IA só lê: nada vira
  * medida, orçamento, ponto ou relatório sem a pessoa conferir. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */

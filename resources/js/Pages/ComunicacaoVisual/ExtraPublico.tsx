@@ -1,4 +1,4 @@
-// Rota PÚBLICA sem login: o cliente aceita ou recusa o serviço a mais pedido no local (US-COMVIS-043)
+// Rota PÚBLICA sem login: o cliente aceita ou recusa o serviço a mais pedido no local (US-COMVIS-065)
 // Charter: ExtraPublico.charter.md · Casos: ExtraPublico.casos.md
 // Tier 0: a empresa vem do token (só o sha256 no banco), nunca da URL (ADR 0093)
 import { useState } from 'react';

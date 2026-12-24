@@ -182,7 +182,7 @@ class OrcamentoGravador
     /** Urgência e componentes da instalação (US-COMVIS-032); só quando a empresa usa as regras de preço. */
     private function gravarRegras(Orcamento $orc, array $calculado): void
     {
-        if (array_key_exists('por_conta_cliente', $calculado)) { // US-COMVIS-045
+        if (array_key_exists('por_conta_cliente', $calculado)) { // US-COMVIS-067
             $orc->forceFill(['por_conta_cliente' => trim((string) $calculado['por_conta_cliente']) ?: null])->save();
         }
         if (array_key_exists('regra_urgencia_id', $calculado)) {
@@ -225,7 +225,7 @@ class OrcamentoGravador
                 'custo_hora_previsto'     => $maquina['custo_hora'] ?? null,
                 'custo_maquina_previsto'  => $maquina['custo'] ?? null,
             ]);
-            if (! empty($itemCalc['medida_estimada'])) { // US-COMVIS-056: estimativa pela foto
+            if (! empty($itemCalc['medida_estimada'])) { // US-COMVIS-078: estimativa pela foto
                 $item->forceFill(['medida_estimada' => true])->save();
             }
             if (isset($itemCalc['preco_origem'])) {

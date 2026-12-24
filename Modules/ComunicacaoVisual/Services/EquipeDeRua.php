@@ -11,7 +11,7 @@ use Modules\ComunicacaoVisual\Entities\Instalacao;
 use Modules\ComunicacaoVisual\Entities\Ocorrencia;
 
 /**
- * A equipe no local (US-COMVIS-042), com a função "equipe_de_rua" ligada:
+ * A equipe no local (US-COMVIS-064), com a função "equipe_de_rua" ligada:
  *
  *  chegar   só com a OS pronta (etapa entrega ou instalação), a segurança e a carga conferidas e, quando a instalação
  *           exige, a análise de risco assinada no dia

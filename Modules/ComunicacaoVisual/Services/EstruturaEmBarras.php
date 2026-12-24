@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 /**
- * Quantas barras inteiras uma estrutura gasta (US-COMVIS-044). Contas em milímetros inteiros, sem float.
+ * Quantas barras inteiras uma estrutura gasta (US-COMVIS-066). Contas em milímetros inteiros, sem float.
  *
  * Cortes de um quadro: 2 larguras, 2 alturas e as travessas na altura, uma a cada `$passo` metros de largura.
  * Corte maior que a barra usa barras inteiras e deixa o resto para encaixar. Encaixe: do maior corte para o menor, cada

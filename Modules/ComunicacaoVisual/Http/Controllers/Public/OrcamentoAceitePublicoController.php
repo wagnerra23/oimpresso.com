@@ -58,7 +58,7 @@ class OrcamentoAceitePublicoController extends Controller
         return $this->decidir($token, 'aceito', null, 'Orçamento aceito. Obrigado! A gráfica já recebeu o pedido.', $request, $dados['itens'] ?? null, $dados['total_visto'] ?? null);
     }
 
-    /** US-COMVIS-045: ver outra opção da mesma proposta, no mesmo link. */
+    /** US-COMVIS-067: ver outra opção da mesma proposta, no mesmo link. */
     public function opcao(Request $request, string $token): RedirectResponse
     {
         abort_if($this->aceite->paraCliente($token) === null, 404);

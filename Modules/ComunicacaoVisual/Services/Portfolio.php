@@ -11,7 +11,7 @@ use Modules\ComunicacaoVisual\Entities\ItemDoPortfolio;
 use Modules\ComunicacaoVisual\Entities\LinkDoCliente;
 
 /**
- * A foto do trabalho só entra no portfólio com o sim do cliente pelo link (US-COMVIS-049). Tirar do portfólio é responder
+ * A foto do trabalho só entra no portfólio com o sim do cliente pelo link (US-COMVIS-071). Tirar do portfólio é responder
  * não a um pedido novo. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class Portfolio

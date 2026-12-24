@@ -77,7 +77,7 @@ final class PosCalculoDaOs
             'pessoa'   => self::centavos($horas['pessoa']),
             'terceiros' => ServicoDeTerceiro::custoEmCentavos($businessId, $osId),
         ];
-        if (app(RecursosDaGrafica::class)->ligado($businessId, 'equipe_de_rua')) { // US-COMVIS-042
+        if (app(RecursosDaGrafica::class)->ligado($businessId, 'equipe_de_rua')) { // US-COMVIS-064
             $real['campo'] = self::centavos(app(CustoDeCampo::class)->daOs($businessId, $osId)['total']);
         }
         $real['total'] = $material === null ? null : array_sum($real);

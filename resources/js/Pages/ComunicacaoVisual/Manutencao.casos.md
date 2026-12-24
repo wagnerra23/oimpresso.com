@@ -11,22 +11,22 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Manutenção e contratos (`/comunicacao-visual/manutencao`)
 
-> **Âncora:** SPEC US-COMVIS-047 a 049. Só com a função "manutencao" ligada.
+> **Âncora:** SPEC US-COMVIS-069 a 071. Só com a função "manutencao" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVMAN-01 | Cada parte com a sua garantia | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-02 | Defeito na garantia volta sem cobrar | must `[V0]` | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-03 | Fora da garantia vira orçamento | must `[V0]` | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-04 | Chamado com prazo | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-05 | O contrato gera a visita do período | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-06 | Os serviços do mês são conferidos antes de faturar | must `[V0]` | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVMAN-07 | Lista contestada volta | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-08 | O preço vale pela data do serviço | must `[V0]` | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-09 | Portfólio com o sim do cliente | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-10 | Desligada não existe | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
-| UC-CVMAN-12 | Quem só vê não mexe nem vê contrato | must | US-COMVIS-047/US-COMVIS-048/US-COMVIS-049 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-01 | Cada parte com a sua garantia | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-02 | Defeito na garantia volta sem cobrar | must `[V0]` | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-03 | Fora da garantia vira orçamento | must `[V0]` | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-04 | Chamado com prazo | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-05 | O contrato gera a visita do período | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-06 | Os serviços do mês são conferidos antes de faturar | must `[V0]` | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVMAN-07 | Lista contestada volta | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-08 | O preço vale pela data do serviço | must `[V0]` | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-09 | Portfólio com o sim do cliente | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-10 | Desligada não existe | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
+| UC-CVMAN-12 | Quem só vê não mexe nem vê contrato | must | US-COMVIS-069/US-COMVIS-070/US-COMVIS-071 · lista de casos da comunicação visual | `ManutencaoContratoTest` | 🧪 |
 
 ### UC-CVMAN-01 · Cada parte com a sua garantia · `must`
 

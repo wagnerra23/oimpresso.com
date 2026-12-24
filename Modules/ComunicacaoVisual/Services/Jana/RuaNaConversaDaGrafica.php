@@ -13,7 +13,7 @@ use Modules\ComunicacaoVisual\Services\EquipeDeRua;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
- * O que a Jana responde sobre a rua (US-COMVIS-057). Os números são os da tela Atenção do dia e da ficha da OS, para quem tem
+ * O que a Jana responde sobre a rua (US-COMVIS-079). Os números são os da tela Atenção do dia e da ficha da OS, para quem tem
  * `comvis.os.view` na empresa e com a função "atencao_do_dia" ligada. Sem preço. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class RuaNaConversaDaGrafica implements RuaNaConversa

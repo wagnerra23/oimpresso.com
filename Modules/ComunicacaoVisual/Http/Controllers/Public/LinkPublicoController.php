@@ -23,7 +23,7 @@ use Modules\ComunicacaoVisual\Services\Terceirizados;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Páginas sem login (US-COMVIS-050): andamento da campanha, confirmação da loja, serviço do terceirizado, serviços do mês
+ * Páginas sem login (US-COMVIS-072): andamento da campanha, confirmação da loja, serviço do terceirizado, serviços do mês
  * e portfólio, em /cv/{token}; e a ficha da placa, em /ponto-cv/{codigo}.
  *
  * A empresa e o registro vêm do token (só o sha256 fica no banco), nunca da URL. Token desconhecido, vencido ou de função

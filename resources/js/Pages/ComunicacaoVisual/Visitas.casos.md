@@ -11,15 +11,15 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Visitas técnicas (`/comunicacao-visual/visitas`)
 
-> **Âncora:** SPEC US-COMVIS-040. Só com a função "visitas" ligada.
+> **Âncora:** SPEC US-COMVIS-062. Só com a função "visitas" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVVIS-01 | Marcar visita com dia, hora e endereço | must | US-COMVIS-040 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-02 | O técnico não fica em dois lugares | must | US-COMVIS-040 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-03 | Cliente ausente | must | US-COMVIS-040 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-11 | Visita feita e sem orçamento | must | US-COMVIS-040 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-17 | A semana por dia | should | US-COMVIS-040 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVVIS-01 | Marcar visita com dia, hora e endereço | must | US-COMVIS-062 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-02 | O técnico não fica em dois lugares | must | US-COMVIS-062 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-03 | Cliente ausente | must | US-COMVIS-062 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-11 | Visita feita e sem orçamento | must | US-COMVIS-062 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-17 | A semana por dia | should | US-COMVIS-062 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
 
 ### UC-CVVIS-01 · Marcar visita com dia, hora e endereço · `must`
 

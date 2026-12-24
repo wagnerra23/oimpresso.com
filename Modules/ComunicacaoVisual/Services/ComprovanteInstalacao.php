@@ -87,7 +87,7 @@ class ComprovanteInstalacao
             implode(', ', array_filter([$linha->address_line_1, $linha->address_line_2])),
             implode('/', array_filter([$linha->city, $linha->state])),
         ]));
-        $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-051: loja da campanha tem o endereço dela
+        $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-073: loja da campanha tem o endereço dela
         $endereco = trim((string) ($daLoja['texto'] ?? '')) !== '' ? (string) $daLoja['texto'] : $endereco;
         if ($linha->parceiro_id !== null) {
             $nomes = array_filter([DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $linha->parceiro_id)->value('nome')]);
@@ -172,7 +172,7 @@ class ComprovanteInstalacao
                 $nomes = ['foto_antes' => 'foto antes', 'foto_depois' => 'foto depois', 'assinatura' => 'assinatura do cliente'];
                 throw new \DomainException('Para concluir falta: '.implode(', ', array_map(fn ($t) => $nomes[$t], $falta)).'.');
             }
-            if ($instalacao->chegada_em !== null && $instalacao->saida_em === null) { // US-COMVIS-042: concluir encerra a ida
+            if ($instalacao->chegada_em !== null && $instalacao->saida_em === null) { // US-COMVIS-064: concluir encerra a ida
                 app(EquipeDeRua::class)->sair($businessId, $instalacaoId);
                 $instalacao->refresh();
             }

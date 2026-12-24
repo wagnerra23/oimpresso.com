@@ -1,4 +1,4 @@
-// Rota PÚBLICA sem login: campanha, loja, terceirizado, serviços do mês, portfólio e a ficha da placa (US-COMVIS-050 e 053)
+// Rota PÚBLICA sem login: campanha, loja, terceirizado, serviços do mês, portfólio e a ficha da placa (US-COMVIS-072 e 075)
 // Charter: LinkPublico.charter.md · Casos: LinkPublico.casos.md
 // Tier 0: a empresa vem do token (só o sha256 no banco) ou do código da etiqueta, nunca da URL (ADR 0093)
 import { useState } from 'react';

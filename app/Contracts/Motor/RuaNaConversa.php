@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Motor;
 
 /**
- * Perguntas sobre instalação, visita e pedido da comunicação visual na conversa da Jana (US-COMVIS-057): "o que tem para
+ * Perguntas sobre instalação, visita e pedido da comunicação visual na conversa da Jana (US-COMVIS-079): "o que tem para
  * instalar amanhã?", "o que atrasou?", "onde está o pedido da Padaria?".
  *
  * Só leitura, com os números que as telas mostram e a mesma permissão delas. Nada sai para o cliente: quando a pergunta é de

@@ -121,7 +121,7 @@ Teste: `VersoesDoOrcamentoContratoTest`.
 
 Status: 🧪
 
-## Opções na proposta (US-COMVIS-045)
+## Opções na proposta (US-COMVIS-067)
 
 ### UC-CVFAC-12 · Comparar as opções · `must`
 

@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-terceirizados-charter
 page: /comunicacao-visual/terceirizados
 component: resources/js/Pages/ComunicacaoVisual/Terceirizados.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-054]
+related_us: [US-COMVIS-076]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

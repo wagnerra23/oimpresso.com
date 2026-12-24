@@ -104,7 +104,7 @@ interface OrcamentoTela {
   /** US-COMVIS-032: urgência e componentes da instalação escolhidos. */
   regra_urgencia_id?: number | null;
   instalacao?: Componentes | null;
-  /** US-COMVIS-045: o que o cliente providencia, e o nome da opção na proposta. */
+  /** US-COMVIS-067: o que o cliente providencia, e o nome da opção na proposta. */
   por_conta_cliente?: string | null;
   opcao?: string | null;
   /** Arquivos anexados (media do core) — passam para a OS ao aprovar. */
@@ -237,9 +237,9 @@ interface ItemUI {
   preco_automatico?: boolean;
   material_do_cliente?: boolean;
   regras?: number[];
-  /** US-COMVIS-044: letra caixa ou parte de veículo, com preço por peça. */
+  /** US-COMVIS-066: letra caixa ou parte de veículo, com preço por peça. */
   regra_peca_id?: number | null;
-  /** US-COMVIS-056: a medida saiu de uma foto e ainda falta medir no local. */
+  /** US-COMVIS-078: a medida saiu de uma foto e ainda falta medir no local. */
   medida_estimada?: boolean;
 }
 

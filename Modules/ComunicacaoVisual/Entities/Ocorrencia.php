@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * O que aconteceu na instalação: dano, material gasto, diário de obra ou análise de risco (US-COMVIS-042).
+ * O que aconteceu na instalação: dano, material gasto, diário de obra ou análise de risco (US-COMVIS-064).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

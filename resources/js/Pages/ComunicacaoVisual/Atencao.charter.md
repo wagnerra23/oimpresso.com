@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-atencao-charter
 page: /comunicacao-visual/atencao
 component: resources/js/Pages/ComunicacaoVisual/Atencao.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-055, US-COMVIS-056, US-COMVIS-057]
+related_us: [US-COMVIS-077, US-COMVIS-078, US-COMVIS-079]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

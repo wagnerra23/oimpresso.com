@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Visita técnica e equipe de rua (US-COMVIS-040..043): visita com medidas e fotos, presença da equipe na instalação,
+ * Visita técnica e equipe de rua (US-COMVIS-062..065): visita com medidas e fotos, presença da equipe na instalação,
  * serviço extra aceito pelo cliente no local, ocorrência (dano, material, diário) e treinamento com validade.
  *
  * Só acrescenta: tabelas novas e colunas nulas em `cv_instalacoes`. As funções nascem desligadas em `comvis_recursos`.

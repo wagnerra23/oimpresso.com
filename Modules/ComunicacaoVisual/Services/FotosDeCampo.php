@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\FotoDeCampo;
 
 /**
- * Fotos tiradas na rua (US-COMVIS-040..043), guardadas no módulo Arquivos. A cota desenhada fica em fração da foto
+ * Fotos tiradas na rua (US-COMVIS-062..065), guardadas no módulo Arquivos. A cota desenhada fica em fração da foto
  * (0 a 1), separada da imagem: a foto original não muda. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class FotosDeCampo

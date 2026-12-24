@@ -11,12 +11,12 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Serviço a mais, na página do cliente (`/extra-cv/{token}`)
 
-> **Âncora:** SPEC US-COMVIS-043. A empresa vem do token; a página não mostra nada de outra OS.
+> **Âncora:** SPEC US-COMVIS-065. A empresa vem do token; a página não mostra nada de outra OS.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVRUA-11 | Serviço a mais só com o sim | must `[V0]` | US-COMVIS-043 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-17 | Só responde com o nome | must | US-COMVIS-043 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVRUA-11 | Serviço a mais só com o sim | must `[V0]` | US-COMVIS-065 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-17 | Só responde com o nome | must | US-COMVIS-065 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
 
 ### UC-CVRUA-11 · Serviço a mais só com o sim · `must` `[V0]`
 

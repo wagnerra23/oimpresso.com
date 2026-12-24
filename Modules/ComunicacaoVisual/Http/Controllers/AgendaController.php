@@ -85,7 +85,7 @@ class AgendaController extends Controller
             'osInicial' => $osInicial,
             'instalacoes' => Inertia::defer(fn () => $this->agenda->listar($businessId, $semana, $fimSemana)),
             'podeAgendar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
-            'comExigencias' => $recursos->ligado($businessId, 'equipe_de_rua') || $recursos->ligado($businessId, 'treinamentos'), // US-COMVIS-042
+            'comExigencias' => $recursos->ligado($businessId, 'equipe_de_rua') || $recursos->ligado($businessId, 'treinamentos'), // US-COMVIS-064
         ]);
     }
 

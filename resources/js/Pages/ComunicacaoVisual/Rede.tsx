@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Rede — campanhas em rede de lojas (US-COMVIS-051): a lista e a campanha nova.
+ * Pages/ComunicacaoVisual/Rede — campanhas em rede de lojas (US-COMVIS-073): a lista e a campanha nova.
  *
  * @see Rede.charter.md · Rede.casos.md · Modules/ComunicacaoVisual/Http/Controllers/RedeController.php
  */

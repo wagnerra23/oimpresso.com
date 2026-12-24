@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-extra-publico-charter
 page: /extra-cv/{token}
 component: resources/js/Pages/ComunicacaoVisual/ExtraPublico.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-campo.md
-related_us: [US-COMVIS-043]
+related_us: [US-COMVIS-065]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

@@ -1,5 +1,5 @@
 /**
- * O que as telas de rua da Comunicação Visual usam por baixo (US-COMVIS-040 a 043): chamada à API com a recusa visível, fila de
+ * O que as telas de rua da Comunicação Visual usam por baixo (US-COMVIS-062 a 065): chamada à API com a recusa visível, fila de
  * fotos sem internet, datas do servidor e os nomes dos estados. As peças visuais ficam em `_components/campo.tsx`.
  */
 import { useCallback, useEffect, useState } from 'react';

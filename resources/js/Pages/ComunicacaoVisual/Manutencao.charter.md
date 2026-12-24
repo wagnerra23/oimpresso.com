@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-manutencao-charter
 page: /comunicacao-visual/manutencao
 component: resources/js/Pages/ComunicacaoVisual/Manutencao.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-047, US-COMVIS-048, US-COMVIS-049]
+related_us: [US-COMVIS-069, US-COMVIS-070, US-COMVIS-071]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

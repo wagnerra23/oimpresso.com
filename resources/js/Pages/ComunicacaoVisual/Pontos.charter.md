@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-pontos-charter
 page: /comunicacao-visual/pontos
 component: resources/js/Pages/ComunicacaoVisual/Pontos.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-053]
+related_us: [US-COMVIS-075]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

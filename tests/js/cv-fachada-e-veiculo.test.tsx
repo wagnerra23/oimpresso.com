@@ -1,5 +1,5 @@
 /**
- * Orçamento da fachada, opções na proposta e veículo (UC-CVFAC-10..12, UC-CVENV-07 e 08 · US-COMVIS-044 a 046).
+ * Orçamento da fachada, opções na proposta e veículo (UC-CVFAC-10..12, UC-CVENV-07 e 08 · US-COMVIS-066 a 068).
  * A conta é da API (OrcamentoDaFachadaContratoTest, EnvelopamentoContratoTest); aqui, o que a TELA oferece e manda.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';

@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\Visita;
 use Modules\ComunicacaoVisual\Entities\VisitaMedida;
 
 /**
- * As medidas da visita entram no orçamento sem digitar de novo (US-COMVIS-041).
+ * As medidas da visita entram no orçamento sem digitar de novo (US-COMVIS-063).
  *
  *  sem orçamento      cria um rascunho com uma peça por medida, ao preço de hoje do material
  *  orçamento aberto   troca a medida das peças conferidas (o preço por m² combinado não muda), acrescenta as peças novas

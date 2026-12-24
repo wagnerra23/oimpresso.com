@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Orçamento próprio da comunicação visual (US-COMVIS-044 e 045): preço por peça (letra, veículo), estrutura em barras,
+ * Orçamento próprio da comunicação visual (US-COMVIS-066 e 067): preço por peça (letra, veículo), estrutura em barras,
  * LED e fonte, o que fica por conta do cliente e opções na mesma proposta. Só acrescenta colunas nulas.
  */
 return new class extends Migration

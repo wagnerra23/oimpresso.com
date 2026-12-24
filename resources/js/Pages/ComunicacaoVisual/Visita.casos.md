@@ -11,22 +11,22 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Visita técnica no celular (`/comunicacao-visual/visitas/{id}`)
 
-> **Âncora:** SPEC US-COMVIS-040 e 041.
+> **Âncora:** SPEC US-COMVIS-062 e 063.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVVIS-04 | Perguntas por tipo de trabalho | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-05 | Medida corrigida guarda a antiga | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-06 | As medidas viram orçamento | must `[V0]` | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-07 | Medida diferente refaz o preço | must `[V0]` | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-08 | Pedido já aceito vira outra versão | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-09 | Taxa da visita abatida | must `[V0]` | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-10 | Foto com cotas | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-12 | Nada de outra empresa | must `[T0]` | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
-| UC-CVVIS-13 | Responder com número brasileiro | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
-| UC-CVVIS-14 | Conferir uma peça do orçamento | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
-| UC-CVVIS-15 | Antes e depois na tela | must | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
-| UC-CVVIS-16 | Cota em fração da foto | should | US-COMVIS-040/US-COMVIS-041 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVVIS-04 | Perguntas por tipo de trabalho | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-05 | Medida corrigida guarda a antiga | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-06 | As medidas viram orçamento | must `[V0]` | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-07 | Medida diferente refaz o preço | must `[V0]` | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-08 | Pedido já aceito vira outra versão | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-09 | Taxa da visita abatida | must `[V0]` | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-10 | Foto com cotas | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-12 | Nada de outra empresa | must `[T0]` | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `VisitaTecnicaContratoTest` | 🧪 |
+| UC-CVVIS-13 | Responder com número brasileiro | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVVIS-14 | Conferir uma peça do orçamento | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVVIS-15 | Antes e depois na tela | must | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVVIS-16 | Cota em fração da foto | should | US-COMVIS-062/US-COMVIS-063 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
 
 ### UC-CVVIS-04 · Perguntas por tipo de trabalho · `must`
 

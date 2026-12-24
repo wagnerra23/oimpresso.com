@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Página que o cliente, a loja, o terceirizado ou quem acha a placa abre sem login (US-COMVIS-050). Só o sha256 do token fica no banco.
+ * Página que o cliente, a loja, o terceirizado ou quem acha a placa abre sem login (US-COMVIS-072). Só o sha256 do token fica no banco.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

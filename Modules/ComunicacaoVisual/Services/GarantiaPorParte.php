@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\GarantiaDaOs;
 
 /**
- * Garantia separada de cada parte: LED, fonte, adesivo, estrutura e mão de obra (US-COMVIS-047).
+ * Garantia separada de cada parte: LED, fonte, adesivo, estrutura e mão de obra (US-COMVIS-069).
  *
  * O prazo vem das regras "garantia_parte" e é fixado no dia da entrega: mudar a regra depois não muda o que já foi
  * prometido. Tier 0 (ADR 0093): tudo filtra o `$businessId`.

@@ -21,7 +21,7 @@ use Modules\ComunicacaoVisual\Services\VisitaTecnica;
 use Modules\ComunicacaoVisual\Services\VisitaViraOrcamento;
 
 /**
- * Visita técnica (US-COMVIS-040 e 041), com a função "visitas" ligada; desligada, tudo responde 404.
+ * Visita técnica (US-COMVIS-062 e 063), com a função "visitas" ligada; desligada, tudo responde 404.
  *
  *   GET  /comunicacao-visual/visitas?dia=AAAA-MM-DD   lista da semana, feitas sem orçamento e o formulário
  *   GET  /comunicacao-visual/visitas/{id}             a visita no celular: roteiro, medidas e fotos

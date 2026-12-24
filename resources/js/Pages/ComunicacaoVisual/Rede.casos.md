@@ -11,11 +11,11 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Rede de lojas (`/comunicacao-visual/rede`)
 
-> **Âncora:** SPEC US-COMVIS-051. Só com a função "rede_de_lojas" ligada.
+> **Âncora:** SPEC US-COMVIS-073. Só com a função "rede_de_lojas" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVRED-15 | Só com a função ligada | must | US-COMVIS-051 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-15 | Só com a função ligada | must | US-COMVIS-073 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
 
 ### UC-CVRED-15 · Só com a função ligada · `must`
 

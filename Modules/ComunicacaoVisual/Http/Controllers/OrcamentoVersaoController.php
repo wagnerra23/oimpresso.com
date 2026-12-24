@@ -36,7 +36,7 @@ class OrcamentoVersaoController extends Controller
         }, 201);
     }
 
-    /** US-COMVIS-045: mais uma opção na mesma proposta. */
+    /** US-COMVIS-067: mais uma opção na mesma proposta. */
     public function opcao(Request $request, int $id, \Modules\ComunicacaoVisual\Services\OpcoesDaProposta $opcoes): JsonResponse
     {
         $biz = $this->entrar('proposta_com_opcoes', ['comvis.orcamento.create']);

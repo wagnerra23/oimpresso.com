@@ -1,6 +1,6 @@
 <?php
-// @covers-us US-COMVIS-044
-// @covers-us US-COMVIS-045
+// @covers-us US-COMVIS-066
+// @covers-us US-COMVIS-067
 
 declare(strict_types=1);
 

@@ -41,7 +41,7 @@ trait ExigeRecurso
 
     /**
      * Quem mexe na OS entra em qualquer instalação; quem só tem `comvis.campo` entra nas da equipe dele. As outras
-     * respondem 404, como se não existissem (US-COMVIS-042).
+     * respondem 404, como se não existissem (US-COMVIS-064).
      */
     private function exigirCampo(int $instalacaoId, string $inteira = 'comvis.os.update_status'): void
     {

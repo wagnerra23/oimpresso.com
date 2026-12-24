@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Serviços do mês que o cliente do contrato confere antes de faturar (US-COMVIS-048).
+ * Serviços do mês que o cliente do contrato confere antes de faturar (US-COMVIS-070).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

@@ -1,5 +1,5 @@
 /**
- * Simular a arte em cima da foto da fachada (US-COMVIS-056): a pessoa puxa os quatro cantos e a arte acompanha a perspectiva.
+ * Simular a arte em cima da foto da fachada (US-COMVIS-078): a pessoa puxa os quatro cantos e a arte acompanha a perspectiva.
  * Tudo no navegador, sem IA e sem enviar nada. A imagem que sai leva escrito que é simulação.
  */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';

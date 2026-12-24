@@ -1563,7 +1563,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-040 · Visita técnica com roteiro, medidas e fotos — **P1**
+### US-COMVIS-062 · Visita técnica com roteiro, medidas e fotos — **P1**
 
 > owner: — · priority: p1 · estimate: 14h · type: story
 > blocked_by: —
@@ -1578,7 +1578,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-041 · As medidas da visita vão para o orçamento — **P1**
+### US-COMVIS-063 · As medidas da visita vão para o orçamento — **P1**
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -1593,7 +1593,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-042 · Equipe de rua: o dia, o tempo e o custo — **P1**
+### US-COMVIS-064 · Equipe de rua: o dia, o tempo e o custo — **P1**
 
 > owner: — · priority: p1 · estimate: 20h · type: story
 > blocked_by: —
@@ -1608,7 +1608,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-043 · Serviço a mais no local com o sim do cliente — **P1**
+### US-COMVIS-065 · Serviço a mais no local com o sim do cliente — **P1**
 
 > owner: — · priority: p1 · estimate: 5h · type: story
 > blocked_by: —
@@ -1623,7 +1623,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-044 · Preço de letra caixa, estrutura, luminoso e veículo — **P0**
+### US-COMVIS-066 · Preço de letra caixa, estrutura, luminoso e veículo — **P0**
 
 > owner: — · priority: p0 · estimate: 12h · type: story
 > blocked_by: —
@@ -1638,7 +1638,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-045 · Proposta com opções e o que fica por conta do cliente — **P1**
+### US-COMVIS-067 · Proposta com opções e o que fica por conta do cliente — **P1**
 
 > owner: — · priority: p1 · estimate: 6h · type: story
 > blocked_by: —
@@ -1653,7 +1653,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-046 · Envelopamento de veículo — **P1**
+### US-COMVIS-068 · Envelopamento de veículo — **P1**
 
 > owner: — · priority: p1 · estimate: 10h · type: story
 > blocked_by: —
@@ -1668,7 +1668,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-047 · Chamado com prazo e garantia de cada parte — **P1**
+### US-COMVIS-069 · Chamado com prazo e garantia de cada parte — **P1**
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -1683,7 +1683,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-048 · Contrato com visita e serviços do mês — **P2**
+### US-COMVIS-070 · Contrato com visita e serviços do mês — **P2**
 
 > owner: — · priority: p2 · estimate: 10h · type: story
 > blocked_by: —
@@ -1698,7 +1698,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-049 · Portfólio com autorização — **P3**
+### US-COMVIS-071 · Portfólio com autorização — **P3**
 
 > owner: — · priority: p3 · estimate: 3h · type: story
 > blocked_by: —
@@ -1713,7 +1713,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-050 · Página de quem está fora da empresa — **P1**
+### US-COMVIS-072 · Página de quem está fora da empresa — **P1**
 
 > owner: — · priority: p1 · estimate: 6h · type: story
 > blocked_by: —
@@ -1728,7 +1728,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-051 · Campanha em rede de lojas — **P1**
+### US-COMVIS-073 · Campanha em rede de lojas — **P1**
 
 > owner: — · priority: p1 · estimate: 18h · type: story
 > blocked_by: —
@@ -1743,7 +1743,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-052 · Ondas, previsão e relatório da campanha — **P2**
+### US-COMVIS-074 · Ondas, previsão e relatório da campanha — **P2**
 
 > owner: — · priority: p2 · estimate: 6h · type: story
 > blocked_by: —
@@ -1758,7 +1758,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-053 · Pontos instalados com etiqueta — **P2**
+### US-COMVIS-075 · Pontos instalados com etiqueta — **P2**
 
 > owner: — · priority: p2 · estimate: 10h · type: story
 > blocked_by: —
@@ -1773,7 +1773,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-054 · Terceirizado, obra com várias equipes, frota e quem mudou — **P1**
+### US-COMVIS-076 · Terceirizado, obra com várias equipes, frota e quem mudou — **P1**
 
 > owner: — · priority: p1 · estimate: 12h · type: story
 > blocked_by: —
@@ -1788,7 +1788,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-055 · Atenção do dia e sugestão de agenda — **P1**
+### US-COMVIS-077 · Atenção do dia e sugestão de agenda — **P1**
 
 > owner: — · priority: p1 · estimate: 10h · type: story
 > blocked_by: —
@@ -1803,7 +1803,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-056 · Leituras com IA no limite da empresa — **P2**
+### US-COMVIS-078 · Leituras com IA no limite da empresa — **P2**
 
 > owner: — · priority: p2 · estimate: 16h · type: story
 > blocked_by: —
@@ -1818,7 +1818,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-### US-COMVIS-057 · Perguntas sobre a rua na conversa da Jana — **P2**
+### US-COMVIS-079 · Perguntas sobre a rua na conversa da Jana — **P2**
 
 > owner: — · priority: p2 · estimate: 4h · type: story
 > blocked_by: —

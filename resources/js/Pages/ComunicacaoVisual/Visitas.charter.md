@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-visitas-charter
 page: /comunicacao-visual/visitas
 component: resources/js/Pages/ComunicacaoVisual/Visitas.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-campo.md
-related_us: [US-COMVIS-040]
+related_us: [US-COMVIS-062]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

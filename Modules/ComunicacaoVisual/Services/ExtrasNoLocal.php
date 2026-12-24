@@ -13,7 +13,7 @@ use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Entities\Os;
 
 /**
- * Serviço a mais pedido no local (US-COMVIS-043): a equipe só faz depois do sim do cliente pelo link. O sim vira uma
+ * Serviço a mais pedido no local (US-COMVIS-065): a equipe só faz depois do sim do cliente pelo link. O sim vira uma
  * linha de cobrança da OS, que entra na venda como serviço; esperando ou recusado, nada é cobrado.
  *
  * Só o sha256 do token fica no banco, e a empresa vem dele. Vale 48 horas. Tier 0 (ADR 0093).

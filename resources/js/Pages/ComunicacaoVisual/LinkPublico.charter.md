@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-link-publico-charter
 page: /cv/{token}
 component: resources/js/Pages/ComunicacaoVisual/LinkPublico.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-050, US-COMVIS-053]
+related_us: [US-COMVIS-072, US-COMVIS-075]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

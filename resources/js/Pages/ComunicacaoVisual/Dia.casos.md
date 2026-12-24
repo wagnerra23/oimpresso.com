@@ -11,17 +11,17 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Dia da equipe (`/comunicacao-visual/dia`)
 
-> **Âncora:** SPEC US-COMVIS-042. Só com a função "equipe_de_rua" ligada.
+> **Âncora:** SPEC US-COMVIS-064. Só com a função "equipe_de_rua" ligada.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVRUA-01 | Só instala o que ficou pronto | must | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-05 | O dia na ordem da hora | must | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-06 | Cada um vê o que é dele | must | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-10 | Treinamento em dia | must | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-12 | Quanto cada instalador ganha | must `[V0]` | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-13 | Nada de outra empresa | must `[T0]` | US-COMVIS-042 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
-| UC-CVRUA-16 | O dia na tela | should | US-COMVIS-042 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
+| UC-CVRUA-01 | Só instala o que ficou pronto | must | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-05 | O dia na ordem da hora | must | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-06 | Cada um vê o que é dele | must | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-10 | Treinamento em dia | must | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-12 | Quanto cada instalador ganha | must `[V0]` | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-13 | Nada de outra empresa | must `[T0]` | US-COMVIS-064 · lista de casos da comunicação visual | `EquipeDeRuaContratoTest` | 🧪 |
+| UC-CVRUA-16 | O dia na tela | should | US-COMVIS-064 · lista de casos da comunicação visual | `tests/js/cv-visita-e-rua.test.tsx` | 🧪 |
 
 ### UC-CVRUA-01 · Só instala o que ficou pronto · `must`
 

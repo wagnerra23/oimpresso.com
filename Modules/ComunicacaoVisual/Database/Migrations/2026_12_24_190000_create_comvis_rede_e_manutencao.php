@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Depois da entrega e rede de lojas (US-COMVIS-047..054): garantia por parte, chamado, contrato com medição, campanha em
+ * Depois da entrega e rede de lojas (US-COMVIS-069..076): garantia por parte, chamado, contrato com medição, campanha em
  * muitas lojas, pontos instalados com etiqueta, instalador terceirizado, portfólio e as páginas sem login.
  *
  * Só acrescenta: tabelas novas e colunas nulas em `cv_instalacoes`. As funções nascem desligadas em `comvis_recursos`.

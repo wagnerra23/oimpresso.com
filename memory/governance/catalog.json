@@ -3416,7 +3416,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes",
-      "desc": "/comunicacao-visual/atencao e /frota, US-COMVIS-054 e 055 · UC-CVATE-01..11)"
+      "desc": "/comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
     },
     {
       "id": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
@@ -3500,14 +3500,14 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "EnvelopamentoController + Services/Envelopamento",
-      "desc": "US-COMVIS-046 · UC-CVENV-01..08)"
+      "desc": "US-COMVIS-068 · UC-CVENV-01..08)"
     },
     {
       "id": "component:ComunicacaoVisual/EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
-      "desc": "/comunicacao-visual/dia, US-COMVIS-042 · UC-CVRUA-01..16)"
+      "desc": "/comunicacao-visual/dia, US-COMVIS-064 · UC-CVRUA-01..16)"
     },
     {
       "id": "component:ComunicacaoVisual/Events/OsPronta",
@@ -3577,7 +3577,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
-      "desc": "/comunicacao-visual/manutencao, US-COMVIS-047 a 049 · UC-CVMAN-01..12)"
+      "desc": "/comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
     },
     {
       "id": "component:ComunicacaoVisual/OrcamentoAceiteController",
@@ -3640,7 +3640,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "PontoController + Services/PontosInstalados",
-      "desc": "/comunicacao-visual/pontos, US-COMVIS-053 · UC-CVPTO-01..07)"
+      "desc": "/comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
     },
     {
       "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
@@ -3661,14 +3661,14 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "Public/ExtraPublicoController + Services/ExtrasNoLocal",
-      "desc": "/extra-cv/{token}, US-COMVIS-043 · UC-CVRUA-11 e 17)"
+      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
     },
     {
       "id": "component:ComunicacaoVisual/Public/LinkPublicoController + Services/LinksDoCliente",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "Public/LinkPublicoController + Services/LinksDoCliente",
-      "desc": "/cv/{token} e /ponto-cv/{codigo}, US-COMVIS-050)"
+      "desc": "/cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
     },
     {
       "id": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
@@ -3689,7 +3689,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
-      "desc": "/comunicacao-visual/rede, US-COMVIS-051 e 052 · UC-CVRED-01..15)"
+      "desc": "/comunicacao-visual/rede, US-COMVIS-073 e 074 · UC-CVRED-01..15)"
     },
     {
       "id": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
@@ -3717,7 +3717,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "Services/EstruturaEmBarras, OpcoesDaProposta",
-      "desc": "US-COMVIS-044 e 045 · UC-CVFAC-01..12)"
+      "desc": "US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
     },
     {
       "id": "component:ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica",
@@ -3745,7 +3745,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "TerceirizadoController + Services/Terceirizados, HistoricoDaOs",
-      "desc": "/comunicacao-visual/terceirizados, US-COMVIS-054 · UC-CVTER-01..06)"
+      "desc": "/comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"
     },
     {
       "id": "component:ComunicacaoVisual/TipoInstalacaoController",
@@ -3759,7 +3759,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
-      "desc": "/comunicacao-visual/visitas, US-COMVIS-040 e 041 · UC-CVVIS-01..17)"
+      "desc": "/comunicacao-visual/visitas, US-COMVIS-062 e 063 · UC-CVVIS-01..17)"
     },
     {
       "id": "component:Connector/Api/ApiController",

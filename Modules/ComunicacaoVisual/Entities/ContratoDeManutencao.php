@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Contrato de manutenção: período da visita, prazo de atendimento e preços por serviço (US-COMVIS-048).
+ * Contrato de manutenção: período da visita, prazo de atendimento e preços por serviço (US-COMVIS-070).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

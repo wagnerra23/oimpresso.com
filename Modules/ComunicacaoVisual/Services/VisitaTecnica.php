@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\Visita;
 use Modules\ComunicacaoVisual\Entities\VisitaMedida;
 
 /**
- * Visita técnica (US-COMVIS-040): marcar, remarcar, registrar que o cliente não estava, responder o roteiro, medir e
+ * Visita técnica (US-COMVIS-062): marcar, remarcar, registrar que o cliente não estava, responder o roteiro, medir e
  * concluir. O técnico não fica em dois lugares: a janela da visita conflita com outra visita e com instalação dele.
  *
  *  agendada → feita | ausente | cancelada · ausente → agendada (remarcar)

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Ocorrencia;
 
 /**
- * Material gasto no local (parafuso, silicone, fita) sai do estoque (US-COMVIS-042), pelo mesmo caminho do núcleo que a
+ * Material gasto no local (parafuso, silicone, fita) sai do estoque (US-COMVIS-064), pelo mesmo caminho do núcleo que a
  * produção usa: uma saída `production_sell` por baixa, ligada aos lotes da compra pelo método da empresa, e o custo é o
  * do lote que saiu. Não há conta própria de estoque aqui. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Modules\ComunicacaoVisual\Entities\LinkDoCliente;
 
 /**
- * Páginas abertas sem login (US-COMVIS-050): o cliente da rede, a loja, o terceirizado, a medição do mês e o portfólio.
+ * Páginas abertas sem login (US-COMVIS-072): o cliente da rede, a loja, o terceirizado, a medição do mês e o portfólio.
  *
  * Só o sha256 do token fica no banco; a empresa e o registro vêm dele, nunca da URL. Gerar de novo para o mesmo registro
  * fecha o link anterior. Tier 0 (ADR 0093).

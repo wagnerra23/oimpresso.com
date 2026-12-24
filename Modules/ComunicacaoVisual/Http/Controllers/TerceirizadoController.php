@@ -17,7 +17,7 @@ use Modules\ComunicacaoVisual\Services\LinksDoCliente;
 use Modules\ComunicacaoVisual\Services\Terceirizados;
 
 /**
- * Instalador terceirizado e quem mudou o quê na OS (US-COMVIS-054). Tier 0 (ADR 0093): a empresa vem da sessão.
+ * Instalador terceirizado e quem mudou o quê na OS (US-COMVIS-076). Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class TerceirizadoController extends Controller
 {

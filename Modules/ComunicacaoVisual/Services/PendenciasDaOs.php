@@ -63,7 +63,7 @@ final class PendenciasDaOs
         }
     }
 
-    /** @throws \DomainException segurança ou carga sem conferir: a equipe não começa (US-COMVIS-042) */
+    /** @throws \DomainException segurança ou carga sem conferir: a equipe não começa (US-COMVIS-064) */
     public function exigirParaComecar(int $businessId, int $osId): void
     {
         if ($this->recursos->ligado($businessId, 'pendencias')) {

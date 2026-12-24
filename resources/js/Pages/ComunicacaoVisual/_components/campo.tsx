@@ -1,5 +1,5 @@
 /**
- * Peças visuais comuns das telas de rua da Comunicação Visual (US-COMVIS-040 a 043). O que não é peça fica em `_lib/campo.ts`.
+ * Peças visuais comuns das telas de rua da Comunicação Visual (US-COMVIS-062 a 065). O que não é peça fica em `_lib/campo.ts`.
  */
 import type { ReactNode } from 'react';
 import { Camera, MapPin, Phone } from 'lucide-react';

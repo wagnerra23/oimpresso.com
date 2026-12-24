@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Atencao — a manhã da comunicação visual (US-COMVIS-055): o que pede atenção, o que a equipe tem
+ * Pages/ComunicacaoVisual/Atencao — a manhã da comunicação visual (US-COMVIS-077): o que pede atenção, o que a equipe tem
  * hoje e o lembrete da véspera com o texto pronto. Só leitura: nenhum botão daqui manda mensagem.
  *
  * @see Atencao.charter.md · Atencao.casos.md · Modules/ComunicacaoVisual/Http/Controllers/AtencaoController.php

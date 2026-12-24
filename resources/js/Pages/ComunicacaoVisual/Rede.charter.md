@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-rede-charter
 page: /comunicacao-visual/rede
 component: resources/js/Pages/ComunicacaoVisual/Rede.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-depois-e-rede.md
-related_us: [US-COMVIS-051]
+related_us: [US-COMVIS-073]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

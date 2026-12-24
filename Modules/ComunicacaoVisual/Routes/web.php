@@ -144,7 +144,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     : null,
                 // US-COMVIS-032: regras de preço e modelos ativos, para escolher na peça. Null = função desligada.
                 'regrasDePreco' => $businessId === null ? null : \Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController::paraTela((int) $businessId, true),
-                // US-COMVIS-056: medida estimada pela foto e simulação da arte, se a empresa ligou.
+                // US-COMVIS-078: medida estimada pela foto e simulação da arte, se a empresa ligou.
                 'fotos' => ['medir' => $businessId !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado((int) $businessId, 'ia_da_rua'), 'simular' => $businessId !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado((int) $businessId, 'simular_arte')],
                 // US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou.
                 'funcoes'   => $businessId === null || ! (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create'))
@@ -167,14 +167,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-COMVIS-007 · UC-FLX-21: agenda de instalação em semana × equipe. Só lê; agendar é o POST da API.
         Route::get('agenda', [AgendaController::class, 'index'])->name('comunicacao-visual.agenda');
 
-        // US-COMVIS-040 a 042: visita técnica e o dia da equipe de rua. 404 com a função da empresa desligada.
+        // US-COMVIS-062 a 064: visita técnica e o dia da equipe de rua. 404 com a função da empresa desligada.
         Route::get('visitas', [VisitaController::class, 'index'])->name('comunicacao-visual.visitas');
         Route::get('visitas/{id}', [VisitaController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.visita');
         Route::get('dia', [EquipeDeRuaController::class, 'dia'])->name('comunicacao-visual.dia');
 
-        // US-COMVIS-047 a 054: manutenção, rede de lojas, pontos instalados e terceirizados. 404 com a função desligada.
+        // US-COMVIS-069 a 076: manutenção, rede de lojas, pontos instalados e terceirizados. 404 com a função desligada.
         Route::get('manutencao', [ManutencaoController::class, 'index'])->name('comunicacao-visual.manutencao');
-        Route::get('atencao', [AtencaoController::class, 'index'])->name('comunicacao-visual.atencao'); // US-COMVIS-055
+        Route::get('atencao', [AtencaoController::class, 'index'])->name('comunicacao-visual.atencao'); // US-COMVIS-077
         Route::get('frota', [AtencaoController::class, 'frota'])->name('comunicacao-visual.frota');
         Route::get('rede', [RedeController::class, 'index'])->name('comunicacao-visual.rede');
         Route::get('rede/{id}', [RedeController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.campanha');
@@ -300,7 +300,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('modelos', [RegraDePrecoController::class, 'modeloStore'])->name('comvis.api.modelos.store');
         Route::put('modelos/{id}', [RegraDePrecoController::class, 'modeloUpdate'])->whereNumber('id')->name('comvis.api.modelos.update');
         Route::post('modelos/{id}/montar', [RegraDePrecoController::class, 'montar'])->whereNumber('id')->name('comvis.api.modelos.montar');
-        // US-COMVIS-040 a 043: visita técnica, equipe de rua e serviço a mais. 404 com a função desligada.
+        // US-COMVIS-062 a 065: visita técnica, equipe de rua e serviço a mais. 404 com a função desligada.
         Route::post('visitas', [VisitaController::class, 'store'])->name('comvis.api.visitas.store');
         Route::post('visitas/{id}/remarcar', [VisitaController::class, 'remarcar'])->whereNumber('id')->name('comvis.api.visitas.remarcar');
         Route::post('visitas/{id}/ausente', [VisitaController::class, 'ausente'])->whereNumber('id')->name('comvis.api.visitas.ausente');
@@ -329,7 +329,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('fotos', [EquipeDeRuaController::class, 'foto'])->name('comvis.api.campo.foto');
         Route::get('fotos/{id}', [EquipeDeRuaController::class, 'verFoto'])->whereNumber('id')->name('comvis.api.campo.ver-foto');
         Route::put('fotos/{id}', [EquipeDeRuaController::class, 'marcar'])->whereNumber('id')->name('comvis.api.campo.marcar');
-        // US-COMVIS-047 a 054: manutenção, contratos, portfólio, rede de lojas, pontos e terceirizados. 404 com a função desligada.
+        // US-COMVIS-069 a 076: manutenção, contratos, portfólio, rede de lojas, pontos e terceirizados. 404 com a função desligada.
         Route::post('chamados', [ManutencaoController::class, 'abrir'])->name('comvis.api.chamados.abrir');
         Route::post('chamados/{id}/agendar', [ManutencaoController::class, 'agendar'])->whereNumber('id')->name('comvis.api.chamados.agendar.agendar');
         Route::post('chamados/{id}/orcamento', [ManutencaoController::class, 'orcar'])->whereNumber('id')->name('comvis.api.chamados.orcamento.orcar');
@@ -347,7 +347,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('campanhas/{id}', [RedeController::class, 'update'])->whereNumber('id')->name('comvis.api.campanhas.update');
         Route::post('campanhas/{id}/planilha', [RedeController::class, 'ler'])->whereNumber('id')->name('comvis.api.campanhas.planilha.ler');
         Route::post('campanhas/{id}/importar', [RedeController::class, 'importar'])->whereNumber('id')->name('comvis.api.campanhas.importar.importar');
-        // Sugestão de agenda, obra com várias equipes e leituras com IA (US-COMVIS-054 a 056)
+        // Sugestão de agenda, obra com várias equipes e leituras com IA (US-COMVIS-076 a 078)
         Route::post('os/{os}/sugerir-agenda', [AtencaoController::class, 'sugerir'])->whereNumber('os')->name('comvis.api.os.sugerir-agenda');
         Route::get('os/{os}/obra', [AtencaoController::class, 'obra'])->whereNumber('os')->name('comvis.api.os.obra');
         Route::put('os/{os}/obra', [AtencaoController::class, 'responsavel'])->whereNumber('os')->name('comvis.api.os.obra.responsavel');
@@ -463,7 +463,7 @@ Route::middleware(['signed', 'throttle:30,1'])
     ->whereNumber(['biz', 'id'])
     ->name('comvis.instalacao.protocolo.publico');
 
-// ── US-COMVIS-043 · serviço a mais no local, aceito pelo cliente (sem login) ──
+// ── US-COMVIS-065 · serviço a mais no local, aceito pelo cliente (sem login) ──
 Route::middleware(['web', 'throttle:30,1'])
     ->prefix('extra-cv')
     ->name('comvis.extra.')
@@ -472,7 +472,7 @@ Route::middleware(['web', 'throttle:30,1'])
         Route::post('{token}', [ExtraPublicoController::class, 'decidir'])->where('token', '[A-Za-z0-9]{48}')->name('decidir');
     });
 
-// ── US-COMVIS-050 · páginas sem login: campanha, loja, terceirizado, serviços do mês e portfólio ──
+// ── US-COMVIS-072 · páginas sem login: campanha, loja, terceirizado, serviços do mês e portfólio ──
 // A empresa vem do token (só o sha256 fica no banco). Throttle por IP contra varredura de token.
 Route::middleware(['web', 'throttle:60,1,comvis-link'])
     ->prefix('cv/{token}')
@@ -485,7 +485,7 @@ Route::middleware(['web', 'throttle:60,1,comvis-link'])
         Route::get('foto/{origem}/{id}', [LinkPublicoController::class, 'verFoto'])->whereIn('origem', ['loja', 'equipe'])->whereNumber('id')->name('ver-foto');
     });
 
-// ── US-COMVIS-053 · a etiqueta com QR colada na placa abre a ficha e o pedido de manutenção ──
+// ── US-COMVIS-075 · a etiqueta com QR colada na placa abre a ficha e o pedido de manutenção ──
 Route::middleware(['web', 'throttle:20,1,comvis-ponto'])
     ->prefix('ponto-cv/{codigo}')
     ->where(['codigo' => '[a-z0-9]{16}'])

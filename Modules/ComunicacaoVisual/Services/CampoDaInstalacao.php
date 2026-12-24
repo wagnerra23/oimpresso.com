@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * O bloco "no local" da tela da instalação (US-COMVIS-042 e 043). Só lê, e só traz o que a empresa ligou.
+ * O bloco "no local" da tela da instalação (US-COMVIS-064 e 065). Só lê, e só traz o que a empresa ligou.
  * Valor do serviço a mais só para quem vê orçamento. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class CampoDaInstalacao

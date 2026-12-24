@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Instalador terceirizado de outra cidade, pago por serviço, com documento em dia (US-COMVIS-054).
+ * Instalador terceirizado de outra cidade, pago por serviço, com documento em dia (US-COMVIS-076).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

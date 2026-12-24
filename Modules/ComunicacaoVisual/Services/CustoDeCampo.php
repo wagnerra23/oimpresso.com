@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Quanto a rua custou em cada OS, previsto e real, e quanto cada instalador ganhou (US-COMVIS-042). Só lê.
+ * Quanto a rua custou em cada OS, previsto e real, e quanto cada instalador ganhou (US-COMVIS-064). Só lê.
  *
  *   mão de obra = minutos no local × pessoas da equipe × custo da hora (regra "custo_hora_campo")
  *   material    = Σ custo do lote das baixas feitas no local

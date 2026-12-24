@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-dia-charter
 page: /comunicacao-visual/dia
 component: resources/js/Pages/ComunicacaoVisual/Dia.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-campo.md
-related_us: [US-COMVIS-042]
+related_us: [US-COMVIS-064]
 related_prototype: prototipo-ui/cowork/Wagner/producao-cv-campo.jsx
 status: draft
 ---

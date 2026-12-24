@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Medida tirada de uma foto (US-COMVIS-056): estimativa, até alguém medir no local. Só acrescenta. */
+/** Medida tirada de uma foto (US-COMVIS-078): estimativa, até alguém medir no local. Só acrescenta. */
 return new class extends Migration
 {
     public function up(): void

@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Serviço a mais pedido no local da instalação: só vale com o sim do cliente pelo link (US-COMVIS-042).
+ * Serviço a mais pedido no local da instalação: só vale com o sim do cliente pelo link (US-COMVIS-064).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

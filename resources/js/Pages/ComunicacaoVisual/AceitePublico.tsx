@@ -25,7 +25,7 @@ interface Item {
   // UC-CVACB-04: acabamentos da peça (ilhós, bainha, emenda...), já somados em valor_acabamentos.
   valor_acabamentos?: number;
   acabamentos?: Array<{ nome: string; valor: number }>;
-  /** Letra caixa ou parte de veículo: preço por peça, sem medida (US-COMVIS-044). */
+  /** Letra caixa ou parte de veículo: preço por peça, sem medida (US-COMVIS-066). */
   por_peca?: boolean;
 }
 
@@ -45,7 +45,7 @@ interface Orcamento {
   situacao: 'aberto' | 'decidido' | 'vencido' | 'fora_da_validade' | 'indisponivel';
   decisao: 'aceito' | 'ajuste' | null;
   aceita_parte?: boolean;
-  /** US-COMVIS-045 */
+  /** US-COMVIS-067 */
   por_conta_cliente?: string | null;
   opcoes?: { id: number; nome: string; total: number }[];
   opcao_id?: number | null;

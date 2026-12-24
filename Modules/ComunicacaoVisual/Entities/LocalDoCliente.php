@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
 use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
 
 /**
- * Loja ou prédio do cliente: endereço, região e planta (US-COMVIS-051 e 053).
+ * Loja ou prédio do cliente: endereço, região e planta (US-COMVIS-073 e 075).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
  *

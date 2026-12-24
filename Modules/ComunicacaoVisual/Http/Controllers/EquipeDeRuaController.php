@@ -24,7 +24,7 @@ use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe;
 
 /**
- * Equipe de rua (US-COMVIS-042 e 043). Cada rota responde 404 com a função dela desligada.
+ * Equipe de rua (US-COMVIS-064 e 065). Cada rota responde 404 com a função dela desligada.
  *
  *   GET  /comunicacao-visual/dia?dia=AAAA-MM-DD         o dia da pessoa; quem coordena vê o de todos
  *   POST …/api/instalacoes/{id}/chegar|sair|ocorrencias|material|extras

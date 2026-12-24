@@ -20,7 +20,7 @@ use Modules\ComunicacaoVisual\Services\Manutencao;
 use Modules\ComunicacaoVisual\Services\Portfolio;
 
 /**
- * Depois da entrega (US-COMVIS-047 a 049): chamados, contratos, garantia por parte e portfólio. Cada rota responde 404 com
+ * Depois da entrega (US-COMVIS-069 a 071): chamados, contratos, garantia por parte e portfólio. Cada rota responde 404 com
  * a função dela desligada. Valor só para quem vê orçamento. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class ManutencaoController extends Controller

@@ -17,7 +17,7 @@ use Modules\ComunicacaoVisual\Entities\Visita;
 use Modules\ComunicacaoVisual\Entities\VisitaMedida;
 
 /**
- * Uma campanha, muitas lojas (US-COMVIS-051). Cada loja tem os itens e as medidas dela e, ao ser liberada, vira um
+ * Uma campanha, muitas lojas (US-COMVIS-073). Cada loja tem os itens e as medidas dela e, ao ser liberada, vira um
  * orçamento aprovado e uma OS só dela: produção, instalação, volumes, notas e fotos seguem o caminho de sempre.
  *
  *  - tudo que age em várias lojas devolve o que foi e o que não foi, com o motivo: uma loja com problema não trava as outras
@@ -255,7 +255,7 @@ final class CampanhaEmRede
     }
 
     /**
-     * Sequência por região e cidade, com tantas lojas por dia útil (US-COMVIS-055). Só sugere: gravar é `onda()`.
+     * Sequência por região e cidade, com tantas lojas por dia útil (US-COMVIS-077). Só sugere: gravar é `onda()`.
      *
      * @return list<array{onda: int, dia: string, regiao: string, lojas: list<array{id: int, nome: string, cidade: string|null}>}>
      */
@@ -364,7 +364,7 @@ final class CampanhaEmRede
             'piloto_id' => $c->piloto_id === null ? null : (int) $c->piloto_id, 'piloto_aprovado_por' => $c->piloto_aprovado_por, 'modelos' => $c->modelos_json ?? [], 'resumo' => $lista->countBy('etapa')->all(), 'previsao' => self::previsao($lista, $c->prazo), 'lojas' => $lista->all()];
     }
 
-    /** Pelo ritmo real: lojas instaladas por dia útil desde a primeira, projetado sobre o que falta (US-COMVIS-055). */
+    /** Pelo ritmo real: lojas instaladas por dia útil desde a primeira, projetado sobre o que falta (US-COMVIS-077). */
     private static function previsao(\Illuminate\Support\Collection $lojas, ?Carbon $prazo): array
     {
         $feitas = $lojas->where('etapa', 'instalada')->whereNotNull('instalada_em');

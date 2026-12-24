@@ -19,7 +19,7 @@ use Modules\ComunicacaoVisual\Services\PontosInstalados;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
- * Pontos instalados (US-COMVIS-053): locais, placas numeradas, planta, conferência e etiqueta com QR. 404 com a função
+ * Pontos instalados (US-COMVIS-075): locais, placas numeradas, planta, conferência e etiqueta com QR. 404 com a função
  * desligada. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class PontoController extends Controller

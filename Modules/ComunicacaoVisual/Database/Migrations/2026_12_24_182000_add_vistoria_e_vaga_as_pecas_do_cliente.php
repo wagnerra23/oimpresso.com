@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Envelopamento de veículo (US-COMVIS-046): quilometragem, vistoria assinada, data de devolver, vaga da oficina e a
+ * Envelopamento de veículo (US-COMVIS-068): quilometragem, vistoria assinada, data de devolver, vaga da oficina e a
  * conferência da devolução. Só acrescenta colunas nulas em `comvis_pecas_do_cliente`.
  */
 return new class extends Migration

@@ -21,7 +21,7 @@ owner: W
 > [`Terceirizados`](../../../resources/js/Pages/ComunicacaoVisual/Terceirizados.charter.md),
 > [`Atencao`](../../../resources/js/Pages/ComunicacaoVisual/Atencao.charter.md),
 > [`Frota`](../../../resources/js/Pages/ComunicacaoVisual/Frota.charter.md) e
-> [`LinkPublico`](../../../resources/js/Pages/ComunicacaoVisual/LinkPublico.charter.md). SPEC: US-COMVIS-047 a 057.
+> [`LinkPublico`](../../../resources/js/Pages/ComunicacaoVisual/LinkPublico.charter.md). SPEC: US-COMVIS-069 a 079.
 
 ## 1. Ligar e desligar
 

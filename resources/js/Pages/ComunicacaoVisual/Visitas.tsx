@@ -1,5 +1,5 @@
 /**
- * Pages/ComunicacaoVisual/Visitas — agenda de visita técnica da semana (US-COMVIS-040).
+ * Pages/ComunicacaoVisual/Visitas — agenda de visita técnica da semana (US-COMVIS-062).
  *
  * Em cima, o que precisa de alguém: visita feita que ainda não virou orçamento e a que espera nova data. Embaixo, a
  * semana por dia. Marcar abre ao lado; quem recusa (técnico ocupado, data passada) é a API.

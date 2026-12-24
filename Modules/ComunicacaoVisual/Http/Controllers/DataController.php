@@ -97,7 +97,7 @@ class DataController extends Controller
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
      */
-    /** O resumo da manhã no sino (US-COMVIS-055). */
+    /** O resumo da manhã no sino (US-COMVIS-077). */
     public function parse_notification($notification): array
     {
         if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification::class) {

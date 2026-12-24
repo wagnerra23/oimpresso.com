@@ -11,22 +11,22 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Campanha em rede de lojas (`/comunicacao-visual/rede/{id}`)
 
-> **Âncora:** SPEC US-COMVIS-051 e 052.
+> **Âncora:** SPEC US-COMVIS-073 e 074.
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|
-| UC-CVRED-01 | A planilha é lida sem gravar | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-02 | Erro por linha | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVRED-03 | Cada loja vira a sua OS | must `[V0]` | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-04 | Uma loja não trava as outras | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
-| UC-CVRED-05 | Loja piloto | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-06 | Trocar a arte ou cancelar | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-07 | Medir todas com o mesmo roteiro | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-08 | Ondas por região | must | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-11 | Volumes e relatório final | should | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-12 | Faturar as concluídas | must `[V0]` | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-13 | Quando termina, pelo ritmo real | should | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
-| UC-CVRED-14 | Nada de outra empresa | must `[T0]` | US-COMVIS-051/US-COMVIS-052 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-01 | A planilha é lida sem gravar | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-02 | Erro por linha | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVRED-03 | Cada loja vira a sua OS | must `[V0]` | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-04 | Uma loja não trava as outras | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVRED-05 | Loja piloto | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-06 | Trocar a arte ou cancelar | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-07 | Medir todas com o mesmo roteiro | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-08 | Ondas por região | must | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-11 | Volumes e relatório final | should | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-12 | Faturar as concluídas | must `[V0]` | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-13 | Quando termina, pelo ritmo real | should | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
+| UC-CVRED-14 | Nada de outra empresa | must `[T0]` | US-COMVIS-073/US-COMVIS-074 · lista de casos da comunicação visual | `RedeDeLojasContratoTest` | 🧪 |
 
 ### UC-CVRED-01 · A planilha é lida sem gravar · `must`
 

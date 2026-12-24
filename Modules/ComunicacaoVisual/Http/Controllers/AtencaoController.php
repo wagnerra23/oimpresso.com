@@ -20,7 +20,7 @@ use Modules\ComunicacaoVisual\Services\SugestaoDeAgenda;
 use Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe;
 
 /**
- * Atenção do dia, sugestão de agenda, obra com várias equipes e frota do cliente (US-COMVIS-054 e 055). Só leitura, menos o
+ * Atenção do dia, sugestão de agenda, obra com várias equipes e frota do cliente (US-COMVIS-076 e 077). Só leitura, menos o
  * responsável e a filial da obra. Cada rota responde 404 com a função dela desligada. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class AtencaoController extends Controller

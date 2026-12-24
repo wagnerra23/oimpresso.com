@@ -10,7 +10,7 @@ use Modules\ComunicacaoVisual\Entities\Instalacao;
 use Modules\ComunicacaoVisual\Entities\Os;
 
 /**
- * Quem mudou data, medida ou situação de uma OS, e quando (US-COMVIS-054). Junta a trilha que o sistema já grava: a OS, as
+ * Quem mudou data, medida ou situação de uma OS, e quando (US-COMVIS-076). Junta a trilha que o sistema já grava: a OS, as
  * instalações, as mudanças com motivo e as medidas corrigidas. Só lê. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class HistoricoDaOs
