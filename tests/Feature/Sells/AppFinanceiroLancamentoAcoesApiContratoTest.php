@@ -432,6 +432,12 @@ it('UC-SH-19 · parte recebida no Financeiro e o resto pago na venda deixam a ve
     app(\App\Utils\TransactionUtil::class)->updatePaymentStatus($venda);
     expect(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('paid');
     expect(appAcaoFamilia($venda))->toBe(['aberto' => 0, 'baixado' => 50000]); // o restante recebeu os 300; nada sobra a cobrar
+
+    // Desfazer o pagamento da venda devolve só os 300: os 200 do Financeiro seguem recebidos.
+    \App\TransactionPayment::where('transaction_id', $venda)->first()->delete();
+    app(\App\Utils\TransactionUtil::class)->updatePaymentStatus($venda);
+    expect(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('partial');
+    expect(appAcaoFamilia($venda))->toBe(['aberto' => 30000, 'baixado' => 20000]);
 });
 
 it('UC-SH-19 · venda recebida em parte no Financeiro: mudar o prazo não dobra o que falta, e mudar o total muda só a diferença', function (string $onde) {

@@ -115,10 +115,10 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
-     * Para `TransactionUtil::updatePaymentStatus`: devolve a situação gravada quando ela está acima da
-     * do núcleo e o Financeiro ainda a sustenta; senão, a do núcleo. Venda paga em parte no núcleo que o Financeiro
-     * já completou fica paga (o cliente pagou o link do que faltava). Sem consulta extra quando o núcleo dá `paid`
-     * ou quando nada foi recebido.
+     * Para `TransactionUtil::updatePaymentStatus`: a mais avançada entre a do núcleo e a do Financeiro, a mesma regra
+     * do `sincronizar`. Assim a venda recebida em parte no Financeiro não volta a `due` quando um pagamento é
+     * desfeito, e fica `paid` quando o resto entra pela venda. Sem consulta extra quando o núcleo dá `paid` ou quando
+     * nada tinha sido recebido.
      */
     public function manter(int $businessId, int $transactionId, string $gravada, string $doNucleo, float|string|null $finalTotal): string
     {
@@ -126,11 +126,8 @@ final class PagamentoDaVendaPeloFinanceiro
             return $doNucleo;
         }
         $financeiro = $this->situacaoNoFinanceiro($businessId, $transactionId, self::centavos($finalTotal));
-        if ($financeiro === 'paid') {
-            return 'paid';
-        }
 
-        return $financeiro !== null && self::ORDEM[$financeiro] >= self::ORDEM[$gravada] ? $gravada : $doNucleo;
+        return $financeiro !== null && self::ORDEM[$financeiro] > self::ORDEM[$doNucleo] ? $financeiro : $doNucleo;
     }
 
     /**

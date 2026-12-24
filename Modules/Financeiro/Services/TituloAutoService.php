@@ -502,7 +502,7 @@ class TituloAutoService
 
         $emAberto = in_array($tx->payment_status, ['due', 'partial'], true);
         if ($emAberto && $titulo->status !== 'quitado') {
-            $titulo->vencimento = $this->calcularVencimento($tx);
+            $titulo->fill(['vencimento' => $this->calcularVencimento($tx)]);
         }
         if ($tx->wasChanged('final_total')) {
             $titulo->valor_total = max(0.0, round((float) $titulo->valor_total + (float) $tx->final_total - (float) $tx->getOriginal('final_total'), 2));
