@@ -30,6 +30,8 @@ final class MudancasDaFicha
         $dia = fn ($v) => $v === null ? null : Carbon::parse($v)->toDateString();
         $da = fn (string $tabela) => DB::table($tabela)->where($tabela.'.business_id', $businessId)->where($tabela.'.os_id', $osId);
 
+        $fotos = ! $ligado['envelopamento'] ? collect() : collect(app(FotosDeCampo::class)->listar($businessId, 'peca', $da('comvis_pecas_do_cliente')->pluck('id')->map(fn ($i) => (int) $i)->all()))->groupBy('dono_id');
+
         return [
             'ligado' => $ligado,
             'historico' => $da('comvis_os_mudancas')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'comvis_os_mudancas.user_id')->where('u.business_id', $businessId))
@@ -66,12 +68,26 @@ final class MudancasDaFicha
                 ->where('i.business_id', $businessId)->where('i.os_id', $osId)->distinct()->orderBy('m.nome')->get(['m.id', 'm.nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->nome])->all(),
             'pecas_do_cliente' => ! $ligado['pecas_do_cliente'] ? [] : $da('comvis_pecas_do_cliente')->orderBy('id')->get()
                 ->map(fn ($p) => ['id' => (int) $p->id, 'descricao' => (string) $p->descricao, 'placa' => $p->placa, 'estado' => (string) $p->estado, 'conferido_com' => (string) $p->conferido_com,
-                    'dano' => $p->dano, 'devolvida_em' => $dia($p->devolvida_em), 'devolvida_a' => $p->devolvida_a, 'recebida_em' => $dia($p->created_at)])->all(),
+                    'dano' => $p->dano, 'devolvida_em' => $dia($p->devolvida_em), 'devolvida_a' => $p->devolvida_a, 'recebida_em' => $dia($p->created_at)]
+                    + ($ligado['envelopamento'] ? $this->veiculo($p, $fotos) : []))->all(),
+            'conferir_devolucao' => $ligado['envelopamento'] ? Envelopamento::CONFERIR : [],
+            'cuidados' => $ligado['envelopamento'] ? Envelopamento::CUIDADOS : null,
             'garantia' => $ligado['garantia'] ? $this->garantia($businessId, $osId) : [],
             'arquivos_conferidos' => $ligado['conferir_arquivo'] ? $this->arquivos($businessId, $osId) : [],
             'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em'])
                 ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null])->all(),
         ];
+    }
+
+    /** @return array<string, mixed> vistoria, vaga e devolução de um veículo (US-COMVIS-046) */
+    private function veiculo(object $p, \Illuminate\Support\Collection $fotos): array
+    {
+        $iso = fn ($v) => $v === null ? null : Carbon::parse($v)->toIso8601String();
+
+        return ['km' => $p->km === null ? null : (int) $p->km, 'vistoria_por' => $p->vistoria_por, 'vistoria_em' => $iso($p->vistoria_em), 'devolver_em' => $iso($p->devolver_em),
+            'atrasado' => $p->devolvida_em === null && Envelopamento::atrasado($p->devolver_em), 'vaga' => $p->vaga, 'vaga_de' => $iso($p->vaga_de), 'vaga_ate' => $iso($p->vaga_ate),
+            'cuidados' => json_decode((string) $p->devolucao_json, true)['cuidados'] ?? null,
+            'fotos' => ($fotos[(int) $p->id] ?? collect())->where('momento', '!=', 'assinatura')->values()->all()];
     }
 
     /** @return array{desde: string, dias: int, motivo: string, passou_do_limite: bool}|null */

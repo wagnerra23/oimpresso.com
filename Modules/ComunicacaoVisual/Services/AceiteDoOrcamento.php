@@ -121,7 +121,29 @@ final class AceiteDoOrcamento
             'situacao' => $this->situacao($link, $orc),
             'decisao'  => $link->decisao,
             'aceita_parte' => $aceitaParte,
+            'opcoes' => ($abertas = app(OpcoesDaProposta::class)->abertas($biz, $orc->opcao_grupo === null ? null : (int) $orc->opcao_grupo)),
+            'opcao_id' => $abertas === [] ? null : (int) $orc->id,
         ];
+    }
+
+    /**
+     * O cliente quer ver outra opção da mesma proposta (US-COMVIS-045): o link passa a apontar para ela.
+     *
+     * @throws \DomainException opção que não é desta proposta ou não está mais aberta
+     */
+    public function trocarOpcao(string $token, int $orcamentoId): void
+    {
+        DB::transaction(function () use ($token, $orcamentoId) {
+            $link = $this->link($token) ?? throw new \DomainException('Este link não existe.');
+            $biz = (int) $link->business_id;
+            $orc = DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $link->orcamento_id)->lockForUpdate()->first();
+            if ($orc === null || $this->situacao($link, $orc) !== 'aberto' || $orc->opcao_grupo === null
+                || ! in_array($orcamentoId, array_column(app(OpcoesDaProposta::class)->abertas($biz, (int) $orc->opcao_grupo), 'id'), true)) {
+                throw new \DomainException('Esta opção não está mais disponível.');
+            }
+            DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $orcamentoId)->where('status', 'rascunho')->update(['status' => 'enviado', 'updated_at' => now()]);
+            DB::table('comvis_orcamento_aceites')->where('business_id', $biz)->where('id', $link->id)->update(['orcamento_id' => $orcamentoId, 'updated_at' => now()]);
+        });
     }
 
     /**

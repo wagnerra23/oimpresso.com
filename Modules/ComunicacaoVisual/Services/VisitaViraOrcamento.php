@@ -89,7 +89,8 @@ final class VisitaViraOrcamento
                 $m = $porPeca->get($i->id);
                 $itens[] = ['material_id' => $i->material_id, 'descricao' => (string) $i->descricao, 'preco_unitario_m2' => (float) $i->preco_unitario_m2, 'observacoes' => $i->observacoes,
                     'largura_m' => (float) ($m->largura_m ?? $i->largura_m), 'altura_m' => (float) ($m->altura_m ?? $i->altura_m), 'quantidade' => (int) ($m->quantidade ?? $i->quantidade),
-                    'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas, 'acabamentos' => VersoesDoOrcamento::acabamentosEscolhidos($i)];
+                    'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas, 'acabamentos' => VersoesDoOrcamento::acabamentosEscolhidos($i),
+                    'regras' => VersoesDoOrcamento::regrasEscolhidas($i), 'regra_peca_id' => $i->regra_peca_id, 'material_do_cliente' => (bool) $i->material_do_cliente];
             }
         }
         foreach ($medidas->whereNull('orcamento_item_id') as $m) {
@@ -103,7 +104,8 @@ final class VisitaViraOrcamento
         $dia = fn ($d) => $d === null ? null : \Illuminate\Support\Carbon::parse($d)->toDateString();
         $payload = ['itens' => $itens, 'contato_id' => $orc->contato_id ?? $v->contato_id, 'vendedor_id' => $orc?->vendedor_id, 'data_emissao' => $dia($orc?->data_emissao) ?? now()->toDateString(),
             'data_validade' => $dia($orc?->data_validade), 'data_prazo' => $dia($orc?->data_prazo), 'observacoes' => $orc?->observacoes, 'desconto' => (float) ($orc->desconto ?? 0), 'extras' => (float) ($orc->extras ?? 0),
-            'custo_instalacao' => (float) ($orc->custo_instalacao ?? 0), 'custo_entrega' => (float) ($orc->custo_entrega ?? 0)];
+            'custo_instalacao' => (float) ($orc->custo_instalacao ?? 0), 'custo_entrega' => (float) ($orc->custo_entrega ?? 0),
+            'regra_urgencia_id' => $orc?->regra_urgencia_id, 'instalacao' => $orc?->instalacao_json['entrada'] ?? null, 'por_conta_cliente' => $orc?->por_conta_cliente];
         $taxa = $v->taxa_paga_em !== null && $v->taxa_abatida_em === null ? (float) $v->taxa : 0.0;
         if ($taxa > 0) {
             $taxa = min($taxa, (float) $this->calcular($businessId, $payload)['total']);

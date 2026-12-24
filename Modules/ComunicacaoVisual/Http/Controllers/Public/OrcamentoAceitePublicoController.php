@@ -58,6 +58,20 @@ class OrcamentoAceitePublicoController extends Controller
         return $this->decidir($token, 'aceito', null, 'Orçamento aceito. Obrigado! A gráfica já recebeu o pedido.', $request, $dados['itens'] ?? null, $dados['total_visto'] ?? null);
     }
 
+    /** US-COMVIS-045: ver outra opção da mesma proposta, no mesmo link. */
+    public function opcao(Request $request, string $token): RedirectResponse
+    {
+        abort_if($this->aceite->paraCliente($token) === null, 404);
+        $id = (int) $request->validate(['opcao' => ['required', 'integer', 'min:1']])['opcao'];
+        try {
+            $this->aceite->trocarOpcao($token, $id);
+        } catch (\DomainException $e) {
+            return redirect("/orcamento-cv/{$token}")->withErrors(['decisao' => $e->getMessage()]);
+        }
+
+        return redirect("/orcamento-cv/{$token}");
+    }
+
     public function ajuste(Request $request, string $token): RedirectResponse
     {
         $comentario = (string) $request->validate(

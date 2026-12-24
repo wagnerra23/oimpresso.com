@@ -21,6 +21,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * @property string $a_partir_de
  * @property string $modo
  * @property string $valor
+ * @property string|null $fator estrutura: distância entre travessas (m); LED: watts de cada módulo
  * @property \Illuminate\Support\Carbon|null $vale_de
  * @property \Illuminate\Support\Carbon|null $vale_ate
  * @property bool $ativo
@@ -44,6 +45,14 @@ class RegraDePreco extends Model
         'instalacao_hora' => ['Instalação: hora de cada pessoa', ['unidade']],
         'instalacao_altura' => ['Instalação: trabalho em altura', ['percentual', 'fixo']],
         'instalacao_equipamento' => ['Instalação: equipamento', ['fixo']],
+        'instalacao_horario' => ['Instalação: noite, fim de semana ou shopping', ['percentual']],
+        'instalacao_diaria' => ['Instalação em outra cidade: diária de cada pessoa', ['unidade']],
+        'instalacao_hospedagem' => ['Instalação em outra cidade: noite de cada pessoa', ['unidade']],
+        'letra' => ['Letra caixa: preço por letra', ['unidade']],
+        'veiculo' => ['Envelopamento: veículo e parte', ['unidade']],
+        'estrutura' => ['Estrutura metálica', ['barra', 'metro']],
+        'led' => ['Luminoso: módulo de LED', ['unidade']],
+        'fonte' => ['Luminoso: fonte', ['unidade']],
         'custo_hora_campo' => ['Equipe de rua: custo da hora de cada pessoa', ['unidade']],
         'pagamento_instalacao' => ['Equipe de rua: valor pago por instalação', ['fixo']],
         'alteracao_arte' => ['Alteração de arte além do combinado', ['fixo']],
@@ -51,10 +60,10 @@ class RegraDePreco extends Model
 
     protected $table = 'comvis_regras_preco';
 
-    protected $fillable = ['business_id', 'tipo', 'nome', 'material_id', 'contato_id', 'a_partir_de', 'modo', 'valor', 'vale_de', 'vale_ate', 'ativo'];
+    protected $fillable = ['business_id', 'tipo', 'nome', 'material_id', 'contato_id', 'a_partir_de', 'modo', 'valor', 'fator', 'vale_de', 'vale_ate', 'ativo'];
 
     protected $casts = ['business_id' => 'integer', 'material_id' => 'integer', 'contato_id' => 'integer', 'a_partir_de' => 'decimal:3',
-        'valor' => 'decimal:2', 'vale_de' => 'date', 'vale_ate' => 'date', 'ativo' => 'boolean'];
+        'valor' => 'decimal:2', 'fator' => 'decimal:3', 'vale_de' => 'date', 'vale_ate' => 'date', 'ativo' => 'boolean'];
 
     protected static function booted(): void
     {

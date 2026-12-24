@@ -203,6 +203,13 @@ class OrdemController extends Controller
     /** Serviço no terceiro segura a saída (US-COMVIS-027); entrega em partes segura o "entregue" (US-COMVIS-028). */
     private function oQueSegura(int $biz, int $os, string $etapa): ?string
     {
+        if (in_array($etapa, ['instalacao', 'concluida'], true)) { // US-COMVIS-046: aplicar no veículo só com a vistoria assinada
+            try {
+                app(\Modules\ComunicacaoVisual\Services\Envelopamento::class)->exigirVistoria($biz, $os);
+            } catch (\DomainException $e) {
+                return $e->getMessage();
+            }
+        }
         if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
             && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';

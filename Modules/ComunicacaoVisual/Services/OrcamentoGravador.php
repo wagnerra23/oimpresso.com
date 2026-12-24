@@ -182,6 +182,9 @@ class OrcamentoGravador
     /** Urgência e componentes da instalação (US-COMVIS-032); só quando a empresa usa as regras de preço. */
     private function gravarRegras(Orcamento $orc, array $calculado): void
     {
+        if (array_key_exists('por_conta_cliente', $calculado)) { // US-COMVIS-045
+            $orc->forceFill(['por_conta_cliente' => trim((string) $calculado['por_conta_cliente']) ?: null])->save();
+        }
         if (array_key_exists('regra_urgencia_id', $calculado)) {
             $orc->forceFill(['regra_urgencia_id' => $calculado['regra_urgencia_id'], 'instalacao_json' => $calculado['instalacao'] ?? null])->save();
         }
@@ -223,7 +226,7 @@ class OrcamentoGravador
                 'custo_maquina_previsto'  => $maquina['custo'] ?? null,
             ]);
             if (isset($itemCalc['preco_origem'])) {
-                $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas']])->save();
+                $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas'], 'regra_peca_id' => $itemCalc['regra_peca_id'] ?? null])->save();
             }
         }
     }

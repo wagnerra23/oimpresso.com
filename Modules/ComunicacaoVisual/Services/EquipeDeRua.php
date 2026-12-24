@@ -40,6 +40,7 @@ final class EquipeDeRua
             }
             $this->exigirPronta($businessId, (int) $i->os_id);
             app(PendenciasDaOs::class)->exigirParaComecar($businessId, (int) $i->os_id);
+            app(Envelopamento::class)->exigirVistoria($businessId, (int) $i->os_id);
             if (in_array('risco', (array) $i->exige_json, true) && ! $this->riscoAssinadoHoje($businessId, (int) $i->id)) {
                 throw new \DomainException('Falta a análise de risco assinada hoje para começar.');
             }

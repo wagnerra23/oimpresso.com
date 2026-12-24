@@ -34,6 +34,8 @@ final class RecursosDaGrafica
         'conferir_arquivo' => ['Conferir a arte antes de imprimir', 'Mostra se a imagem tem qualidade para o tamanho da peça, se a proporção bate e se a cor é de tela.'],
         'garantia' => ['Garantia por material', 'Mostra na OS entregue até quando vale a garantia e avisa quando já passou.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
+        'proposta_com_opcoes' => ['Proposta com opções', 'Até três opções no mesmo link: o cliente compara, escolhe uma e as outras se encerram sozinhas.'],
+        'envelopamento' => ['Envelopamento de veículo', 'Vistoria com fotos e assinatura antes de começar, vaga sem choque, data de devolver, mapa dos painéis e histórico pela placa.'],
         'visitas' => ['Visita técnica', 'Agenda por técnico, roteiro de perguntas, medidas e fotos no local. As medidas vão para o orçamento sem digitar de novo.'],
         'equipe_de_rua' => ['Equipe de rua', 'O dia de cada instalador no celular, hora de chegada e de saída, ocorrência, diário e material gasto no local.'],
         'extras_no_local' => ['Serviço a mais no local', 'O cliente aceita pelo link antes de a equipe fazer, e o valor entra na venda da OS.'],

@@ -8,6 +8,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoCampoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoComprovanteController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoController;
+use Modules\ComunicacaoVisual\Http\Controllers\EnvelopamentoController;
 use Modules\ComunicacaoVisual\Http\Controllers\EquipeDeRuaController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstallController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoAceiteController;
@@ -252,6 +253,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('instalacoes/{id}/cancelar', [InstalacaoMudancaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.instalacoes.cancelar');
         Route::post('instalacoes/{id}/nao-deu', [InstalacaoMudancaController::class, 'naoDeu'])->whereNumber('id')->name('comvis.api.instalacoes.nao-deu');
         Route::post('orcamentos/{id}/repetir', [OrcamentoVersaoController::class, 'repetir'])->whereNumber('id')->name('comvis.api.orcamentos.repetir');
+        Route::post('orcamentos/{id}/opcoes', [OrcamentoVersaoController::class, 'opcao'])->whereNumber('id')->name('comvis.api.orcamentos.opcoes');
         Route::post('orcamentos/{id}/perder', [OrcamentoVersaoController::class, 'perder'])->whereNumber('id')->name('comvis.api.orcamentos.perder');
         Route::get('orcamentos/{id}/comparar/{outro}', [OrcamentoVersaoController::class, 'comparar'])->whereNumber(['id', 'outro'])->name('comvis.api.orcamentos.comparar');
         Route::post('os/{os}/mudar-pedido', [OrcamentoVersaoController::class, 'mudar'])->whereNumber('os')->name('comvis.api.os.mudar-pedido');
@@ -293,6 +295,12 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('instalacoes/{id}/ocorrencias', [EquipeDeRuaController::class, 'ocorrencia'])->whereNumber('id')->name('comvis.api.campo.ocorrencia');
         Route::post('instalacoes/{id}/material', [EquipeDeRuaController::class, 'material'])->whereNumber('id')->name('comvis.api.campo.material');
         Route::post('instalacoes/{id}/extras', [EquipeDeRuaController::class, 'extra'])->whereNumber('id')->name('comvis.api.campo.extra');
+        Route::get('veiculos', [EnvelopamentoController::class, 'index'])->name('comvis.api.veiculos.index');
+        Route::get('paineis', [EnvelopamentoController::class, 'paineis'])->name('comvis.api.veiculos.paineis');
+        Route::put('veiculos/{id}', [EnvelopamentoController::class, 'anotar'])->whereNumber('id')->name('comvis.api.veiculos.anotar');
+        Route::post('veiculos/{id}/vistoria', [EnvelopamentoController::class, 'vistoria'])->whereNumber('id')->name('comvis.api.veiculos.vistoria');
+        Route::post('veiculos/{id}/vaga', [EnvelopamentoController::class, 'vaga'])->whereNumber('id')->name('comvis.api.veiculos.vaga');
+        Route::post('veiculos/{id}/devolver', [EnvelopamentoController::class, 'devolver'])->whereNumber('id')->name('comvis.api.veiculos.devolver');
         Route::get('equipe-de-rua/materiais', [EquipeDeRuaController::class, 'materiais'])->name('comvis.api.campo.materiais');
         Route::get('equipe-de-rua/desempenho', [EquipeDeRuaController::class, 'desempenho'])->name('comvis.api.campo.desempenho');
         Route::post('ocorrencias/{id}/acerto', [EquipeDeRuaController::class, 'acertar'])->whereNumber('id')->name('comvis.api.campo.acertar');
@@ -373,6 +381,7 @@ Route::middleware(['web', 'throttle:30,1'])
     ->group(function () {
         Route::get('{token}', [OrcamentoAceitePublicoController::class, 'mostrar'])->where('token', '[A-Za-z0-9]{48}')->name('mostrar');
         Route::post('{token}/aceitar', [OrcamentoAceitePublicoController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{48}')->name('aceitar');
+        Route::post('{token}/opcao', [OrcamentoAceitePublicoController::class, 'opcao'])->where('token', '[A-Za-z0-9]{48}')->name('opcao');
         Route::post('{token}/ajuste', [OrcamentoAceitePublicoController::class, 'ajuste'])->where('token', '[A-Za-z0-9]{48}')->name('ajuste');
         // UC-CVPDF-02: o mesmo orçamento em PDF, pelo mesmo token.
         Route::get('{token}/pdf', [OrcamentoAceitePublicoController::class, 'pdf'])->where('token', '[A-Za-z0-9]{48}')->name('pdf');

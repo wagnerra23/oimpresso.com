@@ -19,6 +19,9 @@ use InvalidArgumentException;
  *   preparo (fixo por trabalho) · dificuldade e tipo de impressão escolhidos · urgência (% de material + acabamentos)
  *   pedido mínimo: a primeira peça recebe o complemento até o mínimo
  * Instalação por componente: km × R$/km + pessoas × horas × R$/hora, mais altura e equipamentos.
+ * Peça com preço próprio (US-COMVIS-044): letra caixa pela altura da letra, ou parte do veículo, vezes a quantidade.
+ * Estrutura (metro corrido ou barra inteira) e luminoso (módulos de LED pela área, fonte pelos watts com 20% de folga)
+ * são opções da peça.
  *
  * Tudo entra como linha da peça, então total, PDF, link do cliente, OS e venda somam como já somavam.
  * Tier 0 (ADR 0093): só regras do `$businessId`.
@@ -73,6 +76,27 @@ final class RegrasDePreco
     }
 
     /**
+     * Peça que não se vende por m² (US-COMVIS-044): letra caixa ou parte do veículo.
+     * Letra: entre as regras com o mesmo nome da escolhida, vale a de maior altura que a letra alcança.
+     *
+     * @return array{preco: null, subtotal: float, origem: string, regra: string}
+     *
+     * @throws InvalidArgumentException regra que não existe mais, ou letra menor que a menor da tabela
+     */
+    public function porPeca(int $indice, int $regraId, float $alturaM, int $qtd): array
+    {
+        $r = $this->regras->first(fn ($r) => (int) $r->id === $regraId && in_array($r->tipo, ['letra', 'veiculo'], true))
+            ?? throw new InvalidArgumentException("Item #{$indice}: o preço por peça escolhido não está mais disponível.");
+        if ($r->tipo === 'letra') {
+            $cm = round($alturaM * 100, 3);
+            $r = $this->regras->filter(fn ($x) => $x->tipo === 'letra' && $x->nome === $r->nome && (float) $x->a_partir_de <= $cm)->sortByDesc(fn ($x) => (float) $x->a_partir_de)->first()
+                ?? throw new InvalidArgumentException("Item #{$indice}: \"{$r->nome}\" não tem preço para letra de ".self::num($cm).' cm.');
+        }
+
+        return ['preco' => null, 'subtotal' => self::dinheiro($qtd * (float) $r->valor), 'origem' => 'peca', 'regra' => (string) $r->nome];
+    }
+
+    /**
      * Linhas de uma peça: preparo e as opções escolhidas (dificuldade, tipo de impressão).
      *
      * @param  list<int>  $escolhidas
@@ -80,7 +104,7 @@ final class RegrasDePreco
      *
      * @throws InvalidArgumentException opção que não existe mais
      */
-    public function linhasDaPeca(int $indice, ?int $materialId, array $escolhidas, float $areaM2, float $subtotal): array
+    public function linhasDaPeca(int $indice, ?int $materialId, array $escolhidas, float $areaM2, float $subtotal, float $largura = 0, float $altura = 0, int $qtd = 1): array
     {
         $linhas = [];
         foreach ($this->regras as $r) {
@@ -89,8 +113,18 @@ final class RegrasDePreco
             }
         }
         foreach (array_unique($escolhidas) as $id) {
-            $r = $this->regras->first(fn ($r) => (int) $r->id === $id && in_array($r->tipo, ['dificuldade', 'impressao'], true))
+            $r = $this->regras->first(fn ($r) => (int) $r->id === $id && in_array($r->tipo, ['dificuldade', 'impressao', 'estrutura', 'led'], true))
                 ?? throw new InvalidArgumentException("Item #{$indice}: a opção de preço {$id} não está mais disponível.");
+            if ($r->tipo === 'estrutura') {
+                $linhas[] = $this->estrutura($r, $largura, $altura, $qtd);
+
+                continue;
+            }
+            if ($r->tipo === 'led') {
+                array_push($linhas, ...$this->luminoso($r, $areaM2, $indice));
+
+                continue;
+            }
             [$base, $valor] = match ($r->modo) {
                 'percentual' => [$subtotal, $subtotal * (float) $r->valor / 100],
                 'm2' => [$areaM2, $areaM2 * (float) $r->valor],
@@ -100,6 +134,32 @@ final class RegrasDePreco
         }
 
         return $linhas;
+    }
+
+    /** Metro corrido, ou barras inteiras com a sobra dita na linha. @return array<string, mixed> */
+    private function estrutura(object $r, float $largura, float $altura, int $qtd): array
+    {
+        ['cortes' => $cortes, 'metros' => $metros] = EstruturaEmBarras::cortes($largura, $altura, $qtd, (float) $r->fator);
+        if ($r->modo === 'metro') {
+            return ['nome' => $r->nome.': '.self::num($metros).' m'] + self::linha($r, $metros, $metros * (float) $r->valor);
+        }
+        $b = EstruturaEmBarras::encaixar($cortes, (float) $r->a_partir_de);
+
+        return ['nome' => sprintf('%s: %d %s de %s m, sobra %s m', $r->nome, $b['barras'], $b['barras'] === 1 ? 'barra' : 'barras', self::num((float) $r->a_partir_de), self::num($b['sobra_m']))]
+            + self::linha($r, $b['barras'], $b['barras'] * (float) $r->valor);
+    }
+
+    /** Módulos pela área e a fonte mais barata que aguenta, com 20% de folga. @return list<array<string, mixed>> */
+    private function luminoso(object $r, float $areaM2, int $indice): array
+    {
+        $modulos = (int) ceil(round($areaM2 * (float) $r->a_partir_de, 6));
+        $watts = round($modulos * (float) $r->fator * 1.2, 3);
+        $fonte = $this->regras->where('tipo', 'fonte')->filter(fn ($f) => (float) $f->a_partir_de > 0)
+            ->map(fn ($f) => ['f' => $f, 'n' => $n = (int) ceil(round($watts / (float) $f->a_partir_de, 6)), 'valor' => $n * (float) $f->valor])
+            ->sortBy([['valor', 'asc'], ['n', 'asc']])->first() ?? throw new InvalidArgumentException("Item #{$indice}: cadastre uma fonte nas regras de preço para o luminoso.");
+
+        return [['nome' => "{$r->nome}: {$modulos} módulos"] + self::linha($r, $modulos, $modulos * (float) $r->valor),
+            ['nome' => "{$fonte['f']->nome}: {$fonte['n']} de ".self::num((float) $fonte['f']->a_partir_de).' W'] + self::linha($fonte['f'], $fonte['n'], $fonte['valor'])];
     }
 
     /** @return array<string, mixed>|null linha de urgência de uma peça, sobre material + acabamentos dela */
@@ -140,7 +200,7 @@ final class RegrasDePreco
     /**
      * Instalação por componente.
      *
-     * @param  array{km?: mixed, pessoas?: mixed, horas?: mixed, altura_m?: mixed, equipamentos?: list<int>}  $d
+     * @param  array{km?: mixed, pessoas?: mixed, horas?: mixed, altura_m?: mixed, equipamentos?: list<int>, dias_equipamento?: mixed, horarios?: list<int>, diarias?: mixed, noites?: mixed}  $d
      * @return array{entrada: array<string, mixed>, linhas: list<array{nome: string, valor: float}>, total: float}
      */
     public function instalacao(array $d): array
@@ -173,10 +233,25 @@ final class RegrasDePreco
         foreach ($equipamentos as $id) {
             $r = $this->regras->first(fn ($r) => (int) $r->id === $id && $r->tipo === 'instalacao_equipamento')
                 ?? throw new InvalidArgumentException('O equipamento escolhido não está mais disponível.');
-            $somar((string) $r->nome, (float) $r->valor);
+            $dias = max(1, (int) $n('dias_equipamento')); // US-COMVIS-044: diária de munck, andaime ou plataforma
+            $somar($r->nome.($dias > 1 ? " × {$dias} dias" : ''), $dias * (float) $r->valor);
+        }
+        $horarios = array_values(array_unique(array_map('intval', $d['horarios'] ?? [])));
+        foreach ($horarios as $id) {
+            $r = $this->regras->first(fn ($r) => (int) $r->id === $id && $r->tipo === 'instalacao_horario')
+                ?? throw new InvalidArgumentException('O adicional de horário escolhido não está mais disponível.');
+            $equipe > 0 || throw new InvalidArgumentException('Informe pessoas e horas para calcular o adicional de horário.');
+            $somar((string) $r->nome, $equipe * (float) $r->valor / 100);
+        }
+        foreach (['diarias' => ['instalacao_diaria', 'diária de viagem', 'diárias'], 'noites' => ['instalacao_hospedagem', 'hospedagem', 'noites']] as $campo => [$tipo, $oQue, $plural]) {
+            if ($n($campo) > 0) {
+                $n('pessoas') > 0 || throw new InvalidArgumentException('Informe quantas pessoas viajam.');
+                $somar(sprintf('%s pessoas × %s %s', self::num($n('pessoas')), self::num($n($campo)), $plural), $n('pessoas') * $n($campo) * (float) $exigir($tipo, $oQue)->valor);
+            }
         }
 
-        return ['entrada' => ['km' => $n('km'), 'pessoas' => $n('pessoas'), 'horas' => $n('horas'), 'altura_m' => $n('altura_m'), 'equipamentos' => $equipamentos],
+        return ['entrada' => ['km' => $n('km'), 'pessoas' => $n('pessoas'), 'horas' => $n('horas'), 'altura_m' => $n('altura_m'), 'equipamentos' => $equipamentos]
+            + array_filter(['dias_equipamento' => (int) $n('dias_equipamento'), 'horarios' => $horarios, 'diarias' => $n('diarias'), 'noites' => $n('noites')]),
             'linhas' => $linhas, 'total' => self::dinheiro(array_sum(array_column($linhas, 'valor')))];
     }
 

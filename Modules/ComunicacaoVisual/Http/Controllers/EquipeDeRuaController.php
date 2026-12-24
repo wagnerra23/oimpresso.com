@@ -170,9 +170,12 @@ class EquipeDeRuaController extends Controller
     private function naFoto(string $dono, int $donoId, bool $soVer = false): int
     {
         $ver = $soVer ? ['comvis.os.view', 'comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo'] : ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo'];
-        $biz = $this->entrar($dono === 'visita' ? 'visitas' : 'equipe_de_rua', $ver);
+        $biz = $this->entrar(['visita' => 'visitas', 'peca' => 'envelopamento'][$dono] ?? 'equipe_de_rua', $ver);
         if ($this->pode(array_diff($ver, ['comvis.campo']))) {
             return $biz;
+        }
+        if ($dono === 'peca') { // veículo na oficina não é da equipe de rua
+            abort(404, 'Não encontrado.');
         }
         $minha = $dono === 'visita'
             ? DB::table('comvis_visitas')->where('business_id', $biz)->where('id', $donoId)->where('tecnico_id', auth()->id())->exists()

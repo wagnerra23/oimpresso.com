@@ -42,7 +42,7 @@
 </head>
 <body>
     <h1>Orçamento {{ $numero }}</h1>
-    <p class="sub">{{ $empresa }}</p>
+    <p class="sub">{{ $empresa }}{{ ! empty($opcao) ? ' · '.$opcao : '' }}</p>
 
     <table class="dados">
         <tr><th>Cliente</th><td>{{ $cliente ?? 'não informado' }}</td></tr>
@@ -71,7 +71,7 @@
                             <br><span class="acab">+ {{ $acab['nome'] }}: {{ $brl($acab['valor']) }}</span>
                         @endforeach
                     </td>
-                    <td class="num">{{ $medida($item['largura_m']) }} × {{ $medida($item['altura_m']) }}</td>
+                    <td class="num">@if ($item['por_peca'] ?? false) por peça @else {{ $medida($item['largura_m']) }} × {{ $medida($item['altura_m']) }} @endif</td>
                     <td class="num">{{ $item['quantidade'] }}</td>
                     <td class="num">{{ $brl($item['subtotal'] + $item['valor_acabamentos']) }}</td>
                 </tr>
@@ -85,6 +85,10 @@
         @endforeach
         <tr class="total"><td>Total</td><td class="num">{{ $brl($total) }}</td></tr>
     </table>
+
+    @if (! empty($por_conta_cliente))
+        <p><strong>Fica por conta do cliente</strong><br>{!! nl2br(e($por_conta_cliente)) !!}</p>
+    @endif
 
     <p class="rodape">Gerado em {{ $gerado_em }} pelo oimpresso.</p>
 </body>

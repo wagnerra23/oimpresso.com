@@ -35,7 +35,7 @@ final class OrcamentoParaCliente
 
         $itens = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)
             ->orderBy('ordem')->orderBy('id')
-            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json']);
+            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json', 'preco_origem']);
 
         $cliente = $orc->contato_id
             ? DB::table('contacts')->where('business_id', $businessId)->where('id', $orc->contato_id)
@@ -57,7 +57,7 @@ final class OrcamentoParaCliente
                 'subtotal'          => (float) $i->subtotal,
                 'valor_acabamentos' => (float) ($i->valor_acabamentos ?? 0),
                 'acabamentos'       => self::acabamentos($i->acabamentos_json),
-            ])->all(),
+            ] + ($i->preco_origem !== 'peca' ? [] : ['por_peca' => true]))->all(),
             'subtotal'         => (float) $orc->subtotal,
             'desconto'         => (float) $orc->desconto,
             'acabamentos'      => (float) ($orc->acabamentos ?? 0),
@@ -65,6 +65,8 @@ final class OrcamentoParaCliente
             'custo_instalacao' => (float) $orc->custo_instalacao,
             'custo_entrega'    => (float) $orc->custo_entrega,
             'total'            => (float) $orc->total,
+            'por_conta_cliente' => $orc->por_conta_cliente ?? null,
+            'opcao'            => $orc->opcao_nome ?? null,
         ];
     }
 

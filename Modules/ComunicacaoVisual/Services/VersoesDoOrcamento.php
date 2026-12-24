@@ -45,7 +45,7 @@ final class VersoesDoOrcamento
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
 
-        return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
+        return ['repetir' => $ligado['repetir_orcamento'], 'opcoes' => $ligado['proposta_com_opcoes'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
     }
 
     /** @return array{orcamento: Orcamento, antes: string, depois: string} */
@@ -65,6 +65,7 @@ final class VersoesDoOrcamento
                 'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas,
                 'preco_automatico' => $temTabela && $i->preco_origem !== null && $i->preco_origem !== 'manual' ? true : null,
                 'material_do_cliente' => $i->material_do_cliente ? true : null,
+                'regra_peca_id' => $i->regra_peca_id,
             ], fn ($v) => $v !== null) + ['acabamentos' => self::acabamentosEscolhidos($i), 'regras' => self::regrasEscolhidas($i)];
         })->all();
         try {
@@ -73,6 +74,7 @@ final class VersoesDoOrcamento
                 'observacoes' => $o->observacoes, 'extras' => (float) $o->extras,
                 'custo_instalacao' => (float) $o->custo_instalacao, 'custo_entrega' => (float) $o->custo_entrega, 'itens' => $itens,
                 'regra_urgencia_id' => $o->regra_urgencia_id, 'instalacao' => $o->instalacao_json['entrada'] ?? null,
+                'por_conta_cliente' => $o->por_conta_cliente,
             ], $businessId);
         } catch (\InvalidArgumentException $e) {
             throw new \DomainException('Não deu para repetir: '.$e->getMessage());
@@ -254,7 +256,7 @@ final class VersoesDoOrcamento
         $novo->forceFill(array_map([self::class, 'reais'], $v) + $marcas + [
             'business_id' => $businessId, 'numero' => $this->gravador->proximoNumero($businessId), 'contato_id' => $o->contato_id,
             'vendedor_id' => $o->vendedor_id, 'data_emissao' => now()->toDateString(), 'data_prazo' => $o->data_prazo,
-            'status' => 'rascunho', 'observacoes' => $o->observacoes,
+            'status' => 'rascunho', 'observacoes' => $o->observacoes, 'por_conta_cliente' => $o->por_conta_cliente,
         ] + ($totais === null ? ['regra_urgencia_id' => $o->regra_urgencia_id, 'instalacao_json' => $o->instalacao_json] : []))->save();
         foreach ($itens->values() as $k => $item) {
             $copia = $item->replicate();
@@ -339,8 +341,8 @@ final class VersoesDoOrcamento
     /** Opções de preço marcadas na peça (dificuldade, tipo de impressão). @return list<int> */
     public static function regrasEscolhidas(OrcamentoItem $i): array
     {
-        return array_values(array_map(fn (array $a) => (int) $a['regra_id'], array_filter($i->acabamentos_json ?? [],
-            fn (array $a) => in_array($a['tipo'] ?? '', ['regra_dificuldade', 'regra_impressao'], true))));
+        return array_values(array_unique(array_map(fn (array $a) => (int) $a['regra_id'], array_filter($i->acabamentos_json ?? [],
+            fn (array $a) => in_array($a['tipo'] ?? '', ['regra_dificuldade', 'regra_impressao', 'regra_estrutura', 'regra_led'], true)))));
     }
 
     private static function dia(mixed $v): ?string
