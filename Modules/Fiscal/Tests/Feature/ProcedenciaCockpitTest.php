@@ -55,8 +55,8 @@ uses(Tests\TestCase::class);
  * por um serviço real sem mexer aqui e na declaração faz o teste falhar — que é
  * exatamente o alarme desejado.
  */
+/** Vazia desde 2026-12-24: os eventos passaram a vir de nfe_eventos (UC-FCKP-29). Mock novo no controller precisa entrar aqui. */
 const SUPERFICIES_DE_DEMONSTRACAO = [
-    'eventos'  => 'mockEventos',
 ];
 
 const ORIGENS_VALIDAS = ['real', 'demonstracao'];
@@ -98,6 +98,7 @@ it('UC-FCKP-13 · CU-FISC-16 · todo método mock* do controller tem superfície
             "a superfície '{$chave}' é alimentada por {$metodo}() mas está declarada como leitura real"
         );
     }
+    expect(count(metodosMockDoCockpit()))->toBe(count(SUPERFICIES_DE_DEMONSTRACAO));
 });
 
 it('UC-FCKP-13 · CU-FISC-16 · nenhuma superfície declarada demonstração sobrevive ao método mock* sumir', function () {
@@ -119,6 +120,7 @@ it('UC-FCKP-13 · CU-FISC-16 · nenhuma superfície declarada demonstração sob
             . 'se ela virou dado real, a declaração precisa mudar no mesmo diff'
         );
     }
+    expect($procedencia['eventos']['origem'])->toBe('real');
 });
 
 it('UC-FCKP-13 · CU-FISC-16 · toda chave que a tela sela existe na declaração do controller', function () {
@@ -131,7 +133,7 @@ it('UC-FCKP-13 · CU-FISC-16 · toda chave que a tela sela existe na declaraçã
     // Controle positivo: se a regex parar de casar, o teste passaria por vacuidade —
     // `foreach` sobre lista vazia é sempre verde (LC-13, `0 failed` ≠ executou).
     expect(count($chavesDaTela))->toBeGreaterThanOrEqual(
-        count(SUPERFICIES_DE_DEMONSTRACAO),
+        max(1, count(SUPERFICIES_DE_DEMONSTRACAO)),
         'a tela sela menos superfícies do que existem mocks — ou a extração quebrou'
     );
 

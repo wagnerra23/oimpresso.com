@@ -74,6 +74,7 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 | UC-FCKP-24 | o reenvio por e-mail em lote não toca nota de outra empresa | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
 | UC-FCKP-26 | XML, PDF e ↻ da linha só aparecem quando o arquivo existe e a pessoa pode | `[must]` `[T0]` | CU-FISC-12 | `CockpitAcoesDaLinhaTest` | 🧪 |
 | UC-FCKP-28 | o selo da SEFAZ mostra a situação medida do estado da empresa | `[must]` `[T0]` | CU-FISC-12 | `SituacaoDaSefazTest` | 🧪 |
+| UC-FCKP-29 | a gaveta de eventos do topo mostra os eventos reais da semana, só da empresa | `[must]` `[T0]` | CU-FISC-16 | `SituacaoDaSefazTest` | 🧪 |
 
 ---
 
@@ -430,6 +431,14 @@ que foi medido (no ar, lenta ou fora) e quando; sem consulta recente, diz que n�
 
 - **Teste:** `Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php` — `UC-FCKP-28 · …`.
 - **Status: 🧪**
+
+## UC-FCKP-29 — A gaveta de eventos do Painel mostra os eventos reais da semana `[must]` `[T0]`
+
+Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstração". **Quando** abro os eventos no topo do Painel,
+**então** vejo cancelamentos, cartas, EPEC e faixas inutilizadas dos últimos 7 dias, só da minha empresa; o autor sai "—", porque não é gravado.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php` — `UC-FCKP-29 · …`.
+- **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 

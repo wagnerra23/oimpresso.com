@@ -40,3 +40,28 @@ it('UC-FCKP-28 · o selo da SEFAZ vem da última verificação do estado da empr
     $grava('SC', NfeSefazStatus::VERDE, now()->subHours(25));
     expect(situacaoSefaz($biz)['label'])->toBe('SEFAZ-SC sem verificação recente');
 });
+
+it('UC-FCKP-29 · a gaveta de eventos do Painel mostra os eventos reais da semana, só da empresa', function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('MySQL-only: nfe_eventos e nfe_inutilizacoes vêm do schema real.');
+    }
+    [$biz, $outra] = [(int) $this->seededTenant()->id, (int) $this->seededSupportClientTenant()->id];
+    DB::table('nfe_eventos')->whereIn('business_id', [$biz, $outra])->delete();
+    DB::table('nfe_inutilizacoes')->whereIn('business_id', [$biz, $outra])->delete();
+    $evento = function (int $empresa, int $numero, $quando): void {
+        $nota = (int) DB::table('nfe_emissoes')->insertGetId(['business_id' => $empresa, 'modelo' => '55', 'serie' => '77', 'numero' => $numero, 'status' => 'cancelada', 'valor_total' => 1,
+            'created_at' => $quando, 'updated_at' => $quando]);
+        DB::table('nfe_eventos')->insert(['business_id' => $empresa, 'emissao_id' => $nota, 'tipo' => '110111', 'status' => 'autorizado', 'cstat_evento' => '135',
+            'justificativa' => 'Pedido refeito pelo cliente', 'created_at' => $quando]);
+    };
+    $evento($biz, 987701, now()->subDay());
+    $evento($biz, 987702, now()->subDays(10)); // fora da semana
+    $evento($outra, 987703, now()->subDay());
+    DB::table('nfe_inutilizacoes')->insert(['business_id' => $biz, 'modelo' => '55', 'serie' => '77', 'numero_de' => 5, 'numero_ate' => 6, 'justificativa' => 'Faixa de teste sem nota',
+        'status' => 'autorizado', 'cstat' => '102', 'created_at' => now(), 'updated_at' => now()]);
+
+    session(['user.business_id' => $biz, 'business.id' => $biz]);
+    $lista = (fn () => $this->eventosDaSemana($biz))->call(new CockpitController());
+    expect(array_map(fn ($l) => "{$l['kind']}|{$l['nota']}|{$l['sefaz']}", $lista))->toBe(['inutilizacao|Série 77, 5 a 6|102', 'cancel|NF-e 987701|135'])
+        ->and($lista[1]['descricao'])->toBe('Pedido refeito pelo cliente');
+});

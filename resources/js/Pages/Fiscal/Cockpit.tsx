@@ -138,7 +138,7 @@ interface CockpitProps {
   savedViewCounts: SavedViewCounts;
   sefazStatus: SefazStatus;
   // Onda 2 — drawers do header (Eventos + Enviar p/ contabilidade)
-  eventosMock?: EventoFiscal[];
+  eventosSemana?: EventoFiscal[];
   // CU-FISC-16 — procedência por superfície, declarada em CockpitController::procedencia().
   procedencia?: MapaProcedencia;
   // Atalho para a seção Naturezas de operação da Tributação; null = sem flag ou sem permissão.
@@ -237,7 +237,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 
 export default function Cockpit({
   kpis, sparklines, alerts, notas, savedViewCounts, sefazStatus,
-  eventosMock = [],
+  eventosSemana = [],
   procedencia,
   naturezasUrl = null,
 }: CockpitProps) {
@@ -398,7 +398,7 @@ export default function Cockpit({
         counts={{
           nfe: notas.filter((n) => n.kind === 'nfe').length,
           nfse: notas.filter((n) => n.kind === 'nfse').length,
-          fiscal_eventos: eventosMock.length,
+          fiscal_eventos: eventosSemana.length,
           dfe: kpis.dfeAguardando,
         }}
         cheats={[
@@ -411,8 +411,8 @@ export default function Cockpit({
             <Button type="button" variant="cowork-ghost" onClick={() => setEventosOpen(true)}>
               <RefreshCw size={12} /> Eventos
               <SeloProcedencia mapa={procedencia} chave="eventos" />
-              {eventosMock.length > 0 && (
-                <span className="ml-1 text-[10px] font-bold text-muted-foreground">{eventosMock.length}</span>
+              {eventosSemana.length > 0 && (
+                <span className="ml-1 text-[10px] font-bold text-muted-foreground">{eventosSemana.length}</span>
               )}
             </Button>
             {naturezasUrl && (
@@ -841,7 +841,7 @@ export default function Cockpit({
       {/* Drawer Eventos (chip 'Eventos' do header — Onda 2 D) */}
       <EventosDrawer
         open={eventosOpen}
-        eventos={eventosMock}
+        eventos={eventosSemana}
         onClose={() => setEventosOpen(false)}
       />
 
