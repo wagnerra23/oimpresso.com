@@ -2242,7 +2242,7 @@ export function SidebarFooter({
     <div className="sb-user-wrap" data-contract="sb-rodape">
       {/* User dropdown — agora inclui Superadmin entre Meu perfil e Disponível */}
       <div
-        className="sb-user [.sb--rail_&]:flex [.sb--rail_&]:flex-col-reverse [.sb--rail_&]:items-center [.sb--rail_&]:gap-1"
+        className="sb-user"
         style={{ position: 'relative' }}
         // Escolheu uma tela: o menu da conta fecha (antes a recarga da página fechava).
         onClick={(e) => { if ((e.target as Element).closest('a[href]')) setOpenUser(false); }}

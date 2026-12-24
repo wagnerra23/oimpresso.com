@@ -21,6 +21,8 @@ use Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana;
 /**
  * O limite de IA da empresa: uma conta só para a conversa da Jana e para as funções dos ramos.
  *
+ * @covers-us US-COPI-072
+ * @covers-us US-COPI-075
  * @covers-us UC-IALIM-01 UC-IALIM-02 UC-IALIM-03 UC-IALIM-04 UC-IALIM-05 UC-IALIM-06
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);

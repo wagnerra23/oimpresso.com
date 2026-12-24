@@ -190,7 +190,7 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **DoD extra:** card "Esse mês" (R$, #mensagens, #tokens, #usuários ativos); tabela por usuário (nome, #conversas, #mensagens, tokens consumidos, R$ aprox); gráfico diário 90d; preço lido de `config('copiloto.ai.pricing.{modelo}.{input,output}')` em USD/1k tokens × câmbio configurável; permissão `copiloto.admin.custos.view`.
 
 #### US-COPI-071 · Definir orçamento mensal de IA
-**Implementado em:** parcial — o limite por empresa é a franquia do plano (`copiloto.pro_franquia`) e `copiloto.limite_ia`, lidos por `Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php` (UC-IALIM-01..06, 2026-12-24); a tela para o admin da empresa escolher o valor não existe
+**Implementado em:** _pendente_ — a tela para o admin da empresa escolher o valor não existe; o limite por empresa já vale e é a franquia do plano (`copiloto.pro_franquia`) e `copiloto.limite_ia`, lidos por `Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php` (UC-IALIM-01..06, 2026-12-24)
 - **Rota:** `GET /copiloto/admin/orcamento` + `POST`
 - **Controller:** `Admin\OrcamentoController@show` + `@update`
 - **Como** admin do business **quero** definir limite de R$ por mês de IA **para** nunca tomar susto na fatura.
@@ -198,6 +198,8 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 
 #### US-COPI-072 · Bloquear chamada IA quando orçamento estourar
 **Implementado em:** `app/Contracts/Ia/LimiteDeIa.php` · `Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php` · `Modules/Jana/Listeners/LimiteDeIa/GuardaDoLimiteDeIa.php` (UC-IALIM-02, 04 e 05, 2026-12-24) — serviço em vez de middleware, porque job e função de módulo também chamam a IA; faltam os avisos por e-mail em 80% e 100%
+**Testado em:** `Modules/Jana/Tests/Feature/LimiteDeIaTest.php`
+**Aceite:** no limite, função com IA não chama a IA, a pessoa lê por quê e quando volta (429 com `message`), e a empresa vizinha segue.
 - **Componente:** middleware `EnforceOrcamento` (cross-cutting, sem rota própria)
 - **Como** admin do business **quero** que usuários não consigam usar IA depois de estourar o limite **para** conter custo.
 - **DoD extra:** middleware aplicado em `ChatController@send` e qualquer rota futura que chame IA; resposta HTTP `402 Payment Required` (ou `429`) com mensagem clara "Cota IA esgotada esse mês — fale com o admin"; admin recebe notificação in-app + email quando atinge 80% e 100% do limite; soft-degrade opcional (troca pra modelo mais barato em vez de bloquear).
@@ -217,7 +219,9 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **DoD extra:** UI sem campo de input; ao abrir, insere mensagem `role='system'` na própria conversa com texto "Visualizada por {admin_nome} em {timestamp}" (transparência — usuário vê na próxima vez que abrir); activitylog grava a ação; permissão `copiloto.admin.conversas.view`.
 
 #### US-COPI-075 · Card "Status do orçamento" no chat
-**Implementado em:** rodapé do menu (`Components/cockpit/Sidebar.tsx`, UC-SB-24): número, limite e anel por empresa; a cota por pessoa não existe
+**Implementado em:** rodapé do menu, `resources/js/Components/cockpit/Sidebar.tsx` (UC-SB-24): número, limite e anel por empresa; a cota por pessoa não existe
+**Testado em:** `Modules/Jana/Tests/Feature/LimiteDeIaTest.php`
+**Aceite:** toda tela mostra no rodapé o usado e o limite da empresa, laranja a partir de 90% e vermelho no limite, também com o menu recolhido e no celular.
 - **Componente:** `OrcamentoStatusCard` (visível em todas as telas `/copiloto/*`)
 - **Como** qualquer usuário **quero** ver quanto da minha cota / cota do business já foi consumida **para** me autorregular sem precisar perguntar pro admin.
 - **DoD extra:** badge no canto superior; verde (<60%), amarelo (60-90%), vermelho (>90%); admin enxerga cota do business, usuário comum enxerga cota individual; tooltip mostra detalhe (ex.: "23.4k de 50k tokens — sobram 7 dias do mês"); polling a cada 5min ou após cada mensagem enviada.
