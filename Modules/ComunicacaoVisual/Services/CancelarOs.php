@@ -92,7 +92,7 @@ final class CancelarOs
             ]);
 
             $venda = app(OsViraVenda::class);
-            if ($os->orcamento_id !== null && OsViraVenda::ligado($businessId) && $venda->doCancelamento($businessId, $os) !== []) { // sem a venda, o valor a cobrar se perderia
+            if ($os->orcamento_id !== null && OsViraVenda::ligadoNaOs($businessId, $osId) && $venda->doCancelamento($businessId, $os) !== []) { // sem a venda, o valor a cobrar se perderia
                 $venda->faturar($businessId, $osId, $userId);
             }
 

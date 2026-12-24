@@ -54,6 +54,7 @@ final class RecursosDaGrafica
         'liberar_producao' => ['Só produzir com arte e sinal', 'A OS fica parada até o cliente aprovar a arte e pagar o sinal. Quando os dois chegam ela volta sozinha e o prazo anda os mesmos dias.'],
         'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
         'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
+        'faturar_por_loja' => ['Cobrar por loja da campanha', 'A OS de cada loja da rede vira uma venda. Precisa da venda da OS ligada e da regra do contador sobre em nome de quem cobrar.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
         'proposta_com_opcoes' => ['Proposta com opções', 'Até três opções no mesmo link: o cliente compara, escolhe uma e as outras se encerram sozinhas.'],
         'envelopamento' => ['Envelopamento de veículo', 'Vistoria com fotos e assinatura antes de começar, vaga sem choque, data de devolver, mapa dos painéis e histórico pela placa.'],
@@ -74,7 +75,7 @@ final class RecursosDaGrafica
     ];
 
     /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
-    public const SO_ADMINISTRADOR = ['faturar_os'];
+    public const SO_ADMINISTRADOR = ['faturar_os', 'faturar_por_loja'];
 
     /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
     public const AJUSTES = [

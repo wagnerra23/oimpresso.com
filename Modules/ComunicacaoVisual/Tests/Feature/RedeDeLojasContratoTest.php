@@ -216,7 +216,30 @@ it('UC-CVRED-11 volumes com o destino e relatório final saem em PDF', function 
 it('UC-CVRED-12 faturar pega só as lojas concluídas e diz por que a outra não foi', function () {
     [$a] = ($this->tresLojas)();
     ($this->acao)('liberar', ['lojas' => [$a]])->assertOk();
+    $this->ligar('faturar_por_loja');
     ($this->acao)('faturar', ['lojas' => [$a]])->assertOk()->assertJsonPath('feitas', [])->assertJsonPath('recusadas.0.motivo', 'A OS ainda não foi concluída.');
+});
+
+it('UC-CVRED-12 [V0] ligar a venda da OS não cobra por loja: nem pelo botão, nem ao concluir, nem ao cancelar', function () {
+    [$a, $b] = ($this->tresLojas)();
+    ($this->acao)('liberar', ['lojas' => [$a, $b]])->assertOk();
+    $this->ligar('faturar_os', 'cancelar_os');
+    $vendas = fn () => DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->count();
+    $os = fn (int $loja) => \Modules\ComunicacaoVisual\Entities\Os::withoutGlobalScopes()->findOrFail(($this->osDa)($loja)); // SUPERADMIN: teste lê a OS pelo id
+    \Tests\Support\EstoqueFixture::locationId($this->biz->id, '-CVRD'); // local que numera a venda
+    $antes = $vendas();
+
+    $os($a)->forceFill(['status_etapa' => 'concluida', 'data_conclusao' => '2026-10-20'])->save();
+    ($this->acao)('faturar', ['lojas' => [$a]])->assertNotFound();
+    app(\Modules\ComunicacaoVisual\Services\CancelarOs::class)->cancelar($this->biz->id, $os($b)->id, 'Loja fechou', 'cliente', 50, $this->user->id);
+    expect([$vendas(), $os($a)->transaction_id, $os($b)->transaction_id, $os($b)->status_etapa])->toBe([$antes, null, null, 'cancelada'])
+        ->and(fn () => app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->faturar($this->biz->id, $os($a)->id))->toThrow(DomainException::class, 'por loja');
+
+    // Com a chave própria, a mesma OS vira a venda dela, no valor dela: 230.
+    $this->ligar('faturar_por_loja');
+    session(['business' => App\Business::findOrFail($this->biz->id)]); // empresa inteira na sessão, como no login
+    $id = app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->faturar($this->biz->id, $os($a)->id, $this->user->id)[0];
+    expect([$vendas(), (float) DB::table('transactions')->where('id', $id)->value('final_total')])->toBe([$antes + 1, 230.0]);
 });
 
 it('UC-CVRED-13 a previsão sai do ritmo real, em dias úteis, e avisa quando passa do prazo', function () {

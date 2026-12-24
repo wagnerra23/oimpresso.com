@@ -52,6 +52,16 @@ describe('Rede de lojas', () => {
     expect(JSON.parse(String(chamadas()[0]![1].body))).toEqual({ lojas: [1, 2] });
   });
 
+  it('UC-CVRED-12 cobrar por loja só aparece com a chave própria', () => {
+    abrir(campanha([loja(1)]));
+    fireEvent.click(screen.getByLabelText('Marcar todas'));
+    expect(screen.queryByRole('button', { name: 'Faturar' })).toBeNull();
+    cleanup();
+    render(<Campanha campanha={campanha([loja(1)])} podeMudar podeOrcar cobraPorLoja campos={{ loja: 'Loja' }} tipos={{}} materiais={[]} equipe={[]} />);
+    fireEvent.click(screen.getByLabelText('Marcar todas'));
+    expect(screen.getByRole('button', { name: 'Faturar' })).toBeTruthy();
+  });
+
   it('UC-CVRED-02 a planilha mostra os erros por linha e só grava depois da pessoa', async () => {
     abrir(campanha([]));
     responde({ titulos: ['Loja', 'Peça'], linhas: [['A', 'Faixa']], mapa: { loja: 0, item: 1 } });

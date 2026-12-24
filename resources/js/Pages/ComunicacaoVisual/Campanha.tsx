@@ -32,7 +32,7 @@ export interface DadosDaCampanha {
   id: number; nome: string; cliente: string | null; prazo: string | null; arte_versao: number; piloto_id: number | null; piloto_aprovado_por: string | null; modelos: Record<string, Item[]>; resumo: Record<string, number>;
   previsao: { termina: string | null; por_dia: number; atrasa: boolean }; lojas: Loja[];
 }
-interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[] }
+interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; /** UC-CVRED-12: cobrar por loja espera a regra do contador e nasce desligado. */ cobraPorLoja?: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[] }
 
 const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
   aberta: ['Sem medida', 'neutral'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],
@@ -41,7 +41,7 @@ const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success'
 interface Resposta { feitas?: number[]; recusadas?: { id: number; loja: string; motivo: string }[]; mudadas?: number; versao?: number }
 type Aba = 'medir' | 'onda' | 'agendar' | 'cancelar' | 'sequencia' | 'modelo' | null;
 
-export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, tipos, materiais, equipe, ia = false, padrao = [] }: Props) {
+export default function Campanha({ campanha: c, podeMudar, podeOrcar, cobraPorLoja = false, campos, tipos, materiais, equipe, ia = false, padrao = [] }: Props) {
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [filtro, setFiltro] = useState('');
   const [aba, setAba] = useState<Aba>(null);
@@ -87,7 +87,7 @@ export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, ti
                   <Button type="button" size="sm" variant="outline" onClick={() => setAba('medir')}>Marcar visitas</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => setAba('onda')}>Pôr na onda</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => setAba('agendar')}>Agendar onda</Button>
-                  {podeOrcar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void mandar('faturar')}>Faturar</Button>}
+                  {podeOrcar && cobraPorLoja && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void mandar('faturar')}>Faturar</Button>}
                   <Button type="button" size="sm" variant="ghost" onClick={() => setAba('cancelar')}>Cancelar</Button>
                 </Inline>
               )}

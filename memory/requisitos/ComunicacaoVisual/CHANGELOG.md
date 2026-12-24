@@ -20,6 +20,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - O lucro do mês usa o que foi gasto, não só o previsto; a previsão pula feriado do RH. UC-CVPNL-17 e 18.
 - Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
 - Dois aceites na mesma hora não disputam o mesmo número de OS.
+- Cobrar por loja da campanha tem chave própria (`faturar_por_loja`, só o administrador): ligar a venda da OS não cobra por loja. UC-CVRED-12.
+- A ficha avisa quando a venda da OS entregue não nasce e deixa tentar de novo; sinal estornado na venda volta ao saldo. UC-CVFEC-06 e 07.
 
 ## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
 

@@ -93,7 +93,7 @@ Status: 🧪
 
 ### UC-CVRED-12 · Faturar as concluídas · `must` `[V0]`
 
-**Quando** faturo **Então** só as concluídas viram venda; as outras dizem por quê.
+**Dado** só a venda da OS ligada **Então** nada cobra por loja: nem o botão, nem concluir ou cancelar a OS da loja. Com a chave própria ligada pelo administrador, só as concluídas viram venda; as outras dizem por quê.
 Teste: `RedeDeLojasContratoTest`.
 
 Status: 🧪

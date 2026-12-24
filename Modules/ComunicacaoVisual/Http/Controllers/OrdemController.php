@@ -100,7 +100,7 @@ class OrdemController extends Controller
                 $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
             // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
-            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligado($this->biz()),
+            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs($this->biz(), $id),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
