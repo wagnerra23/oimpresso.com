@@ -19,6 +19,7 @@ use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Exceptions\AliquotaInternaNaoCadastradaException;
 use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
+use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
 use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeEmissao;
@@ -1104,6 +1105,9 @@ class NfeService
                     'pred_bc'   => round($tributo->reducao_base * 100, 4),
                     // R-NFE-043: ICMS-ST do motor (R-NFE-015) no grupo do CST/CSOSN com ST.
                     'st'        => $this->stDoItem($tributo, $internaDestino, $codigoIcms),
+                    // Crédito do Simples (CSOSN 101 e 201): percentual da empresa sobre o valor da operação.
+                    'cred_sn'   => $tributo->credito_simples === null ? null
+                        : ['p' => $tributo->credito_simples, 'v' => round($base * $tributo->credito_simples / 100, 2)],
                 ],
                 // R-NFE-025b: CST de PIS/COFINS da regra; sem ele, '07' como antes (logado abaixo).
                 'pis'     => [
@@ -2640,6 +2644,18 @@ class NfeService
     }
 
     /**
+     * CRT da nota: o do local, senão o da empresa. O cadastro da empresa só guarda 1, 2 ou 3, e o MEI
+     * tem código próprio, o 4 (NT 2024.001): quem escolheu MEI na Tributação sai com ele.
+     */
+    private function crtDaNota(object $business, array $emitOverride): int
+    {
+        $crt = (int) ($emitOverride['crt'] ?? $business->regime ?? 1);
+
+        return $crt === 1 && ! isset($emitOverride['crt'])
+            && NfeBusinessConfig::where('business_id', $business->id)->value('regime') === 'mei' ? 4 : $crt;
+    }
+
+    /**
      * Monta o XML da NF-e via NFePHP\NFe\Make.
      */
     private function buildXml(object $business, NfeEmissao $emissao, array $dadosNfe, array $emitOverride): string
@@ -2647,7 +2663,7 @@ class NfeService
         // Legacy → new Make(null) ≡ new Make() (byte-idêntico); full → new Make('PL_010_V1').
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
-        $schemaReforma = $this->schemaReforma($business->id, (int) ($emitOverride['crt'] ?? $business->regime ?? 1));
+        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride));
         // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
         // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
         // com referência por item sai no PL_010 mesmo em empresa fora da reforma; o grupo IBS/CBS dos
@@ -2745,7 +2761,7 @@ class NfeService
         }
 
         // ── emit ─────────────────────────────────────────────────────────────
-        $crt        = (int) ($emitOverride['crt'] ?? $business->regime ?? 1);
+        $crt        = $this->crtDaNota($business, $emitOverride);
         $stdEmit    = new \stdClass();
         $stdEmit->CNPJ  = preg_replace('/\D/', '', (string) ($emitOverride['cnpj'] ?? $business->cnpj ?? ''));
         $stdEmit->xNome = $emitOverride['razao_social'] ?? $business->razao_social ?? $business->name ?? '';
@@ -3061,10 +3077,15 @@ class NfeService
                 $stdICMSSN->vICMS  = $this->fmt((float) ($icms['vicms'] ?? 0));
             }
             $this->preencherSt($stdICMSSN, $icms['st'] ?? null);
-            if (! empty($icms['st']) && $cstCsosn === '201') {
-                // CSOSN 201 exige o crédito do Simples; sem cadastro dele, 0 (a regra não guarda).
-                $stdICMSSN->pCredSN     = $this->fmt(0, 4);
-                $stdICMSSN->vCredICMSSN = $this->fmt(0);
+            if ($cstCsosn === '101' && empty($icms['cred_sn']) && empty($icms['xml'])) {
+                throw new TributacaoNaoConfiguradaException(
+                    'CSOSN 101 precisa do percentual de crédito do Simples. Informe em Tributação, Configuração padrão, ou use o CSOSN 102.'
+                );
+            }
+            if ($cstCsosn === '101' || ($cstCsosn === '201' && ! empty($icms['st']))) {
+                // Sem percentual cadastrado, o 201 segue com 0, como antes.
+                $stdICMSSN->pCredSN     = $this->fmt((float) ($icms['cred_sn']['p'] ?? 0), 4);
+                $stdICMSSN->vCredICMSSN = $this->fmt((float) ($icms['cred_sn']['v'] ?? 0));
             }
             $this->copiarCamposIcms($stdICMSSN, $icms, 'CSOSN');
             $nfe->tagICMSSN($stdICMSSN);

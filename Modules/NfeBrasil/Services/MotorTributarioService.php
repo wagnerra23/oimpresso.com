@@ -193,6 +193,8 @@ class MotorTributarioService
                 $produto, $businessId, $ufOrigem, $ufDestino, $destino, $operacaoId, $dataEmissao,
             );
 
+            $tributo = $this->comCreditoDoSimples($tributo, $businessId);
+
             // R-NFE-020c — só age em CFOP com "?"; os de hoje (sem "?") voltam iguais.
             $cfop = NfeOperacaoFiscal::resolverCfop($tributo->cfop, $ufOrigem, $ufDestino);
 
@@ -200,6 +202,21 @@ class MotorTributarioService
                 ? $tributo
                 : new TributoCalculado(...array_merge(get_object_vars($tributo), ['cfop' => $cfop]));
         });
+    }
+
+    /**
+     * CSOSN 101 e 201 levam na nota o percentual de ICMS que a empresa pagou no Simples no mês anterior
+     * (LC 123/2006, art. 23, §§ 1º e 2º). Muda com a receita, por isso é cadastro da empresa, e a
+     * natureza pode trazer o dela.
+     */
+    private function comCreditoDoSimples(TributoCalculado $t, int $businessId): TributoCalculado
+    {
+        if ($t->credito_simples !== null || ! in_array((string) $t->csosn, ['101', '201'], true)) {
+            return $t;
+        }
+        $pct = (float) ($this->buscarConfig($businessId)?->tributacao_default['credito_simples'] ?? 0);
+
+        return $pct > 0 ? new TributoCalculado(...array_merge(get_object_vars($t), ['credito_simples' => $pct])) : $t;
     }
 
     /**
@@ -750,6 +767,7 @@ class MotorTributarioService
             c_enq_ipi:       $ipiLigado ? ((string) ($ipi['cEnq'] ?? '') !== '' ? (string) $ipi['cEnq'] : '999') : null,
             base_pis:        $pc['pis']['base'],
             base_cofins:     $pc['cofins']['base'],
+            credito_simples: $simples && (float) ($icms['pCredSN'] ?? 0) > 0 ? (float) $icms['pCredSN'] : null,
         );
     }
 

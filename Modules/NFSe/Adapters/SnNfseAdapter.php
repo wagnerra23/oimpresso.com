@@ -388,7 +388,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: indDest 0 = o destinatário é o próprio tomador (TSRTCIndDest).
                 'indDest' => $v102 ? '0' : null,
                 'serv' => [
-                    'locPrest' => ['cLocPrestacao' => $payload->municipioIbge],
+                    'locPrest' => ['cLocPrestacao' => $payload->municipioPrestacao ?? $payload->municipioIbge],
                     'cServ'    => $cServ,
                 ],
                 'valores' => [
@@ -397,8 +397,12 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                         'tribMun' => [
                             'tribISSQN'  => '1', // 1 - Operação tributável
                             'tpRetISSQN' => $payload->issRetido ? '2' : '1', // 2 - Retido pelo tomador
-                            // pAliq omitido: no município do Sistema Nacional a alíquota é
-                            // parametrizada e "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            // Optante do Simples com ISS retido: a alíquota tem de ir na nota (Resolução
+                            // CGSN 140/2018, art. 27, I); sem ela o cliente retém 5% (inciso V). Nos outros
+                            // casos fica de fora: no município do Sistema Nacional ela é parametrizada e
+                            // "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            'pAliq' => $payload->issRetido && $this->opSimpNac($payload->regimePrestador) === '3'
+                                ? $this->dec($payload->aliquotaIss * 100) : null,
                         ],
                         // R-NFSE-003 — retenções federais, NT SE/CGNFS-e nº 007: PIS, COFINS e
                         // CSLL retidos vão SOMADOS em vRetCSLL; vPis/vCofins são débito próprio e

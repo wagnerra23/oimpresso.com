@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Tributacao;
 
 use Illuminate\Support\Facades\DB;
+use Modules\NfeBrasil\Models\NfeFiscalRule;
 
 /**
  * Saúde fiscal — o que vai virar rejeição antes da SEFAZ dizer (playbook Fiscal thread 14,
@@ -42,6 +43,7 @@ class SaudeFiscalService
             $this->produtosSemNcm($businessId),
             $this->naturezaPendente($businessId),
             $this->emitidosComCstCfopIncoerente($businessId),
+            $this->regrasSemIbsCbs($businessId),
         ]));
         $bloqueantes = count(array_filter($itens, fn (array $i) => $i['bloqueante']));
 
@@ -148,6 +150,28 @@ class SaudeFiscalService
         return $ids === [] ? null : $this->item('natureza_a_decidir', false,
             'Produtos com natureza a decidir (ICMS ou ISS) — emitem pelo padrão da UF', count($ids),
             array_slice($ids, 0, self::AMOSTRA), 'nfe-brasil.tributacao.index');
+    }
+
+    /**
+     * Regra por NCM sem o código do IBS e da CBS em empresa do regime normal: a nota do item sai sem o
+     * grupo, e a SEFAZ passa a recusar (NT 2025.002). Simples e MEI ficam de fora.
+     */
+    private function regrasSemIbsCbs(int $biz): ?array
+    {
+        $regime = DB::table('nfe_business_configs')->where('business_id', $biz)->value('regime');
+        if (! in_array($regime, ['lucro_presumido', 'lucro_real'], true)) {
+            return null;
+        }
+        $q = DB::table('nfe_fiscal_rules')->where('business_id', $biz)->whereNull('deleted_at')
+            ->where(fn ($w) => $w->whereNull('c_class_trib')->orWhere('c_class_trib', '')->orWhereNull('cst_ibs')->orWhere('cst_ibs', ''));
+        if (NfeFiscalRule::temVersionamento()) {
+            $q->where(fn ($w) => $w->whereNull('valida_ate')->orWhere('valida_ate', '>=', now()->toDateString()));
+        }
+        $ids = $q->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return $ids === [] ? null : $this->item('regra_sem_ibs_cbs', false,
+            'Regras fiscais sem o código do IBS e da CBS', count($ids), array_slice($ids, 0, self::AMOSTRA),
+            'nfe-brasil.tributacao.index');
     }
 
     /** @param list<int>|null $restringir */

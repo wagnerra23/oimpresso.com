@@ -74,6 +74,7 @@ function ConfigDefault({ config }: Props) {
     aliquota_pis:     Number(td.aliquota_pis ?? 0),
     aliquota_cofins:  Number(td.aliquota_cofins ?? 0),
     aliquota_ipi:     Number(td.aliquota_ipi ?? 0),
+    credito_simples:  Number(td.credito_simples ?? 0),
     substituto_tributario: Boolean(td.substituto_tributario ?? false),
     reforma_tributaria_modo: config.reforma_tributaria_modo ?? 'legacy',
   });
@@ -284,6 +285,27 @@ function ConfigDefault({ config }: Props) {
                   );
                 })}
               </div>
+              {!regimeNormal && (
+                <div className="space-y-1.5 mt-4">
+                  <Label htmlFor="credito_simples">Crédito de ICMS do Simples, em %</Label>
+                  <Input
+                    id="credito_simples"
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    max={5}
+                    value={form.data.credito_simples}
+                    onChange={(e) => form.setData('credito_simples', parseFloat(e.target.value) || 0)}
+                    className="font-mono"
+                    aria-invalid={form.errors.credito_simples ? true : undefined}
+                    aria-describedby="credito_simples-ajuda"
+                  />
+                  <p id="credito_simples-ajuda" className="text-xs text-muted-foreground">
+                    Vai na nota com CSOSN 101 ou 201, para o cliente tomar o crédito. É a parte do ICMS na alíquota do Simples do mês anterior; o contador informa todo mês.
+                  </p>
+                  {form.errors.credito_simples && <p className="text-xs text-destructive">{form.errors.credito_simples}</p>}
+                </div>
+              )}
             </CardContent>
           </Card>
 

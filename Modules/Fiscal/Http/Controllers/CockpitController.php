@@ -6,13 +6,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\NotasUnifiedService;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeSefazStatus;
 use Modules\NfeBrasil\Models\NfseEmissao;
+use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 
 /**
  * Cockpit Fiscal (sub-página 1 do design KB-9.75).
@@ -30,6 +33,8 @@ use Modules\NfeBrasil\Models\NfseEmissao;
  */
 class CockpitController extends Controller
 {
+    use ResolveUfEmitente;
+
     /**
      * Cache key pra KPIs do cockpit por business — 60s TTL (GAP-FISCAL-002).
      * Invalidado via InvalidaCockpitCacheListener (autorização, cancelamento, inutilização,
@@ -96,7 +101,7 @@ class CockpitController extends Controller
             // rebuildar assets no mesmo passo do PHP.
             'notasMock'   => $notas,
             'savedViewCounts' => $notasService->contadores($notas),
-            'sefazStatus'    => $this->mockSefazStatus(),
+            'sefazStatus'    => $this->situacaoDaSefaz($businessId),
             // Onda 2 — drawer Eventos do header. O "Enviar p/ contabilidade" busca os próprios
             // dados ao abrir (GET /fiscal/contabilidade/resumo, UC-FNFE-94) e não passa por aqui.
             'eventosMock'    => $this->mockEventos(),
@@ -160,8 +165,8 @@ class CockpitController extends Controller
                 'explica' => 'Contadores derivados da mesma lista exibida — por construção, chip e tabela concordam.',
             ],
             'sefaz' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Situação fixa no código. Ser real depende de consumir o webservice de status da SEFAZ por UF.',
+                'origem'  => 'real',
+                'explica' => 'Última verificação da SEFAZ do estado da empresa, gravada pelo monitor da SEFAZ. Sem verificação em 24 horas, a tela diz isso.',
             ],
             'eventos' => [
                 'origem'  => 'demonstracao',
@@ -205,11 +210,25 @@ class CockpitController extends Controller
     }
 
     /**
-     * Status SEFAZ-SP atual (mock — TODO[CL] consumir webservice status).
+     * Situação da SEFAZ do estado da empresa, pela última verificação gravada pelo
+     * `nfe:health` e pela retransmissão da contingência (SefazStatusRecorder). Sem verificação nas últimas 24 horas, diz isso: nunca inventa verde.
+     *
+     * @return array{uf:string,operacional:bool,tom:string,label:string}
      */
-    protected function mockSefazStatus(): array
+    protected function situacaoDaSefaz(int $businessId): array
     {
-        return ['uf' => 'SP', 'operacional' => true, 'label' => 'SEFAZ-SP operacional'];
+        $uf = strtoupper($this->resolverUfEmitente($businessId));
+        $s = Schema::hasTable('nfe_sefaz_status') ? NfeSefazStatus::find($uf) : null;
+        if ($s === null || $s->last_check_at === null || $s->last_check_at->lt(now()->subDay())) {
+            return ['uf' => $uf, 'operacional' => false, 'tom' => 'warn', 'label' => "SEFAZ-{$uf} sem verificação recente"];
+        }
+        [$tom, $texto] = match ($s->status) {
+            NfeSefazStatus::VERDE => ['ok', 'operacional'],
+            NfeSefazStatus::AMARELO => ['warn', 'instável'],
+            default => ['bad', 'fora do ar'],
+        };
+
+        return ['uf' => $uf, 'operacional' => $tom === 'ok', 'tom' => $tom, 'label' => "SEFAZ-{$uf} {$texto}"];
     }
 
     /** Empresa ativa — a mesma chave de sessão que o ScopeByBusiness lê. 0 = sem empresa. */

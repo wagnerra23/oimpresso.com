@@ -126,6 +126,7 @@ interface SavedViewCounts {
 interface SefazStatus {
   uf: string;
   operacional: boolean;
+  tom?: 'ok' | 'warn' | 'bad';
   label: string;
 }
 
@@ -165,7 +166,7 @@ function isAuthorized(n: NotaRow): boolean {
 const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: TipoFilter; status: StatusFilter; tone?: 'ok' | 'warn' | 'bad' }> = [
   { id: 'todas',       label: 'Todas',                tipo: 'todos', status: 'todos' },
   { id: 'resolver',    label: 'Pra resolver hoje',    tipo: 'todos', status: 'rejeitadas',  tone: 'bad' },
-  { id: 'janela24',    label: 'Janela 24h aberta',    tipo: 'todos', status: 'cancelaveis', tone: 'warn' },
+  { id: 'janela24',    label: 'Dá para cancelar',    tipo: 'todos', status: 'cancelaveis', tone: 'warn' },
   { id: 'processando', label: 'Aguardando SEFAZ',     tipo: 'todos', status: 'processando' },
   { id: 'nfse',        label: 'Só serviço (NFS-e)',   tipo: 'NFS-e', status: 'todos' },
   { id: 'nfce',        label: 'Só balcão (NFC-e)',    tipo: 'NFC-e', status: 'todos' },
@@ -389,7 +390,7 @@ export default function Cockpit({
         title="Notas Fiscais"
         crumb={crumb}
         env={sefazStatus.label}
-        envTone={sefazStatus.operacional ? 'ok' : 'bad'}
+        envTone={sefazStatus.tom ?? (sefazStatus.operacional ? 'ok' : 'bad')}
         envSelo={<SeloProcedencia mapa={procedencia} chave="sefaz" />}
         procedencia={procedencia}
         // Contagens nas abas, como o `FxSubnav` do protótipo: notas por modelo, eventos e
@@ -527,7 +528,7 @@ export default function Cockpit({
               <SelectItem value="todos">Todos status · {notas.length}</SelectItem>
               <SelectItem value="autorizadas">Autorizadas · {notas.filter(isAuthorized).length}</SelectItem>
               <SelectItem value="rejeitadas">Rejeitadas · {notas.filter(isRejected).length}</SelectItem>
-              <SelectItem value="cancelaveis">Janela 24h · {notas.filter((n) => n.kind === 'nfe' && n.prazoCancel != null).length}</SelectItem>
+              <SelectItem value="cancelaveis">Dá para cancelar · {notas.filter((n) => n.kind === 'nfe' && n.prazoCancel != null).length}</SelectItem>
               <SelectItem value="processando">Processando · {notas.filter(isProcessing).length}</SelectItem>
             </SelectContent>
           </Select>

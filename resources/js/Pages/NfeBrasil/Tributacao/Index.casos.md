@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-91 a 94). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -101,6 +101,10 @@ last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos);
 | UC-NFTR-88 | Só o padrão de um ano acompanha o ano da nota; alíquota própria fica, e ano sem CBS recusa | must `[fiscal]` | rejeições 1026, 1036 e 1037 | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-89 | A base tira só o que a nota destaca | must `[fiscal]` | LC 214/2025 art. 12, § 2º, V | `IbsCbsDaNota2027Test` | 🧪 |
 | UC-NFTR-90 | A devolução repete da origem as duas partes do IBS, a alíquota cheia e a redução | must `[fiscal]` | US-FISCAL-021 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-91 | No CSOSN 101 a nota leva o percentual e o valor do crédito do Simples; sem percentual, recusa com o caminho | must `[fiscal]` | LC 123/2006 art. 23 | `SimplesEReformaNaRegraTest` | 🧪 |
+| UC-NFTR-92 | O MEI sai com o código de regime 4 | must `[fiscal]` | NT 2024.001 | `SimplesEReformaNaRegraTest` | 🧪 |
+| UC-NFTR-93 | cClassTrib de outro CST é erro na conferência da natureza | must `[fiscal]` | NT 2025.002 | `SimplesEReformaNaRegraTest` | 🧪 |
+| UC-NFTR-94 | A saúde fiscal aponta a regra sem o código do IBS e da CBS, só no regime normal | must `[fiscal]` | NT 2025.002 · ADR 0442 | `SimplesEReformaNaRegraTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -989,6 +993,34 @@ last_run_ci: "2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 85 a 90 novos);
 - **Aceite:** **Dado** a nota de origem com redução **Quando** devolvo metade **Então** os valores vão pela metade e as alíquotas não mudam.
 - **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-90 …`.
 - **Contrato:** `IbsCbsDoItem` + `config('nfebrasil.ibs_cbs_por_ano')`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-91 · Crédito do Simples na nota (CSOSN 101) · `must` `[fiscal]`
+
+- **Aceite:** **Dado** percentual de 2,56 na empresa **Quando** a venda de 1.000,00 com 100,00 de desconto sai com CSOSN 101 **Então** a nota leva 2,56% e crédito de 23,04, válida no esquema oficial; com CSOSN 102 não leva; com 101 e sem percentual, a emissão é recusada e a mensagem diz onde preencher.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-91 …`.
+- **Contrato:** LC 123/2006, art. 23, §§ 1º e 2º · `MotorTributarioService::comCreditoDoSimples`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-92 · O MEI sai com o código de regime dele · `must` `[fiscal]`
+
+- **Aceite:** **Dado** o regime MEI na Tributação **Então** a nota leva CRT 4; no Simples segue o 1. O local com regime próprio continua mandando.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-92 …`.
+- **Contrato:** NT 2024.001 · `NfeService::crtDaNota`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-93 · cClassTrib e CST do IBS e da CBS combinam · `must` `[fiscal]`
+
+- **Aceite:** **Dado** o CST 000 com um cClassTrib que começa com 200 **Então** a conferência da natureza dá erro.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-93 …`.
+- **Contrato:** NT 2025.002 (os três primeiros dígitos do cClassTrib são o CST) · a mesma regra vale na regra por NCM (UC-NFRF-14).
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-94 · A saúde fiscal aponta a regra sem código da reforma · `must` `[fiscal]`
+
+- **Aceite:** **Dado** regime normal e uma regra vigente sem cClassTrib **Então** aparece o aviso, sem travar a emissão; versão antiga da regra não conta, e no Simples o aviso não existe.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-94 …`.
+- **Contrato:** `SaudeFiscalService::regrasSemIbsCbs`.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-83 · Ligar/desligar a emissão automática grava quem fez · `must` `[fiscal]`

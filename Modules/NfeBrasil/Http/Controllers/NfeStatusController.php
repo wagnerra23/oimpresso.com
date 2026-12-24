@@ -70,7 +70,7 @@ class NfeStatusController extends Controller
         // Cross-tenant guard: emissao deve pertencer ao business do usuário logado.
         $emissao = NfeEmissao::where('business_id', $businessId)
             ->where('transaction_id', $tx)
-            ->where('modelo', 65)
+            ->where('modelo', '65') // texto: a coluna é enum, e o número 65 vira posição na lista e não acha a nota
             ->orderByDesc('id') // se houver múltiplas (retentativas), pega a mais recente
             ->first();
 

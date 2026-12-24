@@ -8,6 +8,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
+
+- **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo
+  próprio de PR, RS e SP. Antes a tela mostrava 24 horas e 168 horas para todos.
+- **O PDF da NFC-e sai** no cupom de 80 mm: o serviço usava o DANFE da NF-e, que recusa o modelo 65.
+- **A consulta da venda acha a NFC-e:** o modelo era comparado como número com uma coluna `enum`, e a tela dizia "não emitida".
+- **Crédito do Simples** (CSOSN 101 e 201): percentual na Configuração padrão; com 101 e sem percentual, a nota é recusada com o caminho.
+- **MEI sai com CRT 4** (NT 2024.001). **cClassTrib** de outro CST é recusado na regra e na natureza; a saúde fiscal aponta a regra
+  do regime normal sem o código da reforma.
+- **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
+- Prova: `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.
+
 ### Fiscal pronto para janeiro de 2027 — 2026-12-24
 
 - **IBS e CBS de 2027:** CBS 10,4% (Resolução do Senado 61/2026 menos 0,1 ponto) e IBS 0,05% do estado + 0,05% do município,

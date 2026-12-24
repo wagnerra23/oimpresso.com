@@ -165,9 +165,9 @@ class NfeCockpitController extends Controller
         $processando = (clone $base)->whereIn('status', self::STATUS_PROCESSANDO)->count();
         $canceladas  = (clone $base)->where('status', 'cancelada')->count();
 
-        // Cancelaveis = autorizadas dentro da janela (24h NFC-e / 168h NF-e). A lista usa a mesma
-        // regra (naJanelaDeCancelamento), então o número do chip é o tamanho da lista.
-        $cancelaveis = $this->naJanelaDeCancelamento(clone $base)->count();
+        // Cancelaveis = autorizadas dentro do prazo do estado e do modelo. A lista usa a mesma
+        // regra (NfeEmissao::scopeNoPrazoDeCancelar), então o número do chip é o tamanho da lista.
+        $cancelaveis = (clone $base)->noPrazoDeCancelar()->count();
 
         return [
             'total'        => $total,
@@ -199,7 +199,7 @@ class NfeCockpitController extends Controller
         if ($filters['status'] === 'processando')  $query->whereIn('status', self::STATUS_PROCESSANDO);
         if ($filters['status'] === 'canceladas')   $query->where('status', 'cancelada');
         // Antes de 2026-12-17 este filtro não existia: o chip "Janela 24h" contava, mas a lista vinha inteira.
-        if ($filters['status'] === 'cancelaveis')  $this->naJanelaDeCancelamento($query);
+        if ($filters['status'] === 'cancelaveis')  $query->noPrazoDeCancelar();
 
         // Cliente clicado na linha (UC-FNFE-93): só as notas cujo cliente, como a coluna mostra,
         // é exatamente este. Da venda ligada à nota (razão social, senão nome) ou do metadata.
@@ -401,38 +401,10 @@ class NfeCockpitController extends Controller
             'cpf'            => $metadata['dest_cpf'] ?? (strlen($docCliente) === 11 ? $docCliente : null),
             'uf'             => $metadata['dest_uf'] ?? (preg_match('/^[A-Z]{2}$/', $ufCliente) ? $ufCliente : null),
             'items'          => $metadata['items_count'] ?? null,
-            'cancelavel'     => $this->isCancelavel($e),
+            'cancelavel'     => $e->isCancelavel(),
             // Só vale para a `inutilizada`: false = trocada por outra nota, número em aberto na SEFAZ.
             'inutilizadaNaSefaz' => $e->status === 'inutilizada' ? $inutilizadaNaSefaz : null,
         ];
-    }
-
-    /**
-     * Janela legal de cancelamento: 24h NFC-e (65) / 168h (7d) NF-e (55).
-     * Modelo regulamentar (CONFAZ Ajuste SINIEF 07/2005 Art. 14).
-     */
-    /**
-     * Autorizadas ainda dentro do prazo de cancelamento: 24h para NFC-e (65), 168h para NF-e.
-     * Mesma regra de isCancelavel(), em SQL, para a lista e o contador baterem.
-     */
-    protected function naJanelaDeCancelamento($query)
-    {
-        $agora = now();
-
-        return $query->where('status', 'autorizada')
-            ->whereNotNull('emitido_em')
-            ->where(function ($q) use ($agora) {
-                $q->where(fn ($w) => $w->where('modelo', '65')->where('emitido_em', '>=', $agora->copy()->subHours(24)))
-                  ->orWhere(fn ($w) => $w->where('modelo', '!=', '65')->where('emitido_em', '>=', $agora->copy()->subHours(168)));
-            });
-    }
-
-    protected function isCancelavel(NfeEmissao $e): bool
-    {
-        if ($e->status !== 'autorizada' || ! $e->emitido_em) return false;
-
-        $prazoHoras = $e->modelo === '65' ? 24 : 168;
-        return $e->emitido_em->diffInHours(now()) <= $prazoHoras;
     }
 
     /**

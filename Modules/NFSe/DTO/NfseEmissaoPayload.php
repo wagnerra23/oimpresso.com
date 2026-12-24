@@ -46,6 +46,9 @@ final class NfseEmissaoPayload
         public readonly ?string $ibsCbsIndOp = null,
         // Alíquota efetiva do Simples (%, ex.: '6.00') → `totTrib/pTotTribSN` do optante ME/EPP.
         public readonly ?string $aliquotaSimplesNacional = null,
+        // Cidade onde o serviço foi feito (IBGE), quando não é a da empresa. Decide onde o ISS é devido
+        // nos serviços da LC 116/2003, art. 3º; a conta é da Sefin. Null = a cidade da empresa.
+        public readonly ?string $municipioPrestacao = null,
     ) {}
 
     /**

@@ -26,6 +26,18 @@ return [
     ],
 
     /**
+     * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.
+     * NFC-e: 30 minutos (Ajuste SINIEF 19/2016, cláusula 15), e o estado só pode encurtar. NF-e: 24 horas;
+     * PR e RS aceitam até 168 horas e SP até 480, com multa depois das 24. A chave é o código IBGE do
+     * estado, os dois primeiros dígitos da chave da nota.
+     */
+    'prazo_cancelamento' => [
+        '65' => 30,
+        '55' => 24 * 60,
+        '55_por_uf' => ['41' => 168 * 60, '43' => 168 * 60, '35' => 480 * 60],
+    ],
+
+    /**
      * US-RB-044 — listener EmitirNFeAoReceberPagamento.
      *
      * Quando true, listener tenta autorizar NFe55 via SEFAZ ao receber

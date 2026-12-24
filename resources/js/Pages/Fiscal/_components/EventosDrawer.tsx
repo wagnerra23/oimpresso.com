@@ -72,7 +72,7 @@ export default function EventosDrawer({ open, eventos, onClose }: EventosDrawerP
       footer={
         <>
           <small style={{ color: 'var(--fx-text-mute)' }}>
-            Janelas legais: CC-e 30d · cancelamento 24h NFC-e / 168h NF-e · inutilização faixas
+            Janelas legais: CC-e 30d · cancelamento 30 min NFC-e / 24h NF-e (PR e RS 7 dias) · inutilização faixas
           </small>
           <div className="fx-drawer-f-r">
             <Button

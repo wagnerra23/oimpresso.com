@@ -5,8 +5,8 @@ irmaos: Emitir.charter.md (lei) · Emitir.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
-last_run: "2026-12-22"
-last_run_ci: "2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24: cidade do serviço na tela (UC-NFSEM-09) e alíquota do ISS retido do Simples (UC-NFSEM-10). Anterior: 2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
 # Casos de Uso & Aceite — Emitir NFS-e (`/nfse/emitir`)
@@ -42,6 +42,8 @@ Nunca biz=4.
 | UC-NFSEM-05 | Item LC 116 com vários desdobros nacionais exige escolher o desdobro; com um só, resolve sozinho | must | charter Goals (desdobro nacional) · R-NFSE-006 · Anexo B oficial | `ListaServicoNacionalTest` | 🧪 |
 | UC-NFSEM-06 | A NFS-e só se liga a venda da própria empresa | must `[T0]` | charter Automation hooks (*"`transaction_id` resolve uma `Transaction` do tenant"*) · ADR 0093 | `NfseVendaDaPropriaEmpresaTest` | 🧪 |
 | UC-NFSEM-07 | Atendimento domiciliar marca cIndOp 030102 só na nota; o padrão da empresa não muda | must | US-NFSE-025 · Anexo VII (cIndOp) · XSD v1.01 | `NfseAtendimentoDomiciliarTest`, `NfseClassificacaoRtcTest` | 🧪 |
+| UC-NFSEM-09 | Serviço em outra cidade leva a cidade do serviço | must `[fiscal]` | LC 116/2003 art. 3º | `NfseCidadeERetencaoTest` | 🧪 |
+| UC-NFSEM-10 | ISS retido de empresa do Simples leva a alíquota dela | must `[fiscal]` | Resolução CGSN 140/2018 art. 27 | `NfseCidadeERetencaoTest` | 🧪 |
 
 ## UC-NFSEM-01 · Emissão exige os dados fiscais mínimos · `must`
 
@@ -123,6 +125,24 @@ Nunca biz=4.
   Abrir a tela não grava nada.
 - **Teste:** `tests/Feature/Modules/NFSe/NfseEmitirParteServicoTest.php` (lane `nfse-pest`) · `tests/js/cv-ordem-nfse.test.tsx` ·
   `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).
+- **Status: 🧪**
+
+## UC-NFSEM-09 · Serviço feito em outra cidade · `must` `[fiscal]`
+
+- **Persona:** instalador de letreiro que trabalha na cidade vizinha.
+- **Fonte:** LC 116/2003, art. 3º; campo do local da prestação no XSD da DPS.
+- **Aceite:** Dado a cidade do serviço preenchida (nome e estado, ou o código do IBGE) · Quando emite · Então a nota leva
+  essa cidade e a emissora segue a da empresa · Cidade não encontrada é recusada com o jeito certo de escrever ·
+  Em branco, vale a cidade da empresa, como antes.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
+- **Status: 🧪**
+
+## UC-NFSEM-10 · ISS retido de empresa do Simples · `must` `[fiscal]`
+
+- **Fonte:** Resolução CGSN 140/2018, art. 27: a alíquota efetiva vai na nota; sem ela o cliente retém 5%.
+- **Aceite:** Dado empresa do Simples e ISS retido · Então a nota leva a alíquota informada · Sem retenção, ou no regime
+  normal, a alíquota fica de fora e quem diz é o município.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
 - **Status: 🧪**
 
 ## Fora do contrato por enquanto

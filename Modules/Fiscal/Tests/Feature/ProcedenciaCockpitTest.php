@@ -51,12 +51,11 @@ uses(Tests\TestCase::class);
  * A ponte declarada entre a superfície selada e o método que a alimenta.
  *
  * Esta constante é o CONTRATO, não um espelho do código: ela diz qual método deveria
- * estar por trás de cada chave marcada como demonstração. Trocar `mockSefazStatus`
+ * estar por trás de cada chave marcada como demonstração. Trocar `mockEventos`
  * por um serviço real sem mexer aqui e na declaração faz o teste falhar — que é
  * exatamente o alarme desejado.
  */
 const SUPERFICIES_DE_DEMONSTRACAO = [
-    'sefaz'    => 'mockSefazStatus',
     'eventos'  => 'mockEventos',
 ];
 

@@ -3,7 +3,7 @@
 //   module: Fiscal (cockpit unificado)
 //   status: em-implementacao
 //   stories: US-FISCAL-001 (cockpit NF-e · NFC-e — sub-página 2 do design KB-9.75)
-//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (24h cancel NFC-e / 168h NF-e)
+//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (prazo de cancelar do estado e do modelo)
 //   adrs: 0093 (multi-tenant), 0104 (MWART), 0114 (cowork-loop), 0143 (FSM cancel cascade)
 //   tests: Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest
 //
@@ -75,7 +75,7 @@ interface Counts {
 const VISOES: { id: string; label: string; tab: Filters['tab']; status: Filters['status']; tone?: ChipTone; conta: (c: Counts) => number }[] = [
   { id: 'todas',       label: 'Todas',             tab: 'todos',      status: 'todas',       conta: (c) => c.total },
   { id: 'resolver',    label: 'Pra resolver hoje', tab: 'todos',      status: 'rejeitadas',  tone: 'danger', conta: (c) => c.rejeitadas },
-  { id: 'janela24',    label: 'Janela 24h aberta', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
+  { id: 'janela24',    label: 'Dá para cancelar', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
   { id: 'processando', label: 'Aguardando SEFAZ',  tab: 'todos',      status: 'processando', conta: (c) => c.processando },
   { id: 'nfce',        label: 'Só balcão (NFC-e)', tab: 'saida_nfce', status: 'todas',       conta: (c) => c.nfce },
 ];
@@ -309,7 +309,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   <SelectItem value="todas">Todos status · {counts.total}</SelectItem>
                   <SelectItem value="autorizadas">Autorizadas · {counts.autorizadas}</SelectItem>
                   <SelectItem value="rejeitadas">Rejeitadas · {counts.rejeitadas}</SelectItem>
-                  <SelectItem value="cancelaveis">Janela 24h · {counts.cancelaveis}</SelectItem>
+                  <SelectItem value="cancelaveis">Dá para cancelar · {counts.cancelaveis}</SelectItem>
                   <SelectItem value="processando">Processando · {counts.processando}</SelectItem>
                 </SelectContent>
               </Select>

@@ -128,14 +128,61 @@ class NfeEmissao extends Model
         return $this->status === 'autorizada';
     }
 
+    /** Minutos que a SEFAZ do estado da nota aceita para cancelar (`nfebrasil.prazo_cancelamento`). */
+    public static function prazoDeCancelamento(string $modelo, ?string $chave): int
+    {
+        $prazos = (array) config('nfebrasil.prazo_cancelamento', []);
+        if ($modelo === '65') {
+            return (int) ($prazos['65'] ?? 30);
+        }
+
+        return (int) ($prazos['55_por_uf'][substr((string) $chave, 0, 2)] ?? $prazos['55'] ?? 24 * 60);
+    }
+
+    /** Minutos que faltam para o prazo acabar; negativo = acabou; null = nota sem data ou não autorizada. */
+    public function minutosParaCancelar(): ?int
+    {
+        if ($this->status !== 'autorizada' || ! $this->emitido_em) {
+            return null;
+        }
+
+        return self::prazoDeCancelamento((string) $this->modelo, $this->chave_44) - (int) $this->emitido_em->diffInMinutes(now());
+    }
+
+    /** Depois do prazo, só a devolução ou a nota de estorno. */
     public function isCancelavel(): bool
     {
-        if ($this->status !== 'autorizada') return false;
+        return ($this->minutosParaCancelar() ?? -1) >= 0;
+    }
 
-        // NFC-e: 24h. NFe: 168h (7 dias). Após prazo, só carta de correção.
-        $prazoHoras = $this->modelo === '65' ? 24 : 168;
-        return $this->emitido_em
-            && $this->emitido_em->diffInHours(now()) <= $prazoHoras;
+    /** "30 minutos", "24 horas" ou "7 dias". */
+    public static function prazoPorExtenso(int $minutos): string
+    {
+        return match (true) {
+            $minutos < 60 => "{$minutos} minutos",
+            $minutos <= 48 * 60 => intdiv($minutos, 60) . ' horas',
+            default => intdiv($minutos, 24 * 60) . ' dias',
+        };
+    }
+
+    /**
+     * Autorizadas ainda no prazo, em SQL: a mesma regra de isCancelavel(), para lista e contador baterem.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<self> $q
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public function scopeNoPrazoDeCancelar($q)
+    {
+        $desde = fn (int $minutos) => now()->subMinutes($minutos);
+        $porUf = (array) config('nfebrasil.prazo_cancelamento.55_por_uf', []);
+
+        return $q->where('status', 'autorizada')->whereNotNull('emitido_em')->where(function ($w) use ($desde, $porUf) {
+            $w->where(fn ($x) => $x->where('modelo', '65')->where('emitido_em', '>=', $desde(self::prazoDeCancelamento('65', null))));
+            $w->orWhere(fn ($x) => $x->where('modelo', '!=', '65')->where('emitido_em', '>=', $desde(self::prazoDeCancelamento('55', null))));
+            foreach ($porUf as $uf => $minutos) {
+                $w->orWhere(fn ($x) => $x->where('modelo', '!=', '65')->where('chave_44', 'like', $uf . '%')->where('emitido_em', '>=', $desde((int) $minutos)));
+            }
+        });
     }
 
     /**

@@ -5,8 +5,11 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
+
+> **Revalidação `last_run` 2026-12-24 — Prazo de cancelar do estado (UC-FNFE-02 e 89) e impresso (UC-FNFE-103 e 104):**
+> na tela mudou só o rótulo, de "Janela 24h aberta" para "Dá para cancelar". O PDF da NFC-e passa a sair no cupom.
 
 > **Revalidação `last_run` 2026-12-23 — Cobrança sem título importado (UC-FNFE-97):** no smoke de produção, 2 das
 > 4 notas com cobrança mostravam o título de outro cliente, importado do sistema antigo. A consulta passa a
@@ -44,7 +47,7 @@ last_run: "2026-12-23"
 > agora dentro do botão (o seletor do teste passou de `td.cli > b` para `td.cli b`).
 > **Revalidação `last_run` 2026-12-17 — filtros da lista na forma do protótipo (UC-FNFE-89 e 90):** os
 > chips viraram as visões salvas do protótipo e "Autorizadas" foi para a caixa de situação. O UC-FNFE-66
-> segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Janela 24h"
+> segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Dá para cancelar"
 > passou a filtrar a lista de verdade (UC-FNFE-89); antes só o contador respeitava a janela.
 
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
@@ -175,7 +178,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC | O que defende | Prio | CU (SDD §6) | Teste que o cita | Status |
 |---|---|---|---|---|---|
 | UC-FNFE-01 | a contagem não vaza outro business | `[must]` `[T0]` | CU-FISC-12 | `NfeCockpitMultiTenantTest` | 🧪 |
-| UC-FNFE-02 | janela legal 24h NFC-e / 168h NF-e | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
+| UC-FNFE-02 | prazo de cancelar do estado e do modelo | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (5) · `fiscal-nfe-sefaz-pilula.test.tsx` (13) | 🧪 |
 | UC-FNFE-04 | cancelar exige motivo de 15 a 255 chars | `[must]` | CU-FISC-08 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-05 | CC-e: texto 15–1000, sequência 1–20 | `[must]` | CU-FISC-09 | `AcoesContratoTest` | 🧪 |
@@ -205,7 +208,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-92 | a busca acha a nota pelo cliente (nome, razão social, CPF/CNPJ) e a lista mostra quem é, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfeBuscaClienteTest` (2) | 🧪 |
 | UC-FNFE-93 | clicar no nome do cliente filtra a lista por ele, exato, só da empresa; o × limpa | `[must]` `[T0]` | protótipo `FxNotasTable` (`onCliente`) · comparação 2026-12-17 | `NfeBuscaClienteTest` (1) · `fiscal-nfe-cliente.test.tsx` (4) | 🧪 |
-| UC-FNFE-89 | "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
+| UC-FNFE-89 | "Dá para cancelar" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
 | UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
@@ -216,6 +219,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-102 | Pedido de marketplace sai como internet, com quem intermediou | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-103 | A NFC-e autorizada gera o cupom em PDF | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
+| UC-FNFE-104 | O impresso diz que a nota saiu em contingência | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -264,13 +269,14 @@ enquanto `withoutGlobalScopes` vê 3. Âncora: ADR 0093 + charter anti-hook "nã
 global scope". Teste com os fictícios 98 e 99, nunca biz=4 (ADR 0358).
 **Pronto quando:** a contagem escopada e a não-escopada divergem exatamente nas notas do outro tenant.
 
-## UC-FNFE-02 — A janela legal de cancelamento é 24h na NFC-e e 168h na NF-e
-Status: 🧪 (`AcoesContratoTest::UC-FNFE-02 · isCancelavel do Controller respeita 24h NFC-e vs 168h NF-e` — **passa**)
-Dado nota autorizada · Quando a tela calcula se ainda dá pra cancelar · Então NFC-e (modelo 65) é
-cancelável só até 24h e NF-e (modelo 55) até 168h da emissão; nota não-autorizada nunca é cancelável.
-Âncora: charter Goal 3 + Ajuste SINIEF 07/2005.
-**Pronto quando:** 10h/30h no modelo 65 e 48h/200h no modelo 55 dão true/false/true/false, medidos
-pelo método **do Controller** (não por uma cópia da fórmula dentro do teste).
+## UC-FNFE-02 — O prazo de cancelar é o do estado e do modelo
+Status: 🧪 (`AcoesContratoTest` — `UC-FNFE-02 · …`)
+Dado nota autorizada · Quando a tela calcula se ainda dá pra cancelar · Então vale o prazo de
+`config('nfebrasil.prazo_cancelamento')`: 30 minutos na NFC-e, 24 horas na NF-e e o prazo próprio dos estados que
+têm um (Paraná e Rio Grande do Sul, 168 horas; São Paulo, 480 horas); nota não-autorizada nunca é cancelável.
+Âncora: charter Goal 3 + Ajustes SINIEF 07/2005 e 19/2016.
+**Pronto quando:** o antes e o depois do limite de cada modelo e estado dão true/false, medidos pelo model que a
+tela, a lista e o cancelamento usam (não por uma cópia da fórmula dentro do teste).
 
 ## UC-FNFE-03 — O código SEFAZ vira status legível com o tom certo
 Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 5 casos; os 4 primeiros **passam** no CT 100, 20 assertions ·
@@ -1124,13 +1130,13 @@ da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). **Dado** 
 rola a gaveta **Então** o topo fica com o fundo do tema e o título da nota legível (era branco fixo). Na lista,
 Cliente e Status repartem a largura, no lugar de Status fixo em 168px.
 
-## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
+## UC-FNFE-89 · "Dá para cancelar" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 
 Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
 
-**Dado** notas da empresa autorizadas dentro e fora do prazo de cancelamento (24h para NFC-e, 168h para
-NF-e), uma rejeitada e uma autorizada da vizinha **Quando** o operador escolhe a situação "Janela 24h" (ou a
-visão "Janela 24h aberta") **Então** a lista traz só as autorizadas dentro do prazo, da mais nova para a mais
+**Dado** notas da empresa autorizadas dentro e fora do prazo de cancelamento (o do estado e do modelo,
+UC-FNFE-02), uma rejeitada e uma autorizada da vizinha **Quando** o operador escolhe a situação "Dá para cancelar" (ou a
+visão "Dá para cancelar") **Então** a lista traz só as autorizadas dentro do prazo, da mais nova para a mais
 antiga; toda linha listada tem `cancelavel` verdadeiro pela regra da linha; a da vizinha não aparece; e o
 número do chip é o total da lista. Antes de 2026-12-17 o servidor não filtrava essa situação: o contador
 respeitava a janela e a lista vinha inteira.
@@ -1140,7 +1146,7 @@ respeitava a janela e a lista vinha inteira.
 Status: 🧪 (`fiscal-nfe-visoes.test.tsx`, 5 casos)
 
 **Dado** a lista de NF-e/NFC-e **Quando** ela abre **Então** a linha de chips "Visões salvas" mostra, nessa
-ordem, Todas · Pra resolver hoje · Janela 24h aberta · Aguardando SEFAZ · Só balcão (NFC-e), cada uma com o
+ordem, Todas · Pra resolver hoje · Dá para cancelar · Aguardando SEFAZ · Só balcão (NFC-e), cada uma com o
 contador da empresa; acende a visão cujo tipo e situação batem com os filtros; o clique numa visão fixa tipo e
 situação e limpa a busca; tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual" com o
 total da lista; e "Autorizadas" fica na caixa de situação ("Todos status · N"), como no protótipo.
@@ -1251,6 +1257,21 @@ Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-102 · …`, venda gravada, emissã
 
 **Dado** pedido do Mercado Livre **Então** indPres 2, indIntermed 1 e o CNPJ do intermediador; loja virtual própria, indIntermed 0; balcão segue presencial.
 
+## UC-FNFE-103 · A NFC-e autorizada gera o cupom em PDF · `must`
+
+Status: 🧪 (`DanfeNfceEContingenciaTest` — `UC-FNFE-103 · …`, biblioteca real, XML fictício)
+
+**Dado** uma NFC-e autorizada **Quando** o PDF é pedido (tela, e-mail ou lote) **Então** sai o cupom de 80 mm com os
+itens e a consulta. Antes o serviço usava o DANFE da NF-e, que recusa o modelo 65, e o PDF da NFC-e nunca saía; os
+testes não viam porque usavam dublê no lugar da biblioteca.
+
+## UC-FNFE-104 · O impresso diz que a nota saiu em contingência · `must`
+
+Status: 🧪 (`DanfeNfceEContingenciaTest` — `UC-FNFE-104 · …`)
+
+**Dado** uma NFC-e emitida sem conexão ou uma NF-e pela SEFAZ virtual **Então** o impresso traz o aviso de
+contingência e o motivo; a nota normal não traz.
+
 ## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
 
 Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-97 · …`, 1 caso pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 4 casos)
@@ -1335,7 +1356,7 @@ oficina e do reparo; nada aqui cobra nem dá baixa.
 - 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à
   nota. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Filtros da lista: **+2 UC (89, 90)**. Chips trocados pelas visões salvas do protótipo,
-  caixa de situação nova, e a situação "Janela 24h" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
+  caixa de situação nova, e a situação "Dá para cancelar" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
   "chips" por "situação" no texto.
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
   `FxNotaDrawer` do protótipo que faltavam, por `GET /fiscal/nfe/{id}/detalhe`. Os UC anteriores não mudam.

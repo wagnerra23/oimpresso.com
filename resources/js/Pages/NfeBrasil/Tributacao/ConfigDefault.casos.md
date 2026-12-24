@@ -5,8 +5,8 @@ irmaos: ConfigDefault.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que esta tela grava vira imposto na nota — o comportamento é durável mesmo se o form mudar de layout.
 owner: wagner
-last_run: "2026-12-06"
-last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros ligados por aria-describedby, labels nos seletores; sem modal no salvar (anti-pattern respeitado); nenhum UC muda."
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24: campo do crédito de ICMS do Simples (UC-NFCD-09). Anterior: revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros ligados por aria-describedby, labels nos seletores; sem modal no salvar (anti-pattern respeitado); nenhum UC muda."
 ---
 
 # Casos de Uso & Aceite — Defaults tributários (cascade Nível 4)
@@ -44,6 +44,7 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros
 | UC-NFCD-05 | Salvar config não reescreve NFe já emitida | must `[T0]` `[fiscal]` | anti-hook · SINIEF 07/2005 | `ConfigDefaultContratoTest` | ✅ |
 | UC-NFCD-06 | CSOSN e CST são mutuamente exclusivos | must `[fiscal]` | ARQ-0006 §Onboarding | `ConfigDefaultContratoTest` | ✅ |
 | UC-NFCD-08 | Chave da reforma (CBS e IBS) liga por empresa | must `[fiscal]` `[T0]` | US-FISCAL-021 · ADR 0321 · ADR 0442 | `ConfigDefaultContratoTest` | 🧪 |
+| UC-NFCD-09 | O percentual do crédito do Simples fica entre 0 e 5 | must `[fiscal]` | LC 123/2006 art. 23 | `SimplesEReformaNaRegraTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -206,6 +207,15 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros
   — `UC-NFCD-08 · chave da reforma grava por empresa, rejeita valor fora da lista e não se perde sem a chave`.
 - **Contrato:** US-FISCAL-021 (opt-in por business) · ADR 0321 · ADR 0442 · coluna `nfe_business_configs.reforma_tributaria_modo` (migration 2026-07-03).
 - **Status: 🧪** — aguarda veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+---
+
+## UC-NFCD-09 · O percentual do crédito do Simples · `must` `[fiscal]`
+
+- **Aceite:** **Dado** empresa do Simples ou MEI **Então** a tela mostra o campo, aceita 2,56 e recusa 25,6; quem salva sem mandar o campo não apaga o que está gravado.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFCD-09 …`.
+- **Contrato:** LC 123/2006, art. 23 · a nota usa o valor no UC-NFTR-91.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ---
 
