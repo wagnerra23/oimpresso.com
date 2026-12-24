@@ -124,8 +124,8 @@ class TarefasController extends Controller
     public function depender(Request $request, string $id): JsonResponse
     {
         return $this->fazer('tarefa_na_tela', function (User $eu) use ($request, $id): string {
-            $de = $request->validate(['de' => ['required', 'string', 'max:40']])['de'];
-            $this->tarefas->depender($id, strtoupper($de), $eu);
+            $de = strtoupper($request->validate(['de' => ['required', 'string', 'max:40']])['de']);
+            $this->tarefas->depender($id, $de, $eu);
 
             return "{$id} espera {$de}.";
         });
@@ -184,7 +184,10 @@ class TarefasController extends Controller
             $request->validate(['arquivo' => ['required', 'file', 'max:5120', 'extensions:csv,txt']], ['arquivo.*' => 'Escolha um arquivo CSV de até 5 MB.']);
             $r = $planilha->trazer($request->file('arquivo')->getRealPath(), $eu);
 
-            return $r + ['msg' => "{$r['criadas']} tarefas criadas, {$r['repetidas']} já tinham vindo antes, " . count($r['recusadas']) . ' recusadas.'];
+            $diz = static fn (int $n, string $um, string $muitos): ?string => $n === 0 ? null : "{$n} " . ($n === 1 ? $um : $muitos);
+            $frase = implode(', ', array_filter([$diz($r['criadas'], 'tarefa criada', 'tarefas criadas'), $diz($r['repetidas'], 'já tinha vindo antes', 'já tinham vindo antes'), $diz(count($r['recusadas']), 'recusada', 'recusadas')]));
+
+            return $r + ['msg' => $frase === '' ? 'A planilha não tem nenhuma tarefa.' : "{$frase}."];
         });
     }
 

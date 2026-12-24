@@ -106,6 +106,7 @@ function Meu({ x, voltou, responder, token }: { x: MeuChamado; token?: string; v
       <Inline gap={2} wrap align="center">
         <SeloDaPessoa x={x} />
         {x.nova && x.situacao === 'fim' && <Badge variant="outline">Resposta nova</Badge>}
+        {x.nova && x.situacao === 'resolvendo' && x.prazo && <Badge variant="outline">Prazo novo</Badge>}
       </Inline>
       <p className="whitespace-pre-line break-words text-sm">{x.texto}</p>
       <p className="text-xs text-muted-foreground">
@@ -126,7 +127,7 @@ function Meu({ x, voltou, responder, token }: { x: MeuChamado; token?: string; v
           <p className="whitespace-pre-line break-words">{x.resposta}</p>
         </div>
       )}
-      {x.prazo && x.situacao !== 'fim' && <p className="text-sm">Previsto para {x.prazo.slice(0, 10).split('-').reverse().join('/')}.</p>}
+      {x.prazo && <p className="text-sm">Previsto para {x.prazo.slice(0, 10).split('-').reverse().join('/')}.</p>}
       {x.avaliar && <DarNota tarefa={x.avaliar} nota={x.nota ?? null} token={token} />}
       {x.pode_voltar && (insistindo
         ? <Escrever id={`ainda-${x.id}`} rotulo="O que ainda acontece?" falta="Conte o que ainda acontece." minimo={5} botao="Enviar" enviar={voltou} cancelar={() => setInsistindo(false)} />
@@ -173,8 +174,8 @@ export default function RelatarChamado() {
 
   /** Saiu de "Meus chamados": o que estava na tela foi lido. A pergunta continua esperando resposta. */
   const lerTudo = () => {
-    if (aba !== 'meus' || !meus?.some((x) => x.nova && x.situacao === 'fim')) return;
-    const restam = meus.map((x) => (x.situacao === 'fim' ? { ...x, nova: false } : x));
+    if (aba !== 'meus' || !meus?.some((x) => x.nova && x.situacao !== 'pergunta')) return;
+    const restam = meus.map((x) => (x.situacao === 'pergunta' ? x : { ...x, nova: false }));
     setMeus(restam);
     void falar('/voz-do-cliente/meus/lidos', {}, token).then((r) => r.ok && marcarNovidades(restam.filter((x) => x.nova).length));
   };
@@ -384,9 +385,11 @@ export default function RelatarChamado() {
           <span>
             {primeiro.situacao === 'pergunta'
               ? `A equipe tem uma pergunta sobre o chamado ${primeiro.id}.`
+              : chegou.length === 1 && primeiro.situacao === 'fim' && primeiro.prazo ? `Seu chamado ${primeiro.id} tem novidade.`
+              : chegou.every((x) => x.situacao !== 'fim') ? (chegou.length === 1 ? `O prazo do chamado ${primeiro.id} mudou.` : `O prazo de ${chegou.length} chamados seus mudou.`)
               : chegou.length === 1 ? `Seu chamado ${primeiro.id} foi respondido.` : `${chegou.length} chamados seus foram respondidos.`}
           </span>
-          <Button size="sm" variant="outline" onClick={() => { jaVi(); abrirRelatar('meus'); }}>{primeiro.situacao === 'pergunta' ? 'Responder' : 'Ver resposta'}</Button>
+          <Button size="sm" variant="outline" onClick={() => { jaVi(); abrirRelatar('meus'); }}>{primeiro.situacao === 'pergunta' ? 'Responder' : primeiro.situacao === 'fim' ? 'Ver resposta' : 'Ver prazo'}</Button>
           <Button size="icon" variant="ghost" aria-label="Fechar aviso" onClick={jaVi}><X className="size-4" aria-hidden="true" /></Button>
         </Inline>
       )}

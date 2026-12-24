@@ -85,6 +85,7 @@
 // AGENTE × HUMANO — continua honrado: é exatamente o que o `OwnerSeal` faz, com
 // a allowlist `agents` do backend (nunca heurística de nome).
 
+import { SITUACAO } from '../../Desenvolvimento/_components/comum';
 import { FASE_HUE, STATUS_FJ } from './trabalhoTokens';
 import { LockIco, OwnerSeal, PrioDot, RoleBadge, Star, TypeChip } from './trabalhoAtomos';
 import type { TarefaLista } from './TrabalhoLista';
@@ -200,7 +201,7 @@ export default function TrabalhoQuadro({
     : STATUS_ATIVOS.map((s) => ({
         chave: s,
         // No Execução só há um slot: o rótulo PT do status ocupa o lugar do ID.
-        id: STATUS_FJ[s]?.label ?? s,
+        id: STATUS_FJ[s]?.label ?? SITUACAO[s] ?? s,
         rotulo: null,
         hue: STATUS_FJ[s]?.hue ?? 250,
         owner: null,

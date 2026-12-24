@@ -32,17 +32,24 @@ final class Planilha
         'terminada'  => ['terminada em', 'concluida em', 'resolved', 'completed', 'closed at'],
     ];
 
-    private const TIPOS = ['defeito' => 'bug', 'bug' => 'bug', 'erro' => 'bug', 'interna' => 'chore', 'chore' => 'chore'];
+    private const TIPOS = ['defeito' => 'bug', 'bug' => 'bug', 'erro' => 'bug', 'interna' => 'chore', 'chore' => 'chore', 'manutencao por dentro' => 'chore'];
+
+    /** As palavras da tela, na planilha que sai. A que volta é entendida pelas mesmas palavras. */
+    private const NOMES = [
+        'tipo'       => ['bug' => 'Defeito', 'task' => 'Função nova', 'story' => 'Função nova', 'chore' => 'Manutenção por dentro'],
+        'situacao'   => ['backlog' => 'Na fila', 'todo' => 'A fazer', 'doing' => 'Fazendo', 'review' => 'Em conferência', 'blocked' => 'Parada', 'done' => 'Pronta', 'cancelled' => 'Cancelada', 'pending_approval' => 'Espera decisão'],
+        'prioridade' => ['p0' => 'Urgente', 'p1' => 'Alta', 'p2' => 'Normal', 'p3' => 'Baixa'],
+    ];
 
     private const PRIORIDADES = ['p0' => 'p0', 'urgente' => 'p0', 'highest' => 'p0', 'critica' => 'p0', 'p1' => 'p1', 'alta' => 'p1', 'high' => 'p1',
         'p3' => 'p3', 'baixa' => 'p3', 'low' => 'p3', 'lowest' => 'p3'];
 
     /** Situação de outro sistema => a daqui. A que não está na lista volta como recusada, para ninguém refazer o que já foi feito. */
     private const SITUACOES = [
-        '' => 'todo', 'todo' => 'todo', 'to do' => 'todo', 'a fazer' => 'todo', 'backlog' => 'todo', 'open' => 'todo', 'aberto' => 'todo', 'aberta' => 'todo', 'new' => 'todo', 'novo' => 'todo', 'nova' => 'todo', 'selected for development' => 'todo', 'reopened' => 'todo', 'triage' => 'todo',
+        '' => 'todo', 'todo' => 'todo', 'to do' => 'todo', 'a fazer' => 'todo', 'backlog' => 'todo', 'open' => 'todo', 'aberto' => 'todo', 'aberta' => 'todo', 'new' => 'todo', 'novo' => 'todo', 'nova' => 'todo', 'selected for development' => 'todo', 'reopened' => 'todo', 'triage' => 'todo', 'na fila' => 'todo',
         'doing' => 'doing', 'in progress' => 'doing', 'em andamento' => 'doing', 'fazendo' => 'doing', 'active' => 'doing', 'started' => 'doing',
         'review' => 'review', 'in review' => 'review', 'em revisao' => 'review', 'code review' => 'review', 'em conferencia' => 'review', 'testing' => 'review', 'qa' => 'review',
-        'blocked' => 'blocked', 'bloqueada' => 'blocked', 'bloqueado' => 'blocked', 'impedida' => 'blocked', 'pending_approval' => 'pending_approval',
+        'blocked' => 'blocked', 'bloqueada' => 'blocked', 'bloqueado' => 'blocked', 'impedida' => 'blocked', 'parada' => 'blocked', 'espera decisao' => 'pending_approval', 'pending_approval' => 'pending_approval',
         'done' => 'done', 'closed' => 'done', 'resolved' => 'done', 'completed' => 'done', 'concluido' => 'done', 'concluida' => 'done', 'feito' => 'done', 'feita' => 'done', 'pronto' => 'done', 'pronta' => 'done', 'fechado' => 'done', 'fechada' => 'done', 'terminada' => 'done', 'finalizado' => 'done', 'finalizada' => 'done', 'resolvido' => 'done', 'itens concluidos' => 'done',
         'cancelled' => 'cancelled', 'canceled' => 'cancelled', 'cancelada' => 'cancelled', 'cancelado' => 'cancelled', "won't do" => 'cancelled', 'duplicate' => 'cancelled', 'rejected' => 'cancelled',
     ];
@@ -54,7 +61,7 @@ final class Planilha
     {
         return $this->baixar('tarefas', ['Número', 'Título', 'Tipo', 'Situação', 'Prioridade', 'Módulo', 'Quem faz', 'Prazo', 'Horas previstas', 'Criada em', 'Terminada em'], (function (): Generator {
             foreach (McpTask::orderBy('id')->lazyById(1000) as $t) {
-                yield [$t->getDisplayIdAttribute(), $t->title, $t->type, $t->status, $t->priority, $t->module, $t->owner, $t->due_date?->format('d/m/Y'),
+                yield [$t->getDisplayIdAttribute(), $t->title, self::nome('tipo', $t->type), self::nome('situacao', $t->status), self::nome('prioridade', $t->priority), $t->module, $t->owner, $t->due_date?->format('d/m/Y'),
                     self::numero($t->estimate_h), $t->created_at?->format('d/m/Y'), $t->completed_at?->format('d/m/Y')];
             }
         })());
@@ -185,6 +192,12 @@ final class Planilha
             }
             fclose($f);
         }, "{$nome}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @param  key-of<self::NOMES>  $campo */
+    private static function nome(string $campo, ?string $v): string
+    {
+        return self::NOMES[$campo][$v ?? ''] ?? (string) $v;
     }
 
     /** Texto que começa com = + - @ vira conta quando a planilha abre. */

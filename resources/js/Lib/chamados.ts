@@ -57,11 +57,12 @@ export async function falar<T = unknown>(url: string, corpo?: FormData | Record<
       },
       ...(corpo ? { body: corpo instanceof FormData ? corpo : JSON.stringify(corpo) } : {}),
     });
-    const json = (await r.json().catch(() => null)) as (T & { msg?: string; errors?: Record<string, string[]> }) | null;
+    const json = (await r.json().catch(() => null)) as (T & { msg?: string; message?: string; errors?: Record<string, string[]> }) | null;
     const erro = json?.errors && Object.values(json.errors)[0]?.[0];
     return {
       ok: r.ok && json !== null,
-      msg: erro || json?.msg || (r.ok && json ? '' : (problemas[r.status] ?? PROBLEMAS[r.status] ?? 'Não foi possível enviar agora.')),
+      // O limite de IA e o de pedidos dizem por que pararam e quando voltam.
+      msg: erro || json?.msg || (r.status === 429 && json?.message) || (r.ok && json ? '' : (problemas[r.status] ?? PROBLEMAS[r.status] ?? 'Não foi possível enviar agora.')),
       dados: r.ok ? json : null,
     };
   } catch {

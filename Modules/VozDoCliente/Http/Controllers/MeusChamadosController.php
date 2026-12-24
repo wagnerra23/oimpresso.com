@@ -74,7 +74,10 @@ class MeusChamadosController extends Controller
     /** A pessoa leu as respostas. A pergunta sem resposta continua avisando. */
     public function lidos(): JsonResponse
     {
-        $this->meus()->where('tem_novidade', true)->where('status', Sinal::STATUS_FECHADO)->update(['tem_novidade' => false]);
+        // O prazo novo chega com o chamado aberto: lido, também para de avisar.
+        $this->meus()->where('tem_novidade', true)
+            ->where(fn ($q) => $q->where('status', Sinal::STATUS_FECHADO)->orWhereNull('vez')->orWhere('vez', '!=', TriarChamado::VEZ_DA_PESSOA))
+            ->update(['tem_novidade' => false]);
 
         return response()->json(['ok' => true]);
     }

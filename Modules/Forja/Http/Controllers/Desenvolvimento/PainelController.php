@@ -114,7 +114,8 @@ class PainelController extends Controller
             'fechados' => DB::table('forja_dev_dias_fechados')->where('ate', '>=', now()->toDateString())->orderBy('de')->get(['id', 'de', 'ate', 'motivo'])->all(),
             'prontas'  => McpTask::whereIn('status', ['todo', 'doing', 'review', 'done'])->whereNotIn('task_id', DB::table('forja_dev_versao_tarefas')->select('task_id'))
                 ->where(fn ($q) => $q->where('status', '!=', 'done')->orWhere('completed_at', '>=', now()->subDays(60)))
-                ->orderByRaw("FIELD(status, 'review', 'done', 'doing', 'todo')")->limit(200)->get(['task_id as id', 'title as titulo', 'status as situacao'])->toArray(),
+                ->orderByRaw("FIELD(status, 'review', 'done', 'doing', 'todo')")->limit(200)->get(['task_id', 'title', 'status'])
+                ->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status])->all(),
             'empresas' => $this->empresas(),
         ];
     }

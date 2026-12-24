@@ -131,6 +131,30 @@ describe('UC-DEV-131 · cada aba pede a ação certa', () => {
 const linha = { task_id: 'DEV-41', display_id: 'DEV-41', title: 'Nota sai sem o desconto', module: 'Vendas', owner: 'ana', priority: 'p1', status: 'review', type: 'bug', estimate_h: 6, story_points: null, blocked_by: [], is_blocked: false, is_overdue: false, forja_tipo: null, forja_fase: null, forja_papel: null, forja_onda: null, frente_id: null } as const;
 const lista = (r: typeof recursos | null) => render(<Trabalho titulo="" subtitle="" filtros={{}} sorts={['rank']} statuses={[]} grupos={['status']} papeis={[]} tasks={[linha as never]} recursos={r as never} dono={!!r} />);
 
+describe('UC-DEV-131 · o que a volta pelas telas achou', () => {
+  it('o segundo ciclo abre em branco, sem as metas do primeiro', async () => {
+    abrir('ciclos');
+    clicar('Abrir ciclo');
+    fireEvent.change(janela().getByLabelText('Nome'), { target: { value: 'Quinzena 1' } });
+    fireEvent.change(janela().getByLabelText('Metas menores (opcional)'), { target: { value: 'Peso na etiqueta' } });
+    clicar('Abrir ciclo', janela());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    clicar('Abrir ciclo');
+    expect((janela().getByLabelText('Metas menores (opcional)') as HTMLTextAreaElement).value).toBe('');
+    expect((janela().getByLabelText('Nome') as HTMLInputElement).value).toBe('');
+  });
+
+  it('o ciclo fechado diz como terminou; o erro de rotina não fala em empresa', () => {
+    const c = dados.ciclos;
+    abrir('ciclos', {}, { ...c, ciclo: { ...c.ciclo, situacao: 'closed', tarefas: [], fim: { entregues: 3, sobraram: 2, proximo: 'Abril', bom: 'Bom ritmo', ruim: null } } });
+    expect(screen.getByText('3 tarefas entregues; 2 passaram para “Abril”.')).toBeTruthy();
+    expect(screen.getByText('Bom ritmo')).toBeTruthy();
+    cleanup();
+    abrir('defeitos', {}, { ...dados.defeitos, erros: [{ ...dados.defeitos.erros[0]!, vezes: 1, empresas: 0 }] });
+    expect(screen.getByText('1 vez numa rotina, sem empresa')).toBeTruthy();
+  });
+});
+
 describe('UC-DEV-132 · a tarefa na lista da Equipe', () => {
   it('com tudo desligado a lista é a de sempre', () => {
     lista(null);
@@ -165,6 +189,19 @@ describe('UC-DEV-132 · a tarefa na lista da Equipe', () => {
     expect(await g.findByText('Desfeita na 9.1')).toBeTruthy();
     expect(g.getByText(/ana mudou prioridade de Normal para Alta/)).toBeTruthy();
     expect(g.getByText('A nota sai sem o desconto')).toBeTruthy();
+  });
+
+  it('trazer planilha é de quem decide; a tarefa que espera decisão aparece com esse nome', () => {
+    const espera = { ...linha, status: 'pending_approval', type: 'task' };
+    const ver = (decidir: boolean) => render(<Trabalho titulo="" subtitle="" filtros={{}} sorts={['rank']} statuses={[]} grupos={['status']} papeis={[]} tasks={[espera as never]} recursos={{ ...recursos, pode: { ...pode, decidir } } as never} dono={false} />);
+    const { container } = ver(false);
+    expect(screen.queryByRole('button', { name: 'trazer planilha' })).toBeNull();
+    expect(container.textContent).toContain('Espera decisão');
+    expect(container.textContent).toContain('Função nova');
+    expect(container.textContent).not.toContain('pending_approval');
+    cleanup();
+    ver(true);
+    expect(screen.getByRole('button', { name: 'trazer planilha' })).toBeTruthy();
   });
 
   it('nova tarefa sem título não sai; parecida aparece enquanto se escreve', async () => {
@@ -238,6 +275,15 @@ describe('UC-DEV-134 · ajuda no chamado', () => {
     clicar('Procurar igual com a IA', janela());
     expect(await screen.findByText('Na Entrada, chamado 12: Abatimento some ao emitir')).toBeTruthy();
     expect(pedidos.at(-1)).toMatchObject({ url: '/forja/tarefas/parecidos-ia', corpo: { chamado: 7 } });
+  });
+
+  it('sem limite de IA, a tela diz por quê', async () => {
+    respostas['/forja/tarefas/parecidos'] = { corpo: { ok: true, parecidos: [] } };
+    respostas['/forja/tarefas/parecidos-ia'] = { status: 429, corpo: { message: 'A IA volta em 01/04; o resto funciona.' } };
+    montar({ parecidas: true, ia: true, esquecer: false });
+    clicar('Aceitar');
+    clicar('Procurar igual com a IA', janela());
+    expect((await screen.findByRole('alert')).textContent).toBe('A IA volta em 01/04; o resto funciona.');
   });
 });
 

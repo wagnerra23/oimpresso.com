@@ -231,7 +231,9 @@ final class TarefasDaEquipe
             'subtarefas'  => McpTask::where('parent_task_id', $t->id)->orderBy('id')->get(['task_id', 'title', 'status'])->toArray(),
             'codigo'      => DB::table('mcp_git_links')->where('task_id', $t->task_id)->orderByDesc('id')->limit(10)
                 ->get(['action', 'pr_number', 'branch', 'occurred_at'])->all(),
-            'comentarios' => McpTaskComment::where('task_id', $t->task_id)->orderBy('id')->get(['author', 'body', 'created_at'])->toArray(),
+            'comentarios' => McpTaskComment::where('task_id', $t->task_id)->orderBy('id')->get(['author', 'body', 'created_at'])
+                // A hora daqui: o formato padrão do modelo sairia na hora de Londres.
+                ->map(fn (McpTaskComment $c): array => ['author' => $c->author, 'body' => $c->body, 'created_at' => $c->created_at?->toDateTimeString()])->all(),
             'historico'   => McpTaskEvent::where('task_id', $t->task_id)->where('event_type', '!=', 'commented')->orderByDesc('id')->limit(60)
                 ->get()->map(fn (McpTaskEvent $e): array => $this->noHistorico($e))->all(),
         ];
@@ -289,10 +291,13 @@ final class TarefasDaEquipe
     /** @return array<string, mixed>  o que mudou, com o nome que a tela dá ao campo */
     private function noHistorico(McpTaskEvent $e): array
     {
+        $outra = preg_match('/^Linked \w+ (\S+)$/', (string) $e->note, $l) ? $l[1] : null;
         $campo = preg_match("/^Campo '(\w+)' atualizado/", (string) $e->note, $m) ? $m[1] : null;
 
         return [
-            'event_type' => $e->event_type, 'from_value' => $e->from_value, 'to_value' => $e->to_value, 'author' => $e->author, 'note' => $e->note, 'occurred_at' => $e->occurred_at?->toDateTimeString(),
+            'event_type' => $e->event_type, 'from_value' => $e->from_value, 'to_value' => $e->to_value, 'author' => $e->author, 'note' => $outra ? "disse que esta espera a {$outra}" : $e->note, 
+            // `occurred_at` antigo foi gravado pelo relógio do banco, que pode estar em outro fuso.
+            'occurred_at' => ($e->created_at ?? $e->occurred_at)?->toDateTimeString(),
             'campo' => $campo ? (self::NOMES[$campo] ?? null) : (in_array($e->note, ExtrasDaTarefa::CAMPOS, true) ? $e->note : null),
             'texto_antes' => $e->getAttribute('texto_antes'),
         ];

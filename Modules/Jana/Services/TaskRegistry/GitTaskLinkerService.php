@@ -84,7 +84,7 @@ class GitTaskLinkerService
             $sha = (string) ($commit['id'] ?? '');
             $msg = (string) ($commit['message'] ?? '');
             $author = (string) ($commit['author']['username'] ?? $commit['author']['name'] ?? '');
-            $occurredAt = isset($commit['timestamp']) ? Carbon::parse($commit['timestamp']) : now();
+            $occurredAt = isset($commit['timestamp']) ? Carbon::parse($commit['timestamp'])->setTimezone((string) config('app.timezone')) : now();
 
             $refs = $this->extractRefsFromMessage($msg);
             foreach ($refs as $ref) {
@@ -207,7 +207,7 @@ class GitTaskLinkerService
         $title = (string) ($pr['title'] ?? '');
         $body = (string) ($pr['body'] ?? '');
         $author = (string) ($pr['user']['login'] ?? '');
-        $occurredAt = isset($pr['updated_at']) ? Carbon::parse($pr['updated_at']) : now();
+        $occurredAt = isset($pr['updated_at']) ? Carbon::parse($pr['updated_at'])->setTimezone((string) config('app.timezone')) : now();
 
         $linksCreated = 0;
         $tasksUpdated = 0;

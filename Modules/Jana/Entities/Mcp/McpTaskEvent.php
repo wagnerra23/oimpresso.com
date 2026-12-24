@@ -60,6 +60,8 @@ class McpTaskEvent extends Model
             'to_value'   => $to,
             'author'     => $author,
             'note'       => $note,
+            // Sem isto o banco põe a hora dele, que pode estar em outro fuso.
+            'occurred_at' => now(),
             'created_at' => now(),
         ]);
     }

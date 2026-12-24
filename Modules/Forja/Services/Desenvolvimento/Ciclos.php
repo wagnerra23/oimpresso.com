@@ -172,7 +172,22 @@ final class Ciclos implements FechaCiclo
                     'tarefas' => $dela->count(), 'prontas' => $dela->where('status', 'done')->count()];
             })->all(),
             'dias' => $this->diaADia($tarefas, $de, $ate),
+            'fim' => $c->status === 'closed' ? $this->fim((array) $c->retro) : null,
         ];
+    }
+
+    /**
+     * Como o ciclo terminou: o que foi entregue, para onde foi a sobra e o que a equipe escreveu.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array{entregues: int, sobraram: int, proximo: ?string, bom: ?string, ruim: ?string}
+     */
+    private function fim(array $r): array
+    {
+        $texto = static fn (string $k): ?string => implode("\n", array_filter((array) ($r[$k] ?? []), is_string(...))) ?: null;
+
+        return ['entregues' => (int) ($r['entregues'] ?? 0), 'sobraram' => (int) ($r['sobraram'] ?? 0),
+            'proximo' => empty($r['proximo']) ? null : McpCycle::where('id', $r['proximo'])->value('name'), 'bom' => $texto('sucessos'), 'ruim' => $texto('falhas')];
     }
 
     /**

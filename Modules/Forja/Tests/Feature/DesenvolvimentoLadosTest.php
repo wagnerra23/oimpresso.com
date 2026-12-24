@@ -35,6 +35,16 @@ function dvLado(User $quem, string $url, array $corpo = [], string $como = 'post
     return dvSess($quem)->{$como}("/forja{$url}", $corpo);
 }
 
+/** @return array<string, mixed>  o que a aba do painel recebe do servidor, do jeito que a tela pede */
+function dvDados(User $quem, string $url): array
+{
+    test()->flushHeaders();
+    $versao = (string) dvSess($quem)->get($url)->assertOk()->viewData('page')['version'];
+
+    return dvSess($quem)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $versao, 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Partial-Component' => 'Forja/Desenvolvimento/Index', 'X-Inertia-Partial-Data' => 'dados'])->get($url)->assertOk()->json('props.dados');
+}
+
 /** @param  list<int>|null  $empresas */
 function dvPublicada(string $numero, string $em, ?array $empresas = null, array $tarefas = [], string $situacao = 'publicada'): int
 {
@@ -134,9 +144,7 @@ it('UC-DEV-156 — equipe sem projeto tem fila vazia, e o ritmo do ciclo é só 
         }
     }
     $agora = $ciclo($dev, 'RT3', 'active', '2027-03-15', '2027-03-26');
-    $url = "/forja/desenvolvimento/ciclos?ciclo={$agora->id}";
-    $r = dvSess($eu)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) dvSess($eu)->get($url)->assertOk()->viewData('page')['version'], 'X-Requested-With' => 'XMLHttpRequest',
-        'X-Inertia-Partial-Component' => 'Forja/Desenvolvimento/Index', 'X-Inertia-Partial-Data' => 'dados'])->get($url)->assertOk()->json('props.dados.ritmo');
+    $r = dvDados($eu, "/forja/desenvolvimento/ciclos?ciclo={$agora->id}")['ritmo'];
     expect(array_column($r['ciclos'], 'nome'))->toBe(['RT1'])->and((float) $r['tarefas'])->toBe(2.0);
 });
 
@@ -249,4 +257,111 @@ it('UC-DEV-162 — com só o dono decidindo, a tarefa que outra pessoa cria nasc
     Recursos::gravar('so_dono_decide', true);
     $nova = fn (User $u) => McpTask::where('task_id', dvLado($u, '/tarefas', ['titulo' => 'Relatório por dia da semana'])->assertOk()->json('id'))->value('status');
     expect($nova(dvEquipe()))->toBe(McpTask::AWAITING_HUMAN)->and($nova(dvDono()))->not->toBe(McpTask::AWAITING_HUMAN);
+});
+
+it('UC-DEV-163 — a tarefa que a tela oferece para a versão é a que entra nela', function () {
+    Recursos::gravar('versoes', true);
+    $eu = dvEquipe();
+    dvT('PRONTA', ['status' => 'review', 'title' => 'Peso certo na etiqueta']);
+    $v = dvLado($eu, '/desenvolvimento/versoes', ['produto' => 'online', 'numero' => '9.4'])->json('id');
+    $oferece = collect(dvDados($eu, '/forja/desenvolvimento/versoes')['prontas'])->firstWhere('titulo', 'Peso certo na etiqueta');
+    expect($oferece)->toBe(['id' => 'DV-PRONTA', 'titulo' => 'Peso certo na etiqueta', 'situacao' => 'review']);
+    dvLado($eu, "/desenvolvimento/versoes/{$v}/incluir", ['tarefas' => [$oferece['id']]])->assertOk();
+    expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $v)->pluck('task_id')->all())->toBe(['DV-PRONTA']);
+});
+
+it('UC-DEV-164 — a conversa e o histórico mostram a hora daqui, também quando o banco está em outro fuso', function () {
+    $eu = dvEquipe();
+    dvT('HORA');
+    dvT('ANTES');
+    DB::statement("SET time_zone = '+09:00'");
+    dvLado($eu, '/tarefas/DV-HORA/comentar', ['texto' => 'Vi o erro'])->assertOk();
+    expect(dvLado($eu, '/tarefas/DV-HORA/depender', ['de' => 'dv-antes'])->assertOk()->json('msg'))->toBe('DV-HORA espera DV-ANTES.');
+    $t = dvLado($eu, '/tarefas/DV-HORA', [], 'getJson')->assertOk()->json('tarefa');
+    expect($t['comentarios'][0]['created_at'])->toBe('2027-03-17 10:00:00')
+        ->and($t['historico'][0]['occurred_at'])->toBe('2027-03-17 10:00:00')
+        ->and($t['historico'][0]['note'])->toBe('disse que esta espera a DV-ANTES')
+        ->and((string) DB::table('mcp_task_events')->where('task_id', 'DV-HORA')->value('occurred_at'))->toBe('2027-03-17 10:00:00');
+    DB::statement("SET time_zone = 'SYSTEM'");
+    // O término vem do GitHub na hora de Londres.
+    dvT('901', ['status' => 'review']);
+    app(Modules\Jana\Services\TaskRegistry\GitTaskLinkerService::class)->handlePullRequestEvent([
+        'action' => 'closed', 'repository' => ['full_name' => 'a/b'],
+        'pull_request' => ['number' => 77, 'title' => 'fix: conserto (DV-901)', 'body' => '', 'merged' => true, 'updated_at' => '2027-04-01T01:30:00Z', 'user' => ['login' => 'x'], 'head' => ['ref' => 'c']],
+    ]);
+    expect(McpTask::where('task_id', 'DV-901')->first()->completed_at->toDateTimeString())->toBe('2027-03-31 22:30:00');
+});
+
+it('UC-DEV-165 — o aviso de prazo novo some depois de lido; a pergunta sem resposta continua', function () {
+    Recursos::gravar('cliente_prazo', true);
+    $dono = dvDono();
+    $quem = dvUser([], $this->cliente);
+    [$c, $p] = [dvChamadoAceito($dono, $quem), dvChamadoAceito($dono, $quem, 'O relatório não abre.')];
+    dvLado($dono, "/tarefas/CHAM-{$c}", ['prazo_cliente' => '2027-04-02'])->assertOk();
+    dvSess($dono)->from('/voz-do-cliente')->post("/voz-do-cliente/{$p}/perguntar", ['pergunta' => 'Qual relatório?'])->assertSessionHasNoErrors();
+    $nova = fn () => collect(dvSess($quem)->getJson('/voz-do-cliente/meus')->json('chamados'))->pluck('nova', 'id')->all();
+    expect($nova()[$c])->toBeTrue()->and($nova()[$p])->toBeTrue();
+    dvSess($quem)->postJson('/voz-do-cliente/meus/lidos')->assertOk();
+    expect($nova()[$c])->toBeFalse()->and($nova()[$p])->toBeTrue();
+});
+
+it('UC-DEV-166 — no plano, pronto é o que chegou a esta empresa: versão desfeita ou só de outras ainda está em andamento', function () {
+    Recursos::gravar('cliente_plano', true);
+    $quem = dvUser([], $this->cliente);
+    foreach (['SEMVERSAO', 'DESFEITA', 'OUTRAS', 'DELA'] as $t) {
+        dvT($t, ['status' => 'done', 'completed_at' => now()]);
+        DB::table('mcp_task_extras')->insert(['task_id' => "DV-{$t}", 'titulo_publico' => $t]);
+    }
+    dvPublicada('9.1', '2027-03-16 08:00:00', null, ['DV-DESFEITA'], 'desfeita');
+    dvPublicada('9.2', '2027-03-16 08:00:00', [(int) $this->equipe->id], ['DV-OUTRAS']);
+    dvPublicada('9.3', '2027-03-16 08:00:00', [(int) $this->cliente->id], ['DV-DELA']);
+    $plano = collect(dvSess($quem)->getJson('/novidades')->assertOk()->json('plano'))->keyBy('titulo');
+    expect($plano->map->situacao->only(['SEMVERSAO', 'DESFEITA', 'OUTRAS', 'DELA'])->all())->toEqual(['SEMVERSAO' => 'Pronto', 'DESFEITA' => 'Em andamento', 'OUTRAS' => 'Em andamento', 'DELA' => 'Pronto']);
+    // O que ainda não chegou aceita apoio; o que chegou, não.
+    dvSess($quem)->postJson("/novidades/plano/{$plano['DESFEITA']['id']}")->assertOk();
+    expect(dvSess($quem)->postJson("/novidades/plano/{$plano['DELA']['id']}")->getStatusCode())->toBeGreaterThanOrEqual(400);
+});
+
+it('UC-DEV-167 — o rascunho da versão vai para todos quando há tarefa sem módulo, e só para quem usa quando todas têm', function () {
+    foreach (['versoes', 'novidades'] as $r) {
+        Recursos::gravar($r, true);
+    }
+    $dono = dvDono();
+    $rascunho = function (string $numero, array $tarefas) use ($dono): array {
+        $v = dvPublicada($numero, '2027-03-16 08:00:00', null, $tarefas);
+        dvLado($dono, "/desenvolvimento/novidades/da-versao/{$v}")->assertOk();
+
+        return json_decode(DB::table('forja_dev_novidades')->where('versao_id', $v)->value('modulos') ?? '[]', true);
+    };
+    dvT('M1', ['module' => 'Vendas']);
+    dvT('M2', ['module' => 'Financeiro']);
+    dvT('M3', ['module' => 'DEV']); // a sigla do projeto entra sozinha quando ninguém escolhe o módulo
+    expect($rascunho('9.5', ['DV-M1', 'DV-M2']))->toEqualCanonicalizing(['Vendas', 'Financeiro'])->and($rascunho('9.6', ['DV-M1', 'DV-M3']))->toBe([]);
+});
+
+it('UC-DEV-168 — o ciclo fechado conta como terminou e guarda o que a equipe escreveu', function () {
+    Recursos::gravar('ciclos', true);
+    $dono = dvDono();
+    $dev = (int) DB::table('mcp_jira_projects')->where('key', 'DEV')->value('id');
+    McpCycle::query()->update(['status' => 'planning']);
+    [$um, $dois] = array_map(fn (string $n) => McpCycle::create(['project_id' => $dev, 'key' => $n, 'name' => $n, 'start_date' => '2027-03-15', 'end_date' => '2027-03-26', 'goal' => 'm', 'status' => 'planning']), ['FIM1', 'FIM2']);
+    dvT('F1', ['cycle_id' => $um->id, 'project_id' => $dev, 'status' => 'done', 'completed_at' => now()]);
+    dvT('F2', ['cycle_id' => $um->id, 'project_id' => $dev]);
+    dvLado($dono, "/desenvolvimento/ciclos/{$um->id}/fechar", ['proximo' => $dois->id, 'bom' => 'Bom ritmo', 'ruim' => null])->assertOk();
+    expect(dvDados($dono, "/forja/desenvolvimento/ciclos?ciclo={$um->id}")['ciclo']['fim'])->toBe(['entregues' => 1, 'sobraram' => 1, 'proximo' => 'FIM2', 'bom' => 'Bom ritmo', 'ruim' => null])
+        ->and(dvDados($dono, "/forja/desenvolvimento/ciclos?ciclo={$dois->id}")['ciclo']['fim'])->toBeNull();
+});
+
+it('UC-DEV-169 — a planilha sai com as palavras da tela, e as mesmas palavras são entendidas na volta', function () {
+    $dono = dvDono();
+    foreach (['backlog', 'todo', 'doing', 'review', 'blocked', 'done', 'cancelled', 'pending_approval'] as $s) {
+        dvT("W{$s}", ['status' => $s, 'type' => 'chore', 'priority' => 'p1', 'title' => 'Linha ' . strtoupper($s)]);
+    }
+    $csv = dvSess($dono)->get('/forja/tarefas/planilha')->assertOk()->streamedContent();
+    expect($csv)->toContain('"Manutenção por dentro";"Em conferência";Alta')->not->toContain(';pending_approval;')->not->toContain(';chore;');
+    McpTask::query()->delete();
+    $r = dvSess($dono)->post('/forja/tarefas/planilha', ['arquivo' => Illuminate\Http\UploadedFile::fake()->createWithContent('a.csv', $csv)], ['Accept' => 'application/json'])->assertOk()->json();
+    expect([$r['criadas'], $r['recusadas'], $r['msg']])->toBe([8, [], '8 tarefas criadas.'])
+        ->and(McpTask::where('title', 'Linha REVIEW')->first(['status', 'type', 'priority'])->toArray())->toMatchArray(['status' => 'review', 'type' => 'chore', 'priority' => 'p1'])
+        ->and(McpTask::where('title', 'Linha PENDING_APPROVAL')->value('status'))->toBe('pending_approval');
 });

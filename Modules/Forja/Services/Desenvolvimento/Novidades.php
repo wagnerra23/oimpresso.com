@@ -87,9 +87,24 @@ final class Novidades implements AvisoDoSistema
         return $this->salvar(null, [
             'titulo'    => "O que mudou na versão {$versao->numero}",
             'texto'     => implode("\n\n", array_map(static fn (string $t, string $l): string => "{$t}:\n{$l}", array_keys($partes), $partes)),
-            'modulos'   => $tarefas->pluck('module')->filter()->unique()->values()->all(),
+            'modulos'   => $this->modulosDe($tarefas->pluck('module')->all()),
             'versao_id' => $versaoId,
         ], $quem);
+    }
+
+    /**
+     * Para quem a novidade interessa. A tarefa sem módulo leva a sigla do projeto, que nenhum cliente usa:
+     * havendo uma, a novidade vai para todos.
+     *
+     * @param  list<?string>  $modulos
+     * @return list<string>
+     */
+    private function modulosDe(array $modulos): array
+    {
+        $siglas = DB::table('mcp_jira_projects')->pluck('key')->map(fn (string $k): string => mb_strtolower($k))->all();
+        $deVerdade = array_filter($modulos, static fn (?string $m): bool => $m !== null && $m !== '' && ! in_array(mb_strtolower($m), $siglas, true));
+
+        return count($deVerdade) < count($modulos) ? [] : array_values(array_unique($deVerdade));
     }
 
     public function publicar(int $id, User $quem): void

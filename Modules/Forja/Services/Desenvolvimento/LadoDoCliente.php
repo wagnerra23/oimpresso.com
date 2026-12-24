@@ -26,15 +26,24 @@ final class LadoDoCliente implements EsqueceQuemPediu
     {
         $meus = DB::table('forja_dev_apoios')->where('user_id', $pessoa->id)->pluck('task_id')->flip();
 
-        return DB::table('mcp_task_extras as x')->join('mcp_tasks as t', 't.task_id', '=', 'x.task_id')
+        $itens = DB::table('mcp_task_extras as x')->join('mcp_tasks as t', 't.task_id', '=', 'x.task_id')
             ->whereNotNull('x.titulo_publico')->whereNotIn('t.status', ['cancelled', McpTask::AWAITING_HUMAN])
             ->where(fn ($q) => $q->where('t.status', '!=', 'done')->orWhere('t.completed_at', '>=', now()->subDays(60)))
             ->orderByRaw("FIELD(t.status, 'doing', 'review', 'blocked', 'todo', 'backlog', 'done')")->orderBy('x.id')->limit(60)
-            ->get(['x.id', 'x.titulo_publico', 'x.prazo_cliente', 't.task_id', 't.status'])
-            ->map(fn (object $t): array => [
+            ->get(['x.id', 'x.titulo_publico', 'x.prazo_cliente', 't.task_id', 't.status']);
+        // Pronto é quando chegou a esta empresa: a versão desfeita, ou solta só para outras, ainda não é.
+        $versao = DB::table('forja_dev_versao_tarefas as vt')->join('forja_dev_versoes as v', 'v.id', '=', 'vt.versao_id')
+            ->whereIn('vt.task_id', $itens->where('status', 'done')->pluck('task_id'))->orderBy('v.id')->get(['vt.task_id', 'v.situacao', 'v.empresas'])->keyBy('task_id');
+        $chegou = static function (string $tarefa) use ($versao, $pessoa): bool {
+            $v = $versao->get($tarefa);
+
+            return $v === null || ($v->situacao === 'publicada' && ($v->empresas === null || in_array((int) $pessoa->business_id, array_map(intval(...), json_decode($v->empresas, true) ?: []), true)));
+        };
+
+        return $itens->map(fn (object $t): array => [
                 'id' => (int) $t->id, 'titulo' => $t->titulo_publico,
                 'situacao' => match ($t->status) {
-                    'done' => 'Pronto', 'doing', 'review', 'blocked' => 'Em andamento', default => 'Planejado',
+                    'done' => $chegou($t->task_id) ? 'Pronto' : 'Em andamento', 'doing', 'review', 'blocked' => 'Em andamento', default => 'Planejado',
                 },
                 'prazo' => $t->prazo_cliente, 'apoiei' => $meus->has($t->task_id),
             ])->all();
@@ -43,9 +52,10 @@ final class LadoDoCliente implements EsqueceQuemPediu
     /** Apoiar o que já está no plano, em vez de abrir outro pedido. De novo, tira o apoio. */
     public function apoiar(int $item, User $pessoa): bool
     {
-        $tarefa = DB::table('mcp_task_extras as x')->join('mcp_tasks as t', 't.task_id', '=', 'x.task_id')->where('x.id', $item)
-            ->whereNotNull('x.titulo_publico')->whereNotIn('t.status', ['done', 'cancelled', McpTask::AWAITING_HUMAN])->value('t.task_id')
-            ?? throw new DomainException('Este item saiu do plano.');
+        // Só o que esta pessoa vê no plano, e que ainda não chegou a ela.
+        $visto = collect($this->plano($pessoa))->firstWhere('id', $item);
+        $tarefa = $visto === null || $visto['situacao'] === 'Pronto' ? throw new DomainException('Este item saiu do plano.')
+            : (string) DB::table('mcp_task_extras')->where('id', $item)->value('task_id');
         if (DB::table('forja_dev_apoios')->where('task_id', $tarefa)->where('user_id', $pessoa->id)->delete() > 0) {
             return false;
         }

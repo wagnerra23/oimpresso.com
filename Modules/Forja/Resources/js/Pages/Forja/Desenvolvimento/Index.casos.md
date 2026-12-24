@@ -480,3 +480,31 @@ Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Mod
 ## UC-DEV-162 — Com só o dono decidindo, a tarefa que outra pessoa cria nasce esperando
 Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
 **Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-163 — A tarefa que a tela oferece para a versão é a que entra nela
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-164 — A conversa e o histórico mostram a hora daqui, também quando o banco está em outro fuso
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-165 — O aviso de prazo novo some depois de lido; a pergunta sem resposta continua
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-166 — No plano, pronto é o que chegou a esta empresa: versão desfeita ou só de outras ainda está em andamento
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-167 — O rascunho da versão vai para todos quando há tarefa sem módulo, e só para quem usa quando todas têm
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-168 — O ciclo fechado conta como terminou e guarda o que a equipe escreveu
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-169 — A planilha sai com as palavras da tela, e as mesmas palavras são entendidas na volta
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.

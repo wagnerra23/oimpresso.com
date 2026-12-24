@@ -62,6 +62,7 @@ import TrabalhoQuadro, { type EixoQuadro } from './_components/TrabalhoQuadro';
 import TrabalhoLista, { type TarefaLista } from './_components/TrabalhoLista';
 import ForjaRunbook from './_components/ForjaRunbook';
 import { PAPEIS as PAPEL_INFO, STATUS_FJ as STATUS_INFO } from './_components/trabalhoTokens';
+import { SITUACAO } from '../Desenvolvimento/_components/comum';
 import FilaPorResultado from './_components/FilaPorResultado';
 import GavetaDaTarefa from './_components/GavetaDaTarefa';
 import MudarVarias from './_components/MudarVarias';
@@ -228,7 +229,7 @@ export default function Trabalho({
         case 'papel':      return t.forja_papel ? `[${t.forja_papel}] ${PAPEL_INFO[t.forja_papel]?.nome ?? ''}`.trim() : 'Sem ninguém';
         case 'prioridade': return t.priority.toUpperCase();
         case 'modulo':     return t.module ?? 'Sem módulo';
-        default:           return STATUS_INFO[t.status]?.label ?? t.status;
+        default:           return STATUS_INFO[t.status]?.label ?? SITUACAO[t.status] ?? t.status;
       }
     };
     const mapa = new Map<string, TarefaLista[]>();
@@ -333,7 +334,7 @@ export default function Trabalho({
                 o que fazer primeiro
               </button>
             )}
-            {isLista && naTela && recursos && <PlanilhaDaLista pode={recursos.pode.fazer} />}
+            {isLista && naTela && recursos && <PlanilhaDaLista pode={recursos.pode.decidir} />}
             {saude && (
               <button type="button" className="fj-fchip" onClick={() => aplicar({ saude: null })} data-testid="trabalho-chip-saude">
                 {SAUDE_LABEL[saude] ?? saude} ✕

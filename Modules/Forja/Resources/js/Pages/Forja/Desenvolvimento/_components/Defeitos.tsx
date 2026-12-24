@@ -15,6 +15,8 @@ interface Erro {
 }
 interface Dados { erros: Erro[]; equipe: Pessoa[]; versoes: Array<{ id: number; numero: string }> }
 
+const ondeDeu = (e: Erro) => `${plural(e.vezes, 'vez', 'vezes')} ${e.empresas ? `em ${plural(e.empresas, 'empresa', 'empresas')}` : 'numa rotina, sem empresa'}`;
+
 export default function Defeitos({ dados, pode }: { dados: Dados; pode: Pode }) {
   const { agir } = useAcao();
   const [ver, setVer] = useState('abertos');
@@ -46,7 +48,7 @@ export default function Defeitos({ dados, pode }: { dados: Dados; pode: Pode }) 
         }>
           <Inline gap={2} wrap>
             <Badge variant={e.gravidade >= 4 ? 'danger' : e.gravidade === 3 ? 'warning' : 'neutral'} dot>{nomeDe(GRAVIDADES, e.gravidade)}</Badge>
-            <Text as="span" size="sm">{plural(e.vezes, 'vez', 'vezes')} em {plural(e.empresas, 'empresa', 'empresas')}</Text>
+            <Text as="span" size="sm">{ondeDeu(e)}</Text>
             {e.voltou_em && !e.resolvido_em && <Badge variant="danger">Voltou em {diaEHora(e.voltou_em)}</Badge>}
             {e.estourou && <Badge variant="danger">Passou do prazo</Badge>}
             {e.resolvido_em && <Badge variant="success" dot>Resolvido</Badge>}
@@ -64,7 +66,7 @@ export default function Defeitos({ dados, pode }: { dados: Dados; pode: Pode }) 
         </Cartao>
       ))}
       {virando && (
-        <Janela titulo="Virar tarefa" explica={`${virando.erro}: ${plural(virando.vezes, 'vez', 'vezes')} em ${plural(virando.empresas, 'empresa', 'empresas')}.`} botao="Criar tarefa" fechar={() => setVirando(null)}
+        <Janela titulo="Virar tarefa" explica={`${virando.erro}: ${ondeDeu(virando)}.`} botao="Criar tarefa" fechar={() => setVirando(null)}
           salvar={async () => (await agir(`/forja/desenvolvimento/defeitos/${virando.assinatura}/tarefa`, { quem: quem || null }, true)).erro}>
           <Escolher rotulo="Quem faz" valor={quem} mudar={setQuem} vazio="Ninguém ainda" opcoes={[...dados.equipe.map((p) => ({ value: p.usuario, label: p.nome })), { value: 'claude', label: 'O Claude tenta primeiro' }]} />
         </Janela>

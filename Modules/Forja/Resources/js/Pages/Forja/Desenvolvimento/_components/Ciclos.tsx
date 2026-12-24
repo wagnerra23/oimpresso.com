@@ -15,6 +15,7 @@ interface Meta { id: number; texto: string; situacao: 'open' | 'done' | 'missed'
 interface Ciclo {
   id: number; nome: string; meta: string; situacao: string; de: string; ate: string; cabe: number; previsto: number; sem_previsao: number; passa: boolean;
   manutencao: { reservado: number; usado: number }; tarefas: Tarefa[]; metas: Meta[]; dias: Array<{ dia: string; faltam: number | null; horas: number | null; ideal: number }>;
+  /** só no ciclo fechado */ fim?: { entregues: number; sobraram: number; proximo: string | null; bom: string | null; ruim: string | null } | null;
 }
 interface Dados {
   lista: Array<{ id: number; nome: string; situacao: string; projeto: string }>; ciclo: Ciclo | null;
@@ -22,6 +23,7 @@ interface Dados {
   planos: Plano[]; equipes: Array<{ id: number; nome: string; projetos: string[] }>; soltas: Array<{ id: string; titulo: string; horas: number | null; prioridade: string }>;
 }
 interface Plano { id: number; nome: string; equipe: string; situacao: string; de: string; ate: string; meta: string | null; tarefas: number; prontas: number; espera: Array<{ id: string; titulo: string; de: string; de_titulo: string; de_equipe: string; de_situacao: string }> }
+const NOVO = { nome: '', de: '', ate: '', meta: '', metas: '', projeto: '' };
 const DO_CICLO: Record<string, string> = { active: 'Andando', planning: 'Planejado', closed: 'Fechado' };
 const DA_META = { open: 'Aberta', done: 'Alcançada', missed: 'Não alcançada' };
 
@@ -30,7 +32,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
   const c = dados.ciclo;
   const aberto = !!c && c.situacao !== 'closed';
   const [janela, setJanela] = useState<'abrir' | 'escolher' | 'fechar' | null>(null);
-  const [novo, setNovo] = useState({ nome: '', de: '', ate: '', meta: '', metas: '', projeto: '' });
+  const [novo, setNovo] = useState(NOVO);
   const [ids, setIds] = useState<string[]>([]);
   const [fim, setFim] = useState({ proximo: '', bom: '', ruim: '' });
   const proximos = dados.lista.filter((x) => x.id !== c?.id && x.situacao !== 'closed');
@@ -43,7 +45,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
           {dados.lista.length > 0 && <Escolher rotulo="Ciclo" valor={String(c?.id ?? '')} opcoes={dados.lista.map((x) => ({ value: String(x.id), label: `${x.nome} · ${DO_CICLO[x.situacao] ?? x.situacao}` }))}
             mudar={(ciclo) => router.get('/forja/desenvolvimento/ciclos', { ciclo }, { preserveScroll: true })} />}
         </Box>
-        {pode.decidir && <Button size="sm" onClick={() => setJanela('abrir')}>Abrir ciclo</Button>}
+        {pode.decidir && <Button size="sm" onClick={() => { setNovo(NOVO); setJanela('abrir'); }}>Abrir ciclo</Button>}
       </Inline>
 
       {!c && <EmptyState icon="calendar-range" title="Nenhum ciclo ainda" description="Um ciclo é um prazo curto, com uma meta e o trabalho que cabe nele." />}
@@ -52,11 +54,14 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
           <Cartao titulo={c.nome} acao={aberto && pode.decidir && (
             <>
               <Button size="sm" variant="outline" onClick={() => { setIds([]); setJanela('escolher'); }}>Pôr tarefas</Button>
-              <Button size="sm" variant="outline" onClick={() => setJanela('fechar')}>Fechar ciclo</Button>
+              <Button size="sm" variant="outline" onClick={() => { setFim({ proximo: '', bom: '', ruim: '' }); setJanela('fechar'); }}>Fechar ciclo</Button>
             </>
           )}>
             <Text size="sm">{c.meta}</Text>
             <Miudo>{DO_CICLO[c.situacao] ?? c.situacao} · de {dia(c.de)} a {dia(c.ate)}</Miudo>
+            {c.fim && <Text size="sm">{plural(c.fim.entregues, 'tarefa entregue', 'tarefas entregues')}{c.fim.sobraram > 0 && `; ${plural(c.fim.sobraram, 'passou', 'passaram')} ${c.fim.proximo ? `para “${c.fim.proximo}”` : 'do prazo, sem outro ciclo'}`}.</Text>}
+            {c.fim?.bom && <Text size="sm" className="whitespace-pre-line"><b>Foi bem:</b> {c.fim.bom}</Text>}
+            {c.fim?.ruim && <Text size="sm" className="whitespace-pre-line"><b>Dá para melhorar:</b> {c.fim.ruim}</Text>}
           </Cartao>
           <Grid fit="sm" gap={3}>
             <KpiCard label="Cabe na equipe" value={`${numero(c.cabe)} h`} description={c.cabe ? undefined : 'Diga as horas de cada pessoa em Ajustes'} />
@@ -94,7 +99,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
             </Cartao>
           )}
           <Cartao titulo={plural(c.tarefas.length, 'tarefa', 'tarefas')}>
-            {c.tarefas.length === 0 && <Text size="sm" tone="muted">Nada escolhido ainda.</Text>}
+            {c.tarefas.length === 0 && <Text size="sm" tone="muted">{c.fim ? 'Nenhuma ficou neste ciclo.' : 'Nada escolhido ainda.'}</Text>}
             <Stack gap={2} divider>
               {c.tarefas.map((t) => (
                 <Inline key={t.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
