@@ -797,7 +797,7 @@ Discovery atravessa **5 dimensões** (não 4 como v3 dizia):
 **Escopo:**
 - [ ] Refator `NfeService::emitir()` linha 380: distinguir `cancelada` (bloqueia retry com erro instrutivo) de `rejeitada/denegada` (permite retry após inutilização)
 - [ ] NÃO usar mais `forceDelete()` — preservar registro com status `inutilizado` em vez de hard delete
-- [ ] Action FSM nova `emitir_nova_apos_cancelamento` (cria nova `transaction_id` que aponta pra transaction original — bridge)
+- [ ] Action FSM nova `emitir_nova_apos_cancelamento` (solta a nota cancelada para a MESMA venda receber outra; corrigido em 2026-12-24: criava outra venda e o valor contava duas vezes)
 - [ ] Pest 7+ testes em [`tests/Feature/Domain/Fsm/SequencialNfeAposCancelamentoTest.php`](../../../tests/Feature/Domain/Fsm/SequencialNfeAposCancelamentoTest.php) (criado failing-first)
 
 **Acceptance criteria:**

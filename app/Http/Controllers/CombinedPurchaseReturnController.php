@@ -236,7 +236,7 @@ class CombinedPurchaseReturnController extends Controller
 
         $purchase_return = Transaction::where('business_id', $business_id)
                                     ->with(['contact'])
-                                    ->find($id);
+                                    ->findOrFail($id);
         $location_id = $purchase_return->location_id;
         $purchase_lines = PurchaseLine::join(
                             'products AS p',

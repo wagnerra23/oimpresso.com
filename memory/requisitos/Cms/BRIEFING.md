@@ -51,7 +51,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Páginas por ramo com o texto de venda (`/c/page/Sistema-para-loja-de-roupa`, `…comunicação-visual`) | ✅ (2026-12-11, migration idempotente, só bloco Micro com promessa provada) | `CmsPaginasRamoMigrationTest.php` · fonte `TEXTOS-DE-VENDA.md` |
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
 | Pricing dinâmico | 🟡 | `SitePricingDinamicoTest.php` |
-| Auth social (Google/Facebook) | 🟡 | `AuthSocialTest.php` |
+| Login social (Google/Microsoft) | 🟡 não funciona: o pacote `laravel/socialite` não está instalado; a pessoa volta ao login com aviso | `tests/Feature/Auth/AuthSocialTest.php` |
 | Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` |
 | Rastreio (Analytics, Pixel, JavaScript livre) no site público | ✅ só com aceite de cookies, por categoria; nunca no ERP | `RastreioComAceiteTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |

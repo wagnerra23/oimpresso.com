@@ -17,6 +17,7 @@ use Modules\RecurringBilling\Http\Requests\PauseSubscriptionRequest;
 use Modules\RecurringBilling\Http\Requests\StoreAssinaturaRequest;
 use Modules\RecurringBilling\Http\Requests\UpdateAssinaturaRequest;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
+use Modules\RecurringBilling\Services\AssinaturaService;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
@@ -267,19 +268,27 @@ class RecurringBillingController extends Controller
 
     /**
      * POST /recurring-billing/{id}/reativar — reativa subscription pausada.
+     *
+     * O que venceu durante a pausa não é cobrado, a não ser com `cobrar_parados`. O dia de vencimento
+     * do cliente não muda (AssinaturaService::retomar).
      */
-    public function reativar(Request $request, int $id): RedirectResponse|JsonResponse
+    public function reativar(Request $request, int $id, AssinaturaService $assinaturas): RedirectResponse|JsonResponse
     {
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('resume', $sub);
 
-        $sub->update([
-            'status'       => 'active',
-            'paused_at'    => null,
-            'paused_until' => null,
-        ]);
+        $r = $assinaturas->retomar((int) $sub->business_id, (int) $sub->id, $request->boolean('cobrar_parados'));
+        if (! ($r['ok'] ?? false)) {
+            return $this->respondError($request, (string) ($r['error'] ?? 'Não deu para reativar a assinatura.'), (int) ($r['http_status'] ?? 422));
+        }
 
-        return $this->respondOk($request, sprintf('Assinatura #%d reativada.', $sub->id), ['subscription' => $sub->fresh()]);
+        $sub = $sub->fresh();
+        $msg = sprintf('Assinatura #%d reativada. Próxima cobrança em %s.', $sub->id, $sub->next_due_date?->format('d/m/Y') ?? '—');
+        if (($r['nao_cobrado_desde'] ?? null) !== null) {
+            $msg .= sprintf(' O que venceu desde %s, durante a pausa, não será cobrado.', \Illuminate\Support\Carbon::parse($r['nao_cobrado_desde'])->format('d/m/Y'));
+        }
+
+        return $this->respondOk($request, $msg, ['subscription' => $sub]);
     }
 
     /**

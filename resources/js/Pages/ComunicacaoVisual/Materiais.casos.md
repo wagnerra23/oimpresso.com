@@ -5,7 +5,7 @@ irmaos: Materiais.charter.md (lei) · Materiais.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: sem catálogo a calculadora abre vazia e o balcão digita preço à mão em toda peça; e o catálogo padrão ia para a empresa de quem instalava o módulo, não para a do cliente.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 last_run_ci: "2026-12-21 — UC-CVMAT-06 e UC-CVCAT-04 novos: vitest tests/js/cv-ordens-materiais.test.tsx passou; a parte de API ainda sem run. 2026-12-07 — revalidado depois de trocar o flex cru do formulário por <Stack asChild> (mesmo DOM); vitest tests/js/cv-ordens-materiais.test.tsx + cv-cliente-orcamento.test.tsx 9 passed. Os casos de API rodam na lane verticais-pest (CatalogoMateriaisContratoTest)."
 ---
 
@@ -109,6 +109,13 @@ sugeridos), os acabamentos e um produto em m² por material, já ligado e com o 
 - Preço zero é recusado. Nome fora da sugestão é ignorado. Repetir não duplica.
 - Sem `product.create`, ou no limite de produtos do pacote, os materiais nascem sem produto e a tela diz o motivo.
 - Os preços e as regras sugeridos são ponto de partida, não tabela de mercado. Nada muda na empresa 99.
+
+Status: 🧪
+
+## UC-CVMUD-01 · Ligar e desligar as funções da gráfica · `must` `[T0]`
+
+O cartão "Funções da gráfica" lista as funções novas, todas desligadas; ligar vale para a empresa inteira. Contrato completo em [`Ordem.casos.md`](Ordem.casos.md).
+Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
 

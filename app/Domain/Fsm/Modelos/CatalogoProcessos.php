@@ -156,7 +156,7 @@ final class CatalogoProcessos
         'entrega' => [
             'Agendar' => ['parcial', 'Ação FSM agendar_instalacao (SaleFsmActionController@execute) só muda a etapa e não exige agenda. A agenda de equipe e veículo existe na OS da CV (AgendaInstalacao::agendar recusa horário com conflito), sem tela e sem aviso ao cliente.'],
             'Sair para o campo' => ['parcial', 'Ação FSM iniciar_instalacao só muda a etapa: não confere material e equipe nem avisa o cliente.'],
-            'Confirmar nova data' => ['nao', 'Não existe a etapa Reagendado nem a ação de confirmar nova data; o status de reagendamento de cv_instalacoes não é gravado por nenhum código.'],
+            'Confirmar nova data' => ['parcial', 'Na OS da CV, com a função mudar_instalacao ligada na empresa (nasce desligada), MudancaDaInstalacao põe a instalação em aguardando reagendamento e remarcar confere a janela e avisa o cliente (US-COMVIS-025). Na venda não existe a etapa Reagendado.'],
             'Reagendar' => ['parcial', 'Ação FSM reagendar_instalacao volta para a mesma etapa: não pede motivo, não tem etapa Reagendado e não avisa o cliente.'],
             'Concluir instalação' => ['parcial', 'Ação FSM concluir_instalacao muda a etapa. Foto e assinatura são só colunas de cv_instalacoes, sem quem grave nelas: não são exigidas e não há relatório na OS.'],
             'Fechar' => ['parcial', 'Ação FSM aprovacao_final_cliente muda para entregue. O protocolo só sai em PedidoEntregaController@registrar (venda, no app), e não há pesquisa em 2 dias.'],

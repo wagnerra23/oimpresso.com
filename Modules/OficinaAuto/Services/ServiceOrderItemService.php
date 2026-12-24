@@ -28,6 +28,9 @@ use Modules\OficinaAuto\Entities\ServiceOrderItem;
  */
 class ServiceOrderItemService
 {
+    /** @var list<array{produto:int,local:int,qtd:float}> de onde a última conclusão tirou cada peça */
+    public array $movimentos = [];
+
     /**
      * Adiciona item a uma OS.
      *
@@ -149,8 +152,21 @@ class ServiceOrderItemService
             ->get();
 
         $baixados = 0;
+        $this->movimentos = [];
+        // Peça separada na aprovação (função `pecas`) já saiu do saldo; peça do cliente não é do estoque.
+        $fichas = DB::table('oficina_os_item_fichas')->where('business_id', $businessId)->where('service_order_id', $osId)->get()->keyBy('item_id');
 
         foreach ($itens as $item) {
+            $ficha = $fichas[$item->id] ?? null;
+            if ($ficha?->origem === 'cliente') {
+                continue;
+            }
+            $reservado = min((float) ($ficha->reservado_qtd ?? 0), (float) $item->quantidade);
+            if ($reservado > 0) {
+                $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $ficha->reservado_local, 'qtd' => $reservado];
+                DB::table('oficina_os_item_fichas')->where('id', $ficha->id)->update(['reservado_qtd' => 0, 'reservado_local' => null, 'updated_at' => now()]);
+            }
+
             // SUPERADMIN: Service sem session — resolve produto com business_id explícito
             // pra impedir baixar estoque de catálogo de outro tenant (Tier 0, ADR 0093).
             $product = \App\Product::withoutGlobalScopes()
@@ -163,25 +179,41 @@ class ServiceOrderItemService
                 continue;
             }
 
-            $qty = (float) $item->quantidade;
+            $qty = round((float) $item->quantidade - $reservado, 4);
             if ($qty <= 0) {
+                $reservado <= 0 ?: $baixados++;
+
                 continue;
             }
 
-            // Resolve um VLD do produto com saldo pra debitar (prefere o maior saldo).
-            $vld = \App\VariationLocationDetails::query()
+            // UC-OBD-16: tira do depósito com mais saldo e, se não bastar, dos seguintes (1 + 1 atende 2).
+            // Antes a falta do primeiro sumia e o segundo ficava com peça que já saiu.
+            $locais = \App\VariationLocationDetails::query()
                 ->where('product_id', $item->product_id)
-                ->orderByDesc('qty_available')
-                ->first();
-
-            if ($vld === null) {
+                ->orderByDesc('qty_available')->orderBy('id')
+                ->lockForUpdate()->get();
+            if ($locais->isEmpty()) {
                 continue;
             }
 
-            // Caminho auditável (INV-1): save() no modelo dispara LogsActivity 'inventory.stock'.
-            // Clamp em 0 (DOC-RAIZ §5) — nunca deixa saldo negativo.
-            $vld->qty_available = max(0, (float) $vld->qty_available - $qty);
-            $vld->save();
+            $falta = $qty;
+            foreach ($locais as $vld) {
+                $tira = min($falta, max(0.0, (float) $vld->qty_available));
+                if ($tira <= 0) {
+                    continue;
+                }
+                // Caminho auditável (INV-1): save() no modelo dispara LogsActivity 'inventory.stock'.
+                $vld->qty_available = (float) $vld->qty_available - $tira;
+                $vld->save();
+                $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $vld->location_id, 'qtd' => $tira];
+                $falta -= $tira;
+            }
+            // Saldo nunca fica negativo (DOC-RAIZ §5); a peça que faltou fica registrada.
+            if ($falta > 0.00001) {
+                \Illuminate\Support\Facades\Log::warning('OficinaAuto: peça usada na OS sem saldo no estoque', [
+                    'business_id' => $businessId, 'service_order_id' => $osId, 'product_id' => (int) $item->product_id, 'faltou' => $falta,
+                ]);
+            }
 
             $baixados++;
         }

@@ -43,6 +43,7 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-FCX-05 | Sem `view_cash_register` a tela é 403 | must | `CU-FIN-22` | `CaixaControllerTest` | 🧪 |
 | UC-FCX-06 | Lançar título do caixa fechado: permissão, empresa e sem duplicar | must `[T0]` `[V0]` | ADR 0183 PR C | `CaixaLancarRetroativoContratoTest` | 🧪 |
 | UC-FCX-07 | "Lançar agora" pede confirmação no diálogo do DS e só posta ao confirmar | should | ADR 0183 PR C | `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` | 🧪 |
+| UC-FCX-08 | O título do caixa não repete venda que já tem conta própria nem a abertura | must `[V0]` | ADR 0183 PR C | `TurnoDoCaixaTest` | 🧪 |
 
 ---
 
@@ -95,6 +96,13 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 - **Aceite:** Dado um turno fechado ainda sem título · Quando clica em "Lançar agora" · Então abre o diálogo "Lançar o caixa #N no Financeiro?" e nada é gravado; Cancelar fecha sem gravar; "Lançar no Financeiro" posta uma vez em `/financeiro/caixa/{id}/lancar`, e só aquela linha mostra "Lançando…".
 - **Teste:** `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` (3 casos `UC-FCX-07 · …`, eixo cliente — vitest não alimenta o manifesto G-7, por isso 🧪).
 - **Regressão que defende:** voltar o `confirm()` nativo, ou o clique gravar sem confirmação.
+- **Status: 🧪**
+
+## UC-FCX-08 · O título do caixa leva só o que o Financeiro ainda não tem `[V0]` `[must]`
+- **Âncora:** ADR 0183 PR C + decisão de [W] em 24/12/2026 (a venda da tela passou a entrar no turno).
+- **Aceite:** Dado um turno com abertura de 100,00, uma venda paga de 80,00 e outra com 30,00 pagos e o resto a receber · Quando lanço o caixa fechado · Então o título nasce com 80,00: a abertura é troco e os 30,00 já têm baixa no título da própria venda.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-FCX-08`.
+- **Regressão que defende:** o mesmo dinheiro contado duas vezes no Financeiro.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

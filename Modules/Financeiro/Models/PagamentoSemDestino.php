@@ -31,6 +31,12 @@ class PagamentoSemDestino extends Model
 {
     use BusinessScope, LogsActivity;
 
+    /**
+     * Boleto pago inteiro depois de o cliente já ter pago uma parte, ou de o valor ter caído: o que faltava foi
+     * baixado, e a pendência é só a sobra (`valor_restante`).
+     */
+    public const MOTIVO_PAGO_A_MAIS = 'pago_a_mais';
+
     /** O título de origem já estava quitado (ex.: dois boletos do mesmo título pagos). */
     public const MOTIVO_TITULO_QUITADO = 'titulo_quitado';
 
@@ -42,6 +48,9 @@ class PagamentoSemDestino extends Model
 
     /** O título estava aberto, mas a empresa não tem conta bancária resolvida para a baixa. */
     public const MOTIVO_SEM_CONTA = 'sem_conta';
+
+    /** O boleto da mensalidade foi pago por menos que a fatura: ela segue em aberto até alguém decidir. */
+    public const MOTIVO_PAGO_A_MENOS = 'pago_a_menos';
 
     public const STATUS_PENDENTE = 'pendente';
 

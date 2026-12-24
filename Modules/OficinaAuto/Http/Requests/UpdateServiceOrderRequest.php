@@ -112,6 +112,24 @@ class UpdateServiceOrderRequest extends FormRequest
         ];
     }
 
+    /** Função `controle`: km menor que o da última visita só passa com confirmação. */
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function ($v): void {
+            $biz = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+            $km = $this->input('mileage_at_service');
+            if ($km === null || $km === '' || $this->boolean('km_confirmado') || $v->errors()->isNotEmpty()
+                || ! app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado($biz, 'controle')) {
+                return;
+            }
+            $avisos = app(\Modules\OficinaAuto\Services\Recursos\AvisosDaAbertura::class);
+            $ultimo = $avisos->ultimoKm($biz, (int) $this->input('vehicle_id'), $this->route('order')?->id);
+            if ($ultimo !== null && (int) $km < $ultimo) {
+                $v->errors()->add('mileage_at_service', $avisos::textoKm((int) $km, $ultimo));
+            }
+        });
+    }
+
     public function messages(): array
     {
         return [

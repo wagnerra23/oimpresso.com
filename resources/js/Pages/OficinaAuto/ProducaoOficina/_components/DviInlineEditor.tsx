@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { AVISO_NOVO_SIM } from '../../ServiceOrders/_components/avisoNovoSim';
 
 export type DviSeverity = 'ok' | 'atencao' | 'critico';
 
@@ -75,6 +76,8 @@ export interface ApprovalInfo {
   requested_at: string | null;
   decided_at: string | null;
   decision: string | null;
+  /** O cliente já tinha aprovado e o orçamento ganhou item ou preço (UC-OBD-17). */
+  mudou?: boolean;
 }
 
 interface Props {
@@ -316,6 +319,7 @@ export default function DviInlineEditor({
         const json = await request('POST', `${base}/${item.id}/to-orcamento`);
         patchLocal(item.id, { budget_item_id: Number(json?.item?.id) || item.id });
         toast.success('Item adicionado ao orçamento.');
+        if (json?.precisa_nova_aprovacao) toast.info(AVISO_NOVO_SIM);
         onMudou?.();
       } catch (e) {
         if ((e as { status?: number }).status === 409) {

@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Entities\Vehicle;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\AprovacaoOsService;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
 
@@ -48,6 +49,7 @@ class AprovacaoOsController extends Controller
     public function __construct(
         private readonly AprovacaoOsService $service,
         private readonly ServiceOrderItemService $itens,
+        private readonly AprovacaoDosItens $aprovacaoDosItens,
     ) {
     }
 
@@ -98,6 +100,10 @@ class AprovacaoOsController extends Controller
         $data = $request->validate([
             'pin'     => ['nullable', 'string', 'regex:/^\d{4}$/'],
             'decisao' => ['required', 'string', 'in:conferir,aprovar,rejeitar'],
+            // Função `orcamento` por empresa: aprovar só parte. Sem a função, o campo é ignorado.
+            'itens'   => ['nullable', 'array'],
+            'itens.*' => ['integer'],
+            'ciencia' => ['nullable', 'string', 'max:120'],
         ]);
 
         $os = $this->service->validarToken($token);
@@ -133,7 +139,7 @@ class AprovacaoOsController extends Controller
 
         // PIN OK — aplica decisão
         if ($data['decisao'] === 'aprovar') {
-            $this->aprovar($os);
+            $this->aprovar($os, isset($data['itens']) ? array_map(static fn ($id): int => (int) $id, $data['itens']) : null, $data['ciencia'] ?? null);
 
             return back()->with('success', 'Aprovação registrada! A oficina foi avisada e iniciará o serviço.');
         }
@@ -161,7 +167,7 @@ class AprovacaoOsController extends Controller
      * substituir por action `aprovar_orcamento_cliente_publico` no
      * sale_stage_actions com side-effect próprio.
      */
-    private function aprovar(ServiceOrder $os): void
+    private function aprovar(ServiceOrder $os, ?array $itens = null, ?string $ciencia = null): void
     {
         // Re-busca SEM scope pra evitar problemas de session (rota pública)
         $fresh = ServiceOrder::withoutGlobalScopes() // SUPERADMIN: rota pública sem session
@@ -178,11 +184,17 @@ class AprovacaoOsController extends Controller
         // F3 OS-V2-3 — status → aprovada + carimba a decisão `approved` (gate verde
         // "Autorizado" no drawer). saveQuietly nas colunas de gate evita re-trigger
         // do Observer (que só reage a mudança de status — aqui status muda 1x).
+        if ($itens !== null && $this->escolhePorItem($fresh)) {
+            app(\Modules\OficinaAuto\Services\Recursos\OrcamentoDaOs::class)->separarRecusados($fresh, $itens, $ciencia);
+        }
+
         $fresh->forceFill([
             'status'              => 'aprovada',
             'approval_decided_at' => now(),
             'approval_decision'   => 'approved',
-        ])->save();
+        ]);
+        $this->aprovacaoDosItens->fotografar($fresh); // UC-OBD-17: o sim vale para estes itens
+        $fresh->save();
 
         Log::info('[AprovacaoOsController] OS aprovada via link público + PIN', [
             'os_id'       => $fresh->id,
@@ -260,10 +272,16 @@ class AprovacaoOsController extends Controller
             ->where('service_order_id', $os->id)
             ->where('business_id', $os->business_id)
             ->orderBy('id')
-            ->get(['tipo', 'descricao', 'quantidade', 'valor_unitario', 'valor_total']);
+            ->get(['id', 'tipo', 'descricao', 'quantidade', 'valor_unitario', 'valor_total']);
 
-        return [
-            'itens' => $itens->map(fn (ServiceOrderItem $i) => [
+        // Função `orcamento`: o cliente escolhe item a item, e vê o que é de segurança e a condição da peça.
+        $fichas = $this->escolhePorItem($os)
+            ? app(\Modules\OficinaAuto\Services\Recursos\FichaDaOs::class)->itens($os)->keyBy(fn ($p) => (int) $p->item->id) : null;
+
+        return ($fichas === null ? [] : ['por_item' => true]) + [
+            'itens' => $itens->map(fn (ServiceOrderItem $i) => ($fichas === null ? [] : [
+                'id' => (int) $i->id, 'seguranca' => (bool) $fichas[$i->id]->ficha->seguranca, 'condicao' => $fichas[$i->id]->ficha->condicao,
+            ]) + [
                 'tipo'           => $i->tipo,
                 'descricao'      => $i->descricao,
                 'quantidade'     => (float) $i->quantidade,
@@ -272,6 +290,11 @@ class AprovacaoOsController extends Controller
             ])->values()->all(),
             'total' => $this->itens->recalcularTotal((int) $os->id),
         ];
+    }
+
+    private function escolhePorItem(ServiceOrder $os): bool
+    {
+        return app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $os->business_id, 'orcamento');
     }
 
     private function chaveLiberacao(ServiceOrder $os): string

@@ -41,6 +41,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $valor_total
  * @property int|null    $transaction_id             venda do core gerada ao concluir (OsViraVenda)
  * @property string|null $observacoes
+ * @property \Illuminate\Support\Carbon|null $pronta_em
+ * @property string|null $prateleira
+ * @property \Illuminate\Support\Carbon|null $parada_desde
+ * @property string|null $parada_motivo
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md
  */
@@ -90,6 +94,8 @@ class Os extends Model
         'responsavel_producao_id' => 'integer',
         'data_inicio'             => 'date',
         'data_prazo'              => 'date',
+        'parada_desde'            => 'date',
+        'pronta_em'               => 'datetime',
         'data_conclusao'          => 'date',
         'valor_total'             => 'decimal:2',
         'transaction_id'          => 'integer',
