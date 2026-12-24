@@ -35,7 +35,7 @@ final class OrcamentoParaCliente
 
         $itens = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)
             ->orderBy('ordem')->orderBy('id')
-            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json']);
+            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json', 'preco_origem']);
 
         $cliente = $orc->contato_id
             ? DB::table('contacts')->where('business_id', $businessId)->where('id', $orc->contato_id)
@@ -50,14 +50,14 @@ final class OrcamentoParaCliente
             'data_validade'    => self::data($orc->data_validade),
             'data_prazo'       => self::data($orc->data_prazo ?? null),
             'itens'            => $itens->map(fn ($i) => [
-                'descricao'         => $i->descricao,
+                'descricao'         => $i->descricao.(($i->medida_estimada ?? false) ? ' (medida estimada, a conferir no local)' : ''),
                 'largura_m'         => (float) $i->largura_m,
                 'altura_m'          => (float) $i->altura_m,
                 'quantidade'        => (int) $i->quantidade,
                 'subtotal'          => (float) $i->subtotal,
                 'valor_acabamentos' => (float) ($i->valor_acabamentos ?? 0),
                 'acabamentos'       => self::acabamentos($i->acabamentos_json),
-            ])->all(),
+            ] + ($i->preco_origem !== 'peca' ? [] : ['por_peca' => true]))->all(),
             'subtotal'         => (float) $orc->subtotal,
             'desconto'         => (float) $orc->desconto,
             'acabamentos'      => (float) ($orc->acabamentos ?? 0),
@@ -65,6 +65,12 @@ final class OrcamentoParaCliente
             'custo_instalacao' => (float) $orc->custo_instalacao,
             'custo_entrega'    => (float) $orc->custo_entrega,
             'total'            => (float) $orc->total,
+            'por_conta_cliente' => $orc->por_conta_cliente ?? null,
+            'opcao'            => $orc->opcao_nome ?? null,
+            // US-COMVIS-043: combinado do pedido, só quando preenchido.
+            'entregar_a'       => $orc->entregar_a ?? null,
+            'entregar_endereco' => $orc->entregar_endereco ?? null,
+            'pedido_cliente'   => $orc->pedido_cliente ?? null,
         ];
     }
 

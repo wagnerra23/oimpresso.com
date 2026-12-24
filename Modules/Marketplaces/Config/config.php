@@ -22,6 +22,8 @@ return [
         'redirect_uri' => env('MERCADOLIVRE_REDIRECT_URI', ''),
         'authorize_url' => env('MERCADOLIVRE_AUTHORIZE_URL', 'https://auth.mercadolivre.com.br/authorization'),
         'token_url' => env('MERCADOLIVRE_TOKEN_URL', 'https://api.mercadolibre.com/oauth/token'),
+        // CNPJ público do Mercado Livre: vai na NF-e do pedido como intermediador da venda (grupo YB).
+        'cnpj_intermediador' => '03007331000141',
     ],
 
     /*

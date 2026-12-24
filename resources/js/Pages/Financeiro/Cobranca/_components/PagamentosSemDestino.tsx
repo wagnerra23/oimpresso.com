@@ -28,7 +28,7 @@ export interface PagamentoSemDestinoItem {
   titulo_numero: string | null;
   titulo_href: string | null;
   cliente: string | null;
-  motivo: 'titulo_quitado' | 'titulo_cancelado' | 'titulo_nao_encontrado' | 'sem_conta' | string;
+  motivo: 'titulo_quitado' | 'titulo_cancelado' | 'titulo_nao_encontrado' | 'sem_conta' | 'cobranca_cancelada' | string;
   valor_pago: number;
   /** Quanto ainda falta destinar (baixar em outro título pode deixar sobra). */
   valor_restante: number;
@@ -60,6 +60,7 @@ const MOTIVO: Record<string, string> = {
   pago_a_menos: 'Pago a menos que a mensalidade',
   titulo_nao_encontrado: 'Título não encontrado',
   sem_conta: 'Sem conta bancária',
+  cobranca_cancelada: 'Cobrança estava cancelada',
   pago_a_mais: 'Pago a mais que o que faltava',
 };
 

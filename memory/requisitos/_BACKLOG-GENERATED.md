@@ -2,20 +2,20 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1265 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1312 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
+| [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
+| [`Whatsapp`](#whatsapp) | 82 | 0 | 0 | 0 | 82 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
-| [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
-| [`ComunicacaoVisual`](#comunicacaovisual) | 38 | 0 | 0 | 0 | 38 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
 | [`RecurringBilling`](#recurringbilling) | 37 | 0 | 0 | 0 | 37 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
@@ -180,6 +180,184 @@
 - **US-COPI-134** — Régua ADR 0318 órfã — schedules staging (ragas-real-eval + recall-eval) sem runner no CT100
 - **US-COPI-138** — Heartbeat langfuse_trace_uptime_24h no HealthCheckCommand
 
+## ComunicacaoVisual
+
+
+### todo
+
+- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-025** — Remarcar, cancelar e "não deu para instalar" — **P0** _(`p0`)_
+- **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
+- **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
+- **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
+- **US-COMVIS-066** — Preço de letra caixa, estrutura, luminoso e veículo — **P0** _(`p0`)_
+- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
+- **US-COMVIS-024** — Funções da gráfica ligadas por empresa — **P1** _(`p1`)_
+- **US-COMVIS-027** — Serviço de terceiro e equipamento alugado na OS — **P1** _(`p1`)_
+- **US-COMVIS-028** — Entrega em partes com etiqueta por volume — **P1** _(`p1`)_
+- **US-COMVIS-029** — Pendências antes de instalar — **P1** _(`p1`)_
+- **US-COMVIS-031** — Avisar o cliente que está pronto — **P1** _(`p1`)_
+- **US-COMVIS-033** — Modelo de produto composto — **P1** _(`p1`)_
+- **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
+- **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
+- **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
+- **US-COMVIS-039** — Fila de impressão com urgência e prazo por peça — **P1** _(`p1`)_
+- **US-COMVIS-040** — Refugo, lote e números do mês — **P1** _(`p1`)_
+- **US-COMVIS-041** — Compra somando as OS — **P1** _(`p1`)_
+- **US-COMVIS-043** — Combinado com o cliente — **P1** _(`p1`)_
+- **US-COMVIS-044** — Duas aprovações no orçamento grande — **P1** _(`p1`)_
+- **US-COMVIS-046** — Faturar por entrega — **P1** _(`p1`)_
+- **US-COMVIS-049** — Link de andamento — **P1** _(`p1`)_
+- **US-COMVIS-062** — Visita técnica com roteiro, medidas e fotos — **P1** _(`p1`)_
+- **US-COMVIS-063** — As medidas da visita vão para o orçamento — **P1** _(`p1`)_
+- **US-COMVIS-064** — Equipe de rua: o dia, o tempo e o custo — **P1** _(`p1`)_
+- **US-COMVIS-065** — Serviço a mais no local com o sim do cliente — **P1** _(`p1`)_
+- **US-COMVIS-067** — Proposta com opções e o que fica por conta do cliente — **P1** _(`p1`)_
+- **US-COMVIS-068** — Envelopamento de veículo — **P1** _(`p1`)_
+- **US-COMVIS-069** — Chamado com prazo e garantia de cada parte — **P1** _(`p1`)_
+- **US-COMVIS-072** — Página de quem está fora da empresa — **P1** _(`p1`)_
+- **US-COMVIS-073** — Campanha em rede de lojas — **P1** _(`p1`)_
+- **US-COMVIS-076** — Terceirizado, obra com várias equipes, frota e quem mudou — **P1** _(`p1`)_
+- **US-COMVIS-077** — Atenção do dia e sugestão de agenda — **P1** _(`p1`)_
+- **US-COMVIS-081** — Sinal recebido e saldo a cobrar da OS — **P1** _(`p1`)_
+- **US-COMVIS-082** — Arte aprovada e sinal pago antes de produzir — **P1** _(`p1`)_
+- **US-COMVIS-083** — A OS tira do estoque o material que usou — **P1** _(`p1`)_
+- **US-COMVIS-084** — Venda da OS por empresa, com comissão, parcelas e cancelamento — **P1** _(`p1`)_
+- **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
+- **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
+- **US-COMVIS-042** — Rota do dia — **P2** _(`p2`)_
+- **US-COMVIS-045** — Dado variável — **P2** _(`p2`)_
+- **US-COMVIS-047** — Manutenção segura a máquina — **P2** _(`p2`)_
+- **US-COMVIS-048** — Laudo de qualidade — **P2** _(`p2`)_
+- **US-COMVIS-050** — Lucro por cliente, vendedor e tipo de trabalho — **P2** _(`p2`)_
+- **US-COMVIS-051** — Meta da equipe e comissão do supervisor — **P2** _(`p2`)_
+- **US-COMVIS-052** — Empenho do governo com saldo — **P2** _(`p2`)_
+- **US-COMVIS-053** — Pedido pela internet com preço na hora — **P2** _(`p2`)_
+- **US-COMVIS-054** — Produzir em outra unidade — **P2** _(`p2`)_
+- **US-COMVIS-055** — Limite do cliente no pedido — **P2** _(`p2`)_
+- **US-COMVIS-056** — Ritmo da máquina aprendido — **P2** _(`p2`)_
+- **US-COMVIS-057** — Avisos do dia — **P2** _(`p2`)_
+- **US-COMVIS-058** — Juntar o mesmo material — **P2** _(`p2`)_
+- **US-COMVIS-059** — Preço de trabalho parecido e texto de retorno — **P2** _(`p2`)_
+- **US-COMVIS-060** — IA revisa o texto da arte — **P2** _(`p2`)_
+- **US-COMVIS-061** — IA lê o pedido do cliente — **P2** _(`p2`)_
+- **US-COMVIS-070** — Contrato com visita e serviços do mês — **P2** _(`p2`)_
+- **US-COMVIS-074** — Ondas, previsão e relatório da campanha — **P2** _(`p2`)_
+- **US-COMVIS-075** — Pontos instalados com etiqueta — **P2** _(`p2`)_
+- **US-COMVIS-078** — Leituras com IA no limite da empresa — **P2** _(`p2`)_
+- **US-COMVIS-079** — Perguntas sobre a rua na conversa da Jana — **P2** _(`p2`)_
+- **US-COMVIS-080** — Assistente virtual responde preço e andamento no WhatsApp — **P2** _(`p2`)_
+- **US-COMVIS-071** — Portfólio com autorização — **P3** _(`p3`)_
+- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
+- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
+- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
+- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
+- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
+- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
+- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
+- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
+- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
+- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
+- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
+- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
+- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
+- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
+- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
+- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
+- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
+- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
+
+## Whatsapp
+
+
+### todo
+
+- **US-WA-001** — Wizard 2 passos — Z-API hoje + Meta Cloud em paralelo
+- **US-WA-002** — Driver Interface + ZapiDriver + MetaCloudDriver + NullDriver
+- **US-WA-003** — Enviar mensagem template (Job assíncrono)
+- **US-WA-004** — Listener Repair: status `ready` dispara WhatsApp
+- **US-WA-010** — Receber webhook Meta + assinatura HMAC
+- **US-WA-011** — Processar mensagem recebida (Job)
+- **US-WA-012** — Inbox UI (Cockpit pattern)
+- **US-WA-013** — Templates UI (sync Meta Business Manager)
+- **US-WA-014** — Driver Health Check + fallback automático
+- **US-WA-020** — Listener DispatchToJanaBot
+- **US-WA-021** — Métricas conversation (custo, deflection, tempo resposta)
+- **US-WA-022** — ~~UX simplificada onboarding Baileys~~ [DEPRECATED 2026-05-27]
+- **US-WA-040** — Múltiplos números por business — driver + escopo de atendimento per-phone (Sprint 4)
+- **US-WA-041** — Métricas conversation (custo/deflection/tempo) — acelerar US-WA-021
+- **US-WA-042** — Mídia outbound — anexar imagem/PDF na conversa (UI upload)
+- **US-WA-043** — Mídia inbound — processar foto/PDF/audio recebido do cliente
+- **US-WA-044** — Permissions UI per-phone (multi-select atendentes em Settings/Edit)
+- **US-WA-045** — Botões interativos (HSM com CTAs)
+- **US-WA-046** — List messages (cardápio: orçar / acompanhar OS / segunda via)
+- **US-WA-047** — Tags / labels em conversa (classificar por dept/etapa)
+- **US-WA-048** — Quick replies / atalhos atendente (respostas pré-definidas)
+- **US-WA-049** — A/B testing templates (variantes A/B com tracking deflection)
+- **US-WA-050** — Voice transcription inbound (whisper.cpp local CT 100)
+- **US-WA-051** — FICHA v2 — Wagner-curate ux_heuristics + automation_targets
+- **US-WA-052** — AUDIT-LOG.md shell + 1ª entrada audit 2026-05-10
+- **US-WA-053** — UX /whatsapp/conversations — composer no rodapé + sidebar colapsável + responsivo monitor pequeno
+- **US-WA-055** — UX polish round 2 + skill `wagner-request-refiner`
+- **US-WA-056** — Omnichannel Fase 0 — schema polimórfico (channels + conversations + messages)
+- **US-WA-057** — Mover conversa pra outro número/canal (admin reclassifica)
+- **US-WA-058** — Inbox omnichannel — envio outbound via Channel (shim Phone, drivers intactos)
+- **US-WA-059** — Inbox omnichannel — real-time via Centrifugo (novo schema)
+- **US-WA-060** — Sync daemon-node source do CT 100 pra Modules/Whatsapp/daemon-node/
+- **US-WA-061** — Drift webhook legacy Z-API/Meta — observability + cutover plan
+- **US-WA-062** — Busca local na conversa (Ctrl+F dentro da thread)
+- **US-WA-063** — Tags classificadoras com seed defaults + catálogo per-business
+- **US-WA-064** — Vincular Contact UltimatePOS a conversa + resolver @lid JID
+- **US-WA-066** — Polling fallback 5s SEMPRE + bloquear contato
+- **US-WA-067** — Limpar tela Configurações WhatsApp — apagar 7 blocos de driver/LGPD
+- **US-WA-068** — Tab "Usuários do canal" dentro de Canais (ACL per-canal visível)
+- **US-WA-069** — Validar canal=fila — Suporte não vê inbox do Financeiro
+- **US-WA-070** — Sidebar/rotas — Canais vira entrada principal de Atendimento, Settings velha morre
+- **US-WA-071** — Notas internas (private notes) MVP — toggle Reply/Note estilo Chatwoot
+- **US-WA-072** — Mídia (imagens, áudio, docs) inbound + outbound + Whisper transcrição
+- **US-WA-073** — ADR — Notas internas como sinal de treino pra Jana (design 4 slash commands)
+- **US-WA-074** — Slash /lembrar — atendente grava fato sobre cliente em copiloto_memoria_facts
+- **US-WA-075** — Slash /corrigir — marca mensagem do bot como errada (training signal Jana)
+- **US-WA-076** — Slash /lembrete — cria lembrete agendado pro atendente
+- **US-WA-077** — Slash /config bot=off — toggle Jana per-contact (override global)
+- **US-WA-078** — Fix banDetector falso positivo loggedOut/forbidden vira 'session_expired'
+- **US-WA-079** — Fix daemon SIGTERM revoga session (sock.logout → sock.end) preserva pareamento em restart
+- **US-WA-089** — Re-parear channels Baileys Jana (id=8) + Suporte (id=10) após purge auth_state
+- **US-WA-091** — Remover legacy /whatsapp/conversations (URL deprecation)
+- **US-WA-093** — LID resolution custom + backfill (workaround pré-Baileys 7.x)
+- **US-WA-094** — Anti-cross-contact P0 (incident 2026-05-14)
+- **US-WA-095** — Caixa Unificada v4 redesign (em F1 PLAN)
+- **US-WA-301** — Filas DB + drawer config (label/hue/sla/dist/members/trigger_tags)
+- **US-WA-302** — Assignee picker no Contexto (select operators ativos)
+- **US-WA-303** — Slash macros inline + Templates picker inline no composer
+- **US-WA-304** — Drawer "Canais e contas" agrupado por type (vs link /canais)
+- **US-WA-305** — Mover conversa entre filas (override manual da heurística tag→fila)
+- **US-WA-306** — Broadcast cross-canal real (janela 24h Meta + opt-in LGPD)
+- **US-WA-307** — + Nova conversa (ContactPickerModal + template inicial + novo channel)
+- **US-WA-311** — Triagem automática no inbox — score + prioridade P1-P4 pro operador (L1)
+- **US-WA-315** — Fechar gaps #6 nonce / #9 failover / #10 circuit-breaker (channel-reliability whatsmeow)
+- **US-WA-316** — Customer 360 sidebar + inferência IA (ondas 2-5 voz-cliente)
+- **US-WA-317** — VoC: ContactProfile acumulativo (Gap#3) + auto-tag IA + dashboard (Gap#4)
+- **US-WA-318** — DNS de mídia WhatsApp não resolve → ~48k mídias pending desde ~12/jun
+- **US-WA-319** — Notificador reutilizável de aviso automático ao cliente por WhatsApp (texto + anexo)
+- **US-WA-320** — Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
+- **US-WA-321** — NF-e autorizada manda a DANFE ao cliente por WhatsApp (anexo por link assinado)
+- **US-WA-322** — Campanha por WhatsApp — disparo real com salvaguardas anti-ban (ADR 0268 fase 2)
+- **US-WA-323** — Campanha por WhatsApp — "Salvar e disparar" e cancelar na Caixa Unificada
+- **US-WA-324** — Bot de atendimento com menu — opção leva à fila, coleta o nome, depois humano
+- **US-WA-325** — Avisos de OS pronta e de instalação saem pelo canal vivo (notificador)
+- **US-WA-326** — Régua de relacionamento por WhatsApp — aniversário e recompra
+- **US-WA-327** — Tela de configurar o menu do bot por canal
+- **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
+- **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
+- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
+- **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
+- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
+- **US-WA-333** — Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
+
 ## Sells
 
 
@@ -269,93 +447,6 @@
 - **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
 - **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
 - **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
-
-## Whatsapp
-
-
-### todo
-
-- **US-WA-001** — Wizard 2 passos — Z-API hoje + Meta Cloud em paralelo
-- **US-WA-002** — Driver Interface + ZapiDriver + MetaCloudDriver + NullDriver
-- **US-WA-003** — Enviar mensagem template (Job assíncrono)
-- **US-WA-004** — Listener Repair: status `ready` dispara WhatsApp
-- **US-WA-010** — Receber webhook Meta + assinatura HMAC
-- **US-WA-011** — Processar mensagem recebida (Job)
-- **US-WA-012** — Inbox UI (Cockpit pattern)
-- **US-WA-013** — Templates UI (sync Meta Business Manager)
-- **US-WA-014** — Driver Health Check + fallback automático
-- **US-WA-020** — Listener DispatchToJanaBot
-- **US-WA-021** — Métricas conversation (custo, deflection, tempo resposta)
-- **US-WA-022** — ~~UX simplificada onboarding Baileys~~ [DEPRECATED 2026-05-27]
-- **US-WA-040** — Múltiplos números por business — driver + escopo de atendimento per-phone (Sprint 4)
-- **US-WA-041** — Métricas conversation (custo/deflection/tempo) — acelerar US-WA-021
-- **US-WA-042** — Mídia outbound — anexar imagem/PDF na conversa (UI upload)
-- **US-WA-043** — Mídia inbound — processar foto/PDF/audio recebido do cliente
-- **US-WA-044** — Permissions UI per-phone (multi-select atendentes em Settings/Edit)
-- **US-WA-045** — Botões interativos (HSM com CTAs)
-- **US-WA-046** — List messages (cardápio: orçar / acompanhar OS / segunda via)
-- **US-WA-047** — Tags / labels em conversa (classificar por dept/etapa)
-- **US-WA-048** — Quick replies / atalhos atendente (respostas pré-definidas)
-- **US-WA-049** — A/B testing templates (variantes A/B com tracking deflection)
-- **US-WA-050** — Voice transcription inbound (whisper.cpp local CT 100)
-- **US-WA-051** — FICHA v2 — Wagner-curate ux_heuristics + automation_targets
-- **US-WA-052** — AUDIT-LOG.md shell + 1ª entrada audit 2026-05-10
-- **US-WA-053** — UX /whatsapp/conversations — composer no rodapé + sidebar colapsável + responsivo monitor pequeno
-- **US-WA-055** — UX polish round 2 + skill `wagner-request-refiner`
-- **US-WA-056** — Omnichannel Fase 0 — schema polimórfico (channels + conversations + messages)
-- **US-WA-057** — Mover conversa pra outro número/canal (admin reclassifica)
-- **US-WA-058** — Inbox omnichannel — envio outbound via Channel (shim Phone, drivers intactos)
-- **US-WA-059** — Inbox omnichannel — real-time via Centrifugo (novo schema)
-- **US-WA-060** — Sync daemon-node source do CT 100 pra Modules/Whatsapp/daemon-node/
-- **US-WA-061** — Drift webhook legacy Z-API/Meta — observability + cutover plan
-- **US-WA-062** — Busca local na conversa (Ctrl+F dentro da thread)
-- **US-WA-063** — Tags classificadoras com seed defaults + catálogo per-business
-- **US-WA-064** — Vincular Contact UltimatePOS a conversa + resolver @lid JID
-- **US-WA-066** — Polling fallback 5s SEMPRE + bloquear contato
-- **US-WA-067** — Limpar tela Configurações WhatsApp — apagar 7 blocos de driver/LGPD
-- **US-WA-068** — Tab "Usuários do canal" dentro de Canais (ACL per-canal visível)
-- **US-WA-069** — Validar canal=fila — Suporte não vê inbox do Financeiro
-- **US-WA-070** — Sidebar/rotas — Canais vira entrada principal de Atendimento, Settings velha morre
-- **US-WA-071** — Notas internas (private notes) MVP — toggle Reply/Note estilo Chatwoot
-- **US-WA-072** — Mídia (imagens, áudio, docs) inbound + outbound + Whisper transcrição
-- **US-WA-073** — ADR — Notas internas como sinal de treino pra Jana (design 4 slash commands)
-- **US-WA-074** — Slash /lembrar — atendente grava fato sobre cliente em copiloto_memoria_facts
-- **US-WA-075** — Slash /corrigir — marca mensagem do bot como errada (training signal Jana)
-- **US-WA-076** — Slash /lembrete — cria lembrete agendado pro atendente
-- **US-WA-077** — Slash /config bot=off — toggle Jana per-contact (override global)
-- **US-WA-078** — Fix banDetector falso positivo loggedOut/forbidden vira 'session_expired'
-- **US-WA-079** — Fix daemon SIGTERM revoga session (sock.logout → sock.end) preserva pareamento em restart
-- **US-WA-089** — Re-parear channels Baileys Jana (id=8) + Suporte (id=10) após purge auth_state
-- **US-WA-091** — Remover legacy /whatsapp/conversations (URL deprecation)
-- **US-WA-093** — LID resolution custom + backfill (workaround pré-Baileys 7.x)
-- **US-WA-094** — Anti-cross-contact P0 (incident 2026-05-14)
-- **US-WA-095** — Caixa Unificada v4 redesign (em F1 PLAN)
-- **US-WA-301** — Filas DB + drawer config (label/hue/sla/dist/members/trigger_tags)
-- **US-WA-302** — Assignee picker no Contexto (select operators ativos)
-- **US-WA-303** — Slash macros inline + Templates picker inline no composer
-- **US-WA-304** — Drawer "Canais e contas" agrupado por type (vs link /canais)
-- **US-WA-305** — Mover conversa entre filas (override manual da heurística tag→fila)
-- **US-WA-306** — Broadcast cross-canal real (janela 24h Meta + opt-in LGPD)
-- **US-WA-307** — + Nova conversa (ContactPickerModal + template inicial + novo channel)
-- **US-WA-311** — Triagem automática no inbox — score + prioridade P1-P4 pro operador (L1)
-- **US-WA-315** — Fechar gaps #6 nonce / #9 failover / #10 circuit-breaker (channel-reliability whatsmeow)
-- **US-WA-316** — Customer 360 sidebar + inferência IA (ondas 2-5 voz-cliente)
-- **US-WA-317** — VoC: ContactProfile acumulativo (Gap#3) + auto-tag IA + dashboard (Gap#4)
-- **US-WA-318** — DNS de mídia WhatsApp não resolve → ~48k mídias pending desde ~12/jun
-- **US-WA-319** — Notificador reutilizável de aviso automático ao cliente por WhatsApp (texto + anexo)
-- **US-WA-320** — Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
-- **US-WA-321** — NF-e autorizada manda a DANFE ao cliente por WhatsApp (anexo por link assinado)
-- **US-WA-322** — Campanha por WhatsApp — disparo real com salvaguardas anti-ban (ADR 0268 fase 2)
-- **US-WA-323** — Campanha por WhatsApp — "Salvar e disparar" e cancelar na Caixa Unificada
-- **US-WA-324** — Bot de atendimento com menu — opção leva à fila, coleta o nome, depois humano
-- **US-WA-325** — Avisos de OS pronta e de instalação saem pelo canal vivo (notificador)
-- **US-WA-326** — Régua de relacionamento por WhatsApp — aniversário e recompra
-- **US-WA-327** — Tela de configurar o menu do bot por canal
-- **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
-- **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
-- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
-- **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
-- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
 
 ## Financeiro
 
@@ -593,50 +684,6 @@
 - **US-FISIO-088** — Modelos de documento editáveis pela clínica — **P2**
 - **US-FISIO-089** — Folha de acompanhamento anexada ao programa impresso — **P2**
 - **US-FISIO-090** — Documento da clínica assinado com o A1 ICP-Brasil e enviado pelo WhatsApp — **P1**
-
-## ComunicacaoVisual
-
-
-### todo
-
-- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-025** — Remarcar, cancelar e "não deu para instalar" — **P0** _(`p0`)_
-- **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
-- **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
-- **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
-- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
-- **US-COMVIS-024** — Funções da gráfica ligadas por empresa — **P1** _(`p1`)_
-- **US-COMVIS-027** — Serviço de terceiro e equipamento alugado na OS — **P1** _(`p1`)_
-- **US-COMVIS-028** — Entrega em partes com etiqueta por volume — **P1** _(`p1`)_
-- **US-COMVIS-029** — Pendências antes de instalar — **P1** _(`p1`)_
-- **US-COMVIS-031** — Avisar o cliente que está pronto — **P1** _(`p1`)_
-- **US-COMVIS-033** — Modelo de produto composto — **P1** _(`p1`)_
-- **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
-- **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
-- **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
-- **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
-- **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
-- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
-- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
-- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
-- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
-- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
-- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
-- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
-- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
-- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
-- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
-- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
-- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
-- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
-- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
-- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
-- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
-- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
-- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
 
 ## OficinaAuto
 
