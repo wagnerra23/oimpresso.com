@@ -15,6 +15,7 @@ use Inertia\Response;
 use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Http\Requests\StoreTituloRequest;
 use Modules\Financeiro\Http\Requests\UpdateTituloRequest;
+use Modules\Financeiro\Http\Requests\ValorDigitado;
 use Modules\Financeiro\Models\Categoria;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\PlanoConta;
@@ -953,7 +954,10 @@ class UnificadoController extends Controller
 
         // Valor: escolhido (suporta baixa PARCIAL) OU valor aberto cheio (default). Zero, negativo
         // e texto são recusados, nunca ajustados (UC-FUNI-24); acima do aberto fica no aberto.
-        $informado = $request->filled('valor_baixa') ? $request->input('valor_baixa') : null;
+        $informado = $request->filled('valor_baixa') ? ValorDigitado::ler($request->input('valor_baixa')) : null;
+        if (is_string($informado) && preg_match('/^\d+\.\d{3,}$/', $informado) === 1) {
+            throw ValidationException::withMessages(['valor_baixa' => ValorDigitado::MENSAGEM]);
+        }
         if ($informado !== null && (! is_numeric($informado) || round((float) $informado, 2) < 0.01)) {
             throw ValidationException::withMessages(['valor_baixa' => 'Informe um valor maior que zero.']);
         }

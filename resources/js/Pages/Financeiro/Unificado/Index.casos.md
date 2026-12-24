@@ -1442,6 +1442,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** o total de uma página lido como o total do cliente.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-34 · O valor digitado com vírgula é o que fica gravado
+- **Aceite:** Dado "1.234,56" no lançamento ou na baixa · Quando salvo · Então fica 1234,56 · E "1.234", que pode ser duas coisas, é recusado com a explicação.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-34`.
+- **Regressão que defende:** conta de mil reais gravada como um real.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
