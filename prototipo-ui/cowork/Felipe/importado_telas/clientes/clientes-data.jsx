@@ -164,7 +164,7 @@ const CLIENTES = [
   {
     id: 'cli-014', tipo: 'PF', status: 'ativo',
     nome: 'Henrique Albuquerque',
-    doc: '227.118.553-09',
+    doc: '482.316.905-00',
     tel: '(51) 9 8773-1144', email: 'henrique.alb@gmail.com',
     cep: '90230-110', endereco: 'R. Sarmento Leite, 220', numero: '220',
     bairro: 'Centro', cidade: 'Porto Alegre', uf: 'RS',
