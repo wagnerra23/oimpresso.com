@@ -75,7 +75,11 @@ final class DesfazerCobrancaDaOs
             return;
         }
 
-        // Venda sem linhas de peça: a baixa foi pela lista da OS, então a volta também é.
+        if ($venda->location_id !== null && $evento === null) {
+            return; // venda desta função só com serviço ou franquia: não tirou peça nenhuma
+        }
+
+        // Venda de sempre, sem local e sem linhas de peça: a baixa foi pela lista da OS, então a volta também é.
         $movimentos = $evento->dados['movimentos'] ?? null;
         if ($movimentos === null) {
             $local = $this->estoque->localDaOs($os);

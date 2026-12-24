@@ -27,7 +27,7 @@ final class ComissaoDoMecanico
                 continue;
             }
             foreach ($this->partes($biz, (int) $p->item->id, $p->ficha->mecanico_id ?? $os->assigned_user_id, $base) as $userId => $parte) {
-                $pct = (float) (DB::table('users')->where('business_id', $biz)->where('id', $userId)->value('cmmsn_percent') ?: $this->recursos->ajuste($biz, 'comissao_pct'));
+                $pct = (float) DB::table('users')->where('business_id', $biz)->where('id', $userId)->value('cmmsn_percent') ?: (float) $this->recursos->ajuste($biz, 'comissao_pct');
                 if ($pct > 0) {
                     DB::table('oficina_comissoes')->insertOrIgnore(['business_id' => $biz, 'service_order_id' => $os->id, 'item_id' => $p->item->id, 'user_id' => $userId,
                         'transaction_id' => $venda->id, 'base' => $parte, 'percentual' => $pct, 'valor' => round($parte * $pct / 100, 2), 'created_at' => now(), 'updated_at' => now()]);

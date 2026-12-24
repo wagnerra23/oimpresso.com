@@ -57,18 +57,18 @@ final class FrotaDaOficina
         }
     }
 
-    /** @return string dispensada | pendente | aprovada | sem_contrato */
+    /** @return string dispensada | pendente | aprovada | sem_contrato | sem_limite */
     public function situacaoDaAprovacao(ServiceOrder $os): string
     {
         $contrato = $this->contrato((int) $os->business_id, $os->clienteDaCobranca());
-        if ($contrato === null) {
-            return 'sem_contrato';
+        if ($contrato === null || $contrato->limite_aprovacao === null) {
+            return $contrato === null ? 'sem_contrato' : 'sem_limite';
         }
         if ($os->approval_decision === 'approved') {
             return 'aprovada';
         }
 
-        return $contrato->limite_aprovacao !== null && round((float) $os->total_items, 2) <= round((float) $contrato->limite_aprovacao, 2) ? 'dispensada' : 'pendente';
+        return round((float) $os->total_items, 2) <= round((float) $contrato->limite_aprovacao, 2) ? 'dispensada' : 'pendente';
     }
 
     public function conferirAprovacao(ServiceOrder $os): void

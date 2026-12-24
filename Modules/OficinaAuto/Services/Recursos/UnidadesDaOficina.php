@@ -29,7 +29,7 @@ final class UnidadesDaOficina
     /** @return ?list<int> null = todas */
     public function permitidas(mixed $usuario): ?array
     {
-        if (! $usuario instanceof User || ! $this->recursos->ligado((int) $usuario->business_id, 'unidades')) {
+        if (! $usuario instanceof User || ! $this->recursos->ligado((int) $usuario->business_id, 'unidades') || $usuario->can('superadmin')) {
             return null;
         }
         $locais = $usuario->permitted_locations((int) $usuario->business_id);
@@ -41,6 +41,9 @@ final class UnidadesDaOficina
     public function marcar(ServiceOrder $os): void
     {
         $permitidas = $this->permitidas(auth()->user());
+        if ($permitidas === []) {
+            return; // usuário sem unidade: a OS fica sem unidade, à vista de todos, até alguém marcar
+        }
         $local = $permitidas === null ? DB::table('users')->where('id', auth()->id())->value('location_id') : ($permitidas[0] ?? null);
         $local ??= DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')->orderByDesc('is_active')->orderBy('id')->value('id');
         $this->ficha->salvarOs($os, ['location_id' => $local]);
