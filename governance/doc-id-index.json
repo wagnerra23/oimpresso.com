@@ -2915,7 +2915,9 @@
     "requisitos-oficina-auto-producao-oficina-cacamba-visual-comparison": "memory/requisitos/OficinaAuto/producao-oficina-cacamba-visual-comparison.md",
     "requisitos-oficina-auto-reconciliacao-os-inventario": "memory/requisitos/OficinaAuto/RECONCILIACAO-os-inventario.md",
     "requisitos-oficina-auto-roadmap": "memory/requisitos/OficinaAuto/ROADMAP.md",
+    "requisitos-oficina-auto-runbook-agenda": "memory/requisitos/OficinaAuto/RUNBOOK-agenda.md",
     "requisitos-oficina-auto-runbook-aprovacao-publica": "memory/requisitos/OficinaAuto/RUNBOOK-aprovacao-publica.md",
+    "requisitos-oficina-auto-runbook-aprovacoes": "memory/requisitos/OficinaAuto/RUNBOOK-aprovacoes.md",
     "requisitos-oficina-auto-runbook-board": "memory/requisitos/OficinaAuto/RUNBOOK-board.md",
     "requisitos-oficina-auto-runbook-erradicacao-locacao": "memory/requisitos/OficinaAuto/RUNBOOK-erradicacao-locacao.md",
     "requisitos-oficina-auto-runbook-fsm-pipeline": "memory/requisitos/OficinaAuto/RUNBOOK-fsm-pipeline.md",
@@ -4915,13 +4917,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4909,
-    "resolved": 3288,
+    "total": 4911,
+    "resolved": 3290,
     "unstamped": 1621,
     "collisions": 0,
     "by_source": {
       "unstamped": 1621,
-      "stamped": 1303,
+      "stamped": 1305,
       "derived-adr": 514,
       "derived-handoffs": 644,
       "derived-sessions": 827

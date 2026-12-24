@@ -2,11 +2,25 @@
 
 namespace Modules\Cms\Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use Modules\Cms\Entities\CmsPage;
 use Tests\TestCase;
 
 class SitePageTest extends TestCase
 {
+    /**
+     * Cabeçalhos do cliente Inertia. A versão vai junto: sem ela, ou com outra, o servidor responde 409
+     * para o navegador recarregar a página, e o teste nem chega à tela.
+     */
+    private function inertia(array $extra = []): array
+    {
+        return $extra + [
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        ];
+    }
+
     public function test_c_page_slug_retorna_inertia_component_site_page(): void
     {
         $page = CmsPage::create([
@@ -17,7 +31,7 @@ class SitePageTest extends TestCase
         ]);
 
         try {
-            $response = $this->get('/c/page/sobre-nos-teste', ['X-Inertia' => 'true']);
+            $response = $this->get('/c/page/sobre-nos-teste', $this->inertia());
 
             $response->assertStatus(200);
             $payload = $response->json();
@@ -31,7 +45,7 @@ class SitePageTest extends TestCase
 
     public function test_c_blogs_retorna_inertia_component_site_blogs(): void
     {
-        $response = $this->get('/c/blogs', ['X-Inertia' => 'true']);
+        $response = $this->get('/c/blogs', $this->inertia());
 
         $response->assertStatus(200);
         $payload = $response->json();
@@ -42,8 +56,8 @@ class SitePageTest extends TestCase
     public function test_rota_old_de_blogs_continua_blade(): void
     {
         $blogs = $this->get('/c/blogs/old');
-        // O Blade legado pode 200 ou 500 dependendo do ambiente; o que importa
-        // é não ser 404 (rota existe) e não ser Inertia.
-        $this->assertNotSame(404, $blogs->status());
+
+        $blogs->assertStatus(200);
+        $blogs->assertViewIs('cms::frontend.blogs.index');
     }
 }

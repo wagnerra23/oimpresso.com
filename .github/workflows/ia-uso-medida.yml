@@ -1,0 +1,93 @@
+name: IA — quantas empresas passam do limite (prod, só leitura)
+
+# Pedido [W] 2026-12-24 ("Liberar 100 por mês"): antes de publicar o limite de IA de empresa sem o Jana Pro, medir se
+# alguma já passa dele. Roda `php scripts/deploy/ia-uso-medida.php` no Hostinger. Não grava no banco. Este log é público:
+# sai só a QUANTIDADE de empresas acima do limite por mês, nunca id, nome nem consumo de empresa.
+#
+# SSH com a receita do jana-modelo-smoke.yml. Roda quando este arquivo ou o script chegam ao main, e sob demanda.
+# Não roda em pull_request e não bloqueia nada.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ia-uso-medida.yml
+      - scripts/deploy/ia-uso-medida.php
+  workflow_dispatch:
+
+concurrency:
+  group: ia-uso-medida
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Conta as empresas acima do limite
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+    steps:
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'SH'
+          #!/bin/bash
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Warm-up do caminho SSH (Hostinger flaky)
+        run: |
+          for i in 1 2 3; do
+            curl -4 -s -o /dev/null -w "$i:%{http_code} " https://oimpresso.com/login --max-time 15 || true
+          done; echo
+          "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
+
+      # Espera até 120 min: o deploy de a73d5e51 levou 38 min, e em 14/12 a fila de deploy chegou a ter 3 runs pendentes ao mesmo tempo.
+      - name: Espera o deploy deste commit chegar ao servidor
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 240); do
+            if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD"; then
+              echo "commit $GITHUB_SHA presente no servidor"; exit 0
+            fi
+            echo "ainda não chegou ($i/240)"; sleep 30
+          done
+          echo "::error::o commit não chegou ao servidor em 120 min — deploy não rodou"; exit 2
+
+      - name: Mede (só leitura)
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/ia-uso-medida.php" > "$RUNNER_TEMP/raw.txt" 2>&1 || true
+          node - "$RUNNER_TEMP/raw.txt" <<'JS'
+          const fs = require('fs');
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          const ini = raw.indexOf('{'), fim = raw.lastIndexOf('}');
+          if (ini < 0 || fim <= ini) { console.error('::error::saída sem JSON — o script não rodou'); console.error(raw.slice(-2000)); process.exit(2); }
+          const j = JSON.parse(raw.slice(ini, fim + 1));
+          if (j?._meta?.schema !== 'ia-uso-medida/v1') { console.error('::error::schema inesperado'); process.exit(2); }
+          const md = [
+            '## Empresas acima do limite de IA', '',
+            `Sem o Pro: ${j._meta.sem_pro} respostas por mês · Pro: ${j._meta.pro}`, '',
+            '| Mês | Empresas com uso | Sem o Pro | Sem o Pro acima | Pro acima | Gasto acima do teto | A própria plataforma passa |',
+            '|---|---|---|---|---|---|---|',
+            ...Object.entries(j.meses).map(([m, v]) => `| ${m} | ${v.com_uso} | ${v.sem_pro_com_uso} | ${v.sem_pro_acima} | ${v.pro_acima} | ${v.gasto_acima} | ${v.propria_acima ? 'sim' : 'não'} |`),
+          ].join('\n');
+          console.log(md);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+          JS

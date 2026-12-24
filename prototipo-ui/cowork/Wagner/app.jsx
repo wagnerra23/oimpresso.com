@@ -860,7 +860,6 @@ function App() {
     "venda-pagamento-maquininha": "Pagamento do caixa: maquininha e venda sem internet",
     "fin-extrato-ofx":         "Extrato da conta: importar OFX",
     "fiscal-das":              "Apuração do DAS",
-    "cmp-entrada-xml":         "Entrada por XML",
     "fin-contas-bancarias":    "Contas bancárias",
     "superadmin-pagar":        "Pagar assinatura",
     "marketplaces-pedidos":    "Pedidos dos marketplaces",
@@ -889,6 +888,8 @@ function App() {
   if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
   // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
   if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
+  // Entrada por XML: idem, conferência da NF-e do fornecedor.
+  if (route === "cmp-entrada-xml") content = <window.ComprasEntradaXmlPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
