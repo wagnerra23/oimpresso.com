@@ -103,8 +103,8 @@ class FluxosController extends Controller
             ),
             'atividades' => self::opcoes(CatalogoModelos::ATIVIDADES),
             'dominios' => self::opcoes(CatalogoModelos::DOMINIOS),
-            'casos_total' => count(CatalogoModelos::CASOS),
-            'casos' => array_map(fn (array $c) => ['titulo' => $c[0], 'dominio' => $c[1]], CatalogoModelos::CASOS),
+            'casos_total' => count(CatalogoModelos::titulos()),
+            'casos' => array_map(fn (array $c) => ['titulo' => $c[0], 'dominio' => $c[1]], CatalogoModelos::titulos()),
             'empresa' => $empresa,
             // Aba Fluxos da empresa: o que a empresa ligou/desligou e a Compra configurável.
             'regras_ligadas' => $comModelo ? $regras->ligadas($businessId, $empresa['modelo']) : (object) [],

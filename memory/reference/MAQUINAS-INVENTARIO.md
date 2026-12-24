@@ -18,7 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-## 1. Workflows / Gates de CI — 181 (48 contexts required)
+## 1. Workflows / Gates de CI — 182 (48 contexts required)
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,
@@ -151,6 +151,7 @@ lifecycle: ativo
 | `nfse-pest.yml` | pr+push+manual | `memory/requisitos/NFSe/SDD-emissao-nfse-v1.0.md` +5 | NFSe · Pest (MySQL) |
 | `no-mock-gate.yml` | pr+push | (só sessão/handoff · 5) | No-mock-in-prod ratchet (stub/mock em controller) |
 | `officeimpresso-pest.yml` | pr+push+manual | `memory/requisitos/Officeimpresso/SPEC.md` +5 | Officeimpresso · Pest (MySQL) |
+| `oficina-demonstracao.yml` | push+manual | — | Oficina — testa as funções novas na empresa de demonstração (248) com dado fictício, tudo desfeito no fim, quando o arquivo chega ao main; à mão, vê, liga ou desliga cada… |
 | `oficinaauto-pest.yml` | pr+push+manual | `memory/requisitos/_Governanca/programa-ondas/passo-5-sdd-por-modulo.md` +6 | OficinaAuto · Pest (MySQL) |
 | `onda-f-smoke-98-99.yml` | push | — | Onda F — smoke só leitura (só GET, por dentro do Laravel) das telas de CRM, Ponto, RH e Relatórios nas empresas de teste 98 e 99 quando o arquivo chega ao main; não grava… |
 | `onda-f-smoke-ci.yml` | push+manual | — | Onda F — smoke só GET das telas de CRM, Ponto, RH e Relatórios nas empresas 98 e 99 do banco de teste do CI (papel Admin com todas as permissões); sem SSH, sem produção |

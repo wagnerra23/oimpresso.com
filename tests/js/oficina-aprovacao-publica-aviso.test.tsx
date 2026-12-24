@@ -5,8 +5,9 @@
  * "existe flash" desenhava uma faixa vazia em toda abertura do link.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
+let enviado: object = {}
 let flash: Record<string, string | null> = { success: null, error: null, info: null }
 
 vi.mock('@inertiajs/react', () => ({
@@ -15,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({
   useForm: () => ({
     data: { pin: '', decisao: '' },
     setData: vi.fn(),
-    transform: vi.fn(),
+    transform: (f: (d: object) => object) => { enviado = f({ pin: '', decisao: '' }) },
     post: vi.fn(),
     processing: false,
     errors: {},
@@ -80,5 +81,28 @@ describe('AprovacaoPublica · aviso', () => {
     render(<AprovacaoPublica {...(base as never)} tentativasRestantes={3} />)
     expect(screen.queryByTestId('aprovacao-pin-travado')).toBeNull()
     expect(screen.getByText('3 tentativa(s) restante(s)')).toBeTruthy()
+  })
+
+  it('UC-OAP-14 · aprova só o que ficou marcado, e item de segurança pede quem está ciente', () => {
+    const item = (id: number, descricao: string, valor_total: number, seguranca = false) => ({ id, tipo: 'peca', descricao, quantidade: 1, valor_unitario: valor_total, valor_total, seguranca, condicao: null })
+    const orcamento = { por_item: true, itens: [item(1, 'Pastilha', 100, true), item(2, 'Limpador', 40)], total: 140 }
+    render(<AprovacaoPublica {...(base as never)} orcamento={orcamento} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fazer: Limpador' }))
+    expect(screen.getByText('Total do que você marcou').parentElement?.textContent).toContain('100,00')
+    fireEvent.click(screen.getByRole('button', { name: /Aprovar os marcados/ }))
+    expect(enviado).toMatchObject({ decisao: 'aprovar', itens: [1], ciencia: null })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fazer: Limpador' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fazer: Pastilha' }))
+    expect((screen.getByRole('button', { name: /Aprovar os marcados/ }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Zé' } })
+    fireEvent.click(screen.getByRole('button', { name: /Aprovar os marcados/ }))
+    expect(enviado).toMatchObject({ itens: [2], ciencia: 'Zé' })
+  })
+
+  it('UC-OAP-14 · com a função desligada não há o que marcar', () => {
+    render(<AprovacaoPublica {...(base as never)} orcamento={{ itens: [{ tipo: 'peca', descricao: 'Pastilha', quantidade: 1, valor_unitario: 100, valor_total: 100 }], total: 100 }} />)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Aprovar orçamento/ }))
+    expect(enviado).not.toHaveProperty('itens')
   })
 })

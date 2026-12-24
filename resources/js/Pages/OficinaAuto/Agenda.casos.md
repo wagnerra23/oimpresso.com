@@ -5,7 +5,7 @@ irmaos: Agenda.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 related_us: [US-OFICINA-049]
 related_cu: [CU-OFI-20, CU-OFI-15]
 ---
@@ -55,4 +55,9 @@ related_cu: [CU-OFI-20, CU-OFI-15]
 ## UC-OAG-08 · Agenda cheia abre no mesmo tempo
 - **Aceite:** Dado mais entradas · Então o número de consultas ao banco é o mesmo.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php`
+- **Status: 🧪**
+
+## UC-OAG-09 · Box, mecânico, remarcar e falta (função `equipe`)
+- **Aceite:** Dado a função ligada · Então cada entrada mostra box e mecânico, e dá para reservar, remarcar e registrar que não veio · E dois carros não ficam no mesmo box ou mecânico na mesma hora · Dado a função desligada · Então a agenda é a de antes.
+- **Teste:** `tests/js/oficina-agenda.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php`
 - **Status: 🧪**
